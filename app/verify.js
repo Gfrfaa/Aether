@@ -17,13 +17,20 @@
 //   platform        "win32" | "darwin" | "linux". Defaults to process.platform.
 //   frontApp()      { id, name?, file?, pid? } for the app in front, as
 //                   controls/front.js frontApp() returns it, or null.
-//   frontWindow()   A token for the foreground window (string or number), or
-//                   null. Only compared for equality, never shown.
-//   fileStat(path)  { exists: boolean, mtimeMs?: number }, or null when the
-//                   file system can't be asked.
+//   frontWindow()   A stable token for the foreground window (string or
+//                   number), or null. Only compared for equality, never
+//                   shown. No real driver supplies one yet: macOS tokens
+//                   change on every focus change, and Windows and Linux have
+//                   none, so factsFor() leaves it out and window checks fall
+//                   back to changed or unverified until the Windows helper
+//                   provides a window handle (a later task).
+//   fileStat(path)  { exists: boolean, isFile?: boolean, mtimeMs?: number },
+//                   or null when the file system can't be asked.
 //   fieldValue()    The focused field's current value as a string, or null
 //                   when it can't be read (a password box, no UI Automation
-//                   ValuePattern yet, Linux).
+//                   ValuePattern yet, Linux). Read once before the step with
+//                   capture(), which keeps only how often the text occurs and
+//                   the length, and once after.
 //   scrollPosition() A number, or { x, y }, for the focused scrollable area,
 //                   or null. Read once before the step with capture() and once
 //                   after.
@@ -34,9 +41,11 @@
 // action alone can't say (a save is a "press primary+s" with expect.file):
 //   expect.app      { id?, file?, name? } the app that should be in front.
 //   expect.window   the frontWindow() token that should be in front.
-//   expect.file     the path that should exist, written after `startedAt`.
+//   expect.file     the absolute path of a regular file that should exist,
+//                   written after `startedAt`.
 //   expect.text     the text the focused field should contain (default
 //                   step.text for "type").
+const path = require("node:path");
 const { programs, folders } = require("./commands");
 
 const result = (verdict, reason) => ({ verdict, reason });
@@ -82,6 +91,36 @@ function expectedApp(name, platform = process.platform) {
   if (platform === "win32" && /\.exe$/i.test(entry[1])) return { id: entry[1] };
   return null;
 }
+// Apps whose foreground process is known to be the process the table names,
+// so another app in front is evidence that opening failed. Anything else
+// only ever gives verified or the fallback. Windows Store apps such as
+// Calculator are hosted by ApplicationFrameHost.exe (or run as
+// CalculatorApp.exe), so a different process in front is not evidence of
+// failure. explorer.exe owns the desktop and the taskbar as well as folder
+// windows, so it is never proof either way (see openApp).
+const owners = {
+  win32: new Set(["notepad.exe", "chrome.exe", "msedge.exe"]),
+  darwin: new Set([
+    "calculator.app",
+    "calendar.app",
+    "finder.app",
+    "google chrome.app",
+    "mail.app",
+    "music.app",
+    "notes.app",
+    "photo booth.app",
+    "safari.app",
+    "system settings.app",
+    "textedit.app",
+  ]),
+};
+function owns(expected, platform) {
+  const key = expected.file ?? expected.id;
+  return typeof key === "string" && !!owners[platform]?.has(key.toLowerCase());
+}
+const shell = (expected) =>
+  typeof expected.id === "string" &&
+  expected.id.toLowerCase() === "explorer.exe";
 function sameApp(front, expected) {
   const same = (a, b) =>
     typeof a === "string" &&
@@ -98,21 +137,58 @@ function position(value) {
   return null;
 }
 
-// Facts that must be read before the step runs. Only scrolling needs one now.
-async function capture(step, facts) {
-  if (step?.action !== "scroll") return {};
-  return { scroll: position(await ask(facts, "scrollPosition")) };
+const lines = (text) => text.replace(/\r\n?/g, "\n");
+// How often `wanted` occurs in `value`, without overlaps.
+function occurrences(value, wanted) {
+  let count = 0;
+  for (let at = value.indexOf(wanted); at !== -1; count++)
+    at = value.indexOf(wanted, at + wanted.length);
+  return count;
+}
+function wantedText(step, expect) {
+  const wanted = expect?.text ?? step?.text;
+  return typeof wanted === "string" && wanted ? lines(wanted) : null;
+}
+
+// Facts that must be read before the step runs: the scroll position, and for
+// typing how often the text already occurs in the field and its length. The
+// field's value itself is never kept.
+async function capture(step, facts, { expect = {} } = {}) {
+  if (step?.action === "scroll")
+    return { scroll: position(await ask(facts, "scrollPosition")) };
+  if (step?.action === "type") {
+    const wanted = wantedText(step, expect);
+    let value = wanted && (await ask(facts, "fieldValue"));
+    if (typeof value !== "string") return { field: null };
+    value = lines(value);
+    const field = { count: occurrences(value, wanted), length: value.length };
+    value = null;
+    return { field };
+  }
+  return {};
 }
 
 async function openApp(step, expect, facts) {
-  const expected =
-    expect.app ?? expectedApp(step.text, facts?.platform ?? process.platform);
+  const platform = facts?.platform ?? process.platform;
+  const expected = expect.app ?? expectedApp(step.text, platform);
   if (!expected) return fallback(facts, "which app this opens");
   const front = await ask(facts, "frontApp");
   if (!front) return fallback(facts, "which app is in front");
-  return sameApp(front, expected)
-    ? result("verified", "The app is open and in front.")
-    : result("failed", "Another app is in front.");
+  if (platform === "win32" && shell(expected)) {
+    // explorer.exe is in front almost always (desktop, taskbar), so only a
+    // window fact can say the folder opened.
+    if (expect.window == null || !sameApp(front, expected))
+      return fallback(facts, "which folder window is in front");
+    const window = await ask(facts, "frontWindow");
+    return window !== null && window === expect.window
+      ? result("verified", "The folder is open and in front.")
+      : fallback(facts, "which folder window is in front");
+  }
+  if (sameApp(front, expected))
+    return result("verified", "The app is open and in front.");
+  return owns(expected, platform)
+    ? result("failed", "Another app is in front.")
+    : fallback(facts, "which app is in front");
 }
 async function switchWindow(expect, facts) {
   const front = await ask(facts, "frontWindow");
@@ -121,33 +197,73 @@ async function switchWindow(expect, facts) {
     ? result("verified", "The window is in front.")
     : result("failed", "Another window is in front.");
 }
-const lines = (text) => text.replace(/\r\n?/g, "\n");
-async function typeText(step, expect, facts) {
-  const wanted = expect.text ?? step.text;
-  if (typeof wanted !== "string" || !wanted)
-    return result("unverified", "There was no text to check.");
+// Verified only when the text is new: it occurs more often than before, or
+// the field grew by at least its length and holds it. Text that was already
+// there proves nothing. Typing changes pixels almost always, so the pixel
+// check is never consulted here.
+async function typeText(step, expect, facts, before) {
+  const wanted = wantedText(step, expect);
+  if (!wanted) return result("unverified", "There was no text to check.");
+  const start = before?.field;
+  if (
+    !start ||
+    !Number.isInteger(start.count) ||
+    !Number.isInteger(start.length)
+  )
+    return result(
+      "unverified",
+      "SkyFall could not read the text box before typing.",
+    );
   let value = await ask(facts, "fieldValue");
-  if (typeof value !== "string") {
-    // Typing changes pixels almost always, so that proves nothing here.
+  if (typeof value !== "string")
     return result("unverified", "SkyFall could not read the text box.");
-  }
-  const found = lines(value).includes(lines(wanted));
+  value = lines(value);
+  const count = occurrences(value, wanted);
+  const grew = value.length - start.length >= wanted.length;
   value = null;
-  return found
-    ? result("verified", "The text box has the text.")
-    : result("failed", "The text box doesn't have the text.");
+  if (count > start.count || (grew && count > 0))
+    return result("verified", "The text box has the text.");
+  if (count === 0)
+    return result("failed", "The text box doesn't have the text.");
+  return result(
+    "unverified",
+    "The text box already had this text, so SkyFall can't tell if it was typed.",
+  );
+}
+
+// Saved file times can be coarse (FAT keeps two seconds) and clocks drift a
+// little, so a time only just before the start doesn't prove the save failed.
+const slack = 2500;
+function absolute(file, platform) {
+  if (platform === "win32")
+    return /^[a-zA-Z]:[\\/]/.test(file) || /^\\\\[^\\]+\\[^\\]+/.test(file);
+  return path.posix.isAbsolute(file);
 }
 async function saveFile(expect, startedAt, facts) {
   if (!Number.isFinite(startedAt))
     return result("unverified", "SkyFall doesn't know when the save started.");
+  const platform = facts?.platform ?? process.platform;
+  if (typeof expect.file !== "string" || !absolute(expect.file, platform))
+    return result(
+      "unverified",
+      "SkyFall needs the file's full location to check it.",
+    );
   const stat = await ask(facts, "fileStat", expect.file);
   if (!stat || typeof stat.exists !== "boolean")
     return fallback(facts, "the file");
   if (!stat.exists) return result("failed", "The file isn't there.");
+  if (stat.isFile === false)
+    return result("failed", "That location is a folder, not a file.");
+  if (stat.isFile !== true) return fallback(facts, "whether that is a file");
   if (!Number.isFinite(stat.mtimeMs))
     return fallback(facts, "when the file was saved");
-  return stat.mtimeMs >= startedAt
-    ? result("verified", "The file was saved.")
+  if (stat.mtimeMs >= startedAt)
+    return result("verified", "The file was saved.");
+  return startedAt - stat.mtimeMs < slack
+    ? result(
+        "unverified",
+        "The file was saved just before the step, so SkyFall can't tell.",
+      )
     : result("failed", "The file wasn't saved again.");
 }
 async function scroll(before, facts) {
@@ -160,22 +276,25 @@ async function scroll(before, facts) {
 }
 
 // `step` is the action as executed, `startedAt` the time in ms (Date.now()
-// clock) just before it ran, `before` what capture() returned then.
+// clock) just before it ran, `before` what capture() returned then (pass the
+// same `expect` to both).
 async function verify(step, { startedAt, facts, expect = {}, before } = {}) {
   if (!step || typeof step.action !== "string")
     return result("unverified", "There was no step to check.");
   if (expect.file != null) return saveFile(expect, startedAt, facts);
   if (step.action === "open") return openApp(step, expect, facts);
   if (expect.window != null) return switchWindow(expect, facts);
-  if (step.action === "type") return typeText(step, expect, facts);
+  if (step.action === "type") return typeText(step, expect, facts, before);
   if (step.action === "scroll") return scroll(before, facts);
   return fallback(facts, "the result");
 }
 
 // Facts from what SkyFall can already read: the app in front (Windows and
-// macOS), the front window (macOS) and files. Field values and scroll
-// positions need UI Automation patterns the helpers don't expose yet, so they
-// are left out and read as unavailable. `changed` is the pixel check's answer.
+// macOS) and files. Field values and scroll positions need UI Automation
+// patterns the helpers don't expose yet, so they are left out and read as
+// unavailable. The macOS front-window token is left out too: it changes on
+// every focus change, so it isn't a stable identity (see frontWindow above).
+// `changed` is the pixel check's answer.
 function factsFor({ platform = process.platform, changed } = {}) {
   const front = require("./controls/front");
   const { stat } = require("node:fs/promises");
@@ -183,11 +302,11 @@ function factsFor({ platform = process.platform, changed } = {}) {
     platform,
     changed,
     frontApp: () => front.frontApp(platform),
-    frontWindow: platform === "darwin" ? () => front.frontWindow() : undefined,
-    async fileStat(path) {
-      if (typeof path !== "string" || !path) return null;
+    async fileStat(file) {
+      if (typeof file !== "string" || !file) return null;
       try {
-        return { exists: true, mtimeMs: (await stat(path)).mtimeMs };
+        const info = await stat(file);
+        return { exists: true, isFile: info.isFile(), mtimeMs: info.mtimeMs };
       } catch (error) {
         return error?.code === "ENOENT" ? { exists: false } : null;
       }

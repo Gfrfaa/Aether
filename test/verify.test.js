@@ -28,8 +28,10 @@ test("open: the expected app in front is verified", async () => {
 });
 
 test("open: another app in front fails, even when the screen changed", async () => {
+  // Review fix 7: Calculator is a Store app hosted by another process, so it
+  // can't fail on the process name; Notepad owns its window.
   const r = await verify(
-    { action: "open", text: "calculator" },
+    { action: "open", text: "notes" },
     {
       facts: {
         platform: "win32",
@@ -106,19 +108,25 @@ test("switch window: compares the foreground window token", async () => {
   assert.equal(unknown.verdict, "changed");
 });
 
+// Review fix 6: typing is only verified against a capture() from before the
+// step, so these read the field before and after.
 test("type: the field containing the text is verified", async () => {
-  const r = await verify(
-    { action: "type", text: "line one\nline two" },
-    { facts: { fieldValue: () => "before line one\r\nline two after" } },
-  );
+  const step = { action: "type", text: "line one\nline two" };
+  let value = "before  after";
+  const facts = { fieldValue: () => value };
+  const before = await capture(step, facts);
+  value = "before line one\r\nline two after";
+  const r = await verify(step, { before, facts });
   assert.equal(r.verdict, "verified");
 });
 
 test("type: a field without the text fails", async () => {
-  const r = await verify(
-    { action: "type", text: "hello" },
-    { facts: { changed: true, fieldValue: () => "help" } },
-  );
+  const step = { action: "type", text: "hello" };
+  let value = "";
+  const facts = { changed: true, fieldValue: () => value };
+  const before = await capture(step, facts);
+  value = "help";
+  const r = await verify(step, { before, facts });
   assert.equal(r.verdict, "failed");
 });
 
@@ -134,15 +142,22 @@ test("type: an unreadable field is unverified, even when pixels changed", async 
 
 test("reasons never repeat the text, the value, the window or the path", async () => {
   const secret = "s3cret-words";
+  const typeStep = { action: "type", text: secret };
+  const empty = await capture(typeStep, { fieldValue: () => "" });
+  const already = await capture(typeStep, { fieldValue: () => secret });
   const results = [
-    await verify(
-      { action: "type", text: secret },
-      { facts: { fieldValue: () => secret } },
-    ),
-    await verify(
-      { action: "type", text: secret },
-      { facts: { fieldValue: () => "other " + secret.slice(1) } },
-    ),
+    await verify(typeStep, {
+      before: empty,
+      facts: { fieldValue: () => secret },
+    }),
+    await verify(typeStep, {
+      before: empty,
+      facts: { fieldValue: () => "other " + secret.slice(1) },
+    }),
+    await verify(typeStep, {
+      before: already,
+      facts: { fieldValue: () => secret },
+    }),
     await verify(
       { action: "press", text: "alt+tab" },
       { expect: { window: secret }, facts: { frontWindow: () => "x" } },
@@ -152,10 +167,14 @@ test("reasons never repeat the text, the value, the window or the path", async (
       {
         startedAt: 1,
         expect: { file: "/home/" + secret },
-        facts: { fileStat: () => ({ exists: false }) },
+        facts: { platform: "linux", fileStat: () => ({ exists: false }) },
       },
     ),
   ];
+  assert.deepEqual(
+    results.map((r) => r.verdict),
+    ["verified", "failed", "unverified", "failed", "failed"],
+  );
   for (const r of results) assert.doesNotMatch(r.reason, /s3cret|ecret/);
 });
 
@@ -166,8 +185,13 @@ test("save: a file written after the start is verified", async () => {
     {
       startedAt: 1000,
       expect: { file: "C:\\notes.txt" },
+      // Review fix 6b: absolute path, regular file.
       facts: {
-        fileStat: (path) => (seen.push(path), { exists: true, mtimeMs: 1500 }),
+        platform: "win32",
+        fileStat: (path) => (
+          seen.push(path),
+          { exists: true, isFile: true, mtimeMs: 1500 }
+        ),
       },
     },
   );
@@ -176,39 +200,50 @@ test("save: a file written after the start is verified", async () => {
 });
 
 test("save: a missing or older file fails", async () => {
+  // Review fixes 6b and 7b: an absolute path, and "older" now means more than
+  // 2.5 s before the start (999 vs 1000 is unverified, tested below).
   const run = (stat) =>
     verify(
       { action: "press", text: "primary+s" },
       {
-        startedAt: 1000,
-        expect: { file: "a.txt" },
-        facts: { changed: true, fileStat: () => stat },
+        startedAt: 10_000,
+        expect: { file: "/tmp/a.txt" },
+        facts: { platform: "linux", changed: true, fileStat: () => stat },
       },
     );
   assert.equal((await run({ exists: false })).verdict, "failed");
-  assert.equal((await run({ exists: true, mtimeMs: 999 })).verdict, "failed");
+  assert.equal(
+    (await run({ exists: true, isFile: true, mtimeMs: 999 })).verdict,
+    "failed",
+  );
 });
 
 test("save: no file fact or no start time is never verified", async () => {
   const step = { action: "press", text: "primary+s" };
-  const expect = { file: "a.txt" };
+  const expect = { file: "/tmp/a.txt" };
   for (const fileStat of [undefined, () => null, throws, () => ({})]) {
     const r = await verify(step, {
       startedAt: 1000,
       expect,
-      facts: { changed: true, fileStat },
+      facts: { platform: "linux", changed: true, fileStat },
     });
     assert.equal(r.verdict, "changed");
   }
   const noTime = await verify(step, {
     startedAt: 1000,
     expect,
-    facts: { fileStat: () => ({ exists: true }) },
+    facts: {
+      platform: "linux",
+      fileStat: () => ({ exists: true, isFile: true }),
+    },
   });
   assert.equal(noTime.verdict, "unverified");
   const noStart = await verify(step, {
     expect,
-    facts: { fileStat: () => ({ exists: true, mtimeMs: 5 }) },
+    facts: {
+      platform: "linux",
+      fileStat: () => ({ exists: true, isFile: true, mtimeMs: 5 }),
+    },
   });
   assert.equal(noStart.verdict, "unverified");
 });
@@ -259,7 +294,7 @@ test("scroll: without a position it falls back to the pixel check as changed", a
   assert.equal(late.verdict, "changed");
 });
 
-test("capture only reads for scrolling", async () => {
+test("capture reads nothing for actions it doesn't check", async () => {
   let reads = 0;
   const facts = { scrollPosition: () => ++reads };
   assert.deepEqual(await capture({ action: "click" }, facts), {});
@@ -352,4 +387,217 @@ test("factsFor reads files from disk and leaves unreadable facts out", async (t)
     facts,
   });
   assert.equal(older.verdict, "failed");
+});
+
+// Review fixes (Phase 1B-3): facts that don't prove the outcome never give
+// "verified", and facts that don't prove a failure never give "failed".
+
+async function typed(text, before, after, extra = {}) {
+  const step = { action: "type", text };
+  let value = before;
+  const facts = { fieldValue: () => value, ...extra };
+  const captured = await capture(step, facts);
+  value = after;
+  return { result: await verify(step, { before: captured, facts }), captured };
+}
+
+test("type: text that was already in the field isn't proof", async () => {
+  const { result } = await typed("a", "banana", "banana");
+  assert.notEqual(result.verdict, "verified");
+  assert.equal(result.verdict, "unverified");
+  const added = await typed("a", "banana", "bananaa");
+  assert.equal(added.result.verdict, "verified");
+});
+
+test("type: without a capture from before the step it is unverified", async () => {
+  const r = await verify(
+    { action: "type", text: "hello" },
+    { facts: { fieldValue: () => "hello" } },
+  );
+  assert.equal(r.verdict, "unverified");
+  const empty = await verify(
+    { action: "type", text: "hello" },
+    { before: {}, facts: { fieldValue: () => "hello" } },
+  );
+  assert.equal(empty.verdict, "unverified");
+});
+
+test("type: the field growing by the text and holding it is verified", async () => {
+  // Typed into the middle: the count of the text stays the same.
+  const { result } = await typed("aba", "aba", "aababa");
+  assert.equal(result.verdict, "verified");
+});
+
+test("type: a field that doesn't hold the text after the step fails", async () => {
+  const { result } = await typed("hello", "", "help", { changed: true });
+  assert.equal(result.verdict, "failed");
+});
+
+test("type: unreadable before or after is unverified", async () => {
+  const before = await typed("hi", null, "hi");
+  assert.equal(before.result.verdict, "unverified");
+  const after = await typed("hi", "", null);
+  assert.equal(after.result.verdict, "unverified");
+});
+
+test("capture keeps only a count and a length, never the value", async () => {
+  const secret = "correct horse";
+  const { captured } = await typed("horse", secret, secret + " horse");
+  assert.deepEqual(captured, { field: { count: 1, length: 13 } });
+  assert.doesNotMatch(JSON.stringify(captured), /horse|correct/);
+});
+
+test("save: a directory at the path fails, a relative path is unverified", async () => {
+  const step = { action: "press", text: "primary+s" };
+  const dir = await verify(step, {
+    startedAt: 1000,
+    expect: { file: "/home/user/Documents" },
+    facts: {
+      platform: "linux",
+      fileStat: () => ({ exists: true, isFile: false, mtimeMs: 2000 }),
+    },
+  });
+  assert.equal(dir.verdict, "failed");
+  for (const file of ["notes.txt", "./notes.txt", "Documents\\a.txt"]) {
+    let asked = 0;
+    const r = await verify(step, {
+      startedAt: 1000,
+      expect: { file },
+      facts: {
+        platform: "win32",
+        changed: true,
+        fileStat: () => (
+          asked++,
+          { exists: true, isFile: true, mtimeMs: 2000 }
+        ),
+      },
+    });
+    assert.equal(r.verdict, "unverified", file);
+    assert.equal(asked, 0);
+  }
+  const unknownKind = await verify(step, {
+    startedAt: 1000,
+    expect: { file: "/tmp/a.txt" },
+    facts: {
+      platform: "linux",
+      changed: true,
+      fileStat: () => ({ exists: true, mtimeMs: 2000 }),
+    },
+  });
+  assert.equal(unknownKind.verdict, "changed");
+});
+
+test("save: an mtime just before the start is unverified, not failed", async () => {
+  const run = (mtimeMs) =>
+    verify(
+      { action: "press", text: "primary+s" },
+      {
+        startedAt: 10_000,
+        expect: { file: "C:\\notes.txt" },
+        facts: {
+          platform: "win32",
+          fileStat: () => ({ exists: true, isFile: true, mtimeMs }),
+        },
+      },
+    );
+  assert.equal((await run(10_000)).verdict, "verified");
+  assert.equal((await run(9_999)).verdict, "unverified");
+  assert.equal((await run(7_501)).verdict, "unverified");
+  assert.equal((await run(7_500)).verdict, "failed");
+  assert.equal((await run(1_000)).verdict, "failed");
+});
+
+test("open: a Store app hosted by another process is not failed", async () => {
+  for (const id of ["ApplicationFrameHost.exe", "CalculatorApp.exe"]) {
+    const r = await verify(
+      { action: "open", text: "calculator" },
+      { facts: { platform: "win32", changed: true, frontApp: () => ({ id }) } },
+    );
+    assert.equal(r.verdict, "changed", id);
+  }
+});
+
+test("open: only apps known to own their window can fail", async () => {
+  const chrome = await verify(
+    { action: "open", text: "chrome" },
+    { facts: { platform: "win32", frontApp: () => ({ id: "explorer.exe" }) } },
+  );
+  assert.equal(chrome.verdict, "failed");
+  const edge = await verify(
+    { action: "open", text: "edge" },
+    {
+      expect: { app: { id: "msedge.exe" } },
+      facts: { platform: "win32", frontApp: () => ({ id: "chrome.exe" }) },
+    },
+  );
+  assert.equal(edge.verdict, "failed");
+  const other = await verify(
+    { action: "open", text: "thing" },
+    {
+      expect: { app: { id: "thing.exe" } },
+      facts: { platform: "win32", frontApp: () => ({ id: "chrome.exe" }) },
+    },
+  );
+  assert.equal(other.verdict, "unverified");
+});
+
+test("open: a folder on Windows is never verified from explorer.exe alone", async () => {
+  for (const text of ["files", "downloads", "documents"]) {
+    for (const changed of [true, false]) {
+      const r = await verify(
+        { action: "open", text },
+        {
+          facts: {
+            platform: "win32",
+            changed,
+            frontApp: () => ({ id: "explorer.exe" }),
+          },
+        },
+      );
+      assert.equal(r.verdict, changed ? "changed" : "unverified", text);
+    }
+  }
+  const windowed = await verify(
+    { action: "open", text: "downloads" },
+    {
+      expect: { window: 77 },
+      facts: {
+        platform: "win32",
+        frontApp: () => ({ id: "explorer.exe" }),
+        frontWindow: () => 77,
+      },
+    },
+  );
+  assert.equal(windowed.verdict, "verified");
+  const elsewhere = await verify(
+    { action: "open", text: "downloads" },
+    {
+      expect: { window: 77 },
+      facts: {
+        platform: "win32",
+        changed: true,
+        frontApp: () => ({ id: "explorer.exe" }),
+        frontWindow: () => 78,
+      },
+    },
+  );
+  assert.equal(elsewhere.verdict, "changed");
+});
+
+test("factsFor: no window token on macOS, and files report whether they are files", async (t) => {
+  const mac = factsFor({ platform: "darwin" });
+  assert.equal(mac.frontWindow, undefined);
+  assert.equal("frontWindow" in mac, false);
+  const dir = mkdtempSync(join(tmpdir(), "skyfall-verify-"));
+  t.after(() => rmSync(dir, { recursive: true, force: true }));
+  const file = join(dir, "a.txt");
+  writeFileSync(file, "x");
+  const facts = factsFor({ platform: "linux" });
+  assert.equal((await facts.fileStat(file)).isFile, true);
+  assert.equal((await facts.fileStat(dir)).isFile, false);
+  const r = await verify(
+    { action: "press", text: "primary+s" },
+    { startedAt: 0, expect: { file: dir }, facts },
+  );
+  assert.equal(r.verdict, "failed");
 });
