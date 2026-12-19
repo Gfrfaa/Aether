@@ -10,6 +10,9 @@ const { createDedupe } = require("./frames");
 
 const jpeg = "data:image/jpeg;base64,";
 const frameInterval = 1000;
+// How long a model answer waits when Google's transcript so far is exactly a
+// stop phrase but not finished.
+const stopHold = 600;
 
 // Before the socket opens, a transport error says nothing about the API key.
 // Match only known codes. The error text can contain a credential or URL.
@@ -418,14 +421,57 @@ class Gemini {
       turn.heard = this.direct
         ? (turn.heard || "") + e.transcript
         : e.transcript;
+      if (this.direct && e.heardAll) turn.heardAll = true;
       this.expect(turn, turn.heard);
       // OpenRouter's transcript is the whole utterance. Google's is final
       // when it says so.
       if ((!this.direct || e.heardAll) && this.spokenStop(turn)) return;
+      // A held answer waits for the rest of the utterance. Any change decides.
+      if (turn.held && (e.heardAll || !this.stopSoFar(turn))) {
+        this.release(turn);
+        if (this.turn !== turn) return;
+      }
     }
-    // Google's fragments are complete once the model answers. Check before
-    // any reply or tool call from that turn is used.
-    if ((e.delta || e.calls?.length || e.done) && this.spokenStop(turn)) return;
+    if (!(e.delta || e.calls?.length || e.done)) return;
+    if (!this.direct) {
+      // OpenRouter's completed transcript is final before the model answers.
+      if (this.spokenStop(turn)) return;
+    } else if (turn.held) {
+      turn.held.events.push(e);
+      return;
+    } else if (!turn.heardAll && !turn.decided && this.stopSoFar(turn)) {
+      // Google's fragments can lag the model's answer: "Stop", a tool call,
+      // then " the music". Hold every reply and call from this turn until the
+      // transcript finishes, changes or stopHold passes. Nothing runs before.
+      turn.held = {
+        events: [e],
+        timer: setTimeout(() => this.release(turn), stopHold),
+      };
+      return;
+    }
+    return this.answer(turn, e);
+  }
+  stopSoFar(turn) {
+    return !!turn.heard && !!stopCommand(turn.heard, this.language);
+  }
+  // Decide a held turn once: a stop phrase stops, anything else is handled
+  // in the order it arrived, as if it had just come from the socket.
+  release(turn) {
+    const held = turn.held;
+    if (!held) return;
+    clearTimeout(held.timer);
+    turn.held = null;
+    if (this.turn !== turn || this.spokenStop(turn)) return;
+    turn.decided = true;
+    const ws = this.ws;
+    for (const e of held.events) {
+      if (this.turn !== turn) return;
+      this.answer(turn, e).catch((err) => {
+        if (ws === this.ws) this.fail(err.message);
+      });
+    }
+  }
+  async answer(turn, e) {
     if (e.delta) {
       turn.reply += e.delta;
       this.status(turn.reply);

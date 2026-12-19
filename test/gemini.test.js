@@ -1,7 +1,10 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { EventEmitter } = require("node:events");
-const { setImmediate: flush } = require("node:timers/promises");
+const {
+  setImmediate: flush,
+  setTimeout: delay,
+} = require("node:timers/promises");
 const { Gemini } = require("../app/gemini");
 const { translate } = require("../app/i18n");
 const { typeWindowsText } = require("../app/input-guard");
@@ -1016,6 +1019,12 @@ test("Google: a spoken stop takes the person's Stop path and its tool call never
   assert.deepEqual(heard, []);
   ws.message({ toolCall: { functionCalls: [call] } });
   await flush();
+  // The model answered before the transcript finished. Its call is held,
+  // never run, while the app waits for the rest of the utterance.
+  assert.deepEqual(heard, []);
+  assert.deepEqual(actions, []);
+  assert.equal(bot.ws, ws);
+  await delay(650);
   assert.deepEqual(heard, ["Stop."]);
   assert.deepEqual(actions, []);
   assert.notEqual(bot.ws, ws, "the socket that heard the stop is dropped");
@@ -1024,6 +1033,74 @@ test("Google: a spoken stop takes the person's Stop path and its tool call never
   await flush();
   assert.deepEqual(actions, []);
   assert.deepEqual(heard, ["Stop."]);
+});
+test("Google: a fragment that lags the model's tool call is not a stop", async (t) => {
+  const heard = [];
+  const { bot, actions, errors } = setup(t, "gemini", {
+    workflow: (text) => heard.push(text),
+  });
+  const ws = await start(bot);
+  bot.audio(Buffer.alloc(640));
+  await flush();
+  ws.message({ serverContent: { inputTranscription: { text: "Stop" } } });
+  ws.message({ toolCall: { functionCalls: [call] } });
+  await flush();
+  assert.deepEqual(actions, [], "the call waits while the text is only 'Stop'");
+  ws.message({ serverContent: { inputTranscription: { text: " the music" } } });
+  await flush();
+  assert.deepEqual(heard, []);
+  assert.deepEqual(actions, [label]);
+  assert.deepEqual(errors, []);
+  assert.equal(bot.ws, ws, "the voice session goes on");
+  await delay(650);
+  assert.deepEqual(heard, []);
+  assert.deepEqual(actions, [label], "the held call ran once");
+});
+test("Google: a finished 'Stop.' stops and a held tool call never runs", async (t) => {
+  const heard = [];
+  const { bot, actions } = setup(t, "gemini", {
+    workflow: (text) => heard.push(text) && Promise.resolve(""),
+  });
+  const ws = await start(bot);
+  bot.audio(Buffer.alloc(640));
+  await flush();
+  ws.message({ serverContent: { inputTranscription: { text: "Stop" } } });
+  ws.message({ toolCall: { functionCalls: [call] } });
+  await flush();
+  assert.deepEqual(heard, []);
+  ws.message({
+    serverContent: { inputTranscription: { text: ".", finished: true } },
+  });
+  await flush();
+  assert.deepEqual(heard, ["Stop."]);
+  assert.deepEqual(actions, []);
+  assert.notEqual(bot.ws, ws);
+  await delay(650);
+  assert.deepEqual(heard, ["Stop."]);
+  assert.deepEqual(actions, []);
+});
+test("Google: 'Stop' with no more fragments within the hold stops", async (t) => {
+  const heard = [];
+  const { bot, actions, answers } = setup(t, "gemini", {
+    workflow: (text) => heard.push(text) && Promise.resolve(""),
+  });
+  const ws = await start(bot);
+  bot.audio(Buffer.alloc(640));
+  await flush();
+  ws.message({ serverContent: { inputTranscription: { text: "Stop" } } });
+  ws.message({
+    serverContent: { outputTranscription: { text: "Stopping the music." } },
+  });
+  ws.message({ toolCall: { functionCalls: [call] } });
+  ws.message({ serverContent: { turnComplete: true } });
+  await delay(300);
+  assert.deepEqual(heard, [], "still waiting for the rest of the utterance");
+  assert.deepEqual(actions, []);
+  await delay(350);
+  assert.deepEqual(heard, ["Stop"]);
+  assert.deepEqual(actions, []);
+  assert.deepEqual(answers, [], "the model's held reply is never shown");
+  assert.notEqual(bot.ws, ws);
 });
 test("Google: a finished stop transcript stops before the model answers", async (t) => {
   const heard = [];
