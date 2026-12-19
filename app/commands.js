@@ -1,5 +1,6 @@
 const { quickCommand } = require("./languages");
 const { shortcut, systemKeys } = require("./shortcuts");
+const phrases = require("./phrases.json");
 const { windowsApps } = require("./windows-apps");
 const folders = ["desktop", "downloads", "documents", "pictures", "videos"];
 const programs = {
@@ -138,6 +139,66 @@ function spoken(input) {
     .replace(/\s+/g, " ");
   return withoutCommandPrefix(text).replace(/,? please$/, "");
 }
+// Hindi in Devanagari and in Latin letters. Spellings differ in the nukta
+// (आवाज़, आवाज), the chandrabindu and joiners, so both sides drop them.
+function hindi(input) {
+  const text = input
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(/[\u093C\u200C\u200D]/gu, "")
+    .replaceAll("\u0901", "\u0902")
+    .replaceAll("’", "'")
+    .replace(/\s+/gu, " ")
+    .trim()
+    .replace(/[.!?।॥]+$/u, "")
+    .trim();
+  return text
+    .replace(/^(?:(?:hey|हे),? )?(?:sky ?fall|open ?sky|स्काई ?फॉल),? /u, "")
+    .replace(/^(?:please|कृपया),? /u, "")
+    .replace(/,? (?:please|प्लीज|कृपया)$/u, "");
+}
+// Exact whole phrases only, as in the phrasebook for scrolling.
+const hindiCommands = new Map();
+for (const [command, list] of Object.entries(phrases.hi.commands))
+  for (const text of list) {
+    const key = hindi(text);
+    if (hindiCommands.has(key) && hindiCommands.get(key) !== command)
+      throw Error("Conflicting command: " + text);
+    hindiCommands.set(key, command);
+  }
+const hindiLanguage = (language = "auto") => ["auto", "hi"].includes(language);
+const stopWords = new Set([
+  "stop",
+  "cancel",
+  "stop it",
+  "stop that",
+  "cancel it",
+  "cancel that",
+  "stop the task",
+  "cancel the task",
+  "stop this task",
+  "cancel this task",
+  "stop everything",
+]);
+// "Stop" and "cancel" end the current task. This only recognizes the words.
+// The caller stops, the same as the stop button. It is never a desktop step.
+function stopCommand(input, language = "auto") {
+  if (typeof input !== "string") return;
+  if (
+    stopWords.has(spoken(input)) ||
+    (hindiLanguage(language) && hindiCommands.get(hindi(input)) === "stop")
+  )
+    return { action: "stop" };
+}
+function hindiStep(input, language, platform) {
+  if (!hindiLanguage(language)) return;
+  const command = hindiCommands.get(hindi(input));
+  if (!command || command === "stop") return;
+  if (folders.includes(command)) return { action: "open", text: command };
+  if (command === "nextwindow" || command === "previouswindow")
+    return shortcut(command.replace("window", " window"), platform);
+  return { action: "press", text: command };
+}
 // Steps local() made for the person's own words. Only these may press the
 // system keys. A model's step is parsed from text, so it is never in here,
 // and neither is a copy.
@@ -180,7 +241,7 @@ function local(input, language, platform = process.platform) {
     )
       return { action: "open", text: name };
   }
-  const step = shortcut(text, platform);
+  const step = shortcut(text, platform) || hindiStep(input, language, platform);
   if (step) return trusted(step);
   // Keep punctuation keys (press primary+.) intact and accept key aliases.
   // Normalize and validate each candidate in order: the raw text, then
@@ -372,6 +433,7 @@ module.exports = {
   navigation,
   normalizeShortcut,
   LocalCommands,
+  stopCommand,
   programs,
   folders,
   validate,

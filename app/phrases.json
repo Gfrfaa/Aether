@@ -219,7 +219,191 @@
     "browser": ["ब्राउज़र खोलो", "ब्राउजर खोलो", "ब्राउज़र खोलें"],
     "listening": "सुन रहा हूँ",
     "working": "काम जारी है",
-    "done": "हो गया"
+    "done": "हो गया",
+    "commands": {
+      "volumeup": [
+        "आवाज़ बढ़ाओ",
+        "आवाज़ बढ़ाएं",
+        "आवाज़ बढ़ाइए",
+        "आवाज़ बढ़ा दो",
+        "आवाज़ तेज़ करो",
+        "आवाज़ तेज़ करें",
+        "वॉल्यूम बढ़ाओ",
+        "वॉल्यूम बढ़ाएं",
+        "वॉल्यूम बढ़ा दो",
+        "वॉल्यूम अप",
+        "awaaz badhao",
+        "awaz badhao",
+        "aawaz badhao",
+        "awaaz badha do",
+        "awaaz tez karo",
+        "volume badhao",
+        "volume badha do",
+        "volume badhaiye"
+      ],
+      "volumedown": [
+        "आवाज़ कम करो",
+        "आवाज़ कम करें",
+        "आवाज़ कम कीजिए",
+        "आवाज़ कम कर दो",
+        "आवाज़ घटाओ",
+        "आवाज़ धीमी करो",
+        "वॉल्यूम कम करो",
+        "वॉल्यूम कम करें",
+        "वॉल्यूम घटाओ",
+        "वॉल्यूम डाउन",
+        "awaaz kam karo",
+        "awaz kam karo",
+        "aawaz kam karo",
+        "awaaz kam kar do",
+        "awaaz ghatao",
+        "volume kam karo",
+        "volume kam kar do",
+        "volume ghatao"
+      ],
+      "volumemute": [
+        "म्यूट करो",
+        "म्यूट करें",
+        "म्यूट कर दो",
+        "आवाज़ बंद करो",
+        "आवाज़ बंद करें",
+        "आवाज़ बंद कर दो",
+        "mute karo",
+        "mute kar do",
+        "awaaz band karo",
+        "awaz band karo"
+      ],
+      "playpause": [
+        "गाना चलाओ",
+        "गाना रोको",
+        "प्ले करो",
+        "प्ले करें",
+        "पॉज़ करो",
+        "पॉज़ करें",
+        "gaana chalao",
+        "gana chalao",
+        "gaana roko",
+        "gana roko",
+        "play karo",
+        "pause karo"
+      ],
+      "nexttrack": [
+        "अगला गाना",
+        "अगला गाना चलाओ",
+        "अगला गाना लगाओ",
+        "अगला ट्रैक",
+        "agla gaana",
+        "agla gana",
+        "agla gaana chalao",
+        "agla gana chalao",
+        "agla track"
+      ],
+      "previoustrack": [
+        "पिछला गाना",
+        "पिछला गाना चलाओ",
+        "पिछला गाना लगाओ",
+        "पिछला ट्रैक",
+        "pichla gaana",
+        "pichla gana",
+        "pichla gaana chalao",
+        "pichla gana chalao",
+        "pichla track"
+      ],
+      "minimizewindow": [
+        "विंडो छोटी करो",
+        "विंडो छोटी करें",
+        "विंडो मिनिमाइज़ करो",
+        "विंडो मिनिमाइज़ करें",
+        "मिनिमाइज़ करो",
+        "window chhoti karo",
+        "window choti karo",
+        "window minimize karo",
+        "minimize karo"
+      ],
+      "maximizewindow": [
+        "विंडो बड़ी करो",
+        "विंडो बड़ी करें",
+        "विंडो मैक्सिमाइज़ करो",
+        "विंडो मैक्सिमाइज़ करें",
+        "मैक्सिमाइज़ करो",
+        "window badi karo",
+        "window bada karo",
+        "window maximize karo",
+        "maximize karo"
+      ],
+      "restorewindow": [
+        "विंडो रीस्टोर करो",
+        "विंडो रीस्टोर करें",
+        "विंडो पहले जैसी करो",
+        "window restore karo"
+      ],
+      "nextwindow": [
+        "अगली विंडो",
+        "अगली विंडो पर जाओ",
+        "अगली विंडो दिखाओ",
+        "agli window",
+        "agli window par jao"
+      ],
+      "previouswindow": [
+        "पिछली विंडो",
+        "पिछली विंडो पर जाओ",
+        "पिछली विंडो दिखाओ",
+        "pichli window",
+        "pichli window par jao"
+      ],
+      "documents": [
+        "डॉक्यूमेंट्स खोलो",
+        "डॉक्यूमेंट्स खोलें",
+        "डॉक्यूमेंट्स फ़ोल्डर खोलो",
+        "दस्तावेज़ खोलो",
+        "documents kholo",
+        "documents folder kholo"
+      ],
+      "downloads": [
+        "डाउनलोड्स खोलो",
+        "डाउनलोड्स खोलें",
+        "डाउनलोड खोलो",
+        "डाउनलोड्स फ़ोल्डर खोलो",
+        "downloads kholo",
+        "download kholo",
+        "downloads folder kholo"
+      ],
+      "desktop": [
+        "डेस्कटॉप खोलो",
+        "डेस्कटॉप खोलें",
+        "डेस्कटॉप फ़ोल्डर खोलो",
+        "desktop kholo",
+        "desktop folder kholo"
+      ],
+      "pictures": [
+        "पिक्चर्स खोलो",
+        "पिक्चर्स खोलें",
+        "तस्वीरें खोलो",
+        "पिक्चर्स फ़ोल्डर खोलो",
+        "pictures kholo",
+        "pictures folder kholo"
+      ],
+      "stop": [
+        "रुको",
+        "रुकिए",
+        "रुक जाओ",
+        "रोको",
+        "रोक दो",
+        "रोकिए",
+        "बस करो",
+        "कैंसल करो",
+        "कैंसल करें",
+        "रद्द करो",
+        "रद्द करें",
+        "ruko",
+        "ruk jao",
+        "roko",
+        "rok do",
+        "bas karo",
+        "cancel karo",
+        "cancel kar do"
+      ]
+    }
   },
   "hr": {
     "down": "Pomakni se dolje",
