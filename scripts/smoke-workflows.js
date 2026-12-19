@@ -30,7 +30,18 @@ module.exports = async function testReplay({ bar, driver, send, check }) {
       if (channel !== "ui" || event !== "media")
         return original.send.apply(this, arguments);
       assert.equal(data.kind, "frame");
-      ipcMain.emit("result", {}, data.id, "synthetic frame " + ++frame);
+      // Answer as the bar does: from its own top frame, with an image URL.
+      const fromBar = {
+        sender: bar.webContents,
+        senderFrame: bar.webContents.mainFrame,
+      };
+      const text = "synthetic frame " + ++frame;
+      ipcMain.emit(
+        "result",
+        fromBar,
+        data.id,
+        "data:image/jpeg;base64," + Buffer.from(text).toString("base64"),
+      );
     };
     // With no other foreground window, Windows can leave the bar focused.
     // Labels still display, but a mixed workflow must stop before any input.

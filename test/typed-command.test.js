@@ -5,11 +5,12 @@ const os = require("node:os");
 const path = require("node:path");
 const { EventEmitter } = require("node:events");
 const { setImmediate: tick } = require("node:timers/promises");
+const { compileFunction } = require("node:vm");
+const { createRequire } = require("node:module");
 
 function loadCommand(t, Client, driver = {}, cursor) {
   const ipcMain = new EventEmitter();
   ipcMain.handle = () => {};
-  if (driver.gnome) t.after(() => ipcMain.emit("stop", {}));
   // Load the real command handler with no desktop, credentials, or provider.
   function stub(name, exports) {
     const id = require.resolve(name);
@@ -45,11 +46,40 @@ function loadCommand(t, Client, driver = {}, cursor) {
     slots: {},
   });
   stub("../app/codex", { Subscription: Client });
-  const main = require.resolve("../app/main");
-  t.after(() => delete require.cache[main]);
-  require("../app/main");
+  // Run the real main process with a bar window, so commands arrive the way
+  // they do in the app: from the bar's own top frame.
+  const filename = require.resolve("../app/main");
+  const mainFrame = {};
+  // A bar that is on screen but doesn't have the keyboard.
+  const testBar = {
+    isDestroyed: () => false,
+    isFocused: () => false,
+    isVisible: () => true,
+    getBounds: () => ({ x: 0, y: 0, width: 240, height: 42 }),
+    hide() {},
+    show() {},
+    showInactive() {},
+    webContents: { mainFrame, send() {} },
+  };
+  const boot = compileFunction(
+    fs.readFileSync(filename, "utf8") + "\nbar = testBar;",
+    ["require", "module", "exports", "__filename", "__dirname", "testBar"],
+    { filename },
+  );
+  const module = { exports: {} };
+  boot(
+    createRequire(filename),
+    module,
+    module.exports,
+    filename,
+    path.dirname(filename),
+    testBar,
+  );
   const [command] = ipcMain.listeners("command");
-  return command;
+  const fromBar = { sender: testBar.webContents, senderFrame: mainFrame };
+  // End the session the way the bar's Stop button does, so no timer is left.
+  t.after(() => ipcMain.emit("stop", fromBar));
+  return (_, input) => command(fromBar, input);
 }
 
 test("a late typed command failure cannot stop its replacement", async (t) => {
@@ -69,6 +99,7 @@ test("a late typed command failure cannot stop its replacement", async (t) => {
     fail(message) {
       errors.push(message);
     }
+    close() {}
   }
   const command = loadCommand(t, Client);
   const first = command({}, "Describe this picture");
@@ -101,6 +132,7 @@ test("only a held Enter waits and takeover prevents dispatch", async (t) => {
     async ask(text) {
       attempts.push(text);
     }
+    close() {}
   }
   let active = "first-window";
   let x = 0;

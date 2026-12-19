@@ -89,7 +89,13 @@ app
               "delete workflow badge",
             ]) {
               await run('hint = ""; refresh()');
-              await command({ sender: bar.webContents }, input);
+              await command(
+                {
+                  sender: bar.webContents,
+                  senderFrame: bar.webContents.mainFrame,
+                },
+                input,
+              );
               assert.equal(
                 await run("input.placeholder"),
                 "Try scroll, screenshot, open or label.",

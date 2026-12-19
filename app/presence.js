@@ -1,3 +1,4 @@
+const { fromWindow } = require("./ipc-guard");
 const {
   app,
   BrowserWindow,
@@ -63,14 +64,14 @@ class Presence {
     Object.assign(this, { state, choose, open, tr });
     this.tip = "Opensky";
     ipcMain.on("menu:size", (event, height) => {
-      if (event.sender !== this.menu?.webContents) return;
+      if (!fromWindow(event, this.menu)) return;
       if (Number.isFinite(height)) this.place(Math.ceil(height));
     });
     // Quitting closes every window. One that refuses would keep Opensky running
     // where nobody can see it, and no update could be installed.
     app.on("before-quit", () => (this.quitting = true));
     ipcMain.on("menu:choose", (event, id) => {
-      if (event.sender !== this.menu?.webContents) return;
+      if (!fromWindow(event, this.menu)) return;
       this.menu.hide();
       if (typeof id === "string" && id) this.pick(id);
     });

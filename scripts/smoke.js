@@ -886,7 +886,14 @@ app
           // known yet.
           const speak = () => {
             for (let i = 0; i < 4 + 45; i++)
-              ipcMain.emit("audio", {}, Buffer.alloc(640, i < 4 ? 8 : 0));
+              ipcMain.emit(
+                "audio",
+                {
+                  sender: bar.webContents,
+                  senderFrame: bar.webContents.mainFrame,
+                },
+                Buffer.alloc(640, i < 4 ? 8 : 0),
+              );
           };
           try {
             driver.press = (key) => keys.push(key);

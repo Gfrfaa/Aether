@@ -85,6 +85,12 @@ const { Presence } = require("./presence");
 const { normalizeBaseUrl } = require("./gateway-url");
 const { Updates } = require("./updates");
 const { writeAtomic, readJson } = require("./atomic-file");
+const {
+  fromWindow,
+  isAudio,
+  isRequestId,
+  isMediaResult,
+} = require("./ipc-guard");
 const { permissions, requestMicrophone, OldAccess } = require("./permissions");
 const { compact, BarBounds, onlyRoom } = require("./bar-bounds");
 const {
@@ -641,12 +647,8 @@ function refreshSettings() {
 }
 // Handlers answer only Opensky's own bar and setup window, never a frame
 // inside them.
-const ours = (event) =>
-  setup?.owns(event) ||
-  (bar &&
-    !bar.isDestroyed() &&
-    event.sender === bar.webContents &&
-    event.senderFrame === bar.webContents.mainFrame);
+const fromBar = (event) => fromWindow(event, bar);
+const ours = (event) => setup?.owns(event) || fromBar(event);
 function handle(name, fn) {
   setupHandler(name, (event, ...args) => {
     if (!ours(event)) throw Error("Unknown window.");
@@ -1225,7 +1227,12 @@ function arm() {
 }
 let requestId = 0;
 const requests = new Map();
-ipcMain.on("result", (_, id, value, error) => requests.get(id)?.(value, error));
+ipcMain.on("result", (event, id, value, error) => {
+  // Only the bar captures, and only for a request it was sent.
+  if (!fromBar(event) || !isRequestId(id) || !isMediaResult(value, error))
+    return;
+  requests.get(id)?.(value, error);
+});
 async function capture() {
   const output = await driver.monitor();
   const shot = await driver.screenshot(output.name);
@@ -1870,7 +1877,10 @@ function connect() {
     arm,
   }));
 }
-ipcMain.handle("settings", settings);
+ipcMain.handle("settings", (event) => {
+  if (!ours(event)) throw Error("Unknown window.");
+  return settings();
+});
 const links = {
   openai: "https://platform.openai.com/api-keys",
   google: "https://aistudio.google.com/apikey",
@@ -1885,30 +1895,27 @@ handle("getKey", (id) => {
   if (Object.hasOwn(links, id)) return shell.openExternal(links[id]);
 });
 ipcMain.on("resize", (event, width, height) => {
-  if (
-    !bar ||
-    bar.isDestroyed() ||
-    event.sender !== bar.webContents ||
-    !Number.isFinite(width) ||
-    !Number.isFinite(height)
-  )
+  if (!fromBar(event) || !Number.isFinite(width) || !Number.isFinite(height))
     return;
   position({ width, height });
 });
 ipcMain.on("stop", (event, reason) => {
+  if (!fromBar(event) && !setup?.owns(event)) return;
   if (setup?.trial) return setup.failedTrial();
-  if (event.sender === bar?.webContents && reason === "microphone")
+  if (fromBar(event) && reason === "microphone")
     return stop("Voice stopped. Check your microphone and try again.");
   stop();
 });
 ipcMain.on("quit", (event) => {
-  if (event.sender === bar?.webContents) app.quit();
+  if (fromBar(event)) app.quit();
 });
-ipcMain.on("hide", () => {
+ipcMain.on("hide", (event) => {
+  if (!fromBar(event)) return;
   stop();
   if (!bar.isDestroyed()) bar.hide();
 });
-ipcMain.on("audio", (_, bytes) => {
+ipcMain.on("audio", (event, bytes) => {
+  if (!fromBar(event) || !isAudio(bytes)) return;
   if (setup?.trial) return setup.audio(bytes);
   if (!voice) return;
   // While a question is open, nothing said reaches the AI.
@@ -1916,7 +1923,7 @@ ipcMain.on("audio", (_, bytes) => {
   else live?.audio(bytes);
 });
 ipcMain.handle("voice", async (event, automatic = false) => {
-  if (event.sender !== bar?.webContents) return;
+  if (!fromBar(event)) return;
   // Trying the voice in setup uses the same microphone, and nothing else.
   if (setup?.trial) {
     if (mac) {
@@ -2012,8 +2019,9 @@ async function startListening(requested, automatic) {
   return { capture: !compositor, rate: client.rate || 24000 };
 }
 // Prepare the local CLI during typing. No microphone, frames or prompt are sent.
-ipcMain.on("warm", () => {
+ipcMain.on("warm", (event) => {
   if (
+    !fromBar(event) ||
     waylandOnly ||
     !configured() ||
     provider() !== "chatgpt" ||
@@ -2120,8 +2128,8 @@ async function waitKeys(lifted, { signal, window, ...options }) {
     throw Error("Paused · The target changed. Ask again.");
 }
 ipcMain.on("command", (event, input) => {
-  if (event.sender !== bar?.webContents || typeof input !== "string") return;
-  if (!input.trim()) return;
+  if (!fromBar(event) || typeof input !== "string") return;
+  if (!input.trim() || input.length > 4000) return;
   if (waylandOnly) return waylandCommand(event, input);
   request = input;
   return run(input);
@@ -2129,7 +2137,7 @@ ipcMain.on("command", (event, input) => {
 // Buttons in the bar only name a step. They never carry a request or approve.
 let confirmUpdate;
 ipcMain.on("next", (event, act) => {
-  if (event.sender !== bar?.webContents || typeof act !== "string") return;
+  if (!fromBar(event) || typeof act !== "string") return;
   const answer = confirmUpdate;
   confirmUpdate = null;
   answer?.(act === "update");
