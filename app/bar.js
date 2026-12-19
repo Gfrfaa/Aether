@@ -321,7 +321,12 @@ function reset() {
 async function startVoice(automatic) {
   const v = version;
   const session = await sky.invoke("voice", automatic);
-  if (v !== version || !session) return;
+  if (v !== version) return;
+  if (!session) {
+    // The main process may have suppressed automatic listening for a game.
+    if (automatic) waiting = false;
+    return;
+  }
   voice = true;
   show("listening");
   const mic = await navigator.mediaDevices.getUserMedia({

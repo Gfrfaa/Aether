@@ -72,3 +72,92 @@ test("with it on, Claude isn't checked at start", () => {
     /claudeWanted\(\) && resourceState\(\)\.proactiveChecks\)\s*setTimeout\(\(\) => checkClaude\(\)/,
   );
 });
+
+test("Windows checks for a full-screen game before taking focus and skips optional work", async (t) => {
+  let game = true;
+  const main = loadMain(t, {
+    platform: "win32",
+    driver: desk({ fullScreen: () => game }),
+    client: fakeClient(async () => "Done"),
+  });
+  main.bar.visible = false;
+  assert.equal(main.inside.perfState(), "hidden/gaming");
+  main.bar.focus = () => {
+    main.bar.focused = true;
+    game = false;
+  };
+  main.bar.blur = () => {
+    main.bar.focused = false;
+  };
+  await main.inside.show();
+  assert.equal(main.helpers.warms, 0);
+  main.send("warm");
+  assert.ok(!main.inside.now().live);
+  assert.equal(await main.invoke("voice", true), undefined);
+  assert.equal(main.inside.now().voice, false);
+  assert.equal((await main.invoke("voice", false)).capture, true);
+  main.inside.stop();
+  main.bar.focused = false;
+  assert.equal(main.inside.settings().resourceMode, "idle");
+  main.send("warm");
+  assert.ok(main.inside.now().live);
+});
+
+test("A full-screen game during the startup delay blocks only the automatic Claude check", async (t) => {
+  let game = false,
+    checks = 0;
+  const main = loadMain(t, {
+    platform: "win32",
+    driver: desk({ fullScreen: () => game }),
+  });
+  main.claude.instance.status = async () => {
+    checks++;
+    return { state: "ready" };
+  };
+  assert.equal(main.inside.resourceState().proactiveChecks, true);
+  game = true;
+  await main.inside.checkClaude();
+  assert.equal(checks, 0);
+  assert.deepEqual(await main.invoke("intelligence"), { state: "ready" });
+  assert.equal(checks, 1);
+  game = false;
+  await main.inside.checkClaude();
+  assert.equal(checks, 2);
+  main.inside.setConfig({ lowResource: true });
+  await main.inside.checkClaude();
+  assert.equal(checks, 2);
+});
+
+test("Full-screen detection never prevents a requested Windows command", async (t) => {
+  const driver = desk({ fullScreen: () => true });
+  const main = loadMain(t, { platform: "win32", driver });
+  const pending = main.command("scroll down");
+  const active = main.inside.resourceState();
+  await pending;
+  assert.equal(active.mode, "active");
+  assert.equal(active.warmHelpers, false);
+  assert.deepEqual(driver.log.scrolls, [600]);
+  assert.equal(main.inside.resourceState().mode, "gaming");
+  driver.fullScreen = () => {
+    throw Error("Shell unavailable");
+  };
+  assert.equal(main.inside.resourceState().mode, "idle");
+});
+
+test("A game starting during Windows voice preparation cancels automatic listening", async (t) => {
+  let game = false;
+  class Client extends fakeClient(async () => "Done") {
+    async voiceReady() {
+      game = true;
+    }
+  }
+  const main = loadMain(t, {
+    platform: "win32",
+    driver: desk({ fullScreen: () => game }),
+    client: Client,
+  });
+  assert.equal(await main.invoke("voice", true), undefined);
+  assert.equal(main.inside.now().voice, false);
+  assert.equal(main.inside.now().busy, false);
+  assert.equal(main.inside.now().live, null);
+});

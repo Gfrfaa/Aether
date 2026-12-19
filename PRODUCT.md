@@ -350,6 +350,10 @@ The bar is Opensky, most of the time. It’s a small strip near the top of the s
 
 Press <kbd>Ctrl</kbd> + <kbd>Space</kbd> (<kbd>⌃</kbd> <kbd>Space</kbd> on a Mac) and it opens and starts listening. Talk, or just type and it stops listening. Drag it where you like.
 
+**Full-screen games on Windows.** When Windows reports a full-screen Direct3D application, SkyFall skips its optional Claude startup check, keyboard helper warm-up and AI warm-up while you type. Opening the bar during a game leaves the microphone off. Press the microphone to start voice yourself. Commands you request still work. The same limits apply with the low-resource setting enabled.
+
+SkyFall checks the Windows Shell notification state before the bar takes focus. It keeps that decision while the bar has focus, since switching away from a game can change what Windows reports. This check does not read a window title or take a screenshot. Borderless games and other graphics APIs may not produce this signal.
+
 | The bar is | When | Until |
 | --- | --- | --- |
 | Idle | It’s open with nothing to do | You speak, type or hide it |
@@ -415,7 +419,7 @@ On a Mac and on Windows, voice works as soon as you install Opensky. A speech pr
 | --- | --- |
 | **VOICE-1** | **Settings → Voice** always says who hears you. If it isn’t only your computer, Opensky names the company. |
 | **VOICE-2** | If speech is turned into text here and that fails, voice stops. Your sound is never sent to an AI instead. |
-| **VOICE-3** | Opening the bar starts listening. Hiding it stops listening. You can turn the first part off. |
+| **VOICE-3** | Opening the bar can start listening if enabled. On Windows, gaming mode suppresses automatic listening. Hiding the bar stops listening. |
 | **VOICE-4** | When an AI hears you directly, opening the bar doesn’t start listening, unless you turned that on yourself. |
 | **VOICE-5** | Opening at login never turns on the microphone. |
 | **VOICE-6** | Opensky never saves your voice. |

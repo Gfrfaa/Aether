@@ -127,6 +127,11 @@ function loadBar(options = {}) {
   };
   const source = fs.readFileSync(path.join(__dirname, "../app/bar.js"), "utf8");
   vm.runInNewContext(source, sandbox, { filename: "bar.js" });
+  if (options.autoListen)
+    vm.runInNewContext(
+      'settled = true; prefs = { onboarded:true, configured:true, autoListen:true, permissions:{mic:"ready"} }',
+      sandbox,
+    );
   const text = (node) =>
     typeof node === "string"
       ? node
@@ -489,4 +494,27 @@ test("without numbers, or with bad ones, a frame is 1440 px at 0.78 as before", 
     await frameResult(bar, { frame: { maxEdge: 1440, quality: 0.78 } }),
     { width: 900, height: 1440, type: "image/jpeg", quality: 0.78 },
   );
+});
+
+test("Declining automatic listening leaves ordinary typing alone", async () => {
+  const calls = [];
+  const bar = loadBar({
+    autoListen: true,
+    invoke: async (...args) => {
+      calls.push(args);
+      return undefined;
+    },
+  });
+  await bar.ui("opened");
+  await new Promise(setImmediate);
+  assert.deepEqual(calls, [["voice", true]]);
+  let prevented = false;
+  bar.key({
+    key: "a",
+    preventDefault() {
+      prevented = true;
+    },
+  });
+  assert.equal(prevented, false);
+  assert.deepEqual(bar.sent, []);
 });

@@ -294,6 +294,7 @@ function loadMain(
     "media",
     "perfState",
     "resourceState",
+    "checkClaude",
     "ownWhisper",
     "ownOnDevice",
     "show",

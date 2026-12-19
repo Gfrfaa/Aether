@@ -1036,7 +1036,7 @@ resources.own("model-client", () => {
   auth = null;
 });
 let claudeStatus = null;
-async function checkClaude() {
+async function detectClaude() {
   const done = perf.start("claude.detect");
   claudeStatus = await claude.status();
   done();
@@ -1047,8 +1047,14 @@ const claudeState = () => claudeStatus?.state || "";
 // Whether Claude was chosen, or connected or disconnected in Settings before.
 const claudeWanted = () =>
   provider() === "claude" || typeof config.claudeDisconnected === "boolean";
+// A game or a settings change can arrive during the startup delay.
+// Explicit checks in Settings still run on request.
+async function checkClaude() {
+  if (claudeWanted() && resourceState().proactiveChecks && !resources.closed)
+    return detectClaude();
+}
 async function refreshClaude() {
-  const status = await checkClaude();
+  const status = await detectClaude();
   refreshSettings();
   return { state: status.state };
 }
@@ -1060,7 +1066,7 @@ handle("connectClaude", async () => {
   claude.connect();
   if (config.claudeDisconnected)
     write(setOption(config, "claudeDisconnected", false));
-  const status = await checkClaude();
+  const status = await detectClaude();
   // Stop or Cancel ending the sign-in is the person's choice, not an error.
   if (status.state === "notSignedIn")
     await claude.login().catch((error) => {
@@ -1190,7 +1196,7 @@ handle("connect", async (choice) => {
   // Claude Code says it is ready; until then nothing is saved, and Settings
   // shows Claude's state with its Connect or Install action.
   if (connection === "claude") {
-    const status = await checkClaude();
+    const status = await detectClaude();
     if (status.state !== "ready") {
       refreshSettings();
       throw Error(
@@ -1423,7 +1429,10 @@ async function show({ listen = true } = {}) {
   const opened =
     listen && !bar.isVisible() && !visibility?.parked && !setup?.active;
   if (visibility) visibility.parked = false;
+  // Taking focus can make Windows leave exclusive mode immediately.
+  const fullScreen = gameInFront();
   if (!bar.isFocused()) {
+    fullScreenAtOpen = fullScreen;
     if (waylandOnly) {
       if (busy) stop();
       const { signal } = guard;
@@ -1432,11 +1441,11 @@ async function show({ listen = true } = {}) {
       previous = target;
     } else previous = driver.active?.();
   }
+  const warm = resourceState(fullScreen).warmHelpers;
   bar.show();
   bar.focus();
-  // The Windows keyboard helper takes a few seconds to start. Not with the
-  // low-resource setting on.
-  if (resourceState().warmHelpers) guard.access.warm?.();
+  // Only warm the keyboard helper when the pre-focus policy allows it.
+  if (warm) guard.access.warm?.();
   ui("focus");
   // The stop keys are told only when the bar really opens. A bar that is
   // already up may have Settings open, and a notice would close it. A
@@ -3010,6 +3019,11 @@ ipcMain.handle("voice", async (event, automatic = false) => {
 async function startListening(requested, automatic) {
   if (waylandOnly) throw Error(localOnlyMessage);
   if (config.voice === false) return;
+  const skipAutomatic = () =>
+    automatic &&
+    process.platform === "win32" &&
+    !resourceState().voiceWithoutPushToTalk;
+  if (skipAutomatic()) return;
   if (!configured()) {
     setup.open("ai");
     return;
@@ -3078,6 +3092,12 @@ async function startListening(requested, automatic) {
   // people came from has the keyboard. A later refocus still interrupts.
   if (forced && (!target || bar.isFocused() || driver.active() !== target)) {
     stop("Paused · Click the window you want to use, then try again.");
+    return;
+  }
+  // Preparing a speech client can take seconds. Check again before the
+  // bar gets permission to open the microphone or screen stream.
+  if (skipAutomatic()) {
+    stop();
     return;
   }
   voice = true;
@@ -3485,14 +3505,25 @@ function emergencyStop() {
   done();
   end("note", tr("Stopped."));
 }
-// How much SkyFall may do now (app/resources.js), worked out in this one
-// place. For now it only decides the warm-ups above and is reported in the
-// settings data and resource samples. Full-screen apps aren't detected yet.
-function resourceState() {
+// Ask only when making a resource decision. No polling, screenshots,
+// window names or process list. A failed query leaves the manual setting
+// in charge.
+let fullScreenAtOpen = false;
+function gameInFront() {
+  if (process.platform !== "win32") return false;
+  try {
+    return driver.fullScreen?.() === true;
+  } catch {
+    return false;
+  }
+}
+function resourceState(fullScreen = gameInFront()) {
+  const visible = !!bar && !bar.isDestroyed() && bar.isVisible();
   return resourcePolicy({
     task: busy || executing !== undefined,
     voice,
-    barVisible: !!bar && !bar.isDestroyed() && bar.isVisible(),
+    barVisible: visible,
+    fullScreen: fullScreen || (fullScreenAtOpen && visible && bar.isFocused()),
     lowResource: config.lowResource === true,
   });
 }
@@ -3641,6 +3672,10 @@ else
     if (waylandOnly)
       bar.on("blur", () => {
         previous = undefined;
+      });
+    if (process.platform === "win32")
+      bar.on("blur", () => {
+        fullScreenAtOpen = false;
       });
     bar.on("focus", barFocused);
     bar.webContents.on("before-input-event", (_, input) => barTyped(input));

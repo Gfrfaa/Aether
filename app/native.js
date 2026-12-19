@@ -148,6 +148,23 @@ function quartz() {
 }
 function windows() {
   const lib = ffi.load("user32.dll");
+  // The shell distinguishes exclusive Direct3D from an ordinary maximised
+  // window, presentation mode or quiet time. Bind on demand so a missing
+  // shell API cannot stop input from loading.
+  let notificationState;
+  function fullScreen() {
+    try {
+      notificationState ??= ffi
+        .load("shell32.dll")
+        .func(
+          "int32_t __stdcall SHQueryUserNotificationState(_Out_ int32_t *)",
+        );
+      const state = [0];
+      return notificationState(state) === 0 && state[0] === 3; // QUNS_RUNNING_D3D_FULL_SCREEN
+    } catch {
+      return false;
+    }
+  }
   const move = lib.func("int SetCursorPos(int, int)");
   const mouse = lib.func(
     "void mouse_event(uint32_t, uint32_t, uint32_t, uint32_t, uintptr_t)",
@@ -194,6 +211,7 @@ function windows() {
   }
   return {
     active,
+    fullScreen,
     // Physical coordinates in the virtual desktop, including negative origins.
     foregroundBounds() {
       const window = active();
