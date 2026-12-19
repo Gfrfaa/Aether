@@ -141,15 +141,30 @@ function readAuth(stdout) {
   };
 }
 
+// The field names `claude auth status` is known to use. Only these are ever
+// printed. Any other name is only counted, because a value such as an
+// address or a key could arrive as a name.
+const knownAuthFields = Object.freeze([
+  "authMethod",
+  "loggedIn",
+  "loginExpiresAt",
+  "configDirectory",
+  "apiProvider",
+  "apiKeySource",
+  "email",
+  "orgId",
+  "orgName",
+  "subscriptionType",
+  "organization",
+]);
+
 // The names of the fields Claude Code answered with, never their values, so
-// a change in its format can be reported. Odd names are only counted.
+// a change in its format can be reported. Unknown names are only counted.
 function authFields(stdout) {
   const data = parseAuth(stdout);
   if (!data) return null;
   const names = Object.keys(data);
-  const shown = names
-    .filter((name) => /^[A-Za-z_][A-Za-z0-9_]{0,39}$/.test(name))
-    .slice(0, 40);
+  const shown = names.filter((name) => knownAuthFields.includes(name));
   return { names: shown, others: names.length - shown.length };
 }
 
@@ -921,19 +936,36 @@ class ClaudeCode {
         message: "Claude Code didn’t answer in time.",
         version: versionText,
       };
+    const data = parseAuth(auth.stdout);
     const info = readAuth(auth.stdout);
     const unrecognised = {
       state: states.unavailable,
       message: "Claude Code gave an answer SkyFall doesn’t recognise.",
       version: versionText,
     };
-    // Exit code 1 means not signed in, whatever the output says.
-    if (auth.code === 1 || (auth.code === 0 && info?.authMethod === "none"))
-      return {
-        state: states.notSignedIn,
-        message: "Claude Code isn’t signed in. Connect Claude to sign in.",
-        version: versionText,
-      };
+    const notSignedIn = {
+      state: states.notSignedIn,
+      message: "Claude Code isn’t signed in. Connect Claude to sign in.",
+      version: versionText,
+    };
+    // A `loggedIn` field, when there is one, must be a boolean, and false
+    // means not signed in whatever the method says.
+    const loggedIn = data && Object.hasOwn(data, "loggedIn");
+    if (loggedIn && typeof data.loggedIn !== "boolean") return unrecognised;
+    if (
+      loggedIn &&
+      data.loggedIn === false &&
+      (auth.code === 0 || auth.code === 1)
+    )
+      return notSignedIn;
+    // Exit code 1 means not signed in, whatever the method says, but only
+    // with a JSON object or no output. Anything else is a crash, not an
+    // answer.
+    if (auth.code === 1)
+      return data || !String(auth.stdout ?? "").trim()
+        ? notSignedIn
+        : unrecognised;
+    if (auth.code === 0 && info?.authMethod === "none") return notSignedIn;
     if (auth.code !== 0 || !info || !authMethods.includes(info.authMethod))
       return unrecognised;
     // Ready needs exit code 0 and exactly the subscription sign-in.
@@ -1127,6 +1159,7 @@ module.exports = {
   findClaude,
   readAuth,
   authFields,
+  knownAuthFields,
   authMethods,
   run,
   blocked,

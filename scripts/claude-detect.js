@@ -8,6 +8,8 @@
 // it prints only the sign-in method, when that sign-in ends and the *names*
 // of the fields Claude Code answered with, never their values, so a change
 // in Claude Code's format can be reported without sharing account details.
+// Only names from a known list are printed (`knownAuthFields`); any other
+// name is counted, since a value such as an address could arrive as a name.
 const {
   ClaudeCode,
   findClaude,

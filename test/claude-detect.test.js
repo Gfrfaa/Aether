@@ -13,6 +13,7 @@ const secrets = [
   "Secret Org 7f3a",
   "sk-ant-fake-9c1d",
   "token-5e2b",
+  "sk_ant_fake_4d2e",
 ];
 const answers = {
   ready: {
@@ -34,6 +35,15 @@ const answers = {
     code: 0,
     stdout:
       "Note " + JSON.stringify({ authMethod: "claude.ai", email: secrets[0] }),
+  },
+  keyAsName: {
+    code: 0,
+    stdout: JSON.stringify({
+      authMethod: "claude.ai",
+      loggedIn: true,
+      sk_ant_fake_4d2e: true,
+      subscriptionType: "max",
+    }),
   },
   oddMethod: {
     code: 0,
@@ -104,6 +114,18 @@ test("detection prints the state and method, and never the answer's values", asy
   });
   // A field name that isn't a plain identifier is only counted.
   assert.equal(field(odd, "Answer fields"), "authMethod and 1 other");
+  // So is one that looks like an identifier but isn't a known field name.
+  const keyed = await detect({
+    env: {},
+    find: found,
+    exec: fakeExec(answers.keyAsName).exec,
+  });
+  assert.equal(field(keyed, "State"), "ready");
+  assert.equal(
+    field(keyed, "Answer fields"),
+    "authMethod, loggedIn, subscriptionType and 1 other",
+  );
+  noSecrets(keyed.join("\n"));
 });
 
 test("detection reports a missing or unusable Claude Code", async () => {

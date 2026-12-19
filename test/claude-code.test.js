@@ -390,6 +390,114 @@ test("an odd version or end date is not passed on", async () => {
   );
 });
 
+test("a loggedIn field that is false or odd is never ready", async () => {
+  const check = async (auth) => {
+    const fake = fakeClaude({ "--version": version, "auth status": auth });
+    return (await new ClaudeCode({ find: installed, exec: fake.exec }).status())
+      .state;
+  };
+  const json = (value) => JSON.stringify(value);
+  const cases = [
+    [
+      { code: 0, stdout: json({ loggedIn: false, authMethod: "claude.ai" }) },
+      states.notSignedIn,
+    ],
+    [
+      { code: 1, stdout: json({ loggedIn: false, authMethod: "claude.ai" }) },
+      states.notSignedIn,
+    ],
+    [
+      { code: 0, stdout: json({ loggedIn: false, authMethod: "api_key" }) },
+      states.notSignedIn,
+    ],
+    [{ code: 0, stdout: json({ loggedIn: false }) }, states.notSignedIn],
+    ...["true", "false", 1, 0, null, [], {}].map((loggedIn) => [
+      { code: 0, stdout: json({ loggedIn, authMethod: "claude.ai" }) },
+      states.unavailable,
+    ]),
+    [
+      { code: 1, stdout: json({ loggedIn: "no", authMethod: "none" }) },
+      states.unavailable,
+    ],
+    [
+      { code: 0, stdout: json({ loggedIn: true, authMethod: "claude.ai" }) },
+      states.ready,
+    ],
+    [
+      { code: 0, stdout: json({ loggedIn: true, authMethod: "api_key" }) },
+      states.otherSignIn,
+    ],
+  ];
+  for (const [auth, state] of cases)
+    assert.equal(await check(auth), state, JSON.stringify(auth));
+});
+
+test("exit code 1 means not signed in only with a JSON object or no output", async () => {
+  const run = async (auth) => {
+    const fake = fakeClaude({ "--version": version, "auth status": auth });
+    return new ClaudeCode({ find: installed, exec: fake.exec }).status();
+  };
+  for (const stdout of ["", "  \n", "{}", '{"authMethod":"none"}'])
+    assert.equal(
+      (await run({ code: 1, stdout })).state,
+      states.notSignedIn,
+      JSON.stringify(stdout),
+    );
+  // A crash that exits 1 is not a sign-in answer.
+  for (const stdout of [
+    "TypeError: cannot read properties of undefined",
+    "[]",
+    "null",
+    '"none"',
+    'Note {"authMethod":"none"}',
+  ]) {
+    const status = await run({ code: 1, stdout, stderr: "Error" });
+    assert.equal(status.state, states.unavailable, JSON.stringify(stdout));
+    assert.match(status.message, /doesn’t recognise/);
+  }
+});
+
+test("auth fields show only names SkyFall knows, never a value used as a key", () => {
+  assert.deepEqual(
+    authFields(
+      JSON.stringify({
+        authMethod: "claude.ai",
+        loggedIn: true,
+        sk_ant_api03_abc123: 1,
+        person_example_com: 2,
+        orgId: "x",
+        subscriptionType: "max",
+      }),
+    ),
+    {
+      names: ["authMethod", "loggedIn", "orgId", "subscriptionType"],
+      others: 2,
+    },
+  );
+  const known = [
+    "authMethod",
+    "loggedIn",
+    "loginExpiresAt",
+    "configDirectory",
+    "apiProvider",
+    "apiKeySource",
+    "email",
+    "orgId",
+    "orgName",
+    "subscriptionType",
+    "organization",
+  ];
+  const all = Object.fromEntries(known.map((name) => [name, "v"]));
+  assert.deepEqual(authFields(JSON.stringify(all)), {
+    names: known,
+    others: 0,
+  });
+  assert.deepEqual(authFields('{"AuthMethod":1,"email ":2}'), {
+    names: [],
+    others: 2,
+  });
+});
+
 test("auth fields are names only", () => {
   assert.deepEqual(
     authFields('{"authMethod":"claude.ai","email":"a@b.c","bad key":1}'),
