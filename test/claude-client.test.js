@@ -27,7 +27,12 @@ function setup({ imageVerified = false, replies = [], ...overrides } = {}) {
       // Copy what was sent, as it was sent.
       log.requests.push({ input: structuredClone(input), options });
       const next = replies.shift();
-      return typeof next === "function" ? next(input, options) : next;
+      const value =
+        typeof next === "function" ? await next(input, options) : next;
+      // Like the real provider, a reply says whether Claude saw the screen.
+      return value && typeof value === "object" && !("sawScreen" in value)
+        ? { ...value, sawScreen: imageVerified && !!input.screenshot }
+        : value;
     },
     cancel: () => log.cancels++,
   };
@@ -74,9 +79,70 @@ test("without a verified image path nothing is captured and the bar says so", as
   assert.equal(input.screenshot, undefined);
   assert.equal(input.hints, undefined);
   assert.deepEqual(input.history, []);
-  assert.match(log.statuses[0], /can’t see your screen yet/);
-  assert.deepEqual(log.done, ["Here it is."]);
+  assert.equal(
+    log.statuses[0],
+    "Claude can’t see your screen yet. It can answer and open apps or folders, nothing else.",
+  );
+  // The first answer says it plainly too, after Claude's own words.
+  assert.deepEqual(log.done, [
+    "Here it is.\n\nClaude can’t see your screen yet. It can answer and open apps or folders, nothing else.",
+  ]);
   assert.deepEqual(log.errors, []);
+});
+
+test("the limit is told once; later answers are Claude's alone", async () => {
+  const { client, log } = setup({
+    replies: [
+      { answer: "One.", steps: [], sawScreen: false },
+      { answer: "Two.", steps: [], sawScreen: false },
+    ],
+  });
+  await client.ask("First");
+  await client.ask("Second");
+  assert.match(log.done[0], /^One\.\n\nClaude can’t see your screen yet/);
+  assert.equal(log.done[1], "Two.");
+});
+
+test("a blind step from a text-only round never reaches act, and the person is told why", async () => {
+  for (const step of [
+    { action: "click", effect: "none" },
+    { action: "type", text: "hello", effect: "none" },
+    { action: "press", text: "enter", effect: "none" },
+    { action: "scroll", dy: 600, effect: "none" },
+  ]) {
+    const { client, log } = setup({
+      // A provider that let it through: the client checks again.
+      replies: [{ answer: "", steps: [step], sawScreen: false }],
+    });
+    await client.ask("Do it");
+    assert.deepEqual(log.acted, [], step.action);
+    assert.deepEqual(log.errors, [
+      "Claude can’t act on the screen until it can see it. It can answer and open apps or folders. Nothing was done.",
+    ]);
+  }
+  // The provider's own refusal gets the same words.
+  const { client, log } = setup({
+    replies: [
+      () => {
+        throw new ProviderError(errors.badReply, "x", { reason: "blind" });
+      },
+    ],
+  });
+  await client.ask("Click it");
+  assert.match(log.errors[0], /can’t act on the screen until it can see it/);
+  // Opening an app is fine.
+  const open = setup({
+    replies: [
+      {
+        answer: "",
+        steps: [{ action: "open", text: "notepad", effect: "none" }],
+        sawScreen: false,
+      },
+      { answer: "Opened.", steps: [], sawScreen: false },
+    ],
+  });
+  await open.client.ask("Open Notepad");
+  assert.equal(open.log.acted.length, 1);
 });
 
 test("each round sends a fresh screenshot and a history of steps without earlier ones", async () => {
@@ -136,7 +202,8 @@ test("a request stops after 20 rounds", async () => {
     answer: "",
     steps: [{ action: "scroll", dy: 300, effect: "none" }],
   }));
-  const { client, log } = setup({ replies });
+  // Claude sees the screen, so scrolling may be proposed.
+  const { client, log } = setup({ imageVerified: true, replies });
   await client.ask("Keep scrolling");
   assert.equal(maxRounds, 20);
   assert.equal(log.requests.length, 20);
@@ -169,6 +236,7 @@ test("a stale round never acts after Stop", async () => {
 test("a newer request makes the earlier one stale", async () => {
   const late = Promise.withResolvers();
   const { client, log } = setup({
+    imageVerified: true,
     replies: [() => late.promise, { answer: "Second", steps: [] }],
   });
   const first = client.ask("First");
@@ -193,6 +261,7 @@ test("close cancels the provider and ends the client", async () => {
 
 test("the answer streams through status as it arrives", async () => {
   const { client, log } = setup({
+    imageVerified: true,
     replies: [
       (input, { onText }) => {
         onText("Hel");
@@ -271,7 +340,19 @@ test("messages are translated through the tr callback", async () => {
 });
 
 test("steps that fail validate never reach act", async () => {
+  for (const imageVerified of [true, false]) {
+    const { client, log } = setup({
+      imageVerified,
+      replies: [
+        { answer: "", steps: [{ action: "format_disk", effect: "none" }] },
+      ],
+    });
+    await client.ask("Do something odd");
+    assert.deepEqual(log.acted, []);
+    assert.equal(log.errors.length, 1);
+  }
   const { client, log } = setup({
+    imageVerified: true,
     replies: [
       { answer: "", steps: [{ action: "format_disk", effect: "none" }] },
     ],

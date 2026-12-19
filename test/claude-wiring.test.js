@@ -226,7 +226,11 @@ eachPlatform(
     // Text only until the image path is verified: nothing captured or sent.
     assert.equal(main.claude.requests[0].input.screenshot, undefined);
     const [[, , last]] = ended(main.sent).slice(-1);
-    assert.equal(last.text, "Claude answered.");
+    // Claude's words, then once what it can't do without the screen.
+    assert.equal(
+      last.text,
+      "Claude answered.\n\nClaude can’t see your screen yet. It can answer and open apps or folders, nothing else.",
+    );
   },
 );
 

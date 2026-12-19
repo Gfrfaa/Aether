@@ -13,6 +13,7 @@ const {
   partialAnswer,
   replySchema,
   systemPrompt,
+  systemPrompts,
 } = require("../app/intelligence/claude-code");
 const { errors, ProviderError } = require("../app/intelligence/provider");
 const { Perf } = require("../app/perf");
@@ -155,7 +156,7 @@ const rejectsWith = (promise, code, check) =>
   });
 
 test("the argument list is pinned", () => {
-  const common = [
+  const common = (prompt) => [
     "--safe-mode",
     "--strict-mcp-config",
     "--disable-slash-commands",
@@ -165,7 +166,7 @@ test("the argument list is pinned", () => {
     "--json-schema",
     JSON.stringify(replySchema),
     "--system-prompt",
-    systemPrompt,
+    prompt,
     "--disallowedTools",
     "mcp__*",
     "--tools",
@@ -178,13 +179,19 @@ test("the argument list is pinned", () => {
     "--verbose",
     "--include-partial-messages",
   ];
-  assert.deepEqual(claudeArgs(), [...start, ...common]);
-  assert.deepEqual(claudeArgs({ mode: "text" }), [...start, ...common]);
+  // Text-only rounds get the prompt for a Claude that can't see the screen.
+  assert.equal(systemPrompt, systemPrompts.text);
+  assert.notEqual(systemPrompts.text, systemPrompts.image);
+  assert.deepEqual(claudeArgs(), [...start, ...common(systemPrompts.text)]);
+  assert.deepEqual(claudeArgs({ mode: "text" }), [
+    ...start,
+    ...common(systemPrompts.text),
+  ]);
   assert.deepEqual(claudeArgs({ mode: "image" }), [
     ...start,
     "--input-format",
     "stream-json",
-    ...common,
+    ...common(systemPrompts.image),
   ]);
   assert.throws(() => claudeArgs({ mode: "video" }), TypeError);
   // The schema is the answer-and-steps shape the local providers use.
@@ -239,29 +246,35 @@ test("the process gets no shell, no keys and a fresh empty folder", async () => 
 
 test("answer text streams as it arrives and the result comes from structured_output", async () => {
   const pieces = [];
-  const { claude, perf } = provider((io) => {
-    io.send(init);
-    io.send({ type: "stream_event", event: { type: "content_block_start" } });
-    io.send(delta({ type: "text_delta", text: "Opening " }));
-    io.send(delta({ type: "text_delta", text: "Notepad." }));
-    io.send({ type: "stream_event", event: { type: "content_block_start" } });
-    io.send(delta({ type: "input_json_delta", partial_json: '{"answer":"Do' }));
-    io.send(delta({ type: "input_json_delta", partial_json: 'ne \\"now' }));
-    io.send(
-      delta({ type: "input_json_delta", partial_json: '\\"","steps":[' }),
-    );
-    io.send({ type: "assistant", message: { content: [] } });
-    io.send({ type: "something_new", value: 1 });
-    io.send(
-      reply('Done "now"', [
-        { action: "open", text: "notepad", effect: "none", extra: "dropped" },
-        { action: "press", text: "Ctrl+S", effect: "none" },
-      ]),
-    );
-    io.exit(0);
-  });
+  const { claude, perf } = provider(
+    (io) => {
+      io.send(init);
+      io.send({ type: "stream_event", event: { type: "content_block_start" } });
+      io.send(delta({ type: "text_delta", text: "Opening " }));
+      io.send(delta({ type: "text_delta", text: "Notepad." }));
+      io.send({ type: "stream_event", event: { type: "content_block_start" } });
+      io.send(
+        delta({ type: "input_json_delta", partial_json: '{"answer":"Do' }),
+      );
+      io.send(delta({ type: "input_json_delta", partial_json: 'ne \\"now' }));
+      io.send(
+        delta({ type: "input_json_delta", partial_json: '\\"","steps":[' }),
+      );
+      io.send({ type: "assistant", message: { content: [] } });
+      io.send({ type: "something_new", value: 1 });
+      io.send(
+        reply('Done "now"', [
+          { action: "open", text: "notepad", effect: "none", extra: "dropped" },
+          { action: "press", text: "Ctrl+S", effect: "none" },
+        ]),
+      );
+      io.exit(0);
+    },
+    { imageVerified: true },
+  );
+  // Claude sees the screen this round, so a key press may be proposed.
   const answer = await claude.request(
-    { objective: "Open Notepad" },
+    { objective: "Open Notepad", screenshot: pixel },
     { onText: (text) => pieces.push(text) },
   );
   // The plain-text preamble is not the answer and is never shown.
@@ -270,7 +283,7 @@ test("answer text streams as it arrives and the result comes from structured_out
   assert.ok(!pieces.join("").includes("{"));
   assert.equal(answer.text, 'Done "now"');
   assert.equal(answer.answer, 'Done "now"');
-  assert.equal(answer.sawScreen, false);
+  assert.equal(answer.sawScreen, true);
   assert.deepEqual(answer.steps, [
     { action: "open", text: "notepad", effect: "none" },
     { action: "press", text: "ctrl+s", effect: "none" },
@@ -571,8 +584,120 @@ test("without a verified image path the round is text-only and says so", async (
   await rejectsWith(
     blind.claude.request({ objective: "x" }),
     errors.badReply,
-    (e) => assert.match(e.message, /without seeing the screen/),
+    (e) => {
+      assert.match(e.message, /can’t act on the screen until it can see it/);
+      assert.equal(e.detail.reason, "blind");
+    },
   );
+});
+
+test("without the screen only open and wait are accepted; every other step kind is refused", async () => {
+  const { checkReply, actionKeys } = require("../app/intelligence/claude-code");
+  const refused = {
+    move: { x: 10, y: 10 },
+    click: {},
+    double_click: {},
+    right_click: {},
+    scroll: { dy: 600 },
+    type: { text: "hello" },
+    press: { text: "enter" },
+    label: { x: 10, y: 10, text: "here" },
+    box: { x: 10, y: 10, w: 10, h: 10 },
+    line: { x: 10, y: 10, w: 10, h: 10 },
+    copy_region: { x: 10, y: 10, w: 10, h: 10 },
+    record: { seconds: 3 },
+  };
+  // Every action SkyFall knows is either refused or allowed here.
+  assert.deepEqual(
+    [...Object.keys(refused), "open", "wait"].sort(),
+    Object.keys(actionKeys).sort(),
+  );
+  for (const [action, fields] of Object.entries(refused)) {
+    const steps = [{ action, ...fields, effect: "none" }];
+    // Fine once Claude has seen the screen, so only blindness refuses it.
+    assert.equal(
+      checkReply({ answer: "", steps }, { sawScreen: true }).steps.length,
+      1,
+      action,
+    );
+    assert.throws(
+      () => checkReply({ answer: "", steps }, { sawScreen: false }),
+      (error) => {
+        assert.equal(error.code, errors.badReply, action);
+        assert.equal(error.detail.reason, "blind", action);
+        return true;
+      },
+    );
+  }
+  // Typing then Enter, and a bare click after an open, are refused as a batch.
+  for (const steps of [
+    [
+      { action: "type", text: "rm -rf", effect: "none" },
+      { action: "press", text: "enter", effect: "none" },
+    ],
+    [
+      { action: "open", text: "notepad", effect: "none" },
+      { action: "click", effect: "none" },
+    ],
+  ])
+    assert.throws(
+      () => checkReply({ answer: "", steps }, { sawScreen: false }),
+      /can’t act on the screen/,
+    );
+  const allowed = checkReply(
+    {
+      answer: "Opening it.",
+      steps: [
+        { action: "open", text: "downloads", effect: "none" },
+        { action: "wait", effect: "none" },
+      ],
+    },
+    { sawScreen: false },
+  );
+  assert.deepEqual(
+    allowed.steps.map((step) => step.action),
+    ["open", "wait"],
+  );
+  // An app SkyFall doesn't list is still refused by validate().
+  assert.throws(
+    () =>
+      checkReply(
+        {
+          answer: "",
+          steps: [{ action: "open", text: "my-script.sh", effect: "none" }],
+        },
+        { sawScreen: false },
+      ),
+    /fail SkyFall’s checks/,
+  );
+});
+
+test("the text-only prompt says exactly what Claude can do without the screen", () => {
+  const { claudePrompt } = require("../app/intelligence/claude-prompt");
+  for (const platform of ["win32", "darwin", "linux"]) {
+    const blind = claudePrompt(platform, { sees: false });
+    const sees = claudePrompt(platform, { sees: true });
+    assert.match(blind, /You cannot see the screen/);
+    assert.match(blind, /only steps you may propose are open/);
+    assert.match(blind, /and wait/);
+    assert.match(blind, /can't act on the screen until you can see it/);
+    // Nothing it can't follow or can't observe.
+    for (const prompt of [blind, sees])
+      assert.doesNotMatch(prompt, /takes over/);
+    for (const words of [
+      /Click with x,y/,
+      /screenshot/,
+      /normalized to 1000/,
+      /system search/,
+      /primary\+l/,
+    ])
+      assert.doesNotMatch(blind, words);
+    assert.match(sees, /Click with x,y/);
+  }
+  const text = roundText({ objective: "Open my downloads" }, "text");
+  assert.match(text, /propose only open/);
+  assert.match(text, /Any other step is refused/);
+  assert.doesNotMatch(text, /x, y/);
 });
 
 test("with a verified image path the screenshot goes in one stream-json message", async () => {
@@ -1594,6 +1719,10 @@ test("a JSON reply in text deltas streams only its answer field", async () => {
 test("the Claude system prompt says no tools and JSON only, never to call desktop", () => {
   const { claudePrompt } = require("../app/intelligence/claude-prompt");
   assert.equal(systemPrompt, claudePrompt());
+  assert.equal(
+    systemPrompts.image,
+    claudePrompt(process.platform, { sees: true }),
+  );
   for (const platform of ["win32", "darwin", "linux"]) {
     const prompt = claudePrompt(platform);
     assert.doesNotMatch(

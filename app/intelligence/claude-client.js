@@ -11,6 +11,11 @@ const { complete } = require("../complete");
 const { Speech, noTranscript } = require("../speech");
 const { ready, transcribe } = require("../local-services");
 const { errors, ProviderError } = require("./provider");
+const { blindActions } = require("./claude-prompt");
+
+// What Claude can do while it can't see the screen, in the person's words.
+const blindNote =
+  "Claude can’t see your screen yet. It can answer and open apps or folders, nothing else.";
 
 // The cap on reasoning rounds for one request (DECISIONS.md D5).
 const maxRounds = 20;
@@ -72,6 +77,10 @@ function message(error, tr) {
     case errors.unavailable:
       return tr("Claude is busy or having a problem right now. Try later.");
     case errors.badReply:
+      if (error.detail?.reason === "blind")
+        return tr(
+          "Claude can’t act on the screen until it can see it. It can answer and open apps or folders. Nothing was done.",
+        );
       return tr(
         "Claude’s answer couldn’t be used, so SkyFall ignored it. Nothing was done.",
       );
@@ -188,13 +197,7 @@ class ClaudeClient {
           screenshot = frame;
         } else {
           // Nothing is captured, so the bar stays in view with Stop.
-          this.status(
-            i
-              ? "Thinking…"
-              : this.tr(
-                  "Claude can’t see your screen yet, so it works from your words alone.",
-                ),
-          );
+          this.status(i ? "Thinking…" : this.tr(blindNote));
         }
         if (sees) this.status("Thinking…");
         let streamed = "";
@@ -218,12 +221,23 @@ class ClaudeClient {
         screenshot = undefined;
         if (signal.aborted) return;
         const { answer = "", steps = [] } = reply || {};
+        const blind = reply?.sawScreen !== true;
         if (!Array.isArray(steps) || !steps.length) {
           if (typeof answer !== "string" || !answer.trim())
             throw new ProviderError(errors.badReply, "Empty answer");
-          this.done(answer.trim());
+          // The first time, the person is told plainly what Claude can't
+          // do yet, after Claude's own words.
+          if (blind && !this.toldBlind) {
+            this.toldBlind = true;
+            this.done(answer.trim() + "\n\n" + this.tr(blindNote));
+          } else this.done(answer.trim());
           return;
         }
+        // Checked again here: without the screen only open and wait.
+        if (blind && steps.some((step) => !blindActions.includes(step?.action)))
+          throw new ProviderError(errors.badReply, "Blind steps", {
+            reason: "blind",
+          });
         // The provider checked them already. Checked again here, because
         // only checked steps ever reach act().
         let checked;

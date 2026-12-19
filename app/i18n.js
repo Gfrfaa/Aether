@@ -795,8 +795,10 @@ const korean = {
     "Claude Code가 예기치 않게 멈췄습니다. 아무 작업도 하지 않았습니다.",
   "Claude can’t be reached. Check your network connection.":
     "Claude에 연결할 수 없습니다. 네트워크 연결을 확인하세요.",
-  "Claude can’t see your screen yet, so it works from your words alone.":
-    "Claude는 아직 화면을 볼 수 없어서 요청 내용만으로 작업합니다.",
+  "Claude can’t see your screen yet. It can answer and open apps or folders, nothing else.":
+    "Claude는 아직 화면을 볼 수 없습니다. 답하기와 앱이나 폴더 열기만 할 수 있습니다.",
+  "Claude can’t act on the screen until it can see it. It can answer and open apps or folders. Nothing was done.":
+    "Claude는 화면을 볼 수 있어야 화면에서 작업할 수 있습니다. 답하기와 앱이나 폴더 열기는 할 수 있습니다. 아무 작업도 하지 않았습니다.",
   "Claude couldn’t answer. Nothing was done.":
     "Claude가 답하지 못했습니다. 아무 작업도 하지 않았습니다.",
   "Claude didn’t answer in time. Nothing was done.":
@@ -1648,8 +1650,10 @@ const simplifiedChinese = {
     "Claude Code 意外停止。没有执行任何操作。",
   "Claude can’t be reached. Check your network connection.":
     "无法连接 Claude。请检查网络连接。",
-  "Claude can’t see your screen yet, so it works from your words alone.":
-    "Claude 暂时还看不到你的屏幕，所以只根据你的话来处理。",
+  "Claude can’t see your screen yet. It can answer and open apps or folders, nothing else.":
+    "Claude 暂时还看不到你的屏幕。它只能回答，以及打开应用或文件夹。",
+  "Claude can’t act on the screen until it can see it. It can answer and open apps or folders. Nothing was done.":
+    "Claude 要能看到屏幕才能在屏幕上操作。它可以回答，以及打开应用或文件夹。没有执行任何操作。",
   "Claude couldn’t answer. Nothing was done.":
     "Claude 无法回答。没有执行任何操作。",
   "Claude didn’t answer in time. Nothing was done.":
@@ -2499,8 +2503,10 @@ const traditionalChinese = {
     "Claude Code 意外停止。沒有執行任何操作。",
   "Claude can’t be reached. Check your network connection.":
     "無法連線到 Claude。請檢查網路連線。",
-  "Claude can’t see your screen yet, so it works from your words alone.":
-    "Claude 暫時還看不到你的螢幕，所以只根據你的話來處理。",
+  "Claude can’t see your screen yet. It can answer and open apps or folders, nothing else.":
+    "Claude 暫時還看不到你的螢幕。它只能回答，以及開啟應用程式或資料夾。",
+  "Claude can’t act on the screen until it can see it. It can answer and open apps or folders. Nothing was done.":
+    "Claude 要能看到螢幕才能在螢幕上操作。它可以回答，以及開啟應用程式或資料夾。沒有執行任何操作。",
   "Claude couldn’t answer. Nothing was done.":
     "Claude 無法回答。沒有執行任何操作。",
   "Claude didn’t answer in time. Nothing was done.":

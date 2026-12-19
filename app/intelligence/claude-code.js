@@ -6,7 +6,7 @@ const path = require("node:path");
 const { states, errors, ProviderError } = require("./provider");
 const { validate, tool, maxSteps } = require("../commands");
 const { effects } = require("../controls/cost");
-const { claudePrompt } = require("./claude-prompt");
+const { claudePrompt, blindActions } = require("./claude-prompt");
 const { perf: sharedPerf } = require("../perf");
 
 // Claude, through the official Claude Code installation on this computer.
@@ -219,7 +219,13 @@ const replySchema = Object.freeze({
   additionalProperties: false,
 });
 
-const systemPrompt = claudePrompt();
+// One prompt for each input mode: "text" (Claude can't see the screen) and
+// "image" (it sees this round's screenshot).
+const systemPrompts = Object.freeze({
+  text: claudePrompt(process.platform, { sees: false }),
+  image: claudePrompt(process.platform, { sees: true }),
+});
+const systemPrompt = systemPrompts.text;
 
 const inputModes = Object.freeze(["image", "text"]);
 
@@ -252,7 +258,7 @@ function claudeArgs({ mode = "text", maxTurns = defaultMaxTurns } = {}) {
     "--json-schema",
     JSON.stringify(replySchema),
     "--system-prompt",
-    systemPrompt,
+    systemPrompts[mode],
     "--disallowedTools",
     "mcp__*",
     // Last, because it takes a list: "" means no built-in tools at all.
@@ -342,7 +348,7 @@ function roundText(input, mode) {
     "",
     mode === "image"
       ? "The attached image is the screen now."
-      : "SkyFall could not show you the screen this time. Do not guess where things are: give no step with a screen position (x, y). Say so if you need to see the screen.",
+      : "SkyFall could not show you the screen this time. Answer, or propose only open (an app or folder from SkyFall's list) or wait steps. Any other step is refused. If the request needs one, say that you can't act on the screen until you can see it.",
   );
   return lines.join("\n");
 }
@@ -480,10 +486,15 @@ function checkReply(output, { sawScreen }) {
       { reason: error.message },
     );
   }
-  // Positions are blind guesses when Claude did not see the screen.
-  if (!sawScreen && steps.some((step) => step.x != null || step.y != null))
+  // Without the screen every pointer, key, typing, mark, copy or record
+  // step is a guess about where it would go, even without a position: a
+  // bare click lands wherever the pointer is, and typed text wherever the
+  // keyboard is. Only opening an app or folder from SkyFall's own table, and
+  // waiting, are allowed.
+  if (!sawScreen && steps.some((step) => !blindActions.includes(step.action)))
     throw bad(
-      "Claude proposed clicks without seeing the screen, so none of them were run.",
+      "Claude can’t act on the screen until it can see it, so none of its steps were run. It can answer and open apps or folders.",
+      { reason: "blind" },
     );
   return { answer, steps };
 }
@@ -1518,6 +1529,8 @@ module.exports = {
   partialAnswer,
   replySchema,
   systemPrompt,
+  systemPrompts,
+  blindActions,
   limits,
   subscriptionKeySources,
   allowedTools,
