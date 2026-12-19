@@ -9,7 +9,7 @@ Run these from the repository folder with Node 24. Send back the files or output
 | 3   | `npm run bench -- --out bench.json`                             | CPU, memory and GPU per state. Keep an empty Notepad in front: it sends "scroll down" and "scroll up"                                             | `bench.json`                |
 | 4   | `npm run bench -- --setup --out bench-setup.json`               | Cost of the first-run setup window                                                                                                                | `bench-setup.json`          |
 | 5   | `node scripts/claude-detect.js`                                 | What SkyFall detects about Claude Code: runs only `claude --version` and `claude auth status`, prints the state and field names, never the values | Every line it prints        |
-| 6   | `node scripts/claude-probe.js --yes-use-my-subscription`        | One real, harmless Claude request with SkyFall's exact flags, with a small solid-colour picture over stdin. Uses a little of your subscription    | The lines named below       |
+| 6   | `node scripts/claude-probe.js --yes-use-my-subscription`        | One real, harmless Claude request with SkyFall's exact flags, with a small picture of four coloured squares over stdin. Uses a little of your subscription    | The lines named below       |
 | 7   | `node scripts/claude-probe.js --yes-use-my-subscription --text` | The same request without the picture. Run it if line 6 ends with an error, or always if you don't mind a second request                           | The lines named below       |
 | 8   | Manual check: "Connect Claude"                                  | How `claude auth login` behaves when SkyFall starts it without a terminal. Steps below                                                            | What you saw at each step   |
 
@@ -26,7 +26,7 @@ Send back these lines from each run:
 - `apiKeySource:` and `permissionMode:`
 - `tools:` (the count, and whether StructuredOutput is there)
 - `subtype:`, `is_error:` and `structured_output:`
-- `Image colour:` and `Image seen:` (row 6). `yes` means Claude named the colour of the picture, so the screenshot path works and SkyFall can turn it on
+- `Image colours:` and `Image seen:` (row 6). `yes` means Claude named all four squares in order, so the screenshot path works and SkyFall can turn it on
 - `Reply was ready:` (row 7)
 - `Outcome:`. If it says `turn limit reached, maxTurns`, the `--max-turns 2` setting is too low (DECISIONS.md D3 rule 5)
 - `claude.start:`, `claude.firstToken:` and `claude.total:` (the timings)
