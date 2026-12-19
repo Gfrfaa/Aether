@@ -1120,6 +1120,84 @@ test("close() during a request kills at once and removes the folder at once", as
   assert.equal(claude.round, null);
 });
 
+test("close() after cancel or a timeout still kills the process and removes its folder", async () => {
+  for (const end of ["cancel", "timeout", "abort"]) {
+    let io;
+    const controller = new AbortController();
+    const { claude } = provider(
+      (child) => {
+        io = child;
+        io.send(init);
+      },
+      // A process that ignores SIGTERM, and a grace period that never ends
+      // within the test, so only close() can kill it.
+      { ignore: ["SIGTERM"], killGraceMs: 60000, timeoutMs: 30 },
+    );
+    const pending = claude.request(
+      { objective: "x" },
+      { signal: controller.signal },
+    );
+    pending.catch(() => {});
+    await tick();
+    await tick();
+    if (end === "cancel") claude.cancel();
+    if (end === "abort") controller.abort();
+    await rejectsWith(
+      pending,
+      end === "timeout" ? errors.timeout : errors.cancelled,
+    );
+    assert.deepEqual(io.kills, ["SIGTERM"], end);
+    assert.equal(claude.round, null, end);
+    assert.ok(fs.existsSync(io.options.cwd), end);
+    claude.close();
+    assert.deepEqual(io.kills, ["SIGTERM", "SIGTERM", "SIGKILL"], end);
+    assert.equal(fs.existsSync(io.options.cwd), false, end);
+  }
+});
+
+test("a round that has exited is no longer kept for close()", async () => {
+  let io;
+  const { claude } = provider((child) => {
+    io = child;
+    io.send(init);
+    io.send(reply("ok"));
+    io.exit(0);
+  });
+  await claude.request({ objective: "x" });
+  await tick();
+  await tick();
+  assert.equal(claude.children.size, 0);
+  const before = io.kills.length;
+  claude.close();
+  assert.equal(io.kills.length, before);
+});
+
+test("close() after a cancelled sign-in still kills it", async () => {
+  const calls = [];
+  const spawn = (file, args, options) => {
+    const child = new EventEmitter();
+    child.kills = [];
+    // Ignores SIGTERM, like a sign-in waiting in a browser.
+    child.kill = (signal) => {
+      child.kills.push(signal);
+      if (signal === "SIGKILL")
+        setImmediate(() => child.emit("close", null, signal));
+    };
+    calls.push(child);
+    return child;
+  };
+  const claude = new ClaudeCode({ find: installed, spawn, killGraceMs: 60000 });
+  const signingIn = claude.login();
+  claude.cancelLogin();
+  await rejectsWith(signingIn, errors.cancelled);
+  assert.deepEqual(calls[0].kills, ["SIGTERM"]);
+  assert.equal(claude.children.size, 1);
+  claude.close();
+  assert.deepEqual(calls[0].kills, ["SIGTERM", "SIGTERM", "SIGKILL"]);
+  await tick();
+  assert.equal(claude.children.size, 0);
+});
+
 test("cancel escalates to SIGKILL when the process ignores SIGTERM", async () => {
   let io;
   const { claude } = provider(

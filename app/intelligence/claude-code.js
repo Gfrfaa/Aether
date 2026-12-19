@@ -713,6 +713,7 @@ function runRound({
   tmpRoot,
   onText,
   onEvent,
+  onExit,
 }) {
   let resolveRound;
   let rejectRound;
@@ -887,6 +888,34 @@ function runRound({
   // Decoded here, so a character split across chunks is never broken,
   // whatever the stream's own encoding.
   const decoder = new StringDecoder("utf8");
+  // What the provider keeps until the process has exited, so close() can
+  // still kill it after a cancel or a timeout has let go of the round.
+  const roundHandle = {
+    promise,
+    cancel: () =>
+      finish(new ProviderError(errors.cancelled, messages.cancelled)),
+    // On quit: kill now and remove the folder now, without waiting for the
+    // process to report its exit.
+    close: () => {
+      if (settled) kill({ force: true });
+      else
+        finish(new ProviderError(errors.cancelled, messages.cancelled), null, {
+          force: true,
+        });
+      removeDir();
+    },
+    get running() {
+      return !!child && !exited;
+    },
+  };
+  let reported = false;
+  const gone = () => {
+    if (reported) return;
+    reported = true;
+    try {
+      onExit?.(roundHandle);
+    } catch {}
+  };
   const data = (chunk) => {
     if (settled) return;
     const text = typeof chunk === "string" ? chunk : decoder.write(chunk);
@@ -949,7 +978,10 @@ function runRound({
   });
   child.on("error", (error) => {
     exited = exited || error?.code === "ENOENT";
-    if (exited) removeDir();
+    if (exited) {
+      removeDir();
+      gone();
+    }
     finish(
       error?.code === "ENOENT"
         ? new ProviderError(errors.notInstalled, messages.notInstalled)
@@ -959,6 +991,7 @@ function runRound({
   child.on("close", (code) => {
     exited = true;
     removeDir();
+    gone();
     if (settled) return;
     if (pending && !skipping) line(pending);
     pending = "";
@@ -984,21 +1017,7 @@ function runRound({
     () => finish(new ProviderError(errors.timeout, messages.timeout)),
     timeoutMs,
   );
-  return {
-    promise,
-    cancel: () =>
-      finish(new ProviderError(errors.cancelled, messages.cancelled)),
-    // On quit: kill now and remove the folder now, without waiting for the
-    // process to report its exit.
-    close: () => {
-      if (settled) kill({ force: true });
-      else
-        finish(new ProviderError(errors.cancelled, messages.cancelled), null, {
-          force: true,
-        });
-      removeDir();
-    },
-  };
+  return roundHandle;
 }
 
 const folderPrefix = "skyfall-claude-";
@@ -1088,6 +1107,9 @@ class ClaudeCode {
     this.disconnected = false;
     this.round = null;
     this.signIn = null;
+    // Every process started, request rounds and sign-ins alike, until it
+    // has exited: close() kills all of them, even after a cancel.
+    this.children = new Set();
   }
   environment() {
     return childEnvironment(this.env);
@@ -1264,7 +1286,9 @@ class ClaudeCode {
       tmpRoot: this.tmpRoot,
       onText,
       onEvent,
+      onExit: (handle) => this.children.delete(handle),
     });
+    if (round.running) this.children.add(round);
     message = null; // The screenshot is not kept after it is sent.
     this.round = round;
     const abort = () => round.cancel();
@@ -1407,19 +1431,27 @@ class ClaudeCode {
         );
       }
       this.signIn = { child, stop };
+      const entry = { close: () => stop({ force: true }) };
+      this.children.add(entry);
+      const gone = () => this.children.delete(entry);
       signal?.addEventListener("abort", onAbort, { once: true });
-      child.on("error", (error) =>
+      child.on("error", (error) => {
+        if (error?.code === "ENOENT") {
+          exited = true;
+          gone();
+        }
         end(
           error?.code === "ENOENT"
             ? new ProviderError(errors.notInstalled, messages.notInstalled)
             : new ProviderError(errors.crashed, "Claude Code couldn’t start."),
-        ),
-      );
+        );
+      });
       child.on("exit", () => {
         exited = true;
       });
       child.on("close", (code) => {
         exited = true;
+        gone();
         end(null, {
           ok: code === 0,
           code: Number.isInteger(code) ? code : null,
@@ -1430,13 +1462,15 @@ class ClaudeCode {
   cancelLogin({ force = false } = {}) {
     this.signIn?.stop({ force });
   }
-  // On quit: every process SkyFall started is killed now, and the request
-  // folder is removed now.
+  // On quit: every process SkyFall started, including rounds a cancel or a
+  // timeout already let go of, is killed now, and their folders removed now.
   close() {
     this.generation++;
     const round = this.round;
     this.round = null;
-    round?.close();
+    // Each once: the round in flight and the sign-in are in the set too.
+    for (const child of [...this.children]) child.close();
+    if (round && !this.children.has(round)) round.close();
     this.cancelLogin({ force: true });
   }
   // Only stops SkyFall using Claude. Claude Code stays signed in.
