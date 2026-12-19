@@ -35,7 +35,7 @@ Implement `request()` in `app/intelligence/claude-code.js`, behind the contract 
 - the environment from `childEnvironment()`;
 - a working directory that is a new empty temporary folder, so no project CLAUDE.md, settings or MCP file is picked up.
 
-Use at least these flags: `-p`, `--output-format stream-json`, `--verbose`, `--include-partial-messages`, `--tools ""`, `--disallowedTools "mcp__*"`, `--strict-mcp-config`, `--disable-slash-commands`, `--no-session-persistence`, `--safe-mode`, `--json-schema`, `--system-prompt`, `--max-turns 1`.
+Use at least these flags: `-p`, `--output-format stream-json`, `--verbose`, `--include-partial-messages`, `--tools ""`, `--disallowedTools "mcp__*"`, `--strict-mcp-config`, `--disable-slash-commands`, `--no-session-persistence`, `--safe-mode`, `--json-schema`, `--system-prompt`, `--max-turns 2` (one turn may not be enough if structured output arrives as a tool call; the laptop probe confirms).
 
 Never use `--bare`, `--dangerously-skip-permissions`, `--permission-mode bypassPermissions`, `--allowedTools` or `--mcp-config` with a server. A test pins the argument list.
 
