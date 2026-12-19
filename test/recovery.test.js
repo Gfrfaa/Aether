@@ -130,8 +130,10 @@ test("two replans per step, then fail", () => {
   // Proposing the replan below spends it (task.js review fix 4), so no
   // separate task.replan(id) here any more.
   task.to(S.PLANNING).to(S.EXECUTING);
+  // A replan is a different approach: (2, 2) is the same input as (1, 1)
+  // and is now refused (second review, item 2), so this one is elsewhere.
   const second = task.propose(
-    { action: "click", x: 2, y: 2, replanOf: id },
+    { action: "click", x: 500, y: 500, replanOf: id },
     { consequence: null },
   );
   task.start(second);
@@ -374,4 +376,52 @@ test("allow refuses near-identical input and annotations", () => {
   ])
     assert.match(allow(task, step).reason, /doesn't repeat input/);
   assert.ok(allow(task, { action: "click", x: 300, y: 100, replanOf: id }).ok);
+});
+
+// Second independent review, item 3: the proposer can't pick the chain.
+function settled(task, step, outcome) {
+  const id = task.propose(step, { consequence: null });
+  task.start(id);
+  task.to(S.VERIFYING);
+  task.finish(id, outcome);
+  task.to(S.EXECUTING);
+  return id;
+}
+
+test("allow refuses a replan that names an earlier verified step", () => {
+  const task = new Task({ objective: "Find the setting" });
+  task.to(S.PLANNING).to(S.EXECUTING);
+  const verified = settled(task, { action: "press", text: "tab" }, "verified");
+  const b = settled(task, { action: "scroll", dy: 100 }, "failed");
+  const b1 = settled(
+    task,
+    { action: "scroll", dy: 200, replanOf: b },
+    "failed",
+  );
+  settled(task, { action: "scroll", dy: 300, replanOf: b1 }, "failed");
+  task.to(S.VERIFYING).to(S.RECOVERING);
+  const sneaky = allow(task, { action: "scroll", dy: 400, replanOf: verified });
+  assert.equal(sneaky.ok, false);
+  assert.match(sneaky.reason, /last step that wasn't confirmed/);
+  const spent = allow(task, { action: "scroll", dy: 400, replanOf: b1 });
+  assert.equal(spent.ok, false);
+  assert.match(spent.reason, /replans/);
+});
+
+test("allow refuses a replan of an older chain, and of a step not finished", () => {
+  const task = new Task({ objective: "Find the setting" });
+  task.to(S.PLANNING).to(S.EXECUTING);
+  const a = settled(task, { action: "scroll", dy: 100 }, "failed");
+  settled(task, { action: "scroll", dy: 200, replanOf: a }, "verified");
+  const c = settled(task, { action: "scroll", dy: -50 }, "unverified");
+  assert.equal(
+    allow(task, { action: "scroll", dy: 700, replanOf: a }).ok,
+    false,
+  );
+  assert.ok(allow(task, { action: "scroll", dy: 700, replanOf: c }).ok);
+  const pending = task.propose({ action: "press", text: "tab", replanOf: c });
+  assert.equal(
+    allow(task, { action: "press", text: "enter", replanOf: pending }).ok,
+    false,
+  );
 });

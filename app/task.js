@@ -1,4 +1,5 @@
 const { createHmac, randomBytes, randomUUID } = require("node:crypto");
+const { normalizeShortcut } = require("./commands");
 
 // One task record per request: what the person asked for, where it is and
 // what has already happened on their desktop. It is pure bookkeeping. It
@@ -101,28 +102,56 @@ class TaskError extends Error {
 const secret = randomBytes(32);
 
 // Two steps are "the same" when they would send the same input. Only the
-// fields that say what goes out count: ids, bookkeeping, descriptions and
-// model-chosen annotations such as `effect` don't, and nor does any field not
-// listed here. Text and keys are compared exactly. Positions and sizes (the
-// 0–1000 grid) are put in cells of 25, and a step matches the cells around
-// it too, so two positions within 25 grid units on both axes always match
-// (nearby positions up to 49 units apart may also match; refusing those is
-// the safe side).
-const inputKeys = [
-  "action",
-  "text",
-  "keys",
-  "x",
-  "y",
-  "w",
-  "h",
-  "dx",
-  "dy",
-  "seconds",
-  "button",
-];
+// fields each action of the `desktop` vocabulary (app/commands.js `tool`)
+// actually uses count: ids, bookkeeping, descriptions, model-chosen
+// annotations such as `effect`, and any field the action ignores (x and y on
+// `type`, for example) don't. Text is compared exactly, except that a key
+// chord is put in one canonical form first: lower case, aliases resolved,
+// modifiers sorted, and primary, ctrl, cmd and meta read as one modifier (on
+// macOS primary and meta are Command), so a chord matches under any spelling
+// of either. Click, double click and right click are one family: any of them
+// near the same place counts as the same step. A click with no position acts
+// wherever the pointer is, so it matches every step of the click family, and
+// every step of the family matches it. Positions and sizes (the 0–1000 grid)
+// are put in cells of 25, and a step matches the cells around it too, so two
+// positions within 25 grid units on both axes always match (nearby positions
+// up to 49 units apart may also match; refusing those is the safe side).
+const fields = Object.freeze({
+  open: ["text"],
+  move: ["x", "y"],
+  click: ["x", "y"],
+  scroll: ["x", "y", "dy"],
+  press: ["text"],
+  type: ["text"],
+  label: ["text", "x", "y"],
+  box: ["x", "y", "w", "h"],
+  line: ["x", "y", "w", "h"],
+  copy_region: ["x", "y", "w", "h"],
+  record: ["seconds"],
+  wait: [],
+});
+// An action outside the vocabulary is compared on every field it could use.
+const everything = ["text", "x", "y", "w", "h", "dy", "seconds"];
+const clicks = new Set(["click", "double_click", "right_click"]);
 const positional = new Set(["x", "y", "w", "h"]);
 const cell = 25;
+const primaryKeys = new Set(["primary", "ctrl", "cmd", "meta"]);
+function family(action) {
+  return clicks.has(action) ? "click" : action;
+}
+// A pointer click with no place acts wherever the pointer is.
+function bare(step) {
+  return family(step?.action) === "click" && (step.x == null || step.y == null);
+}
+function chord(text) {
+  if (typeof text !== "string") return text;
+  const keys = normalizeShortcut(text).split("+");
+  const key = keys.pop();
+  const modifiers = [
+    ...new Set(keys.map((each) => (primaryKeys.has(each) ? "primary" : each))),
+  ].sort();
+  return [...modifiers, key].join("+");
+}
 function canonical(value) {
   if (Array.isArray(value)) return value.map(canonical);
   if (value && typeof value === "object") {
@@ -136,11 +165,16 @@ function canonical(value) {
 function parts(step) {
   const exact = {};
   const cells = {};
-  for (const key of inputKeys) {
-    const value = step && typeof step === "object" ? step[key] : undefined;
-    if (value === undefined) continue;
+  if (!step || typeof step !== "object") return { exact, cells };
+  const action = family(step.action);
+  if (action !== undefined) exact.action = canonical(action);
+  const used = Object.hasOwn(fields, action) ? fields[action] : everything;
+  for (const key of used) {
+    const value = step[key];
+    if (value === undefined || value === null) continue;
     if (positional.has(key) && Number.isFinite(value))
       cells[key] = Math.floor(value / cell);
+    else if (key === "text" && action === "press") exact[key] = chord(value);
     else exact[key] = canonical(value);
   }
   return { exact, cells };
@@ -155,20 +189,43 @@ function fingerprint(step) {
   const { exact, cells } = parts(step);
   return hash(exact, cells);
 }
-// The fingerprints of every step that counts as the same as this one: its own
-// cells and each neighbouring cell, per positional field.
-function neighbours(step) {
+// What a record keeps to recognise the same step later, frozen: its family,
+// whether it was a click with no place, its own fingerprint and the
+// fingerprints of every step that counts as the same (its own cells and each
+// neighbouring cell, per positional field). Only hashes and names, never
+// text or positions.
+function matcher(step) {
   const { exact, cells } = parts(step);
   let all = [{}];
   for (const key of Object.keys(cells))
     all = all.flatMap((done) =>
       [-1, 0, 1].map((d) => ({ ...done, [key]: cells[key] + d })),
     );
-  return new Set(all.map((each) => hash(exact, each)));
+  return Object.freeze({
+    family: family(step?.action),
+    bare: bare(step),
+    fingerprint: hash(exact, cells),
+    near: Object.freeze([...new Set(all.map((each) => hash(exact, each)))]),
+  });
+}
+// Whether the step `other` was made from would send the same input as the
+// step `print` was made from. Both are matcher() results.
+function overlaps(print, other) {
+  if (
+    print.family === "click" &&
+    other.family === "click" &&
+    (print.bare || other.bare)
+  )
+    return true;
+  return print.near.includes(other.fingerprint);
+}
+// Whether `step` would send the same input as the step `print` was made from.
+function matches(print, step) {
+  return overlaps(print, matcher(step));
 }
 // Whether two steps would send the same input.
 function same(a, b) {
-  return neighbours(a).has(fingerprint(b));
+  return matches(matcher(a), b);
 }
 
 // Plain words only, kept short, so a stray object (or a screenshot) can't end
@@ -280,7 +337,18 @@ class Task {
       );
     if (this.rounds <= 0)
       throw new TaskError("budget", "No reasoning rounds are left.");
-    const root = step.replanOf ? this.root(step.replanOf) : null;
+    let root = null;
+    if (step.replanOf != null) {
+      const refused = this.replanRefusal(step.replanOf);
+      if (refused) throw new TaskError(refused.code, refused.reason);
+      root = this.root(step.replanOf);
+      // A replan is a different approach, never the same input again.
+      if (this.steps.some((done) => done.root === root && matches(done, step)))
+        throw new TaskError(
+          "repeat",
+          "A different approach can't send the same input as the step it replaces.",
+        );
+    }
     if (root && (this.replans.get(root) || 0) >= limits.replans)
       throw new TaskError("budget", "No replans are left for this step.");
     const wanted = words(expected ?? step.expected);
@@ -293,8 +361,8 @@ class Task {
       // undefined means nobody checked, which recovery treats as costly.
       consequence,
       expected: wanted,
-      fingerprint: fingerprint(step),
-      near: neighbours(step),
+      // Frozen hashes and names only (see matcher()).
+      ...matcher(step),
       started: false,
     };
     this.expected = this.step.expected;
@@ -308,8 +376,28 @@ class Task {
   // True when a finished step with an uncertain outcome would send the same
   // input as `step`.
   matchesUncertain(step) {
-    const print = fingerprint(step);
-    return this.steps.some((done) => done.uncertain && done.near.has(print));
+    return this.steps.some((done) => done.uncertain && matches(done, step));
+  }
+  // Why `id` can't be the step a replan replaces ({ code, reason }), or null
+  // when it can. A
+  // replan replaces the last finished step that wasn't verified, named by
+  // its own id or any step of its chain. Anything else (an earlier verified
+  // step, an older chain, a step that never finished) would let a proposal
+  // pick a chain with replans left, so it is refused.
+  replanRefusal(id) {
+    const named = this.steps.find((done) => done.id === id);
+    if (!named)
+      return this.step?.id === id
+        ? { code: "replan", reason: "That step hasn't finished." }
+        : { code: "unknown", reason: "No step has that id." };
+    const last = this.steps.findLast((done) => done.outcome !== "verified");
+    if (!last || named.root !== last.root)
+      return {
+        code: "replan",
+        reason:
+          "A different approach can only replace the last step that wasn't confirmed.",
+      };
+    return null;
   }
   root(id) {
     const known = this.steps.find((done) => done.id === id);
@@ -326,14 +414,22 @@ class Task {
       throw new TaskError("unknown", "That isn't the proposed step.");
     if (this.step.started)
       throw new TaskError("repeat", "This step has already run.");
-    const print = this.step.fingerprint;
-    if (this.steps.some((done) => done.uncertain && done.near.has(print)))
+    const { step } = this;
+    if (this.steps.some((done) => done.uncertain && overlaps(done, step)))
       throw new TaskError(
         "repeat",
         "This step may already have happened, so it won't run again.",
       );
     this.step.started = true;
-    this.prints.set(id, this.step.near);
+    this.prints.set(
+      id,
+      Object.freeze({
+        family: step.family,
+        bare: step.bare,
+        fingerprint: step.fingerprint,
+        near: step.near,
+      }),
+    );
     this.updated = this.now();
   }
   // What the verifier found. `outcome` is a verdict.
@@ -360,8 +456,8 @@ class Task {
   }
   // True when a step that would send the same input has already run here.
   ran(step) {
-    const print = fingerprint(step);
-    for (const near of this.prints.values()) if (near.has(print)) return true;
+    for (const print of this.prints.values())
+      if (matches(print, step)) return true;
     return false;
   }
   // A step whose outcome is uncertain can never run again (D5).

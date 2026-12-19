@@ -263,8 +263,15 @@ test("replans are counted per chain, not per new step id", () => {
   task.to(S.RECOVERING);
   assert.equal(task.replansLeft(first), 2);
   task.to(S.PLANNING);
-  // Proposing a replan spends one for the chain (review fix 4).
-  const second = task.propose({ action: "click", x: 2, y: 2, replanOf: first });
+  // Proposing a replan spends one for the chain (review fix 4). It has to be
+  // a different approach: a click at (2, 2) is the same input as (1, 1) and
+  // is now refused (second review, item 2), so this one is elsewhere.
+  const second = task.propose({
+    action: "click",
+    x: 500,
+    y: 500,
+    replanOf: first,
+  });
   assert.equal(task.replansLeft(second), 1);
   // replan() spends one without a proposal.
   assert.ok(task.replan(second));
@@ -573,7 +580,16 @@ test("a step far enough away is a different step", () => {
   });
   assert.ok(task.propose({ action: "click", x: 200, y: 100 }));
   assert.ok(task.propose({ action: "click", x: 100, y: 160 }));
-  assert.ok(task.propose({ action: "double_click", x: 100, y: 100 }));
+  // This used to assert that a double click on the same spot was allowed.
+  // That pinned a way round D5 (second review, item 1b): the click family is
+  // one step for matching, so it is now refused.
+  assert.throws(
+    () => task.propose({ action: "double_click", x: 100, y: 100 }),
+    {
+      code: "repeat",
+    },
+  );
+  assert.ok(task.propose({ action: "double_click", x: 300, y: 300 }));
 });
 
 test("start refuses a step that matches an uncertain one", () => {
@@ -664,4 +680,247 @@ test("no step is handed out once the rounds are spent", () => {
     code: "budget",
   });
   assert.equal(task.step, null);
+});
+
+// Second independent review, item 1: ways round the uncertain-step check.
+test("the click family is one step near the same place", () => {
+  for (const first of ["click", "double_click", "right_click"])
+    for (const next of ["click", "double_click", "right_click"]) {
+      const { task } = finishedWith("unverified", {
+        action: first,
+        x: 500,
+        y: 500,
+      });
+      assert.throws(() => task.propose({ action: next, x: 500, y: 500 }), {
+        code: "repeat",
+      });
+      assert.throws(() => task.propose({ action: next, x: 510, y: 490 }), {
+        code: "repeat",
+      });
+      assert.ok(task.propose({ action: next, x: 800, y: 500 }));
+    }
+});
+
+test("a click with no place matches any uncertain click, after a move too", () => {
+  const { task } = finishedWith("unverified", {
+    action: "click",
+    x: 500,
+    y: 500,
+  });
+  // Moving there is no click, so it may run.
+  const move = task.propose({ action: "move", x: 500, y: 500 });
+  task.start(move);
+  task.to(S.VERIFYING);
+  task.finish(move, "verified");
+  task.to(S.EXECUTING);
+  for (const action of ["click", "double_click", "right_click"])
+    assert.throws(() => task.propose({ action }), { code: "repeat" });
+  assert.throws(() => task.propose({ action: "click", x: 500 }), {
+    code: "repeat",
+  });
+  // An uncertain click with no place matches any click, wherever it is.
+  const { task: other } = finishedWith("unverified", { action: "click" });
+  assert.throws(() => other.propose({ action: "click", x: 10, y: 990 }), {
+    code: "repeat",
+  });
+  assert.ok(other.propose({ action: "press", text: "tab" }));
+});
+
+test("a chord matches under any order or spelling of its modifiers", () => {
+  const { task } = finishedWith("unverified", {
+    action: "press",
+    text: "ctrl+shift+s",
+  });
+  for (const text of [
+    "shift+ctrl+s",
+    "primary+shift+s",
+    "Shift + Primary + S",
+    "cmd+shift+s",
+    "control+shift+s",
+  ])
+    assert.throws(
+      () => task.propose({ action: "press", text }),
+      {
+        code: "repeat",
+      },
+      text,
+    );
+  assert.ok(task.propose({ action: "press", text: "ctrl+s" }));
+  assert.ok(task.propose({ action: "press", text: "alt+shift+s" }));
+  const { task: primary } = finishedWith("unverified", {
+    action: "press",
+    text: "primary+t",
+  });
+  for (const text of ["ctrl+t", "cmd+t"])
+    assert.throws(() => primary.propose({ action: "press", text }), {
+      code: "repeat",
+    });
+  // Typing is compared exactly: the canonical form is for chords only.
+  const { task: typed } = finishedWith("unverified", {
+    action: "type",
+    text: "Ctrl+S",
+  });
+  assert.ok(typed.propose({ action: "type", text: "ctrl+s" }));
+});
+
+test("only the fields an action uses count", () => {
+  const { same } = require("../app/task");
+  // Not in the vocabulary, so they can't make a step new.
+  for (const extra of [{ keys: "x" }, { dx: 400 }, { button: "right" }])
+    assert.ok(
+      same(
+        { action: "click", x: 5, y: 5 },
+        { action: "click", x: 5, y: 5, ...extra },
+      ),
+    );
+  // A place on a typing step isn't used, so it can't make the step new.
+  assert.ok(
+    same(
+      { action: "type", text: "hi" },
+      { action: "type", text: "hi", x: 900, y: 900 },
+    ),
+  );
+  assert.ok(
+    same(
+      { action: "press", text: "tab" },
+      { action: "press", text: "tab", dy: 3 },
+    ),
+  );
+  // Fields that are used still do.
+  assert.equal(
+    same({ action: "scroll", dy: 300 }, { action: "scroll", dy: -300 }),
+    false,
+  );
+  assert.equal(
+    same({ action: "record", seconds: 3 }, { action: "record", seconds: 5 }),
+    false,
+  );
+  assert.equal(
+    same(
+      { action: "box", x: 0, y: 0, w: 100, h: 100 },
+      { action: "box", x: 0, y: 0, w: 500, h: 100 },
+    ),
+    false,
+  );
+});
+
+test("a step whose outcome was verified may still repeat, clicks included", () => {
+  const { task } = finishedWith("verified", {
+    action: "click",
+    x: 500,
+    y: 500,
+  });
+  const id = task.propose({ action: "double_click", x: 500, y: 500 });
+  task.start(id);
+  task.to(S.VERIFYING);
+  task.finish(id, "verified");
+  task.to(S.EXECUTING);
+  assert.ok(task.propose({ action: "click" }));
+});
+
+// Item 2: a replan is a different approach.
+test("a replan can't send the same input as any step of its chain", () => {
+  const { task, id: first } = finishedWith("failed", {
+    action: "type",
+    text: "hello",
+  });
+  assert.throws(
+    () => task.propose({ action: "type", text: "hello", replanOf: first }),
+    { code: "repeat" },
+  );
+  assert.equal(task.replansLeft(first), 2);
+  const second = task.propose(
+    { action: "press", text: "ctrl+a", replanOf: first },
+    { consequence: null },
+  );
+  task.start(second);
+  task.to(S.VERIFYING);
+  task.finish(second, "failed");
+  task.to(S.EXECUTING);
+  // Back to the first approach, two steps down the chain.
+  assert.throws(
+    () => task.propose({ action: "type", text: "hello", replanOf: second }),
+    { code: "repeat" },
+  );
+  assert.throws(
+    () =>
+      task.propose({ action: "press", text: "primary+a", replanOf: second }),
+    { code: "repeat" },
+  );
+  assert.equal(task.replansLeft(first), 1);
+});
+
+// Item 3: the proposer can't pick a chain with replans left.
+test("a replan must replace the last unconfirmed step or its chain", () => {
+  const task = at(S.EXECUTING);
+  const run = (step, outcome) => {
+    const id = task.propose(step, { consequence: null });
+    task.start(id);
+    task.to(S.VERIFYING);
+    task.finish(id, outcome);
+    task.to(S.EXECUTING);
+    return id;
+  };
+  const verified = run({ action: "press", text: "tab" }, "verified");
+  // Nothing unconfirmed yet: there is nothing to replace.
+  assert.throws(
+    () => task.propose({ action: "press", text: "enter", replanOf: verified }),
+    { code: "replan" },
+  );
+  const b = run({ action: "scroll", dy: 100 }, "failed");
+  const b1 = run({ action: "scroll", dy: 200, replanOf: b }, "failed");
+  const b2 = run({ action: "scroll", dy: 300, replanOf: b1 }, "failed");
+  assert.equal(task.replansLeft(b), 0);
+  // Chain B is spent. Naming the earlier verified step would open a fresh
+  // budget, so it is refused.
+  assert.throws(
+    () => task.propose({ action: "scroll", dy: 400, replanOf: verified }),
+    { code: "replan" },
+  );
+  for (const id of [b, b1, b2])
+    assert.throws(
+      () => task.propose({ action: "scroll", dy: 400, replanOf: id }),
+      { code: "budget" },
+    );
+  assert.equal(task.step, null);
+});
+
+test("an older chain can't be replanned once a later step is unconfirmed", () => {
+  const task = at(S.EXECUTING);
+  const run = (step, outcome) => {
+    const id = task.propose(step, { consequence: null });
+    task.start(id);
+    task.to(S.VERIFYING);
+    task.finish(id, outcome);
+    task.to(S.EXECUTING);
+    return id;
+  };
+  const a = run({ action: "scroll", dy: 100 }, "failed");
+  run({ action: "scroll", dy: 200, replanOf: a }, "verified");
+  const c = run({ action: "scroll", dy: -50 }, "failed");
+  assert.throws(
+    () => task.propose({ action: "scroll", dy: 700, replanOf: a }),
+    { code: "replan" },
+  );
+  assert.ok(task.propose({ action: "scroll", dy: 700, replanOf: c }));
+});
+
+// Item 5: the frozen record holds nothing mutable.
+test("a step record can't be changed, its match list included", () => {
+  const { task } = finishedWith("unverified", {
+    action: "click",
+    x: 500,
+    y: 500,
+  });
+  const record = task.steps[0];
+  assert.ok(Object.isFrozen(record));
+  assert.ok(Array.isArray(record.near));
+  assert.ok(Object.isFrozen(record.near));
+  assert.throws(() => record.near.push("x"), TypeError);
+  assert.equal(Reflect.set(record.near, "length", 0), false);
+  for (const value of Object.values(record))
+    if (value && typeof value === "object") assert.ok(Object.isFrozen(value));
+  assert.throws(() => task.propose({ action: "click", x: 500, y: 500 }), {
+    code: "repeat",
+  });
 });

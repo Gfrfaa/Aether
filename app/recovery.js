@@ -174,8 +174,9 @@ function decide(
 // a step that would send the same input as one that already ran (whatever
 // its outcome, positions compared the way task.js does) is refused, and so is
 // an id that already ran. During recovery, or after a step that wasn't
-// verified, the step must name the one it replaces (`replanOf`), and that
-// chain must have a replan left. Takes a Task, not a snapshot.
+// verified, the step must name the one it replaces (`replanOf`): the last
+// finished step that wasn't verified, or a step of its chain, never anything
+// else. That chain must have a replan left. Takes a Task, not a snapshot.
 function allow(task, step) {
   if (!task || terminal.has(task.status))
     return { ok: false, reason: "This task has already ended." };
@@ -212,6 +213,14 @@ function allow(task, step) {
       };
     return { ok: true, reason: null };
   }
+  // The chain is the last unconfirmed step's, not the proposer's choice: a
+  // replan that names an earlier verified step or an older chain would get a
+  // fresh budget.
+  const refused =
+    typeof task.replanRefusal === "function"
+      ? task.replanRefusal(step.replanOf)
+      : { reason: "SkyFall can't tell which step this replaces." };
+  if (refused) return { ok: false, reason: refused.reason };
   let left = 0;
   try {
     left = task.replansLeft(step.replanOf);
