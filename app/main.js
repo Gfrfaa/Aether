@@ -84,6 +84,7 @@ const { Setup } = require("./setup-window");
 const { Presence } = require("./presence");
 const { normalizeBaseUrl } = require("./gateway-url");
 const { Updates } = require("./updates");
+const { writeAtomic, readJson } = require("./atomic-file");
 const { permissions, requestMicrophone, OldAccess } = require("./permissions");
 const { compact, BarBounds, onlyRoom } = require("./bar-bounds");
 const {
@@ -546,7 +547,7 @@ async function checkForUpdates() {
   await updates.check();
 }
 function write(next) {
-  fs.writeFileSync(configPath, JSON.stringify(next), { mode: 0o600 });
+  writeAtomic(configPath, JSON.stringify(next));
   config = next;
 }
 // The text of a setting's window never decides more than that setting.
@@ -2333,14 +2334,16 @@ else
         if (busy || voice) stop(message);
       };
     }
-    if (fs.existsSync(configPath)) {
-      try {
-        const saved = JSON.parse(fs.readFileSync(configPath, "utf8"));
-        if (saved && typeof saved === "object")
-          config = waylandOnly ? { language: saved.language } : askLess(saved);
-      } catch {
-        console.warn("Could not read preferences. Using defaults.");
-      }
+    {
+      // A damaged file is kept aside, so saving a setting can't erase it.
+      const { value: saved, error, kept } = readJson(configPath);
+      if (saved && typeof saved === "object")
+        config = waylandOnly ? { language: saved.language } : askLess(saved);
+      else if (error)
+        console.warn(
+          "Could not read preferences. Using defaults." +
+            (kept ? " The old file was kept as " + path.basename(kept) : ""),
+        );
     }
     packagedWhisper();
     useConnectorFolder(path.join(app.getPath("userData"), "connector"));
