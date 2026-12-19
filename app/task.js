@@ -671,6 +671,7 @@ module.exports = {
   Tasks,
   fingerprint,
   limits,
+  matches,
   same,
   states,
   terminal,

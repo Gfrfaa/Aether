@@ -506,3 +506,50 @@ test("each round is charged to the task, and an empty budget ends the loop", asy
   assert.equal(log.requests.length, 4);
   assert.match(log.errors[0], /^Paused · Claude took 20 rounds/);
 });
+
+test("what each step did, in SkyFall's words, replaces “saw no problem”", async () => {
+  const report =
+    "Step 1 (open) ran, but SkyFall couldn't check it. Step 2 (open) did not run.";
+  const decisions = [{ action: "continue", report }, { action: "continue" }];
+  const { client, log } = setup({
+    replies: [
+      {
+        answer: "",
+        steps: [
+          { action: "open", text: "notes" },
+          { action: "open", text: "calculator" },
+        ],
+      },
+      { answer: "", steps: [{ action: "wait" }] },
+      { answer: "Opened.", steps: [] },
+    ],
+    act: async (steps) => {
+      log.acted.push(steps);
+      return steps.length > 1 ? "" : "Waited.";
+    },
+    judge: () => decisions.shift(),
+  });
+  await client.ask("Open my notes");
+  const { history } = log.requests[2].input;
+  assert.equal(history[0].observed, report);
+  // Without a report, as before.
+  assert.equal(history[1].observed, "Waited.");
+  // The guard's own words come first, then the report.
+  const both = setup({
+    replies: [
+      { answer: "", steps: [{ action: "open", text: "notes" }] },
+      { answer: "Done.", steps: [] },
+    ],
+    act: async () => "The screen changed.",
+    judge: () => ({
+      action: "replan",
+      replanOf: "task:1",
+      report: "Step 1 (open) ran, but the expected result didn't happen.",
+    }),
+  });
+  await both.client.ask("Open my notes");
+  assert.match(
+    both.log.requests[1].input.history[0].observed,
+    /^The screen changed\. Step 1 \(open\) ran, but the expected result didn't happen\. The last step did not do what was expected\./,
+  );
+});

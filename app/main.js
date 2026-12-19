@@ -115,7 +115,13 @@ const {
 const { Pointer, Unseen } = require("./pointer");
 const { Guard, needsReview, mutates } = require("./controls/guard");
 const { cost } = require("./controls/cost");
-const { Tasks, states: taskStates, transitions } = require("./task");
+const {
+  Tasks,
+  states: taskStates,
+  transitions,
+  verdicts,
+  matches: sameInput,
+} = require("./task");
 const recovery = require("./recovery");
 const {
   verify: verifyOutcome,
@@ -438,10 +444,16 @@ let request = "",
 // progress.
 const tasks = new Tasks();
 let objective = "";
-// The last step of Claude's last batch, and whether finish() should show the
-// uncertain-result notice because recovery put the step to the person.
+// Claude's last batch: its task, its steps' actions, how far it got, each
+// tracked step's verdict and the last decision recovery made about one of
+// them. And whether finish() should show the uncertain-result notice because
+// recovery put the step to the person.
 let lastJudged = null,
   askPerson = false;
+// The step a different approach must replace, from recovery's last "replan".
+// It waits, across batches that send no input (a wait, a label), until a
+// step that does takes it (D5).
+let pendingReplan = null;
 const paused = (message) => ({
   title: tr("Paused"),
   text: message.replace(/^[^·]+· /, ""),
@@ -1969,20 +1981,50 @@ function expectation({ action, text }) {
 // can read and the guard's pixel check. It only reads. Tests replace both.
 let verifyStep = verifyOutcome;
 let readFacts = (changed) => factsFor({ platform: process.platform, changed });
+// The facts a verifier reads about the desktop after a step. Reading one that
+// answers is an observation, as a screenshot or a pixel check is.
+const observations = [
+  "frontApp",
+  "frontWindow",
+  "fieldValue",
+  "fieldId",
+  "fileStat",
+  "scrollPosition",
+];
+// Only one of the four verdict words is recorded, with plain words or none,
+// so task.finish() can't refuse it and leave the step running. `observed`
+// says whether any fact answered.
 async function checkStep(step, { startedAt, changed, captured }) {
+  let observed = false;
   try {
+    const facts = readFacts(changed);
+    const watched = facts && typeof facts === "object" ? { ...facts } : facts;
+    if (watched)
+      for (const name of observations)
+        if (typeof facts[name] === "function")
+          watched[name] = async (...args) => {
+            const value = await facts[name](...args);
+            if (value !== null && value !== undefined) observed = true;
+            return value;
+          };
     const verdict = await verifyStep(step, {
       startedAt,
       before: captured,
-      facts: readFacts(changed),
+      facts: watched,
     });
-    if (verdict && typeof verdict.verdict === "string") return verdict;
+    if (verdict && verdicts.includes(verdict.verdict))
+      return {
+        verdict: verdict.verdict,
+        reason: typeof verdict.reason === "string" ? verdict.reason : null,
+        observed,
+      };
   } catch {
     perf.record("task.bookkeeping", 1);
   }
   return {
     verdict: "unverified",
     reason: "SkyFall could not check the result.",
+    observed,
   };
 }
 // D5: a step Claude proposes is never sent when it may already have
@@ -1995,11 +2037,57 @@ async function checkStep(step, { startedAt, changed, captured }) {
 const notRepeated =
   "Paused · SkyFall didn’t repeat a step it couldn’t confirm.";
 const notRun = "Paused · SkyFall didn’t run that step. Ask again.";
+// Under `enforce` it fails closed: any refusal or mistake in the record, of
+// whatever kind, stops the batch before the step's input.
 function refuse(error, enforce) {
-  if (!enforce || error?.name !== "TaskError") return;
-  if (error.code === "repeat") throw Error(notRepeated);
-  if (["type", "budget", "replan", "unknown"].includes(error.code))
-    throw Error(notRun);
+  if (!enforce) return;
+  if (error?.name === "TaskError" && error.code === "repeat")
+    throw Error(notRepeated);
+  throw Error(notRun);
+}
+// What recovery.decide() says about one finished step of Claude's batch.
+// `checkable` is false when nothing could be observed after it: no
+// screenshot, no pixel change and no fact that answered.
+function decideStep(task, id, checkable) {
+  const record = task.steps.find((step) => step.id === id);
+  return (
+    book(() =>
+      recovery.decide(
+        task,
+        record
+          ? { verdict: record.outcome, reason: record.observed }
+          : "unverified",
+        {
+          stopped: task.signal.aborted,
+          takeover: task.status === taskStates.PAUSED,
+          step: id,
+          checkable,
+        },
+      ),
+    ) ?? { action: "ask" }
+  );
+}
+// What happened to each step of Claude's last batch, for its next round, in
+// SkyFall's own fixed words: never the step's text or a verifier's reason.
+const ranWords = {
+  verified: "ran, and SkyFall confirmed the result.",
+  changed:
+    "ran and changed the screen, but SkyFall couldn't confirm the result.",
+  unverified: "ran, but SkyFall couldn't check it.",
+  failed: "ran, but the expected result didn't happen.",
+  interrupted: "was interrupted, so it may or may not have happened.",
+};
+function batchReport(batch) {
+  if (!batch || !Array.isArray(batch.actions)) return "";
+  return batch.actions
+    .map((action, index) => {
+      const name = /^[a-z_]{1,20}$/.test(action) ? ` (${action})` : "";
+      const head = `Step ${index + 1}${name}`;
+      if (index > batch.reached) return `${head} did not run.`;
+      if (!batch.tracked[index]) return `${head} ran.`;
+      return `${head} ${ranWords[batch.outcomes[index]] ?? ranWords.unverified}`;
+    })
+    .join(" ");
 }
 // After Claude's batch: what recovery.decide() says about its last finished
 // step, with the task moved to match. A batch that sent nothing goes on as
@@ -2007,24 +2095,17 @@ function refuse(error, enforce) {
 // have gone elsewhere) always puts it to the person.
 function judge() {
   const task = tasks.current;
-  const id = lastJudged?.task === task ? lastJudged.id : null;
-  const record = id != null && task?.steps.find((step) => step.id === id);
+  const batch = lastJudged?.task === task ? lastJudged : null;
+  const id = batch ? batch.id : null;
   const doubt = !!(guard.unverified || guard.unverifiedClick);
   let decision;
   if (!task || task.done) decision = { action: "stop" };
-  else if (!record) decision = { action: doubt ? "ask" : "continue" };
-  else
-    decision = book(() =>
-      recovery.decide(
-        task,
-        { verdict: record.outcome, reason: record.observed },
-        {
-          stopped: task.signal.aborted,
-          takeover: task.status === taskStates.PAUSED,
-          step: record.id,
-        },
-      ),
-    ) ?? { action: "ask" };
+  else if (id == null) decision = { action: doubt ? "ask" : "continue" };
+  else if (task.signal.aborted || task.status === taskStates.PAUSED)
+    decision = decideStep(task, id, batch.checkable);
+  // Each tracked step was judged as it finished, and the batch stopped at
+  // the first that wasn't done or continue.
+  else decision = batch.decision ?? decideStep(task, id, batch.checkable);
   if (doubt && ["done", "continue", "replan"].includes(decision.action))
     decision = { action: "ask" };
   const { action } = decision;
@@ -2038,11 +2119,16 @@ function judge() {
     askPerson = true;
   } else if (action === "fail")
     advance(task, taskStates.FAILED, "SkyFall tried other ways and stopped.");
+  // Kept until a step that sends input takes it, however many batches
+  // without one come first.
+  if (action === "replan") pendingReplan = { task, id };
+  const report = batchReport(batch);
   return {
     action,
-    ...(action === "replan" ? { replanOf: record.id } : {}),
+    ...(action === "replan" ? { replanOf: id } : {}),
     // Plain words about the step, for Claude's next round. Never typed text.
     ...(typeof decision.reason === "string" ? { reason: decision.reason } : {}),
+    ...(report ? { report } : {}),
   };
 }
 let executing;
@@ -2111,9 +2197,27 @@ async function keyboardTarget(signal, check, expected) {
 }
 async function execute(steps, localOnly, resolveStep, options = {}) {
   const { task, judged = false, enforce = false } = options;
-  // Only the batch's first step that sends input replaces the earlier one.
+  // Only the first step that sends input replaces the earlier one. For
+  // Claude, the step recovery asked to replace waits for it (pendingReplan).
   let replacing = options.replanOf ?? null;
-  if (judged) lastJudged = { task, id: null };
+  if (enforce && pendingReplan?.task === task) replacing = pendingReplan.id;
+  // What happens to each step, for judge() and Claude's next round.
+  const batch = judged
+    ? {
+        task,
+        id: null,
+        decision: null,
+        checkable: true,
+        actions: steps.map((step) => step?.action),
+        tracked: [],
+        outcomes: [],
+        reached: -1,
+      }
+    : null;
+  if (judged) lastJudged = batch;
+  // Set when recovery says a step of Claude's batch wasn't done: nothing
+  // after it runs.
+  let halt = false;
   if (task?.status === taskStates.CREATED) advance(task, taskStates.PLANNING);
   disarm();
   if (!localOnly) shortcuts.reset();
@@ -2143,6 +2247,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
   };
   for (const [index, step] of steps.entries()) {
     let s = step;
+    if (batch) batch.reached = index;
     touching = sendsInput(step, localOnly);
     if (resolveStep) {
       await check();
@@ -2174,6 +2279,9 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
     // Every step that sends input is in the record. A model can't choose the
     // id or the step it replaces, so neither is taken from the step itself.
     const tracked = !!task && mutates(s);
+    // Claude's step that sends input is never sent unrecorded.
+    if (enforce && !task && mutates(s)) throw Error(notRun);
+    if (batch) batch.tracked[index] = tracked;
     let stepId = null,
       begun = false,
       startedAt,
@@ -2183,6 +2291,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       if (replacing != null) {
         plain.replanOf = replacing;
         replacing = null;
+        if (pendingReplan?.task === task) pendingReplan = null;
         // The stricter gate for a step proposed in recovery.
         let allowed;
         try {
@@ -2191,6 +2300,20 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
           allowed = { ok: false };
         }
         if (!allowed?.ok) throw Error(notRepeated);
+      } else if (enforce) {
+        // A step that sends the same input as one that failed or may have
+        // happened is never sent, in recovery or not (D5).
+        let repeat;
+        try {
+          repeat = task.steps.some(
+            (done) =>
+              (done.outcome === "failed" || done.uncertain) &&
+              sameInput(done, plain),
+          );
+        } catch {
+          repeat = true;
+        }
+        if (repeat) throw Error(notRepeated);
       }
       try {
         stepId = task.propose(plain, {
@@ -2201,6 +2324,8 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
         refuse(error, enforce);
         perf.record("task.bookkeeping", 1);
       }
+      if (enforce && (typeof stepId !== "string" || !stepId))
+        throw Error(notRun);
     }
     // From here on the step counts as sent, even if nobody learns what it did.
     const begin = () => {
@@ -2250,9 +2375,18 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
         : null;
     if (tracked && !localOnly && needsReview(s))
       advance(task, taskStates.WAITING_FOR_APPROVAL);
+    // A button the guard presses itself counts as sent from just before the
+    // press, so a press that is interrupted or times out is in the record.
+    const onInput = () => {
+      if (tracked) advance(task, taskStates.EXECUTING);
+      begin();
+    };
     const before = localOnly
       ? {}
-      : await guard.before(s, check, { requireReview: !!resolveStep });
+      : await guard.before(s, check, {
+          requireReview: !!resolveStep,
+          onInput,
+        });
     if (token !== epoch) throw Error("Cancelled");
     if (tracked) advance(task, taskStates.EXECUTING);
     // Typing and scrolling are judged against what was there before.
@@ -2301,14 +2435,24 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       if (!begun || stepId == null) return;
       advance(task, taskStates.VERIFYING);
       // Recorded only. What happens next is decided as before, by the guard.
-      const { verdict, reason } = await checkStep(s, {
+      const changed = !localOnly && guard.sawChange === true;
+      const { verdict, reason, observed } = await checkStep(s, {
         startedAt,
         // A quick command isn't compared with the screen.
-        changed: !localOnly && guard.sawChange === true,
+        changed,
         captured,
       });
       book(() => task.finish(stepId, verdict, reason));
-      if (judged && lastJudged?.task === task) lastJudged.id = stepId;
+      if (!batch || lastJudged !== batch) return;
+      batch.id = stepId;
+      batch.outcomes[index] = verdict;
+      // Nothing could be seen after it: no screenshot, no pixel change and
+      // no fact that answered.
+      batch.checkable = claude.imageVerified === true || changed || observed;
+      if (!enforce) return;
+      // Every step of Claude's batch is judged, not only the last.
+      batch.decision = decideStep(task, stepId, batch.checkable);
+      if (!["done", "continue"].includes(batch.decision.action)) halt = true;
     };
     if (before.pressed) {
       // The guard pressed it natively, after the question.
@@ -2317,7 +2461,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       tapPointer();
       await delay(55);
       await verify();
-      if (guard.unverified) break;
+      if (guard.unverified || halt) break;
       continue;
     }
     if (["label", "box", "line"].includes(a)) {
@@ -2359,7 +2503,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       await openProgram(s.text);
       if (!localOnly) await delay(220);
       await verify();
-      if (guard.unverified) break;
+      if (guard.unverified || halt) break;
       continue;
     }
     if (a === "wait") {
@@ -2501,7 +2645,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
     if (a === "type") guard.wrote(s.text);
     if (!localOnly) await delay(config.slow ? 250 : 55);
     await verify();
-    if (guard.unverified) break;
+    if (guard.unverified || halt) break;
   }
   // The model decides what comes next. Claude's loop moves its own task on
   // once it has judged the last step.

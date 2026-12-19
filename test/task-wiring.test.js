@@ -830,6 +830,11 @@ const opening = (text, more = {}) => ({
   sawScreen: false,
 });
 
+// Facts that answer after a step: the window in front, as UI Automation
+// would tell it. Without any, nothing was observed in text-only mode.
+const observing = (main) =>
+  main.setFacts((changed) => ({ changed, frontWindow: () => "other window" }));
+
 eachPlatform(
   "Claude: a failed harmless step is replanned, and a different step runs",
   async (t, platform) => {
@@ -840,8 +845,11 @@ eachPlatform(
       request: rounds(opening("downloads"), opening("documents")),
     });
     const verdicts = ["failed", "verified"];
-    main.setVerify(async () => ({
-      verdict: verdicts.shift(),
+    // The verifier read which window is in front after the step: a "failed"
+    // backed by an observation (recovery's `checkable`).
+    observing(main);
+    main.setVerify(async (_step, { facts }) => ({
+      verdict: (await facts.frontWindow(), verdicts.shift()),
       reason: "Another window is in front.",
     }));
     main.command("Show me what I downloaded");
@@ -895,7 +903,11 @@ eachPlatform(
         opening("desktop"),
       ),
     });
-    main.setVerify(async () => ({ verdict: "failed" }));
+    observing(main);
+    main.setVerify(async (_step, { facts }) => {
+      await facts.frontWindow();
+      return { verdict: "failed" };
+    });
     main.command("Show me what I downloaded");
     await untilEnded(main);
     // The first try and two replans; never a third.
@@ -982,6 +994,292 @@ eachPlatform(
   },
 );
 
+// Fourth review: enforcement fails closed, every step of a batch is judged,
+// the replan gate can't be stepped around, and Stop can't throw.
+
+// The record throws `make()` when Claude's step opens "documents".
+function failing(main, where, make) {
+  const create = main.tasks.create;
+  main.tasks.create = (options) => {
+    const task = create(options);
+    const propose = task.propose.bind(task);
+    const start = task.start.bind(task);
+    let target = null;
+    task.propose = (step, more) => {
+      if (step.text !== "documents") return propose(step, more);
+      if (where === "propose") throw make();
+      const id = propose(step, more);
+      target = id;
+      return where === "missing" ? undefined : id;
+    };
+    task.start = (id) => {
+      if (where === "start" && id === target) throw make();
+      return start(id);
+    };
+    return task;
+  };
+}
+const notRunText = "SkyFall didn’t run that step. Ask again.";
+
+eachPlatform(
+  "Claude: any mistake in the record stops the batch, whatever its kind",
+  async (t, platform) => {
+    const cases = [
+      ["propose", () => new TaskError("busy", "Busy.")],
+      ["propose", () => new TaskError("terminal", "Ended.")],
+      ["propose", () => new TaskError("illegal", "Illegal.")],
+      ["propose", () => Error("Not a TaskError.")],
+      ["propose", () => new TypeError("Broken.")],
+      ["start", () => new TaskError("busy", "Busy.")],
+      ["start", () => new TaskError("illegal", "Illegal.")],
+      ["start", () => Error("Not a TaskError.")],
+      ["missing", () => null],
+    ];
+    for (const [where, make] of cases) {
+      const label = `${where} ${make()?.message}`;
+      const driver = desk();
+      const main = loadMain(t, {
+        platform,
+        driver,
+        request: rounds(
+          opening("downloads"),
+          claudeBatch(open("documents"), open("pictures")),
+        ),
+      });
+      main.setVerify(async () => ({ verdict: "verified" }));
+      failing(main, where, make);
+      main.command("Show me where my files are");
+      await untilEnded(main);
+      assert.deepEqual(main.opened, ["downloads"], label);
+      assert.equal(main.claude.requests.length, 2, label);
+      assert.equal(lastEnd(main).kind, "notice", label);
+      assert.equal(told(main), notRunText, label);
+    }
+  },
+);
+
+eachPlatform(
+  "other AIs: a mistake in the record of any kind never blocks a step",
+  async (t, platform) => {
+    for (const where of ["propose", "start", "missing"]) {
+      const driver = desk();
+      const main = loadMain(t, {
+        platform,
+        driver,
+        client: fakeClient(async (client) => {
+          await client.act([{ action: "open", text: "downloads" }]);
+          return client.act([
+            { action: "open", text: "documents" },
+            { action: "open", text: "pictures" },
+          ]);
+        }),
+      });
+      main.setVerify(async () => ({ verdict: "verified" }));
+      failing(main, where, () => Error("Not a TaskError."));
+      main.command("Show me where my files are");
+      await untilEnded(main);
+      assert.deepEqual(
+        main.opened,
+        ["downloads", "documents", "pictures"],
+        where,
+      );
+      assert.deepEqual(lastEnd(main), { kind: "done", text: "Done" }, where);
+    }
+  },
+);
+
+eachPlatform(
+  "a verdict that isn't one of the four words is recorded as unverified",
+  async (t, platform) => {
+    for (const verdict of [
+      { verdict: "great" },
+      { verdict: "verified", reason: { not: "words" } },
+      { verdict: 7 },
+      "verified",
+    ]) {
+      const driver = desk();
+      const main = loadMain(t, { platform, driver });
+      main.setVerify(async () => verdict);
+      main.command("scroll down");
+      await untilEnded(main);
+      const { task } = main.created.at(-1);
+      // Finished, never left running.
+      assert.equal(task.step, null, JSON.stringify(verdict));
+      assert.equal(task.steps.length, 1);
+      const expected =
+        verdict?.verdict === "verified" ? "verified" : "unverified";
+      assert.equal(task.steps[0].outcome, expected, JSON.stringify(verdict));
+      assert.equal(task.status, "COMPLETED");
+    }
+  },
+);
+
+eachPlatform(
+  "Claude: every step of a batch is judged, so a costly one stops the rest",
+  async (t, platform) => {
+    const driver = desk();
+    const main = loadMain(t, {
+      platform,
+      driver,
+      request: rounds(
+        claudeBatch(
+          { action: "open", text: "downloads", effect: "run" },
+          open("documents"),
+        ),
+      ),
+    });
+    const verdicts = ["changed", "verified"];
+    main.setVerify(async () => ({ verdict: verdicts.shift() }));
+    main.command("Show me what I downloaded");
+    await untilEnded(main);
+    // As a step by itself: it is put to the person, and nothing else runs.
+    assert.deepEqual(main.opened, ["downloads"]);
+    assert.equal(main.claude.requests.length, 1);
+    const { task } = main.created.at(-1);
+    assert.equal(task.steps.length, 1);
+    assert.equal(task.status, "PAUSED");
+    assert.equal(lastEnd(main).notice?.id, "unsure");
+  },
+);
+
+eachPlatform(
+  "Claude: a failed step in the middle of a batch is replanned, and the rest never run",
+  async (t, platform) => {
+    const driver = desk();
+    const main = loadMain(t, {
+      platform,
+      driver,
+      request: rounds(
+        claudeBatch(open("downloads"), open("documents"), open("pictures")),
+        opening("desktop"),
+      ),
+    });
+    observing(main);
+    const verdicts = ["failed", "unverified", "verified", "verified"];
+    main.setVerify(async (_step, { facts }) => {
+      await facts.frontWindow();
+      return { verdict: verdicts.shift() };
+    });
+    main.command("Show me what I downloaded");
+    await untilEnded(main);
+    assert.deepEqual(main.opened, ["downloads", "desktop"]);
+    const { task, states } = main.created.at(-1);
+    assert.ok(states.includes("RECOVERING"));
+    assert.equal(task.steps[1].root, task.steps[0].id);
+    const { observed } = main.claude.requests[1].input.history[0];
+    assert.doesNotMatch(observed, /saw no problem/);
+    assert.match(
+      observed,
+      /Step 1 \(open\) ran, but the expected result didn't happen\./,
+    );
+    assert.match(observed, /Step 2 \(open\) did not run\./);
+    assert.match(observed, /Step 3 \(open\) did not run\./);
+    assert.match(observed, /different approach/);
+    // Only SkyFall's own words: never the folder Claude named.
+    assert.doesNotMatch(observed, /downloads|documents|pictures/);
+    assert.equal(task.status, "COMPLETED");
+  },
+);
+
+eachPlatform(
+  "Claude: what Claude is told says which steps ran and that one couldn't be checked",
+  async (t, platform) => {
+    const driver = desk();
+    const main = loadMain(t, {
+      platform,
+      driver,
+      request: rounds(claudeBatch(open("downloads"), { action: "wait" })),
+    });
+    main.setVerify(async () => ({ verdict: "unverified" }));
+    main.command("Show me what I downloaded");
+    await untilEnded(main);
+    const { observed } = main.claude.requests[1].input.history[0];
+    assert.equal(
+      observed,
+      "Step 1 (open) ran, but SkyFall couldn't check it. Step 2 (wait) ran.",
+    );
+  },
+);
+
+eachPlatform(
+  "Claude: a failed step can't be sent again by putting a wait in between",
+  async (t, platform) => {
+    const driver = desk();
+    const wait = claudeBatch({ action: "wait" });
+    const main = loadMain(t, {
+      platform,
+      driver,
+      request: rounds(
+        opening("downloads"),
+        wait,
+        opening("downloads"),
+        wait,
+        opening("downloads"),
+        wait,
+        opening("downloads"),
+      ),
+    });
+    observing(main);
+    main.setVerify(async (_step, { facts }) => {
+      await facts.frontWindow();
+      return { verdict: "failed" };
+    });
+    main.command("Show me what I downloaded");
+    await untilEnded(main);
+    assert.deepEqual(main.opened, ["downloads"]);
+    assert.equal(main.claude.requests.length, 3);
+    assert.equal(
+      told(main),
+      "SkyFall didn’t repeat a step it couldn’t confirm.",
+    );
+  },
+);
+
+eachPlatform(
+  "Claude: the step being replaced can't come back later in a replan batch",
+  async (t, platform) => {
+    const driver = desk();
+    const main = loadMain(t, {
+      platform,
+      driver,
+      request: rounds(
+        opening("downloads"),
+        claudeBatch(open("documents"), open("downloads")),
+      ),
+    });
+    observing(main);
+    const verdicts = ["failed", "verified"];
+    main.setVerify(async (_step, { facts }) => {
+      await facts.frontWindow();
+      return { verdict: verdicts.shift() ?? "verified" };
+    });
+    main.command("Show me what I downloaded");
+    await untilEnded(main);
+    assert.deepEqual(main.opened, ["downloads", "documents"]);
+    assert.equal(
+      told(main),
+      "SkyFall didn’t repeat a step it couldn’t confirm.",
+    );
+  },
+);
+
+eachPlatform(
+  "Claude: a step that changed the screen may be followed by the same step",
+  async (t, platform) => {
+    const driver = desk();
+    const main = loadMain(t, {
+      platform,
+      driver,
+      request: rounds(opening("downloads"), opening("downloads")),
+    });
+    main.setVerify(async () => ({ verdict: "changed" }));
+    main.command("Show me what I downloaded");
+    await untilEnded(main);
+    assert.deepEqual(main.opened, ["downloads", "downloads"]);
+    assert.equal(main.created.at(-1).task.status, "COMPLETED");
+  },
+);
+
 eachPlatform(
   "Stop with a message that isn't words still cancels everything",
   async (t, platform) => {
@@ -1005,5 +1303,121 @@ eachPlatform(
       // The scroll that was going out may have happened.
       assert.equal(task.steps.at(-1)?.outcome, "interrupted");
     }
+  },
+);
+
+eachPlatform(
+  "a button the guard presses that times out is recorded as interrupted",
+  async (t, platform) => {
+    const driver = desk();
+    const main = loadMain(t, {
+      platform,
+      driver,
+      client: fakeClient((client) =>
+        client.act([{ action: "click", x: 500, y: 500 }]),
+      ),
+    });
+    const order = [];
+    main.guard.before = async (_step, _check, { onInput } = {}) => {
+      order.push(main.created.at(-1).task.status);
+      onInput();
+      order.push(main.created.at(-1).task.step?.running ?? null);
+      order.push("press");
+      throw Error(
+        "Paused · Couldn’t confirm this button. No second click was sent.",
+      );
+    };
+    main.command("Press the button");
+    await untilEnded(main);
+    const { task } = main.created.at(-1);
+    assert.equal(order[1], null);
+    assert.equal(task.steps.length, 1);
+    assert.equal(task.steps[0].action, "click");
+    assert.equal(task.steps[0].outcome, "interrupted");
+    assert.equal(task.status, "PAUSED");
+  },
+);
+
+eachPlatform(
+  "Claude: three opens in text-only mode end with a normal reply",
+  async (t, platform) => {
+    const driver = desk();
+    const main = loadMain(t, {
+      platform,
+      driver,
+      request: rounds(
+        opening("downloads"),
+        opening("documents"),
+        opening("pictures"),
+      ),
+    });
+    // The real verifier, and nothing it can read: no screenshot, no facts.
+    main.command("Show me my folders");
+    await untilEnded(main);
+    assert.deepEqual(main.opened, ["downloads", "documents", "pictures"]);
+    const { task, states } = main.created.at(-1);
+    assert.equal(task.status, "COMPLETED");
+    assert.ok(!states.includes("RECOVERING"));
+    assert.ok(!states.includes("FAILED"));
+    assert.equal(main.claude.requests.length, 4);
+    // Claude's own answer, not "That didn't work".
+    assert.equal(lastEnd(main).kind, "reply");
+    assert.match(lastEnd(main).text, /^Finished\./);
+  },
+);
+
+test("Claude: an open checked just after launch is not treated as failed", async (t) => {
+  const launched = [];
+  const driver = desk({ launch: async (name) => launched.push(name) });
+  // The fake Linux driver launches it; the facts are Windows', where the
+  // app in front can be named.
+  const main = loadMain(t, {
+    platform: "linux",
+    driver,
+    request: rounds(opening("notepad")),
+  });
+  // Another app is in front, but Notepad was only just started.
+  main.setFacts((changed) => ({
+    platform: "win32",
+    changed,
+    frontApp: () => ({ id: "explorer.exe" }),
+  }));
+  main.command("I need somewhere to write");
+  await untilEnded(main);
+  assert.deepEqual(launched, ["notepad"]);
+  const { task, states } = main.created.at(-1);
+  assert.equal(task.steps[0].outcome, "unverified");
+  assert.match(task.steps[0].observed, /only just opened/);
+  assert.ok(!states.includes("RECOVERING"));
+  assert.equal(task.status, "COMPLETED");
+  assert.doesNotMatch(
+    main.claude.requests[1].input.history[0].observed,
+    /different approach/,
+  );
+});
+
+eachPlatform(
+  "Claude: with no screenshot and nothing to read, a failed open isn't replanned",
+  async (t, platform) => {
+    const driver = desk();
+    const main = loadMain(t, {
+      platform,
+      driver,
+      request: rounds(opening("downloads"), opening("documents")),
+    });
+    // A verdict from facts left over from before the step: nothing was
+    // read after it, so recovery is told the step couldn't be checked.
+    main.setVerify(async () => ({ verdict: "failed" }));
+    main.command("Show me what I downloaded");
+    await untilEnded(main);
+    assert.deepEqual(main.opened, ["downloads", "documents"]);
+    const { task, states } = main.created.at(-1);
+    assert.ok(!states.includes("RECOVERING"));
+    assert.equal(task.steps[1].root, task.steps[1].id);
+    assert.doesNotMatch(
+      main.claude.requests[1].input.history[0].observed,
+      /different approach/,
+    );
+    assert.equal(task.status, "COMPLETED");
   },
 );

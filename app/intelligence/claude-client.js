@@ -268,8 +268,15 @@ class ClaudeClient {
         };
         if (signal.aborted) return;
         replanOf = null;
-        let observed =
-          typeof result === "string" && result.trim()
+        // What happened to each step, in SkyFall's own words (main.js):
+        // which ran, which didn't, and which couldn't be checked. Without
+        // it, as before.
+        const report =
+          typeof decision.report === "string" ? decision.report.trim() : "";
+        const said = typeof result === "string" ? result.trim() : "";
+        let observed = report
+          ? [said, report].filter(Boolean).join(" ")
+          : said
             ? result
             : "Performed. SkyFall saw no problem.";
         switch (decision.action) {
