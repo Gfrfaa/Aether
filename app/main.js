@@ -563,15 +563,37 @@ const apiKey = () => readKey(provider(), config, safeStorage, providerEnv);
 // that isn't valid is ignored, so a damaged file keeps every default on. The
 // list and the name of the app in front stay on this computer: neither is
 // ever part of a request to a model.
-function excludedList() {
-  const saved = (list) =>
-    Array.isArray(list) && exclusions.valid(list) ? list : [];
+//
+// Each addition is checked on its own, so one that isn't valid doesn't drop
+// the others. A list of removals that isn't valid is ignored whole, which
+// keeps every default on. The Windows sign-in and permission prompts and the
+// Mac password apps can't be taken off at all.
+const alwaysExcluded = [
+  "consent.exe",
+  "credentialuibroker.exe",
+  "com.apple.keychainaccess",
+  "com.apple.passwords",
+];
+function savedAdditions() {
+  if (!Array.isArray(config.excludedApps)) return [];
+  const good = config.excludedApps.filter((name) => exclusions.valid([name]));
   try {
-    return exclusions.merge(
-      exclusions.defaults,
-      saved(config.excludedApps),
-      saved(config.excludedAppsRemoved),
-    );
+    return exclusions.validate(good);
+  } catch {
+    return [];
+  }
+}
+function excludedList() {
+  const added = savedAdditions();
+  const removed =
+    Array.isArray(config.excludedAppsRemoved) &&
+    exclusions.valid(config.excludedAppsRemoved)
+      ? exclusions
+          .validate(config.excludedAppsRemoved)
+          .filter((name) => !alwaysExcluded.includes(name))
+      : [];
+  try {
+    return exclusions.merge(exclusions.defaults, added, removed);
   } catch {
     return [...exclusions.defaults];
   }
@@ -987,9 +1009,7 @@ function settings() {
     // Apps SkyFall never looks at or controls: the ones in effect, the ones
     // the person added and the defaults they took off. For Settings only.
     excludedAppsInEffect: excludedList(),
-    excludedApps: exclusions.valid(config.excludedApps ?? [])
-      ? exclusions.validate(config.excludedApps ?? [])
-      : [],
+    excludedApps: savedAdditions(),
     excludedAppsRemoved: exclusions.valid(config.excludedAppsRemoved ?? [])
       ? exclusions.validate(config.excludedAppsRemoved ?? [])
       : [],

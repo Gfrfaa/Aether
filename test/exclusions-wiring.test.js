@@ -196,9 +196,9 @@ test("the list is in the settings data, validated like other settings", async (t
   assert.deepEqual(added.excludedApps, ["notes.exe"]);
   assert.ok(added.excludedAppsInEffect.includes("notes.exe"));
   const removed = await main.invoke("set", "excludedAppsRemoved", [
-    "consent.exe",
+    "keepass.exe",
   ]);
-  assert.ok(!removed.excludedAppsInEffect.includes("consent.exe"));
+  assert.ok(!removed.excludedAppsInEffect.includes("keepass.exe"));
   for (const value of [
     ["C:\\x\\a.exe"],
     ["*.exe"],
@@ -381,4 +381,79 @@ test("a request for a model in front of a sensitive app is refused before the mo
   main.command("volume up");
   await untilEnded(main, 2);
   assert.equal(lastEnd(main).kind, "done");
+});
+
+// Fifth review, item 3: the Windows sign-in and permission prompts and the
+// Mac password apps can't be taken off the list, and one bad addition no
+// longer drops the good ones.
+const pinned = [
+  "consent.exe",
+  "credentialuibroker.exe",
+  "com.apple.keychainaccess",
+  "com.apple.passwords",
+];
+
+test("the sign-in and permission prompts and the Mac password apps stay on the list", async (t) => {
+  const main = loadMain(t, { platform: "win32", driver: desk() });
+  const removed = await main.invoke("set", "excludedAppsRemoved", [
+    ...defaults,
+  ]);
+  // Every other default was taken off.
+  assert.deepEqual(
+    [...removed.excludedAppsInEffect].sort(),
+    [...pinned].sort(),
+  );
+  // Spelled another way, they still stay.
+  const shouted = await main.invoke("set", "excludedAppsRemoved", [
+    "CONSENT.EXE",
+    "CredentialUIBroker.exe ",
+    "Com.Apple.Passwords",
+  ]);
+  for (const name of pinned)
+    assert.ok(shouted.excludedAppsInEffect.includes(name), name);
+});
+
+for (const [platform, front, name] of [
+  [
+    "win32",
+    { id: "C:\\Windows\\System32\\consent.exe" },
+    "User Account Control",
+  ],
+  [
+    "win32",
+    { id: "C:\\Windows\\System32\\CredentialUIBroker.exe" },
+    "Windows sign-in",
+  ],
+  ["darwin", { id: "com.apple.keychainaccess" }, "Keychain Access"],
+  ["darwin", { id: "com.apple.Passwords" }, "Passwords"],
+])
+  test(`${name} is refused even after every default was taken off (${platform})`, async (t) => {
+    const driver = desk();
+    const main = loadMain(t, { platform, driver, front: () => front });
+    main.inside.setConfig({ excludedAppsRemoved: [...defaults] });
+    main.command("scroll down");
+    await untilEnded(main);
+    assert.deepEqual(driver.log.scrolls, []);
+    assert.deepEqual(lastEnd(main), refusal(name));
+    await assert.rejects(main.inside.media("frame"), new RegExp(name));
+  });
+
+test("a saved addition that isn't valid is dropped on its own", async (t) => {
+  const driver = desk();
+  let front = notepad;
+  const main = loadMain(t, { platform: "win32", driver, front: () => front });
+  main.inside.setConfig({
+    excludedApps: ["notepad.exe", "../evil", 7, "*.exe", "Notes.exe"],
+  });
+  const data = main.inside.settings();
+  assert.ok(data.excludedAppsInEffect.includes("notepad.exe"));
+  assert.ok(data.excludedAppsInEffect.includes("notes.exe"));
+  // Settings shows the ones that are kept.
+  assert.deepEqual(data.excludedApps, ["notepad.exe", "notes.exe"]);
+  for (const name of defaults)
+    assert.ok(data.excludedAppsInEffect.includes(name), name);
+  main.command("scroll down");
+  await untilEnded(main);
+  assert.deepEqual(driver.log.scrolls, []);
+  assert.deepEqual(lastEnd(main), refusal("notepad"));
 });
