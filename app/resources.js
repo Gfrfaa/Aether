@@ -138,8 +138,11 @@ function createPolicy({ onChange } = {}) {
 // here so quitting can end it.
 const kinds = Object.freeze([
   "speech",
+  "on-device",
   "windows-helper",
+  "desktop-helper",
   "claude",
+  "model-client",
   "ocr-worker",
 ]);
 

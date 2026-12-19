@@ -172,7 +172,10 @@ test("a throwing listener can't break the policy", () => {
 test("every kind of child process is ended on quit", async () => {
   assert.deepEqual([...kinds].sort(), [
     "claude",
+    "desktop-helper",
+    "model-client",
     "ocr-worker",
+    "on-device",
     "speech",
     "windows-helper",
   ]);
@@ -186,6 +189,18 @@ test("every kind of child process is ended on quit", async () => {
   assert.deepEqual(report.failed, []);
   assert.deepEqual(registry.list(), []);
   assert.equal(registry.closed, true);
+});
+
+test("every kind main.js owns is listed in kinds, and every listed kind is owned", () => {
+  const source = fs.readFileSync(
+    path.join(__dirname, "..", "app", "main.js"),
+    "utf8",
+  );
+  const owned = new Set(
+    [...source.matchAll(/resources\.own\(\s*"([^"]+)"/g)].map((m) => m[1]),
+  );
+  assert.ok(owned.size >= 7);
+  assert.deepEqual([...owned].sort(), [...kinds].sort());
 });
 
 test("closeAll calls each stop exactly once, however often it is called", async () => {
