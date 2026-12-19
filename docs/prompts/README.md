@@ -27,4 +27,5 @@ Each subphase of SkyFall is run from a written prompt, kept here. The lead sessi
 
 - `00-project-brief.md`: the owner's original project brief, word for word.
 - `01-phase-1.md`: the owner's Phase 1 prompt, word for word.
+- `02-phase-1b.md`: Phase 1B, written by the lead.
 - `phase-1a-review-fixes.md`: four fixes from the Phase 1A review, plus the macOS CI failure.
