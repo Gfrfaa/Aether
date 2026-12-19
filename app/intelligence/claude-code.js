@@ -342,7 +342,28 @@ function stdinMessage(input, mode) {
   );
 }
 
-const stepKeys = [
+const isObject = (value) =>
+  !!value && typeof value === "object" && !Array.isArray(value);
+
+// The keys each action uses, from act() in app/main.js. A key the action
+// doesn't use is dropped; `effect` is always kept.
+const actionKeys = Object.freeze({
+  open: ["text"],
+  move: ["x", "y"],
+  click: ["x", "y"],
+  double_click: ["x", "y"],
+  right_click: ["x", "y"],
+  scroll: ["x", "y", "dy"],
+  press: ["text"],
+  type: ["text"],
+  label: ["x", "y", "text"],
+  box: ["x", "y", "w", "h", "text"],
+  line: ["x", "y", "w", "h", "text"],
+  copy_region: ["x", "y", "w", "h"],
+  record: ["seconds"],
+  wait: [],
+});
+const stepKeys = Object.freeze([
   "action",
   "x",
   "y",
@@ -352,9 +373,46 @@ const stepKeys = [
   "dy",
   "seconds",
   "effect",
-];
-const isObject = (value) =>
-  !!value && typeof value === "object" && !Array.isArray(value);
+]);
+// The type and range of each step key, as the `desktop` tool schema in
+// app/commands.js states them (positions and sizes 0 to 1000, dy an integer,
+// record 1 to 15 seconds, text up to validate()'s 5000 characters). Checked
+// here so nothing relies on Claude Code enforcing the schema.
+const inRange = (min, max) => (value) =>
+  typeof value === "number" &&
+  Number.isFinite(value) &&
+  value >= min &&
+  value <= max;
+const keyChecks = Object.freeze({
+  action: (value) =>
+    typeof value === "string" && Object.hasOwn(actionKeys, value),
+  x: inRange(0, 1000),
+  y: inRange(0, 1000),
+  w: inRange(0, 1000),
+  h: inRange(0, 1000),
+  text: (value) => typeof value === "string" && value.length <= 5000,
+  dy: (value) => Number.isInteger(value) && Math.abs(value) <= 3000,
+  seconds: (value) => Number.isInteger(value) && value >= 1 && value <= 15,
+  effect: (value) => typeof value === "string" && effects.includes(value),
+});
+
+// One proposed step, rebuilt from checked values only. Any step key with a
+// value of the wrong type or out of range, used or not, fails the whole
+// reply; keys the action doesn't use are then dropped, and keys that are
+// not step keys at all are never copied.
+function checkStep(step) {
+  if (!isObject(step)) throw Error("A step is not an object");
+  for (const key of stepKeys)
+    if (Object.hasOwn(step, key) && !keyChecks[key](step[key]))
+      throw Error("Invalid " + key);
+  if (!Object.hasOwn(step, "action")) throw Error("Missing action");
+  if (!Object.hasOwn(step, "effect")) throw Error("Missing or unknown effect");
+  const out = { action: step.action };
+  for (const key of actionKeys[step.action])
+    if (Object.hasOwn(step, key)) out[key] = step[key];
+  out.effect = step.effect;
+  return out;
+}
 
 // Claude's structured output, checked like any other model's: steps go
 // through validate() and nothing that fails is ever returned. The provider
@@ -377,15 +435,9 @@ function checkReply(output, { sawScreen }) {
       throw bad("Claude gave an empty answer. Nothing was done.");
     return { answer, steps: [] };
   }
-  const steps = raw.map((step) => {
-    if (!isObject(step)) return null;
-    const out = {};
-    for (const key of stepKeys) if (key in step) out[key] = step[key];
-    return out;
-  });
+  let steps;
   try {
-    if (steps.some((step) => !step || !effects.includes(step.effect)))
-      throw Error("Missing or unknown effect");
+    steps = raw.map(checkStep);
     validate(steps);
   } catch (error) {
     throw bad(
@@ -1148,6 +1200,7 @@ module.exports = {
   stdinMessage,
   roundText,
   checkReply,
+  actionKeys,
   guardInit,
   partialAnswer,
   replySchema,

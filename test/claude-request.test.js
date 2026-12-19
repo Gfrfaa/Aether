@@ -795,3 +795,78 @@ process.stdin.on("end", () => {
     assert.equal(fs.existsSync(hung.cwd), false);
   },
 );
+
+test("every kept step value is checked by type and range, and unused keys are dropped", async () => {
+  const { checkReply } = require("../app/intelligence/claude-code");
+  const check = (steps, sawScreen = true) =>
+    checkReply({ answer: "", steps }, { sawScreen });
+  const bad = (steps) =>
+    assert.throws(
+      () => check(steps),
+      (error) =>
+        error instanceof ProviderError && error.code === errors.badReply,
+      JSON.stringify(steps),
+    );
+  // The reviewer's case: odd types on keys a click doesn't use still fail.
+  bad([
+    {
+      action: "click",
+      x: 1,
+      y: 1,
+      effect: "none",
+      text: { a: [1] },
+      w: "zz",
+      seconds: { k: 1 },
+      dy: "9",
+    },
+  ]);
+  for (const step of [
+    { action: "click", x: "1", y: 1, effect: "none" },
+    { action: "click", x: 1, y: null, effect: "none" },
+    { action: "click", x: 1001, y: 1, effect: "none" },
+    { action: "click", x: -1, y: 1, effect: "none" },
+    { action: "click", x: Infinity, y: 1, effect: "none" },
+    { action: "scroll", dy: "9", effect: "none" },
+    { action: "scroll", dy: 1.5, effect: "none" },
+    { action: "scroll", dy: 3001, effect: "none" },
+    { action: "record", seconds: { k: 1 }, effect: "none" },
+    { action: "record", seconds: 16, effect: "none" },
+    { action: "type", text: { a: [1] }, effect: "none" },
+    { action: "type", text: "x".repeat(5001), effect: "none" },
+    { action: "box", x: 1, y: 1, w: "zz", h: 5, effect: "none" },
+    { action: "box", x: 1, y: 1, w: 5, h: 1e9, effect: "none" },
+    { action: "toString", effect: "none" },
+    { action: "wait", effect: ["none"] },
+    { action: "wait" },
+    { effect: "none" },
+  ])
+    bad([step]);
+  // Correct values on keys the action doesn't use are dropped.
+  assert.deepEqual(
+    check([
+      { action: "click", x: 1, y: 2, effect: "none", text: "hi", w: 3, dy: 4 },
+      { action: "type", text: "hello", effect: "none", x: 5, y: 5, seconds: 2 },
+      { action: "wait", effect: "none", seconds: 3, text: "x" },
+      { action: "record", seconds: 5, effect: "none", dy: 10 },
+      { action: "scroll", dy: -200, effect: "none", text: "x" },
+      { action: "box", x: 1, y: 2, w: 3, h: 4, text: "a", effect: "none" },
+    ]).steps,
+    [
+      { action: "click", x: 1, y: 2, effect: "none" },
+      { action: "type", text: "hello", effect: "none" },
+      { action: "wait", effect: "none" },
+      { action: "record", seconds: 5, effect: "none" },
+      { action: "scroll", dy: -200, effect: "none" },
+      { action: "box", x: 1, y: 2, w: 3, h: 4, text: "a", effect: "none" },
+    ],
+  );
+  // The same holds for a full round through the process.
+  const { claude } = provider((io) => {
+    io.send(init);
+    io.send(
+      reply("", [{ action: "scroll", dy: "9", effect: "none", x: 1, y: 1 }]),
+    );
+    io.exit(0);
+  });
+  await rejectsWith(claude.request({ objective: "x" }), errors.badReply);
+});
