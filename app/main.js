@@ -723,8 +723,17 @@ handle("connectClaude", async () => {
   if (config.claudeDisconnected)
     write(setOption(config, "claudeDisconnected", false));
   const status = await checkClaude();
-  if (status.state === "notSignedIn") await claude.login();
+  // Stop or Cancel ending the sign-in is the person's choice, not an error.
+  if (status.state === "notSignedIn")
+    await claude.login().catch((error) => {
+      if (error?.code !== "cancelled") throw error;
+    });
   return refreshClaude();
+});
+// Cancel on "Waiting for sign-in…": ends `claude auth login`, nothing else.
+handle("cancelClaudeLogin", () => {
+  claude.cancelLogin();
+  return { state: claudeState() };
 });
 // Disconnect only makes SkyFall stop using Claude. Claude Code stays signed
 // in, and the choice survives a restart.
@@ -1210,8 +1219,10 @@ function stop(message = "") {
   clearTimeout(idleTimer);
   clearTimeout(escapeTimer);
   cancel();
-  // Ends a Claude request in flight, whichever client started it.
+  // Ends a Claude request in flight, whichever client started it, and a
+  // sign-in that is still waiting.
   claude.cancel();
+  claude.cancelLogin();
   sharing.end();
   live?.close();
   live = null;
@@ -2480,6 +2491,7 @@ function emergencyStop() {
     // The pin may already be gone.
   }
   claude.cancel();
+  claude.cancelLogin();
   stop();
   done();
   end("note", tr("Stopped."));

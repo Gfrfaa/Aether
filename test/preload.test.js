@@ -144,9 +144,14 @@ test("long text has to be read to its end before Allow works", async () => {
   assert.deepEqual(sent.at(-1), ["opensky:read"]);
 });
 
-test("the bar can ask about, connect and disconnect Claude, and nothing more", () => {
+test("the bar can ask about, connect and disconnect Claude, cancel its sign-in, and nothing more", () => {
   const { sky, calls } = bar();
-  for (const channel of ["intelligence", "connectClaude", "disconnectClaude"])
+  for (const channel of [
+    "intelligence",
+    "connectClaude",
+    "disconnectClaude",
+    "cancelClaudeLogin",
+  ])
     sky.invoke(channel);
   // Sending, not invoking, never reaches these handlers.
   sky.send("connectClaude");
@@ -155,5 +160,6 @@ test("the bar can ask about, connect and disconnect Claude, and nothing more", (
     ["invoke", "intelligence"],
     ["invoke", "connectClaude"],
     ["invoke", "disconnectClaude"],
+    ["invoke", "cancelClaudeLogin"],
   ]);
 });

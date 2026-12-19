@@ -126,21 +126,30 @@ function claudeRows() {
   ];
   const buttons = [];
   if (state === "notSignedIn" || state === "disconnected") {
+    // Shown only while the sign-in waits. It ends `claude auth login`.
+    const cancel = btn(
+      "sec",
+      tr("Cancel"),
+      quietly(() => sky.invoke("cancelClaudeLogin")),
+      { hidden: true },
+    );
     const connect = btn(
       "pri",
       tr("Connect Claude"),
       quietly(async () => {
         connect.disabled = true;
         connect.textContent = tr("Waiting for sign-in…");
+        cancel.hidden = false;
         try {
           await sky.invoke("connectClaude");
         } finally {
           connect.disabled = false;
           connect.textContent = tr("Connect Claude");
+          cancel.hidden = true;
         }
       }),
     );
-    buttons.push(connect);
+    buttons.push(connect, cancel);
   }
   if (state === "notInstalled" && prefs.claudeInstall)
     rows.push(

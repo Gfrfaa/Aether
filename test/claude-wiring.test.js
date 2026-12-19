@@ -29,6 +29,7 @@ function loadMain(
     requests: [],
     cancels: 0,
     logins: 0,
+    cancelLogins: 0,
     disconnected: false,
   };
   class FakeClaudeCode {
@@ -55,7 +56,9 @@ function loadMain(
       claude.logins++;
       return { ok: true, code: 0 };
     }
-    cancelLogin() {}
+    cancelLogin() {
+      claude.cancelLogins++;
+    }
     disconnect() {
       this.disconnected = claude.disconnected = true;
     }
@@ -338,10 +341,43 @@ eachPlatform(
 );
 
 eachPlatform(
+  "Stop, the emergency stop and Cancel end a sign-in in progress",
+  async (t, platform) => {
+    const main = loadMain(t, { platform, status: { state: "notSignedIn" } });
+    let before = main.claude.cancelLogins;
+    main.command("stop");
+    assert.ok(main.claude.cancelLogins > before, "Stop");
+    before = main.claude.cancelLogins;
+    main.hooks.emergencyStop();
+    assert.ok(main.claude.cancelLogins > before, "emergency stop");
+    await main.invoke("intelligence");
+    before = main.claude.cancelLogins;
+    assert.deepEqual(await main.invoke("cancelClaudeLogin"), {
+      state: "notSignedIn",
+    });
+    assert.equal(main.claude.cancelLogins, before + 1, "Cancel");
+    // A cancelled sign-in is not an error for Connect.
+    main.claude.instance.login = async () => {
+      main.claude.logins++;
+      throw new ProviderError(errors.cancelled, "Sign-in cancelled.");
+    };
+    assert.deepEqual(await main.invoke("connectClaude"), {
+      state: "notSignedIn",
+    });
+    assert.equal(main.claude.logins, 1);
+  },
+);
+
+eachPlatform(
   "Claude's IPC handlers answer only SkyFall's own windows",
   async (t, platform) => {
     const main = loadMain(t, { platform, status: { state: "notSignedIn" } });
-    for (const name of ["intelligence", "connectClaude", "disconnectClaude"])
+    for (const name of [
+      "intelligence",
+      "connectClaude",
+      "disconnectClaude",
+      "cancelClaudeLogin",
+    ])
       assert.throws(
         () => main.invoke(name, { sender: {}, senderFrame: {} }),
         /Unknown window/,
