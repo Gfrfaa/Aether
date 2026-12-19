@@ -8,6 +8,7 @@ module.exports = async function checkSetup({
   bar,
   access,
   until,
+  opens,
   keys,
   store,
 }) {
@@ -17,7 +18,7 @@ module.exports = async function checkSetup({
       (w) =>
         !w.isDestroyed() && w.webContents.getURL().endsWith(`/${name}.html`),
     );
-  await until(() => find("setup")?.isVisible(), "the setup window");
+  await opens(() => find("setup")?.isVisible(), "the setup window");
   const win = find("setup");
   const run = (code) => win.webContents.executeJavaScript(code, true);
   const sees = (code) => until(() => run(code), code);

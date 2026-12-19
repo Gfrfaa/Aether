@@ -149,14 +149,25 @@ app
   .whenReady()
   .then(async () => {
     let bar;
-    const until = async (test, what) => {
-      for (let i = 0; i < 200; i++) {
+    const until = async (test, what, tries = 200) => {
+      for (let i = 0; i < tries; i++) {
         if (await test()) return;
         await wait(25);
       }
       throw Error(
         "Timeout waiting for " + what + "\n" + (await trace.dump(bar)),
       );
+    };
+    // Hosted Macs can take many seconds to start another window, as the
+    // practice panel already allows for. On macos-latest the setup window was
+    // created within 30 ms of the click and was still loading after 5 s, with
+    // no error. Only waits for a newly created window to show get the same
+    // 30 s, and a window that never shows still fails.
+    const opens = async (test, what) => {
+      const opened = Date.now();
+      await until(test, what, 1200);
+      if (Date.now() - opened > 2000)
+        console.log(what, "took", Date.now() - opened, "ms to show");
     };
     await until(() => {
       bar = BrowserWindow.getAllWindows().find((w) =>
@@ -182,7 +193,7 @@ app
     };
     // The environment names a server, so nothing is missing at first. Setup
     // has to be tested like a first launch, without any connection.
-    await require("./smoke-setup")({ bar, access, until, keys, store });
+    await require("./smoke-setup")({ bar, access, until, opens, keys, store });
     logTiming("Setup finished after", Math.round(performance.now() - start));
 
     // A login launch or a request for a different mode must leave this
@@ -406,7 +417,7 @@ app
       BrowserWindow.getAllWindows().find((w) =>
         w.webContents.getURL().endsWith("setup.html"),
       );
-    await until(() => setupWindow()?.isVisible(), "setup for another AI");
+    await opens(() => setupWindow()?.isVisible(), "setup for another AI");
     const setup = (code) =>
       setupWindow().webContents.executeJavaScript(code, true);
     await until(() => setup('step === "key" && single'), "the key screen");
@@ -465,7 +476,7 @@ app
       try {
         await open("switch");
         await run(row("Your own server") + ".click()");
-        await until(() => setupWindow()?.isVisible(), "setup for a server");
+        await opens(() => setupWindow()?.isVisible(), "setup for a server");
         await until(() => setup('step === "server"'), "the server screen");
         await type(0, "https://gateway.example.com/v1");
         await type(2, "my-vision-model");
