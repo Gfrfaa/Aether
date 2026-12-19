@@ -84,6 +84,7 @@ function google(key, model, preferences) {
           e.voiceActivity?.type === "ACTIVITY_END" ||
           !!content?.inputTranscription?.text?.trim(),
         transcript: content?.inputTranscription?.text,
+        heardAll: content?.inputTranscription?.finished === true,
         interrupted: content?.interrupted,
         cancelled: e.toolCallCancellation?.ids,
         delta: content?.outputTranscription?.text,

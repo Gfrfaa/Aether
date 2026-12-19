@@ -998,3 +998,128 @@ test("only unique, confident, whole lines can refine a label", () => {
   assert.deepEqual(link(copy), { x: 150, y: 200 });
   assert.equal(link([...copy, ...copyLink]), null);
 });
+
+test("Google: a spoken stop takes the person's Stop path and its tool call never runs", async (t) => {
+  const heard = [];
+  const { bot, actions } = setup(t, "gemini", {
+    workflow: (text) => {
+      heard.push(text);
+      return Promise.resolve("");
+    },
+  });
+  const ws = await start(bot);
+  bot.audio(Buffer.alloc(640));
+  await flush();
+  for (const text of ["Stop", "."])
+    ws.message({ serverContent: { inputTranscription: { text } } });
+  // Fragments alone never stop: the utterance may continue.
+  assert.deepEqual(heard, []);
+  ws.message({ toolCall: { functionCalls: [call] } });
+  await flush();
+  assert.deepEqual(heard, ["Stop."]);
+  assert.deepEqual(actions, []);
+  assert.notEqual(bot.ws, ws, "the socket that heard the stop is dropped");
+  // A late call from that model turn on the old socket is ignored.
+  ws.message({ toolCall: { functionCalls: [{ ...call, id: "late" }] } });
+  await flush();
+  assert.deepEqual(actions, []);
+  assert.deepEqual(heard, ["Stop."]);
+});
+test("Google: a finished stop transcript stops before the model answers", async (t) => {
+  const heard = [];
+  const { bot, actions } = setup(t, "gemini", {
+    workflow: (text) => heard.push(text) && Promise.resolve(""),
+  });
+  const ws = await start(bot);
+  bot.audio(Buffer.alloc(640));
+  await flush();
+  ws.message({
+    serverContent: { inputTranscription: { text: "Cancel", finished: true } },
+  });
+  assert.deepEqual(heard, ["Cancel"]);
+  ws.message({ toolCall: { functionCalls: [call] } });
+  await flush();
+  assert.deepEqual(actions, []);
+});
+test("Google: 'stop the music' is a request for the model, not a stop", async (t) => {
+  const heard = [];
+  const { bot, actions } = setup(t, "gemini", {
+    workflow: (text) => heard.push(text),
+  });
+  const ws = await start(bot);
+  bot.audio(Buffer.alloc(640));
+  await flush();
+  for (const text of ["Stop", " the music"])
+    ws.message({ serverContent: { inputTranscription: { text } } });
+  ws.message({ toolCall: { functionCalls: [call] } });
+  await flush();
+  assert.deepEqual(heard, []);
+  assert.deepEqual(actions, [label]);
+  assert.equal(bot.ws, ws);
+});
+test("OpenRouter: a completed stop transcript stops and the response's calls never run", async (t) => {
+  const heard = [];
+  const { bot, actions, errors } = setup(t, "routerlive", {
+    workflow: (text) => heard.push(text) && Promise.resolve(""),
+  });
+  const ws = await start(bot);
+  bot.audio(Buffer.alloc(960));
+  await flush();
+  ws.message({ type: "input_audio_buffer.speech_stopped" });
+  ws.message({
+    type: "conversation.item.input_audio_transcription.completed",
+    transcript: "Stop.",
+  });
+  assert.deepEqual(heard, ["Stop."]);
+  const item = {
+    type: "function_call",
+    name: "desktop",
+    status: "completed",
+    call_id: "a",
+    arguments: JSON.stringify({ steps: label }),
+  };
+  ws.message({
+    type: "response.done",
+    response: { status: "completed", output: [item] },
+  });
+  await flush();
+  assert.deepEqual(actions, []);
+  assert.deepEqual(errors, []);
+});
+test("OpenRouter: 'stop the music' and partial transcripts pass through to the model", async (t) => {
+  const heard = [];
+  const { bot, actions } = setup(t, "routerlive", {
+    workflow: (text) => heard.push(text),
+  });
+  const ws = await start(bot);
+  bot.audio(Buffer.alloc(960));
+  await flush();
+  ws.message({ type: "input_audio_buffer.speech_stopped" });
+  // A partial transcript is never read as a command.
+  ws.message({
+    type: "conversation.item.input_audio_transcription.delta",
+    delta: "Stop",
+  });
+  ws.message({
+    type: "conversation.item.input_audio_transcription.completed",
+    transcript: "Stop the music",
+  });
+  ws.message({
+    type: "response.done",
+    response: {
+      status: "completed",
+      output: [
+        {
+          type: "function_call",
+          name: "desktop",
+          status: "completed",
+          call_id: "a",
+          arguments: JSON.stringify({ steps: label }),
+        },
+      ],
+    },
+  });
+  await flush();
+  assert.deepEqual(heard, []);
+  assert.deepEqual(actions, [label]);
+});

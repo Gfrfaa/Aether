@@ -1,7 +1,7 @@
 const WebSocket = require("ws");
 const { isDeepStrictEqual } = require("node:util");
 const { setTimeout: delay } = require("node:timers/promises");
-const { validate, local } = require("./commands");
+const { validate, local, stopCommand } = require("./commands");
 const { matchLabel, readWords } = require("./pointing");
 const { isLoud } = require("./speech");
 const { google, router } = require("./gemini-wire");
@@ -419,7 +419,13 @@ class Gemini {
         ? (turn.heard || "") + e.transcript
         : e.transcript;
       this.expect(turn, turn.heard);
+      // OpenRouter's transcript is the whole utterance. Google's is final
+      // when it says so.
+      if ((!this.direct || e.heardAll) && this.spokenStop(turn)) return;
     }
+    // Google's fragments are complete once the model answers. Check before
+    // any reply or tool call from that turn is used.
+    if ((e.delta || e.calls?.length || e.done) && this.spokenStop(turn)) return;
     if (e.delta) {
       turn.reply += e.delta;
       this.status(turn.reply);
@@ -445,6 +451,17 @@ class Gemini {
       this.done(turn.reply.trim() || "Done");
       this.renewIfIdle();
     }
+  }
+  // "Stop" said aloud stops here, like the Stop button, and is never a
+  // request for the model. interrupt() drops the socket that carried it, so
+  // nothing the model already started for that utterance can arrive or act.
+  // The whole phrase only: "stop the music" is a request.
+  spokenStop(turn) {
+    if (!turn.heard || !stopCommand(turn.heard, this.language)) return false;
+    const text = turn.heard.trim();
+    this.interrupt();
+    Promise.resolve(this.workflow?.(text)).catch((e) => this.fail(e.message));
+    return true;
   }
   renewIfIdle() {
     if (!this.renew || this.turn || this.speaking || this.closed) return;
