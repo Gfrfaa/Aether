@@ -6,6 +6,7 @@ const {
   valid,
   merge,
   excluded,
+  mustRefuse,
   reason,
 } = require("../app/exclusions");
 
@@ -18,6 +19,7 @@ test("the defaults cover password managers and Windows Security", () => {
     "lastpass.exe",
     "dashlane.exe",
     "securityhealthui.exe",
+    "sechealthui.exe",
     "credentialuibroker.exe",
     "consent.exe",
     "com.1password.1password",
@@ -67,7 +69,102 @@ test("macOS matches the bundle id, in any case", () => {
   assert.deepEqual(mac("com.apple.Safari", "Safari"), { excluded: false });
   // A program name means nothing on a Mac.
   assert.equal(mac("keepass.exe").excluded, false);
-  assert.equal(mac("com.bitwarden.desktop.helper").excluded, false);
+  // A helper's bundle id under a listed one is the same app (third review,
+  // item 4b; this used to assert the opposite).
+  assert.equal(mac("com.bitwarden.desktop.helper").excluded, true);
+  assert.equal(mac("com.1password.1password.helper").excluded, true);
+  assert.deepEqual(mac("com.1Password.1Password-launcher"), {
+    excluded: false,
+  });
+  assert.equal(mac("com.bitwarden.desktopx").excluded, false);
+});
+
+// Third review, item 4b: spellings that used to slip past the list.
+test("Windows names are folded before they are compared", () => {
+  const win = (id) => excluded({ id }, defaults, "win32").excluded;
+  for (const id of [
+    "keepass.exe.",
+    "keepass.exe. . ",
+    "KeePass.exe  ",
+    "kee\u200bpass.exe",
+    "\ufeffkeepass.exe",
+    "keep\u2060ass.exe",
+    "ｋｅｅｐａｓｓ.exe",
+    "KEEPASS.ＥＸＥ",
+    "C:\\Tools\\Bit\u200dwarden.exe",
+  ])
+    assert.equal(win(id), true, JSON.stringify(id));
+});
+
+test("8.3 short names of a listed program are excluded", () => {
+  const win = (id) => excluded({ id }, defaults, "win32").excluded;
+  for (const id of [
+    "KEEPAS~1.EXE",
+    "keepas~2.exe",
+    "C:\\PROGRA~1\\KeePass\\KEEPAS~1.EXE",
+    "1PASSW~1.EXE",
+    "BITWAR~1.EXE",
+    "SECURI~1.EXE",
+  ])
+    assert.equal(win(id), true, id);
+  // Fewer than six characters before the tilde says too little.
+  assert.equal(win("KEEP~1.EXE"), false);
+  assert.equal(win("NOTEPA~1.EXE"), false);
+  assert.equal(win("KEEPAS~X.EXE"), false);
+});
+
+test("helper programs named after a listed one are excluded", () => {
+  const win = (id) => excluded({ id }, defaults, "win32").excluded;
+  for (const id of [
+    "keepassxc-proxy.exe",
+    "keepass-2.57.exe",
+    "KeePass_portable.exe",
+    "keepass.portable.exe",
+    "keepass2.exe",
+    "1password-brokerhost.exe",
+    "Bitwarden-Helper.exe",
+  ])
+    assert.equal(win(id), true, id);
+  for (const id of ["keepassword.exe", "bitwardenish.exe", "consentual.exe"])
+    assert.equal(win(id), false, id);
+  // The listed program's name is still shown for a helper.
+  assert.equal(
+    excluded({ id: "keepassxc-proxy.exe" }, defaults, "win32").name,
+    "KeePassXC",
+  );
+});
+
+test("mustRefuse fails closed on unknown only when strict", () => {
+  const unknown = excluded(null, defaults, "win32");
+  const shut = excluded({ id: "keepass.exe" }, defaults, "win32");
+  const open = excluded({ id: "notepad.exe" }, defaults, "win32");
+  assert.equal(mustRefuse(shut), true);
+  assert.equal(mustRefuse(shut, { strict: false }), true);
+  assert.equal(mustRefuse(open), false);
+  assert.equal(mustRefuse(open, { strict: true }), false);
+  assert.equal(mustRefuse(unknown), false);
+  assert.equal(mustRefuse(unknown, { strict: true }), true);
+  // A result that isn't one can't be trusted.
+  for (const bad of [null, undefined, "no", 5])
+    assert.equal(mustRefuse(bad), true);
+});
+
+test("a person can add a program with letters outside ASCII", () => {
+  assert.deepEqual(validate(["Contraseñas.exe", "Пароли.exe", "密码.exe"]), [
+    "contraseñas.exe",
+    "пароли.exe",
+    "密码.exe",
+  ]);
+  const list = merge(defaults, ["Пароли.exe"]);
+  assert.equal(excluded({ id: "ПАРОЛИ.EXE" }, list, "win32").excluded, true);
+  for (const bad of [
+    ["Пароли\\x.exe"],
+    ["Пар*ли.exe"],
+    ["Пар?ли.exe"],
+    ["dir/Пароли.exe"],
+    ["..\\Пароли.exe"],
+  ])
+    assert.throws(() => validate(bad), /couldn’t be changed/, bad[0]);
 });
 
 test("an app in front that can't be named is flagged unknown, not excluded", () => {

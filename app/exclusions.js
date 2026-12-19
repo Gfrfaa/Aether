@@ -17,6 +17,9 @@ const known = {
   "lastpass.exe": "LastPass",
   "dashlane.exe": "Dashlane",
   "securityhealthui.exe": "Windows Security",
+  // The Windows Security app's own window on recent builds. Which of the two
+  // is in front is unconfirmed (docs/overnight/LAPTOP.md).
+  "sechealthui.exe": "Windows Security",
   "credentialuibroker.exe": "Windows sign-in",
   "consent.exe": "User Account Control",
   "com.1password.1password": "1Password",
@@ -30,14 +33,31 @@ const defaults = Object.freeze(Object.keys(known));
 
 const most = 200;
 const longest = 128;
-// A program file name: no folders, no wildcards, ending in `.exe`.
-const program = /^[a-z0-9_][a-z0-9 ._()+-]*\.exe$/;
+// A program file name: no folders, no wildcards, ending in `.exe`. Letters
+// and digits of any script may be used, so a person can add a program whose
+// name isn't in English.
+const program = /^[\p{L}\p{N}_][\p{L}\p{M}\p{N} ._()+-]*\.exe$/u;
 // A reverse-DNS bundle id with at least two parts.
 const bundle = /^[a-z0-9][a-z0-9_-]*(?:\.[a-z0-9_-]+)+$/;
 
+// Characters that draw nothing: zero-width spaces and joiners, the word
+// joiner, the byte-order mark and the soft hyphen.
+const invisible = /[\u00ad\u180e\u200b-\u200f\u2060-\u2064\ufeff]/g;
+// One spelling for a name: compatibility forms folded (full-width letters,
+// ligatures), lower case, invisible characters taken out, and the trailing
+// dots and spaces Windows ignores in a file name dropped.
+function fold(value) {
+  return value
+    .normalize("NFKC")
+    .toLowerCase()
+    .replace(invisible, "")
+    .trim()
+    .replace(/[. ]+$/, "");
+}
+
 function entry(value) {
   if (typeof value !== "string") return null;
-  const name = value.trim().toLowerCase();
+  const name = fold(value);
   if (!name || name.length > longest) return null;
   if (name.endsWith(".exe")) return program.test(name) ? name : null;
   return bundle.test(name) ? name : null;
@@ -74,30 +94,79 @@ function merge(base = defaults, added = [], removed = []) {
 }
 
 // The last part of a Windows path, which is how Windows names a program.
-const basename = (id) => id.split(/[\\/]/).at(-1).trim().toLowerCase();
+const basename = (id) => fold(id.split(/[\\/]/).at(-1));
+
+// Whether the program `key` (folded, ending in .exe) is the listed program
+// `name`, one of its helpers or its 8.3 short name:
+// - the same name;
+// - a name that starts with the listed one and goes on with -, _, . or a
+//   digit (keepassxc-proxy.exe, keepass-2.57.exe, keepass2.exe);
+// - a short name such as KEEPAS~1.EXE whose part before the ~ is at least
+//   six characters and starts the listed name (with its spaces and dots
+//   taken out, as Windows does when it makes a short name).
+function sameProgram(key, name) {
+  if (!key.endsWith(".exe") || !name.endsWith(".exe")) return false;
+  const stem = key.slice(0, -4);
+  const listed = name.slice(0, -4);
+  if (!stem || !listed) return false;
+  if (stem === listed) return true;
+  if (stem.startsWith(listed) && /^[-_.0-9]/.test(stem.slice(listed.length)))
+    return true;
+  const short = /^(.+)~\d+$/.exec(stem);
+  return (
+    !!short &&
+    short[1].length >= 6 &&
+    listed.replace(/[ .]/g, "").startsWith(short[1])
+  );
+}
+// Whether the bundle id `key` is the listed `name` or one of its helpers
+// (com.1password.1password.helper).
+function sameBundle(key, name) {
+  if (name.endsWith(".exe") || key.endsWith(".exe")) return false;
+  return key === name || key.startsWith(name + ".");
+}
 
 // Whether the app in front is on the list. An unknown app in front, or a
 // system that can't say, is not excluded but is marked `unknown`, so the caller
-// decides. `name` is what to call the app in the message.
+// decides (see mustRefuse()). `name` is what to call the app in the message.
+//
+// Names are folded first (fold()), and helpers and short names match too.
+// What this still can't catch: a program renamed or copied to an unrelated
+// name, a look-alike name in another script that NFKC doesn't fold (a Cyrillic
+// "е" in "keepass.exe"), a password manager that runs inside another app
+// (a browser extension, a web vault in a browser tab), and on Windows 10 and
+// 11 any Store app whose window is fronted by ApplicationFrameHost.exe, which
+// can't be told apart by program name.
 function excluded(front, list = defaults, platform = process.platform) {
   const id = typeof front?.id === "string" ? front.id : "";
   if (!id || (platform !== "win32" && platform !== "darwin"))
     return { excluded: false, unknown: true };
-  const key = platform === "win32" ? basename(id) : id.trim().toLowerCase();
-  const names = Array.isArray(list) ? list : [];
-  const match = names.some(
-    (name) =>
-      typeof name === "string" &&
-      name.toLowerCase() === key &&
-      (platform === "win32") === key.endsWith(".exe"),
-  );
+  const key = platform === "win32" ? basename(id) : fold(id);
+  if (!key) return { excluded: false, unknown: true };
+  const names = (Array.isArray(list) ? list : [])
+    .filter((name) => typeof name === "string")
+    .map(fold);
+  const same = platform === "win32" ? sameProgram : sameBundle;
+  const match = names.find((name) => same(key, name));
   if (!match) return { excluded: false };
   // A known name first: Windows would call UAC's prompt just “consent”.
   const shown =
     known[key] ||
+    known[match] ||
     (typeof front.name === "string" && front.name.trim()) ||
     key.replace(/\.exe$/, "");
   return { excluded: true, name: shown };
+}
+
+// Whether the caller must refuse to capture or send input, given what
+// excluded() said. An excluded app always refuses. An app that can't be
+// named refuses when `strict` (capture on Windows and macOS, where the front
+// app can normally be read, fails closed). Anything that isn't a result of
+// excluded() can't be trusted, so it refuses too.
+function mustRefuse(result, { strict = false } = {}) {
+  if (!result || typeof result !== "object") return true;
+  if (result.excluded === true) return true;
+  return strict === true && result.unknown === true;
 }
 
 // The message for the bar. The template is English and is translated by the
@@ -109,4 +178,13 @@ function reason(name) {
   };
 }
 
-module.exports = { defaults, known, validate, valid, merge, excluded, reason };
+module.exports = {
+  defaults,
+  known,
+  validate,
+  valid,
+  merge,
+  excluded,
+  mustRefuse,
+  reason,
+};
