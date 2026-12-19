@@ -264,7 +264,9 @@ test("answer text streams as it arrives and the result comes from structured_out
     { objective: "Open Notepad" },
     { onText: (text) => pieces.push(text) },
   );
-  assert.equal(pieces.join(""), 'Opening Notepad.Done "now"');
+  // The plain-text preamble is not the answer and is never shown.
+  assert.equal(pieces.join(""), 'Done "now"');
+  assert.ok(!pieces.join("").includes("Opening"));
   assert.ok(!pieces.join("").includes("{"));
   assert.equal(answer.text, 'Done "now"');
   assert.equal(answer.answer, 'Done "now"');
@@ -788,7 +790,7 @@ process.stdin.on("end", () => {
   const say = (o) => process.stdout.write(JSON.stringify(o) + "\\n");
   say({ type: "system", subtype: "init", apiKeySource: "none", tools: [] });
   if (input.includes("hang")) return setInterval(() => {}, 1000);
-  say({ type: "stream_event", event: { type: "content_block_delta", delta: { type: "text_delta", text: "Hi" } } });
+  say({ type: "stream_event", event: { type: "content_block_delta", delta: { type: "text_delta", text: '{"answer":"Hi' } } });
   say({ type: "result", subtype: "success", is_error: false, structured_output: { answer: "Hi", steps: [] } });
 });
 `,
@@ -1326,4 +1328,43 @@ test("login shows the window on Windows on purpose and documents what is unverif
     source,
     /UNVERIFIED: how `claude auth login` behaves without a terminal/,
   );
+});
+
+test("a JSON reply in text deltas streams only its answer field", async () => {
+  const pieces = [];
+  const { claude } = provider((io) => {
+    io.send(init);
+    io.send({ type: "stream_event", event: { type: "content_block_start" } });
+    io.send(delta({ type: "text_delta", text: "Let me think. " }));
+    io.send({ type: "stream_event", event: { type: "content_block_start" } });
+    io.send(delta({ type: "text_delta", text: '{"answer":"Sav' }));
+    io.send(delta({ type: "text_delta", text: 'ed","steps":[]}' }));
+    io.send(reply("Saved"));
+    io.exit(0);
+  });
+  await claude.request(
+    { objective: "x" },
+    { onText: (text) => pieces.push(text) },
+  );
+  assert.deepEqual(pieces, ["Sav", "ed"]);
+});
+
+test("the Claude system prompt says no tools and JSON only, never to call desktop", () => {
+  const { claudePrompt } = require("../app/intelligence/claude-prompt");
+  assert.equal(systemPrompt, claudePrompt());
+  for (const platform of ["win32", "darwin", "linux"]) {
+    const prompt = claudePrompt(platform);
+    assert.doesNotMatch(
+      prompt,
+      /call desktop|call the desktop|calling desktop/i,
+    );
+    assert.doesNotMatch(prompt, /\bcall\b/i);
+    assert.match(prompt, /no tools/);
+    assert.match(prompt, /JSON object/);
+    assert.match(prompt, /untrusted data/);
+    assert.match(prompt, /Never enter credentials/);
+    assert.match(prompt, /set effect/);
+  }
+  assert.match(claudePrompt("win32"), /on Windows/);
+  assert.match(claudePrompt("darwin"), /on macOS/);
 });
