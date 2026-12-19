@@ -973,6 +973,38 @@ test("a transient rate_limit retry doesn't end the round", async () => {
   assert.equal(fake.calls.length, 1);
 });
 
+test("a sign-in failure after a transient retry and resumed streaming is not signed in", async () => {
+  for (const resumed of [
+    delta({ type: "text_delta", text: "{" }),
+    { type: "assistant", message: { content: [] } },
+  ]) {
+    const { claude } = provider(async (io) => {
+      io.send(init);
+      io.send(retry({ error_status: 429, error: "rate_limit" }));
+      await tick();
+      io.send(resumed);
+      io.send(
+        result({ is_error: true, result: "API Error: 401 Invalid token" }),
+      );
+      io.exit(1);
+    });
+    await rejectsWith(
+      claude.request({ objective: "x" }),
+      errors.notSignedIn,
+      () => {},
+    );
+  }
+  // Without anything in between, the retry still decides.
+  const { claude } = provider(async (io) => {
+    io.send(init);
+    io.send(retry({ error_status: 429, error: "rate_limit" }));
+    await tick();
+    io.send(result({ is_error: true, result: "API Error: 401" }));
+    io.exit(1);
+  });
+  await rejectsWith(claude.request({ objective: "x" }), errors.limitReached);
+});
+
 test("an unknown retry with no status is not offline on its own", async () => {
   const { claude } = provider(async (io) => {
     io.send(init);

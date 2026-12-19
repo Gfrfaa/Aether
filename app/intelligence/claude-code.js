@@ -798,6 +798,10 @@ function runRound({
       if (error) finish(error);
       return;
     }
+    // Output again means the retry is over. A later failure is judged by
+    // itself, so a 401 after a rate_limit retry is a sign-in problem.
+    if (event.type === "stream_event" || event.type === "assistant")
+      lastRetry = null;
     if (event.type === "stream_event" && isObject(event.event)) {
       const inner = event.event;
       if (inner.type === "content_block_start") return stream.reset();
