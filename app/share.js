@@ -1,9 +1,13 @@
-// Answers the bar's request to share the screen. Only the main screen is ever
-// shared. If it can't be told apart from another one, nothing is.
+// Answers the bar's request to share the screen. Only one display is ever
+// shared: the primary one, or with multiDisplay on, the display a model's task
+// works on (main.js target()). If it can't be told apart from another one,
+// nothing is.
 
 // Electron names the display of each screen, except on Windows when it
 // captures without DirectX. There `screen:<number>:0` carries the number
 // Windows gives the display, and `number()` asks Windows for the main one's.
+// Windows can name only the primary display's number, so the caller gives
+// `number` only when `id` is the primary display.
 function primarySource(sources, id, number) {
   const only = (list) => (list.length === 1 ? list[0] : null);
   const named = sources.filter((s) => s.display_id === String(id));

@@ -54,4 +54,9 @@ Status markers: `[x]` done, `[ ]` pending, `[~]` in progress. The IDs (I1, R1 an
 - [ ] Full-screen exclusive app detection for the gaming mode (needs Windows)
 - [ ] A Settings row for the low-resource setting (needs a design, Phase 2)
 - [ ] Settings page rows for the excluded apps: add, remove, restore a default (needs a design per DESIGN.md first, Phase 2)
+- [x] Multiple monitors (Phase 1C §02): `app/displays.js` maps the 0–1000 grid to DIP and physical pixels for any display. A validated `multiDisplay` setting, **off by default**, makes a typed request a model serves work on the display that holds the window in front (the Windows focus helper's window, else the display nearest the pointer, else the primary), fixed for the task. Capture, the guard bounds, the click maths and the overlay use it, and a change of arrangement stops the task. Off, or on with the primary display as the target, every number is the same as before (`test/multi-display-wiring.test.js`). Level 1 commands, voice sessions, GNOME and other compositors stay as they were
+- [ ] A Settings row for `multiDisplay` (in the settings data already; needs a design, Phase 2)
+- [ ] **On the laptop:** two monitors with different scales before `multiDisplay` is turned on by default (docs/overnight/LAPTOP.md row 10)
+- [ ] `multiDisplay` in a voice session: the bar's stream stays open across the session's requests, so the display would have to be chosen when the session starts. Voice stays on the primary display for now
+- [ ] `displays.gridToDip()` floors where main.js has always rounded, so main.js keeps its own sum and uses `gridToDip()` only to decide whether a point has a place. Decide whether `app/displays.js` should round, then use it directly
 - [ ] **On the laptop:** check which program is in front for Windows Security (`SecurityHealthUI.exe` or `SecHealthUI.exe`) and the UAC and sign-in prompts, and that a frame is never captured while one of them is in front

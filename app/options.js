@@ -17,6 +17,10 @@ const options = {
   claudeDisconnected: flag,
   // Starts nothing before it's needed: no warm helpers, no check at start.
   lowResource: flag,
+  // A model's task works on the display in front instead of the primary one
+  // (app/displays.js). Off until it has been checked on real mixed-DPI
+  // displays (docs/overnight/LAPTOP.md).
+  multiDisplay: flag,
   reviewMode: (value) => ["matters", "all", "never"].includes(value),
   speed: (value) => ["", "priority", "ultrafast"].includes(value),
   pointerMode: (value) => value === pointerMode(value),

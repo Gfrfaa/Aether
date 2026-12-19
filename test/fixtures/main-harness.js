@@ -166,6 +166,13 @@ function loadMain(
         size: { width: 1000, height: 800 },
         scaleFactor: 1,
       }),
+      // One display, the primary one, unless a test gives its own.
+      getAllDisplays() {
+        return [this.getPrimaryDisplay()];
+      },
+      getDisplayNearestPoint() {
+        return this.getPrimaryDisplay();
+      },
       ...screen,
     },
   });
@@ -297,6 +304,11 @@ function loadMain(
     "ownWhisper",
     "ownOnDevice",
     "show",
+    "mark",
+    "displayChanged",
+    "displayAdded",
+    "gridPoint",
+    "pointerGrid",
   ];
   const inside = names
     .map(
@@ -313,6 +325,8 @@ function loadMain(
       ' if (typeof captureTimeout !== "undefined") captureTimeout = ms; },' +
       " setConfig: (next) => (config = { ...config, ...next })," +
       " now: () => ({ busy, voice, executing, live })," +
+      " aim: () => aim," +
+      " setOverlay: (window) => (overlay = window)," +
       " setVerify: (fn) => (verifyStep = fn)," +
       " setFacts: (fn) => (readFacts = fn)," +
       " setFactWait: (ms) => {" +

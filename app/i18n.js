@@ -660,6 +660,8 @@ const korean = {
 
   "Display changed. Ask again.":
     "디스플레이가 변경되었습니다. 다시 요청해 주세요.",
+  "Pointer outside the display SkyFall is working on.":
+    "포인터가 SkyFall이 작업 중인 디스플레이 밖에 있습니다.",
   Marked: "표시됨",
   "Say or type “click 1” or “hide numbers”.":
     "“click 1” 또는 “hide numbers”라고 말하거나 입력하세요.",
@@ -1470,6 +1472,8 @@ const simplifiedChinese = {
   "Cannot read the Wayland session.": "无法读取 Wayland 会话。",
 
   "Display changed. Ask again.": "显示设置已更改。请重新发出指令。",
+  "Pointer outside the display SkyFall is working on.":
+    "指针不在 SkyFall 正在使用的显示器上。",
   Marked: "已标记",
   "Say or type “click 1” or “hide numbers”.":
     "请说出或输入“click 1”或“hide numbers”。",
@@ -2335,6 +2339,8 @@ const traditionalChinese = {
   "Cannot read the Wayland session.": "無法讀取 Wayland 工作階段。",
 
   "Display changed. Ask again.": "顯示設定已變更。請重新下達指令。",
+  "Pointer outside the display SkyFall is working on.":
+    "指標不在 SkyFall 正在使用的顯示器上。",
   Marked: "已標記",
   "Say or type “click 1” or “hide numbers”.":
     "請說出或輸入「click 1」或「hide numbers」。",

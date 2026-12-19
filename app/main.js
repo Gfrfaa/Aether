@@ -149,6 +149,7 @@ const {
 const { paste } = require("./paste");
 const { portalDisplay, portalSource } = require("./gnome");
 const { createShare, primarySource } = require("./share");
+const displays = require("./displays");
 const exclusions = require("./exclusions");
 const frames = require("./frames");
 const { createRegistry, decide: resourcePolicy } = require("./resources");
@@ -392,8 +393,13 @@ function stateChanged() {
 // times a request that has to open it, until the first frame is back;
 // `capture.release` times the release on this side, and counts releases.
 let streamOpen = false,
-  streamOpening = null;
+  streamOpening = null,
+  // The task's target display the bar's stream was answered for, or null
+  // when it was answered for the primary display with no target (always, with
+  // multiDisplay off).
+  streamDisplay = null;
 function released() {
+  streamDisplay = null;
   if (!streamOpen && !streamOpening) return;
   const done = perf.start("capture.release");
   streamOpen = false;
@@ -492,9 +498,61 @@ function problem(message) {
   );
 }
 const primary = () => screen.getPrimaryDisplay();
+// The display a model's task works on, with the arrangement of displays it
+// was chosen in (the multiDisplay setting, off by default). Null means the
+// primary display, as before the setting existed: for Level 1 commands, voice
+// sessions, GNOME, other compositors, and whenever the setting is off.
+let aim = null;
+const target = () => aim?.display ?? primary();
+const toScreenRect = (rect) => screen.dipToScreenRect(null, rect);
+// Picked at the start of a typed request a model serves, once the window the
+// person came from has the keyboard back: the display that holds that
+// window. On Windows the focus helper says where the window is; elsewhere,
+// or when it can't say, the display nearest the pointer. Failing both, the
+// primary display.
+async function pickAim() {
+  aim = null;
+  if (config.multiDisplay !== true || driver.gnome || compositor || waylandOnly)
+    return;
+  const all = screen.getAllDisplays();
+  const main = primary();
+  let display = null;
+  if (process.platform === "win32" && access.focus)
+    try {
+      const at = await access.focus();
+      if (at?.frame)
+        display = displays.targetDisplay(all, at.frame, {
+          primary: main,
+          physical: true,
+          toScreenRect,
+        });
+    } catch {}
+  if (!display)
+    try {
+      display = screen.getDisplayNearestPoint(screen.getCursorScreenPoint());
+    } catch {}
+  const known = display && all.find((d) => d.id === display.id);
+  if (!known || !displays.frame(known)) display = main;
+  else display = known;
+  aim = { display, arrangement: displays.arrangement(all) };
+}
+// Whether the displays are still arranged as when the target was chosen.
+const aimHolds = () =>
+  !aim ||
+  displays.sameArrangement(
+    aim.arrangement,
+    displays.arrangement(screen.getAllDisplays()),
+  );
+// The task's display moved, went or gained a neighbour: the same rule and
+// words as a display change event (displayChanged).
+function aimMoved() {
+  if (aimHolds()) return false;
+  stop(tr("Display changed. Ask again."));
+  return true;
+}
 // On GNOME the person picks which display to share.
 const shared = () => {
-  if (!driver.gnome) return primary();
+  if (!driver.gnome) return target();
   const display = portalDisplay(screen.getAllDisplays(), driver.portal.bounds);
   if (!display) throw Error("Can't verify the display selected in GNOME.");
   return display;
@@ -596,20 +654,22 @@ function sendsInput(step, localOnly) {
     systemOnly.includes(String(step.text).trim().toLowerCase())
   );
 }
+const access = platformAccess();
 const guard = new Guard({
-  access: platformAccess(),
+  access,
+  // The target display, in the space the platform's helpers report places in.
   bounds: () => {
     if (
       compositor ||
       (mac && !systemPreferences.isTrustedAccessibilityClient(false))
     )
       return null;
-    const display = primary();
+    const display = target();
     if (mac) return display.bounds;
     if (linux && display.scaleFactor !== 1) return null;
     return linux
       ? display.bounds
-      : screen.dipToScreenRect(null, display.bounds);
+      : (displays.frame(display, { toScreenRect })?.physical ?? null);
   },
   showLabel: mark,
   read: () => media("frame"),
@@ -922,6 +982,8 @@ function settings() {
     // The low-resource setting, and the resource mode it leads to.
     lowResource: config.lowResource === true,
     resourceMode: resourceState().mode,
+    // Whether a model's task works on the display in front. No page yet.
+    multiDisplay: config.multiDisplay === true,
     // Apps SkyFall never looks at or controls: the ones in effect, the ones
     // the person added and the defaults they took off. For Settings only.
     excludedAppsInEffect: excludedList(),
@@ -1511,8 +1573,14 @@ const sharing = createShare(async () => {
     types: ["screen"],
     thumbnailSize: { width: 0, height: 0 },
   });
-  if (!driver.gnome)
-    return primarySource(sources, primary().id, driver.primaryScreen);
+  if (!driver.gnome) {
+    // Windows can only name the primary display's number.
+    const display = target();
+    const number =
+      display.id === primary().id ? driver.primaryScreen : undefined;
+    streamDisplay = aim ? display.id : null;
+    return primarySource(sources, display.id, number);
+  }
   return selected === driver.portal.bounds
     ? portalSource(sources, screen.getAllDisplays(), selected)
     : null;
@@ -1527,6 +1595,7 @@ function cancel() {
   // Whisper interrupts at speech onset, before we know the next command.
   guard.reset(numbers.active);
   disarm();
+  aim = null;
   epoch++;
   ui("cancel");
   if (!numbers.active) clearOverlay();
@@ -1587,6 +1656,7 @@ function listeningTip() {
 }
 function finish(message, kind = "done") {
   timeEnd();
+  aim = null;
   // A task that waits for the person keeps waiting.
   const task = tasks.current;
   if (task && task.status !== taskStates.PAUSED)
@@ -1707,6 +1777,8 @@ function media(kind, arg) {
   } catch (error) {
     return Promise.reject(error);
   }
+  // Nothing is captured of a display that moved since the task chose it.
+  if (aimMoved()) return Promise.reject(Error("Cancelled"));
   // A recording lasts as long as asked, so only still captures are timed.
   const done = kind === "record" ? () => {} : perf.start("capture." + kind);
   const taken =
@@ -1741,9 +1813,17 @@ async function takeMedia(kind, arg) {
   // measures the stream itself, and a crop stays at full resolution.
   const frame = {
     maxEdge: framePreset.maxEdge,
-    quality: frames.quality(primary().size ?? primary().bounds) / 100,
+    quality: frames.quality(target().size ?? target().bounds) / 100,
   };
+  // A stream that shows another display than the task's is let go, so this
+  // picture is of the right one. With multiDisplay off both are always null.
+  if (
+    (streamOpen || streamOpening) &&
+    streamDisplay !== (aim?.display.id ?? null)
+  )
+    ui("release");
   const opening = !streamOpen && !streamOpening;
+  if (opening) streamDisplay = aim?.display.id ?? null;
   const opened = opening ? perf.start("capture.open") : null;
   if (opening) streamOpening = opened;
   return new Promise((resolve, reject) => {
@@ -2237,6 +2317,31 @@ async function keyboardTarget(signal, check, expected) {
   if (!target) throw Error("Paused · The target changed. Ask again.");
   return target;
 }
+// A grid point {x, y} on a display's frame (app/displays.js) as a DIP point,
+// or null when it has no place there. displays.gridToDip() decides whether it
+// has one; the pixel is the sum main.js has always used (round, then keep it
+// on the display), so a click with multiDisplay off, or on the primary
+// display, lands where it did before. gridToDip() itself floors, which can be
+// one pixel to the left of or above that.
+function gridPoint(area, g) {
+  if (!area || !displays.gridToDip(area, g)) return null;
+  const b = area.dip;
+  return {
+    x: b.x + Math.min(b.width - 1, Math.round((g.x * b.width) / 1000)),
+    y: b.y + Math.min(b.height - 1, Math.round((g.y * b.height) / 1000)),
+  };
+}
+// Where the pointer is, in the grid, or null when it is off the display.
+// The value is the sum main.js has always used, so gridPoint() gives the same
+// pixel back.
+function pointerGrid(area, point) {
+  const on = area && displays.dipToGrid(area, point);
+  if (!on?.inside) return null;
+  const b = area.dip;
+  const x = ((point.x - b.x) * 1000) / b.width,
+    y = ((point.y - b.y) * 1000) / b.height;
+  return x >= 0 && y >= 0 && x < 1000 && y < 1000 ? { x, y } : null;
+}
 async function execute(steps, localOnly, resolveStep, options = {}) {
   const { task, judged = false, enforce = false } = options;
   // A model proposed these steps, rather than the person choosing them.
@@ -2270,7 +2375,16 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
   // sensitive app in front.
   if (steps.some((step) => sendsInput(step, localOnly))) keepOut("input");
   const { signal } = guard;
-  const bounds = compositor ? await driver.monitor() : primary().bounds;
+  // The display the grid is on: the task's target for a model's steps, the
+  // primary display for the person's own commands.
+  const display = fromModel ? target() : primary();
+  const area = compositor
+    ? { dip: await driver.monitor() }
+    : displays.frame(display);
+  // A display that has no usable place can't take a point. Nothing runs.
+  if (!area && steps.some((step) => step?.x != null))
+    throw Error("Paused · The target changed. Ask again.");
+  if (aimMoved()) throw Error("Cancelled");
   let last = await cursor(),
     result = "";
   // Whether the step being checked sends input to the app in front. Each
@@ -2278,6 +2392,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
   let touching = false;
   const check = async (reviewed = false) => {
     if (token !== epoch) throw Error("Cancelled");
+    if (aimMoved()) throw Error("Cancelled");
     if (touching) keepOut("input");
     // The question just closed. Its app may not have the keyboard back yet.
     if (reviewed && process.platform === "win32") await inFront(() => check());
@@ -2314,11 +2429,14 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
     // model clicks that omitted a position. Explicit built-in commands keep
     // their existing behavior, including the local scroll shortcut.
     if (!localOnly && a.includes("click") && s.x == null) {
-      const x = ((last.x - bounds.x) * 1000) / bounds.width,
-        y = ((last.y - bounds.y) * 1000) / bounds.height;
-      if (!(x >= 0 && y >= 0 && x < 1000 && y < 1000))
-        throw Error("Pointer outside the primary display.");
-      s = { ...s, x, y };
+      const at = pointerGrid(area, last);
+      if (!at)
+        throw Error(
+          area && !compositor && display.id !== primary().id
+            ? tr("Pointer outside the display SkyFall is working on.")
+            : "Pointer outside the primary display.",
+        );
+      s = { ...s, ...at };
     }
     // Every step that sends input is in the record. A model can't choose the
     // id or the step it replaces, so neither is taken from the step itself.
@@ -2557,15 +2675,9 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
     }
     if (mac && !systemPreferences.isTrustedAccessibilityClient(false))
       throw Error("Allow Accessibility in Settings to control apps.");
-    const p = s.x != null &&
-      (a === "move" || pointerInput) && {
-        x:
-          bounds.x +
-          Math.min(bounds.width - 1, Math.round((s.x * bounds.width) / 1000)),
-        y:
-          bounds.y +
-          Math.min(bounds.height - 1, Math.round((s.y * bounds.height) / 1000)),
-      };
+    const p =
+      s.x != null && (a === "move" || pointerInput) && gridPoint(area, s);
+    if (p === null) throw Error("Paused · The target changed. Ask again.");
     if (ownPointer && (a === "move" || pointerInput)) {
       // Without a place, it means where the person is pointing.
       const at = p || (await check());
@@ -3244,6 +3356,12 @@ async function run(input) {
         return;
       }
       const client = connect();
+      // A typed request a model serves works on the display in front, fixed
+      // for the task.
+      if (!voice) {
+        await pickAim();
+        if (token !== epoch) return;
+      }
       const request = client.ask(input);
       // Some clients interrupt themselves as they start, which cancels the
       // request's task. It is the same request.
@@ -3595,16 +3713,9 @@ else
     app.on("second-instance", (_, argv, _cwd, data) =>
       secondInstance(argv, data),
     );
-    function displayChanged(_, display, metrics) {
-      if (bar.isDestroyed()) return;
-      if (onlyRoom(metrics)) return position();
-      if (busy || reviewing() || numbers.active || numberedEpoch === epoch)
-        stop(tr("Display changed. Ask again."));
-      position();
-    }
     screen.on("display-metrics-changed", displayChanged);
     screen.on("display-removed", displayChanged);
-    if (waylandOnly) screen.on("display-added", displayChanged);
+    screen.on("display-added", displayAdded);
     // A login launch waits in the tray; the shortcut and tray menu still work.
     bar.once("ready-to-show", () => {
       barReady = true;
@@ -3620,6 +3731,18 @@ else
       app.quit();
     });
   });
+function displayChanged(_, display, metrics) {
+  if (bar.isDestroyed()) return;
+  if (onlyRoom(metrics)) return position();
+  if (busy || reviewing() || numbers.active || numberedEpoch === epoch)
+    stop(tr("Display changed. Ask again."));
+  position();
+}
+// A new display moves nothing on the primary one. It changes the arrangement
+// a task's target was chosen in, so that task stops (multiDisplay).
+function displayAdded(...event) {
+  if (waylandOnly || aim) displayChanged(...event);
+}
 app.on("will-quit", () => {
   // Every helper's stop is called here, in this tick: the process may end
   // before any promise settles.

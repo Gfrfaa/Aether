@@ -2,17 +2,18 @@
 
 Run these from the repository folder with Node 24. Send back the files or output named.
 
-| #   | Command                                                           | Why                                                                                                                                                        | Send back                   |
-| --- | ----------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
-| 1   | `npm ci --ignore-scripts` then `npm run check`                    | Test baseline on Windows 11                                                                                                                                | The last 10 lines           |
-| 2   | `npm run smoke`                                                   | Real-app smoke test                                                                                                                                        | Pass or fail, and any error |
-| 3   | `npm run bench -- --out bench.json`                               | CPU, memory and GPU per state. Keep an empty Notepad in front: it sends "scroll down" and "scroll up"                                                      | `bench.json`                |
-| 4   | `npm run bench -- --setup --out bench-setup.json`                 | Cost of the first-run setup window                                                                                                                         | `bench-setup.json`          |
-| 5   | `node scripts/claude-detect.js`                                   | What SkyFall detects about Claude Code: runs only `claude --version` and `claude auth status`, prints the state and field names, never the values          | Every line it prints        |
-| 6   | `node scripts/claude-probe.js --yes-use-my-subscription`          | One real, harmless Claude request with SkyFall's exact flags, with a small picture of four coloured squares over stdin. Uses a little of your subscription | The lines named below       |
-| 7   | `node scripts/claude-probe.js --yes-use-my-subscription --text`   | The same request without the picture. Run it if line 6 ends with an error, or always if you don't mind a second request                                    | The lines named below       |
-| 8   | Manual check: "Connect Claude"                                    | How `claude auth login` behaves when SkyFall starts it without a terminal. Steps below                                                                     | What you saw at each step   |
-| 9   | Manual check: the program in front while Windows Security is open | The exclusion list names `securityhealthui.exe` and `sechealthui.exe` for Windows Security, but which one is in front is unconfirmed. Steps below          | The program names it prints |
+| #   | Command                                                           | Why                                                                                                                                                         | Send back                   |
+| --- | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| 1   | `npm ci --ignore-scripts` then `npm run check`                    | Test baseline on Windows 11                                                                                                                                 | The last 10 lines           |
+| 2   | `npm run smoke`                                                   | Real-app smoke test                                                                                                                                         | Pass or fail, and any error |
+| 3   | `npm run bench -- --out bench.json`                               | CPU, memory and GPU per state. Keep an empty Notepad in front: it sends "scroll down" and "scroll up"                                                       | `bench.json`                |
+| 4   | `npm run bench -- --setup --out bench-setup.json`                 | Cost of the first-run setup window                                                                                                                          | `bench-setup.json`          |
+| 5   | `node scripts/claude-detect.js`                                   | What SkyFall detects about Claude Code: runs only `claude --version` and `claude auth status`, prints the state and field names, never the values           | Every line it prints        |
+| 6   | `node scripts/claude-probe.js --yes-use-my-subscription`          | One real, harmless Claude request with SkyFall's exact flags, with a small picture of four coloured squares over stdin. Uses a little of your subscription  | The lines named below       |
+| 7   | `node scripts/claude-probe.js --yes-use-my-subscription --text`   | The same request without the picture. Run it if line 6 ends with an error, or always if you don't mind a second request                                     | The lines named below       |
+| 8   | Manual check: "Connect Claude"                                    | How `claude auth login` behaves when SkyFall starts it without a terminal. Steps below                                                                      | What you saw at each step   |
+| 9   | Manual check: the program in front while Windows Security is open | The exclusion list names `securityhealthui.exe` and `sechealthui.exe` for Windows Security, but which one is in front is unconfirmed. Steps below           | The program names it prints |
+| 10  | Manual check: two monitors, mixed scale                           | The `multiDisplay` setting is off by default. Real mixed-DPI input is the only proof that SkyFall clicks where it means to on a second display. Steps below | What you saw at each step   |
 
 ## Claude probe (rows 6 and 7)
 
@@ -60,3 +61,24 @@ SkyFall must refuse to look at or control Windows Security (app/exclusions.js). 
 3. Repeat with a Store app such as Calculator or Settings in front.
 
 Send back the last part of each path (for example `SecHealthUI.exe`). If a Store app prints `ApplicationFrameHost.exe`, say so: that program fronts many Store apps, so it can't be used to tell them apart, and the exclusion check would need the window's app id instead.
+
+## Two monitors with different scales (row 10)
+
+The `multiDisplay` setting (off by default) lets a model's task work on the display that holds the window in front, instead of always the primary one. With it off nothing changes. The maths is tested with fake displays only (`test/displays.test.js`, `test/multi-display-wiring.test.js`). Windows lays out mixed-scale displays edge to edge in physical pixels, and only real hardware shows whether Electron's `screen.dipToScreenRect` and `screen.dipToScreenPoint` agree with where the clicks land. Do this before the setting is ever turned on by default.
+
+You need two monitors, ideally the laptop panel at 150% or 125% and an external one at 100%, with the external one to the left of the primary so it has a negative origin. Use only harmless windows: Notepad and Paint with nothing in them that matters.
+
+1. Quit SkyFall. Open `%APPDATA%\SkyFall\preferences.json` in Notepad and add `"multiDisplay": true` inside the braces (mind the comma). Start SkyFall with `npm start`. There is no Settings row for it yet.
+2. In Settings, set reviews to ask for every action, so nothing is sent without your approval.
+3. Put Paint on the **primary** display, click into it and ask "Draw a dot in the middle of the canvas". The review and the blue marks must appear on the primary display, over the canvas, and the dot must land where the mark was. Note anything that is off, and by how much.
+4. Move Paint to the **second** display, click into it and ask the same. The review, the marks and SkyFall's own pointer must all be on the second display, and the click must land where the mark was. Note the offset if it doesn't, in both directions, and the scale of each display.
+5. Repeat step 4 with the second display set to a different scale (Settings, System, Display), then with it above or to the right of the primary one, then in portrait.
+6. During a task on the second display, change its scale or unplug it. The task must stop with "Display changed. Ask again." and nothing more must be clicked.
+7. With Paint on the second display but the pointer left on the primary, ask "Click where my pointer is". It must refuse with "Pointer outside the display SkyFall is working on." and not click.
+8. Ask something with Paint in front on the second display, then, in the same minute, type a quick command such as "scroll down" with Notepad in front on the primary. The quick command must act on the primary display.
+9. Turn on "Share control names" if it is off and repeat step 4 with a Paint button as the target ("Click the Fill tool"). The click must land on the button: this checks the Windows helper's physical rects against the second display.
+10. Remove `"multiDisplay": true` again when done.
+
+Send back, for each step, what you saw, each display's resolution, scale and position (left of, above, ...), and any offsets in pixels. Also note whether the screen-sharing picture SkyFall took showed the right display (step 4): with some graphics drivers Windows doesn't name the display of each screen, and then SkyFall shares nothing on the second display rather than guess.
+
+Voice sessions, GNOME (which keeps the display picked in its own dialog) and other Wayland compositors stay on the primary display whatever the setting says.
