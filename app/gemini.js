@@ -404,7 +404,8 @@ class Gemini {
     if (
       e.started ||
       e.interrupted ||
-      e.cancelled?.some((id) => this.turn?.pending?.has(id))
+      e.cancelled?.some((id) => this.turn?.pending?.has(id)) ||
+      this.dropHeld(e.cancelled)
     ) {
       this.barge();
       return;
@@ -450,6 +451,24 @@ class Gemini {
       return;
     }
     return this.answer(turn, e);
+  }
+  // Google can cancel a call that is still held behind a lagging "Stop".
+  // Drop it from the held events so it can never run. True when one was held.
+  dropHeld(ids) {
+    const held = this.turn?.held;
+    if (!held || !ids?.length) return false;
+    const gone = new Set(ids);
+    let hit = false;
+    for (const h of held.events) {
+      if (!h.calls?.some((c) => gone.has(c.id))) continue;
+      hit = true;
+      h.calls = h.calls.filter((c) => !gone.has(c.id));
+    }
+    if (hit) {
+      clearTimeout(held.timer);
+      this.turn.held = null;
+    }
+    return hit;
   }
   stopSoFar(turn) {
     return !!turn.heard && !!stopCommand(turn.heard, this.language);

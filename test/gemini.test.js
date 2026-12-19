@@ -1056,6 +1056,30 @@ test("Google: a fragment that lags the model's tool call is not a stop", async (
   assert.deepEqual(heard, []);
   assert.deepEqual(actions, [label], "the held call ran once");
 });
+test("Google: a held tool call that Google cancels never runs", async (t) => {
+  const heard = [];
+  const { bot, actions, cancelled, errors } = setup(t, "gemini", {
+    workflow: (text) => heard.push(text),
+  });
+  const ws = await start(bot);
+  bot.audio(Buffer.alloc(640));
+  await flush();
+  ws.message({ serverContent: { inputTranscription: { text: "Stop" } } });
+  ws.message({ toolCall: { functionCalls: [call] } });
+  await flush();
+  assert.deepEqual(actions, [], "the call is held while the text is 'Stop'");
+  ws.message({ toolCallCancellation: { ids: ["one"] } });
+  await flush();
+  ws.message({ serverContent: { inputTranscription: { text: " the music" } } });
+  await flush();
+  assert.deepEqual(actions, [], "a cancelled held call never runs");
+  assert.equal(cancelled(), 1, "as for a pending call, the turn is cancelled");
+  assert(!ws.sent.some((e) => e.toolResponse));
+  assert.deepEqual(heard, []);
+  assert.deepEqual(errors, []);
+  await delay(650);
+  assert.deepEqual(actions, [], "the hold timer runs nothing either");
+});
 test("Google: a finished 'Stop.' stops and a held tool call never runs", async (t) => {
   const heard = [];
   const { bot, actions } = setup(t, "gemini", {
