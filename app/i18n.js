@@ -366,6 +366,7 @@ const korean = {
   "Finish setup": "설정 마치기",
   "Turn on microphone": "마이크 켜기",
   "Turn on access": "접근 권한 켜기",
+  "Stopped.": "중지했습니다.",
   "Stopped. Press Esc again to hide.":
     "중지했습니다. 숨기려면 Esc를 다시 누르세요.",
   "Opening {name}": "{name} 여는 중",
@@ -1106,6 +1107,7 @@ const simplifiedChinese = {
   "Finish setup": "完成设置",
   "Turn on microphone": "打开麦克风",
   "Turn on access": "打开权限",
+  "Stopped.": "已停止。",
   "Stopped. Press Esc again to hide.": "已停止。再按一次 Esc 可隐藏。",
   "Opening {name}": "正在打开 {name}",
   "Saved to Movies": "已存储到“影片”文件夹",
@@ -1886,6 +1888,7 @@ const traditionalChinese = {
   "Finish setup": "完成設定",
   "Turn on microphone": "開啟麥克風",
   "Turn on access": "開啟權限",
+  "Stopped.": "已停止。",
   "Stopped. Press Esc again to hide.": "已停止。再按一次 Esc 可隱藏。",
   "Opening {name}": "正在開啟 {name}",
   "Saved to Movies": "已儲存到「影片」檔案夾",

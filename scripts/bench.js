@@ -89,8 +89,17 @@ async function hold(name, ms = seconds * 1000) {
   gpu[name] = await gpuUtilisation();
   await wait(process.platform === "win32" ? 0 : Math.min(5000, ms));
   // Which processes were running at the end of the state, and their share.
+  // Name each window's renderer by its page, so a busy one can be found.
+  const pages = new Map();
+  for (const w of BrowserWindow.getAllWindows())
+    pages.set(
+      w.webContents.getOSProcessId(),
+      path.basename(w.webContents.getURL()) +
+        (w.isVisible() ? "" : " (hidden)"),
+    );
   processes[name] = app.getAppMetrics().map((m) => ({
     type: m.type,
+    ...(pages.has(m.pid) && { page: pages.get(m.pid) }),
     ...(m.serviceName && { service: m.serviceName }),
     cpu: Math.round((m.cpu?.percentCPUUsage || 0) * 10) / 10,
     workingSetMB: Math.round((m.memory?.workingSetSize || 0) / 1024),
@@ -163,6 +172,15 @@ app.whenReady().then(async () => {
       await wait(1500);
     }
     await hold("executing", 5000);
+    // Without input access the app opens setup to ask for it, and that
+    // window's animation would be counted as the cost of executing.
+    if (
+      BrowserWindow.getAllWindows().some(
+        (w) => w.isVisible() && w.webContents.getURL().endsWith("setup.html"),
+      )
+    )
+      notes.executing =
+        "invalid: desktop input isn't available here, so setup opened to ask for it";
     await hold("afterTask");
     for (let i = 0; i < 10; i++) {
       await task(i);

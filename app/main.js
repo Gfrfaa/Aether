@@ -86,6 +86,7 @@ const { normalizeBaseUrl } = require("./gateway-url");
 const { Updates } = require("./updates");
 const { writeAtomic, readJson } = require("./atomic-file");
 const { perf, readMetrics } = require("./perf");
+const { EmergencyStop } = require("./emergency");
 const {
   fromWindow,
   isAudio,
@@ -2319,6 +2320,22 @@ function windowFor(file, options) {
   win.loadFile(path.join(__dirname, file + ".html"));
   return win;
 }
+// The emergency stop ends everything SkyFall is doing, from any app:
+// queued and running actions (the epoch), the model request, listening,
+// screen sharing, any open approval (its signal aborts) and a pointer still
+// pinned for a click. Nothing from the cancelled task can act afterwards.
+let emergency;
+function emergencyStop() {
+  const done = perf.start("stop.emergency");
+  try {
+    driver.unpin?.();
+  } catch {
+    // The pin may already be gone.
+  }
+  stop();
+  done();
+  end("note", tr("Stopped."));
+}
 // What the app is doing, for resource samples. Never the words.
 function perfState() {
   if (setup?.window && !setup.window.isDestroyed() && setup.window.isVisible())
@@ -2490,10 +2507,19 @@ else
       }
     };
     hotkey = new Hotkey(globalShortcut, toggle);
+    // The emergency stop is registered for the whole session, not only while
+    // something runs, so it works the same every time.
+    if (!waylandOnly) {
+      emergency = new EmergencyStop(globalShortcut, emergencyStop);
+      emergency.start(config.stopShortcut);
+    }
     // GNOME and the Wayland-only mode set their shortcut in the desktop.
     if (!driver.gnome && !waylandOnly)
       hotkey.start(config.shortcut).then((value) => {
         shortcut = value;
+        // The two shortcuts must differ. Move the stop if they collide.
+        if (emergency && value && emergency.current === value)
+          emergency.start(config.stopShortcut, value);
         refreshSettings();
         presence.refresh();
       });
@@ -2544,6 +2570,7 @@ else
     });
   });
 app.on("will-quit", () => {
+  emergency?.close();
   savePerf();
   cleanup();
   globalShortcut.unregisterAll();
