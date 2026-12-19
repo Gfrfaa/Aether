@@ -1,0 +1,115 @@
+# SkyFall architecture
+
+SkyFall is a personal AI desktop assistant for Windows 11. It is a fork of [Opensky 0.9.2](https://github.com/saadkamal/opensky) (MIT, commit `4c1b65e`). This file describes the system **as it exists today**, the code we inherited, and then the target architecture we propose. Proposed parts are marked **Proposed**. Everything else was read in the code during the Phase 0 audit (see [AUDIT.md](AUDIT.md)).
+
+## 1. What exists today
+
+### Process layout
+
+| Process | Code | Role |
+| --- | --- | --- |
+| Electron main (Node 24, CommonJS) | `app/main.js` and about 48 internal modules | State, IPC, model clients, desktop input, safety checks, updates |
+| Bar renderer (sandboxed) | `app/bar.html`, `bar.js`, `settings.js`, `wave.js` | The floating bar, in-bar settings, microphone capture, screen-capture stream |
+| Setup renderer | `app/setup.html`, `setup.js`, `sky.js` | First-run walkthrough |
+| Approval window (sandboxed, non-focusable, content-protected) | `app/controls/review.js`, `review-preload.js` | Shows each risky action and collects Allow or Deny |
+| Overlay window (click-through, excluded from capture) | `app/overlay.js`, `pointer.js` | SkyFall's own pointer and labels |
+| Worker threads | `label-worker.js` (tesseract-wasm OCR), `controls/worker.js` (macOS AX) | Off-main-thread work |
+| PowerShell helpers (Windows) | `controls/windows.js` (C# compiled with `Add-Type`) | UI Automation snapshot, invoke and focus queries |
+| Local servers (optional, loopback) | whisper.cpp, llama.cpp (Qwen3-VL-2B) | On-device speech and vision |
+| Codex CLI `app-server` (optional) | `app/codex.js` | ChatGPT sign-in path |
+
+All windows use `sandbox: true` and `contextIsolation: true`, deny `window.open` and block navigation. Each preload exposes only an allow-list of channel names.
+
+### Voice or text to action
+
+```mermaid
+flowchart LR
+  A[Mic: getUserMedia<br/>AudioWorklet 20 ms PCM16] -->|IPC audio| B[main: voice/Speech VAD]
+  T[Typed text] -->|IPC command| R[main: run]
+  B -->|local Whisper or provider STT| R
+  R -->|1. local fast paths| L[numbers / built-in commands /<br/>saved workflows / point at]
+  R -->|2. otherwise| C[connect: provider client.ask]
+  C -->|frame callback| F[renderer grabs primary display<br/>JPEG ≤1440px q0.78]
+  F --> C
+  C -->|desktop tool call: 1-8 steps| V[validate in commands.js]
+  V --> X[execute: takeover check → bind target →<br/>guard.before review/approval → input → guard.after]
+  X -->|tool result text| C
+  C -->|text deltas / done| U[bar UI]
+```
+
+- **One tool.** The model gets one function tool, `desktop` (`app/commands.js:263`). It takes 1 to 8 steps from 14 actions (click, type, key, scroll, open, wait and others). Coordinates are on a 0–1000 grid, and each step has an `effect` label (`none|pay|delete|send|move|run|agree`). There is no shell tool.
+- **Loop.** A request can take at most 20 model rounds. A new screenshot is taken each round.
+- **Reply.** The reply is text only. The app does not speak.
+- **Cancellation.** A global `epoch` counter is checked after every await, together with AbortControllers. Escape, the Stop button, the tray, the jump list and taking over the mouse or keyboard all cancel.
+
+### Model clients
+
+Every client follows the same unwritten contract, which `main.js:1765-1870` puts together: `new Client(key, callbacks)` with `ask`, `audio`, `interrupt`, `close` and `fail`. The callbacks are `frame`, `observe`, `act`, `done`, `status`, `error` and a few others.
+
+| Provider id | Module | Protocol |
+| --- | --- | --- |
+| `chatgpt` | `codex.js` | Codex CLI app-server, JSON-RPC over stdio |
+| `api` | `realtime.js` | OpenAI Realtime WebSocket |
+| `openai` | `openai.js` | OpenAI Responses SSE |
+| `google`, `vercel`, `openrouter`, `deepseek`, `trustedrouter`, `custom` | `chat-completions.js` and subclasses | Chat Completions SSE |
+| `gemini`, `routerlive` | `gemini.js`, `gemini-wire.js` | Gemini Live WebSocket |
+| `here`, `ollama`, `studio` | `local-vision.js`, `on-device.js` | llama.cpp / Ollama with a JSON schema |
+
+Claude is reachable today only through gateways, as `anthropic/claude-haiku-5.5` via OpenRouter, Vercel or TrustedRouter. **There is no direct Anthropic client.**
+
+### Perception
+
+- **Capture.** `getDisplayMedia` captures the **primary display only**. Frames are sampled on demand and dedupe happens only in the Codex and Gemini clients.
+- **Structure.** On Windows, UI Automation lists up to 48 clickable controls in the foreground window (`controls/map.js`). These are sent only when "share button names" is on, and they are labelled as untrusted. Text fields are excluded.
+- **OCR.** OCR is used only to place a "point at X" label. It never drives input.
+- **Verification.** A change on screen is detected by pixel diffs of JPEG patches (`controls/review.js:50-79`, `guard.after`).
+
+### Safety model
+
+1. **Cost.** `controls/cost.js` decides locally how much a step could cost, from button names, the app in front and the key. The model's `effect` field can add a question but never remove one.
+2. **Review mode.** `all`, `matters` (the default) or `never`. Numbered picks and workflow steps always ask.
+3. **Approval window.** Allow works only after the text has scrolled to the end and at least 400 ms have passed. The window times out to "no" after 24 s. Voice approval is recognised locally and is refused for pay, delete and run.
+4. **Revalidation after approval.** The same app, window, field and target patch must still be there. The UIA control is re-matched. A repeat of an action that had no visible effect is blocked. Clicks and typing are never retried.
+5. **Secrets.** Keys are stored with Electron `safeStorage` (DPAPI on Windows) and stripped from the environments of child processes.
+
+### Storage
+
+| File | Contents |
+| --- | --- |
+| `userData/preferences.json` (mode 0600) | Settings, encrypted keys, free-text instructions (≤3000 characters) |
+| `userData/workflows.json` (atomic write) | Saved macros of up to 8 steps |
+
+Conversation history lives in memory only: the last 8 messages. There is no long-term memory and no activity log.
+
+## 2. Proposed target architecture
+
+**Proposed.** We grow the existing modules in place. Nothing is rewritten unless a measured problem calls for it (see [DECISIONS.md](DECISIONS.md)).
+
+```mermaid
+flowchart TB
+  UI[Pill UI renderer] <--> IPC[narrow IPC]
+  IPC <--> CORE
+  subgraph CORE[main process]
+    TS[Task state store<br/>objective, steps, expected/actual, budget]
+    RT[Model router<br/>light / standard / advanced / manual]
+    CL[Claude client<br/>Messages API, streaming, caching]
+    PERC[Perception<br/>UIA tree + regions + OCR + vision]
+    EXEC[Executor<br/>existing guard + input-guard]
+    PERM[Permission service<br/>levels, app lists, confirmations]
+    MEM[Memory<br/>working / episodic / semantic / procedural]
+    MET[Metrics<br/>latency, tokens, cost, CPU/RAM]
+  end
+  TS --> RT --> CL
+  CL -->|tool calls| PERM --> EXEC
+  EXEC --> PERC --> TS
+  MEM <--> TS
+  MET -.-> RT & CL & EXEC & PERC
+```
+
+Principles:
+
+- **Claude goes in through the existing client contract.** Phase 1 adds `app/anthropic.js`, written against the official `@anthropic-ai/sdk`, and keeps the same contract as the other clients. Before that, `main.js:connect()` gets a written interface file.
+- **The executor and guard stay.** The safety layer has good tests and is the strongest part of the codebase. The task state, verification and recovery loops (Phase 4) wrap it instead of replacing it. "No automatic retry of input" stays the rule. Recovery means a new plan that goes through review again, never replaying a click.
+- **Perception gets richer, one layer at a time.** First the UIA tree (Value, Text and Scroll patterns), window and process metadata, and region crops. Full-screen vision comes last.
+- **main.js is split along the seams it already has,** one seam per change: config, voice, capture, execution, model connection. Each split is covered by the tests that already exist.
+- **Measure before optimising.** A metrics module comes first, so that the idle CPU and RAM targets can be checked on the target laptop.
