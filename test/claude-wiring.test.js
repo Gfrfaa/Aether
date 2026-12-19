@@ -13,8 +13,15 @@ const { errors, ProviderError } = require("../app/intelligence/provider");
 
 function loadMain(
   t,
-  { status = { state: "ready" }, request, driver = {} } = {},
+  { status = { state: "ready" }, request, driver = {}, platform } = {},
 ) {
+  // main.js reads process.platform when it loads and while it acts, so a
+  // platform is injected for the whole test, then put back.
+  if (platform && platform !== process.platform) {
+    const real = Object.getOwnPropertyDescriptor(process, "platform");
+    Object.defineProperty(process, "platform", { value: platform });
+    t.after(() => Object.defineProperty(process, "platform", real));
+  }
   const ipcMain = new EventEmitter();
   const handlers = new Map();
   ipcMain.handle = (name, fn) => handlers.set(name, fn);
@@ -82,8 +89,14 @@ function loadMain(
       isPackaged: false,
     },
     globalShortcut: { isRegistered: () => true, unregister() {} },
+    // A Mac asks whether SkyFall may control apps before any pointer step.
+    systemPreferences: { isTrustedAccessibilityClient: () => true },
+    // Windows maps SkyFall's points to screen pixels before the pointer
+    // moves (main.js toScreen); without these the step fails on win32.
     screen: {
       getCursorScreenPoint: () => ({ x: 0, y: 0 }),
+      dipToScreenPoint: (point) => ({ ...point }),
+      screenToDipPoint: (point) => ({ ...point }),
       getPrimaryDisplay: () => ({
         bounds: { x: 0, y: 0, width: 1000, height: 800 },
         workArea: { x: 0, y: 0, width: 1000, height: 800 },
@@ -302,24 +315,27 @@ test("a signed-in Claude is connected without starting a sign-in", async (t) => 
 });
 
 test("a quick command runs here and never touches Claude, even when it isn't there", async (t) => {
-  const scrolled = [];
-  const main = loadMain(t, {
-    status: { state: "notInstalled" },
-    request: () => {
-      throw new ProviderError(errors.notInstalled, "x");
-    },
-    driver: {
-      active: () => "window",
-      scroll: async (...args) => scrolled.push(args),
-      typing: () => false,
-      pressing: () => false,
-    },
-  });
-  await main.command("scroll down");
-  assert.deepEqual(scrolled, [[600]]);
-  assert.equal(main.claude.requests.length, 0);
-  const [[, , last]] = ended(main.sent).slice(-1);
-  assert.deepEqual(last, { kind: "done", text: "Done" });
+  for (const platform of ["linux", "win32", "darwin"]) {
+    const scrolled = [];
+    const main = loadMain(t, {
+      platform,
+      status: { state: "notInstalled" },
+      request: () => {
+        throw new ProviderError(errors.notInstalled, "x");
+      },
+      driver: {
+        active: () => "window",
+        scroll: async (...args) => scrolled.push(args),
+        typing: () => false,
+        pressing: () => false,
+      },
+    });
+    await main.command("scroll down");
+    assert.deepEqual(scrolled, [[600]], platform);
+    assert.equal(main.claude.requests.length, 0, platform);
+    const [[, , last]] = ended(main.sent).slice(-1);
+    assert.deepEqual(last, { kind: "done", text: "Done" }, platform);
+  }
 });
 
 test("Claude can be saved as the AI without a key or a model", () => {
