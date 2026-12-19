@@ -369,6 +369,37 @@ eachPlatform(
 );
 
 eachPlatform(
+  "choosing Claude keeps the current AI until Claude is ready",
+  async (t, platform) => {
+    for (const state of [
+      "notSignedIn",
+      "notInstalled",
+      "otherSignIn",
+      "limitReached",
+      "unavailable",
+      "disconnected",
+    ]) {
+      const main = loadMain(t, { platform, status: { state } });
+      const writes = main.writes.length;
+      await assert.rejects(
+        main.invoke("connect", undefined, { connection: "claude", model: "" }),
+        /current AI stays connected/,
+        state,
+      );
+      // Nothing saved, and Settings learned why.
+      assert.equal(main.writes.length, writes, state);
+      assert.equal((await main.invoke("settings")).claude, state, state);
+    }
+    const main = loadMain(t, { platform, status: { state: "ready" } });
+    await main.invoke("connect", undefined, {
+      connection: "claude",
+      model: "",
+    });
+    assert.equal(main.writes.at(-1).provider, "claude");
+  },
+);
+
+eachPlatform(
   "Claude's IPC handlers answer only SkyFall's own windows",
   async (t, platform) => {
     const main = loadMain(t, { platform, status: { state: "notSignedIn" } });

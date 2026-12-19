@@ -821,6 +821,9 @@ const korean = {
   "Claude Code signs you in on its own page in your browser. SkyFall never sees your password.":
     "Claude Code가 브라우저에서 자체 페이지로 로그인합니다. SkyFall은 비밀번호를 볼 수 없습니다.",
   "Connect Claude": "Claude 연결",
+  "Claude isn’t ready yet, so your current AI stays connected.":
+    "Claude가 아직 준비되지 않아 현재 AI가 계속 연결되어 있습니다.",
+  "Use Claude": "Claude 사용",
   Disconnect: "연결 해제",
   "In use": "사용 중",
   "Install Claude Code": "Claude Code 설치",
@@ -1676,6 +1679,9 @@ const simplifiedChinese = {
   "Claude Code signs you in on its own page in your browser. SkyFall never sees your password.":
     "Claude Code 会在浏览器中用它自己的页面让你登录。SkyFall 永远看不到你的密码。",
   "Connect Claude": "连接 Claude",
+  "Claude isn’t ready yet, so your current AI stays connected.":
+    "Claude 还没准备好，所以当前的 AI 保持连接。",
+  "Use Claude": "使用 Claude",
   Disconnect: "断开连接",
   "In use": "正在使用",
   "Install Claude Code": "安装 Claude Code",
@@ -2529,6 +2535,9 @@ const traditionalChinese = {
   "Claude Code signs you in on its own page in your browser. SkyFall never sees your password.":
     "Claude Code 會在瀏覽器中用它自己的頁面讓你登入。SkyFall 永遠看不到你的密碼。",
   "Connect Claude": "連接 Claude",
+  "Claude isn’t ready yet, so your current AI stays connected.":
+    "Claude 還沒準備好，所以目前的 AI 保持連線。",
+  "Use Claude": "使用 Claude",
   Disconnect: "中斷連線",
   "In use": "使用中",
   "Install Claude Code": "安裝 Claude Code",

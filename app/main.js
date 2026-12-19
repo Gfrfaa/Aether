@@ -843,6 +843,18 @@ handle("connect", async (choice) => {
   const { connection, model, key = "", address } = choice || {};
   if (typeof key !== "string" || typeof model !== "string")
     throw Error("Choose a model first.");
+  // Claude has no key to check. It replaces the current AI only once
+  // Claude Code says it is ready; until then nothing is saved, and Settings
+  // shows Claude's state with its Connect or Install action.
+  if (connection === "claude") {
+    const status = await checkClaude();
+    if (status.state !== "ready") {
+      refreshSettings();
+      throw Error(
+        tr("Claude isn’t ready yet, so your current AI stays connected."),
+      );
+    }
+  }
   const same = connection === provider() && config.provider;
   const prefs = {
     ...config,

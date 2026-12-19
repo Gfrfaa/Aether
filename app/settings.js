@@ -113,8 +113,19 @@ const claudeStates = {
 };
 const claudeState = () => claudeStates[prefs.claude] || ["Checking…", ""];
 const checkClaude = () => sky.invoke("intelligence").catch(() => {});
-function claudeRows() {
+// Claude becomes the AI only once Claude Code is ready. main.js refuses
+// otherwise, so the AI that works stays.
+async function chooseClaude() {
+  await connect("claude", "");
+  go("ai");
+}
+// choosing: the page for picking Claude, before it is the AI. A ready
+// Claude can be chosen there, and Connect or Check again choose it as soon
+// as it is ready.
+function claudeRows({ choosing = false } = {}) {
   const state = prefs.claude;
+  const ready = (result) =>
+    choosing && result?.state === "ready" ? chooseClaude() : undefined;
   const [label, detail, ok] = claudeState();
   const rows = [
     row(
@@ -141,7 +152,7 @@ function claudeRows() {
         connect.textContent = tr("Waiting for sign-in…");
         cancel.hidden = false;
         try {
-          await sky.invoke("connectClaude");
+          ready(await sky.invoke("connectClaude"));
         } finally {
           connect.disabled = false;
           connect.textContent = tr("Connect Claude");
@@ -157,9 +168,20 @@ function claudeRows() {
         sky.invoke("openLink", prefs.claudeInstall).catch(fail),
       ),
     );
-  if (["notInstalled", "otherSignIn", "unavailable"].includes(state))
-    buttons.push(btn("sec", tr("Check again"), quietly(checkClaude)));
-  if (["ready", "limitReached", "otherSignIn"].includes(state))
+  if (
+    ["notInstalled", "otherSignIn", "unavailable"].includes(state) ||
+    (choosing && ["limitReached", ""].includes(state || ""))
+  )
+    buttons.push(
+      btn(
+        "sec",
+        tr("Check again"),
+        quietly(async () => ready(await sky.invoke("intelligence"))),
+      ),
+    );
+  if (choosing && state === "ready")
+    buttons.push(btn("pri", tr("Use Claude"), quietly(chooseClaude)));
+  if (!choosing && ["ready", "limitReached", "otherSignIn"].includes(state))
     buttons.push(
       btn(
         "sec",
@@ -176,6 +198,10 @@ function claudeRows() {
       ),
     );
   if (buttons.length) rows.push(two(...buttons));
+  if (choosing)
+    rows.push(
+      tip(tr("Your current AI stays connected until the new one works.")),
+    );
   return rows;
 }
 function aiStatus() {
@@ -397,6 +423,9 @@ const pages = {
     );
     return [find, list];
   },
+  claude() {
+    return claudeRows({ choosing: true });
+  },
   switch() {
     const setup = (step) => () => sky.invoke("openSetup", step).catch(fail);
     return [
@@ -407,8 +436,12 @@ const pages = {
           computer: here(),
         }),
         quietly(async () => {
-          await connect("claude", "");
-          go("ai");
+          if (prefs.provider === "claude") return go("ai");
+          // Only a ready Claude replaces the current AI. Otherwise its own
+          // page shows what's missing, with Connect or Install.
+          const result = await sky.invoke("intelligence");
+          if (result?.state === "ready") return chooseClaude();
+          go("claude");
         }),
         { value: prefs.provider === "claude" ? tr("In use") : "" },
       ),
@@ -697,6 +730,7 @@ const titles = {
   ai: ["Your AI", "main"],
   models: ["More models", "ai"],
   switch: ["Switch AI", "ai"],
+  claude: ["Claude", "switch"],
   voice: ["Voice", "main"],
   language: ["Language", "voice"],
   ask: ["Ask before", "main"],
@@ -834,7 +868,8 @@ function go(next) {
   page = next;
   draw1(title, back, pages[next]());
   // Ask Claude Code again when its page opens. The answer redraws it.
-  if (next === "ai" && prefs.provider === "claude") checkClaude();
+  if ((next === "ai" && prefs.provider === "claude") || next === "claude")
+    checkClaude();
   const opener = settings.querySelector(`[data-page="${from}"]`);
   settings.scrollTop = opener ? (positions.get(next) ?? 0) : 0;
   refresh();
