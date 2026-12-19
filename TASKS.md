@@ -21,12 +21,14 @@ Status markers: `[x]` done, `[ ]` pending, `[~]` in progress. The IDs (I1, R1 an
 ## Open items found in Phase 1A
 
 - [ ] **Windows: the packaged Whisper server doesn't restart within 30 s after being killed** (`scripts/check-whisper.js`, CI step "Transcribe a recording with the packaged speech server"). The first start takes 3.6 s. Reproduce on the laptop, then fix
-- [ ] **On the laptop:** run `node scripts/claude-detect.js` once signed in to Claude Code and, if convenient, once signed out. Send back its output. It prints the path, version, state, message, sign-in method, end date and the *names* of the fields `claude auth status` answered with, never their values or the raw output. Checks that the parser matches a real install
+- [ ] **On the laptop:** run `node scripts/claude-detect.js` once signed in to Claude Code and, if convenient, once signed out. Send back its output. It prints the path, version, state, message, sign-in method, end date and the _names_ of the fields `claude auth status` answered with, never their values or the raw output. Checks that the parser matches a real install
 - [ ] Run `npm run bench` and `npm run bench -- --setup` on the target laptop. Linux can't measure "executing" or "listening" (no input tool, no voice provider)
 - [ ] Setup's animated sky costs about 7.5% CPU in its renderer and 3.5% in the GPU process under software rendering. Measure on Windows, then decide (Phase 1C)
 - [ ] Rename of internal lowercase names (`OPENSKY_*` environment variables, `opensky:` IPC channels, `bin/opensky-cli.js`, the autostart `.desktop` file). Deferred: they're not visible, and renaming them breaks settings people already have
 - [ ] Docs under `docs/` and PRODUCT.md, DESIGN.md and SECURITY.md still describe Opensky. Rewrite as features change
 - [ ] Settings page rows for Claude status and the stop shortcut (needs a design per DESIGN.md first, Phase 1B/2)
+- [ ] Settings row for the stop shortcut's state. A person who only opens Settings never sees the bar's one-time notice. `settings()` already carries `stopShortcut`, `stopShortcutKeys`, `stopShortcutChosen` and `stopShortcutState` ("saved", "moved", "none", or "off" before start); the row should say which keys stop SkyFall now, or that none do and Esc and the Stop button still work (UI work, needs a design first)
+- [ ] Wayland-only mode (`OPENSKY_WAYLAND_LOCAL=1`) has no global stop shortcut: SkyFall registers no global shortcut there. The bar shows the "No stop shortcut" notice once per start, and `stopShortcutState` is "none". Its text ("Every stop shortcut SkyFall tried is in use…") was written for the case where every key is taken; Wayland-only mode deserves its own wording with Korean and Chinese entries
 - [ ] Code signing and a SkyFall release feed. Updates stay off until both exist. With the certificate: put its publisher name in `build.publish.publisherName`, pass the same list to `Updates`, and pass `-Publisher` to `scripts/verify-windows.ps1` in `verify-downloads.yml` (D10)
 
 ## Phase 1A review fixes

@@ -78,7 +78,7 @@ Windows reserves Ctrl+Shift+Esc (Task Manager), Ctrl+Alt+Del, and Win-key shortc
 
 Some apps may still claim the default, so registration is checked at runtime. If it fails, SkyFall tries Ctrl+Alt+Shift+X, then Ctrl+Alt+F12, and reports which one is active.
 
-The stop is registered synchronously as soon as the app is ready, before the open-bar shortcut is known (on macOS finding that can take seconds). Until then it avoids the bar's saved keys and the bar's standard fallbacks (`standards` in app/hotkey.js). Once the bar has its keys, the stop is started again beside them and may take back its own chosen keys. A restart registers the new keys before releasing the old ones and keeps keys it already holds, so after app ready there is always a stop shortcut unless none can be registered. Shortcuts are compared whatever the order of their modifiers.
+The stop is registered synchronously as soon as the app is ready, before the open-bar shortcut is known (on macOS finding that can take seconds). Until then it avoids the bar's saved keys and the bar's standard fallbacks (`standards` in app/hotkey.js). Once the bar has its keys, the stop is started again beside them and may take back its own chosen keys. A restart registers the new keys before releasing the old ones and keeps keys it already holds, so after app ready there is always a stop shortcut unless none can be registered. Shortcuts are compared whatever the order of their modifiers. Wayland-only mode registers no global shortcut, so it has no stop shortcut; the bar says so once per start.
 
 ## D9 · Updates off until SkyFall has its own releases · Accepted · 2026-12-19
 

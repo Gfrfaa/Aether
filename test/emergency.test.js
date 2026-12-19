@@ -247,6 +247,7 @@ function stopNotices(emergency, { waylandOnly = false } = {}) {
     "with (scope) {",
     "let stopWarning = null, stopTold = null;",
     "const spell = (value) => labels(value).join(' + ');",
+    take("function stopStatus()"),
     take("function stopSettings()"),
     take("function stopChanged()"),
     take("function tellStop()"),
@@ -409,6 +410,7 @@ function opening(emergency, { visible, waylandOnly = false, target } = {}) {
     "with (scope) {",
     "let stopWarning = null, stopTold = null;",
     "const spell = (value) => labels(value).join(' + ');",
+    take("function stopStatus()"),
     take("function stopChanged()"),
     take("function tellStop()"),
     take("async function show("),
@@ -650,6 +652,39 @@ test("the order of modifiers doesn't make keys different", () => {
   const held = [...other.globalShortcut.registered.keys()];
   other.start("Shift+Control+Alt+S");
   assert.deepEqual([...other.globalShortcut.registered.keys()], held);
+});
+
+test("in Wayland-only mode the bar says once that no stop shortcut exists", async () => {
+  const bar = stopNotices(undefined, { waylandOnly: true });
+  assert.equal(bar.stopSettings().stopShortcutState, "none");
+  assert.equal(bar.stopSettings().stopShortcut, null);
+  bar.stopChanged();
+  assert.equal(bar.tellStop(), true);
+  assert.equal(bar.ended[0].kind, "notice");
+  assert.equal(bar.ended[0].data.title, "No stop shortcut");
+  assert.match(bar.ended[0].data.text, /Esc/);
+  bar.stopChanged();
+  assert.equal(bar.tellStop(), false);
+  // Outside Wayland-only mode, no stop yet means "off", with nothing to say.
+  const off = stopNotices(undefined);
+  assert.equal(off.stopSettings().stopShortcutState, "off");
+  off.stopChanged();
+  assert.equal(off.tellStop(), false);
+  // Opening the Wayland-only bar tells it, unless a problem is shown first.
+  const failing = opening(undefined, {
+    visible: false,
+    waylandOnly: true,
+    target: async () => ({ error: Error("Cannot read the Wayland session.") }),
+  });
+  failing.stopChanged();
+  await failing.show();
+  assert.equal(failing.scope.problems.length, 1);
+  assert.equal(failing.ended.length, 0);
+  const open = opening(undefined, { visible: false, waylandOnly: true });
+  open.stopChanged();
+  await open.show();
+  assert.equal(open.ended.length, 1);
+  assert.equal(open.ended[0].data.title, "No stop shortcut");
 });
 
 test("choosing the stop's keys for the bar moves the stop, and it never goes without keys", async () => {

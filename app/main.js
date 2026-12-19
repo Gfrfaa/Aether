@@ -1021,10 +1021,11 @@ async function show({ listen = true } = {}) {
   bar.focus();
   guard.access.warm?.();
   ui("focus");
-  if (waylandOnly && previous?.error) problem(previous.error.message);
   // The stop keys are told only when the bar really opens. A bar that is
-  // already up may have Settings open, and a notice would close it.
-  if (!(opened && tellStop())) tellNews();
+  // already up may have Settings open, and a notice would close it. A
+  // problem shown first is not covered by the stop notice.
+  if (waylandOnly && previous?.error) problem(previous.error.message);
+  else if (!(opened && tellStop())) tellNews();
   if (opened && !busy && !voice) ui("opened");
 }
 // The bar stays above other windows, so it would cover GNOME's dialog.
@@ -2344,8 +2345,14 @@ let emergency;
 let stopWarning = null,
   stopTold = null;
 const spell = (value) => labels(value).join(" + ");
+// Wayland-only mode registers no global shortcut at all, so it has no stop
+// shortcut, and says so like any other start without one.
+function stopStatus() {
+  if (emergency) return emergency.status();
+  return { shortcut: null, chosen: null, state: waylandOnly ? "none" : "off" };
+}
 function stopSettings() {
-  const status = emergency?.status() || { shortcut: null, state: "off" };
+  const status = stopStatus();
   return {
     stopShortcut: status.shortcut,
     stopShortcutKeys: labels(status.shortcut),
@@ -2354,8 +2361,8 @@ function stopSettings() {
   };
 }
 function stopChanged() {
-  const status = emergency?.status();
-  if (!status || status.state === "saved" || status.state === "off")
+  const status = stopStatus();
+  if (status.state === "saved" || status.state === "off")
     stopWarning = stopTold = null;
   else if (stopTold !== status.state + ":" + status.shortcut)
     stopWarning = status;
@@ -2596,6 +2603,8 @@ else
     // something runs, so it works the same every time.
     if (!waylandOnly)
       emergency = new EmergencyStop(globalShortcut, emergencyStop);
+    // Wayland-only mode has none. The bar says so the first time it opens.
+    else stopChanged();
     startShortcuts();
     presence = new Presence({ state: presenceState, choose, open: show, tr });
     applyPresence();
