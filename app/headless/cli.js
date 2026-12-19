@@ -10,6 +10,12 @@ const { needsReview } = require("../controls/guard");
 const { supported } = require("./runner");
 const { bindTarget, keyboard } = require("./target");
 const { terminalApprover, printable } = require("./approve");
+const {
+  createExclusion,
+  excludedApps,
+  sendsInput,
+  systemKey,
+} = require("./exclude");
 
 // Detected in this order. `env` both selects a provider and must be set to use
 // it. Providers without `env` run only when chosen with --provider.
@@ -35,7 +41,8 @@ const providers = {
 const usageError = (message) => Object.assign(Error(message), { exit: 2 });
 
 function usage(table = providers) {
-  return `Usage: opensky-cli [--provider <id>] [--model <id>] [--json] [--slow] [request…]
+  return `Usage: opensky-cli [--provider <id>] [--model <id>] [--json] [--slow]
+                   [--exclude <app>]… [request…]
 
 Runs one request, or reads one request per line from stdin.
 Progress goes to stderr and answers to stdout.
@@ -44,6 +51,10 @@ Progress goes to stderr and answers to stdout.
   --model <id>     Model ID. Defaults depend on the provider.
   --json           Print NDJSON events on stdout.
   --slow           Move the pointer slowly.
+  --exclude <app>  Also leave this app alone: a program file such as
+                   notes.exe, or a bundle id such as com.example.notes.
+                   Password managers and system sign-in prompts are always
+                   left alone. Repeat for more apps.
   -h, --help       Show this help.
 
 Ctrl+C cancels the current request. Press it again to exit.
@@ -61,6 +72,7 @@ function parse(argv) {
         model: { type: "string" },
         json: { type: "boolean", default: false },
         slow: { type: "boolean", default: false },
+        exclude: { type: "string", multiple: true },
         help: { type: "boolean", short: "h", default: false },
       },
     });
@@ -168,7 +180,25 @@ function createSession({
   approve = terminalApprover(),
   interval = 100,
   patience = 15000,
+  // The sensitive-app rule: the apps to leave alone, what is in front, and the
+  // system that names it.
+  excluded = excludedApps(),
+  front,
+  platform = process.platform,
+  now,
 }) {
+  const exclusion = createExclusion({ list: excluded, front, platform, now });
+  // Before every capture and every input. While an excluded app is in front,
+  // the request ends with a plain message and nothing after it runs.
+  function keepOut(kind) {
+    const message = exclusion(kind);
+    if (!message) return;
+    halt(message);
+    throw Error(message);
+  }
+  // Set while the person's own command runs: its volume and media keys go to
+  // the system, not to the app in front.
+  let ownCommand = false;
   // Captures can leave temporary files until their helper ends, so close()
   // waits for the ones still running.
   const pending = new Set();
@@ -181,11 +211,21 @@ function createSession({
   const captured = createScreen();
   const screen = {
     ...captured,
-    frame: (...args) => track(captured.frame(...args)),
-    crop: (...args) => track(captured.crop(...args)),
+    frame: (...args) => (keepOut("capture"), track(captured.frame(...args))),
+    crop: (...args) => (keepOut("capture"), track(captured.crop(...args))),
   };
+  // The runner sends every input through these, after its own last checks.
+  const guarded = Object.create(driver);
+  for (const method of ["move", "click", "scroll", "press", "type"]) {
+    if (typeof driver[method] !== "function") continue;
+    guarded[method] = (...args) => {
+      if (!(method === "press" && ownCommand && systemKey(args[0])))
+        keepOut("input");
+      return driver[method](...args);
+    };
+  }
   const runner = createRunner({
-    driver,
+    driver: guarded,
     screen,
     slow,
     onMark: (mark) => emit({ type: "mark", ...mark }),
@@ -286,11 +326,21 @@ function createSession({
     if (!request) throw Error("Cancelled");
     disarm();
     if (!localOnly) shortcuts.reset();
+    // The whole batch is checked before its first step: no input goes to a
+    // sensitive app in front. Each input checks again just before it is sent.
+    if (steps.some((s) => sendsInput(s, localOnly))) keepOut("input");
     emit({ type: "action", steps });
     const { signal } = request.controller;
     // Same review rule as the desktop, applied to the whole batch before any
     // step runs. Built-in commands skip it there too.
-    if (localOnly) return runner.act(steps, { signal });
+    if (localOnly) {
+      ownCommand = true;
+      try {
+        return await runner.act(steps, { signal });
+      } finally {
+        ownCommand = false;
+      }
+    }
     supported(steps);
     const review = steps.some((s) => needsReview(s));
     // Model keys that need no prompt still must reach the window they were
@@ -398,9 +448,10 @@ async function main({
   // Read provider settings once, as the app does. Input helpers and launched
   // apps inherit what is left, and none of them needs a key.
   const settings = takeProviderEnvironment(env);
-  let options, provider;
+  let options, provider, excluded;
   try {
     options = parse(argv);
+    excluded = excludedApps(options.exclude);
   } catch (e) {
     stderr.write(e.message + "\nRun opensky-cli --help for usage.\n");
     return 2;
@@ -427,6 +478,7 @@ async function main({
       provider,
       emit,
       slow: options.slow,
+      excluded,
       ...deps,
       // When stdin is the terminal too, don't let it read the answer.
       async approve(...args) {

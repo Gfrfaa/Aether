@@ -1597,6 +1597,160 @@ test("the pointer is checked again after the last look at the target", async () 
   assert.match(run.stderr(), /You took control/);
 });
 
+// The sensitive-app rule. The CLI has no settings, so the defaults apply.
+const keepass = { id: "C:\\Program Files\\KeePass\\KeePass.exe" };
+const notepad = { id: "C:\\Windows\\notepad.exe", name: "Notepad" };
+const refusedKeePass = "SkyFall doesn’t look at or control KeePass.\n";
+
+test("--exclude is repeated and checked before anything runs", async () => {
+  assert.deepEqual(
+    parse(["--exclude", "Notes.exe", "--exclude=com.example.vault", "x"])
+      .exclude,
+    ["Notes.exe", "com.example.vault"],
+  );
+  assert.equal(parse(["x"]).exclude, undefined);
+  for (const bad of ["..\\keepass.exe", "*.exe", "vault", ""]) {
+    const run = harness({
+      argv: ["--exclude", bad, "scroll", "down"],
+      ask: assert.fail,
+    });
+    assert.equal(await run.code, 2, bad);
+    assert.deepEqual(run.acts, []);
+    assert.match(run.stderr(), /--exclude takes a program file/);
+  }
+  assert.match(harness({ argv: ["--help"] }).stdout(), /--exclude <app>/);
+});
+
+test("in front of an excluded app a request captures nothing and exits 1", async () => {
+  let frames = 0;
+  const run = harness({
+    argv: ["what", "is", "this"],
+    platform: "win32",
+    front: () => keepass,
+    screen: { frame: async () => (frames++, "data:image/jpeg;base64,AA==") },
+    async ask(client) {
+      await client.frame();
+      await client.act([{ action: "click", x: 500, y: 500 }]);
+      client.done("Clicked");
+    },
+  });
+  assert.equal(await run.code, 1);
+  assert.equal(frames, 0);
+  assert.deepEqual(run.acts, []);
+  assert.equal(run.stdout(), "");
+  assert.equal(run.stderr(), refusedKeePass);
+});
+
+test("in front of an excluded app no input is sent, a built-in command's included", async () => {
+  const mac = harness({
+    argv: ["scroll", "down"],
+    platform: "darwin",
+    front: () => ({ id: "com.bitwarden.desktop", name: "Bitwarden" }),
+  });
+  assert.equal(await mac.code, 1);
+  assert.deepEqual(mac.acts, []);
+  assert.equal(mac.stderr(), "SkyFall doesn’t look at or control Bitwarden.\n");
+  // A model batch is refused whole before its first step and its prompt.
+  const model = harness({
+    argv: ["fill", "the", "form"],
+    platform: "win32",
+    front: () => keepass,
+    ask: formFill,
+  });
+  assert.equal(await model.code, 1);
+  assert.deepEqual(model.acts, []);
+  assert.deepEqual(model.approvals, []);
+  assert.equal(model.stderr(), refusedKeePass);
+});
+
+test("an excluded app coming to the front mid-batch stops the next input", async () => {
+  const d = desk();
+  let front = notepad;
+  const move = d.driver.move;
+  d.driver.move = async (p) => {
+    await move(p);
+    front = keepass;
+  };
+  const run = harness({
+    ...d,
+    argv: ["fill", "the", "form"],
+    platform: "win32",
+    front: () => front,
+    async ask(client) {
+      await client.act([
+        { action: "move", x: 300, y: 300 },
+        { action: "move", x: 400, y: 400 },
+      ]);
+      client.done("Moved");
+    },
+  });
+  assert.equal(await run.code, 1);
+  assert.deepEqual(d.log, [["move", 300, 300]]);
+  assert.equal(run.stderr(), "Acting: move, move\n" + refusedKeePass);
+});
+
+test("on Windows and macOS an unnamed app right after an excluded one gets no capture", async () => {
+  const stdin = new PassThrough();
+  let front = keepass,
+    clock = 1000,
+    frames = 0;
+  const run = harness({
+    stdin,
+    platform: "win32",
+    front: () => front,
+    now: () => clock,
+    screen: { frame: async () => (frames++, "data:image/jpeg;base64,AA==") },
+    async ask(client, text) {
+      // A refused request gets no image, as when one comes too late.
+      assert.equal(
+        await client.frame(),
+        text === "C" ? "data:image/jpeg;base64,AA==" : "",
+      );
+      client.done(text);
+    },
+  });
+  stdin.write("A\n");
+  await delay(20);
+  front = null;
+  clock += 1999;
+  stdin.write("B\n");
+  await delay(20);
+  clock += 2;
+  stdin.end("C\n");
+  assert.equal(await run.code, 1);
+  assert.equal(frames, 1);
+  assert.equal(run.stdout(), "C\n");
+  assert.equal(run.stderr(), refusedKeePass + refusedKeePass);
+  // Linux names no app, so nothing there is ever held back.
+  const linux = harness({
+    argv: ["x"],
+    platform: "linux",
+    front: () => null,
+    async ask(client) {
+      client.done(await client.frame());
+    },
+  });
+  assert.equal(await linux.code, 0);
+});
+
+test("an app added with --exclude is left alone too", async () => {
+  const run = harness({
+    argv: ["--exclude", "notepad.exe", "scroll", "down"],
+    platform: "win32",
+    front: () => notepad,
+  });
+  assert.equal(await run.code, 1);
+  assert.deepEqual(run.acts, []);
+  assert.equal(run.stderr(), "SkyFall doesn’t look at or control Notepad.\n");
+  const other = harness({
+    argv: ["scroll", "down"],
+    platform: "win32",
+    front: () => notepad,
+  });
+  assert.equal(await other.code, 0);
+  assert.deepEqual(other.acts, [[{ action: "scroll", dy: 600 }]]);
+});
+
 class FakeClient {
   constructor(key, callbacks) {
     Object.assign(this, callbacks);
@@ -1646,6 +1800,10 @@ function harness({
   driver = { typing },
   createRunner,
   screen,
+  // The app in front, as frontApp() names it. Nothing by default, as on Linux.
+  front = () => null,
+  platform,
+  now,
 }) {
   const out = sink(),
     err = sink(),
@@ -1680,6 +1838,9 @@ function harness({
     providers: table,
     interval: 5,
     patience: 60,
+    front,
+    platform,
+    now,
     driver,
     approve:
       approve ??
