@@ -998,25 +998,39 @@ function runRound({
 }
 
 const folderPrefix = "skyfall-claude-";
+// Exactly the names mkdtemp makes from the prefix: six letters or digits.
+// A look-alike such as "skyfall-claude-backup-of-my-thesis" is never touched.
+const folderPattern = /^skyfall-claude-[A-Za-z0-9]{6}$/;
 const staleAfterMs = 60 * 60 * 1000;
 // Removes request folders left by an earlier run that ended without
-// cleaning up (a crash, or a folder Windows kept locked). Only SkyFall's own
-// folder names, only real folders (never a link), and only older than an
+// cleaning up (a crash, or a folder Windows kept locked). Only names that
+// mkdtemp makes from SkyFall's own prefix, only real folders (never a
+// link), on POSIX only folders owned by this user, and only older than an
 // hour, so a round in flight is never touched.
-function sweepStale(tmpRoot, now = Date.now()) {
+function sweepStale(
+  tmpRoot,
+  now = Date.now(),
+  {
+    platform = process.platform,
+    uid = typeof process.getuid === "function" ? process.getuid() : null,
+  } = {},
+) {
   let names;
   try {
     names = fs.readdirSync(tmpRoot);
   } catch {
     return 0;
   }
+  const owned = (info) =>
+    platform === "win32" || (Number.isInteger(uid) && info.uid === uid);
   let removed = 0;
   for (const name of names) {
-    if (!name.startsWith(folderPrefix)) continue;
+    if (!folderPattern.test(name)) continue;
     const folder = path.join(tmpRoot, name);
     try {
       const info = fs.lstatSync(folder);
       if (!info.isDirectory() || info.isSymbolicLink()) continue;
+      if (!owned(info)) continue;
       if (now - info.mtimeMs < staleAfterMs) continue;
       fs.rmSync(folder, { recursive: true, force: true, maxRetries: 3 });
       removed++;
@@ -1453,6 +1467,7 @@ module.exports = {
   findClaude,
   sweepStale,
   folderPrefix,
+  folderPattern,
   readAuth,
   authFields,
   knownAuthFields,

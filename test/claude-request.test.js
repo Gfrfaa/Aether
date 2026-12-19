@@ -1136,13 +1136,13 @@ test("stale request folders older than an hour are swept on the first request", 
     if (age) fs.utimesSync(folder, age, age);
     return folder;
   };
-  const stale = make("skyfall-claude-old1", old);
-  const fresh = make("skyfall-claude-new1");
+  const stale = make("skyfall-claude-old111", old);
+  const fresh = make("skyfall-claude-new111");
   const other = make("someone-else-old", old);
-  const file = path.join(root, "skyfall-claude-file");
+  const file = path.join(root, "skyfall-claude-file11");
   fs.writeFileSync(file, "x");
   fs.utimesSync(file, old, old);
-  const link = path.join(root, "skyfall-claude-link");
+  const link = path.join(root, "skyfall-claude-link11");
   let linked = true;
   try {
     fs.symlinkSync(outside, link, "dir");
@@ -1166,11 +1166,54 @@ test("stale request folders older than an hour are swept on the first request", 
   if (linked) assert.equal(fs.lstatSync(link).isSymbolicLink(), true);
   assert.equal(fs.existsSync(path.join(outside, "keep.txt")), true);
   // Only once per provider.
-  const again = make("skyfall-claude-old2", old);
+  const again = make("skyfall-claude-old222", old);
   await claude.request({ objective: "x" });
   assert.equal(fs.existsSync(again), true);
   assert.equal(sweepStale(root), 1);
   assert.equal(sweepStale(path.join(root, "missing")), 0);
+});
+
+test("the sweep removes only mkdtemp's own names, owned by this user", () => {
+  const {
+    sweepStale,
+    folderPattern,
+  } = require("../app/intelligence/claude-code");
+  const root = fs.mkdtempSync(path.join(tmpRoot, "lookalike-"));
+  const old = Date.now() / 1000 - 2 * 60 * 60;
+  const make = (name) => {
+    const folder = path.join(root, name);
+    fs.mkdirSync(folder);
+    fs.writeFileSync(path.join(folder, "f"), "x");
+    fs.utimesSync(folder, old, old);
+    return folder;
+  };
+  const lookalikes = [
+    "skyfall-claude-backup-of-my-thesis",
+    "skyfall-claude-",
+    "skyfall-claude-abc12",
+    "skyfall-claude-abc1234",
+    "skyfall-claude-abc-12",
+    "Skyfall-claude-abc123",
+    "skyfall-claude-abc123.bak",
+  ].map(make);
+  const real = make("skyfall-claude-Ab3xY9");
+  // A real mkdtemp name matches.
+  const made = fs.mkdtempSync(path.join(root, "skyfall-claude-"));
+  assert.match(path.basename(made), folderPattern);
+  fs.utimesSync(made, old, old);
+  if (process.platform !== "win32") {
+    // Another user's folder of the right name stays.
+    const uid = fs.lstatSync(real).uid + 1;
+    assert.equal(sweepStale(root, Date.now(), { uid }), 0);
+    assert.equal(fs.existsSync(real), true);
+    // Without a known user id nothing is removed on POSIX.
+    assert.equal(sweepStale(root, Date.now(), { uid: null }), 0);
+  }
+  assert.equal(sweepStale(root), 2);
+  assert.equal(fs.existsSync(real), false);
+  assert.equal(fs.existsSync(made), false);
+  for (const folder of lookalikes)
+    assert.equal(fs.existsSync(folder), true, folder);
 });
 
 test("CRLF line ends and UTF-8 split across chunks are read correctly", async () => {
