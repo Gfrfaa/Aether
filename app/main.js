@@ -116,6 +116,11 @@ const { Pointer, Unseen } = require("./pointer");
 const { Guard, needsReview, mutates } = require("./controls/guard");
 const { cost } = require("./controls/cost");
 const { Tasks, states: taskStates, transitions } = require("./task");
+const {
+  verify: verifyOutcome,
+  capture: captureBefore,
+  factsFor,
+} = require("./verify");
 const { Answer } = require("./controls/answer");
 const {
   frontApp,
@@ -1596,6 +1601,26 @@ function expectation({ action, text }) {
   if (action === "press") return "The keys reached the app in front.";
   return "The click reached its target.";
 }
+// Whether a step did what it was meant to (app/verify.js), from facts SkyFall
+// can read and the guard's pixel check. It only reads. Tests replace both.
+let verifyStep = verifyOutcome;
+let readFacts = (changed) => factsFor({ platform: process.platform, changed });
+async function checkStep(step, { startedAt, changed, captured }) {
+  try {
+    const verdict = await verifyStep(step, {
+      startedAt,
+      before: captured,
+      facts: readFacts(changed),
+    });
+    if (verdict && typeof verdict.verdict === "string") return verdict;
+  } catch {
+    perf.record("task.bookkeeping", 1);
+  }
+  return {
+    verdict: "unverified",
+    reason: "SkyFall could not check the result.",
+  };
+}
 let executing;
 // Count the person's clicks and keys as they come, from the first picture until
 // nothing is running and the microphone is off. A Mac does that itself. Windows forgets a short click that
@@ -1713,7 +1738,9 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
     // id or the step it replaces, so neither is taken from the step itself.
     const tracked = !!task && mutates(s);
     let stepId = null,
-      begun = false;
+      begun = false,
+      startedAt,
+      captured;
     if (tracked) {
       const { id: _id, replanOf: _replanOf, ...plain } = s;
       stepId =
@@ -1728,6 +1755,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
     const begin = () => {
       if (begun || stepId == null) return;
       begun = true;
+      startedAt = Date.now();
       book(() => task.start(stepId));
     };
     // Bind each key step before review. An earlier click may legitimately
@@ -1771,6 +1799,12 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       : await guard.before(s, check, { requireReview: !!resolveStep });
     if (token !== epoch) throw Error("Cancelled");
     if (tracked) advance(task, taskStates.EXECUTING);
+    // Typing and scrolling are judged against what was there before.
+    if (stepId != null && (a === "type" || a === "scroll"))
+      captured = await captureBefore(s, readFacts(false)).catch(
+        () => undefined,
+      );
+    if (token !== epoch) throw Error("Cancelled");
     let arrived = false;
     // What the person does from here on isn't part of this step. `own` is what
     // SkyFall is about to add to the counts. A Mac counts its shortcuts too.
@@ -1810,17 +1844,14 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       }
       if (!begun || stepId == null) return;
       advance(task, taskStates.VERIFYING);
-      // Only what the pixels said, for now: a change proves nothing.
-      const changed = !localOnly && guard.sawChange === true;
-      book(() =>
-        task.finish(
-          stepId,
-          changed ? "changed" : "unverified",
-          changed
-            ? "The screen changed, but SkyFall could not check the result."
-            : "SkyFall could not check the result.",
-        ),
-      );
+      // Recorded only. What happens next is decided as before, by the guard.
+      const { verdict, reason } = await checkStep(s, {
+        startedAt,
+        // A quick command isn't compared with the screen.
+        changed: !localOnly && guard.sawChange === true,
+        captured,
+      });
+      book(() => task.finish(stepId, verdict, reason));
     };
     if (before.pressed) {
       // The guard pressed it natively, after the question.

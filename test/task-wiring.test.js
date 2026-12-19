@@ -170,7 +170,9 @@ function loadMain(
     fs.readFileSync(filename, "utf8") +
       "\nbar = testBar; visibility = hooks.visibility;" +
       " hooks.emergencyStop = emergencyStop;" +
-      " hooks.inside = { guard, tasks, taskState };",
+      " hooks.inside = { guard, tasks, taskState," +
+      " setVerify: (fn) => (verifyStep = fn)," +
+      " setFacts: (fn) => (readFacts = fn) };",
     [
       "require",
       "module",
@@ -224,6 +226,8 @@ function loadMain(
     tasks,
     guard,
     taskState: hooks.inside.taskState,
+    setVerify: hooks.inside.setVerify,
+    setFacts: hooks.inside.setFacts,
     command: (input) => command(fromBar, input),
   };
 }
@@ -544,3 +548,102 @@ test("the guard tells whether the picture changed, and nothing else", async () =
   guard.reset();
   assert.equal(guard.sawChange, false);
 });
+
+eachPlatform(
+  "each step is checked by verify() and its verdict is recorded",
+  async (t, platform) => {
+    const driver = desk();
+    const main = loadMain(t, { platform, driver });
+    const seen = [];
+    main.setFacts((changed) => ({ platform, changed, label: "facts" }));
+    main.setVerify(async (step, { facts, startedAt, before }) => {
+      seen.push({ action: step.action, facts, startedAt, before });
+      return { verdict: "verified", reason: "The folder is open." };
+    });
+    main.command("open downloads");
+    await untilEnded(main);
+    assert.deepEqual(main.opened, ["downloads"]);
+    assert.equal(seen.length, 1);
+    assert.equal(seen[0].action, "open");
+    // A quick command isn't compared with the screen.
+    assert.equal(seen[0].facts.changed, false);
+    assert.ok(Number.isFinite(seen[0].startedAt));
+    const { task } = main.created.at(-1);
+    assert.equal(task.steps[0].outcome, "verified");
+    assert.equal(task.steps[0].observed, "The folder is open.");
+    // Recorded only: the command ends as it always did.
+    assert.deepEqual(lastEnd(main), { kind: "done", text: "Done" });
+  },
+);
+
+eachPlatform(
+  "typing and scrolling are measured before the input goes out",
+  async (t, platform) => {
+    const order = [];
+    const driver = desk({
+      scroll: async () => order.push("scroll"),
+    });
+    const main = loadMain(t, { platform, driver });
+    main.setFacts((changed) => ({
+      changed,
+      scrollPosition: () => {
+        order.push("position");
+        return order.includes("scroll") ? 600 : 0;
+      },
+    }));
+    main.command("scroll down");
+    await untilEnded(main);
+    assert.deepEqual(order, ["position", "scroll", "position"]);
+    const { task } = main.created.at(-1);
+    assert.equal(task.steps[0].outcome, "verified");
+  },
+);
+
+eachPlatform(
+  "a model step gets the guard's pixel fact, and the notice works as before",
+  async (t, platform) => {
+    const driver = desk();
+    const main = loadMain(t, {
+      platform,
+      driver,
+      client: fakeClient(async (client) => {
+        // The model looked at the screen first, as real clients do.
+        await client.observe("frame 0");
+        return client.act([{ action: "scroll", dy: 300 }]);
+      }),
+    });
+    let frame = 0;
+    main.guard.read = async () => "frame " + ++frame;
+    const facts = [];
+    main.setFacts((changed) => {
+      facts.push(changed);
+      return { changed };
+    });
+    main.command("Look further down");
+    await untilEnded(main);
+    // The real verify(): a pixel change alone is never "verified".
+    const { task } = main.created.at(-1);
+    assert.equal(facts.at(-1), true);
+    assert.equal(task.steps[0].outcome, "changed");
+    // The guard's words go back as the reply, as before.
+    assert.deepEqual(lastEnd(main), {
+      kind: "reply",
+      text: "The screen changed. Check the result in the new image before continuing.",
+    });
+  },
+);
+
+eachPlatform(
+  "a verifier that fails records unverified and breaks nothing",
+  async (t, platform) => {
+    const driver = desk();
+    const main = loadMain(t, { platform, driver });
+    main.setVerify(async () => {
+      throw Error("No facts today");
+    });
+    main.command("scroll down");
+    await untilEnded(main);
+    assert.deepEqual(lastEnd(main), { kind: "done", text: "Done" });
+    assert.equal(main.created.at(-1).task.steps[0].outcome, "unverified");
+  },
+);
