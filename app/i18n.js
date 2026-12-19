@@ -1,4 +1,7 @@
 const korean = {
+  "SkyFall doesn’t look at or control {name}.":
+    "SkyFall은 {name}을(를) 보거나 제어하지 않습니다.",
+  "This app is protected": "이 앱은 보호됩니다",
   "SkyFall did the first part, but can’t tell if it’s finished. Check the screen, then ask for the next step.":
     "SkyFall가 첫 부분을 했지만 끝났는지 알 수 없습니다. 화면을 확인한 뒤 다음 단계를 요청하세요.",
   "Your voice and screen go to {service} until you stop. This can cost money.":
@@ -858,6 +861,9 @@ const korean = {
 };
 
 const simplifiedChinese = {
+  "SkyFall doesn’t look at or control {name}.":
+    "SkyFall 不会查看或控制 {name}。",
+  "This app is protected": "此应用受保护",
   "SkyFall did the first part, but can’t tell if it’s finished. Check the screen, then ask for the next step.":
     "SkyFall 已完成第一部分，但无法确定是否已全部完成。请查看屏幕，然后提出下一步。",
   "Your voice and screen go to {service} until you stop. This can cost money.":
@@ -1719,6 +1725,9 @@ const simplifiedChinese = {
 };
 
 const traditionalChinese = {
+  "SkyFall doesn’t look at or control {name}.":
+    "SkyFall 不會查看或控制 {name}。",
+  "This app is protected": "此應用程式受保護",
   "SkyFall did the first part, but can’t tell if it’s finished. Check the screen, then ask for the next step.":
     "SkyFall 已完成第一部分，但無法確定是否已全部完成。請查看螢幕，然後提出下一步。",
   "Your voice and screen go to {service} until you stop. This can cost money.":

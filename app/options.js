@@ -1,6 +1,7 @@
 const { languageCode } = require("./languages");
 const { pointerMode } = require("./input-guard");
 const { parse } = require("./hotkey");
+const exclusions = require("./exclusions");
 
 // Settings apply one at a time, as soon as someone changes them. Each has its
 // own check, so a window can't store anything else.
@@ -24,6 +25,11 @@ const options = {
   stopShortcut: (value) => parse(value) !== null,
   setupStep: (value) =>
     typeof value === "string" && /^[a-z]{1,20}$/.test(value),
+  // Apps SkyFall never looks at or controls (app/exclusions.js): the ones the
+  // person added, and the defaults they took off. Program file names on
+  // Windows, bundle ids on macOS.
+  excludedApps: exclusions.valid,
+  excludedAppsRemoved: exclusions.valid,
 };
 function setOption(config, name, value) {
   if (!Object.hasOwn(options, name) || !options[name](value))

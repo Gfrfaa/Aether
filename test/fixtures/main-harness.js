@@ -1,0 +1,385 @@
+// main.js loaded as the app runs it, with fake Electron, fake drivers and a
+// fake AI, for the capture, exclusion, quit and interface-state tests. It is
+// the loader of test/task-wiring.test.js with a few more ways in: the app in
+// front, the bar's answers to capture requests, the app's quit handler and
+// the main process's own state. Nothing real is captured, opened, clicked or
+// typed, and no process is started.
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { EventEmitter } = require("node:events");
+const { compileFunction } = require("node:vm");
+const { createRequire } = require("node:module");
+
+// Options:
+//   platform  the system to pretend to be
+//   driver    the fake desktop driver
+//   client    a fake AI class for the "chatgpt" slot (otherwise Claude)
+//   request   answers for the fake Claude Code
+//   approve   answers each review (default: allowed)
+//   front     returns what frontApp() would, each time it is asked
+//   media     answers the bar's capture requests: (data) => value, or
+//             undefined to never answer (a capture that times out)
+//   access    the fake platform access (Windows helpers)
+function loadMain(
+  t,
+  {
+    platform,
+    driver = {},
+    client,
+    request,
+    approve,
+    front = () => null,
+    media = () => "data:image/jpeg;base64,AAAA",
+    access,
+  } = {},
+) {
+  if (platform && platform !== process.platform) {
+    const real = Object.getOwnPropertyDescriptor(process, "platform");
+    Object.defineProperty(process, "platform", { value: platform });
+    t.after(() => Object.defineProperty(process, "platform", real));
+  }
+  const ipcMain = new EventEmitter();
+  const handlers = new Map();
+  ipcMain.handle = (name, fn) => handlers.set(name, fn);
+  const appEvents = new EventEmitter();
+  const claude = { requests: [], cancels: 0, closes: 0 };
+  class FakeClaudeCode {
+    constructor() {
+      Object.assign(this, { id: "claude-code", name: "Claude" });
+      this.imageVerified = false;
+      claude.instance = this;
+    }
+    async status() {
+      return { state: "ready" };
+    }
+    async request(input, options) {
+      claude.requests.push({ input: structuredClone(input), options });
+      if (request) return request(input, options, claude.requests.length);
+      return { answer: "Claude answered.", steps: [], sawScreen: false };
+    }
+    cancel() {
+      claude.cancels++;
+    }
+    close() {
+      claude.closes++;
+    }
+    async login() {
+      return { ok: true, code: 0 };
+    }
+    cancelLogin() {}
+    disconnect() {}
+    connect() {}
+  }
+  function stub(name, exports) {
+    const id = require.resolve(name);
+    const original = require.cache[id];
+    require.cache[id] = { loaded: true, exports };
+    t.after(() => {
+      if (original) require.cache[id] = original;
+      else delete require.cache[id];
+    });
+  }
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "main-harness-"));
+  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  const opened = [];
+  const approvals = [];
+  const labelWorkers = { closes: 0 };
+  stub("electron", {
+    ipcMain,
+    app: {
+      commandLine: { appendSwitch() {} },
+      relaunch() {},
+      exit() {},
+      requestSingleInstanceLock: () => false,
+      quit() {},
+      on: (name, fn) => appEvents.on(name, fn),
+      getPath: (name) => (name === "userData" ? directory : name),
+      getVersion: () => "0.0.0",
+      isPackaged: false,
+    },
+    globalShortcut: {
+      isRegistered: () => true,
+      unregister() {},
+      unregisterAll() {},
+    },
+    systemPreferences: {
+      isTrustedAccessibilityClient: () => true,
+      getMediaAccessStatus: () => "granted",
+      askForMediaAccess: async () => true,
+    },
+    shell: {
+      openPath: async (folder) => {
+        opened.push(folder);
+        return "";
+      },
+    },
+    screen: {
+      getCursorScreenPoint: () => ({ x: 0, y: 0 }),
+      dipToScreenPoint: (point) => ({ ...point }),
+      screenToDipPoint: (point) => ({ ...point }),
+      dipToScreenRect: (_, rect) => rect,
+      getPrimaryDisplay: () => ({
+        bounds: { x: 0, y: 0, width: 1000, height: 800 },
+        workArea: { x: 0, y: 0, width: 1000, height: 800 },
+        size: { width: 1000, height: 800 },
+        scaleFactor: 1,
+      }),
+    },
+  });
+  stub("../../app/updates", {
+    Updates: class {
+      installs() {
+        return false;
+      }
+      close() {}
+    },
+  });
+  stub("../../app/native", driver);
+  stub("../../app/linux", { linux: () => driver });
+  const helpers = access ?? {
+    closes: 0,
+    disposes: 0,
+    close() {
+      this.closes++;
+    },
+    dispose() {
+      this.disposes++;
+    },
+    run: async () => null,
+  };
+  stub("../../app/controls/platform", { platformAccess: () => helpers });
+  stub("../../app/controls/front", {
+    ...require("../../app/controls/front"),
+    frontApp: () => front(),
+    frontWindow: () => "window",
+  });
+  stub("../../app/pointing", {
+    ...require("../../app/pointing"),
+    closeLabelWorker: () => labelWorkers.closes++,
+  });
+  stub("../../app/controls/review", {
+    ...require("../../app/controls/review"),
+    reviewing: () => false,
+    reviewCount: () => 0,
+    patchMatches: (a, b) => a === b,
+    async approve(proposal, _tr, options) {
+      approvals.push(proposal.step.action);
+      options?.onVisible?.(true);
+      try {
+        return approve ? await approve(proposal.step) : true;
+      } finally {
+        options?.onVisible?.(false);
+      }
+    },
+  });
+  stub("../../app/providers", {
+    ...require("../../app/providers"),
+    takeProviderEnvironment: () => ({}),
+    availableKey: () => (client ? "chatgpt" : "claude"),
+  });
+  stub("../../app/intelligence/claude-code", {
+    ...require("../../app/intelligence/claude-code"),
+    ClaudeCode: FakeClaudeCode,
+  });
+  if (client)
+    stub("../../app/codex", {
+      ...require("../../app/codex"),
+      Subscription: client,
+    });
+  const filename = require.resolve("../../app/main");
+  const mainFrame = {};
+  const fromBar = { sender: null, senderFrame: mainFrame };
+  // Everything sent to the bar, in order: [channel, ...args].
+  const sent = [];
+  const testBar = {
+    focused: false,
+    visible: true,
+    isDestroyed: () => false,
+    isFocused: () => testBar.focused,
+    isVisible: () => testBar.visible,
+    getBounds: () => ({ x: 0, y: 0, width: 240, height: 42 }),
+    hide() {
+      testBar.visible = false;
+    },
+    show() {
+      testBar.visible = true;
+    },
+    showInactive() {
+      testBar.visible = true;
+    },
+    focus() {},
+    webContents: {
+      mainFrame,
+      send: (...args) => {
+        sent.push(args);
+        const [channel, name, data] = args;
+        // The bar answers a capture request the way app/bar.js does.
+        if (channel === "ui" && name === "media")
+          setImmediate(() => {
+            const value = media(data);
+            if (value !== undefined)
+              ipcMain.emit("result", fromBar, data.id, value);
+          });
+      },
+    },
+  };
+  fromBar.sender = testBar.webContents;
+  const hooks = {
+    visibility: { park: () => false, restore() {}, review() {} },
+    configPath: path.join(directory, "preferences.json"),
+  };
+  // The main process's own functions and objects, where it has them.
+  const names = [
+    "guard",
+    "tasks",
+    "taskState",
+    "resources",
+    "sharing",
+    "settings",
+    "finish",
+    "stop",
+    "media",
+    "perfState",
+    "resourceState",
+    "ownWhisper",
+    "ownOnDevice",
+  ];
+  const inside = names
+    .map(
+      (name) => `${name}: typeof ${name} === "undefined" ? undefined : ${name}`,
+    )
+    .join(", ");
+  const boot = compileFunction(
+    fs.readFileSync(filename, "utf8") +
+      "\nbar = testBar; visibility = hooks.visibility;" +
+      " configPath = hooks.configPath;" +
+      " hooks.emergencyStop = emergencyStop;" +
+      ` hooks.inside = { ${inside},` +
+      " setCaptureTimeout: (ms) => {" +
+      ' if (typeof captureTimeout !== "undefined") captureTimeout = ms; },' +
+      " setConfig: (next) => (config = { ...config, ...next })," +
+      " now: () => ({ busy, voice, executing, live })," +
+      " setVerify: (fn) => (verifyStep = fn)," +
+      " setFacts: (fn) => (readFacts = fn) };",
+    [
+      "require",
+      "module",
+      "exports",
+      "__filename",
+      "__dirname",
+      "testBar",
+      "hooks",
+    ],
+    { filename },
+  );
+  const module = { exports: {} };
+  boot(
+    createRequire(filename),
+    module,
+    module.exports,
+    filename,
+    path.dirname(filename),
+    testBar,
+    hooks,
+  );
+  const { guard, tasks } = hooks.inside;
+  guard.read = async () => "frame";
+  guard.delay = async () => {};
+  const [command] = ipcMain.listeners("command");
+  t.after(() => ipcMain.emit("stop", fromBar));
+  return {
+    claude,
+    sent,
+    hooks,
+    inside: hooks.inside,
+    opened,
+    approvals,
+    tasks,
+    guard,
+    helpers,
+    labelWorkers,
+    bar: testBar,
+    appEvents,
+    ipcMain,
+    fromBar,
+    invoke: (name, ...args) => handlers.get(name)(fromBar, ...args),
+    send: (name, ...args) => ipcMain.emit(name, fromBar, ...args),
+    command: (input) => command(fromBar, input),
+  };
+}
+
+// The messages sent on one channel, as [name, data].
+const on = (sent, channel) =>
+  sent.filter(([c]) => c === channel).map(([, ...rest]) => rest);
+const ended = (sent) => on(sent, "ui").filter(([name]) => name === "end");
+const lastEnd = (main) => ended(main.sent).at(-1)?.[1];
+async function until(check, ms = 5000) {
+  const end = Date.now() + ms;
+  while (!check()) {
+    if (Date.now() > end) assert.fail("It never happened");
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  }
+}
+const untilEnded = (main, count = 1) =>
+  until(() => ended(main.sent).length >= count);
+
+// A desktop where input works and nobody touches the mouse or keys.
+function desk(extra = {}) {
+  const log = { scrolls: [], typed: [], pressed: [], clicks: [], closes: 0 };
+  return {
+    log,
+    active: () => "window",
+    scroll: async (dy) => log.scrolls.push(dy),
+    type: async (text) => log.typed.push(text),
+    press: async (text) => log.pressed.push(text),
+    click: async (place) => log.clicks.push(place),
+    move: async () => {},
+    typing: () => false,
+    pressing: () => false,
+    launch: async () => {},
+    close: () => log.closes++,
+    ...extra,
+  };
+}
+
+// A fake AI in the ChatGPT slot. Its ask() runs `script` with main.js's own
+// callbacks, then reports back the way the real clients do.
+function fakeClient(script, record = {}) {
+  return class {
+    constructor(_, callbacks) {
+      Object.assign(this, callbacks);
+      record.instance = this;
+      record.closes ??= 0;
+    }
+    async ask(text) {
+      try {
+        const result = await script(this, text);
+        this.done(typeof result === "string" && result ? result : "Done");
+      } catch (error) {
+        this.error(error.message);
+      }
+    }
+    interrupt() {
+      this.cancel?.();
+    }
+    close() {
+      record.closes++;
+    }
+    fail(message) {
+      this.error(message);
+    }
+  };
+}
+
+module.exports = {
+  loadMain,
+  on,
+  ended,
+  lastEnd,
+  until,
+  untilEnded,
+  desk,
+  fakeClient,
+};

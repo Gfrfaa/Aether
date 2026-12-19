@@ -1,0 +1,231 @@
+// Sensitive app exclusions as main.js applies them (app/exclusions.js): the
+// real command handler, batch dispatcher and capture path, with a fake app in
+// front. Nothing real is captured, clicked or typed.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const {
+  loadMain,
+  on,
+  lastEnd,
+  until,
+  untilEnded,
+  desk,
+  fakeClient,
+} = require("./fixtures/main-harness");
+const { defaults } = require("../app/exclusions");
+const { setOption } = require("../app/options");
+
+const keepass = {
+  id: "C:\\Program Files\\KeePass\\KeePass.exe",
+  name: "KeePass",
+};
+const bitwarden = { id: "com.bitwarden.desktop", name: "Bitwarden", pid: 7 };
+const notepad = { id: "C:\\Windows\\notepad.exe", name: "notepad" };
+const inFront = { win32: keepass, darwin: bitwarden };
+const named = { win32: "KeePass", darwin: "Bitwarden" };
+const captures = (main) => on(main.sent, "ui").filter(([n]) => n === "media");
+const refusal = (name) => ({
+  kind: "notice",
+  notice: {
+    title: "This app is protected",
+    text: `SkyFall doesn’t look at or control ${name}.`,
+    right: { label: "OK", act: "dismiss" },
+  },
+});
+
+for (const platform of ["win32", "darwin"]) {
+  test(`a quick command in front of a sensitive app sends nothing (${platform})`, async (t) => {
+    const driver = desk();
+    const main = loadMain(t, {
+      platform,
+      driver,
+      front: () => inFront[platform],
+    });
+    main.command("scroll down");
+    await untilEnded(main);
+    assert.deepEqual(driver.log.scrolls, []);
+    assert.deepEqual(lastEnd(main), refusal(named[platform]));
+    assert.notEqual(main.inside.taskState()?.status, "COMPLETED");
+  });
+
+  test(`a model request in front of a sensitive app captures nothing (${platform})`, async (t) => {
+    const driver = desk();
+    const got = [];
+    const main = loadMain(t, {
+      platform,
+      driver,
+      front: () => inFront[platform],
+      client: fakeClient(async (client) => {
+        got.push(await client.frame());
+        return client.act([{ action: "scroll", dy: 300 }]);
+      }),
+    });
+    main.command("Look further down");
+    await untilEnded(main);
+    // No frame was asked of the bar and none reached the model.
+    assert.equal(captures(main).length, 0);
+    assert.deepEqual(got, []);
+    assert.deepEqual(driver.log.scrolls, []);
+    // One message only: the request's own failure adds nothing.
+    assert.deepEqual(lastEnd(main), refusal(named[platform]));
+    assert.equal(on(main.sent, "ui").filter(([n]) => n === "end").length, 1);
+  });
+}
+
+test("volume keys still work in front of a sensitive app; its window keys don't", async (t) => {
+  const driver = desk();
+  const main = loadMain(t, { platform: "win32", driver, front: () => keepass });
+  main.command("volume up");
+  await untilEnded(main);
+  assert.deepEqual(driver.log.pressed, ["volumeup"]);
+  assert.equal(lastEnd(main).kind, "done");
+  main.command("type hello");
+  await untilEnded(main, 2);
+  assert.deepEqual(driver.log.typed, []);
+  assert.deepEqual(lastEnd(main), refusal("KeePass"));
+});
+
+test("a sensitive app that comes to the front during a question gets no input", async (t) => {
+  const driver = desk();
+  let front = notepad;
+  const main = loadMain(t, {
+    platform: "win32",
+    driver,
+    front: () => front,
+    approve: async () => {
+      front = keepass;
+      return true;
+    },
+    client: fakeClient((client) =>
+      client.act([{ action: "type", text: "secret" }]),
+    ),
+  });
+  main.inside.setConfig({ reviewMode: "all" });
+  main.command("Fill in my password");
+  await untilEnded(main);
+  assert.equal(main.approvals.length, 1);
+  assert.deepEqual(driver.log.typed, []);
+  assert.deepEqual(lastEnd(main), refusal("KeePass"));
+});
+
+test("a recording ends as soon as a sensitive app comes to the front", async (t) => {
+  const driver = desk();
+  let front = notepad;
+  let answer;
+  const main = loadMain(t, {
+    platform: "win32",
+    driver,
+    front: () => front,
+    // The bar answers once the recording is stopped.
+    media: (data) => {
+      if (data.kind !== "record") return "data:image/jpeg;base64,AAAA";
+      answer = data.id;
+      return undefined;
+    },
+  });
+  main.command("record 10 seconds");
+  await until(() => answer);
+  front = keepass;
+  await untilEnded(main);
+  assert.deepEqual(lastEnd(main), refusal("KeePass"));
+  // The request was stopped, so the bar released the stream.
+  assert.ok(on(main.sent, "ui").some(([n]) => n === "reset"));
+});
+
+test("on Windows and macOS an unnamed app just after a sensitive one isn't captured", async (t) => {
+  t.mock.timers.enable({ apis: ["Date"], now: 1_000_000 });
+  let front = keepass;
+  const main = loadMain(t, {
+    platform: "win32",
+    driver: desk(),
+    front: () => front,
+  });
+  await assert.rejects(main.inside.media("frame"), /KeePass/);
+  front = null;
+  t.mock.timers.tick(1500);
+  // Within 2 seconds, an app that can't be named is refused too.
+  await assert.rejects(main.inside.media("frame"), /KeePass/);
+  assert.equal(captures(main).length, 0);
+  t.mock.timers.tick(600);
+  // After that, as before, an unnamed app is allowed.
+  assert.equal(await main.inside.media("frame"), "data:image/jpeg;base64,AAAA");
+  // Input is never held to the 2 seconds: each step checks again.
+});
+
+test("on Linux, where no app can be named, everything works as before", async (t) => {
+  const driver = desk();
+  const main = loadMain(t, { platform: "linux", driver, front: () => null });
+  main.command("scroll down");
+  await untilEnded(main);
+  assert.deepEqual(driver.log.scrolls, [600]);
+  assert.equal(await main.inside.media("frame"), "data:image/jpeg;base64,AAAA");
+});
+
+test("the person's additions and removals decide the list", async (t) => {
+  const driver = desk();
+  let front = keepass;
+  const main = loadMain(t, { platform: "win32", driver, front: () => front });
+  main.inside.setConfig({ excludedAppsRemoved: ["keepass.exe"] });
+  main.command("scroll down");
+  await untilEnded(main);
+  assert.deepEqual(driver.log.scrolls, [600]);
+  main.inside.setConfig({ excludedApps: ["notepad.exe"] });
+  front = notepad;
+  main.command("scroll down");
+  await untilEnded(main, 2);
+  assert.deepEqual(driver.log.scrolls, [600]);
+  assert.deepEqual(lastEnd(main), refusal("notepad"));
+  // A damaged saved list is ignored, which keeps every default on.
+  main.inside.setConfig({
+    excludedAppsRemoved: ["../keepass"],
+    excludedApps: 5,
+  });
+  front = keepass;
+  main.command("scroll down");
+  await untilEnded(main, 3);
+  assert.deepEqual(lastEnd(main), refusal("KeePass"));
+});
+
+test("the list is in the settings data, validated like other settings", async (t) => {
+  const main = loadMain(t, { platform: "win32", driver: desk() });
+  const data = main.inside.settings();
+  assert.deepEqual(data.excludedAppsInEffect, [...defaults]);
+  assert.deepEqual(data.excludedApps, []);
+  assert.deepEqual(data.excludedAppsRemoved, []);
+  const added = await main.invoke("set", "excludedApps", ["Notes.exe"]);
+  assert.deepEqual(added.excludedApps, ["notes.exe"]);
+  assert.ok(added.excludedAppsInEffect.includes("notes.exe"));
+  const removed = await main.invoke("set", "excludedAppsRemoved", [
+    "consent.exe",
+  ]);
+  assert.ok(!removed.excludedAppsInEffect.includes("consent.exe"));
+  for (const value of [
+    ["C:\\x\\a.exe"],
+    ["*.exe"],
+    "keepass.exe",
+    [1],
+    Array(201).fill("a.exe"),
+  ])
+    assert.throws(
+      () => setOption({}, "excludedApps", value),
+      /couldn’t be changed/,
+    );
+  assert.throws(
+    () => setOption({}, "excludedAppsRemoved", [""]),
+    /couldn’t be changed/,
+  );
+});
+
+test("the app list and the app in front never reach a model", async (t) => {
+  const main = loadMain(t, {
+    platform: "win32",
+    driver: desk(),
+    front: () => keepass,
+    request: () => ({ answer: "Done.", steps: [], sawScreen: false }),
+  });
+  main.command("What is on my screen?");
+  await untilEnded(main);
+  const text = JSON.stringify(main.claude.requests).toLowerCase();
+  assert.ok(!text.includes("keepass"));
+  for (const name of defaults) assert.ok(!text.includes(name));
+});

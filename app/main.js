@@ -143,6 +143,7 @@ const {
 const { paste } = require("./paste");
 const { portalDisplay, portalSource } = require("./gnome");
 const { createShare, primarySource } = require("./share");
+const exclusions = require("./exclusions");
 const { Login, LOGIN_FLAG } = require("./login");
 const {
   pointerMode,
@@ -357,6 +358,102 @@ const shared = () => {
   return display;
 };
 const apiKey = () => readKey(provider(), config, safeStorage, providerEnv);
+// Apps SkyFall never looks at or controls (app/exclusions.js): the defaults,
+// less the ones the person took off, plus the ones they added. A saved list
+// that isn't valid is ignored, so a damaged file keeps every default on. The
+// list and the name of the app in front stay on this computer: neither is
+// ever part of a request to a model.
+function excludedList() {
+  const saved = (list) =>
+    Array.isArray(list) && exclusions.valid(list) ? list : [];
+  try {
+    return exclusions.merge(
+      exclusions.defaults,
+      saved(config.excludedApps),
+      saved(config.excludedAppsRemoved),
+    );
+  } catch {
+    return [...exclusions.defaults];
+  }
+}
+// When an excluded app was last seen in front, and what it is called.
+let excludedSeen = -Infinity,
+  excludedName = "";
+// The epoch a refusal ended. A request that fails afterwards, because its
+// capture or input was refused, adds no second message.
+let refusedEpoch = null;
+// Whether the app in front must be left alone, before a capture ("capture")
+// or before input ("input"). The answer names the app for the message.
+//
+// An app that can't be named is allowed, as before: Linux can't name any, and
+// Windows and macOS sometimes can't for a moment while focus moves. The one
+// exception: on Windows and macOS a capture is refused while nothing can be
+// named within 2 seconds of an excluded app being in front, so a flicker as it
+// closes or loses focus can't leak a frame of it. Input isn't held to that,
+// because each step checks the app again just before it is sent.
+function excludedNow(kind) {
+  const result = exclusions.excluded(
+    frontApp(),
+    excludedList(),
+    process.platform,
+  );
+  if (result.excluded) {
+    excludedSeen = Date.now();
+    excludedName = result.name;
+  }
+  const strict =
+    kind === "capture" &&
+    (process.platform === "win32" || mac) &&
+    result.unknown === true &&
+    Date.now() - excludedSeen < 2000;
+  if (!exclusions.mustRefuse(result, { strict })) return null;
+  return exclusions.reason(result.excluded ? result.name : excludedName);
+}
+// Ends the request with a plain message. Nothing is captured and no input is
+// sent; the caller throws the returned error so nothing after it runs.
+function refuseFor({ template, name }) {
+  const text = tr(template, { name });
+  stop();
+  refusedEpoch = epoch;
+  end("notice", {
+    title: tr("This app is protected"),
+    text,
+    right: { label: tr("OK"), act: "dismiss" },
+  });
+  return Error(text);
+}
+function keepOut(kind) {
+  const reason = excludedNow(kind);
+  if (reason) throw refuseFor(reason);
+}
+// Steps that send input to the app in front. Volume and media keys from the
+// person's own command go to the system, so they still work in front of an
+// excluded app; minimising or maximising its window does not.
+const systemOnly = [
+  "volumeup",
+  "volumedown",
+  "volumemute",
+  "playpause",
+  "nexttrack",
+  "previoustrack",
+];
+const inputActions = [
+  "move",
+  "click",
+  "double_click",
+  "right_click",
+  "scroll",
+  "press",
+  "type",
+];
+function sendsInput(step, localOnly) {
+  if (!inputActions.includes(step?.action)) return false;
+  return !(
+    localOnly &&
+    step.action === "press" &&
+    systemOnly.includes(String(step.text).trim().toLowerCase())
+  );
+}
 const guard = new Guard({
   access: platformAccess(),
   bounds: () => {
@@ -483,6 +580,8 @@ async function navigate(command) {
   shortcuts.reset();
   if (command === "show" && voice && !live?.speech?.recognize)
     return tr("Stop live sharing before showing numbers.");
+  // Numbers read the controls of the app in front.
+  if (command === "show") keepOut("capture");
   const token = (numberedEpoch = epoch);
   try {
     if (command === "show" || Number.isInteger(command)) visibility.park();
@@ -669,6 +768,15 @@ function settings() {
     // chosen ("saved"), others because those were in use ("moved"), or none.
     ...stopSettings(),
     show: config.show || "both",
+    // Apps SkyFall never looks at or controls: the ones in effect, the ones
+    // the person added and the defaults they took off. For Settings only.
+    excludedAppsInEffect: excludedList(),
+    excludedApps: exclusions.valid(config.excludedApps ?? [])
+      ? exclusions.validate(config.excludedApps ?? [])
+      : [],
+    excludedAppsRemoved: exclusions.valid(config.excludedAppsRemoved ?? [])
+      ? exclusions.validate(config.excludedAppsRemoved ?? [])
+      : [],
     startAtLogin: loginStatus.enabled,
     startAtLoginAvailable: loginStatus.available,
     startAtLoginError: loginStatus.error,
@@ -1254,6 +1362,8 @@ function cancel() {
   if (!numbers.active) clearOverlay();
 }
 function stop(message = "") {
+  // The refusal already said why the request ended.
+  if (message && refusedEpoch === epoch) message = "";
   const stopping = perf.start("stop.total");
   timeEnd();
   numbers.clear();
@@ -1398,6 +1508,12 @@ async function capture() {
 }
 // Every picture of the screen, without SkyFall's own pointer in it.
 function media(kind, arg) {
+  // Nothing is captured while a sensitive app is in front.
+  try {
+    keepOut("capture");
+  } catch (error) {
+    return Promise.reject(error);
+  }
   // A recording lasts as long as asked, so only still captures are timed.
   const done = kind === "record" ? () => {} : perf.start("capture." + kind);
   const taken =
@@ -1433,8 +1549,19 @@ async function takeMedia(kind, arg) {
       () => requests.get(id)?.(null, "Screen capture timed out."),
       25000,
     );
+    // A recording runs for seconds. If a sensitive app comes to the front
+    // meanwhile, it ends there and nothing of it is kept.
+    const watch =
+      kind === "record" &&
+      setInterval(() => {
+        const reason = excludedNow("capture");
+        if (!reason) return;
+        clearInterval(watch);
+        requests.get(id)?.(null, refuseFor(reason).message);
+      }, 250);
     requests.set(id, (value, error) => {
       clearTimeout(timer);
+      clearInterval(watch);
       requests.delete(id);
       if (error) reject(Error(error));
       else resolve(value);
@@ -1776,12 +1903,19 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
   disarm();
   if (!localOnly) shortcuts.reset();
   const token = epoch;
+  // The whole batch is checked before its first step: no input goes to a
+  // sensitive app in front.
+  if (steps.some((step) => sendsInput(step, localOnly))) keepOut("input");
   const { signal } = guard;
   const bounds = compositor ? await driver.monitor() : primary().bounds;
   let last = await cursor(),
     result = "";
+  // Whether the step being checked sends input to the app in front. Each
+  // check, after every wait and question, looks at that app again.
+  let touching = false;
   const check = async (reviewed = false) => {
     if (token !== epoch) throw Error("Cancelled");
+    if (touching) keepOut("input");
     // The question just closed. Its app may not have the keyboard back yet.
     if (reviewed && process.platform === "win32") await inFront(() => check());
     const current = await cursor();
@@ -1789,16 +1923,19 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
     if (token !== epoch) throw Error("Cancelled");
     if (tookMouse(last, current) || bar.isFocused() || driver.typing())
       throw Error("Paused · You took control");
+    if (touching) keepOut("input");
     return current;
   };
   for (const [index, step] of steps.entries()) {
     let s = step;
+    touching = sendsInput(step, localOnly);
     if (resolveStep) {
       await check();
       s = await resolveStep(step, check);
       await check();
       if (!s) continue;
       validate([s]);
+      touching = sendsInput(s, localOnly);
     }
     const a = s.action;
     if (token !== epoch) throw Error("Cancelled");

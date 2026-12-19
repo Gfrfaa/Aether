@@ -42,3 +42,9 @@ Status markers: `[x]` done, `[ ]` pending, `[~]` in progress. The IDs (I1, R1 an
 - [ ] "Connect Claude" (`claude auth login`) and "Disconnect" in settings
 - [ ] Claude timings: process start, first streamed token, total
 - [ ] Local execution, Windows UIA helper, task state, semantic verification, bounded recovery (D5)
+
+## Phase 1C · Wiring the capture, exclusion, resource and state modules
+
+- [x] Sensitive app exclusions are applied before every capture (frame, crop, recording, numbered controls) and every input batch, and again after each wait and question. A request in front of one is stopped with "SkyFall doesn’t look at or control {name}." Volume and media keys still work. The list is in the settings data (`excludedApps`, `excludedAppsRemoved`, `excludedAppsInEffect`), validated like other settings
+- [ ] Settings page rows for the excluded apps: add, remove, restore a default (needs a design per DESIGN.md first, Phase 2)
+- [ ] **On the laptop:** check which program is in front for Windows Security (`SecurityHealthUI.exe` or `SecHealthUI.exe`) and the UAC and sign-in prompts, and that a frame is never captured while one of them is in front
