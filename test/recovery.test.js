@@ -125,7 +125,8 @@ test("two replans per step, then fail", () => {
   const { task, id } = finished("failed");
   assert.equal(decide(task, "failed").action, "replan");
   task.to(S.RECOVERING);
-  assert.ok(task.replan(id));
+  // Proposing the replan below spends it (task.js review fix 4), so no
+  // separate task.replan(id) here any more.
   task.to(S.PLANNING).to(S.EXECUTING);
   const second = task.propose(
     { action: "click", x: 2, y: 2, replanOf: id },

@@ -234,9 +234,15 @@ test("fingerprints ignore key order and bookkeeping but not input", () => {
     fingerprint({ action: "click", x: 1, y: 2 }),
     fingerprint({ y: 2, x: 1, action: "click", id: "a", replanOf: "b" }),
   );
+  // Positions are compared in cells of 25 grid units (review fix 2), so
+  // y: 2 and y: 3 are now the same step; a far position is not.
+  assert.equal(
+    fingerprint({ action: "click", x: 1, y: 2 }),
+    fingerprint({ action: "click", x: 1, y: 3, effect: "none" }),
+  );
   assert.notEqual(
     fingerprint({ action: "click", x: 1, y: 2 }),
-    fingerprint({ action: "click", x: 1, y: 3 }),
+    fingerprint({ action: "click", x: 1, y: 300 }),
   );
   assert.notEqual(
     fingerprint({ action: "type", text: "secret" }),
@@ -256,10 +262,11 @@ test("replans are counted per chain, not per new step id", () => {
   task.finish(first, "failed");
   task.to(S.RECOVERING);
   assert.equal(task.replansLeft(first), 2);
-  assert.ok(task.replan(first));
   task.to(S.PLANNING);
+  // Proposing a replan spends one for the chain (review fix 4).
   const second = task.propose({ action: "click", x: 2, y: 2, replanOf: first });
   assert.equal(task.replansLeft(second), 1);
+  // replan() spends one without a proposal.
   assert.ok(task.replan(second));
   assert.equal(task.replansLeft(first), 0);
   assert.equal(task.replan(second), false);
@@ -418,4 +425,243 @@ test("the registry cancels and reports the current task", () => {
   assert.equal(tasks.snapshot().status, S.CANCELLED);
   assert.equal(tasks.snapshot().cancelled, true);
   tasks.create({ objective: "two" });
+});
+
+// Review fixes (Phase 1B-2/3): cancel never throws, uncertain steps never run
+// again whatever their id, and budgets are enforced where steps are handed out.
+
+test("cancel with a reason that isn't words still stops the task", () => {
+  for (const reason of [new Error("x"), 42, {}, ["a"], Symbol("s")]) {
+    for (const running of [false, true]) {
+      const task = at(S.EXECUTING);
+      if (running) task.start(task.propose({ action: "click", x: 5, y: 5 }));
+      assert.equal(task.cancel(reason), true);
+      assert.equal(task.status, S.CANCELLED);
+      assert.ok(task.signal.aborted);
+      assert.equal(task.reason, "Stopped.");
+      if (running) {
+        assert.equal(task.steps.at(-1).outcome, "interrupted");
+        assert.equal(task.steps.at(-1).observed, "Stopped.");
+      }
+    }
+  }
+});
+
+test("terminal moves never throw because of a bad reason", () => {
+  for (const next of [S.FAILED, S.CANCELLED]) {
+    const task = at(S.EXECUTING);
+    task.start(task.propose({ action: "type", text: "x" }));
+    task.to(next, new Error("boom"));
+    assert.equal(task.status, next);
+    assert.equal(typeof task.reason, "string");
+    assert.ok(task.signal.aborted);
+  }
+  const done = at(S.PLANNING);
+  done.to(S.COMPLETED, 7);
+  assert.equal(done.status, S.COMPLETED);
+});
+
+test("a bad reason on a live move throws before anything changes", () => {
+  const task = at(S.EXECUTING);
+  const id = task.propose({ action: "click", x: 5, y: 5 });
+  task.start(id);
+  assert.throws(() => task.to(S.PAUSED, 42), { code: "type" });
+  assert.equal(task.status, S.EXECUTING);
+  assert.equal(task.step.id, id);
+  assert.equal(task.steps.length, 0);
+});
+
+test("cancel aborts the signal first, even if the move then fails", () => {
+  const task = at(S.EXECUTING);
+  task.to = () => {
+    throw new Error("broken");
+  };
+  assert.throws(() => task.cancel("Stop"));
+  assert.ok(task.signal.aborted);
+});
+
+function finishedWith(outcome, step) {
+  const task = at(S.EXECUTING);
+  const id = task.propose(step, { consequence: null });
+  task.start(id);
+  task.to(S.VERIFYING);
+  task.finish(id, outcome);
+  task.to(S.EXECUTING);
+  return { task, id };
+}
+
+test("the same step with a new id can't run after an uncertain outcome", () => {
+  const steps = [
+    { action: "click", x: 100, y: 200 },
+    { action: "type", text: "hello" },
+    { action: "press", text: "enter" },
+  ];
+  for (const outcome of ["unverified", "changed"])
+    for (const step of steps) {
+      const { task } = finishedWith(outcome, step);
+      assert.throws(() => task.propose({ ...step }), { code: "repeat" });
+      assert.throws(() => task.propose({ ...step, id: "fresh" }), {
+        code: "repeat",
+      });
+      assert.equal(task.step, null);
+    }
+});
+
+test("an interrupted step can't come back under a new id", () => {
+  const task = at(S.EXECUTING);
+  const step = { action: "type", text: "hi" };
+  task.start(task.propose(step));
+  task.to(S.PAUSED, "You took over.");
+  task.to(S.PLANNING);
+  assert.throws(() => task.propose({ ...step, id: "again" }), {
+    code: "repeat",
+  });
+});
+
+test("a verified or failed step may be repeated in an ordinary round", () => {
+  for (const outcome of ["verified", "failed"]) {
+    const { task } = finishedWith(outcome, { action: "press", text: "tab" });
+    const id = task.propose({ action: "press", text: "tab" });
+    task.start(id);
+    assert.equal(task.step.id, id);
+  }
+});
+
+test("coordinate jitter and annotations don't make a step new", () => {
+  const near = [
+    [{ x: 1.5 }, { x: 1 }],
+    [
+      { x: 100, y: 100 },
+      { x: 125, y: 125 },
+    ],
+    [
+      { x: 24, y: 500 },
+      { x: 26, y: 500 },
+    ],
+    [
+      { x: 49, y: 0 },
+      { x: 51, y: 0 },
+    ],
+    [
+      { x: 10, y: 10, w: 300, h: 40 },
+      { x: 30, y: 5, w: 280, h: 60 },
+    ],
+  ];
+  for (const [a, b] of near) {
+    const { task } = finishedWith("unverified", { action: "click", ...a });
+    assert.throws(() => task.propose({ action: "click", ...b }), {
+      code: "repeat",
+    });
+    assert.throws(
+      () => task.propose({ action: "click", ...b, effect: "none" }),
+      { code: "repeat" },
+    );
+  }
+  const { task } = finishedWith("changed", { action: "type", text: "hello" });
+  assert.throws(
+    () => task.propose({ action: "type", text: "hello", effect: "send" }),
+    { code: "repeat" },
+  );
+  assert.ok(task.propose({ action: "type", text: "Hello" }));
+});
+
+test("a step far enough away is a different step", () => {
+  const { task } = finishedWith("unverified", {
+    action: "click",
+    x: 100,
+    y: 100,
+  });
+  assert.ok(task.propose({ action: "click", x: 200, y: 100 }));
+  assert.ok(task.propose({ action: "click", x: 100, y: 160 }));
+  assert.ok(task.propose({ action: "double_click", x: 100, y: 100 }));
+});
+
+test("start refuses a step that matches an uncertain one", () => {
+  const task = at(S.EXECUTING);
+  const id = task.propose({ action: "click", x: 300, y: 300 });
+  // A record the proposal didn't know about, as if written behind its back.
+  const other = new Task({ objective: "x" });
+  other.to(S.PLANNING).to(S.EXECUTING);
+  const oid = other.propose({ action: "click", x: 301, y: 302 });
+  other.start(oid);
+  other.to(S.VERIFYING);
+  task.steps.push(other.finish(oid, "unverified"));
+  assert.throws(() => task.start(id), { code: "repeat" });
+  assert.equal(task.step.started, false);
+});
+
+test("fingerprints match within 25 grid units on both axes", () => {
+  const { same } = require("../app/task");
+  for (let x = 0; x <= 1000; x += 7)
+    for (const dx of [-25, -13, 0, 12, 25]) {
+      const a = { action: "click", x, y: 500 };
+      const b = { action: "click", x: x + dx, y: 500 + dx };
+      assert.ok(same(a, b), `${x} ${dx}`);
+      assert.ok(same(b, a), `${x} ${dx} reversed`);
+    }
+  assert.equal(
+    same({ action: "click", x: 0, y: 0 }, { action: "click", x: 60, y: 0 }),
+    false,
+  );
+  assert.equal(
+    same({ action: "scroll", dy: 300 }, { action: "scroll", dy: 301 }),
+    false,
+  );
+});
+
+test("a replan is charged when it is proposed, and refused when none are left", () => {
+  const { task, id: first } = finishedWith("failed", {
+    action: "click",
+    x: 1,
+    y: 1,
+  });
+  assert.equal(task.replansLeft(first), 2);
+  const second = task.propose(
+    { action: "click", x: 500, y: 500, replanOf: first },
+    { consequence: null },
+  );
+  assert.equal(task.replansLeft(first), 1);
+  task.start(second);
+  task.to(S.VERIFYING);
+  task.finish(second, "failed");
+  task.to(S.EXECUTING);
+  const third = task.propose({
+    action: "press",
+    text: "tab",
+    replanOf: second,
+  });
+  assert.equal(task.replansLeft(first), 0);
+  task.start(third);
+  task.to(S.VERIFYING);
+  task.finish(third, "failed");
+  task.to(S.PLANNING);
+  assert.throws(
+    () => task.propose({ action: "press", text: "enter", replanOf: third }),
+    { code: "budget" },
+  );
+  assert.equal(task.step, null);
+  assert.equal(task.replansLeft(first), 0);
+});
+
+test("a refused replan doesn't spend the budget", () => {
+  const task = at(S.EXECUTING);
+  const step = { action: "click", x: 9, y: 9 };
+  const id = task.propose(step);
+  task.start(id);
+  task.to(S.VERIFYING);
+  task.finish(id, "unverified");
+  task.to(S.PLANNING);
+  assert.throws(() => task.propose({ ...step, replanOf: id }), {
+    code: "repeat",
+  });
+  assert.equal(task.replansLeft(id), 2);
+});
+
+test("no step is handed out once the rounds are spent", () => {
+  const task = at(S.PLANNING);
+  for (let i = 0; i < 20; i++) task.round();
+  assert.throws(() => task.propose({ action: "scroll", dy: 100 }), {
+    code: "budget",
+  });
+  assert.equal(task.step, null);
 });
