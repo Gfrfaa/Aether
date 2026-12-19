@@ -80,16 +80,28 @@ function bind({ steps, fields }, argument, single) {
         : "This workflow takes no inputs.",
     );
   // Parse commands first. Values can only fill their designated text field.
-  return steps.map(({ field, ...step }) => {
-    if (field) step.text = inputs[field];
-    if (
-      ["click", "wait for", "expect"].includes(step.action) &&
-      step.text != null &&
-      (!step.text.trim() || step.text.length > 96)
-    )
-      throw Error("Expected a control name up to 96 characters.");
-    return step;
+  // A step with nothing to fill is the very object local() returned, never a
+  // copy: only those may press the system keys (app/commands.js), and they
+  // are made fresh from the saved words on every run. Only typing and named
+  // targets take a field, so a system key never needs binding.
+  return steps.map((original) => {
+    if (!original.field) return checked(original);
+    // compile() never gives a key press a field; refuse one all the same.
+    if (original.action === "press")
+      throw Error("Use a separate input such as type {{query}}.");
+    const { field, ...step } = original;
+    step.text = inputs[field];
+    return checked(step);
   });
+}
+function checked(step) {
+  if (
+    ["click", "wait for", "expect"].includes(step.action) &&
+    step.text != null &&
+    (!step.text.trim() || step.text.length > 96)
+  )
+    throw Error("Expected a control name up to 96 characters.");
+  return step;
 }
 
 function save(file, workflows) {

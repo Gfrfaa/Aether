@@ -277,3 +277,53 @@ test("locally transcribed workflows stay out of provider requests and history", 
     client.close();
   }
 });
+
+// Second independent review, item 6: a workflow of system keys saves and
+// replays. The fake driver validates every step the way execute() does, so a
+// copy that lost its local() trust would fail here with "Unsupported
+// shortcut".
+test("a workflow of system keys saves and replays on a fake driver", async (t) => {
+  const { validate } = require("../app/commands");
+  const { run, actions, options } = setup(t);
+  const sent = [];
+  const driver = { press: async (keys) => sent.push(keys) };
+  const original = options.run;
+  options.run = (steps, resolveStep) =>
+    original(steps, async (step, check) => {
+      const action = await resolveStep(step, check);
+      if (action) {
+        validate([action]);
+        if (action.action === "press") await driver.press(action.text);
+      }
+      return action;
+    });
+  assert.match(
+    await run('save workflow quiet ["mute","volume down"]'),
+    /^Saved quiet/,
+  );
+  assert.equal(await run("run workflow quiet"), "Workflow complete");
+  assert.deepEqual(sent, ["volumemute", "volumedown"]);
+  assert.equal(actions.length, 2);
+});
+
+test("a hand-edited workflow can't press a reserved key by its raw name", async (t) => {
+  const { validate } = require("../app/commands");
+  const { run, actions, options, file } = setup(t);
+  const original = options.run;
+  options.run = (steps, resolveStep) =>
+    original(steps, async (step, check) => {
+      const action = await resolveStep(step, check);
+      if (action) validate([action]);
+      return action;
+    });
+  for (const lines of [
+    ["press volumemute"],
+    ["volumemute"],
+    ["press playpause"],
+    [{ action: "press", text: "volumemute" }],
+  ]) {
+    fs.writeFileSync(file, JSON.stringify({ quiet: lines }));
+    await assert.rejects(run("run workflow quiet"), JSON.stringify(lines));
+  }
+  assert.equal(actions.length, 0);
+});

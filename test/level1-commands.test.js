@@ -274,3 +274,32 @@ test("no Level 1 command asks for approval or reads as running something", () =>
       }
     }
 });
+
+// Second independent review, item 7: the play key is a toggle, so a phrase
+// that names one direction ("play the song", "stop the song") could do the
+// opposite. app/shortcuts.js leaves "play music" out for the same reason.
+test("Hindi music phrases that name a direction don't press the toggle", () => {
+  const directional = [
+    "गाना चलाओ",
+    "गाना रोको",
+    "gaana chalao",
+    "gana chalao",
+    "gaana roko",
+    "gana roko",
+  ];
+  for (const text of directional) {
+    assert.equal(phrases.hi.commands.playpause.includes(text), false, text);
+    for (const platform of platforms)
+      for (const language of ["auto", "hi"])
+        assert.notDeepEqual(
+          local(text, language, platform),
+          press("playpause"),
+          text,
+        );
+  }
+  // The neutral toggle words stay, like English "play" and "pause".
+  for (const text of ["प्ले करो", "पॉज़ करो", "play karo", "pause karo"])
+    assert.deepEqual(local(text, "hi"), press("playpause"), text);
+  // "Next song" and "previous song" aren't toggles and stay.
+  assert.deepEqual(local("अगला गाना", "hi"), press("nexttrack"));
+});
