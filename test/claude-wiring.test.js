@@ -89,8 +89,13 @@ function loadMain(
       isPackaged: false,
     },
     globalShortcut: { isRegistered: () => true, unregister() {} },
-    // A Mac asks whether SkyFall may control apps before any pointer step.
-    systemPreferences: { isTrustedAccessibilityClient: () => true },
+    // A Mac asks whether SkyFall may control apps before any pointer step,
+    // and Settings reads the Mac's permissions. All granted here.
+    systemPreferences: {
+      isTrustedAccessibilityClient: () => true,
+      getMediaAccessStatus: () => "granted",
+      askForMediaAccess: async () => true,
+    },
     // Windows maps SkyFall's points to screen pixels before the pointer
     // moves (main.js toScreen); without these the step fails on win32.
     screen: {
@@ -190,132 +195,182 @@ function loadMain(
 const ended = (sent) =>
   sent.filter(([channel, kind]) => channel === "ui" && kind === "end");
 
-test("a request that isn't a local command goes to Claude when Claude is chosen", async (t) => {
-  const main = loadMain(t);
-  await main.command("Describe what is on my screen");
-  assert.equal(main.claude.requests.length, 1);
-  assert.equal(
-    main.claude.requests[0].input.objective,
-    "Describe what is on my screen",
-  );
-  // Text only until the image path is verified: nothing captured or sent.
-  assert.equal(main.claude.requests[0].input.screenshot, undefined);
-  const [[, , last]] = ended(main.sent).slice(-1);
-  assert.equal(last.text, "Claude answered.");
-});
-
-test("Claude being unavailable is said in plain words", async (t) => {
-  const main = loadMain(t, {
-    request: () => {
-      throw new ProviderError(errors.notInstalled, "Not installed");
-    },
-  });
-  await main.command("Write a poem about the sea");
-  assert.equal(main.claude.requests.length, 1);
-  const [[, , last]] = ended(main.sent).slice(-1);
-  assert.equal(last.kind, "notice");
-  assert.match(last.notice.text, /Claude Code isn’t installed/);
-});
-
-test("saved workflows never touch Claude, even when it isn't there (missing provider, offline)", async (t) => {
-  for (const request of [
-    () => {
-      throw new ProviderError(errors.notInstalled, "x");
-    },
-    () => {
-      throw new ProviderError(errors.offline, "x");
-    },
-  ]) {
-    const main = loadMain(t, { request, status: { state: "notInstalled" } });
-    await main.command('save workflow demo ["scroll down"]');
-    await main.command("Please list workflows");
-    assert.equal(main.claude.requests.length, 0);
-    // Both ran here and finished as local results.
-    assert.deepEqual(
-      ended(main.sent).map(([, , end]) => end.kind),
-      ["done", "done"],
-    );
-    assert.equal(ended(main.sent)[0][2].text, "Saved demo");
+// Waits for the bar to be told the request ended, an explicit signal,
+// rather than for a fixed number of ticks.
+async function untilEnded(main, count = 1, ms = 5000) {
+  const until = Date.now() + ms;
+  while (ended(main.sent).length < count) {
+    if (Date.now() > until) assert.fail("The request never ended");
+    await new Promise((resolve) => setTimeout(resolve, 5));
   }
-});
+}
 
-test("“stop” typed in the bar stops locally without a model call", async (t) => {
-  const pending = Promise.withResolvers();
-  const main = loadMain(t, { request: () => pending.promise });
-  const asked = main.command("Find the settings page");
-  await tick();
-  assert.equal(main.claude.requests.length, 1);
-  const before = main.claude.cancels;
-  main.command("stop");
-  assert.ok(main.claude.cancels > before, "Claude's request was cancelled");
-  assert.equal(main.claude.requests[0].options.signal.aborted, true);
-  pending.resolve({
-    answer: "",
-    steps: [{ action: "press", text: "ctrl+s", effect: "none" }],
-  });
-  await asked;
-  // Nothing else was asked, and the stale reply never acted.
-  assert.equal(main.claude.requests.length, 1);
-  main.command("Stop");
-  main.command("cancel");
-  assert.equal(main.claude.requests.length, 1);
-});
+// main.js takes different paths on each desktop. Each test that loads it
+// runs once per platform, injected, so every CI host runs all three.
+const platforms = ["linux", "win32", "darwin"];
+const eachPlatform = (name, fn) => {
+  for (const platform of platforms)
+    test(`${name} (${platform})`, (t) => fn(t, platform));
+};
 
-test("the emergency stop cancels a Claude request in flight", async (t) => {
-  const pending = Promise.withResolvers();
-  const main = loadMain(t, { request: () => pending.promise });
-  const asked = main.command("Open my downloads and sort them");
-  await tick();
-  const before = main.claude.cancels;
-  main.hooks.emergencyStop();
-  assert.ok(main.claude.cancels > before);
-  assert.equal(main.claude.requests[0].options.signal.aborted, true);
-  pending.resolve({ answer: "late", steps: [] });
-  await asked;
-  const [[, , last]] = ended(main.sent).slice(-1);
-  assert.equal(last.text, "Stopped.");
-});
-
-test("Claude's IPC handlers answer only SkyFall's own windows", async (t) => {
-  const main = loadMain(t, { status: { state: "notSignedIn" } });
-  for (const name of ["intelligence", "connectClaude", "disconnectClaude"])
-    assert.throws(
-      () => main.invoke(name, { sender: {}, senderFrame: {} }),
-      /Unknown window/,
-      name,
+eachPlatform(
+  "a request that isn't a local command goes to Claude when Claude is chosen",
+  async (t, platform) => {
+    const main = loadMain(t, { platform });
+    await main.command("Describe what is on my screen");
+    assert.equal(main.claude.requests.length, 1);
+    assert.equal(
+      main.claude.requests[0].input.objective,
+      "Describe what is on my screen",
     );
-  assert.equal(main.claude.logins, 0);
-  assert.equal(main.claude.disconnected, false);
-});
+    // Text only until the image path is verified: nothing captured or sent.
+    assert.equal(main.claude.requests[0].input.screenshot, undefined);
+    const [[, , last]] = ended(main.sent).slice(-1);
+    assert.equal(last.text, "Claude answered.");
+  },
+);
 
-test("Connect signs in only when needed; Disconnect is remembered", async (t) => {
-  const main = loadMain(t, { status: { state: "notSignedIn" } });
-  assert.deepEqual(await main.invoke("intelligence"), { state: "notSignedIn" });
-  await main.invoke("connectClaude");
-  assert.equal(main.claude.logins, 1);
+eachPlatform(
+  "Claude being unavailable is said in plain words",
+  async (t, platform) => {
+    const main = loadMain(t, {
+      platform,
+      request: () => {
+        throw new ProviderError(errors.notInstalled, "Not installed");
+      },
+    });
+    await main.command("Write a poem about the sea");
+    assert.equal(main.claude.requests.length, 1);
+    const [[, , last]] = ended(main.sent).slice(-1);
+    assert.equal(last.kind, "notice");
+    assert.match(last.notice.text, /Claude Code isn’t installed/);
+  },
+);
 
-  assert.deepEqual(await main.invoke("disconnectClaude"), {
-    state: "disconnected",
-  });
-  assert.equal(main.claude.disconnected, true);
-  assert.equal(main.writes.at(-1).claudeDisconnected, true);
-  // A disconnected Claude is never asked anything.
-  await main.command("What time is it?");
-  assert.equal(main.claude.requests.length, 1);
+eachPlatform(
+  "saved workflows never touch Claude, even when it isn't there (missing provider, offline)",
+  async (t, platform) => {
+    for (const request of [
+      () => {
+        throw new ProviderError(errors.notInstalled, "x");
+      },
+      () => {
+        throw new ProviderError(errors.offline, "x");
+      },
+    ]) {
+      const main = loadMain(t, {
+        platform,
+        request,
+        status: { state: "notInstalled" },
+      });
+      await main.command('save workflow demo ["scroll down"]');
+      await main.command("Please list workflows");
+      assert.equal(main.claude.requests.length, 0);
+      // Both ran here and finished as local results.
+      assert.deepEqual(
+        ended(main.sent).map(([, , end]) => end.kind),
+        ["done", "done"],
+      );
+      assert.equal(ended(main.sent)[0][2].text, "Saved demo");
+    }
+  },
+);
 
-  await main.invoke("connectClaude");
-  assert.equal(main.claude.disconnected, false);
-  assert.equal(main.writes.at(-1).claudeDisconnected, false);
-});
+eachPlatform(
+  "“stop” typed in the bar stops locally without a model call",
+  async (t, platform) => {
+    const pending = Promise.withResolvers();
+    const main = loadMain(t, { platform, request: () => pending.promise });
+    const asked = main.command("Find the settings page");
+    await tick();
+    assert.equal(main.claude.requests.length, 1);
+    const before = main.claude.cancels;
+    main.command("stop");
+    assert.ok(main.claude.cancels > before, "Claude's request was cancelled");
+    assert.equal(main.claude.requests[0].options.signal.aborted, true);
+    pending.resolve({
+      answer: "",
+      steps: [{ action: "press", text: "ctrl+s", effect: "none" }],
+    });
+    await asked;
+    // Nothing else was asked, and the stale reply never acted.
+    assert.equal(main.claude.requests.length, 1);
+    main.command("Stop");
+    main.command("cancel");
+    assert.equal(main.claude.requests.length, 1);
+  },
+);
 
-test("a signed-in Claude is connected without starting a sign-in", async (t) => {
-  const main = loadMain(t, { status: { state: "ready" } });
-  assert.deepEqual(await main.invoke("connectClaude"), { state: "ready" });
-  assert.equal(main.claude.logins, 0);
-});
+eachPlatform(
+  "the emergency stop cancels a Claude request in flight",
+  async (t, platform) => {
+    const pending = Promise.withResolvers();
+    const main = loadMain(t, { platform, request: () => pending.promise });
+    const asked = main.command("Open my downloads and sort them");
+    await tick();
+    const before = main.claude.cancels;
+    main.hooks.emergencyStop();
+    assert.ok(main.claude.cancels > before);
+    assert.equal(main.claude.requests[0].options.signal.aborted, true);
+    pending.resolve({ answer: "late", steps: [] });
+    await asked;
+    const [[, , last]] = ended(main.sent).slice(-1);
+    assert.equal(last.text, "Stopped.");
+  },
+);
 
-test("a quick command runs here and never touches Claude, even when it isn't there", async (t) => {
-  for (const platform of ["linux", "win32", "darwin"]) {
+eachPlatform(
+  "Claude's IPC handlers answer only SkyFall's own windows",
+  async (t, platform) => {
+    const main = loadMain(t, { platform, status: { state: "notSignedIn" } });
+    for (const name of ["intelligence", "connectClaude", "disconnectClaude"])
+      assert.throws(
+        () => main.invoke(name, { sender: {}, senderFrame: {} }),
+        /Unknown window/,
+        name,
+      );
+    assert.equal(main.claude.logins, 0);
+    assert.equal(main.claude.disconnected, false);
+  },
+);
+
+eachPlatform(
+  "Connect signs in only when needed; Disconnect is remembered",
+  async (t, platform) => {
+    const main = loadMain(t, { platform, status: { state: "notSignedIn" } });
+    assert.deepEqual(await main.invoke("intelligence"), {
+      state: "notSignedIn",
+    });
+    await main.invoke("connectClaude");
+    assert.equal(main.claude.logins, 1);
+
+    assert.deepEqual(await main.invoke("disconnectClaude"), {
+      state: "disconnected",
+    });
+    assert.equal(main.claude.disconnected, true);
+    assert.equal(main.writes.at(-1).claudeDisconnected, true);
+    // A disconnected Claude is never asked anything.
+    await main.command("What time is it?");
+    assert.equal(main.claude.requests.length, 1);
+
+    await main.invoke("connectClaude");
+    assert.equal(main.claude.disconnected, false);
+    assert.equal(main.writes.at(-1).claudeDisconnected, false);
+  },
+);
+
+eachPlatform(
+  "a signed-in Claude is connected without starting a sign-in",
+  async (t, platform) => {
+    const main = loadMain(t, { platform, status: { state: "ready" } });
+    assert.deepEqual(await main.invoke("connectClaude"), { state: "ready" });
+    assert.equal(main.claude.logins, 0);
+  },
+);
+
+eachPlatform(
+  "a quick command runs here and never touches Claude, even when it isn't there",
+  async (t, platform) => {
     const scrolled = [];
     const main = loadMain(t, {
       platform,
@@ -330,13 +385,14 @@ test("a quick command runs here and never touches Claude, even when it isn't the
         pressing: () => false,
       },
     });
-    await main.command("scroll down");
-    assert.deepEqual(scrolled, [[600]], platform);
-    assert.equal(main.claude.requests.length, 0, platform);
+    main.command("scroll down");
+    await untilEnded(main);
+    assert.deepEqual(scrolled, [[600]]);
+    assert.equal(main.claude.requests.length, 0);
     const [[, , last]] = ended(main.sent).slice(-1);
-    assert.deepEqual(last, { kind: "done", text: "Done" }, platform);
-  }
-});
+    assert.deepEqual(last, { kind: "done", text: "Done" });
+  },
+);
 
 test("Claude can be saved as the AI without a key or a model", () => {
   const { saveConfig, slots, defaults } = require("../app/providers");
@@ -371,22 +427,26 @@ test("Claude can be saved as the AI without a key or a model", () => {
   assert.equal(isLive("claude"), false);
 });
 
-test("Settings learns Claude's state and the install page, never its messages", async (t) => {
-  const main = loadMain(t, {
-    status: {
-      state: "notInstalled",
-      message: "Words from Claude Code",
-      detail: { installUrl: "https://code.claude.com/docs/en/setup" },
-    },
-  });
-  await main.invoke("intelligence");
-  const prefs = await main.invoke("settings");
-  assert.equal(prefs.provider, "claude");
-  assert.equal(prefs.configured, true);
-  assert.equal(prefs.claude, "notInstalled");
-  assert.equal(prefs.claudeInstall, "https://code.claude.com/docs/en/setup");
-  assert.doesNotMatch(JSON.stringify(prefs), /Words from Claude Code/);
-});
+eachPlatform(
+  "Settings learns Claude's state and the install page, never its messages",
+  async (t, platform) => {
+    const main = loadMain(t, {
+      platform,
+      status: {
+        state: "notInstalled",
+        message: "Words from Claude Code",
+        detail: { installUrl: "https://code.claude.com/docs/en/setup" },
+      },
+    });
+    await main.invoke("intelligence");
+    const prefs = await main.invoke("settings");
+    assert.equal(prefs.provider, "claude");
+    assert.equal(prefs.configured, true);
+    assert.equal(prefs.claude, "notInstalled");
+    assert.equal(prefs.claudeInstall, "https://code.claude.com/docs/en/setup");
+    assert.doesNotMatch(JSON.stringify(prefs), /Words from Claude Code/);
+  },
+);
 
 test("the Disconnect choice is a validated setting", () => {
   const { setOption } = require("../app/options");
