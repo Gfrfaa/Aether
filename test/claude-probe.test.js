@@ -6,7 +6,13 @@ const path = require("node:path");
 const { EventEmitter } = require("node:events");
 const { PassThrough, Writable } = require("node:stream");
 const { execFile } = require("node:child_process");
-const { probe, consent } = require("../scripts/claude-probe");
+const {
+  probe,
+  consent,
+  solidPng,
+  namesColour,
+  colours,
+} = require("../scripts/claude-probe");
 const { claudeArgs } = require("../app/intelligence/claude-code");
 
 const script = path.join(__dirname, "..", "scripts", "claude-probe.js");
@@ -143,7 +149,7 @@ test("with the flag it makes one request and prints names, never values", async 
       result: secrets[5],
       session_id: secrets[2],
       api_key: secrets[3],
-      structured_output: { answer: "ready", steps: [] },
+      structured_output: { answer: "Red.", steps: [] },
     },
   ]);
   const { code, lines } = await probe({
@@ -151,6 +157,7 @@ test("with the flag it makes one request and prints names, never values", async 
     find: found,
     exec,
     spawn: fake.spawn,
+    random: () => 0,
     env: { PATH: "/usr/bin", ANTHROPIC_API_KEY: secrets[3] },
   });
   const text = lines.join("\n");
@@ -175,8 +182,21 @@ test("with the flag it makes one request and prints names, never values", async 
   assert.match(text, /Delta types: +text_delta/);
   assert.match(text, /apiKeySource: +none/);
   assert.match(text, /Flags accepted: +yes/);
-  assert.match(text, /Image accepted: +yes/);
-  assert.match(text, /Reply was ready: true/);
+  assert.match(text, /Image colour: +red/);
+  assert.match(text, /Image seen: +yes/);
+  assert.match(text, /Sign-in check: +ready/);
+  assert.match(text, /Turn limit: +2/);
+  assert.match(
+    text,
+    /tools: +0 \(StructuredOutput: no; all on the allow-list\)/,
+  );
+  // Only the program's name, never the folder it is in.
+  assert.match(text, /Claude Code: +claude$/m);
+  assert.ok(!text.includes("/fake/bin"));
+  // The image sent is a real PNG of the chosen colour.
+  const sent = JSON.parse(fake.calls[0].input()).message.content[0].source;
+  assert.equal(sent.media_type, "image/png");
+  assert.deepEqual(Buffer.from(sent.data, "base64"), solidPng(colours.red));
   assert.match(text, /claude\.total: +\d+ ms/);
 });
 
@@ -194,7 +214,7 @@ test("odd categories and rejected flags are named without their values", async (
   assert.equal(first.code, 1);
   assert.ok(!text.includes(secrets[3]));
   assert.match(text, /apiKeySource: +not recognised/);
-  assert.match(text, /Image accepted: +not tested/);
+  assert.match(text, /Image seen: +not tested/);
   assert.ok(!odd.calls[0].args.includes("--input-format"));
   const old = fakeSpawn([], {
     stderr:
@@ -225,4 +245,124 @@ test("without Claude Code the probe sends nothing", async () => {
   assert.equal(code, 1);
   assert.equal(fake.calls.length, 0);
   assert.match(lines.join("\n"), /not found/);
+});
+
+// One probe run in image mode with the given answer and init tools.
+async function imageRun(
+  answer,
+  { random = () => 0, tools = [], extra = [] } = {},
+) {
+  const fake = fakeSpawn([
+    { type: "system", subtype: "init", apiKeySource: "none", tools },
+    ...extra,
+    ...(answer === null
+      ? []
+      : [
+          {
+            type: "result",
+            subtype: "success",
+            is_error: false,
+            structured_output: { answer, steps: [] },
+          },
+        ]),
+  ]);
+  const out = await probe({
+    argv: [consent],
+    find: found,
+    exec,
+    spawn: fake.spawn,
+    random,
+  });
+  return { ...out, text: out.lines.join("\n"), fake };
+}
+
+test("Image seen is yes only when the answer names the colour that was sent", async () => {
+  // random 0 → red, 0.5 → green, 0.99 → blue.
+  assert.match((await imageRun("red")).text, /Image seen: +yes/);
+  assert.match(
+    (await imageRun("It is green.", { random: () => 0.5 })).text,
+    /Image colour: +green\nImage seen: +yes/,
+  );
+  assert.match(
+    (await imageRun("BLUE", { random: () => 0.99 })).text,
+    /Image seen: +yes/,
+  );
+  for (const answer of [
+    "green",
+    "red or green",
+    "I can't see an image",
+    "ready",
+  ]) {
+    const { text } = await imageRun(answer);
+    assert.match(text, /Image seen: +no$/m, answer);
+    // The reply itself is never printed.
+    if (answer.length > 5) assert.ok(!text.includes(answer), answer);
+  }
+  const silent = await imageRun(null);
+  assert.match(silent.text, /Image seen: +no \(no reply/);
+  assert.ok(namesColour("Red!", "red"));
+  assert.ok(!namesColour("reddish", "red"));
+});
+
+test("the probe counts tools and names none but StructuredOutput", async () => {
+  const { text } = await imageRun("red", {
+    tools: ["StructuredOutput", "Bash", "mcp__secret_server__tool"],
+  });
+  assert.match(
+    text,
+    /tools: +3 \(StructuredOutput: yes; 2 not on the allow-list, names not shown\)/,
+  );
+  assert.ok(!text.includes("Bash"));
+  assert.ok(!text.includes("secret_server"));
+  assert.match(text, /Outcome: +error unsafe/);
+});
+
+test("the probe names a turn-limit stop", async () => {
+  const { text } = await imageRun(null, {
+    extra: [{ type: "result", subtype: "error_max_turns", is_error: true }],
+  });
+  assert.match(text, /subtype: +error_max_turns/);
+  assert.match(
+    text,
+    /Outcome: +error badReply \(turn limit reached, maxTurns\)/,
+  );
+});
+
+test("the probe stops before any request when the sign-in isn't the subscription", async () => {
+  const fake = fakeSpawn([]);
+  const { code, lines } = await probe({
+    argv: [consent],
+    find: found,
+    exec: async (file, args) =>
+      args[0] === "--version"
+        ? { code: 0, stdout: "2.1.353\n" }
+        : {
+            code: 0,
+            stdout: '{"authMethod":"api_key","email":"' + secrets[0] + '"}',
+          },
+    spawn: fake.spawn,
+  });
+  const text = lines.join("\n");
+  assert.equal(code, 1);
+  assert.equal(fake.calls.length, 0);
+  assert.match(text, /Sign-in check: +otherSignIn/);
+  assert.match(text, /Outcome: +error otherSignIn/);
+  assert.ok(!text.includes(secrets[0]));
+});
+
+test("the generated PNG is a valid image of one colour", () => {
+  const png = solidPng([1, 2, 3], 4);
+  assert.deepEqual([...png.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
+  assert.equal(png.readUInt32BE(16), 4);
+  assert.equal(png.readUInt32BE(20), 4);
+  const zlib = require("node:zlib");
+  const at = png.indexOf("IDAT");
+  const length = png.readUInt32BE(at - 4);
+  const raw = zlib.inflateSync(png.subarray(at + 4, at + 4 + length));
+  assert.equal(raw.length, 4 * (1 + 4 * 3));
+  assert.deepEqual([...raw.subarray(0, 4)], [0, 1, 2, 3]);
+  assert.deepEqual(
+    new Set(Object.keys(colours)),
+    new Set(["red", "green", "blue"]),
+  );
 });
