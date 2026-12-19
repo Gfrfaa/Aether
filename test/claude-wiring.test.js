@@ -235,6 +235,20 @@ eachPlatform(
 );
 
 eachPlatform(
+  "saved instructions and the language reach Claude's request",
+  async (t, platform) => {
+    const main = loadMain(t, { platform });
+    await main.invoke("set", undefined, "language", "ko");
+    await main.invoke("set", undefined, "preferences", "Call me Sam.");
+    await main.command("Describe what is on my screen");
+    assert.equal(main.claude.requests.length, 1);
+    const { preferences } = main.claude.requests[0].input;
+    assert.match(preferences, /Korean/);
+    assert.match(preferences, /Call me Sam\./);
+  },
+);
+
+eachPlatform(
   "Claude being unavailable is said in plain words",
   async (t, platform) => {
     const main = loadMain(t, {

@@ -379,3 +379,21 @@ test("a missing screen image stops the request before anything is sent", async (
   assert.equal(log.requests.length, 0);
   assert.match(log.errors[0], /Missing screen image/);
 });
+
+test("the person's language and saved instructions reach every round", async () => {
+  const { client, log } = setup({
+    imageVerified: true,
+    preferences: "Reply in Korean. Keep answers short.",
+    replies: [
+      {
+        answer: "",
+        steps: [{ action: "press", text: "ctrl+s", effect: "none" }],
+      },
+      { answer: "Saved.", steps: [] },
+    ],
+  });
+  await client.ask("Save this");
+  assert.equal(log.requests.length, 2);
+  for (const { input } of log.requests)
+    assert.equal(input.preferences, "Reply in Korean. Keep answers short.");
+});

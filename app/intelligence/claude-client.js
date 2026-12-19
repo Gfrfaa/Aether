@@ -207,6 +207,12 @@ class ClaudeClient {
             // Only steps and what came of them. Never an earlier screenshot.
             history: history.slice(),
             hints: hints || undefined,
+            // The person's language and saved instructions, the same text
+            // the other providers put in their system prompt.
+            preferences:
+              typeof this.preferences === "string" && this.preferences.trim()
+                ? this.preferences
+                : undefined,
             screenshot,
           },
           {
