@@ -20,40 +20,64 @@ These are recorded as gaps, not changed silently.
 
 `ROADMAP.md` now belongs to SkyFall. Opensky's roadmap lives at `docs/upstream/opensky-ROADMAP.md`.
 
-## D3 · Claude through the official SDK and the existing client contract · Proposed
+## D3 · Claude through the signed-in Claude Code CLI · Accepted (revised) · 2026-12-19
 
-**Options considered.**
+**Decision.** The first intelligence provider is Claude, reached through the **official Claude Code installation already signed in on the user's own laptop**. The architectural review chose the `claude` CLI in non-interactive mode (`claude -p --output-format stream-json`) over the Agent SDK. The CLI:
 
-1. **Anthropic Messages API through `@anthropic-ai/sdk`, as a new client in `app/anthropic.js`.** It reuses `WhisperGateway` and `ChatCompletions` (local STT, 20-round cap, abort, history) and keeps the current single `desktop` tool. *Recommended.*
-2. **Claude's computer-use toolset in place of the `desktop` tool.** It is purpose-built, but it bypasses `commands.js validate`, the `effect` labels and the cost classifier's assumptions. It would need a new adapter that maps each toolset action onto `execute()` with the same checks. *Evaluate in Phase 1b behind a setting. Don't make it the default.*
-3. **Claude Agent SDK.** It brings built-in file and bash tools, which SkyFall deliberately refuses ("no shell"). *Rejected for the desktop loop.* It could be reconsidered later for a sandboxed coding agent.
-4. **Managed Agents.** The loop and the sandbox run in Anthropic's cloud, but our tools act on the user's own desktop and need local approval. *Rejected for desktop control.* It may suit background research tasks later.
-5. **Keep reaching Claude through OpenRouter or Vercel.** It already works, but loses prompt caching, computer use and accurate usage figures, and adds a third party. *Keep as an option. Not primary.*
+- is a separate process we can start on demand and kill on Stop;
+- needs no new npm dependency;
+- keeps SkyFall out of Claude Code's credential handling entirely.
 
-**Reasoning.** Option 1 is the smallest reviewable change, keeps every safety check in the path and gets prompt caching and token usage. It is about 200 lines plus tests, following the `openai.js` override pattern.
+The integration sits behind a provider-independent interface (`app/intelligence/provider.js`), so other providers can be added later.
 
-## D4 · Model routing by tier, measured before it is trusted · Proposed
+Rules:
 
-Tiers:
+1. **SkyFall never sees, stores or sends a Claude credential.** It runs `claude auth status` (JSON, exit 0 when signed in) and `claude auth login` only. It never reads `~/.claude`, `.credentials.json` or the keychain.
+2. **No `--bare`.** The docs say bare mode "doesn't use your claude.ai login".
+3. **No API-key fallback.** The child environment drops these, because Claude Code ranks them above the subscription sign-in and "in non-interactive mode (`-p`), the key is always used when present":
+   - `ANTHROPIC_API_KEY`
+   - `ANTHROPIC_AUTH_TOKEN`
+   - `CLAUDE_CODE_OAUTH_TOKEN`
+   - `ANTHROPIC_BASE_URL`
+   - the `CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX` and `CLAUDE_CODE_USE_FOUNDRY` switches
+4. **Only the subscription counts.** `authMethod` must be `claude.ai` for the state "ready". Any other method is reported as "signed in another way" and is not used.
+5. **Locked-down sessions.** Inference runs with built-in tools off (`--tools ""`), MCP tools denied except SkyFall's own validated tool set, no session persistence, and never a permission-bypass mode. Claude proposes actions. SkyFall's own engine approves, executes and verifies them.
+6. **No idle inference.** The process starts on demand and ends with the request, or on Stop or quit.
 
-- **Light:** Haiku 5.5. Classification, short replies, launching apps when the local fast path misses.
-- **Standard:** Sonnet 5.5. Screen tasks, documents, the browser.
-- **Advanced:** Opus 5.5. Planning, coding, recovery after failure.
+**Policy note (read 2026-12-19, code.claude.com/docs/en/agent-sdk/overview).** "Unless previously approved, Anthropic does not allow third party developers to offer claude.ai login or rate limits for their products, including agents built on the Claude Agent SDK."
 
-Manual override is always available. The local fast paths (built-in commands, numbers, workflows) stay ahead of every model, at zero cost.
+SkyFall is a **single-user, personal build** that drives the owner's own Claude Code installation, and it is not offered to anyone else. **If SkyFall is ever distributed to other people, this provider must be replaced by one where each user brings their own API key.** This is a release blocker, not a follow-up.
 
-**Caveat from the documentation.** A lower effort on one stronger model can beat a cascade, and caches don't carry across models. The router is built behind a metrics module. Each tier's default is chosen from measured cost per completed task, not by assumption.
+**Risk.** The headless docs say bare mode "will become the default for `-p` in a future release". Phase 1B must pin the behaviour it relies on, check it at startup and fail with a plain message instead of falling back to API billing.
 
-## D5 · No automatic retry of input stays · Proposed
+**Ruled out:** our own OAuth against claude.ai; webviews of claude.ai; automating the Claude desktop app; proxying the subscription to any other user, device or service.
 
-The brief asks for "bounded retries". The inherited rule is that a click or a keystroke is never replayed automatically. The proposal is to keep that rule. A retry means a *new* plan from fresh observation, which goes through review again, with a budget of at most 2 replans per step and 20 rounds per task.
+## D4 · Model routing · Deferred · 2026-12-19
 
-This meets "bounded retries" and "stop repeated unsuccessful behaviour" without re-sending uncertain input.
+No model-specific routing in Phase 1. Claude Code's own model choice is used.
 
-## D6 · Measure on the target laptop before optimising · Proposed
+## D5 · No automatic replay of consequential actions · Accepted with modifications · 2026-12-19
 
-The Linux and Xvfb idle reading (46% of a core, about 950 MB) can't be compared with Windows and an RTX 4060. Phase 1 first adds a resource sampler and an idle benchmark script, and records Windows numbers. The fixes for I1 and I2 in AUDIT.md come after that, one at a time, each with a before and after measurement.
+Clicks, typing and other actions with possible consequences are never replayed automatically. Recovery always starts from a **fresh observation**. First it checks whether the expected outcome has already happened. Only then may it choose a different, safe approach, which goes through permissions again. Duplicate effects are prevented even across replans: each step carries an ID, and a step whose outcome is uncertain is never executed again.
 
-## D7 · Credentials · Proposed
+Limits: at most **2 replans per step** and **20 reasoning rounds per task**. Recovery stops at once if the user takes control.
 
-A Claude key or Console sign-in is stored through the existing `safeStorage` slots. SkyFall never treats a claude.ai subscription as API access. It shows clearly that API use is billed separately.
+## D6 · Measure before optimising · Accepted · 2026-12-19
+
+`app/perf.js` records spans and resource samples locally, as medians, p95 and maximums. `scripts/bench.js` measures each app state separately. Every optimisation lands as its own commit, with before and after numbers from the same benchmark.
+
+## D7 · API key / credential collection · Removed · 2026-12-19
+
+There is no API key requirement, no new credential collection and no mandatory account setup. Sign-in belongs entirely to Claude Code (D3).
+
+## D8 · Emergency stop shortcut · Accepted · 2026-12-19
+
+The global emergency stop is always registered, not only while busy. It is configurable, and the default is **Ctrl+Alt+Shift+S**.
+
+Windows reserves Ctrl+Shift+Esc (Task Manager), Ctrl+Alt+Del, and Win-key shortcuts. Ctrl+Alt+Shift+letter combinations are not system shortcuts. Office's "Office key" combinations add Win, so they don't match.
+
+Some apps may still claim the default, so registration is checked at runtime. If it fails, SkyFall tries Ctrl+Alt+Shift+X, then Ctrl+Alt+F12, and reports which one is active.
+
+## D9 · Updates off until SkyFall has its own releases · Accepted · 2026-12-19
+
+The upstream update feed (`saadkamal/opensky`) is no longer consulted: `Updates` gets `repository: null`, and every check reports "updates are off". Signature verification code is untouched, and no releases are published.

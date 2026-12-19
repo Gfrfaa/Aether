@@ -42,7 +42,7 @@ Items marked **[E]** were read in code or measured. Items marked **[I]** are inf
 
 | # | Area | Finding | Evidence |
 | --- | --- | --- | --- |
-| I1 | Idle cost | Several loops run for the whole session: a 200 ms `watchActiveWindow` poll for the app's whole lifetime on Windows, `backgroundThrottling: false` on the bar and overlay, a 24 fps capture stream left open, and a waveform redrawn on every animation frame even with reduced motion | `visibility.js:60`, `main.js:2270`, `bar.js:463`, `wave.js:71` |
+| I1 | Idle cost (corrected 2026-12-19, see §7) | The suspects are `backgroundThrottling: false` on the bar and overlay (`main.js:2270`) and the first-run setup window's animated sky. The 200 ms active-window poll is Windows-only, the waveform stops outside listening, and capture has explicit release paths, so none of these explains the Linux reading. Each state is now measured separately (`scripts/bench.js`) | `main.js:2270`, `sky.js` |
 | I2 | Busy loops during tasks | A 10 ms Windows input counter, a 45 ms cursor poll and a 35 ms approval poll run at the same time | `main.js:1394`, `1198`, `guard.js:470` |
 | I3 | UIA cost | A new PowerShell process compiles C# with `Add-Type` for each snapshot, match or press: about 1–2 s cold [I], Defender scans [I], and it is blocked under CLM/WDAC [I] | `controls/windows.js:329-465` |
 | I4 | Perception coverage | Primary display only. UIA covers clickable controls only (no Edit, Value, Text or Scroll). No window or process metadata reaches the model | `share.js:7`, `windows.js:139-145` |
@@ -99,3 +99,14 @@ Items marked **[E]** were read in code or measured. Items marked **[I]** are inf
 - **Cost levers.** Prompt caching (a stable tools-and-system prefix), `count_tokens`, context editing to clear old screenshots, compaction for long sessions, and `usage` on every response for cost tracking.
 - **Refusals.** `stop_reason: "refusal"` must be handled. Server-side `fallbacks` are available.
 - **Subscriptions are not API access.** API use is billed in a Claude Console account, separate from claude.ai. Max, Ultra and Team plans include monthly API credits. Pro does not. SkyFall must ask for a Console sign-in or API key and must never assume a subscription covers it.
+
+## 7. Corrections after the architectural review (2026-12-19)
+
+The Phase 0 idle analysis blamed loops that the source shows can't be running in the measured state.
+
+- **`watchActiveWindow` (200 ms).** It is started only when `process.platform === "win32"` (`main.js:2382`). It can't contribute to the Linux reading. On Windows it does run for the app's whole lifetime, and it is still measured there.
+- **Waveform.** `wave.start()` runs only while listening, and `wave.stop()` cancels the animation frame (`bar.js:119`, `wave.js:69-80`). It is not an idle cost.
+- **Display capture.** `releaseDisplay()` stops every track and clears `video.srcObject` (`bar.js:297-306`). It is called on `reset`, `release`, failure and version changes (`bar.js:470-510`, `633-638`). The stream is opened for a voice or task session, not at idle. Its lifecycle is now measured per state, not assumed.
+- **Baseline conditions.** The 46% / 950 MB reading was taken on the **first-run setup window**, under **software rendering** (Xvfb, no GPU). Setup runs a canvas sky animation (`sky.js`, 30 fps). The reading is a setup-state number only. It is not "idle".
+
+The Phase 1A benchmark (`scripts/bench.js`) now measures eight states separately: setup, normal idle, hidden, listening, capture active, executing, just after a task, and extended idle after several tasks.
