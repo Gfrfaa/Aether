@@ -73,8 +73,11 @@ test("macOS matches the bundle id, in any case", () => {
   // item 4b; this used to assert the opposite).
   assert.equal(mac("com.bitwarden.desktop.helper").excluded, true);
   assert.equal(mac("com.1password.1password.helper").excluded, true);
+  // Fourth review: a "-" after a listed id is a helper too (this used to
+  // assert the launcher was not excluded).
   assert.deepEqual(mac("com.1Password.1Password-launcher"), {
-    excluded: false,
+    excluded: true,
+    name: "1Password",
   });
   assert.equal(mac("com.bitwarden.desktopx").excluded, false);
 });
@@ -125,8 +128,11 @@ test("helper programs named after a listed one are excluded", () => {
     "Bitwarden-Helper.exe",
   ])
     assert.equal(win(id), true, id);
+  // Fourth review: a listed name of six or more characters matches any
+  // program that starts with it, so these are excluded now (this used to
+  // assert they were not). See the prefix test below.
   for (const id of ["keepassword.exe", "bitwardenish.exe", "consentual.exe"])
-    assert.equal(win(id), false, id);
+    assert.equal(win(id), true, id);
   // The listed program's name is still shown for a helper.
   assert.equal(
     excluded({ id: "keepassxc-proxy.exe" }, defaults, "win32").name,
@@ -243,4 +249,68 @@ test("the bar message keeps the template and the name apart", () => {
     name: "1Password",
   });
   assert.equal(reason(undefined).name, "");
+});
+
+// Fourth independent review: helpers without a separator, and launchers.
+test("a program that starts with a listed name of six or more characters is excluded", () => {
+  const win = (id) => excluded({ id }, defaults, "win32");
+  for (const [id, name] of [
+    ["1PasswordHelper.exe", "1Password"],
+    ["BitwardenDesktop.exe", "Bitwarden"],
+    ["C:\\Apps\\KeePassXCBrowser.exe", "KeePassXC"],
+    ["dashlaneplugin.exe", "Dashlane"],
+    ["LastPassBroker.exe", "LastPass"],
+  ]) {
+    assert.equal(win(id).excluded, true, id);
+    assert.equal(win(id).name, name, id);
+  }
+  // Look-alikes that only share a shorter start stay allowed.
+  for (const id of [
+    "keepalive.exe",
+    "keepa.exe",
+    "dash.exe",
+    "dashboard.exe",
+    "lastpas.exe",
+    "notepad.exe",
+    "my1password.exe",
+  ])
+    assert.equal(win(id).excluded, false, id);
+});
+
+test("the prefix rule needs a listed name of at least six characters", () => {
+  const win = (id, list) => excluded({ id }, list, "win32").excluded;
+  // "vault" is five characters: only the separator rule applies.
+  assert.equal(win("vaulthelper.exe", ["vault.exe"]), false);
+  assert.equal(win("vault-helper.exe", ["vault.exe"]), true);
+  assert.equal(win("vault2.exe", ["vault.exe"]), true);
+  // "vaults" is six: anything after it matches.
+  assert.equal(win("vaultshelper.exe", ["vaults.exe"]), true);
+  assert.equal(win("vault.exe", ["vaults.exe"]), false);
+});
+
+test("macOS matches a listed bundle id followed by - or .", () => {
+  const mac = (id) => excluded({ id }, defaults, "darwin").excluded;
+  for (const id of [
+    "com.1password.1password-launcher",
+    "com.1password.1password.helper",
+    "com.bitwarden.desktop-helper",
+    "org.keepassxc.keepassxc-proxy",
+  ])
+    assert.equal(mac(id), true, id);
+  for (const id of [
+    "com.bitwarden.desktopx",
+    "com.bitwarden",
+    "com.1password",
+    "com.apple.passwordsx",
+  ])
+    assert.equal(mac(id), false, id);
+});
+
+test("hashed 8.3 short names can't be matched by name", () => {
+  // Windows makes names like SEA1B2~1.EXE when many share a start; nothing
+  // in them names the program, so they are not excluded (documented).
+  assert.equal(
+    excluded({ id: "SEA1B2~1.EXE" }, defaults, "win32").excluded,
+    false,
+  );
 });

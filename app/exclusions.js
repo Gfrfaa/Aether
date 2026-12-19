@@ -101,9 +101,16 @@ const basename = (id) => fold(id.split(/[\\/]/).at(-1));
 // - the same name;
 // - a name that starts with the listed one and goes on with -, _, . or a
 //   digit (keepassxc-proxy.exe, keepass-2.57.exe, keepass2.exe);
+// - a name that starts with a listed one of at least `prefix` (six)
+//   characters, whatever follows (1PasswordHelper.exe, BitwardenDesktop.exe).
+//   Six keeps short look-alikes apart: keepalive.exe is not keepass.exe, and
+//   dash.exe is not dashlane.exe. The cost is that an unrelated program which
+//   happens to start with a listed name (consentual.exe, keepassword.exe) is
+//   excluded too, which only ever errs towards SkyFall not looking;
 // - a short name such as KEEPAS~1.EXE whose part before the ~ is at least
 //   six characters and starts the listed name (with its spaces and dots
 //   taken out, as Windows does when it makes a short name).
+const prefix = 6;
 function sameProgram(key, name) {
   if (!key.endsWith(".exe") || !name.endsWith(".exe")) return false;
   const stem = key.slice(0, -4);
@@ -112,6 +119,7 @@ function sameProgram(key, name) {
   if (stem === listed) return true;
   if (stem.startsWith(listed) && /^[-_.0-9]/.test(stem.slice(listed.length)))
     return true;
+  if (listed.length >= prefix && stem.startsWith(listed)) return true;
   const short = /^(.+)~\d+$/.exec(stem);
   return (
     !!short &&
@@ -119,11 +127,14 @@ function sameProgram(key, name) {
     listed.replace(/[ .]/g, "").startsWith(short[1])
   );
 }
-// Whether the bundle id `key` is the listed `name` or one of its helpers
-// (com.1password.1password.helper).
+// Whether the bundle id `key` is the listed `name` or one of its helpers or
+// launchers: the listed id followed by "." or "-"
+// (com.1password.1password.helper, com.1password.1password-launcher).
 function sameBundle(key, name) {
   if (name.endsWith(".exe") || key.endsWith(".exe")) return false;
-  return key === name || key.startsWith(name + ".");
+  return (
+    key === name || key.startsWith(name + ".") || key.startsWith(name + "-")
+  );
 }
 
 // Whether the app in front is on the list. An unknown app in front, or a
@@ -132,7 +143,8 @@ function sameBundle(key, name) {
 //
 // Names are folded first (fold()), and helpers and short names match too.
 // What this still can't catch: a program renamed or copied to an unrelated
-// name, a look-alike name in another script that NFKC doesn't fold (a Cyrillic
+// name, a hashed 8.3 short name (SEA1B2~1.EXE, which Windows makes when many
+// long names share a start: nothing in it names the program), a look-alike name in another script that NFKC doesn't fold (a Cyrillic
 // "е" in "keepass.exe"), a password manager that runs inside another app
 // (a browser extension, a web vault in a browser tab), and on Windows 10 and
 // 11 any Store app whose window is fronted by ApplicationFrameHost.exe, which
@@ -147,7 +159,11 @@ function excluded(front, list = defaults, platform = process.platform) {
     .filter((name) => typeof name === "string")
     .map(fold);
   const same = platform === "win32" ? sameProgram : sameBundle;
-  const match = names.find((name) => same(key, name));
+  // The longest listed name that matches, so keepassxc-proxy.exe is named
+  // after KeePassXC, not KeePass.
+  const match = names
+    .filter((name) => same(key, name))
+    .sort((a, b) => b.length - a.length)[0];
   if (!match) return { excluded: false };
   // A known name first: Windows would call UAC's prompt just “consent”.
   const shown =
