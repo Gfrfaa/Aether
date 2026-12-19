@@ -642,6 +642,8 @@ const korean = {
 
   "Try scroll, screenshot, open or label.":
     "scroll, screenshot, open 또는 label을 사용하세요.",
+  "That isn’t available on this computer yet.":
+    "이 컴퓨터에서는 아직 사용할 수 없습니다.",
   "Paused · The target changed. Ask again.":
     "일시 중지 · 대상이 변경되었습니다. 다시 요청하세요.",
 
@@ -1376,6 +1378,8 @@ const simplifiedChinese = {
 
   "Try scroll, screenshot, open or label.":
     "请使用 scroll、screenshot、open 或 label。",
+  "That isn’t available on this computer yet.":
+    "这台电脑暂时还不能使用此功能。",
   "Paused · The target changed. Ask again.":
     "已暂停 · 目标已改变，请重新发出指令。",
 
@@ -2167,6 +2171,8 @@ const traditionalChinese = {
 
   "Try scroll, screenshot, open or label.":
     "請使用 scroll、screenshot、open 或 label。",
+  "That isn’t available on this computer yet.":
+    "這台電腦暫時還不能使用此功能。",
   "Paused · The target changed. Ask again.":
     "已暫停 · 目標已變更，請重新發出指令。",
 

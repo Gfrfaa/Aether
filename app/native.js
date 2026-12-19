@@ -10,7 +10,32 @@ const {
   waitForEnterRelease,
 } = require("./input-guard");
 const { normalizeShortcut } = require("./commands");
+const { systemKeys } = require("./shortcuts");
 const mac = process.platform === "darwin";
+const unavailable = "That isn’t available on this computer yet.";
+// What each system key from SkyFall's own commands becomes. Windows has
+// virtual keys for volume and media, and sets window states itself, so a
+// maximised window minimises in one go. A Mac sends volume and media keys as
+// a different kind of event, which this driver can't post yet, and has no
+// restore key. A string is a shortcut, a number a virtual key.
+const system = {
+  win32: {
+    volumemute: 0xad,
+    volumedown: 0xae,
+    volumeup: 0xaf,
+    nexttrack: 0xb0,
+    previoustrack: 0xb1,
+    playpause: 0xb3,
+    minimizewindow: { show: 6 }, // SW_MINIMIZE
+    maximizewindow: { show: 3 }, // SW_MAXIMIZE
+    restorewindow: { show: 9 }, // SW_RESTORE
+  },
+  darwin: {
+    minimizewindow: "primary+m",
+    // Full screen, the nearest a Mac has to maximise. It switches back too.
+    maximizewindow: "ctrl+primary+f",
+  },
+};
 const keys = {
   enter: [36, 13],
   tab: [48, 9],
@@ -141,9 +166,13 @@ function windows() {
   const device = lib.func(
     "int EnumDisplayDevicesW(const void *, uint32_t, void *, uint32_t)",
   );
+  const show = lib.func("int ShowWindowAsync(void *, int)");
   // Page Up through the arrows and Delete share scan codes with the keypad.
   // Without the extended flag, Num Lock makes Windows release Shift around them.
-  const extended = new Set([33, 34, 35, 36, 37, 38, 39, 40, 46]);
+  // A keyboard sends the volume and media keys as extended keys too.
+  const extended = new Set([
+    33, 34, 35, 36, 37, 38, 39, 40, 46, 0xad, 0xae, 0xaf, 0xb0, 0xb1, 0xb3,
+  ]);
   function key(code, down, unicode = false) {
     const b = Buffer.alloc(40);
     b.writeUInt32LE(1);
@@ -154,16 +183,26 @@ function windows() {
     );
     if (!send(1, b, 40)) throw Error("Windows blocked input to this window.");
   }
+  // The taskbar has the keyboard for a moment while it moves between apps.
+  function passing(window) {
+    const name = Buffer.alloc(64);
+    const length = classOf(window, name, 32);
+    return /^Shell_(?:Secondary)?TrayWnd$/.test(
+      name.toString("utf16le", 0, length * 2),
+    );
+  }
   return {
     active,
     focus,
-    // The taskbar has the keyboard for a moment while it moves between apps.
-    passing(window) {
-      const name = Buffer.alloc(64);
-      const length = classOf(window, name, 32);
-      return /^Shell_(?:Secondary)?TrayWnd$/.test(
-        name.toString("utf16le", 0, length * 2),
-      );
+    passing,
+    // Minimise, maximise or restore the window that has the keyboard. The
+    // caller has just checked that it is the one the person came from.
+    showWindow(command) {
+      const window = active();
+      if (!window || passing(window))
+        throw Error("Paused · The target changed. Ask again.");
+      if (!show(window, command))
+        throw Error("Windows blocked input to this window.");
     },
     typing: () => windowsTyping(held),
     pressing: () => [1, 2, 4].some((button) => held(button) < 0),
@@ -222,8 +261,18 @@ function windows() {
   };
 }
 const driver = mac ? quartz() : windows();
+function pressSystem(name) {
+  const mapped = system[mac ? "darwin" : "win32"][name];
+  if (mapped === undefined) throw Error(unavailable);
+  if (typeof mapped === "string") return driver.press(mapped);
+  if (typeof mapped === "object") return driver.showWindow(mapped.show);
+  driver.key(mapped, true, 0);
+  driver.key(mapped, false, 0);
+}
 driver.press = (value) => {
-  const chord = normalizeShortcut(value).split("+");
+  const name = normalizeShortcut(value);
+  if (systemKeys.includes(name)) return pressSystem(name);
+  const chord = name.split("+");
   const modifiers = {
     primary: 1 << 20,
     meta: 1 << 20,

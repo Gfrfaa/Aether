@@ -3,6 +3,7 @@ const { execFile, spawn } = require("node:child_process");
 const { homedir } = require("node:os");
 const { gnome, isGnomeWayland } = require("./gnome");
 const { normalizeShortcut } = require("./commands");
+const { systemKeys } = require("./shortcuts");
 const { waylandCommands, scrollSteps } = require("./wayland");
 
 function run(file, args, stdin, signal) {
@@ -83,6 +84,31 @@ function chord(value) {
     throw Error("Unsupported shortcut");
   return { mods: parts.map((k) => modifiers[k]), key: symbols[key] || key };
 }
+// Volume and media keys from SkyFall's own commands. X11 and Hyprland take
+// the names, GNOME's portal the key symbols. The desktop acts on them.
+const media = {
+  volumeup: ["XF86AudioRaiseVolume", 0x1008ff13],
+  volumedown: ["XF86AudioLowerVolume", 0x1008ff11],
+  volumemute: ["XF86AudioMute", 0x1008ff12],
+  playpause: ["XF86AudioPlay", 0x1008ff14],
+  nexttrack: ["XF86AudioNext", 0x1008ff17],
+  previoustrack: ["XF86AudioPrev", 0x1008ff16],
+};
+// Only GNOME has the same window keys everywhere. Other desktops choose their
+// own, so these aren't available there.
+const gnomeWindows = {
+  minimizewindow: "meta+h",
+  maximizewindow: "meta+up",
+  restorewindow: "meta+down",
+};
+const unavailable = "That isn’t available on this computer yet.";
+// A system key as the shortcut this desktop has for it, or the key itself.
+function system(name, env) {
+  if (Object.hasOwn(media, name)) return { media: media[name] };
+  if (!(env.XDG_CURRENT_DESKTOP || "").split(":").includes("GNOME"))
+    throw Error(unavailable);
+  return { chord: gnomeWindows[name] };
+}
 const apps = {
   files: ["xdg-open", homedir()],
   browser: ["xdg-open", "https://www.google.com"],
@@ -121,7 +147,10 @@ function linux(env = process.env, exec = run) {
       ...driver,
       launch: (name) => launch(name, gnomeApps),
       async press(value) {
-        const names = normalizeShortcut(value).split("+");
+        const name = normalizeShortcut(value);
+        const own = systemKeys.includes(name) && system(name, env);
+        if (own?.media) return driver.press([own.media[1]]);
+        const names = (own ? own.chord : name).split("+");
         chord(names.join("+"));
         await driver.press(names);
       },
@@ -227,7 +256,11 @@ function linux(env = process.env, exec = run) {
     async press(value, signal) {
       supported();
       signal?.throwIfAborted();
-      const { mods, key } = chord(value);
+      const name = normalizeShortcut(value);
+      const own = systemKeys.includes(name) && system(name, env);
+      const { mods, key } = own?.media
+        ? { mods: [], key: own.media[0] }
+        : chord(own ? own.chord : value);
       if (hypr) {
         const wtypeMods = mods.map((m) => (m === "super" ? "logo" : m));
         await exec("wtype", [

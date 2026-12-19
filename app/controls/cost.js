@@ -1,6 +1,7 @@
 // Decides whether a mistake would cost something. Local facts come first: the
 // control's own name, the app in front and the key. A model can say that a step
 // pays, sends or deletes, and that only ever adds a question. It can't remove one.
+const { systemKeys } = require("../shortcuts");
 const declared = ["pay", "delete", "run", "send", "move", "agree"];
 // The first match wins, so the most expensive reading is the one we ask about.
 const order = ["pay", "delete", "run", "send", "record", "move", "agree"];
@@ -156,6 +157,8 @@ function submits(step, app) {
 }
 function key(step, app, platform) {
   const chord = step.text.toLowerCase();
+  // Volume, media and window state. Only the person's own words send these.
+  if (systemKeys.includes(chord)) return null;
   if (chord === "enter" || chord === "space") return submits(step, app);
   if (chord === "shift+enter") return null;
   if (/\+enter$/.test(chord)) return "send";

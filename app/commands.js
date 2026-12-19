@@ -1,5 +1,5 @@
 const { quickCommand } = require("./languages");
-const { shortcut } = require("./shortcuts");
+const { shortcut, systemKeys } = require("./shortcuts");
 const { windowsApps } = require("./windows-apps");
 const folders = ["desktop", "downloads", "documents", "pictures", "videos"];
 const programs = {
@@ -138,6 +138,14 @@ function spoken(input) {
     .replace(/\s+/g, " ");
   return withoutCommandPrefix(text).replace(/,? please$/, "");
 }
+// Steps local() made for the person's own words. Only these may press the
+// system keys. A model's step is parsed from text, so it is never in here,
+// and neither is a copy.
+const own = new WeakSet();
+function trusted(step) {
+  if (step?.action === "press" && systemKeys.includes(step.text)) own.add(step);
+  return step;
+}
 const chineseCommands = (language = "auto") =>
   ["auto", "zh", "zh-Hans", "zh-Hant"].includes(language);
 const arrows = { 左: "left", 右: "right", 上: "up", 下: "down" };
@@ -173,7 +181,7 @@ function local(input, language, platform = process.platform) {
       return { action: "open", text: name };
   }
   const step = shortcut(text, platform);
-  if (step) return step;
+  if (step) return trusted(step);
   // Keep punctuation keys (press primary+.) intact and accept key aliases.
   // Normalize and validate each candidate in order: the raw text, then
   // prefixes stripped with the literal period kept, then the spoken form.
@@ -325,7 +333,11 @@ function validate(steps) {
     }
     if (a === "press") {
       s.text = normalizeShortcut(s.text);
-      if (!chordOnly.test(s.text)) throw Error("Unsupported shortcut");
+      if (
+        !chordOnly.test(s.text) &&
+        !(own.has(s) && systemKeys.includes(s.text))
+      )
+        throw Error("Unsupported shortcut");
     }
     if (a === "scroll" && (!Number.isInteger(s.dy) || Math.abs(s.dy) > 3000))
       throw Error("Invalid scroll amount");
