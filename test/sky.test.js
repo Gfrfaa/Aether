@@ -192,3 +192,23 @@ test("reduced motion draws one still picture", () => {
   assert.equal(r.sky.height, 0.5);
   assert.equal(r.pending, 0);
 });
+
+// Fourth independent review: after more than 30 s idle, coming back to the
+// window by focus alone drew one frame and rested again. Focus is activity.
+test("focus after a long idle counts as activity and resumes the sky", () => {
+  const r = renderer();
+  r.sky.run();
+  r.advance(2000);
+  r.setFocus(false);
+  r.advance(40000);
+  assert.equal(r.pending, 0);
+  const resting = r.draws;
+  r.setFocus(true);
+  r.listeners.focus();
+  r.advance(2000);
+  assert.ok(r.draws > resting + 20, `drew ${r.draws - resting} frames`);
+  assert.equal(r.pending, 1, "it keeps moving after focus");
+  // And it rests again 30 s after that focus with no other input.
+  r.advance(31000);
+  assert.equal(r.pending, 0);
+});

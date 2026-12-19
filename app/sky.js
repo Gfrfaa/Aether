@@ -48,7 +48,8 @@ function puff(seed, flat) {
   return canvas;
 }
 // Whether the sky keeps moving. It rests when nobody can see it or nobody is
-// using the window, and starts again on the next key or pointer movement. A
+// using the window, and starts again when the window gets focus or on the
+// next key or pointer movement (each resets the idle clock). A
 // climb between steps always finishes, so the picture ends at the right
 // height. Under reduced motion it is drawn once and never moves.
 const idleLimit = 30000;
@@ -68,7 +69,8 @@ class Sky {
     // Time spent resting, so the sky carries on where it stopped.
     this.rested = 0;
     document.addEventListener("visibilitychange", () => this.run());
-    addEventListener("focus", () => this.run());
+    // Coming back to the window is activity, like a key or the pointer.
+    addEventListener("focus", () => this.wake());
     for (const type of ["pointermove", "pointerdown", "keydown", "wheel"])
       addEventListener(type, () => this.wake(), { passive: true });
   }
