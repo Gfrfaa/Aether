@@ -68,6 +68,39 @@ test("quitting ends every helper SkyFall owns, all in the first tick", async (t)
   assert.equal(ended.speech, 2);
 });
 
+// Fifth review, item 5: a stop that throws doesn't keep the others, or the
+// release of the global shortcuts, from running.
+test("quitting lets go of the shortcuts even when a stop throws", async (t) => {
+  let quitting = false,
+    thrown = 0;
+  const driver = desk({
+    // Only while quitting: the test's own Stop afterwards closes it again.
+    close() {
+      if (!quitting) return;
+      thrown++;
+      throw Error("The desktop helper is gone.");
+    },
+  });
+  const main = loadMain(t, { platform: "win32", driver });
+  const ended = { speech: 0 };
+  main.inside.ownWhisper({
+    close() {
+      ended.speech++;
+      throw Error("Whisper is gone.");
+    },
+  });
+  const labels = main.labelWorkers.closes;
+  quitting = true;
+  assert.doesNotThrow(() => main.appEvents.emit("will-quit"));
+  quitting = false;
+  assert.equal(main.shortcuts.unregisteredAll, 1);
+  // The stops after the one that threw still ran.
+  assert.ok(main.labelWorkers.closes > labels, "the OCR workers");
+  assert.ok(ended.speech >= 1);
+  // Its owner's stop and cleanup() both called it, and both threw.
+  assert.ok(thrown >= 2, "the desktop helper's stop was called");
+});
+
 test("each helper is owned once, however many requests there are", async (t) => {
   const main = loadMain(t, {
     platform: "linux",

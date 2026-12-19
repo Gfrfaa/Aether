@@ -3583,30 +3583,39 @@ function savePerf() {
     // Diagnostics never stop the app from quitting.
   }
 }
+// One stop of many while quitting. One that throws must not keep the rest,
+// or the release of the global shortcuts, from running.
+function quietly(fn) {
+  try {
+    fn();
+  } catch {
+    // The process is ending; there is no one to tell.
+  }
+}
 function cleanup() {
-  numbers.clear();
-  guard.reset();
+  quietly(() => numbers.clear());
+  quietly(() => guard.reset());
   epoch++;
   // A share that is still being answered gets nothing, and the bar lets go
   // of the screen if it is still there.
-  sharing.end();
-  ui("release");
-  disarm();
-  stopActiveWatch?.();
+  quietly(() => sharing.end());
+  quietly(() => ui("release"));
+  quietly(() => disarm());
+  quietly(() => stopActiveWatch?.());
   stopActiveWatch = null;
   clearTimeout(idleTimer);
   clearTimeout(escapeTimer);
   clearTimeout(clearMarks);
-  updates.close();
-  driver.close?.();
-  closeLabelWorker();
-  live?.close();
+  quietly(() => updates.close());
+  quietly(() => driver.close?.());
+  quietly(() => closeLabelWorker());
+  quietly(() => live?.close());
   live = null;
-  auth?.close();
+  quietly(() => auth?.close());
   auth = null;
-  whisper?.close();
-  onDevice?.close();
-  setup?.close();
+  quietly(() => whisper?.close());
+  quietly(() => onDevice?.close());
+  quietly(() => setup?.close());
 }
 if (relaunch) {
   app.relaunch({
@@ -3795,10 +3804,15 @@ function displayAdded(...event) {
 app.on("will-quit", () => {
   // Every helper's stop is called here, in this tick: the process may end
   // before any promise settles.
+  // closeAll() never throws. Each stop after it is on its own, and the
+  // global shortcuts are let go of whatever happens.
   resources.closeAll();
-  emergency?.close();
-  claude.close();
-  savePerf();
-  cleanup();
-  globalShortcut.unregisterAll();
+  try {
+    quietly(() => emergency?.close());
+    quietly(() => claude.close());
+    quietly(() => savePerf());
+    cleanup();
+  } finally {
+    globalShortcut.unregisterAll();
+  }
 });

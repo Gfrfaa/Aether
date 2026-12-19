@@ -101,6 +101,8 @@ function loadMain(
   const opened = [];
   const approvals = [];
   const labelWorkers = { closes: 0 };
+  // How often every global shortcut was let go of.
+  const shortcuts = { unregisteredAll: 0 };
   // An image as nativeImage has it, recording each change.
   const image = ({ width, height }) => ({
     getSize: () => ({ width, height }),
@@ -146,7 +148,9 @@ function loadMain(
     globalShortcut: {
       isRegistered: () => true,
       unregister() {},
-      unregisterAll() {},
+      unregisterAll() {
+        shortcuts.unregisteredAll++;
+      },
     },
     systemPreferences: {
       isTrustedAccessibilityClient: () => true,
@@ -372,6 +376,7 @@ function loadMain(
     guard,
     helpers,
     labelWorkers,
+    shortcuts,
     bar: testBar,
     appEvents,
     ipcMain,
