@@ -132,6 +132,13 @@ For [numbered navigation](docs/commands.md#choose-a-control-by-number), Opensky 
 
 ### Apps SkyFall leaves alone
 
+**Since `6711b5c` and `162d734`:**
+
+- A model-served request is refused before anything is sent while a sensitive app is in front. Pointing ("point to …") is refused the same way, because it reads the app's control names.
+- Every picture is checked again when it arrives. One taken just as a sensitive app came to the front is dropped.
+- Four entries can't be removed: User Account Control (`consent.exe`), the Windows sign-in prompt (`credentialuibroker.exe`), Keychain Access and Passwords on macOS. Listing them in `excludedAppsRemoved` has no effect.
+- Added names are checked one at a time, so one bad entry doesn't discard the others.
+
 While a sensitive app is in front, SkyFall takes no picture of the screen, shows no numbers and sends no input. A request in front of one ends with “SkyFall doesn’t look at or control {name}.” and nothing after it runs. This is checked before every picture (a frame, a crop, a recording and the numbered controls), before every batch of steps, and again after each wait and question, just before input. A recording that is running stops as soon as one comes to the front, and nothing of it is kept. Volume and media keys from your own commands still work, because they go to the system, not the app. Minimising or maximising its window doesn’t.
 
 The defaults ([exclusions.js](app/exclusions.js)):
