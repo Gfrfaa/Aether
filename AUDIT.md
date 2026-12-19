@@ -156,3 +156,19 @@ Measured on windows-latest (GitHub runner) by the real-Windows tests in `test/wi
 | Focus helper, first answer | 429 ms | 275 ms (unchanged code; run-to-run variation) |
 
 These are single runs on a shared runner, so they show the size of the change, not exact figures. The helper is still stopped at the end of every task, so the first request of each task pays the start-up cost. Keeping it warm across tasks waits for laptop numbers (`03-phase-1c.md` section 03).
+
+## 10. Phase 1C measurements (2026-12-19)
+
+**Setup's sky animation** (commit `8b8c61d`). Measured with `npm run bench -- --setup` on Linux under Xvfb with software rendering, before and after on the same machine. Nothing provides input during the benchmark, so after the change the window goes quiet once the 30-second idle limit passes.
+
+| Run | Setup CPU median, before | After |
+| --- | --- | --- |
+| 45 s | 12.8% | 10.5% (the first 30 s still animate) |
+| 90 s | 13.0% | 4.0% |
+
+| Last sample of the 90 s run | Before | After |
+| --- | --- | --- |
+| Setup renderer | 8.1% | 0.3% |
+| GPU process | 3.4% | 0.5% |
+
+**Frame deduplication.** The Codex and Gemini clients now use the shared helper (`app/frames.js`) with no change in behaviour. A dedupe for chat-completions providers was built, measured and reverted: the second request was 203,265 bytes without it and 203,406 with it, because those providers already send only the latest picture.
