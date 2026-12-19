@@ -29,6 +29,7 @@
 //   4. task PAUSED, or result kind "paused"            -> paused
 //   5. busy, or task CREATED or PLANNING               -> thinking
 //   6. error showing (result kind "notice")            -> error
+//      or task FAILED with no result yet             -> error
 //   7. result kind "done" or "reply"                   -> completed
 //   8. result kind "missed" or "note" (a hint)         -> idle
 //   9. voice on                                        -> listening
@@ -95,6 +96,11 @@ function recovery(notice) {
   return [...new Set(ids)];
 }
 
+// The ways back offered for a failure that has no notice of its own (a task
+// that ended FAILED before any result was shown).
+const generic = Object.freeze(["retry", "dismiss"]);
+const failedText = "The task failed.";
+
 function words(value) {
   return typeof value === "string" ? value : "";
 }
@@ -123,6 +129,8 @@ function state(facts = {}) {
   if (status === "PAUSED" || kind === "paused") return "paused";
   if (facts.busy === true || thinkingTask.has(status)) return "thinking";
   if (kind === "notice" && facts.error === true) return "error";
+  // A task that failed is a problem even before its result is on screen.
+  if (status === "FAILED" && !kind) return "error";
   if (kind === "done" || kind === "reply") return "completed";
   if (kind === "missed" || kind === "note") return "idle";
   if (facts.voice === true) return "listening";
@@ -135,9 +143,13 @@ function present(facts = {}) {
   const result =
     facts.result && typeof facts.result === "object" ? facts.result : {};
   const notice = name === "error" ? result.notice : null;
+  // An error with no notice: the task failed and nothing else is known.
+  const bare = name === "error" && result.kind !== "notice";
   const text =
     name === "error"
-      ? words(notice?.text)
+      ? bare
+        ? words(facts.task?.reason) || failedText
+        : words(notice?.text)
       : words(facts.text) ||
         (["completed", "paused", "idle"].includes(name)
           ? words(result.text)
@@ -151,7 +163,12 @@ function present(facts = {}) {
         ? progress(facts.task, facts.total)
         : null,
     canStop: stoppable.has(name) || facts.voice === true || facts.busy === true,
-    recovery: name === "error" ? Object.freeze(recovery(notice)) : [],
+    recovery:
+      name === "error"
+        ? bare
+          ? generic
+          : Object.freeze(recovery(notice))
+        : [],
     heard: name === "listening" && facts.heard === true,
   });
 }

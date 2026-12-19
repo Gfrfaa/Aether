@@ -62,9 +62,11 @@ test("each task state maps to the presentation state it stands for", () => {
     VERIFYING: "executing",
     RECOVERING: "executing",
     PAUSED: "paused",
-    // A finished task alone shows nothing: the result decides.
+    // A finished task alone shows nothing: the result decides. A failed one
+    // is an error even before a result arrives (third review, item 7; this
+    // used to read "idle").
     COMPLETED: "idle",
-    FAILED: "idle",
+    FAILED: "error",
     CANCELLED: "idle",
   };
   const paths = {
@@ -82,6 +84,36 @@ test("each task state maps to the presentation state it stands for", () => {
   assert.deepEqual(Object.keys(expected).sort(), Object.values(S).sort());
   for (const [status, want] of Object.entries(expected))
     assert.equal(state({ task: snapshot(...paths[status]) }), want, status);
+});
+
+test("a failed task with no result is an error with a way back", () => {
+  const task = snapshot(S.FAILED);
+  const shown = present({ task });
+  assert.equal(shown.state, "error");
+  assert.ok(shown.text.length > 0);
+  assert.deepEqual([...shown.recovery], ["retry", "dismiss"]);
+  assert.equal(present({ task, voice: true }).state, "error");
+  // A result, when there is one, still decides.
+  assert.equal(
+    state({ task, result: { kind: "done", text: "Done." } }),
+    "completed",
+  );
+  assert.deepEqual(
+    [
+      ...present({
+        task,
+        error: true,
+        result: {
+          kind: "notice",
+          notice: { text: "x", left: { act: "settings" } },
+        },
+      }).recovery,
+    ],
+    ["openSettings"],
+  );
+  // Busy (a new request) and approval still come first.
+  assert.equal(state({ task, busy: true }), "thinking");
+  assert.ok(agrees("error", "idle"));
 });
 
 test("approval beats executing, busy and a showing error", () => {
