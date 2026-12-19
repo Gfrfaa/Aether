@@ -564,6 +564,7 @@ test("without a verified image path the round is text-only and says so", async (
   assert.match(io.input, /could not show you the screen/);
   // Blind clicks are refused.
   const blind = provider((child) => {
+    child.send(init);
     child.send(reply("", [{ action: "click", x: 10, y: 10, effect: "none" }]));
     child.exit(0);
   });
@@ -611,6 +612,7 @@ test("with a verified image path the screenshot goes in one stream-json message"
   // The next round sends only its own screenshot.
   const next = provider(
     (child) => {
+      child.send(init);
       child.send(reply("ok"));
       child.exit(0);
     },
@@ -1196,6 +1198,93 @@ test("close() after a cancelled sign-in still kills it", async () => {
   assert.deepEqual(calls[0].kills, ["SIGTERM", "SIGTERM", "SIGKILL"]);
   await tick();
   assert.equal(claude.children.size, 0);
+});
+
+test("a result from a run that never sent its init event is refused as unsafe", async () => {
+  const { claude } = provider((io) => {
+    io.send(reply("Hello", [{ action: "wait", effect: "none" }]));
+    io.exit(0);
+  });
+  await rejectsWith(claude.request({ objective: "x" }), errors.unsafe);
+  // An init event of another kind is not the init event.
+  const other = provider((io) => {
+    io.send({ type: "system", subtype: "status" });
+    io.send(reply("Hello"));
+    io.exit(0);
+  });
+  await rejectsWith(other.claude.request({ objective: "x" }), errors.unsafe);
+});
+
+test("the init guard refuses an apiKeySource it doesn't recognise, and lets an absent one through", async () => {
+  for (const apiKeySource of ["ANTHROPIC_API_KEY", "apiKeyHelper", "", "x"]) {
+    const { claude } = provider((io) => {
+      io.send({ ...init, apiKeySource });
+      io.send(reply("Hello"));
+      io.exit(0);
+    });
+    await rejectsWith(claude.request({ objective: "x" }), errors.otherSignIn);
+  }
+  // UNVERIFIED: whether init carries the field at all. Absent, it can't be
+  // judged, so the run continues; the owner's probe settles this.
+  const { apiKeySource, ...noSource } = init;
+  assert.equal(apiKeySource, "none");
+  const { claude } = provider((io) => {
+    io.send(noSource);
+    io.send(reply("Hello"));
+    io.exit(0);
+  });
+  assert.equal((await claude.request({ objective: "x" })).answer, "Hello");
+});
+
+test("the 60-second ready answer is forgotten when a sign-in ends and on connect or disconnect", async () => {
+  let checks = 0;
+  const exec = async (file, args) => {
+    if (args[0] === "auth") checks++;
+    return readyExec(file, args);
+  };
+  const children = [];
+  const spawn = (file, args, options) => {
+    if (args[0] === "auth") {
+      const child = new EventEmitter();
+      child.kill = () => setImmediate(() => child.emit("close", null));
+      children.push(child);
+      return child;
+    }
+    return fakeSpawn((io) => {
+      io.send(init);
+      io.send(reply("ok"));
+      io.exit(0);
+    }).spawn(file, args, options);
+  };
+  const claude = new ClaudeCode({
+    find: installed,
+    exec,
+    spawn,
+    tmpRoot,
+    env: { PATH: "/usr/bin" },
+  });
+  await claude.request({ objective: "x" });
+  await claude.request({ objective: "x" });
+  assert.equal(checks, 1);
+  const signedIn = claude.login();
+  children[0].emit("close", 0);
+  await signedIn;
+  assert.equal(claude.checked, null);
+  await claude.request({ objective: "x" });
+  assert.equal(checks, 2);
+  const cancelled = claude.login();
+  claude.cancelLogin();
+  await rejectsWith(cancelled, errors.cancelled);
+  assert.equal(claude.checked, null);
+  await claude.request({ objective: "x" });
+  claude.connect();
+  assert.equal(claude.checked, null);
+  await claude.request({ objective: "x" });
+  claude.disconnect();
+  assert.equal(claude.checked, null);
+  claude.connect();
+  await claude.request({ objective: "x" });
+  assert.equal(checks, 5);
 });
 
 test("cancel escalates to SIGKILL when the process ignores SIGTERM", async () => {

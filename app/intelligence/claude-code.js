@@ -490,9 +490,12 @@ function checkReply(output, { sawScreen }) {
 
 // What a run reports as its sign-in. With the subscription sign-in this is
 // expected to be "none" (no API key). UNVERIFIED: the init fields are not
-// in the documentation SkyFall follows; the owner's probe prints them. An
-// absent field can't be checked, so it is allowed; any other value stops
-// the run, so it never continues on API billing.
+// in the documentation SkyFall follows; the owner's probe prints them.
+// Any value present but not in this list stops the run, so it never
+// continues on API billing. An ABSENT field cannot be judged at all: the
+// run then rests on the `claude auth status` check alone, until the
+// laptop probe (docs/overnight/LAPTOP.md) confirms that init carries the
+// field and it can be required.
 const subscriptionKeySources = Object.freeze(["none", "oauth", "claude.ai"]);
 // The only tool a run may report. Claude Code may implement --json-schema
 // as a tool of this name (UNVERIFIED). Any other tool stops the run.
@@ -729,6 +732,8 @@ function runRound({
   let firstLine = true;
   let firstToken = true;
   let lastRetry = null;
+  // A result is only used after the init event, which guardInit() checked.
+  let sawInit = false;
   let stderr = "";
   let pending = "";
   let skipping = false;
@@ -789,6 +794,7 @@ function runRound({
         onEvent(event);
       } catch {}
     if (event.type === "system" && event.subtype === "init") {
+      sawInit = true;
       const unsafe = guardInit(event);
       if (unsafe) finish(unsafe);
       return;
@@ -851,6 +857,16 @@ function runRound({
         new ProviderError(
           errors.badReply,
           "Claude Code stopped with an error. Nothing was done.",
+        ),
+      );
+    // Without the init event SkyFall never saw how the run started (its
+    // sign-in, tools and permission mode), so its answer is not used.
+    // Failures above are still named: nothing from them is ever performed.
+    if (!sawInit)
+      return finish(
+        new ProviderError(
+          errors.unsafe,
+          "Claude Code didn’t say how it started, so SkyFall didn’t use its answer.",
         ),
       );
     // Documented: without valid structured output there is no
@@ -1379,6 +1395,9 @@ class ClaudeCode {
         if (done) return;
         done = true;
         clearTimeout(timer);
+        // Whatever happened, the sign-in may have changed: the next
+        // request asks `claude auth status` again.
+        this.forget();
         signal?.removeEventListener("abort", onAbort);
         if (this.signIn?.child === child) this.signIn = null;
         if (error) reject(error);
@@ -1480,6 +1499,7 @@ class ClaudeCode {
   }
   connect() {
     this.disconnected = false;
+    this.forget();
   }
 }
 
