@@ -6,6 +6,7 @@ const {
   Tasks,
   fingerprint,
   limits,
+  same,
   states,
   terminal,
   transitions,
@@ -177,15 +178,18 @@ test("verdicts are the verifier's four words", () => {
   const id = task.propose({ action: "scroll" });
   task.start(id);
   assert.throws(() => task.finish(id, "ok"), { code: "type" });
+  // "changed" used to count as uncertain. The screen changed, so the step
+  // did something: it no longer does (third review, lead's decision on D5).
   for (const [outcome, uncertain] of [
     ["unverified", true],
-    ["changed", true],
+    ["changed", false],
+    ["verified", false],
   ]) {
     const t = at(S.EXECUTING);
     const sid = t.propose({ action: "scroll" });
     t.start(sid);
     assert.equal(t.finish(sid, outcome).uncertain, uncertain);
-    assert.ok(t.uncertain(sid));
+    assert.equal(t.uncertain(sid), uncertain);
   }
   const failed = at(S.EXECUTING);
   const fid = failed.propose({ action: "scroll" });
@@ -329,7 +333,9 @@ test("the snapshot is plain JSON without typed text or images", () => {
   assert.equal(running.step.running, true);
   task.to(S.VERIFYING);
   task.finish(id, "unverified", "The field can't be read");
-  const id2 = task.propose({ action: "click", x: 3, y: 4 });
+  // A move, since no input runs after an uncertain one (third review; this
+  // used to propose a click).
+  const id2 = task.propose({ action: "move", x: 3, y: 4 });
   const snap = task.snapshot();
   assert.deepEqual(JSON.parse(JSON.stringify(snap)), snap);
   const text = JSON.stringify(snap);
@@ -349,7 +355,7 @@ test("the snapshot is plain JSON without typed text or images", () => {
   ]);
   assert.deepEqual(snap.step, {
     id: id2,
-    action: "click",
+    action: "move",
     consequence: "unknown",
     expected: null,
     running: false,
@@ -503,7 +509,9 @@ test("the same step with a new id can't run after an uncertain outcome", () => {
     { action: "type", text: "hello" },
     { action: "press", text: "enter" },
   ];
-  for (const outcome of ["unverified", "changed"])
+  // This used to loop over "changed" too; a changed step may now be followed
+  // by a similar one (next test).
+  for (const outcome of ["unverified"])
     for (const step of steps) {
       const { task } = finishedWith(outcome, step);
       assert.throws(() => task.propose({ ...step }), { code: "repeat" });
@@ -512,6 +520,20 @@ test("the same step with a new id can't run after an uncertain outcome", () => {
       });
       assert.equal(task.step, null);
     }
+});
+
+test("a step whose screen changed may be followed by a similar one", () => {
+  // Pressing Next twice at the same spot is legitimate.
+  for (const step of [
+    { action: "click", x: 900, y: 900 },
+    { action: "press", text: "tab" },
+    { action: "type", text: "a" },
+  ]) {
+    const { task } = finishedWith("changed", step);
+    const id = task.propose({ ...step });
+    task.start(id);
+    assert.equal(task.step.id, id);
+  }
 });
 
 test("an interrupted step can't come back under a new id", () => {
@@ -564,22 +586,57 @@ test("coordinate jitter and annotations don't make a step new", () => {
       { code: "repeat" },
     );
   }
-  const { task } = finishedWith("changed", { action: "type", text: "hello" });
+  // This used "changed" and allowed "Hello" afterwards. An uncertain typing
+  // step now stops all input, so a different spelling is refused too.
+  const { task } = finishedWith("unverified", {
+    action: "type",
+    text: "hello",
+  });
   assert.throws(
     () => task.propose({ action: "type", text: "hello", effect: "send" }),
     { code: "repeat" },
   );
-  assert.ok(task.propose({ action: "type", text: "Hello" }));
+  assert.throws(() => task.propose({ action: "type", text: "Hello" }), {
+    code: "repeat",
+  });
+  assert.equal(
+    same({ action: "type", text: "hello" }, { action: "type", text: "Hello" }),
+    false,
+  );
 });
 
+// This used to propose the far clicks after an unverified click. No input
+// runs after an uncertain input step now (third review), so the far clicks
+// are checked with same() and after a click whose screen changed.
 test("a step far enough away is a different step", () => {
+  assert.equal(
+    same(
+      { action: "click", x: 100, y: 100 },
+      { action: "click", x: 200, y: 100 },
+    ),
+    false,
+  );
+  assert.equal(
+    same(
+      { action: "click", x: 100, y: 100 },
+      { action: "click", x: 100, y: 160 },
+    ),
+    false,
+  );
+  const { task: changed } = finishedWith("changed", {
+    action: "click",
+    x: 100,
+    y: 100,
+  });
+  assert.ok(changed.propose({ action: "click", x: 200, y: 100 }));
   const { task } = finishedWith("unverified", {
     action: "click",
     x: 100,
     y: 100,
   });
-  assert.ok(task.propose({ action: "click", x: 200, y: 100 }));
-  assert.ok(task.propose({ action: "click", x: 100, y: 160 }));
+  assert.throws(() => task.propose({ action: "click", x: 200, y: 100 }), {
+    code: "repeat",
+  });
   // This used to assert that a double click on the same spot was allowed.
   // That pinned a way round D5 (second review, item 1b): the click family is
   // one step for matching, so it is now refused.
@@ -589,7 +646,25 @@ test("a step far enough away is a different step", () => {
       code: "repeat",
     },
   );
-  assert.ok(task.propose({ action: "double_click", x: 300, y: 300 }));
+  assert.throws(
+    () => task.propose({ action: "double_click", x: 300, y: 300 }),
+    {
+      code: "repeat",
+    },
+  );
+  assert.ok(
+    same(
+      { action: "click", x: 100, y: 100 },
+      { action: "double_click", x: 100, y: 100 },
+    ),
+  );
+  assert.equal(
+    same(
+      { action: "click", x: 100, y: 100 },
+      { action: "double_click", x: 300, y: 300 },
+    ),
+    false,
+  );
 });
 
 test("start refuses a step that matches an uncertain one", () => {
@@ -697,7 +772,18 @@ test("the click family is one step near the same place", () => {
       assert.throws(() => task.propose({ action: next, x: 510, y: 490 }), {
         code: "repeat",
       });
-      assert.ok(task.propose({ action: next, x: 800, y: 500 }));
+      // This used to allow a click far away. No input runs after an
+      // uncertain click now; same() still tells the places apart.
+      assert.throws(() => task.propose({ action: next, x: 800, y: 500 }), {
+        code: "repeat",
+      });
+      assert.equal(
+        same(
+          { action: first, x: 500, y: 500 },
+          { action: next, x: 800, y: 500 },
+        ),
+        false,
+      );
     }
 });
 
@@ -723,7 +809,11 @@ test("a click with no place matches any uncertain click, after a move too", () =
   assert.throws(() => other.propose({ action: "click", x: 10, y: 990 }), {
     code: "repeat",
   });
-  assert.ok(other.propose({ action: "press", text: "tab" }));
+  // This used to allow a Tab. No input runs after an uncertain click now.
+  assert.throws(() => other.propose({ action: "press", text: "tab" }), {
+    code: "repeat",
+  });
+  assert.ok(other.propose({ action: "wait" }));
 });
 
 test("a chord matches under any order or spelling of its modifiers", () => {
@@ -745,8 +835,21 @@ test("a chord matches under any order or spelling of its modifiers", () => {
       },
       text,
     );
-  assert.ok(task.propose({ action: "press", text: "ctrl+s" }));
-  assert.ok(task.propose({ action: "press", text: "alt+shift+s" }));
+  // These used to be proposed after the uncertain chord. No input runs after
+  // it now, so they are checked with same().
+  for (const text of ["ctrl+s", "alt+shift+s"]) {
+    assert.equal(
+      same(
+        { action: "press", text: "ctrl+shift+s" },
+        { action: "press", text },
+      ),
+      false,
+      text,
+    );
+    assert.throws(() => task.propose({ action: "press", text }), {
+      code: "repeat",
+    });
+  }
   const { task: primary } = finishedWith("unverified", {
     action: "press",
     text: "primary+t",
@@ -755,12 +858,15 @@ test("a chord matches under any order or spelling of its modifiers", () => {
     assert.throws(() => primary.propose({ action: "press", text }), {
       code: "repeat",
     });
-  // Typing is compared exactly: the canonical form is for chords only.
-  const { task: typed } = finishedWith("unverified", {
-    action: "type",
-    text: "Ctrl+S",
-  });
-  assert.ok(typed.propose({ action: "type", text: "ctrl+s" }));
+  // Typing is compared exactly: the canonical form is for chords only. (This
+  // used to propose the typing after an uncertain one.)
+  assert.equal(
+    same(
+      { action: "type", text: "Ctrl+S" },
+      { action: "type", text: "ctrl+s" },
+    ),
+    false,
+  );
 });
 
 test("only the fields an action uses count", () => {
@@ -923,4 +1029,201 @@ test("a step record can't be changed, its match list included", () => {
   assert.throws(() => task.propose({ action: "click", x: 500, y: 500 }), {
     code: "repeat",
   });
+});
+
+// Third independent review: ways round the uncertain-step check that cell
+// matching couldn't close. The lead's decision (DECISIONS.md D5): after an
+// input step ends unverified or interrupted, no input step of any kind runs
+// again in the task.
+test("after an uncertain input, no input of any kind runs again", () => {
+  const evasions = [
+    // The same button, 26 to 49 grid units away.
+    [
+      { action: "click", x: 500, y: 500 },
+      [
+        { action: "click", x: 526, y: 500 },
+        { action: "click", x: 549, y: 549 },
+        { action: "double_click", x: 451, y: 530 },
+      ],
+    ],
+    // Enter as a key, then as typed text.
+    [
+      { action: "press", text: "enter" },
+      [
+        { action: "type", text: "\n" },
+        { action: "type", text: "\r\n" },
+        { action: "press", text: "return" },
+      ],
+    ],
+    // The same words, spelt slightly differently.
+    [
+      { action: "type", text: "héllo" },
+      [
+        { action: "type", text: "héllo " },
+        { action: "type", text: "Héllo" },
+        { action: "type", text: "he\u0301llo" },
+        { action: "press", text: "enter" },
+        { action: "click", x: 10, y: 10 },
+      ],
+    ],
+  ];
+  for (const outcome of ["unverified", "interrupted"])
+    for (const [first, later] of evasions) {
+      const task = at(S.EXECUTING);
+      const id = task.propose(first, { consequence: null });
+      task.start(id);
+      if (outcome === "interrupted") {
+        task.to(S.PAUSED, "You took over.");
+        task.to(S.PLANNING);
+      } else {
+        task.to(S.VERIFYING);
+        task.finish(id, outcome);
+        task.to(S.EXECUTING);
+      }
+      assert.ok(task.locked);
+      for (const step of later)
+        assert.throws(
+          () => task.propose(step),
+          { code: "repeat" },
+          `${outcome} ${JSON.stringify(first)} then ${JSON.stringify(step)}`,
+        );
+      assert.equal(task.step, null);
+    }
+});
+
+test("steps that send no input still run after an uncertain input", () => {
+  const { task } = finishedWith("unverified", { action: "click", x: 5, y: 5 });
+  for (const step of [
+    { action: "wait" },
+    { action: "move", x: 600, y: 600 },
+    { action: "scroll", dy: 300 },
+    { action: "label", text: "Here", x: 10, y: 10 },
+    { action: "box", x: 1, y: 1, w: 10, h: 10 },
+    { action: "line", x: 1, y: 1, w: 10, h: 10 },
+    { action: "copy_region", x: 1, y: 1, w: 10, h: 10 },
+    { action: "open", text: "notepad" },
+  ]) {
+    const id = task.propose(step);
+    task.start(id);
+    task.to(S.VERIFYING);
+    task.finish(id, "verified");
+    task.to(S.EXECUTING);
+  }
+  // Still locked: a verified step afterwards doesn't lift it.
+  assert.throws(() => task.propose({ action: "press", text: "tab" }), {
+    code: "repeat",
+  });
+});
+
+test("an input that was verified, changed or failed doesn't stop later input", () => {
+  for (const outcome of ["verified", "changed", "failed"]) {
+    const { task } = finishedWith(outcome, { action: "type", text: "hello" });
+    assert.equal(task.locked, false);
+    assert.ok(task.propose({ action: "type", text: "hello " }));
+  }
+  // Neither does an uncertain step that sends no input.
+  const { task } = finishedWith("unverified", { action: "scroll", dy: 100 });
+  assert.equal(task.locked, false);
+  assert.ok(task.propose({ action: "click", x: 5, y: 5 }));
+});
+
+test("a replan can't send input after an uncertain input either", () => {
+  const { task, id } = finishedWith("unverified", {
+    action: "click",
+    x: 500,
+    y: 500,
+  });
+  assert.throws(
+    () => task.propose({ action: "press", text: "enter", replanOf: id }),
+    { code: "repeat" },
+  );
+  assert.equal(task.replansLeft(id), 2);
+  assert.ok(task.propose({ action: "wait", replanOf: id }));
+});
+
+test("start refuses input once an uncertain input is on record", () => {
+  const task = at(S.EXECUTING);
+  const id = task.propose({ action: "type", text: "far away" });
+  const other = new Task({ objective: "x" });
+  other.to(S.PLANNING).to(S.EXECUTING);
+  const oid = other.propose({ action: "press", text: "tab" });
+  other.start(oid);
+  other.to(S.VERIFYING);
+  task.steps.push(other.finish(oid, "unverified"));
+  assert.throws(() => task.start(id), { code: "repeat" });
+  assert.equal(task.step.started, false);
+});
+
+test("an uncertain open refuses the same app however it is spelt", () => {
+  for (const outcome of ["unverified", "interrupted"]) {
+    const task = at(S.EXECUTING);
+    const id = task.propose({ action: "open", text: "chrome" });
+    task.start(id);
+    if (outcome === "interrupted") {
+      task.to(S.PAUSED);
+      task.to(S.PLANNING);
+    } else {
+      task.to(S.VERIFYING);
+      task.finish(id, outcome);
+      task.to(S.EXECUTING);
+    }
+    for (const text of [
+      "chrome",
+      "Google Chrome",
+      "google chrome.app",
+      "  CHROME ",
+      "Ｃｈｒｏｍｅ",
+      "chr\u200bome",
+    ])
+      assert.throws(
+        () => task.propose({ action: "open", text }),
+        { code: "repeat" },
+        text,
+      );
+    // An open isn't input: another app may still open.
+    assert.ok(task.propose({ action: "open", text: "notepad" }), outcome);
+  }
+  // Programs that open the same thing here are one target.
+  const { task } = finishedWith("unverified", {
+    action: "open",
+    text: "notepad",
+  });
+  if (process.platform !== "darwin")
+    assert.throws(() => task.propose({ action: "open", text: "textedit" }), {
+      code: "repeat",
+    });
+  // A verified open may be followed by another.
+  const { task: fine } = finishedWith("verified", {
+    action: "open",
+    text: "chrome",
+  });
+  assert.ok(fine.propose({ action: "open", text: "Google Chrome" }));
+});
+
+test("a malformed step is refused, not matched loosely", () => {
+  const task = at(S.EXECUTING);
+  for (const step of [
+    null,
+    "click",
+    {},
+    { action: "Click", x: 1, y: 1 },
+    { action: "launch", text: "x" },
+    { action: "stop" },
+    { action: "click", x: "500", y: 500 },
+    { action: "click", x: 500, y: NaN },
+    { action: "click", x: Infinity, y: 1 },
+    { action: "scroll", dy: "300" },
+    { action: "box", x: 1, y: 1, w: {}, h: 1 },
+    { action: "record", seconds: "3" },
+    { action: "type", text: 5 },
+    { action: "type", text: ["hi"] },
+  ])
+    assert.throws(
+      () => task.propose(step),
+      { code: "type" },
+      JSON.stringify(step),
+    );
+  assert.equal(task.step, null);
+  // Absent and null positions are fine: a click with no place.
+  assert.ok(task.propose({ action: "click", x: null, y: undefined }));
 });

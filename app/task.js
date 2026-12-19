@@ -1,5 +1,5 @@
 const { createHmac, randomBytes, randomUUID } = require("node:crypto");
-const { normalizeShortcut } = require("./commands");
+const { appName, folders, normalizeShortcut, programs } = require("./commands");
 
 // One task record per request: what the person asked for, where it is and
 // what has already happened on their desktop. It is pure bookkeeping. It
@@ -13,14 +13,29 @@ const { normalizeShortcut } = require("./commands");
 // HMAC with a key that lives only in this process, so it can say "this is the
 // same step" without keeping (or leaking) what was typed or where it clicked.
 //
-// Duplicate prevention (D5) lives here, not only in recovery: propose() and
-// start() refuse any step that would send the same input as a finished step
-// whose outcome is uncertain (unverified, changed, interrupted), whatever id
-// it carries. A step that was verified may be repeated in an ordinary round
-// (Tab twice, scroll again). recovery.allow() is the stricter gate for
-// recovery proposals. Budgets are enforced where steps are handed out:
+// Duplicate prevention (D5) lives here, not only in recovery. An outcome is
+// uncertain when nothing shows whether the step took effect, yet it may have:
+// `unverified` or `interrupted`. (`changed` means the screen changed, so the
+// step did something; it isn't uncertain here, though recovery still treats
+// it as not verified.) propose() and start() refuse:
+// - once any input step (click, double click, right click, type, press) has
+//   an uncertain outcome, every further input step of any kind, for the rest
+//   of the task. Near misses can't be told from repeats (a click 30 units
+//   away on the same button, "press enter" then type "\n", "hello" then
+//   "hello "), so the only way on is to end the task and ask the person;
+// - after an uncertain `open`, another open of the same app or folder,
+//   however it is spelt ("chrome", "Google Chrome");
+// - any step that would send the same input as a finished step with an
+//   uncertain outcome (fingerprints, below), whatever id it carries.
+// Steps that send no input (wait, move, scroll, label, box, line,
+// copy_region, record, an open of something else) stay allowed. A step that
+// was verified or changed may be followed by similar steps in an ordinary
+// round (Next twice at the same spot, Tab twice). recovery.allow() is the
+// stricter gate for recovery proposals: it refuses a repeat of any step that
+// already ran in the task. Budgets are enforced where steps are handed out:
 // propose() refuses when no rounds are left, and a replan (`replanOf`) is
-// charged to its chain when it is proposed.
+// charged to its chain when it is proposed. A malformed step (an unknown
+// action, a position that isn't a number) is refused with code "type".
 
 const states = Object.freeze({
   CREATED: "CREATED",
@@ -86,9 +101,19 @@ const transitions = Object.freeze({
 
 const limits = Object.freeze({ replans: 2, rounds: 20 });
 const verdicts = Object.freeze(["verified", "failed", "unverified", "changed"]);
-// A step that ran and was not confirmed either way. It may have happened, so
-// it is never run again.
-const uncertainOutcomes = new Set(["unverified", "changed", "interrupted"]);
+// A step that ran with no evidence either way. It may have happened, so it is
+// never run again. "changed" is not here: the screen changed, so the step
+// did something (D5, third review).
+const uncertainOutcomes = new Set(["unverified", "interrupted"]);
+// Steps that press, click or type. After one of them is uncertain, no input
+// step runs again in the task.
+const inputs = new Set([
+  "click",
+  "double_click",
+  "right_click",
+  "type",
+  "press",
+]);
 
 class TaskError extends Error {
   constructor(code, message) {
@@ -133,6 +158,45 @@ const fields = Object.freeze({
 // An action outside the vocabulary is compared on every field it could use.
 const everything = ["text", "x", "y", "w", "h", "dy", "seconds"];
 const clicks = new Set(["click", "double_click", "right_click"]);
+// The desktop vocabulary (app/commands.js `actions`), spelt exactly.
+const vocabulary = new Set([...Object.keys(fields), ...clicks]);
+const numeric = ["x", "y", "w", "h", "dy", "seconds"];
+// Why a step can't be a step, or null. Anything the drivers would read
+// differently from how it is compared here is refused rather than skipped.
+function malformed(step) {
+  if (!step || typeof step !== "object" || typeof step.action !== "string")
+    return "A step needs an action.";
+  if (!vocabulary.has(step.action)) return "That isn't a desktop action.";
+  for (const key of numeric) {
+    const value = step[key];
+    if (value !== undefined && value !== null && !Number.isFinite(value))
+      return "A step's positions and amounts are numbers.";
+  }
+  if (
+    step.text !== undefined &&
+    step.text !== null &&
+    typeof step.text !== "string"
+  )
+    return "A step's text is words.";
+  return null;
+}
+// What an open names, in one spelling: aliases resolved through the same
+// table that opens it (app/commands.js), so "chrome", "Google Chrome" and
+// "google chrome.app" are one app. Programs that open the same thing on this
+// platform ("notes", "notepad" and "textedit" are all notepad.exe on
+// Windows) are one target too.
+function target(text) {
+  if (typeof text !== "string") return text;
+  const name = appName(
+    text
+      .normalize("NFKC")
+      .replace(/[\u00ad\u200b-\u200f\u2060-\u2064\ufeff]/g, ""),
+  );
+  if (folders.includes(name)) return `folder:${name}`;
+  if (!Object.hasOwn(programs, name)) return `app:${name}`;
+  const [mac, other] = programs[name];
+  return `app:${(process.platform === "darwin" ? mac : other).toLowerCase()}`;
+}
 const positional = new Set(["x", "y", "w", "h"]);
 const cell = 25;
 const primaryKeys = new Set(["primary", "ctrl", "cmd", "meta"]);
@@ -175,6 +239,7 @@ function parts(step) {
     if (positional.has(key) && Number.isFinite(value))
       cells[key] = Math.floor(value / cell);
     else if (key === "text" && action === "press") exact[key] = chord(value);
+    else if (key === "text" && action === "open") exact[key] = target(value);
     else exact[key] = canonical(value);
   }
   return { exact, cells };
@@ -324,17 +389,14 @@ class Task {
   // chain. Nothing is handed out once the rounds are spent.
   propose(step, { consequence, expected } = {}) {
     if (this.done) throw new TaskError("terminal", "This task has ended.");
-    if (!step || typeof step.action !== "string")
-      throw new TaskError("type", "A step needs an action.");
+    const bad = malformed(step);
+    if (bad) throw new TaskError("type", bad);
     if (this.step && this.step.started)
       throw new TaskError("busy", "Another step is still running.");
     if (step.id && (this.prints.has(step.id) || this.known(step.id)))
       throw new TaskError("repeat", "This step has already run.");
-    if (this.matchesUncertain(step))
-      throw new TaskError(
-        "repeat",
-        "This step may already have happened, so it won't run again.",
-      );
+    const refused = this.blocked(step);
+    if (refused) throw new TaskError("repeat", refused);
     if (this.rounds <= 0)
       throw new TaskError("budget", "No reasoning rounds are left.");
     let root = null;
@@ -360,6 +422,8 @@ class Task {
       action: step.action,
       // undefined means nobody checked, which recovery treats as costly.
       consequence,
+      // What an open names, in one spelling (a name, never typed text).
+      ...(step.action === "open" ? { target: target(step.text) } : {}),
       expected: wanted,
       // Frozen hashes and names only (see matcher()).
       ...matcher(step),
@@ -377,6 +441,30 @@ class Task {
   // input as `step`.
   matchesUncertain(step) {
     return this.steps.some((done) => done.uncertain && matches(done, step));
+  }
+  // True once an input step's outcome is uncertain: from then on no input
+  // step runs in this task. Read from the records, so it can't be reset.
+  get locked() {
+    return this.steps.some((done) => done.uncertain && inputs.has(done.action));
+  }
+  // Why `step` may not run because of an earlier uncertain step (D5), in
+  // plain words, or null. Used by propose(), start() and recovery.allow().
+  blocked(step) {
+    if (inputs.has(step?.action) && this.locked)
+      return "An earlier step may already have happened, so SkyFall won't send more input in this task. Check the screen and ask again.";
+    if (
+      step?.action === "open" &&
+      this.steps.some(
+        (done) =>
+          done.uncertain &&
+          done.action === "open" &&
+          done.target === target(step.text),
+      )
+    )
+      return "That may already have opened, so SkyFall won't open it again.";
+    if (this.matchesUncertain(step))
+      return "This step may already have happened, so it won't run again.";
+    return null;
   }
   // Why `id` can't be the step a replan replaces ({ code, reason }), or null
   // when it can. A
@@ -415,6 +503,24 @@ class Task {
     if (this.step.started)
       throw new TaskError("repeat", "This step has already run.");
     const { step } = this;
+    if (inputs.has(step.action) && this.locked)
+      throw new TaskError(
+        "repeat",
+        "An earlier step may already have happened, so SkyFall won't send more input in this task.",
+      );
+    if (
+      step.action === "open" &&
+      this.steps.some(
+        (done) =>
+          done.uncertain &&
+          done.action === "open" &&
+          done.target === step.target,
+      )
+    )
+      throw new TaskError(
+        "repeat",
+        "That may already have opened, so SkyFall won't open it again.",
+      );
     if (this.steps.some((done) => done.uncertain && overlaps(done, step)))
       throw new TaskError(
         "repeat",

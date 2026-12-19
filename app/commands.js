@@ -436,6 +436,7 @@ function validate(steps) {
   return steps;
 }
 module.exports = {
+  appName,
   chineseCommands,
   spoken,
   withoutCommandPrefix,
