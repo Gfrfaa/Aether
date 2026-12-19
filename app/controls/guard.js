@@ -352,7 +352,10 @@ class Guard {
     if (!cached || performance.now() - cached.at >= 180) return null;
     return cached;
   }
-  async before(step, check, { requireReview = false } = {}) {
+  // `onInput`, if given, is called synchronously just before the guard sends
+  // a native button press itself, so the caller can count the step as sent.
+  // If it throws, nothing is pressed.
+  async before(step, check, { requireReview = false, onInput } = {}) {
     const { signal, observation } = this;
     this.cached = null;
     // What an earlier step knew about the person's clicks is out of date.
@@ -483,6 +486,7 @@ class Guard {
       let ok;
       const hands = this.hands();
       try {
+        onInput?.();
         ok = await this.access.run("press", { ...item.target, check });
       } finally {
         clearInterval(poll);
