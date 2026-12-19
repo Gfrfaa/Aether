@@ -1621,6 +1621,19 @@ async function checkStep(step, { startedAt, changed, captured }) {
     reason: "SkyFall could not check the result.",
   };
 }
+// D5: a step a model proposes is never sent when it may already have
+// happened, or when the record can't take it. The batch stops there and the
+// person is told; nothing is dropped silently. The person's own commands are
+// theirs to repeat, and each is a task of its own.
+const notRepeated =
+  "Paused · SkyFall didn’t repeat a step it couldn’t confirm.";
+const notRun = "Paused · SkyFall didn’t run that step. Ask again.";
+function refuse(error, own) {
+  if (own || error?.name !== "TaskError") return;
+  if (error.code === "repeat") throw Error(notRepeated);
+  if (["type", "budget", "replan", "unknown"].includes(error.code))
+    throw Error(notRun);
+}
 let executing;
 // Count the person's clicks and keys as they come, from the first picture until
 // nothing is running and the microphone is off. A Mac does that itself. Windows forgets a short click that
@@ -1686,7 +1699,7 @@ async function keyboardTarget(signal, check, expected) {
   return target;
 }
 async function execute(steps, localOnly, resolveStep, options = {}) {
-  const { task, judged = false } = options;
+  const { task, judged = false, own = false } = options;
   if (task?.status === taskStates.CREATED) advance(task, taskStates.PLANNING);
   disarm();
   if (!localOnly) shortcuts.reset();
@@ -1743,20 +1756,27 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       captured;
     if (tracked) {
       const { id: _id, replanOf: _replanOf, ...plain } = s;
-      stepId =
-        book(() =>
-          task.propose(plain, {
-            consequence: consequenceOf(s),
-            expected: expectation(s),
-          }),
-        ) ?? null;
+      try {
+        stepId = task.propose(plain, {
+          consequence: consequenceOf(s),
+          expected: expectation(s),
+        });
+      } catch (error) {
+        refuse(error, own);
+        perf.record("task.bookkeeping", 1);
+      }
     }
     // From here on the step counts as sent, even if nobody learns what it did.
     const begin = () => {
       if (begun || stepId == null) return;
       begun = true;
       startedAt = Date.now();
-      book(() => task.start(stepId));
+      try {
+        task.start(stepId);
+      } catch (error) {
+        refuse(error, own);
+        perf.record("task.bookkeeping", 1);
+      }
     };
     // Bind each key step before review. An earlier click may legitimately
     // select a window, but approval must never transfer to another one.

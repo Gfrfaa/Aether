@@ -647,3 +647,121 @@ eachPlatform(
     assert.equal(main.created.at(-1).task.steps[0].outcome, "unverified");
   },
 );
+
+const told = (main) => lastEnd(main)?.notice?.text;
+
+eachPlatform(
+  "a model step that may already have happened is not sent again, and the person is told",
+  async (t, platform) => {
+    const driver = desk();
+    let second;
+    const main = loadMain(t, {
+      platform,
+      driver,
+      client: fakeClient(async (client) => {
+        await client.act([{ action: "open", text: "downloads" }]);
+        second = client.act([{ action: "open", text: "downloads" }]);
+        return second;
+      }),
+    });
+    main.setVerify(async () => ({
+      verdict: "unverified",
+      reason: "SkyFall could not check the result.",
+    }));
+    main.command("Show me what I downloaded");
+    await untilEnded(main);
+    await assert.rejects(second, /didn’t repeat a step it couldn’t confirm/);
+    assert.deepEqual(main.opened, ["downloads"]);
+    assert.equal(lastEnd(main).kind, "notice");
+    assert.equal(
+      told(main),
+      "SkyFall didn’t repeat a step it couldn’t confirm.",
+    );
+    const { task } = main.created.at(-1);
+    assert.equal(task.steps.length, 1);
+    assert.equal(task.status, "PAUSED");
+  },
+);
+
+eachPlatform(
+  "a model step that was verified may run again",
+  async (t, platform) => {
+    const driver = desk();
+    const main = loadMain(t, {
+      platform,
+      driver,
+      client: fakeClient(async (client) => {
+        await client.act([{ action: "open", text: "downloads" }]);
+        return client.act([{ action: "open", text: "downloads" }]);
+      }),
+    });
+    main.setVerify(async () => ({ verdict: "verified", reason: "Open." }));
+    main.command("Show me what I downloaded, twice");
+    await untilEnded(main);
+    assert.deepEqual(main.opened, ["downloads", "downloads"]);
+    assert.equal(main.created.at(-1).task.status, "COMPLETED");
+  },
+);
+
+eachPlatform(
+  "any refusal from the record stops a model batch before its input",
+  async (t, platform) => {
+    for (const code of ["repeat", "type"]) {
+      const driver = desk();
+      let second;
+      const main = loadMain(t, {
+        platform,
+        driver,
+        client: fakeClient(async (client) => {
+          await client.act([{ action: "open", text: "downloads" }]);
+          second = client.act([
+            { action: "open", text: "documents" },
+            { action: "open", text: "pictures" },
+          ]);
+          return second;
+        }),
+      });
+      main.setVerify(async () => ({ verdict: "verified" }));
+      const create = main.tasks.create;
+      main.tasks.create = (options) => {
+        const task = create(options);
+        const propose = task.propose.bind(task);
+        // The record refuses a step that isn't the same as any before it,
+        // as it does for every input after an unconfirmed one.
+        task.propose = (step, more) => {
+          if (step.text === "documents")
+            throw new TaskError(code, "Refused by the record.");
+          return propose(step, more);
+        };
+        return task;
+      };
+      main.command("Show me where my files are");
+      await untilEnded(main);
+      await assert.rejects(second, /didn’t (?:repeat|run)/);
+      // Nothing after the refused step ran either.
+      assert.deepEqual(main.opened, ["downloads"], code);
+      assert.equal(lastEnd(main).kind, "notice", code);
+    }
+  },
+);
+
+eachPlatform(
+  "the person's own commands are never blocked by what came before",
+  async (t, platform) => {
+    const driver = desk();
+    const main = loadMain(t, { platform, driver });
+    main.setVerify(async () => ({ verdict: "unverified" }));
+    main.command("open downloads");
+    await untilEnded(main);
+    main.command("open downloads");
+    await untilEnded(main, 2);
+    let frame = 0;
+    main.guard.read = async () => "frame " + ++frame;
+    await main.command('save workflow twice ["scroll down", "scroll down"]');
+    await untilEnded(main, 3);
+    main.command("run workflow twice");
+    await untilEnded(main, 4);
+    assert.deepEqual(main.opened, ["downloads", "downloads"]);
+    assert.deepEqual(driver.log.scrolls, [600, 600]);
+  },
+);
