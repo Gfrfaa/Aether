@@ -1619,7 +1619,9 @@ function cancel() {
   // Whisper interrupts at speech onset, before we know the next command.
   guard.reset(numbers.active);
   disarm();
-  aim = null;
+  // The task's display stays: Realtime's ask() interrupts itself, which
+  // lands here, right after the target was picked. stop(), finish() and the
+  // next run() clear it.
   epoch++;
   ui("cancel");
   if (!numbers.active) clearOverlay();
@@ -1635,6 +1637,7 @@ function stop(message = "") {
   clearTimeout(escapeTimer);
   endTask(message);
   cancel();
+  aim = null;
   // Ends a Claude request in flight, whichever client started it. A sign-in
   // that is still waiting ends only on the person's own Stop (personStop).
   claude.cancel();
@@ -1904,9 +1907,20 @@ async function takeMedia(kind, arg) {
     });
   });
 }
+// The overlay covers the display being worked on. Once showing, it moves
+// only to a task's own target (multiDisplay), never with the setting off.
+function placeOverlay() {
+  if (!overlay.isVisible()) return overlay.setBounds(shared().bounds);
+  if (!aim) return;
+  const now = overlay.getBounds?.();
+  const bounds = aim.display.bounds;
+  const same =
+    now && ["x", "y", "width", "height"].every((k) => now[k] === bounds[k]);
+  if (!same) overlay.setBounds(bounds);
+}
 function mark(s) {
   if (!overlay || overlay.isDestroyed()) return;
-  if (!overlay.isVisible()) overlay.setBounds(shared().bounds);
+  placeOverlay();
   overlay.showInactive();
   overlay.webContents.send("mark", s);
   clearTimeout(clearMarks);
@@ -1922,7 +1936,7 @@ async function showPointer({ x, y }) {
   if (!overlay || overlay.isDestroyed()) return;
   clearTimeout(pointerTimer);
   clearTimeout(clearMarks);
-  if (!overlay.isVisible()) overlay.setBounds(shared().bounds);
+  placeOverlay();
   pointing = true;
   overlay.setContentProtection(true);
   overlay.showInactive();
@@ -3142,6 +3156,8 @@ async function startListening(requested, automatic) {
     return;
   }
   voice = true;
+  // A voice session works on the primary display.
+  aim = null;
   // The bar opens the screen stream itself for a voice session that shares
   // the screen. It is released with the session.
   if (!compositor) streamOpen = true;
@@ -3326,6 +3342,8 @@ async function run(input) {
   }
   if (live) live.interrupt();
   else cancel();
+  // A new request picks its own display, if any.
+  aim = null;
   // A new task for every request, after the old one was cancelled, so only
   // one is ever in control.
   newTask(input);

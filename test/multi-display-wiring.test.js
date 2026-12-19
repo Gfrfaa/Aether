@@ -245,7 +245,7 @@ const second = { x: -1280, y: 0, width: 1280, height: 1024 };
 // A request whose script runs `then` while its task is under way.
 async function during(
   t,
-  { platform, on = true, screen, access, sources, driver, then },
+  { platform, on = true, screen, access, sources, driver, then, first },
 ) {
   const seen = {};
   driver ??= follows(screen);
@@ -256,6 +256,8 @@ async function during(
     access,
     sources,
     client: fakeClient(async (client) => {
+      // Synchronously inside ask(), as Realtime's own interrupt() is.
+      first?.(client);
       seen.aim = main.inside.aim()?.display.id ?? null;
       seen.bounds = main.guard.bounds();
       if (then) await then(client, seen, main);
@@ -280,6 +282,23 @@ for (const platform of ["linux", "darwin"])
     assert.deepEqual(seen.bounds, second);
     // It held only for that task.
     assert.equal(main.inside.aim(), null);
+  });
+
+// Realtime's ask() interrupts itself first, which calls main.js's cancel().
+// The target picked just before must survive it, for that task only.
+for (const platform of ["linux", "darwin"])
+  test(`${platform}: a client that cancels as it starts still works on the target display`, async (t) => {
+    const screen = screenOf(pair(), { cursor: { x: -100, y: 300 } });
+    const { seen, driver, main } = await during(t, {
+      platform,
+      screen,
+      then: (client) => client.act([{ action: "click", x: 500, y: 500 }]),
+      first: (client) => client.cancel(),
+    });
+    assert.equal(seen.aim, 2);
+    assert.deepEqual(driver.log.clicks, [{ x: -640, y: 512 }]);
+    assert.deepEqual(seen.bounds, second);
+    assert.equal(main.inside.aim(), null, "it held only for that task");
   });
 
 test("win32: the focus helper's window decides, and the guard gets its physical rect", async (t) => {
@@ -491,6 +510,38 @@ for (const [name, on, expected] of [
     await untilEnded(main);
     assert.equal(shared?.video?.id, `screen:${expected}:0`);
     assert.deepEqual(placed[0], screen.list[expected - 1].bounds);
+  });
+
+for (const [name, on, expected] of [
+  ["off", false, []],
+  ["on", true, [pair()[1].bounds]],
+])
+  test(`an overlay already showing moves to the target display only with the setting on (${name})`, async (t) => {
+    const screen = screenOf(pair(), { cursor: { x: -100, y: 300 } });
+    const placed = [];
+    const overlay = {
+      isDestroyed: () => false,
+      isVisible: () => true,
+      getBounds: () => ({ ...screen.list[0].bounds }),
+      setBounds: (bounds) => placed.push(bounds),
+      showInactive() {},
+      hide() {},
+      setContentProtection() {},
+      webContents: { send() {} },
+    };
+    const main = loadMain(t, {
+      platform: "linux",
+      driver: desk(),
+      screen,
+      client: fakeClient(async () => {
+        main.inside.mark({ action: "box", x: 1, y: 1, w: 2, h: 2 });
+      }),
+    });
+    main.inside.setOverlay(overlay);
+    main.inside.setConfig({ multiDisplay: on });
+    main.command("Show me there");
+    await untilEnded(main);
+    assert.deepEqual(placed, expected);
   });
 
 test("Windows names only the primary display's number: another target without names isn't shared", async (t) => {
