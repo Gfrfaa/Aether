@@ -130,25 +130,33 @@ function displayAt(displays, point, options = {}) {
 const clampGrid = (v) =>
   Math.min(GRID, Math.max(0, Number.isFinite(v) ? v : 0));
 
-// Grid to the pixel whose cell holds it. 1000 is the far edge, so it lands on
-// the last pixel rather than off the display.
+// Grid to the nearest pixel, the sum main.js has always used: round, then
+// keep it on the display. 1000 is the far edge, so it lands on the last
+// pixel rather than off the display.
+const nearest = (v, size) =>
+  Math.min(size - 1, Math.round((clampGrid(v) * size) / GRID));
 function toPixels(r, g) {
-  const x = clampGrid(g?.x),
-    y = clampGrid(g?.y);
-  return {
-    x: r.x + Math.min(r.width - 1, Math.floor((x * r.width) / GRID)),
-    y: r.y + Math.min(r.height - 1, Math.floor((y * r.height) / GRID)),
-  };
+  return { x: r.x + nearest(g?.x, r.width), y: r.y + nearest(g?.y, r.height) };
 }
 
-// A pixel to the grid at its centre, so pixel → grid → pixel is exact and
-// grid → pixel → grid is off by at most half a pixel (under 1 unit on any
-// display at least 500 pixels across).
+// A whole pixel `i` along an edge of `size` pixels to the middle of the stretch
+// that rounds to it (toPixels): half a pixel either side, except that the
+// first pixel's stretch starts at 0 and the last pixel's runs to the far edge.
+// Any other position is left as it is.
+function middle(i, size) {
+  if (!Number.isInteger(i) || i < 0 || i >= size) return i;
+  const from = Math.max(0, i - 0.5),
+    to = i === size - 1 ? size : i + 0.5;
+  return (from + to) / 2;
+}
+// A pixel to the grid at the middle of its stretch, so pixel → grid → pixel
+// is exact and grid → pixel → grid is off by at most three quarters of a
+// pixel (under 1 unit on any display at least 750 pixels across).
 function toGrid(r, p) {
   if (!p || !finite(p.x, p.y)) return null;
   return {
-    x: ((p.x - r.x + 0.5) * GRID) / r.width,
-    y: ((p.y - r.y + 0.5) * GRID) / r.height,
+    x: (middle(p.x - r.x, r.width) * GRID) / r.width,
+    y: (middle(p.y - r.y, r.height) * GRID) / r.height,
     inside: contains(r, p),
   };
 }

@@ -2355,22 +2355,17 @@ async function keyboardTarget(signal, check, expected) {
   return target;
 }
 // A grid point {x, y} on a display's frame (app/displays.js) as a DIP point,
-// or null when it has no place there. displays.gridToDip() decides whether it
-// has one; the pixel is the sum main.js has always used (round, then keep it
-// on the display), so a click with multiDisplay off, or on the primary
-// display, lands where it did before. gridToDip() itself floors, which can be
-// one pixel to the left of or above that.
+// or null when it has no place there. displays.gridToDip() rounds, then keeps
+// the pixel on the display, the sum main.js has always used, so a click with
+// multiDisplay off, or on the primary display, lands where it did before.
 function gridPoint(area, g) {
-  if (!area || !displays.gridToDip(area, g)) return null;
-  const b = area.dip;
-  return {
-    x: b.x + Math.min(b.width - 1, Math.round((g.x * b.width) / 1000)),
-    y: b.y + Math.min(b.height - 1, Math.round((g.y * b.height) / 1000)),
-  };
+  return (area && displays.gridToDip(area, g)) || null;
 }
 // Where the pointer is, in the grid, or null when it is off the display.
-// The value is the sum main.js has always used, so gridPoint() gives the same
-// pixel back.
+// displays.dipToGrid() decides whether it is on the display. The value is the
+// sum main.js has always used, the pixel's own edge rather than the middle
+// dipToGrid() gives, so a model is told the very numbers it was told before;
+// gridPoint() gives the same pixel back from either.
 function pointerGrid(area, point) {
   const on = area && displays.dipToGrid(area, point);
   if (!on?.inside) return null;

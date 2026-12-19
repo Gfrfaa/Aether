@@ -133,6 +133,11 @@ for (const [name, list] of Object.entries(arrangements)) {
   });
 
   test(`${name}: grid → DIP → grid stays in the cell and on the display`, () => {
+    // Off by at most 1 unit, as before. Rounding (fifth review, item 6)
+    // gives the last pixel a stretch of one and a half pixels, so on a
+    // display under 750 pixels across the bound is three quarters of a
+    // pixel instead, a little over 1 unit (720 DIP: 1.04).
+    const bound = (size) => Math.max(1, (0.75 * 1000) / size + 1e-9);
     for (const x of list) {
       const f = d.frame(x);
       for (const g of gridSamples()) {
@@ -140,8 +145,8 @@ for (const [name, list] of Object.entries(arrangements)) {
         assert.ok(inside(x.bounds, p));
         const back = d.dipToGrid(f, p);
         assert.equal(back.inside, true);
-        assert.ok(Math.abs(back.x - g.x) <= 1);
-        assert.ok(Math.abs(back.y - g.y) <= 1);
+        assert.ok(Math.abs(back.x - g.x) <= bound(f.dip.width));
+        assert.ok(Math.abs(back.y - g.y) <= bound(f.dip.height));
       }
     }
   });
@@ -490,4 +495,34 @@ test("an arrangement snapshot changes with ids, bounds, scale or rotation", () =
   );
   assert.ok(!d.sameArrangement(before, null));
   assert.deepEqual(d.arrangement(null), []);
+});
+
+// Fifth review, item 6: the grid maps to the nearest pixel, the sum main.js
+// has always used (round, then keep it on the display), in both spaces.
+test("grid → pixel rounds the way main.js always has, and stays on the display", () => {
+  const old = (r, g) => ({
+    x: r.x + Math.min(r.width - 1, Math.round((g.x * r.width) / 1000)),
+    y: r.y + Math.min(r.height - 1, Math.round((g.y * r.height) / 1000)),
+  });
+  for (const [name, list] of Object.entries(arrangements))
+    for (const { how, f } of framesFor(name, list))
+      for (const g of gridSamples()) {
+        assert.deepEqual(d.gridToDip(f, g), old(f.dip, g), `${name} ${how}`);
+        assert.deepEqual(
+          d.gridToPhysical(f, g),
+          old(f.physical, g),
+          `${name} ${how}`,
+        );
+      }
+  // Past half a pixel goes to the next one; the far edge is the last.
+  const f = d.frame(single[0]);
+  const { width, height } = f.dip;
+  assert.deepEqual(d.gridToDip(f, { x: (1000 / width) * 0.6, y: 0 }), {
+    x: 1,
+    y: 0,
+  });
+  assert.deepEqual(d.gridToDip(f, { x: 1000, y: 1000 }), {
+    x: width - 1,
+    y: height - 1,
+  });
 });
