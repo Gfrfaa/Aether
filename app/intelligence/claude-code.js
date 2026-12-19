@@ -1,4 +1,5 @@
 const { execFile, spawn: spawnProcess } = require("node:child_process");
+const { StringDecoder } = require("node:string_decoder");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -699,6 +700,7 @@ function runRound({
   file,
   args,
   maxTurns,
+  killGraceMs = 2000,
   env,
   message,
   sawScreen,
@@ -742,26 +744,37 @@ function runRound({
       // Left for the system's own temp cleanup; it holds nothing.
     }
   };
-  const kill = () => {
+  // SIGTERM first, so Claude Code can end its turn. When SkyFall is closing
+  // there is no later moment to wait for, so SIGKILL follows at once, in the
+  // same call; otherwise after killGraceMs. On Windows both end the process
+  // at once (TerminateProcess).
+  const kill = ({ force = false } = {}) => {
     if (!child || exited) return;
     try {
       child.kill("SIGTERM");
     } catch {}
-    const force = setTimeout(() => {
+    if (force) {
       if (!exited)
         try {
           child.kill("SIGKILL");
         } catch {}
-    }, 2000);
-    force.unref?.();
+      return;
+    }
+    const later = setTimeout(() => {
+      if (!exited)
+        try {
+          child.kill("SIGKILL");
+        } catch {}
+    }, killGraceMs);
+    later.unref?.();
   };
-  const finish = (error, value) => {
+  const finish = (error, value, { force = false } = {}) => {
     if (settled) return;
     settled = true;
     clearTimeout(timer);
     doneTotal();
     // A round that has its result ends now; nothing more is read from it.
-    kill();
+    kill({ force });
     if (error) rejectRound(error);
     else resolveRound(value);
   };
@@ -864,9 +877,12 @@ function runRound({
     }
     if (isObject(event) && typeof event.type === "string") handle(event);
   };
+  // Decoded here, so a character split across chunks is never broken,
+  // whatever the stream's own encoding.
+  const decoder = new StringDecoder("utf8");
   const data = (chunk) => {
     if (settled) return;
-    const text = String(chunk);
+    const text = typeof chunk === "string" ? chunk : decoder.write(chunk);
     total += text.length;
     if (total > limits.total)
       return finish(
@@ -901,7 +917,7 @@ function runRound({
   };
 
   try {
-    dir = fs.mkdtempSync(path.join(tmpRoot, "skyfall-claude-"));
+    dir = fs.mkdtempSync(path.join(tmpRoot, folderPrefix));
     child = spawn(file, args, {
       cwd: dir,
       env,
@@ -916,9 +932,8 @@ function runRound({
         ? new ProviderError(errors.notInstalled, messages.notInstalled)
         : new ProviderError(errors.crashed, messages.crashed),
     );
-    return { promise, cancel: () => {} };
+    return { promise, cancel: () => {}, close: () => {} };
   }
-  child.stdout?.setEncoding?.("utf8");
   child.stdout?.on("data", data);
   child.stderr?.on("data", (chunk) => {
     // Read only to classify a failure; never shown, logged or passed on.
@@ -966,7 +981,47 @@ function runRound({
     promise,
     cancel: () =>
       finish(new ProviderError(errors.cancelled, messages.cancelled)),
+    // On quit: kill now and remove the folder now, without waiting for the
+    // process to report its exit.
+    close: () => {
+      if (settled) kill({ force: true });
+      else
+        finish(new ProviderError(errors.cancelled, messages.cancelled), null, {
+          force: true,
+        });
+      removeDir();
+    },
   };
+}
+
+const folderPrefix = "skyfall-claude-";
+const staleAfterMs = 60 * 60 * 1000;
+// Removes request folders left by an earlier run that ended without
+// cleaning up (a crash, or a folder Windows kept locked). Only SkyFall's own
+// folder names, only real folders (never a link), and only older than an
+// hour, so a round in flight is never touched.
+function sweepStale(tmpRoot, now = Date.now()) {
+  let names;
+  try {
+    names = fs.readdirSync(tmpRoot);
+  } catch {
+    return 0;
+  }
+  let removed = 0;
+  for (const name of names) {
+    if (!name.startsWith(folderPrefix)) continue;
+    const folder = path.join(tmpRoot, name);
+    try {
+      const info = fs.lstatSync(folder);
+      if (!info.isDirectory() || info.isSymbolicLink()) continue;
+      if (now - info.mtimeMs < staleAfterMs) continue;
+      fs.rmSync(folder, { recursive: true, force: true, maxRetries: 3 });
+      removed++;
+    } catch {
+      // Still in use or already gone; the next sweep tries again.
+    }
+  }
+  return removed;
 }
 
 class ClaudeCode {
@@ -983,6 +1038,7 @@ class ClaudeCode {
     maxTurns = defaultMaxTurns,
     timeoutMs = 120000,
     loginTimeoutMs = 10 * 60 * 1000,
+    killGraceMs = 2000,
     tmpRoot = os.tmpdir(),
     now = Date.now,
   } = {}) {
@@ -996,10 +1052,12 @@ class ClaudeCode {
       maxTurns,
       timeoutMs,
       loginTimeoutMs,
+      killGraceMs,
       tmpRoot,
       now,
     });
     this.checked = null;
+    this.swept = false;
     claudeArgs({ maxTurns }); // A bad turn limit fails here, not later.
     this.id = "claude-code";
     this.name = "Claude";
@@ -1158,10 +1216,15 @@ class ClaudeCode {
       });
     // Any earlier round is stale now; its late lines must never act.
     this.cancel();
+    if (!this.swept) {
+      this.swept = true;
+      sweepStale(this.tmpRoot, this.now());
+    }
     const round = runRound({
       file: found.file,
       args: claudeArgs({ mode, maxTurns: this.maxTurns }),
       maxTurns: this.maxTurns,
+      killGraceMs: this.killGraceMs,
       env: this.environment(),
       message,
       sawScreen: mode === "image",
@@ -1238,6 +1301,12 @@ class ClaudeCode {
   // Starts `claude auth login` and only waits for it to end. Its output is
   // never read: stdio is ignored, so SkyFall never sees anything it prints.
   // Resolves { ok, code }; the caller checks status() afterwards.
+  //
+  // UNVERIFIED: how `claude auth login` behaves without a terminal (stdio
+  // ignored, started from the app). It is expected to open the browser and
+  // wait; the owner's laptop check "Connect Claude" (docs/overnight/LAPTOP.md)
+  // confirms it. On cancel or timeout it gets SIGTERM, then SIGKILL after
+  // killGraceMs if it is still running; on close, both at once.
   login({ signal } = {}) {
     const found = this.find({ env: this.env });
     if (!found.file)
@@ -1249,25 +1318,36 @@ class ClaudeCode {
     this.cancelLogin();
     return new Promise((resolve, reject) => {
       let done = false;
+      let exited = false;
       let child;
       const end = (error, value) => {
         if (done) return;
         done = true;
         clearTimeout(timer);
-        signal?.removeEventListener("abort", stop);
+        signal?.removeEventListener("abort", onAbort);
         if (this.signIn?.child === child) this.signIn = null;
         if (error) reject(error);
         else resolve(value);
       };
-      const kill = () => {
+      const kill = ({ force = false } = {}) => {
+        if (!child || exited) return;
         try {
-          child?.kill("SIGTERM");
+          child.kill("SIGTERM");
         } catch {}
+        const hard = () => {
+          if (!exited)
+            try {
+              child.kill("SIGKILL");
+            } catch {}
+        };
+        if (force) return hard();
+        setTimeout(hard, this.killGraceMs).unref?.();
       };
-      const stop = () => {
-        kill();
+      const stop = ({ force = false } = {}) => {
+        kill({ force });
         end(new ProviderError(errors.cancelled, "Sign-in cancelled."));
       };
+      const onAbort = () => stop();
       const timer = setTimeout(() => {
         kill();
         end(
@@ -1283,6 +1363,8 @@ class ClaudeCode {
           cwd: os.homedir(),
           env: this.environment(),
           shell: false,
+          // Deliberately shown on Windows: if Claude Code asks something in
+          // its own console window, the person must be able to see it.
           windowsHide: false,
           stdio: "ignore",
         });
@@ -1294,7 +1376,7 @@ class ClaudeCode {
         );
       }
       this.signIn = { child, stop };
-      signal?.addEventListener("abort", stop, { once: true });
+      signal?.addEventListener("abort", onAbort, { once: true });
       child.on("error", (error) =>
         end(
           error?.code === "ENOENT"
@@ -1302,20 +1384,28 @@ class ClaudeCode {
             : new ProviderError(errors.crashed, "Claude Code couldn’t start."),
         ),
       );
-      child.on("close", (code) =>
+      child.on("exit", () => {
+        exited = true;
+      });
+      child.on("close", (code) => {
+        exited = true;
         end(null, {
           ok: code === 0,
           code: Number.isInteger(code) ? code : null,
-        }),
-      );
+        });
+      });
     });
   }
-  cancelLogin() {
-    this.signIn?.stop();
+  cancelLogin({ force = false } = {}) {
+    this.signIn?.stop({ force });
   }
+  // On quit: every process SkyFall started is killed now, and the request
+  // folder is removed now.
   close() {
-    this.cancel();
-    this.cancelLogin();
+    const round = this.round;
+    this.round = null;
+    round?.close();
+    this.cancelLogin({ force: true });
   }
   // Only stops SkyFall using Claude. Claude Code stays signed in.
   disconnect() {
@@ -1347,6 +1437,8 @@ module.exports = {
   allowedTools,
   childEnvironment,
   findClaude,
+  sweepStale,
+  folderPrefix,
   readAuth,
   authFields,
   knownAuthFields,

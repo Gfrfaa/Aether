@@ -70,7 +70,9 @@ const reply = (answer, steps = []) =>
   result({ structured_output: { answer, steps } });
 
 // A fake `claude` behind an injected spawn. `script(io)` plays the process.
-function fakeSpawn(script) {
+// `ignore` lists signals the fake survives, like a process that doesn't
+// stop on SIGTERM.
+function fakeSpawn(script, { ignore = [] } = {}) {
   const calls = [];
   const spawn = (file, args, options) => {
     const child = new EventEmitter();
@@ -119,7 +121,7 @@ function fakeSpawn(script) {
     child.stdin.on("finish", () => io.stdinEnded?.());
     child.kill = (signal) => {
       kills.push(signal);
-      close(null, signal);
+      if (!ignore.includes(signal)) close(null, signal);
       return true;
     };
     calls.push(io);
@@ -129,8 +131,8 @@ function fakeSpawn(script) {
   return { spawn, calls };
 }
 
-function provider(script, options = {}) {
-  const fake = fakeSpawn(script);
+function provider(script, { ignore, ...options } = {}) {
+  const fake = fakeSpawn(script, { ignore });
   const perf = new Perf();
   const claude = new ClaudeCode({
     find: installed,
@@ -1055,4 +1057,273 @@ test("benign stderr with a non-zero exit is a crash, not a sign-in or network pr
       assert.match(e.message, /exit code 2/),
     );
   }
+});
+
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+test("close() during a request kills at once and removes the folder at once", async () => {
+  let io;
+  const { claude } = provider(
+    (child) => {
+      io = child;
+      io.send(init);
+    },
+    { ignore: ["SIGTERM"] },
+  );
+  const pending = claude.request({ objective: "x" });
+  pending.catch(() => {});
+  await tick();
+  await tick();
+  assert.ok(fs.existsSync(io.options.cwd));
+  claude.close();
+  // In the same call: no timer, no wait for the exit.
+  assert.deepEqual(io.kills, ["SIGTERM", "SIGKILL"]);
+  assert.equal(fs.existsSync(io.options.cwd), false);
+  await rejectsWith(pending, errors.cancelled);
+  // A late line after close never acts.
+  io.send(reply("late", [{ action: "press", text: "enter", effect: "none" }]));
+  await tick();
+  assert.equal(claude.round, null);
+});
+
+test("cancel escalates to SIGKILL when the process ignores SIGTERM", async () => {
+  let io;
+  const { claude } = provider(
+    (child) => {
+      io = child;
+      io.send(init);
+    },
+    { ignore: ["SIGTERM"], killGraceMs: 20 },
+  );
+  const pending = claude.request({ objective: "x" });
+  await tick();
+  await tick();
+  claude.cancel();
+  await rejectsWith(pending, errors.cancelled);
+  assert.deepEqual(io.kills, ["SIGTERM"]);
+  await wait(60);
+  assert.deepEqual(io.kills, ["SIGTERM", "SIGKILL"]);
+  // A process that stops on SIGTERM gets nothing more.
+  let quiet;
+  const polite = provider(
+    (child) => {
+      quiet = child;
+      child.send(init);
+    },
+    { killGraceMs: 20 },
+  );
+  const second = polite.claude.request({ objective: "x" });
+  await tick();
+  await tick();
+  polite.claude.cancel();
+  await rejectsWith(second, errors.cancelled);
+  await wait(60);
+  assert.deepEqual(quiet.kills, ["SIGTERM"]);
+});
+
+test("stale request folders older than an hour are swept on the first request", async () => {
+  const { sweepStale } = require("../app/intelligence/claude-code");
+  const root = fs.mkdtempSync(path.join(tmpRoot, "sweep-"));
+  const outside = fs.mkdtempSync(path.join(tmpRoot, "outside-"));
+  fs.writeFileSync(path.join(outside, "keep.txt"), "x");
+  const old = Date.now() / 1000 - 2 * 60 * 60;
+  const make = (name, age) => {
+    const folder = path.join(root, name);
+    fs.mkdirSync(folder);
+    fs.writeFileSync(path.join(folder, "f"), "x");
+    if (age) fs.utimesSync(folder, age, age);
+    return folder;
+  };
+  const stale = make("skyfall-claude-old1", old);
+  const fresh = make("skyfall-claude-new1");
+  const other = make("someone-else-old", old);
+  const file = path.join(root, "skyfall-claude-file");
+  fs.writeFileSync(file, "x");
+  fs.utimesSync(file, old, old);
+  const link = path.join(root, "skyfall-claude-link");
+  let linked = true;
+  try {
+    fs.symlinkSync(outside, link, "dir");
+    fs.lutimesSync(link, old, old);
+  } catch {
+    linked = false;
+  }
+  const { claude } = provider(
+    (io) => {
+      io.send(init);
+      io.send(reply("ok"));
+      io.exit(0);
+    },
+    { tmpRoot: root },
+  );
+  await claude.request({ objective: "x" });
+  assert.equal(fs.existsSync(stale), false);
+  assert.equal(fs.existsSync(fresh), true);
+  assert.equal(fs.existsSync(other), true);
+  assert.equal(fs.existsSync(file), true);
+  if (linked) assert.equal(fs.lstatSync(link).isSymbolicLink(), true);
+  assert.equal(fs.existsSync(path.join(outside, "keep.txt")), true);
+  // Only once per provider.
+  const again = make("skyfall-claude-old2", old);
+  await claude.request({ objective: "x" });
+  assert.equal(fs.existsSync(again), true);
+  assert.equal(sweepStale(root), 1);
+  assert.equal(sweepStale(path.join(root, "missing")), 0);
+});
+
+test("CRLF line ends and UTF-8 split across chunks are read correctly", async () => {
+  const pieces = [];
+  const { claude } = provider((io) => {
+    io.raw(JSON.stringify(init) + "\r\n");
+    const line = Buffer.from(
+      JSON.stringify(
+        delta({
+          type: "input_json_delta",
+          partial_json: '{"answer":"Café ✓ 日本',
+        }),
+      ) + "\r\n",
+    );
+    const at = line.indexOf(Buffer.from("✓")) + 1;
+    io.child.stdout.write(line.subarray(0, at));
+    io.child.stdout.write(line.subarray(at));
+    const last = Buffer.from(JSON.stringify(reply("Café ✓ 日本")) + "\r\n");
+    const split = last.indexOf(Buffer.from("日")) + 2;
+    io.child.stdout.write(last.subarray(0, split));
+    io.child.stdout.write(last.subarray(split));
+    io.exit(0);
+  });
+  const answer = await claude.request(
+    { objective: "x" },
+    { onText: (t) => pieces.push(t) },
+  );
+  assert.equal(answer.answer, "Café ✓ 日本");
+  assert.equal(pieces.join(""), "Café ✓ 日本");
+  assert.ok(!pieces.join("").includes("\ufffd"));
+});
+
+test("only the first result counts; a second one is ignored", async () => {
+  const { claude } = provider((io) => {
+    io.send(init);
+    io.send(reply("first"));
+    io.send(
+      reply("second", [{ action: "press", text: "enter", effect: "none" }]),
+    );
+    io.exit(0);
+  });
+  const answer = await claude.request({ objective: "x" });
+  assert.equal(answer.answer, "first");
+  assert.deepEqual(answer.steps, []);
+  const failing = provider((io) => {
+    io.send(result({ is_error: true, result: "Please run /login" }));
+    io.send(reply("ok"));
+    io.exit(0);
+  });
+  await rejectsWith(
+    failing.claude.request({ objective: "x" }),
+    errors.notSignedIn,
+  );
+});
+
+test("a spawn error other than ENOENT is a crash", async () => {
+  const throwing = provider();
+  throwing.claude.spawn = () => {
+    throw Object.assign(Error("spawn EACCES"), { code: "EACCES" });
+  };
+  await rejectsWith(
+    throwing.claude.request({ objective: "x" }),
+    errors.crashed,
+  );
+  const emitting = provider();
+  emitting.claude.spawn = (...args) => {
+    const child = fakeSpawn().spawn(...args);
+    setImmediate(() =>
+      child.emit("error", Object.assign(Error("x"), { code: "EPERM" })),
+    );
+    return child;
+  };
+  await rejectsWith(
+    emitting.claude.request({ objective: "x" }),
+    errors.crashed,
+    (e) => assert.doesNotMatch(e.message, /EPERM/),
+  );
+});
+
+// A fake `claude auth login` that may ignore SIGTERM.
+function loginSpawn({ ignore = [] } = {}) {
+  const calls = [];
+  const spawn = (file, args, options) => {
+    const child = new EventEmitter();
+    child.kills = [];
+    child.kill = (signal) => {
+      child.kills.push(signal);
+      if (!ignore.includes(signal))
+        setImmediate(() => child.emit("close", null, signal));
+    };
+    calls.push({ file, args, options, child });
+    return child;
+  };
+  return { spawn, calls };
+}
+
+test("login escalates to SIGKILL after the grace period on cancel and timeout", async () => {
+  const fake = loginSpawn({ ignore: ["SIGTERM"] });
+  const claude = new ClaudeCode({
+    find: installed,
+    spawn: fake.spawn,
+    killGraceMs: 20,
+    loginTimeoutMs: 15,
+  });
+  const controller = new AbortController();
+  const cancelled = claude.login({ signal: controller.signal });
+  controller.abort();
+  await rejectsWith(cancelled, errors.cancelled);
+  assert.deepEqual(fake.calls[0].child.kills, ["SIGTERM"]);
+  await wait(60);
+  assert.deepEqual(fake.calls[0].child.kills, ["SIGTERM", "SIGKILL"]);
+  // Timeout: the same escalation.
+  await rejectsWith(claude.login(), errors.timeout, (e) =>
+    assert.match(e.message, /too long/),
+  );
+  assert.deepEqual(fake.calls[1].child.kills, ["SIGTERM"]);
+  await wait(60);
+  assert.deepEqual(fake.calls[1].child.kills, ["SIGTERM", "SIGKILL"]);
+  // Close: both at once.
+  const slow = new ClaudeCode({
+    find: installed,
+    spawn: fake.spawn,
+    killGraceMs: 10000,
+  });
+  const closing = slow.login();
+  slow.close();
+  assert.deepEqual(fake.calls[2].child.kills, ["SIGTERM", "SIGKILL"]);
+  await rejectsWith(closing, errors.cancelled);
+  // A login that exited is never signalled again.
+  const done = loginSpawn();
+  const ended = new ClaudeCode({
+    find: installed,
+    spawn: done.spawn,
+    killGraceMs: 10,
+  });
+  const finished = ended.login();
+  done.calls[0].child.emit("exit", 0);
+  done.calls[0].child.emit("close", 0);
+  assert.deepEqual(await finished, { ok: true, code: 0 });
+  ended.close();
+  assert.deepEqual(done.calls[0].child.kills, []);
+});
+
+test("login shows the window on Windows on purpose and documents what is unverified", () => {
+  const fake = loginSpawn();
+  const claude = new ClaudeCode({ find: installed, spawn: fake.spawn });
+  claude.login().catch(() => {});
+  assert.equal(fake.calls[0].options.windowsHide, false);
+  claude.close();
+  const source = fs.readFileSync(
+    path.join(__dirname, "..", "app", "intelligence", "claude-code.js"),
+    "utf8",
+  );
+  assert.match(
+    source,
+    /UNVERIFIED: how `claude auth login` behaves without a terminal/,
+  );
 });
