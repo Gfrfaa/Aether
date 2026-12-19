@@ -355,7 +355,11 @@ class Guard {
   // `onInput`, if given, is called synchronously just before the guard sends
   // a native button press itself, so the caller can count the step as sent.
   // If it throws, nothing is pressed.
-  async before(step, check, { requireReview = false, onInput } = {}) {
+  async before(
+    step,
+    check,
+    { requireReview = false, onInput, beforeTyping } = {},
+  ) {
     const { signal, observation } = this;
     this.cached = null;
     // What an earlier step knew about the person's clicks is out of date.
@@ -432,6 +436,12 @@ class Guard {
       if (app && this.front()?.id !== app.id) stale();
       // It also quoted words from one window, so the key must go to that one.
       if (words && !(await this.inWindow(await typed.window, item))) stale();
+      signal.throwIfAborted();
+    }
+    // A Windows verifier may need a slow field read. Only read after
+    // approval, and leave the final screen and focus checks until after it.
+    if (step.action === "type" && beforeTyping) {
+      await beforeTyping();
       signal.throwIfAborted();
     }
     // A target must still look as it did in the proposal after confirmation.

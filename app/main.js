@@ -2507,19 +2507,47 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       if (tracked) advance(task, taskStates.EXECUTING);
       begin();
     };
+    const measure = stepId != null && (a === "type" || a === "scroll");
+    const windowsRead = measure && fromModel && process.platform === "win32";
+    let checkHands, scrollWindow;
+    const captureFacts = async () => {
+      if (windowsRead) {
+        await check();
+        const hands = guard.hands();
+        const window = frontNow();
+        if (!window || (target && window !== target))
+          throw Error(targetChanged);
+        // A short click or key can be over before the helper replies.
+        if (a === "scroll") scrollWindow = window;
+        checkHands = () => {
+          if (token !== epoch) throw Error("Cancelled");
+          const now = guard.hands();
+          if (hands.clicks !== now.clicks || hands.strokes !== now.strokes)
+            throw Error("Paused · You took control");
+        };
+      }
+      captured = await captureBefore(s, readFacts(false, fromModel)).catch(
+        () => undefined,
+      );
+      if (windowsRead) {
+        await check();
+        checkHands();
+        if ((target ?? scrollWindow) !== frontNow()) throw Error(targetChanged);
+      }
+    };
+    // No verifier wait may separate the final typing check from the input.
+    const beforeTyping =
+      windowsRead && a === "type" && !localOnly ? captureFacts : undefined;
     const before = localOnly
       ? {}
       : await guard.before(s, check, {
           requireReview: !!resolveStep,
           onInput,
+          beforeTyping,
         });
     if (token !== epoch) throw Error("Cancelled");
     if (tracked) advance(task, taskStates.EXECUTING);
-    // Typing and scrolling are judged against what was there before.
-    if (stepId != null && (a === "type" || a === "scroll"))
-      captured = await captureBefore(s, readFacts(false, fromModel)).catch(
-        () => undefined,
-      );
+    if (measure && !beforeTyping) await captureFacts();
     if (token !== epoch) throw Error("Cancelled");
     let arrived = false;
     // What the person does from here on isn't part of this step. `own` is what
@@ -2669,7 +2697,12 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       if (a.includes("click") && !localOnly) await guard.recheck(before, s);
       begin();
       const send = (place) => {
-        if (a === "scroll") return driver.scroll(s.dy);
+        if (a === "scroll") {
+          checkHands?.();
+          if (scrollWindow && scrollWindow !== frontNow())
+            throw Error(targetChanged);
+          return driver.scroll(s.dy);
+        }
         tapPointer();
         return clicking(place);
       };
@@ -2762,6 +2795,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
         async () => {
           await check();
           await stays?.();
+          if (!begun) checkHands?.();
           begin();
         },
         (ms) => {

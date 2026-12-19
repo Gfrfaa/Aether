@@ -521,6 +521,8 @@ On Linux there’s only one pointer, so Opensky moves yours.
 
 **Before it types or presses a key**, Opensky checks where the keys would go: the same window, the same box in the same place, and nothing in that box has changed. A video or a clock elsewhere doesn’t matter. If it can’t tell which box has the keyboard, or that box fills most of the window, the whole window has to look the same. If it can’t tell that either, the whole screen does. If you clicked something yourself since Opensky last looked, such as another chat in the same app, the whole window has to look the same too. Keys that only move around, such as Tab and the arrows, skip this picture check.
 
+**On Windows**, the local verifier reads a typing target after any required approval. SkyFall checks focus and the screen again after that read, before sending the first character. A click or keystroke during the read stops the step. A model’s scroll also stops if the foreground window changes while SkyFall checks the scroll position or moves the pointer.
+
 **After its own clicks, keys and opening an app**, it gives the screen up to about a second, or two for an app, to finish drawing. If more steps follow an app that hasn’t shown its window yet, it waits up to about five seconds for it, and skips those steps if it doesn’t come. What it sees then is what the next step is compared with.
 
 ### Rules

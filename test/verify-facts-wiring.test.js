@@ -238,3 +238,142 @@ test("waiting for a fact never holds a quit open", () => {
   const uia = source.slice(source.indexOf("function uiaFacts"));
   assert.match(uia, /timer\.unref\?\.\(\)/);
 });
+
+for (const change of ["field", "pixels", "click", "keystroke"]) {
+  test(
+    "Windows rejects a stale typing target during verification: " + change,
+    async (t) => {
+      let field = "first",
+        frame = "frame",
+        clicks = 0,
+        strokes = 0;
+      const driver = desk({ clicks: () => clicks, strokes: () => strokes });
+      let read = false;
+      const { windows } = helper({
+        fieldValue: () => {
+          read = true;
+          if (change === "field") field = "second";
+          if (change === "pixels") frame = "edited";
+          if (change === "click") clicks++;
+          if (change === "keystroke") strokes++;
+          return "sample";
+        },
+        fieldId: () => field,
+      });
+      const main = loadMain(t, {
+        platform: "win32",
+        driver,
+        windows,
+        client: fakeClient(async (client) => {
+          main.guard.saw(frame, main.guard.hands());
+          await client.observe(frame);
+          return client.act([{ action: "type", text: "hello" }]);
+        }),
+      });
+      main.helpers.focus = async () => ({
+        window: "window",
+        frame: { x: 0, y: 0, width: 800, height: 600 },
+        field: { id: field, x: 100, y: 100, width: 200, height: 40 },
+      });
+      main.guard.read = async () => frame;
+      main.command("Fill in the greeting");
+      await untilEnded(main);
+      assert.equal(read, true);
+      assert.deepEqual(driver.log.typed, []);
+      const end = lastEnd(main);
+      if (change === "field" || change === "pixels")
+        assert.equal(end.notice?.title, "Paused");
+      else assert.equal(end.kind, "paused");
+    },
+  );
+}
+
+test("Windows never reads a field value when the person declines typing", async (t) => {
+  const { log, windows } = helper({ fieldValue: "sample", fieldId: "first" });
+  const driver = desk();
+  const main = loadMain(t, {
+    platform: "win32",
+    driver,
+    windows,
+    approve: () => false,
+    client: fakeClient(async (client) => {
+      await client.observe("frame");
+      return client.act([{ action: "type", text: "hello" }]);
+    }),
+  });
+  main.inside.setConfig({ reviewMode: "all" });
+  await main.command("Fill in the greeting");
+  assert.deepEqual(main.approvals, ["type"]);
+  assert.deepEqual(driver.log.typed, []);
+  assert.deepEqual(log.asked, []);
+});
+
+test("Windows doesn't scroll another window after waiting for scroll facts", async (t) => {
+  let active = "first";
+  const driver = desk({ active: () => active });
+  const { windows } = helper({
+    scrollPosition: () => {
+      active = "second";
+      return 10;
+    },
+  });
+  const main = loadMain(t, {
+    platform: "win32",
+    driver,
+    windows,
+    client: scrollBy(300),
+  });
+  main.command("Look further down");
+  await untilEnded(main);
+  assert.deepEqual(driver.log.scrolls, []);
+});
+
+test("Windows checks the foreground again after moving the pointer for a scroll", async (t) => {
+  let active = "first";
+  const driver = desk({
+    active: () => active,
+    move: async () => {
+      active = "second";
+    },
+  });
+  const { windows } = helper({ scrollPosition: 10 });
+  const main = loadMain(t, {
+    platform: "win32",
+    driver,
+    windows,
+    client: fakeClient(async (client) => {
+      await client.observe("frame");
+      return client.act([{ action: "scroll", x: 500, y: 500, dy: 300 }]);
+    }),
+  });
+  await main.command("Look further down");
+  assert.equal(active, "second");
+  assert.deepEqual(driver.log.scrolls, []);
+});
+
+test("Windows Stop during a pending verifier read cannot type a first character", async (t) => {
+  const pending = Promise.withResolvers(),
+    started = Promise.withResolvers();
+  const { windows } = helper({
+    fieldValue: () => {
+      started.resolve();
+      return pending.promise;
+    },
+  });
+  const driver = desk();
+  const main = loadMain(t, {
+    platform: "win32",
+    driver,
+    windows,
+    client: fakeClient(async (client) => {
+      await client.observe("frame");
+      return client.act([{ action: "type", text: "hello" }]);
+    }),
+  });
+  const request = main.command("Fill in the greeting");
+  await started.promise;
+  main.inside.stop();
+  pending.resolve("sample");
+  await request;
+  assert.deepEqual(driver.log.typed, []);
+});
