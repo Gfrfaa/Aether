@@ -4,6 +4,7 @@ const { EventEmitter } = require("node:events");
 const { PassThrough } = require("node:stream");
 const { spawn, spawnSync } = require("node:child_process");
 const { readFileSync } = require("node:fs");
+const { win32 } = require("node:path");
 const {
   createAdapter,
   createKeys,
@@ -1369,6 +1370,256 @@ test(
       );
     } finally {
       adapter.close?.();
+    }
+  },
+);
+
+// A small WinForms window with known, synthetic text: a text box, a password
+// box, a combo box and a list. It tries to come to the front, focuses the
+// text box and says {"focused":"text","front":…,"has":…} once focus has
+// settled. A "secret" line on stdin moves focus to the password box and gets
+// the same answer for it. Any other line, or stdin closing, closes it. Its
+// window title and texts are synthetic; none of them is ever printed.
+const formScript = String.raw`
+$ErrorActionPreference = 'Stop'
+Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+Add-Type -Namespace SkyFallTest -Name Front -MemberDefinition '[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);'
+$out = [IO.StreamWriter]::new([Console]::OpenStandardOutput(), [Text.UTF8Encoding]::new($false))
+$out.AutoFlush = $true
+# A StreamReader reads stdin off the UI thread. Console.In would block it.
+$in = [IO.StreamReader]::new([Console]::OpenStandardInput())
+function Say($value) { $out.WriteLine((ConvertTo-Json -InputObject $value -Compress)) }
+$form = [Windows.Forms.Form]::new()
+$form.Text = 'SkyFall synthetic test form'
+$form.TopMost = $true
+$form.StartPosition = [Windows.Forms.FormStartPosition]::Manual
+$form.Location = [Drawing.Point]::new(60, 60)
+$form.ClientSize = [Drawing.Size]::new(460, 320)
+function Place($control, [int]$top) {
+  $control.Location = [Drawing.Point]::new(20, $top)
+  $control.Width = 400
+  $form.Controls.Add($control)
+}
+$text = [Windows.Forms.TextBox]::new()
+$text.Text = '__TEXT__'
+Place $text 20
+$secret = [Windows.Forms.TextBox]::new()
+$secret.UseSystemPasswordChar = $true
+$secret.Text = '__SECRET__'
+Place $secret 60
+$combo = [Windows.Forms.ComboBox]::new()
+$combo.DropDownStyle = [Windows.Forms.ComboBoxStyle]::DropDownList
+$combo.Items.AddRange([object[]]@('Synthetic choice one', 'Synthetic choice two'))
+$combo.SelectedIndex = 0
+Place $combo 100
+$list = [Windows.Forms.ListBox]::new()
+$list.Items.AddRange([object[]]@('Synthetic item one', 'Synthetic item two', 'Synthetic item three'))
+$list.Height = 120
+Place $list 140
+$state = @{ phase = 'front'; ticks = 0; wait = 0; want = $null; name = ''; task = $null }
+$timer = [Windows.Forms.Timer]::new()
+$timer.Interval = 100
+$timer.Add_Tick({
+  try {
+    $front = [SkyFallTest.Front]::GetForegroundWindow() -eq $form.Handle
+    if ($state.phase -ceq 'front') {
+      $state.ticks++
+      if (!$front -and $state.ticks -lt 50) {
+        $form.Activate()
+        [void][SkyFallTest.Front]::SetForegroundWindow($form.Handle)
+        return
+      }
+      [void]$text.Focus()
+      $state.phase = 'settle'; $state.wait = 5; $state.want = $text; $state.name = 'text'
+      return
+    }
+    if ($state.phase -ceq 'settle') {
+      $state.wait--
+      if ($state.wait -gt 0) { return }
+      Say @{ focused = $state.name; front = $front; has = $state.want.Focused }
+      $state.phase = 'listen'
+      $state.task = $in.ReadLineAsync()
+      return
+    }
+    if (!$state.task.IsCompleted) { return }
+    if ($state.task.Result -ceq 'secret') {
+      [void]$secret.Focus()
+      $state.phase = 'settle'; $state.wait = 5; $state.want = $secret; $state.name = 'secret'
+      return
+    }
+    $timer.Stop()
+    $form.Close()
+  } catch {
+    Say @{ error = $true }
+    $timer.Stop()
+    $form.Close()
+  }
+})
+$form.Add_Shown({ $timer.Start() })
+[Windows.Forms.Application]::Run($form)
+`;
+
+function openForm(text, secret) {
+  const { SystemRoot = "C:\\Windows" } = process.env;
+  const dir = win32.join(SystemRoot, "System32", "WindowsPowerShell", "v1.0");
+  const command = formScript
+    .replace("__TEXT__", text)
+    .replace("__SECRET__", secret);
+  const child = spawn(
+    win32.join(dir, "powershell.exe"),
+    ["-NoLogo", "-NoProfile", "-NonInteractive", "-STA", "-Command", command],
+    { cwd: dir, stdio: ["pipe", "pipe", "pipe"] },
+  );
+  const lines = [];
+  let buffer = "",
+    errors = "",
+    pending = null,
+    ended = false;
+  const deliver = () => {
+    if (pending && lines.length) {
+      const { resolve, timer } = pending;
+      pending = null;
+      clearTimeout(timer);
+      resolve(JSON.parse(lines.shift()));
+    }
+  };
+  const exited = new Promise((resolve) => {
+    const end = () => {
+      if (ended) return;
+      ended = true;
+      if (pending) {
+        clearTimeout(pending.timer);
+        pending.reject(Error(`The synthetic form ended early.\n${errors}`));
+        pending = null;
+      }
+      resolve();
+    };
+    child.once("close", end);
+    child.once("error", (error) => {
+      errors += String(error);
+      end();
+    });
+  });
+  child.stdin.on("error", () => {});
+  child.stderr.setEncoding("utf8").on("data", (chunk) => (errors += chunk));
+  child.stdout.setEncoding("utf8").on("data", (chunk) => {
+    buffer += chunk;
+    const parts = buffer.split("\n");
+    buffer = parts.pop();
+    for (const part of parts) if (part.trim()) lines.push(part.trim());
+    deliver();
+  });
+  return {
+    next: (ms) =>
+      new Promise((resolve, reject) => {
+        if (ended && !lines.length)
+          return reject(Error(`The synthetic form ended early.\n${errors}`));
+        const timer = setTimeout(() => {
+          pending = null;
+          reject(Error(`The synthetic form didn’t answer in time.\n${errors}`));
+        }, ms);
+        pending = { resolve, reject, timer };
+        deliver();
+      }),
+    send: (line) => child.stdin.write(line + "\n"),
+    async close() {
+      if (!ended) {
+        child.stdin.end();
+        const timer = setTimeout(() => child.kill(), 10_000);
+        await exited;
+        clearTimeout(timer);
+      }
+    },
+  };
+}
+
+// The new paths against real controls. Only counts, kinds and yes or no are
+// printed, never a value. Where the runner's desktop won't put the form in
+// front, the test says so and is skipped. It never passes without checking.
+test(
+  "Windows reads a real synthetic form: its kinds, a text box's value, a password box",
+  { skip: process.platform !== "win32", timeout: 180_000 },
+  async (t) => {
+    const text = "Synthetic field text 4096";
+    const secret = "synthetic-placeholder-0000";
+    const form = openForm(text, secret);
+    const adapter = createAdapter(spawn, { timeout: 30_000 });
+    const report = {};
+    try {
+      const shown = await form.next(90_000);
+      if (shown.front !== true || shown.has !== true) {
+        report.skipped = true;
+        report.front = shown.front === true;
+        report.focused = shown.has === true;
+        t.skip(
+          "The runner's desktop didn't let the synthetic form come to the front with its text box focused, so no real control was checked.",
+        );
+        return;
+      }
+      let started = performance.now();
+      const wide = await adapter.snapshot({ wide: true });
+      timing("real-wide", since(started));
+      const counts = {};
+      for (const { role } of wide?.controls ?? [])
+        counts[role] = (counts[role] ?? 0) + 1;
+      report.kinds = wide === null ? "none" : counts;
+      // This form labels nothing, so every one of these is nameless: the
+      // items' and the boxes' own text is never read.
+      const own = (wide?.controls ?? []).filter(
+        (c) =>
+          ![
+            "button",
+            "link",
+            "tab",
+            "checkbox",
+            "radio",
+            "menuitem",
+            "switch",
+          ].includes(c.role),
+      );
+      report.unnamed = own.every((c) => c.name === "");
+      report.quiet = !/synthetic/i.test(JSON.stringify(wide));
+      started = performance.now();
+      const front = await adapter.field();
+      timing("real-field", since(started));
+      report.text = front?.field?.kind ?? "none";
+      report.textPassword = front?.field?.password ?? "none";
+      started = performance.now();
+      const value = await facts(adapter).fieldValue();
+      timing("real-field-value", since(started));
+      report.matches = value === text;
+      form.send("secret");
+      const moved = await form.next(30_000);
+      report.secretFocused = moved.front === true && moved.has === true;
+      const hidden = await adapter.field();
+      report.password = hidden?.field?.password ?? "none";
+      report.otherField =
+        Boolean(hidden?.field?.id) && hidden.field.id !== front?.field?.id;
+      const hiddenValue = await facts(adapter).fieldValue();
+      report.passwordValue = hiddenValue === null ? "null" : typeof hiddenValue;
+
+      assert.ok(wide, "The wider map of the synthetic form was unknown.");
+      assert.equal(wide.window, front?.window, "Not the same window.");
+      // One text box. The password box is never in the map.
+      assert.equal(counts.edit, 1, JSON.stringify(counts));
+      assert.ok(counts.combobox >= 1, JSON.stringify(counts));
+      assert.ok(counts.list >= 1, JSON.stringify(counts));
+      assert.ok(report.unnamed, "A field, list or item had a name.");
+      assert.ok(report.quiet, "The map carried the form's text.");
+      assert.equal(report.text, "edit");
+      assert.equal(report.textPassword, false);
+      assert.ok(
+        report.matches,
+        `The text box's value didn't come back (${value === null ? "null" : typeof value}).`,
+      );
+      assert.ok(report.secretFocused, "The password box didn't get focus.");
+      assert.equal(report.password, true);
+      assert.ok(report.otherField, "The password box had the text box's id.");
+      assert.equal(hiddenValue, null, "A password box's value came back.");
+    } finally {
+      console.log(`UIA real: ${JSON.stringify(report)}`);
+      adapter.close();
+      await form.close();
     }
   },
 );
