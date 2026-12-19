@@ -302,3 +302,83 @@ for (const kind of ["frame", "crop"])
     assert.equal(captures(main).length, 0);
     assert.deepEqual(lastEnd(main), refusal("KeePass"));
   });
+
+// Fifth review, item 2: pointing reads the names of the controls in the
+// window in front, so it is a look at that app too.
+function recordingAccess() {
+  const calls = [];
+  return {
+    calls,
+    warm() {},
+    close() {},
+    dispose() {},
+    run: async (name) => {
+      calls.push(name);
+      return null;
+    },
+  };
+}
+
+test("“point to …” in front of a sensitive app reads none of its controls", async (t) => {
+  const access = recordingAccess();
+  const main = loadMain(t, {
+    platform: "win32",
+    driver: desk(),
+    access,
+    front: () => keepass,
+  });
+  main.command("point to the Copy password");
+  await untilEnded(main);
+  assert.ok(!access.calls.includes("snapshot"), access.calls.join(", "));
+  assert.deepEqual(lastEnd(main), refusal("KeePass"));
+});
+
+test("a model's “point to …” after a sensitive app came to the front reads none of its controls", async (t) => {
+  const access = recordingAccess();
+  let front = notepad;
+  let pointed;
+  const main = loadMain(t, {
+    platform: "win32",
+    driver: desk(),
+    access,
+    front: () => front,
+    client: fakeClient(async (client) => {
+      front = keepass;
+      const before = access.calls.length;
+      try {
+        pointed = await client.point("point to the Copy password");
+      } finally {
+        access.calls.splice(0, before);
+      }
+      return "Marked";
+    }),
+  });
+  main.command("Help me log in");
+  await untilEnded(main);
+  assert.equal(pointed, undefined);
+  assert.ok(!access.calls.includes("snapshot"), access.calls.join(", "));
+  assert.deepEqual(lastEnd(main), refusal("KeePass"));
+});
+
+test("a request for a model in front of a sensitive app is refused before the model is asked", async (t) => {
+  let asked = 0;
+  const main = loadMain(t, {
+    platform: "win32",
+    driver: desk(),
+    front: () => keepass,
+    client: fakeClient(async () => {
+      asked++;
+      return "Done";
+    }),
+  });
+  main.command("What is the master password?");
+  await untilEnded(main);
+  assert.equal(asked, 0);
+  assert.deepEqual(main.claude.requests, []);
+  assert.deepEqual(lastEnd(main), refusal("KeePass"));
+  assert.equal(on(main.sent, "ui").filter(([n]) => n === "end").length, 1);
+  // The person's own Level 1 commands and “stop” still work there.
+  main.command("volume up");
+  await untilEnded(main, 2);
+  assert.equal(lastEnd(main).kind, "done");
+});

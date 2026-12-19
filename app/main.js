@@ -2907,7 +2907,15 @@ function connect() {
     },
     observe: (frame, share = true) =>
       guard.observe(frame, share && config.shareControls === true),
-    point: (text) => guard.point(text, config.language),
+    // Pointing reads the names of the controls in the window in front.
+    point: (text) => {
+      try {
+        keepOut("capture");
+      } catch (error) {
+        return Promise.reject(error);
+      }
+      return guard.point(text, config.language);
+    },
     partial: (text) => ui("partial", text),
     numbers: (text) => {
       const command = numberCommand(text, numbers.active, config.language);
@@ -3355,6 +3363,10 @@ async function run(input) {
         finish(result || done, note ? "note" : "done");
       }
     } else {
+      // A request a model would serve, or pointing, which reads the names of
+      // the controls in the window in front, is refused while a sensitive
+      // app is there. The person's own commands above still work.
+      keepOut("capture");
       if (target) {
         arm();
         status(tr("Looking at your screen"));
