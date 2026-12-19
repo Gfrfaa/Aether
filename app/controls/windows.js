@@ -1107,11 +1107,15 @@ function createAdapter(
 // What reads a field's value, for each adapter. Only facts() below asks it.
 const readers = new WeakMap();
 
-// The verifier's facts (app/verify.js), from one adapter. Every one asks the
-// helper afresh. fieldValue() is the only way out for a field's value: it
+// The verifier's facts (app/verify.js), from one adapter. A value and the
+// following identity must describe the same UI Automation observation.
+// fieldValue() is the only way out for a field's value: it
 // hands it to the verifier in memory, which keeps only a count, a length and
 // a keyed hash. It is never logged, stored, sent to a model or put in an error.
 function facts(adapter = module.exports) {
+  // Each verification phase gets its own facts object. Keep only the id
+  // until the verifier asks for it, never the value or the helper reply.
+  let pairedId;
   const look = async () => {
     try {
       return (await adapter?.field?.()) ?? null;
@@ -1124,6 +1128,11 @@ function facts(adapter = module.exports) {
       return (await look())?.window ?? null;
     },
     async fieldId() {
+      if (pairedId !== undefined) {
+        const id = pairedId;
+        pairedId = undefined;
+        return id;
+      }
       return (await look())?.field?.id ?? null;
     },
     async scrollPosition() {
@@ -1137,7 +1146,11 @@ function facts(adapter = module.exports) {
       const read = readers.get(adapter);
       if (!read) return null;
       try {
-        return (await read())?.typed ?? null;
+        pairedId = undefined;
+        const reply = await read();
+        const text = reply?.typed ?? null;
+        if (text !== null) pairedId = reply.facts.field.id;
+        return text;
       } catch {
         return null;
       }

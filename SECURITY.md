@@ -71,7 +71,9 @@ Opensky can read names, roles, locations and local identifiers for supported con
 
 With each picture for a request, and again before it types, Opensky also asks the system which control has the keyboard. It keeps only a random or hashed identifier and a position, for any kind of control including a password field. It never asks for that control’s name or text. The answer stays in memory on your computer and isn’t logged or sent. On Windows, a small helper process starts when the bar opens, so that the answer comes quickly. It looks only when asked, and ends after 10 minutes without work or when Opensky quits.
 
-Screenshots still cover the primary display.
+On Windows, a separate UI Automation check verifies steps proposed by an AI. The helper can read the focused field’s value for an Edit or Document control unless Windows marks it as a password field. It discards values over 20,000 characters. Only the typing verifier uses the value. It compares a count, length and keyed hashes in memory. SkyFall doesn’t save, log or send the value from this check. Text visible in screenshots may still reach your provider.
+
+Windows screenshots cover the primary display by default. With [`SKYFALL_FOLLOW_WINDOW=1`](PRODUCT.md#seeing-the-screen), typed requests outside voice sessions can share or record the **entire monitor** containing most of the foreground window. Close private windows there first. SkyFall pins one monitor for the request and rejects ambiguous capture sources. It doesn’t switch monitors during a voice session.
 
 For [numbered navigation](docs/commands.md#choose-a-control-by-number), Opensky holds the selected window's control references locally between commands for up to 20 seconds. The overlay receives only badge positions. A numbered click requires local review, including a screen preview, and consumes the list. Stop clears the list. Number commands recognized from typed input or local Whisper do not send the selection or preview to a model.
 

@@ -148,7 +148,8 @@ const {
 } = require("./controls/review");
 const { paste } = require("./paste");
 const { portalDisplay, portalSource } = require("./gnome");
-const { createShare, primarySource } = require("./share");
+const displays = require("./displays");
+const { createShare, primarySource, displaySource } = require("./share");
 const exclusions = require("./exclusions");
 const frames = require("./frames");
 const { createRegistry, decide: resourcePolicy } = require("./resources");
@@ -492,9 +493,53 @@ function problem(message) {
   );
 }
 const primary = () => screen.getPrimaryDisplay();
+// A typed Windows request can opt into the screen of the foreground
+// window. Pin it after the bar gives focus back, never follow a focus
+// change mid-request or switch a live voice stream to another screen.
+const followWindow =
+  process.platform === "win32" && process.env.SKYFALL_FOLLOW_WINDOW === "1";
+let pinned = null;
+const targetChanged = "Paused · The target changed. Ask again.";
+function windowDisplay(list) {
+  const options = {
+    physical: true,
+    strict: true,
+    toScreenRect: (r) => screen.dipToScreenRect(null, r),
+  };
+  const display = displays.targetDisplay(
+    list,
+    driver.foregroundBounds(),
+    options,
+  );
+  const frame = displays.frame(display, options);
+  if (
+    !frame ||
+    !Number.isSafeInteger(display.id) ||
+    display.id === -1 ||
+    list.filter((d) => d.id === display.id).length !== 1
+  )
+    throw Error(targetChanged);
+  return { display, frame, layout: displays.arrangement(list) };
+}
+function checkDisplay() {
+  if (!pinned) return;
+  const now = windowDisplay(screen.getAllDisplays());
+  if (
+    now.display.id !== pinned.display.id ||
+    JSON.stringify(now.frame.physical) !==
+      JSON.stringify(pinned.frame.physical) ||
+    !displays.sameArrangement(now.layout, pinned.layout)
+  )
+    throw Error(targetChanged);
+}
+function unpinDisplay() {
+  if (!pinned) return;
+  pinned = null;
+  sharing.end();
+}
 // On GNOME the person picks which display to share.
 const shared = () => {
-  if (!driver.gnome) return primary();
+  if (!driver.gnome) return pinned?.display ?? primary();
   const display = portalDisplay(screen.getAllDisplays(), driver.portal.bounds);
   if (!display) throw Error("Can't verify the display selected in GNOME.");
   return display;
@@ -567,6 +612,7 @@ function refuseFor({ template, name }) {
 function keepOut(kind) {
   const reason = excludedNow(kind);
   if (reason) throw refuseFor(reason);
+  checkDisplay();
 }
 // Steps that send input to the app in front. Volume and media keys from the
 // person's own command go to the system, so they still work in front of an
@@ -604,6 +650,7 @@ const guard = new Guard({
       (mac && !systemPreferences.isTrustedAccessibilityClient(false))
     )
       return null;
+    if (pinned) return pinned.frame.physical;
     const display = primary();
     if (mac) return display.bounds;
     if (linux && display.scaleFactor !== 1) return null;
@@ -625,7 +672,7 @@ const guard = new Guard({
       allowed = await approve(proposal, tr, {
         locale,
         display: shared(),
-        anchor: driver.gnome ? undefined : layout.anchor(),
+        anchor: driver.gnome || pinned ? undefined : layout.anchor(),
         globalKeys: !driver.gnome,
         listen: spoken ? listenForAnswer : undefined,
         onEnd: (why, question) => {
@@ -713,11 +760,12 @@ function listenForAnswer({ words, answer: reply, level }) {
 }
 const numbers = new Numbers({
   guard,
-  size: () => primary().bounds,
+  size: () => pinned?.frame.dip ?? primary().bounds,
   show: (points) => mark({ action: "numbers", points }),
   hide: clearOverlay,
   click: (step) => act([step], false, { own: true }),
   expire: () => {
+    if (!busy) unpinDisplay();
     if (!busy && !voice) globalShortcut.unregister("Escape");
     if (!busy) end("note", tr("Numbers hidden."));
   },
@@ -1505,12 +1553,18 @@ function clearOverlay() {
   }
 }
 const sharing = createShare(async () => {
+  const target = pinned;
   const selected = driver.gnome && driver.portal.bounds;
   if (driver.gnome && !selected) return null;
   const sources = await desktopCapturer.getSources({
     types: ["screen"],
     thumbnailSize: { width: 0, height: 0 },
   });
+  if (target !== pinned) return null;
+  if (target) {
+    checkDisplay();
+    return displaySource(sources, target.display.id);
+  }
   if (!driver.gnome)
     return primarySource(sources, primary().id, driver.primaryScreen);
   return selected === driver.portal.bounds
@@ -1545,6 +1599,7 @@ function stop(message = "") {
   // Ends a Claude request in flight, whichever client started it. A sign-in
   // that is still waiting ends only on the person's own Stop (personStop).
   claude.cancel();
+  pinned = null;
   sharing.end();
   live?.close();
   live = null;
@@ -1609,7 +1664,10 @@ function finish(message, kind = "done") {
   end(kind, message);
   ui("busy", false);
   if (!voice) {
-    if (!numbers.active) globalShortcut.unregister("Escape");
+    if (!numbers.active) {
+      unpinDisplay();
+      globalShortcut.unregister("Escape");
+    }
     ui("release");
     clearTimeout(idleTimer);
     idleTimer = setTimeout(() => {
@@ -1709,10 +1767,18 @@ function media(kind, arg) {
   }
   // A recording lasts as long as asked, so only still captures are timed.
   const done = kind === "record" ? () => {} : perf.start("capture." + kind);
-  const taken =
-    unseen && kind !== "record"
-      ? unseen.read(() => takeMedia(kind, arg))
-      : takeMedia(kind, arg);
+  // Hiding the pointer and opening a stream can each take time. Never
+  // start a delayed read on another display or return a stale picture.
+  const target = pinned;
+  const take = async () => {
+    if (target !== pinned) throw Error("Cancelled");
+    if (target && unseen?.needed) keepOut("capture");
+    const result = await takeMedia(kind, arg);
+    if (target !== pinned) throw Error("Cancelled");
+    if (target) keepOut("capture");
+    return result;
+  };
+  const taken = unseen && kind !== "record" ? unseen.read(take) : take();
   return taken.finally(done);
 }
 async function takeMedia(kind, arg) {
@@ -1741,7 +1807,9 @@ async function takeMedia(kind, arg) {
   // measures the stream itself, and a crop stays at full resolution.
   const frame = {
     maxEdge: framePreset.maxEdge,
-    quality: frames.quality(primary().size ?? primary().bounds) / 100,
+    quality:
+      frames.quality(pinned?.frame.dip ?? primary().size ?? primary().bounds) /
+      100,
   };
   const opening = !streamOpen && !streamOpening;
   const opened = opening ? perf.start("capture.open") : null;
@@ -1982,10 +2050,10 @@ function expectation({ action, text }) {
 let verifyStep = verifyOutcome;
 // On Windows a model's step is also checked with UI Automation
 // (app/controls/windows.js facts()): the window in front, the focused field,
-// its scroll position and its value. Each is one read-only request to the
-// helper, under the helper's own 1850 ms timeout, asked only before typing or
-// scrolling (capture) and after a step (verify), never between them and the
-// input. A fact that throws, or hasn't answered after `factWait` ms, reads as
+// its scroll position and its value. The value and field id share one
+// read-only reply. The helper has its own 1850 ms timeout. It is asked
+// only before typing or scrolling (capture) and after a step (verify).
+// A fact that throws, or hasn't answered after `factWait` ms, reads as
 // unavailable, and the verifier falls back. The person's own commands and
 // workflows never ask, so they keep their speed. The field's value is handed
 // straight to app/verify.js, which keeps only a count, a length and a keyed
@@ -2270,7 +2338,8 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
   // sensitive app in front.
   if (steps.some((step) => sendsInput(step, localOnly))) keepOut("input");
   const { signal } = guard;
-  const bounds = compositor ? await driver.monitor() : primary().bounds;
+  const targetFrame = pinned?.frame;
+  const bounds = compositor ? await driver.monitor() : shared().bounds;
   let last = await cursor(),
     result = "";
   // Whether the step being checked sends input to the app in front. Each
@@ -2313,7 +2382,11 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
     // Approval may move the pointer. Preserve the original destination for
     // model clicks that omitted a position. Explicit built-in commands keep
     // their existing behavior, including the local scroll shortcut.
-    if (!localOnly && a.includes("click") && s.x == null) {
+    if (targetFrame && pointerInput && s.x == null) {
+      const point = displays.dipToGrid(targetFrame, last);
+      if (!point?.inside) throw Error(targetChanged);
+      s = { ...s, x: point.x, y: point.y };
+    } else if (!localOnly && a.includes("click") && s.x == null) {
       const x = ((last.x - bounds.x) * 1000) / bounds.width,
         y = ((last.y - bounds.y) * 1000) / bounds.height;
       if (!(x >= 0 && y >= 0 && x < 1000 && y < 1000))
@@ -2557,15 +2630,26 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
     }
     if (mac && !systemPreferences.isTrustedAccessibilityClient(false))
       throw Error("Allow Accessibility in Settings to control apps.");
-    const p = s.x != null &&
-      (a === "move" || pointerInput) && {
-        x:
-          bounds.x +
-          Math.min(bounds.width - 1, Math.round((s.x * bounds.width) / 1000)),
-        y:
-          bounds.y +
-          Math.min(bounds.height - 1, Math.round((s.y * bounds.height) / 1000)),
-      };
+    const placed = s.x != null && (a === "move" || pointerInput);
+    const p =
+      placed &&
+      (targetFrame
+        ? displays.gridToDip(targetFrame, s)
+        : {
+            x:
+              bounds.x +
+              Math.min(
+                bounds.width - 1,
+                Math.round((s.x * bounds.width) / 1000),
+              ),
+            y:
+              bounds.y +
+              Math.min(
+                bounds.height - 1,
+                Math.round((s.y * bounds.height) / 1000),
+              ),
+          });
+    if (placed && !p) throw Error(targetChanged);
     if (ownPointer && (a === "move" || pointerInput)) {
       // Without a place, it means where the person is pointing.
       const at = p || (await check());
@@ -2580,14 +2664,16 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
         tapPointer();
         return clicking(place);
       };
+      const physical =
+        p && targetFrame ? displays.gridToPhysical(targetFrame, s) : undefined;
       if (p && pointerInput) {
-        await pointer.borrow(at, check, send);
+        await pointer.borrow(at, check, send, physical);
         arrived = true;
       } else {
         await pointer.free(check);
         // Hovering only works while the real pointer stays there.
         if (pointerInput) await send(pointer.toScreen(at));
-        else await driver.move(pointer.toScreen(at));
+        else await driver.move(physical ?? pointer.toScreen(at));
       }
     } else if (p) {
       const start = last;
@@ -2942,6 +3028,11 @@ async function startListening(requested, automatic) {
   request = "";
   const client = connect();
   if (requested !== epoch) return;
+  if (pinned) {
+    if (busy) throw Error(targetChanged);
+    numbers.clear();
+    unpinDisplay();
+  }
   if (!client.speech?.recognize) numbers.clear();
   if (client.voiceReady) {
     watchEscape();
@@ -3184,6 +3275,14 @@ async function run(input) {
   busy = true;
   ui("busy", true);
   try {
+    // A new typed request must never reuse the previous screen stream.
+    // A numbered choice is still bound to the display of its original map.
+    const chooseDisplay =
+      followWindow && !voice && (!numbers.active || command === "show");
+    if (chooseDisplay) {
+      unpinDisplay();
+      if (streamOpen || streamOpening) ui("release");
+    }
     // Only grant a release window to Enter already held at submission.
     // A button submit or a later keypress must use the normal input guard.
     const enterHeld = driver.enterHeld?.();
@@ -3204,6 +3303,17 @@ async function run(input) {
       if (token !== epoch) return;
     }
 
+    if (
+      chooseDisplay &&
+      !(step?.action === "press" && systemOnly.includes(step.text))
+    ) {
+      const list = screen.getAllDisplays();
+      if (list.length > 1) {
+        if (bar.isFocused() || (window && driver.active() !== window))
+          throw Error(targetChanged);
+        pinned = windowDisplay(list);
+      }
+    }
     if (saved) {
       await delay(35);
       if (token !== epoch) return;
@@ -3604,7 +3714,7 @@ else
     }
     screen.on("display-metrics-changed", displayChanged);
     screen.on("display-removed", displayChanged);
-    if (waylandOnly) screen.on("display-added", displayChanged);
+    if (waylandOnly || followWindow) screen.on("display-added", displayChanged);
     // A login launch waits in the tray; the shortcut and tray menu still work.
     bar.once("ready-to-show", () => {
       barReady = true;

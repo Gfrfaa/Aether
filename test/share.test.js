@@ -5,17 +5,30 @@ const assert = require("node:assert/strict");
 // in its own process, so the platform override stays here.
 Object.defineProperty(process, "platform", { value: "win32" });
 let devices = [];
+let foreground = 1,
+  duringRead = 1;
 const asked = [];
 const user32 = {
-  func: (signature) =>
-    signature.includes("EnumDisplayDevicesW")
+  func: (signature) => {
+    if (signature.includes("GetForegroundWindow")) return () => foreground;
+    if (signature.includes("GetWindowRect"))
+      return (window, buffer) => {
+        assert.equal(window, foreground);
+        [-1350, -50, -150, 630].forEach((n, i) =>
+          buffer.writeInt32LE(n, 4 * i),
+        );
+        foreground = duringRead;
+        return 1;
+      };
+    return signature.includes("EnumDisplayDevicesW")
       ? (name, index, out, flags) => {
           asked.push({ name, flags, size: out.readUInt32LE(0) });
           if (index >= devices.length) return 0;
           out.writeUInt32LE(devices[index], 324);
           return 1;
         }
-      : () => 1,
+      : () => 1;
+  },
 };
 const koffi = require.resolve("koffi");
 require.cache[koffi] = {
@@ -24,7 +37,7 @@ require.cache[koffi] = {
   loaded: true,
   exports: { load: () => user32 },
 };
-const { primaryScreen } = require("../app/native");
+const { primaryScreen, foregroundBounds } = require("../app/native");
 const { createShare, primarySource } = require("../app/share");
 
 const source = (id, display_id = "") => ({ id, display_id, name: id });
@@ -33,6 +46,19 @@ const later = () => {
   const promise = new Promise((...both) => ([resolve, reject] = both));
   return { promise, resolve, reject };
 };
+
+test("Windows reads signed window bounds and rejects a foreground switch", () => {
+  assert.deepEqual(foregroundBounds(), {
+    x: -1350,
+    y: -50,
+    width: 1200,
+    height: 680,
+  });
+  duringRead = 2;
+  assert.equal(foregroundBounds(), null);
+  foreground = 0;
+  assert.equal(foregroundBounds(), null);
+});
 
 test("Windows says which screen number is the main one", () => {
   const active = 1,
@@ -94,6 +120,7 @@ test("SkyFall shares nothing when it can't tell which screen is the main one", (
   );
   // Some screens have names and none of them is the main one.
   const partly = [source("screen:0:0", "7"), source("screen:1:0")];
+  assert.equal(primarySource([partly[0]], 42), null);
   assert.equal(
     primarySource(partly, 42, () => 1),
     null,

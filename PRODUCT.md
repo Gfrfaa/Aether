@@ -126,8 +126,8 @@ An AI has one tool, called `desktop`, and these are the only things it can do wi
 | Action | What it does | Limits |
 | --- | --- | --- |
 | `open` | Opens an app or one of five folders | Only names on [the list](app/commands.js). Nothing else can be started |
-| `move` | Points the mouse somewhere, for menus that open on hover | Inside the main screen |
-| `click`, `double_click`, `right_click` | Clicks | Inside the main screen |
+| `move` | Points the mouse somewhere, for menus that open on hover | Inside the selected screen |
+| `click`, `double_click`, `right_click` | Clicks | Inside the selected screen |
 | `scroll` | Scrolls up or down | 3,000 at most |
 | `press` | Presses keys, such as Command + C | Only keys on a fixed list |
 | `type` | Types text | 5,000 characters |
@@ -480,21 +480,32 @@ Opensky understands many short requests by itself. They run at once, don’t nee
 
 ## Seeing the screen
 
-Your AI needs to see the screen to help with it. Opensky takes a picture of your main screen when you ask for something, and another one after each batch of steps, so the AI can check what happened. Pictures are made smaller first: 1,440 pixels on the longest side.
+Your AI needs to see the screen to help with it. SkyFall takes a picture of the selected screen when you ask for something, and another one after each batch of steps, so the AI can check what happened. Pictures are made smaller first: 1,440 pixels on the longest side.
+
+**Windows with multiple monitors.** SkyFall uses your main screen by default. To try foreground-window targeting for typed requests, quit SkyFall, then run the following in PowerShell from the project folder.
+
+```powershell
+$env:SKYFALL_FOLLOW_WINDOW = "1"
+npm start
+```
+
+Focus the window you want to use before opening the bar. SkyFall chooses the monitor containing the largest part of that window when the bar gives focus back. **The whole monitor can appear in screenshots sent to your AI**, including other windows and notifications. Local screenshots, recordings, numbered controls, approval previews and pointer actions use the same monitor. A numbered choice keeps the monitor of its original list. Voice sessions still use the main screen.
+
+If two monitors tie, the window can’t be located or the capture source can’t be identified, SkyFall won’t guess. If the foreground moves to a different monitor, make a new request there. To return to the default, quit SkyFall, run `Remove-Item Env:SKYFALL_FOLLOW_WINDOW` in that PowerShell session and start SkyFall again.
 
 ### Rules
 
 | Rule | What must stay true |
 | --- | --- |
-| **SEE-1** | Only the main screen is shared. If Opensky can’t tell which one that is, it shares nothing. |
+| **SEE-1** | Share one screen at a time. Use the main screen by default, the chosen portal screen on GNOME, or the pinned monitor for opted-in Windows requests. Refuse ambiguous sources. |
 | **SEE-2** | Without a live conversation, a picture goes to the AI only when you ask for something and while that request runs. |
 | **SEE-3** | A live conversation keeps sharing while it listens, even when you’re quiet. Opensky says so before it starts, and Stop ends it. |
 | **SEE-4** | Pictures for the AI are never saved to disk by Opensky. |
 | **SEE-5** | While a question is open, no new picture goes to the AI. |
 | **SEE-6** | Opensky’s own pointer isn’t in the pictures. |
-| **SEE-7** | Opensky can read the names of buttons in the window in front, to aim better. The names stay on your computer unless you turn on **Share button names**. It also looks up which box has the keyboard and where it is, and that never leaves your computer. It never reads what’s inside text or password fields. |
+| **SEE-7** | Opensky can read the names of buttons in the window in front, to aim better. The names stay on your computer unless you turn on **Share button names**. It also looks up which box has the keyboard and where it is, and that never leaves your computer. On Windows, a separate local check can read a non-password text field to verify typing proposed by an AI. It pairs the text and field identifier from one UI Automation reply. It never sends the field value to the AI. |
 
-**Code and tests.** [share.js](app/share.js) picks the screen. The `capture` and `media` functions in [main.js](app/main.js) take the pictures. [map.js](app/controls/map.js) turns button names into a list and leaves out anything that looks private. [platform.js](app/controls/platform.js) reads them through [mac.js](app/controls/mac.js), [windows.js](app/controls/windows.js) or [linux.js](app/controls/linux.js), in a separate [worker](app/controls/worker.js). Tests: [share](test/share.test.js), [control guard](test/control-guard.test.js), [Mac](test/mac-controls.test.js), [Windows](test/windows-controls.test.js) and [Linux](test/linux-controls.test.js) controls.
+**Code and tests.** [share.js](app/share.js) picks the screen. The `capture` and `media` functions in [main.js](app/main.js) take the pictures. [map.js](app/controls/map.js) turns button names into a list and leaves out anything that looks private. [platform.js](app/controls/platform.js) reads them through [mac.js](app/controls/mac.js), [windows.js](app/controls/windows.js) or [linux.js](app/controls/linux.js), in a separate [worker](app/controls/worker.js). Tests: [share](test/share.test.js), [Windows display targeting](test/display-wiring.test.js), [control guard](test/control-guard.test.js), [Mac](test/mac-controls.test.js), [Windows](test/windows-controls.test.js) and [Linux](test/linux-controls.test.js) controls.
 
 ## Clicking and typing
 
@@ -715,7 +726,7 @@ Besides the built-in commands, a workflow can `wait`, `wait for` a button to app
 
 ## Screenshots and recordings
 
-`screenshot` copies your main screen to the clipboard. `record 5` records it for 5 seconds and saves a video in Movies, or in Videos on Windows and Linux.
+`screenshot` copies the [selected screen](#seeing-the-screen) to the clipboard. `record 5` records it for 5 seconds and saves a video in Movies, or in Videos on Windows and Linux.
 
 ### Rules
 
@@ -1094,7 +1105,7 @@ Things we know about. [The roadmap](ROADMAP.md) says what comes next, and [the o
 | The tile you drag into System Settings stays at the bottom of the screen. It should follow the window | [Permissions](#permissions) |
 | The cursor and highlight ring from the design aren’t built. The pointer mark does both jobs | [Pointing things out](#pointing-things-out) |
 | Numbers, and finding a button by its name, don’t work on Wayland | [Numbers](#numbers) |
-| Only the main screen is supported | [Seeing the screen](#seeing-the-screen) |
+| One screen per request | [Seeing the screen](#seeing-the-screen) |
 
 ## Your first day
 
