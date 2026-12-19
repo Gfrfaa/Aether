@@ -97,7 +97,15 @@ So simply removing the name would make a future Windows update install **without
 
 1. The upstream name is gone from `build.publish`. When SkyFall has a certificate, its publisher name goes there. `verifyUpdateCodeSignature` is never set, so electron-updater's own check stays in place.
 2. `Updates` (app/updates.js) takes a `publisher` list as well as a `repository`. Without both, updates are off: nothing is checked, scheduled, announced or downloaded, and `download()` refuses on its own. A blank list, or one that names the upstream publisher, counts as none. app/main.js passes neither, so D9 still holds.
-3. On Windows, before `downloadUpdate()`, SkyFall reads the packaged `publisherName` and requires it to be exactly its own list. A missing, unreadable or different list stops the download, so electron-updater can't fall back to "no check".
+3. On Windows, before `downloadUpdate()`, SkyFall reads the packaged `publisherName` and requires it to be exactly its own list: both lists are deduplicated and compared as sets of exact, case-sensitive names in both directions, so `["A","A"]` does not match `["A","B"]`. A missing, unreadable or different list stops the download, so electron-updater can't fall back to "no check".
+
+**What is enforced where.**
+
+- **Windows (win32):** the Authenticode publisher match above, by SkyFall before the download and by electron-updater after it. This is the only platform where a publisher name is checked.
+- **macOS:** no publisher list. Squirrel.Mac's own code-signature check of the downloaded app applies, as upstream designed it.
+- **Linux (AppImage):** no signature check. The update relies on the SHA-512 in the release manifest, fetched over HTTPS and checked against the file (`verifyManifest`), as upstream designed it.
+- **Every platform:** updates are off until both a repository and a publisher list are configured (item 2). app/main.js configures neither today.
+
 4. `scripts/verify-windows.ps1` now requires `-Publisher`, with no default. The release workflow `verify-downloads.yml` doesn't pass one yet. It only runs on a published release, and there are none (D9). It needs `-Publisher` when SkyFall has a certificate.
 
 `test/updates.test.js` pins all of this, including a check that the build, the app code and both PowerShell scripts never name the upstream publisher.

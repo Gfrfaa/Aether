@@ -594,6 +594,52 @@ test("on Windows the packaged publisher list must match before a download", asyn
   }
 });
 
+test("the packaged publisher list must equal SkyFall's as a set, duplicates included", async () => {
+  const { checkPublishers } = require("../app/updates");
+  const engine = (publisherName) => ({
+    configOnDisk: { value: Promise.resolve({ publisherName }) },
+  });
+  const fails = [
+    [
+      ["A", "A"],
+      ["A", "B"],
+    ],
+    [
+      ["A", "B"],
+      ["A", "A"],
+    ],
+    [["A"], ["A", "B"]],
+    [["A", "B"], ["A"]],
+    [["a"], ["A"]],
+    [
+      ["A", "B", "C"],
+      ["A", "B"],
+    ],
+  ];
+  for (const [packaged, expected] of fails)
+    await assert.rejects(
+      checkPublishers(engine(packaged), expected),
+      /does not match/,
+      JSON.stringify([packaged, expected]),
+    );
+  for (const [packaged, expected] of [
+    [
+      ["A", "B"],
+      ["B", "A"],
+    ],
+    [
+      ["A", "A", "B"],
+      ["A", "B"],
+    ],
+    [
+      ["A", "B"],
+      ["A", "B", "B"],
+    ],
+    ["A", ["A"]],
+  ])
+    await checkPublishers(engine(packaged), expected);
+});
+
 test("the build and SkyFall's code never name the upstream publisher or skip verification", () => {
   const root = path.join(__dirname, "..");
   const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json")));

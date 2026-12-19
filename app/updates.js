@@ -35,11 +35,15 @@ async function checkPublishers(engine, expected) {
   } catch {
     throw Error("The update configuration cannot be read.");
   }
-  const found = publishers(packaged);
+  // Compared as sets of exact, case-sensitive names, in both directions, so
+  // a repeated name can't stand in for a missing one.
+  const found = new Set(publishers(packaged) || []);
+  const wanted = new Set(publishers(expected) || []);
   if (
-    !found ||
-    found.length !== expected.length ||
-    expected.some((name) => !found.includes(name))
+    !found.size ||
+    found.size !== wanted.size ||
+    [...wanted].some((name) => !found.has(name)) ||
+    [...found].some((name) => !wanted.has(name))
   )
     throw Error("The update publisher does not match SkyFall's.");
 }
@@ -429,5 +433,6 @@ module.exports = {
   installsItself,
   verifyManifest,
   publishers,
+  checkPublishers,
   Updates,
 };
