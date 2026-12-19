@@ -74,6 +74,14 @@ Clicks, typing and other actions with possible consequences are never replayed a
 
 Limits: at most **2 replans per step** and **20 reasoning rounds per task**. Recovery stops at once if the user takes control.
 
+**Duplicate prevention (third review, lead's decision).** Matching a new step against an uncertain one by position cells and normalised text could not close every near miss: a click 26–49 grid units away on the same button, `press enter` then `type "\n"`, `type "hello"` then `"hello "`, `"Hello"` or another Unicode form, `open chrome` then `open "Google Chrome"`. So the main defence is now a rule about the whole task (`app/task.js`):
+
+1. A step's outcome is **uncertain** when there is no evidence it took effect, yet it may have: `unverified` or `interrupted`. A `changed` step (the screen changed, so it did something) or a `verified` one may be followed by similar steps; pressing Next twice at the same spot is legitimate. `changed` still counts as not verified for recovery's `decide()`.
+2. After any **input** step (click, double click, right click, type, press) ends uncertain, the task refuses every further input step of any kind (`propose()` and `start()` throw `repeat`) for the rest of the task. The only way forward is to end the task and ask the person, which matches `decide()` returning `ask` for unverified input. Steps that send no input (wait, move, scroll, label, box, line, copy_region, record) stay allowed.
+3. After an uncertain `open`, an open of the same app or folder is refused. Names are put in one spelling through app/commands.js's tables (aliases, and programs that open the same thing on this platform); an open of something else stays allowed.
+4. The normalised fingerprints stay for recovery: `recovery.allow()` refuses a repeat of any step already started in the task, and a replan must differ from every step of its chain.
+5. A malformed step (an unknown action or wrong case, a position or amount that isn't a finite number, text that isn't a string) is refused with code `type`, not matched loosely.
+
 ## D6 · Measure before optimising · Accepted · 2026-12-19
 
 `app/perf.js` records spans and resource samples locally, as medians, p95 and maximums. `scripts/bench.js` measures each app state separately. Every optimisation lands as its own commit, with before and after numbers from the same benchmark.
