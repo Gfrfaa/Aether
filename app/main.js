@@ -1929,6 +1929,10 @@ function connect() {
     },
     act: (steps, localOnly) =>
       act(steps, !!localOnly && !steps.some((s) => needsReview(s))),
+    // Whether the last step's outcome is uncertain, so a client that loops
+    // (Claude) stops instead of asking for another round. finish() then
+    // shows the uncertain-result notice.
+    uncertain: () => !!(guard.unverified || guard.unverifiedClick),
     // After doing something, a few words are enough. An answer stays open.
     done: (message) =>
       message.startsWith("Paused · ")

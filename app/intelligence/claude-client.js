@@ -254,6 +254,18 @@ class ClaudeClient {
         }
         const result = await this.act(checked);
         if (signal.aborted) return;
+        // The guard couldn't confirm what happened (DECISIONS.md D5). Claude
+        // isn't asked for another round on a screen nobody understands:
+        // the request ends here, and main.js's finish() shows the person
+        // its "Did that work?" notice instead of these words.
+        if (this.uncertain?.()) {
+          this.done(
+            (typeof answer === "string" && answer.trim()) ||
+              (typeof result === "string" && result.trim()) ||
+              "Done",
+          );
+          return;
+        }
         history.push({
           steps: checked,
           observed:

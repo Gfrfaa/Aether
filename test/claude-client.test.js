@@ -397,3 +397,46 @@ test("the person's language and saved instructions reach every round", async () 
   for (const { input } of log.requests)
     assert.equal(input.preferences, "Reply in Korean. Keep answers short.");
 });
+
+test("after a step the guard can't confirm, Claude is not asked again", async () => {
+  let unsure = false;
+  const { client, log } = setup({
+    imageVerified: true,
+    replies: [
+      {
+        answer: "Saving.",
+        steps: [{ action: "press", text: "ctrl+s", effect: "none" }],
+      },
+      { answer: "Saved.", steps: [] },
+    ],
+    act: async (steps) => {
+      log.acted.push(steps);
+      // The guard couldn't tell whether the keys landed.
+      unsure = true;
+      return "";
+    },
+    uncertain: () => unsure,
+  });
+  await client.ask("Save this");
+  assert.equal(log.acted.length, 1);
+  assert.equal(log.requests.length, 1);
+  // The loop ends through done(), where main.js's finish() shows its
+  // "Did that work?" notice instead of the words.
+  assert.equal(log.done.length, 1);
+  assert.deepEqual(log.errors, []);
+  // A step the guard confirmed carries on as before.
+  const sure = setup({
+    imageVerified: true,
+    replies: [
+      {
+        answer: "",
+        steps: [{ action: "press", text: "ctrl+s", effect: "none" }],
+      },
+      { answer: "Saved.", steps: [] },
+    ],
+    uncertain: () => false,
+  });
+  await sure.client.ask("Save this");
+  assert.equal(sure.log.requests.length, 2);
+  assert.deepEqual(sure.log.done, ["Saved."]);
+});
