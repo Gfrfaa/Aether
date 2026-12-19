@@ -1,0 +1,30 @@
+# Prompts
+
+Each subphase of SkyFall is run from a written prompt, kept here. The lead session plans and writes the prompt, Opus agents build, and a fresh reviewer checks the diff against the prompt and these rules.
+
+## Rules that do not change
+
+1. **Claude only proposes actions.** SkyFall's own execution engine performs them, and every action passes SkyFall's permissions, approvals and verification.
+2. **No credentials.** There are no API keys, no login inside SkyFall and no handling of Claude credentials. Sign-in belongs to Claude Code (`claude auth status` and `claude auth login`). SkyFall never:
+   - reads, copies, parses or moves Claude Code's credential files, keychain entries or tokens;
+   - runs its own OAuth flow against claude.ai;
+   - embeds a webview of claude.ai or automates the Claude desktop app;
+   - uses `--bare`;
+   - passes `ANTHROPIC_API_KEY` to the child process;
+   - uses a permission-bypass flag.
+3. **Single-user, personal build.** The subscription is never proxied to another user, device or service. If SkyFall is ever distributed, this provider is replaced by bring-your-own-key (DECISIONS.md D3).
+4. **Inert Claude process.** It runs with built-in tools disabled, and it starts on demand and ends with the request, on Stop or on quit. There is no idle inference. When Claude is unavailable, Level 1 and Level 2 commands keep working and the limitation is stated plainly.
+5. **Evidence.** Never claim a result without it. Never fabricate test results or benchmarks. Never delete or weaken a test to get a pass.
+6. **Releases.** Do not publish releases, merge to main or disable signature verification.
+7. **Order.** Follow ROADMAP.md. No visual redesign before Phase 2.
+8. **No replays.** Never automatically replay clicks, typing or other consequential actions (D5). Recovery starts from a fresh observation. Limits: 2 replans per step and 20 reasoning rounds per task.
+9. **Repository rules.** AGENTS.md still applies: its code review rules, CommonJS, `node:test`, Prettier, fake drivers and synthetic inputs. DESIGN.md applies to anything a person sees. New UI strings need Korean and Chinese entries in `app/i18n.js`.
+10. **Measure before optimising** (D6). Windows 11 comes first.
+
+11. **The brief decides product design.** `00-project-brief.md` is the source of truth. Where DESIGN.md (the old Opensky design) disagrees with section 13 of the brief, the brief wins. DESIGN.md is rewritten to match it when Phase 2 starts, not before.
+
+## Files
+
+- `00-project-brief.md`: the owner's original project brief, word for word.
+- `01-phase-1.md`: the owner's Phase 1 prompt, word for word.
+- `phase-1a-review-fixes.md`: four fixes from the Phase 1A review, plus the macOS CI failure.
