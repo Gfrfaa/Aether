@@ -3,6 +3,10 @@ const { Speech, noTranscript } = require("./speech");
 const { readMessage, IncompleteResponseError } = require("./chat-stream");
 const { instructions } = require("./realtime");
 const { tool, validate, LocalCommands } = require("./commands");
+const { createDedupe } = require("./frames");
+
+const unchangedNote =
+  "Fresh screenshot is unchanged. Refer to the last image in this turn.";
 
 // This check only adds a hint to the displayed answer. Some gateways leave
 // a closing tool tag and an extra brace after the JSON. Never dispatch it.
@@ -134,6 +138,14 @@ class ChatCompletions {
           }
         : { type: "text", text };
       const seen = new Set();
+      // Only the latest picture stays in the request. When a new frame's
+      // bytes equal it, the messages since that picture stay as they were
+      // and the new one says the screen is unchanged. The model always has
+      // exactly one image, and the start of the request matches the last one.
+      // When the screen changes, every earlier round keeps only its first
+      // part, as before.
+      const frames = createDedupe();
+      let rounds = [];
       for (let i = 0; i < 20; i++) {
         this.arm();
         if (!dialogue) {
@@ -142,14 +154,21 @@ class ChatCompletions {
           if (turn.signal.aborted) return;
           const hint = this.observe && (await this.observe(url));
           if (turn.signal.aborted) return;
+          const same = !frames.seen(url).changed && rounds.length > 0;
+          if (!same) {
+            for (const round of rounds) round.content.splice(1);
+            rounds = [];
+          }
           const content = [
             i
               ? { type: "text", text: "Updated screen after your actions." }
               : prompt,
+            ...(same ? [{ type: "text", text: unchangedNote }] : []),
             ...(hint ? [{ type: "text", text: hint }] : []),
-            { type: "image_url", image_url: { url } },
+            ...(same ? [] : [{ type: "image_url", image_url: { url } }]),
           ];
           messages.push({ role: "user", content });
+          rounds.push(messages.at(-1));
         }
         this.status("Thinking…");
         const requestSignal = AbortSignal.any([
@@ -224,7 +243,6 @@ class ChatCompletions {
         }
         const result = await this.act(validate(parsed?.steps));
         if (turn.signal.aborted) return;
-        messages.at(-1).content.splice(1);
         messages.push(message, {
           role: "tool",
           tool_call_id: call.id,
