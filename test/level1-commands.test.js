@@ -228,6 +228,20 @@ test("a model can't name the system keys, however it spells or copies them", () 
   const changed = local("mute");
   changed.text = "ctrl+alt+volumemute";
   assert.throws(() => validate([changed]), /Unsupported shortcut/);
+  // Nor into another system key: trust belongs to the content it was made
+  // with, not only to the object (third review, item 6).
+  const swapped = local("mute");
+  swapped.text = "volumeup";
+  assert.throws(() => validate([swapped]), /Unsupported shortcut/);
+  const moved = local("volume up");
+  moved.action = "type";
+  moved.action = "press";
+  moved.text = "playpause";
+  assert.throws(() => validate([moved]), /Unsupported shortcut/);
+  // Unchanged, it still validates, and validating twice is fine.
+  const kept = local("volume up");
+  assert.equal(validate([kept])[0].text, "volumeup");
+  assert.equal(validate([kept])[0].text, "volumeup");
   // The tool tells the model nothing about them.
   const described = JSON.stringify(tool);
   for (const key of systemKeys) assert.ok(!described.includes(key), key);

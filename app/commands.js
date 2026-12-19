@@ -201,11 +201,21 @@ function hindiStep(input, language, platform) {
 }
 // Steps local() made for the person's own words. Only these may press the
 // system keys. A model's step is parsed from text, so it is never in here,
-// and neither is a copy.
-const own = new WeakSet();
+// and neither is a copy. Each entry keeps the key the step was made with:
+// validate() trusts the object only while it still names that key, so a
+// trusted step changed afterwards (into another system key, say) loses its
+// trust. The steps aren't frozen because validate() and workflows bind()
+// write to step objects.
+const own = new WeakMap();
 function trusted(step) {
-  if (step?.action === "press" && systemKeys.includes(step.text)) own.add(step);
+  if (step?.action === "press" && systemKeys.includes(step.text))
+    own.set(step, step.text);
   return step;
+}
+function stillTrusted(step) {
+  return (
+    own.has(step) && step.action === "press" && own.get(step) === step.text
+  );
 }
 const chineseCommands = (language = "auto") =>
   ["auto", "zh", "zh-Hans", "zh-Hant"].includes(language);
@@ -396,7 +406,7 @@ function validate(steps) {
       s.text = normalizeShortcut(s.text);
       if (
         !chordOnly.test(s.text) &&
-        !(own.has(s) && systemKeys.includes(s.text))
+        !(stillTrusted(s) && systemKeys.includes(s.text))
       )
         throw Error("Unsupported shortcut");
     }
