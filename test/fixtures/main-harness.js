@@ -175,6 +175,10 @@ function loadMain(
   const helpers = access ?? {
     closes: 0,
     disposes: 0,
+    warms: 0,
+    warm() {
+      this.warms++;
+    },
     close() {
       this.closes++;
     },

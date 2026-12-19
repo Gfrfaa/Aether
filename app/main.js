@@ -145,7 +145,7 @@ const { portalDisplay, portalSource } = require("./gnome");
 const { createShare, primarySource } = require("./share");
 const exclusions = require("./exclusions");
 const frames = require("./frames");
-const { createRegistry } = require("./resources");
+const { createRegistry, decide: resourcePolicy } = require("./resources");
 const uiState = require("./ui-state");
 // Every helper SkyFall starts, owned where it starts, so quitting ends each
 // one (app/resources.js). Their own stops are safe to call twice: quit's
@@ -907,6 +907,9 @@ function settings() {
     // chosen ("saved"), others because those were in use ("moved"), or none.
     ...stopSettings(),
     show: config.show || "both",
+    // The low-resource setting, and the resource mode it leads to.
+    lowResource: config.lowResource === true,
+    resourceMode: resourceState().mode,
     // Apps SkyFall never looks at or controls: the ones in effect, the ones
     // the person added and the defaults they took off. For Settings only.
     excludedAppsInEffect: excludedList(),
@@ -1370,7 +1373,9 @@ async function show({ listen = true } = {}) {
   }
   bar.show();
   bar.focus();
-  guard.access.warm?.();
+  // The Windows keyboard helper takes a few seconds to start. Not with the
+  // low-resource setting on.
+  if (resourceState().warmHelpers) guard.access.warm?.();
   ui("focus");
   // The stop keys are told only when the bar really opens. A bar that is
   // already up may have Settings open, and a notice would close it. A
@@ -2786,6 +2791,8 @@ ipcMain.on("warm", (event) => {
   if (
     !fromBar(event) ||
     waylandOnly ||
+    // The low-resource setting starts nothing before it's needed.
+    !resourceState().warmHelpers ||
     !configured() ||
     provider() !== "chatgpt" ||
     live ||
@@ -3156,8 +3163,23 @@ function emergencyStop() {
   done();
   end("note", tr("Stopped."));
 }
-// What the app is doing, for resource samples. Never the words.
+// How much SkyFall may do now (app/resources.js), worked out in this one
+// place. For now it only decides the warm-ups above and is reported in the
+// settings data and resource samples. Full-screen apps aren't detected yet.
+function resourceState() {
+  return resourcePolicy({
+    task: busy || executing !== undefined,
+    voice,
+    barVisible: !!bar && !bar.isDestroyed() && bar.isVisible(),
+    lowResource: config.lowResource === true,
+  });
+}
+// What the app is doing, for resource samples, and the resource mode after a
+// slash ("hidden/idle"). Never the words.
 function perfState() {
+  return activity() + "/" + resourceState().mode;
+}
+function activity() {
   if (setup?.window && !setup.window.isDestroyed() && setup.window.isVisible())
     return "setup";
   if (executing !== undefined) return "executing";
@@ -3349,7 +3371,8 @@ else
     // Learn whether Claude is ready once start-up is over, but only for
     // someone who chose Claude or connected it before. Everyone else is
     // asked when they open the AI settings or choose Claude.
-    if (!waylandOnly && claudeWanted())
+    // Not with the low-resource setting on: Settings asks when it opens.
+    if (!waylandOnly && claudeWanted() && resourceState().proactiveChecks)
       setTimeout(() => checkClaude().catch(() => {}), 3000).unref();
     // macOS activates the app on its first launch. That must not reveal a
     // login start; a later Dock click still opens the bar.

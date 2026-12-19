@@ -15,6 +15,8 @@ const options = {
   automaticUpdates: flag,
   // Only SkyFall stops using Claude. Claude Code stays signed in.
   claudeDisconnected: flag,
+  // Starts nothing before it's needed: no warm helpers, no check at start.
+  lowResource: flag,
   reviewMode: (value) => ["matters", "all", "never"].includes(value),
   speed: (value) => ["", "priority", "ultrafast"].includes(value),
   pointerMode: (value) => value === pointerMode(value),

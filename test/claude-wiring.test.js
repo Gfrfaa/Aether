@@ -642,10 +642,11 @@ test("Claude is looked for at start only by someone who chose it", (t) => {
     main.hooks.setConfig({ provider: "openai", claudeDisconnected });
     assert.equal(main.hooks.claudeWanted(), true, String(claudeDisconnected));
   }
-  // The timer itself is behind the same check.
+  // The timer itself is behind the same check (and the low-resource
+  // setting's, test/resource-wiring.test.js).
   const source = fs.readFileSync(require.resolve("../app/main"), "utf8");
   assert.match(
     source,
-    /if \(!waylandOnly && claudeWanted\(\)\)\s*setTimeout\(\(\) => checkClaude\(\)/,
+    /if \(!waylandOnly && claudeWanted\(\) && resourceState\(\)\.proactiveChecks\)\s*setTimeout\(\(\) => checkClaude\(\)/,
   );
 });
