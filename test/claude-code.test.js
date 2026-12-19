@@ -7,6 +7,7 @@ const {
   childEnvironment,
   findClaude,
   readAuth,
+  authFields,
 } = require("../app/intelligence/claude-code");
 const {
   states,
@@ -264,4 +265,139 @@ test("SkyFall never reads Claude Code's own files", () => {
     source,
     /shell:\s*true|--bare|bypassPermissions|dangerously/,
   );
+});
+
+test("only exit code 0 with exactly the subscription method is ready", async () => {
+  const check = async (auth) => {
+    const fake = fakeClaude({ "--version": version, "auth status": auth });
+    return (await new ClaudeCode({ find: installed, exec: fake.exec }).status())
+      .state;
+  };
+  const json = (value) => JSON.stringify(value);
+  const cases = [
+    // Not JSON, or JSON that isn't one object.
+    [{ code: 0, stdout: "" }, states.unavailable],
+    [{ code: 0, stdout: "Logged in" }, states.unavailable],
+    [
+      { code: 0, stdout: json([{ authMethod: "claude.ai" }]) },
+      states.unavailable,
+    ],
+    [{ code: 0, stdout: '"claude.ai"' }, states.unavailable],
+    [{ code: 0, stdout: "true" }, states.unavailable],
+    // Text around the JSON.
+    [
+      { code: 0, stdout: "Note\n" + json({ authMethod: "claude.ai" }) },
+      states.unavailable,
+    ],
+    [
+      { code: 0, stdout: json({ authMethod: "claude.ai" }) + "\nok" },
+      states.unavailable,
+    ],
+    // Missing or non-string method.
+    [{ code: 0, stdout: "{}" }, states.unavailable],
+    [{ code: 0, stdout: json({ authMethod: null }) }, states.unavailable],
+    [{ code: 0, stdout: json({ authMethod: 1 }) }, states.unavailable],
+    [
+      { code: 0, stdout: json({ authMethod: ["claude.ai"] }) },
+      states.unavailable,
+    ],
+    [{ code: 0, stdout: json({ loggedIn: true }) }, states.unavailable],
+    // Near misses of the subscription method, and unknown methods.
+    [
+      { code: 0, stdout: json({ authMethod: "Claude.ai" }) },
+      states.unavailable,
+    ],
+    [
+      { code: 0, stdout: json({ authMethod: " claude.ai" }) },
+      states.unavailable,
+    ],
+    [{ code: 0, stdout: json({ authMethod: "claude" }) }, states.unavailable],
+    [{ code: 0, stdout: json({ authMethod: "bedrock" }) }, states.unavailable],
+    // Not signed in, whatever the exit code says.
+    [{ code: 0, stdout: json({ authMethod: "none" }) }, states.notSignedIn],
+    [{ code: 1, stdout: json({ authMethod: "none" }) }, states.notSignedIn],
+    [{ code: 1, stdout: "" }, states.notSignedIn],
+    // A failing exit with the subscription method is never ready.
+    [
+      { code: 1, stdout: json({ authMethod: "claude.ai" }) },
+      states.notSignedIn,
+    ],
+    [
+      { code: 2, stdout: json({ authMethod: "claude.ai" }) },
+      states.unavailable,
+    ],
+    [
+      { code: -1, stdout: json({ authMethod: "claude.ai" }) },
+      states.unavailable,
+    ],
+    [{ code: 2, stdout: json({ authMethod: "none" }) }, states.unavailable],
+    // Every documented method other than the subscription.
+    ...["oauth_token", "api_key", "api_key_helper", "third_party"].map(
+      (authMethod) => [
+        { code: 0, stdout: json({ authMethod }) },
+        states.otherSignIn,
+      ],
+    ),
+    [
+      { code: 0, stdout: json({ authMethod: "claude.ai" }) + "\n" },
+      states.ready,
+    ],
+  ];
+  for (const [auth, state] of cases)
+    assert.equal(await check(auth), state, JSON.stringify(auth));
+});
+
+test("every state from auth status has a plain message and no raw output", async () => {
+  for (const stdout of ["garbage sk-ant-x", '{"authMethod":"odd sk-ant-x"}'])
+    for (const code of [0, 1, 2]) {
+      const fake = fakeClaude({
+        "--version": version,
+        "auth status": { code, stdout },
+      });
+      const status = await new ClaudeCode({
+        find: installed,
+        exec: fake.exec,
+      }).status();
+      assert.ok(Object.values(states).includes(status.state));
+      assert.notEqual(status.state, states.ready);
+      assert.match(status.message, /^[A-Z].*\.$/);
+      assert.doesNotMatch(JSON.stringify(status), /sk-ant-x/);
+    }
+});
+
+test("an odd version or end date is not passed on", async () => {
+  const fake = fakeClaude({
+    "--version": { code: 0, stdout: "<script>alert(1)</script>" },
+    "auth status": {
+      code: 0,
+      stdout: JSON.stringify({
+        authMethod: "claude.ai",
+        loginExpiresAt: "soon, ask person@example.com",
+      }),
+    },
+  });
+  const status = await new ClaudeCode({
+    find: installed,
+    exec: fake.exec,
+  }).status();
+  assert.equal(status.state, states.ready);
+  assert.equal(status.version, "unknown");
+  assert.deepEqual(status.detail, { loginExpiresAt: null });
+  assert.equal(
+    readAuth('{"authMethod":"claude.ai","loginExpiresAt":"2027-01-20"}')
+      .loginExpiresAt,
+    "2027-01-20",
+  );
+});
+
+test("auth fields are names only", () => {
+  assert.deepEqual(
+    authFields('{"authMethod":"claude.ai","email":"a@b.c","bad key":1}'),
+    { names: ["authMethod", "email"], others: 1 },
+  );
+  for (const bad of ["", "nope", "[]", "null", '"x"', "{} trailing"])
+    assert.equal(authFields(bad), null, bad);
+  assert.equal(readAuth("[]"), null);
+  assert.equal(readAuth("{}"), null);
+  assert.equal(readAuth('{"authMethod":5}'), null);
 });

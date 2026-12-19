@@ -21,6 +21,7 @@ Status markers: `[x]` done, `[ ]` pending, `[~]` in progress. The IDs (I1, R1 an
 ## Open items found in Phase 1A
 
 - [ ] **Windows: the packaged Whisper server doesn't restart within 30 s after being killed** (`scripts/check-whisper.js`, CI step "Transcribe a recording with the packaged speech server"). The first start takes 3.6 s. Reproduce on the laptop, then fix
+- [ ] **On the laptop:** run `node scripts/claude-detect.js` once signed in to Claude Code and, if convenient, once signed out. Send back its output. It prints the path, version, state, message, sign-in method, end date and the *names* of the fields `claude auth status` answered with, never their values or the raw output. Checks that the parser matches a real install
 - [ ] Run `npm run bench` and `npm run bench -- --setup` on the target laptop. Linux can't measure "executing" or "listening" (no input tool, no voice provider)
 - [ ] Setup's animated sky costs about 7.5% CPU in its renderer and 3.5% in the GPU process under software rendering. Measure on Windows, then decide (Phase 1C)
 - [ ] Rename of internal lowercase names (`OPENSKY_*` environment variables, `opensky:` IPC channels, `bin/opensky-cli.js`, the autostart `.desktop` file). Deferred: they're not visible, and renaming them breaks settings people already have
@@ -31,6 +32,7 @@ Status markers: `[x]` done, `[ ]` pending, `[~]` in progress. The IDs (I1, R1 an
 ## Phase 1A review fixes
 
 - [x] 03 · Upstream publisher removed from the build. Updates need a repository and SkyFall's own publisher, and on Windows the packaged list must match (D10)
+- [x] 04 · `claude auth status` parsing fails safe. "Ready" needs exit code 0 and `authMethod` exactly `claude.ai`. Anything else is not signed in, signed in another way, or "an answer SkyFall doesn't recognise". `scripts/claude-detect.js` prints what SkyFall detects (run it on the laptop, above)
 
 ## Phase 1B · Next (not started)
 

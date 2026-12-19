@@ -97,21 +97,56 @@ function run(file, args, { signal, timeout = 8000, env } = {}) {
   });
 }
 
-// From `claude auth status`, keep only how it is signed in and when that
-// ends. Everything else, such as the account's address, is dropped here.
-function readAuth(stdout) {
+// The sign-in methods `claude auth status` documents. Only "claude.ai" is
+// the subscription. Any other value is treated as an answer SkyFall doesn't
+// recognise, never as a sign-in.
+const authMethods = Object.freeze([
+  "none",
+  "claude.ai",
+  "oauth_token",
+  "api_key",
+  "api_key_helper",
+  "third_party",
+]);
+const datePattern = /^\d{4}-\d{2}-\d{2}(T[\d:.]+(Z|[+-]\d{2}:?\d{2})?)?$/;
+
+// The whole output must be one JSON object, nothing around it. Anything else
+// is null, which never counts as signed in.
+function parseAuth(stdout) {
   try {
     const data = JSON.parse(stdout);
-    if (!data || typeof data !== "object") return null;
-    return {
-      authMethod:
-        typeof data.authMethod === "string" ? data.authMethod : "unknown",
-      loginExpiresAt:
-        typeof data.loginExpiresAt === "string" ? data.loginExpiresAt : null,
-    };
+    if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+    return data;
   } catch {
     return null;
   }
+}
+
+// From `claude auth status`, keep only how it is signed in and when that
+// ends. Everything else, such as the account's address, is dropped here.
+function readAuth(stdout) {
+  const data = parseAuth(stdout);
+  if (!data || typeof data.authMethod !== "string") return null;
+  return {
+    authMethod: data.authMethod,
+    loginExpiresAt:
+      typeof data.loginExpiresAt === "string" &&
+      datePattern.test(data.loginExpiresAt)
+        ? data.loginExpiresAt
+        : null,
+  };
+}
+
+// The names of the fields Claude Code answered with, never their values, so
+// a change in its format can be reported. Odd names are only counted.
+function authFields(stdout) {
+  const data = parseAuth(stdout);
+  if (!data) return null;
+  const names = Object.keys(data);
+  const shown = names
+    .filter((name) => /^[A-Za-z_][A-Za-z0-9_]{0,39}$/.test(name))
+    .slice(0, 40);
+  return { names: shown, others: names.length - shown.length };
 }
 
 const installUrl = "https://code.claude.com/docs/en/setup";
@@ -163,7 +198,10 @@ class ClaudeCode {
           ? "Claude Code didn’t answer in time."
           : "Claude Code couldn’t start.",
       };
-    const versionText = version.stdout.trim().split(/\s/)[0] || "unknown";
+    const first = version.stdout.trim().split(/\s/)[0];
+    const versionText = /^\d+\.\d+\.\d+[\w.+-]{0,20}$/.test(first)
+      ? first
+      : "unknown";
     const auth = await this.exec(found.file, ["auth", "status"], {
       signal,
       env,
@@ -178,19 +216,21 @@ class ClaudeCode {
         version: versionText,
       };
     const info = readAuth(auth.stdout);
-    // Exit code 1 means not signed in.
-    if (auth.code === 1 || info?.authMethod === "none")
+    const unrecognised = {
+      state: states.unavailable,
+      message: "Claude Code gave an answer SkyFall doesn’t recognise.",
+      version: versionText,
+    };
+    // Exit code 1 means not signed in, whatever the output says.
+    if (auth.code === 1 || (auth.code === 0 && info?.authMethod === "none"))
       return {
         state: states.notSignedIn,
         message: "Claude Code isn’t signed in. Connect Claude to sign in.",
         version: versionText,
       };
-    if (auth.code !== 0 || !info)
-      return {
-        state: states.unavailable,
-        message: "Claude Code gave an answer SkyFall doesn’t recognise.",
-        version: versionText,
-      };
+    if (auth.code !== 0 || !info || !authMethods.includes(info.authMethod))
+      return unrecognised;
+    // Ready needs exit code 0 and exactly the subscription sign-in.
     if (info.authMethod !== "claude.ai")
       return {
         state: states.otherSignIn,
@@ -230,5 +270,8 @@ module.exports = {
   childEnvironment,
   findClaude,
   readAuth,
+  authFields,
+  authMethods,
+  run,
   blocked,
 };
