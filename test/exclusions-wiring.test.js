@@ -229,3 +229,76 @@ test("the app list and the app in front never reach a model", async (t) => {
   assert.ok(!text.includes("keepass"));
   for (const name of defaults) assert.ok(!text.includes(name));
 });
+
+// Fifth review, item 1: the app in front is checked again when the picture
+// comes back. Notepad is in front when the capture is asked for; the bar
+// answers after KeePass came to the front.
+test("a sensitive app that comes to the front while the bar captures gets no frame to the model", async (t) => {
+  let front = notepad;
+  const got = [];
+  const driver = desk();
+  const main = loadMain(t, {
+    platform: "win32",
+    driver,
+    front: () => front,
+    media: () => {
+      front = keepass;
+      return "data:image/jpeg;base64,SECRET";
+    },
+    client: fakeClient(async (client) => {
+      got.push(await client.frame());
+      return client.act([{ action: "scroll", dy: 300 }]);
+    }),
+  });
+  main.command("Look further down");
+  await untilEnded(main);
+  assert.equal(captures(main).length, 1);
+  assert.deepEqual(got, []);
+  assert.deepEqual(driver.log.scrolls, []);
+  assert.deepEqual(lastEnd(main), refusal("KeePass"));
+  assert.ok(!JSON.stringify(main.claude.requests).includes("SECRET"));
+});
+
+for (const kind of ["frame", "crop", "record"])
+  test(`the bar's ${kind} is dropped when a sensitive app came to the front meanwhile`, async (t) => {
+    let front = notepad;
+    const main = loadMain(t, {
+      platform: "win32",
+      driver: desk(),
+      front: () => front,
+      media: () => {
+        front = keepass;
+        return "data:image/jpeg;base64,SECRET";
+      },
+    });
+    const arg = kind === "crop" ? { x: 0, y: 0, w: 500, h: 500 } : 1;
+    await assert.rejects(main.inside.media(kind, arg), /KeePass/);
+    assert.deepEqual(lastEnd(main), refusal("KeePass"));
+  });
+
+for (const kind of ["frame", "crop"])
+  test(`a ${kind} SkyFall takes itself is dropped when a sensitive app came to the front meanwhile`, async (t) => {
+    let front = notepad;
+    const images = [];
+    const main = loadMain(t, {
+      platform: "win32",
+      images,
+      front: () => front,
+      // A compositor desktop, where main.js takes the picture itself.
+      driver: desk({
+        hypr: true,
+        cursor: () => ({ x: 0, y: 0 }),
+        monitor: async () => ({ name: "one" }),
+        screenshot: async () => {
+          front = keepass;
+          return { width: 1000, height: 800 };
+        },
+      }),
+    });
+    const arg = kind === "crop" ? { x: 0, y: 0, w: 500, h: 500 } : undefined;
+    await assert.rejects(main.inside.media(kind, arg), /KeePass/);
+    // Nothing was made of the picture.
+    assert.deepEqual(images, []);
+    assert.equal(captures(main).length, 0);
+    assert.deepEqual(lastEnd(main), refusal("KeePass"));
+  });

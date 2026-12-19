@@ -1787,10 +1787,18 @@ function media(kind, arg) {
       : takeMedia(kind, arg);
   return taken.finally(done);
 }
+// The app in front can change while a picture is taken. It is looked at
+// again once the picture is here, and if a sensitive app came to the front
+// meanwhile the picture is dropped and the request refused.
+function kept(value) {
+  const reason = excludedNow("capture");
+  if (reason) throw refuseFor(reason);
+  return value;
+}
 async function takeMedia(kind, arg) {
   if (driver.gnome && kind === "record") shared();
   if (compositor && kind !== "record") {
-    let img = await capture();
+    let img = kept(await capture());
     const size = img.getSize();
     if (kind === "crop") {
       // The region at full resolution, as a PNG.
@@ -1856,7 +1864,12 @@ async function takeMedia(kind, arg) {
         }
       }
       if (error) reject(Error(error));
-      else resolve(value);
+      else
+        try {
+          resolve(kept(value));
+        } catch (refused) {
+          reject(refused);
+        }
     });
     ui("media", {
       id,
