@@ -158,6 +158,7 @@ function loadMain(
       "\nbar = testBar; visibility = hooks.visibility;" +
       " hooks.emergencyStop = emergencyStop;" +
       " hooks.connect = connect; hooks.claudeWanted = claudeWanted;" +
+      " hooks.choose = choose; hooks.secondInstance = secondInstance;" +
       " hooks.setConfig = (next) => (config = next);",
     [
       "require",
@@ -183,6 +184,8 @@ function loadMain(
   const [command] = ipcMain.listeners("command");
   const fromBar = { sender: testBar.webContents, senderFrame: mainFrame };
   const stranger = { sender: {}, senderFrame: {} };
+  const emit = (name, event = fromBar, ...args) =>
+    ipcMain.emit(name, event, ...args);
   t.after(() => ipcMain.emit("stop", fromBar));
   return {
     claude,
@@ -194,6 +197,7 @@ function loadMain(
     invoke: (name, event = fromBar, ...args) =>
       handlers.get(name)(event, ...args),
     handlers,
+    emit,
   };
 }
 
@@ -650,3 +654,32 @@ test("Claude is looked for at start only by someone who chose it", (t) => {
     /if \(!waylandOnly && claudeWanted\(\) && resourceState\(\)\.proactiveChecks\)\s*setTimeout\(\(\) => checkClaude\(\)/,
   );
 });
+
+eachPlatform(
+  "every Stop of the person's own ends a sign-in in progress",
+  async (t, platform) => {
+    const main = loadMain(t, { platform, status: { state: "notSignedIn" } });
+    const stops = {
+      // The tray menu's Stop.
+      tray: () => main.hooks.choose("stop"),
+      // The taskbar jump list's Stop, which starts SkyFall with --stop.
+      "jump list": () => main.hooks.secondInstance(["skyfall", "--stop"], {}),
+      // The bar's Stop button.
+      bar: () => main.emit("stop"),
+    };
+    for (const [name, press] of Object.entries(stops)) {
+      const before = main.claude.cancelLogins;
+      press();
+      assert.equal(main.claude.cancelLogins, before + 1, name);
+    }
+    // Not the person's Stop: the microphone failing, or the bar put away.
+    for (const [name, press] of Object.entries({
+      microphone: () => main.emit("stop", undefined, "microphone"),
+      hide: () => main.emit("hide"),
+    })) {
+      const before = main.claude.cancelLogins;
+      press();
+      assert.equal(main.claude.cancelLogins, before, name);
+    }
+  },
+);

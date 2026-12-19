@@ -170,7 +170,7 @@ function loadMain(
     fs.readFileSync(filename, "utf8") +
       "\nbar = testBar; visibility = hooks.visibility;" +
       " hooks.emergencyStop = emergencyStop;" +
-      " hooks.inside = { guard, tasks, taskState," +
+      " hooks.inside = { guard, tasks, taskState, stop," +
       " setVerify: (fn) => (verifyStep = fn)," +
       " setFacts: (fn) => (readFacts = fn) };",
     [
@@ -220,6 +220,7 @@ function loadMain(
     claude,
     sent,
     hooks,
+    stop: (message) => hooks.inside.stop(message),
     opened,
     approvals,
     created,
@@ -978,5 +979,31 @@ eachPlatform(
     const { task } = main.created.at(-1);
     assert.equal(task.status, "CANCELLED");
     assert.equal(task.signal.aborted, true);
+  },
+);
+
+eachPlatform(
+  "Stop with a message that isn't words still cancels everything",
+  async (t, platform) => {
+    for (const message of [{ not: "words" }, 42, Error("Boom"), ["a"]]) {
+      const held = Promise.withResolvers();
+      const started = Promise.withResolvers();
+      const driver = desk({
+        scroll: async () => {
+          started.resolve();
+          await held.promise;
+        },
+      });
+      const main = loadMain(t, { platform, driver });
+      main.command("scroll down");
+      await started.promise;
+      const { task } = main.created.at(-1);
+      assert.doesNotThrow(() => main.stop(message));
+      held.resolve();
+      assert.equal(task.signal.aborted, true);
+      assert.equal(task.status, "FAILED");
+      // The scroll that was going out may have happened.
+      assert.equal(task.steps.at(-1)?.outcome, "interrupted");
+    }
   },
 );

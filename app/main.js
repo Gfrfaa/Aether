@@ -1341,7 +1341,8 @@ function applyPresence() {
   presence.apply(config.show || "both");
 }
 function choose(id) {
-  if (id === "stop") return stop();
+  // The tray's Stop is the person's own.
+  if (id === "stop") return personStop();
   if (id === "quit") return app.quit();
   if (id === "updates") return checkForUpdates();
   if (id === "setup") return open();
@@ -1545,7 +1546,7 @@ function stop(message = "") {
   globalShortcut.unregister("Escape");
   ui("reset");
   stopping();
-  if (message) problem(message);
+  if (message && typeof message === "string") problem(message);
 }
 // The person's own Stop: the bar's Stop button, Esc, the Stop in a question,
 // and "stop" or "cancel" typed or said. Only these, the emergency stop,
@@ -1553,6 +1554,19 @@ function stop(message = "") {
 function personStop() {
   claude.cancelLogin();
   stop();
+}
+// SkyFall started again: from the taskbar's jump list (--stop, --settings) or
+// by the person. The jump list's Stop is the person's own.
+function secondInstance(argv, data) {
+  if (argv.includes("--stop")) {
+    personStop();
+    if (!bar.isDestroyed()) bar.hide();
+  } else if (argv.includes("--settings") && !waylandOnly) choose("settings");
+  else if (
+    !argv.includes(LOGIN_FLAG) &&
+    Boolean(data?.waylandOnly) === waylandOnly
+  )
+    open();
 }
 function listeningTip() {
   return liveModels[provider()] || provider() === "minicpm"
@@ -1895,15 +1909,24 @@ function advance(task, next, reason) {
 }
 // How stop() ends the task, the way the bar tells it: a pause waits for the
 // person, Stop and a declined question cancel, anything else failed.
+// stop() is the safety path, so this never throws: anything that isn't words
+// (an Error, a number) ends the task as failed.
 function endTask(message) {
-  const task = tasks.current;
-  if (!task || task.done) return;
-  const original = (message && originals.get(message)) || message || "";
-  if (original.startsWith("Paused · "))
-    advance(task, taskStates.PAUSED, original);
-  else if (!original || ["Action cancelled", "Cancelled"].includes(original))
-    book(() => task.cancel("Stopped."));
-  else advance(task, taskStates.FAILED, "The task failed.");
+  book(() => {
+    const task = tasks.current;
+    if (!task || task.done) return;
+    const text = typeof message === "string" ? message : "";
+    if (!text && message) {
+      advance(task, taskStates.FAILED, "The task failed.");
+      return;
+    }
+    const original = (text && originals.get(text)) || text;
+    if (typeof original === "string" && original.startsWith("Paused · "))
+      advance(task, taskStates.PAUSED, original);
+    else if (!original || ["Action cancelled", "Cancelled"].includes(original))
+      task.cancel("Stopped.");
+    else advance(task, taskStates.FAILED, "The task failed.");
+  });
 }
 // A new task for a new request. Whatever was there before is cancelled by
 // Tasks.create, which refuses only while a task is moving the pointer or
@@ -3380,18 +3403,9 @@ else
       if (setup?.active) return visible ? undefined : setup.returnToWindow();
       if (!startedAtLogin || barReady) open();
     });
-    app.on("second-instance", (_, argv, _cwd, data) => {
-      if (argv.includes("--stop")) {
-        stop();
-        if (!bar.isDestroyed()) bar.hide();
-      } else if (argv.includes("--settings") && !waylandOnly)
-        choose("settings");
-      else if (
-        !argv.includes(LOGIN_FLAG) &&
-        Boolean(data?.waylandOnly) === waylandOnly
-      )
-        open();
-    });
+    app.on("second-instance", (_, argv, _cwd, data) =>
+      secondInstance(argv, data),
+    );
     function displayChanged(_, display, metrics) {
       if (bar.isDestroyed()) return;
       if (onlyRoom(metrics)) return position();
