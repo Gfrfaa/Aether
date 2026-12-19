@@ -38,6 +38,8 @@ function loadCommand(t, Client, driver = {}, cursor) {
   stub("../app/native", driver);
   stub("../app/linux", { linux: () => driver });
   stub("../app/controls/platform", { platformAccess: () => ({ close() {} }) });
+  // No UI Automation helper is started: its verifier facts never answer.
+  stub("../app/controls/windows", { facts: () => ({}) });
   stub("../app/providers", {
     takeProviderEnvironment: () => ({}),
     availableKey: () => "chatgpt",

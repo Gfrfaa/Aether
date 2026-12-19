@@ -21,20 +21,21 @@
 //                   controls/front.js frontApp() returns it, or null.
 //   frontWindow()   A stable token for the foreground window (string or
 //                   number), or null. Only compared for equality, never
-//                   shown. No real driver supplies one yet: macOS tokens
-//                   change on every focus change, and Windows and Linux have
-//                   none, so factsFor() leaves it out and window checks fall
-//                   back to changed or unverified until the Windows helper
-//                   provides a window handle (a later task).
+//                   shown. On Windows, main.js adds it from the UI Automation
+//                   helper (app/controls/windows.js facts()) for a model's
+//                   steps. macOS tokens change on every focus change and
+//                   Linux has none, so factsFor() leaves it out and window
+//                   checks there fall back to changed or unverified.
 //   fileStat(path)  { exists: boolean, isFile?: boolean, mtimeMs?: number },
 //                   or null when the file system can't be asked.
 //   fieldValue()    The focused field's current value as a string, or null
-//                   when it can't be read (a password box, no UI Automation
-//                   ValuePattern yet, Linux). Read once before the step with
-//                   capture(), which keeps only how often the text occurs,
-//                   the length and a keyed hash (HMAC with a key that lives
-//                   only in this process, so the hash can't be matched
-//                   against a guess elsewhere), and once after.
+//                   when it can't be read (a password box, a field without
+//                   a UI Automation ValuePattern, macOS, Linux). Read once
+//                   before the step with capture(), which keeps only how
+//                   often the text occurs, the length and a keyed hash (HMAC
+//                   with a key that lives only in this process, so the hash
+//                   can't be matched against a guess elsewhere), and once
+//                   after.
 //   fieldId()       An opaque string that names the focused field (for
 //                   example a UI Automation runtime id), the same string for
 //                   the same field and a different one for another field, or
@@ -44,9 +45,10 @@
 //                   only when this is known and the same before and after: if
 //                   focus moved to another field after the text was
 //                   submitted, an unchanged value there proves nothing, and
-//                   calling it failed would make recovery send it twice. No
-//                   real driver supplies one yet, so factsFor() leaves it out
-//                   and typing is never "failed" until one does.
+//                   calling it failed would make recovery send it twice. On
+//                   Windows, main.js adds it from the UI Automation helper
+//                   for a model's steps; factsFor() leaves it out, so on macOS
+//                   and Linux typing is never "failed".
 //   scrollPosition() A number, or { x, y }, for the focused scrollable area,
 //                   or null. Read once before the step with capture() and once
 //                   after.
@@ -387,10 +389,11 @@ async function verify(step, { startedAt, facts, expect = {}, before } = {}) {
 }
 
 // Facts from what SkyFall can already read: the app in front (Windows and
-// macOS) and files. Field values and scroll positions need UI Automation
-// patterns the helpers don't expose yet, so they are left out and read as
-// unavailable. The macOS front-window token is left out too: it changes on
-// every focus change, so it isn't a stable identity (see frontWindow above).
+// macOS) and files. The window, field and scroll facts come from the Windows
+// UI Automation helper, which main.js adds for a model's steps on Windows;
+// here they are left out and read as unavailable. The macOS front-window
+// token is left out too: it changes on every focus change, so it isn't a
+// stable identity (see frontWindow above).
 // `changed` is the pixel check's answer. `platform` names the desktop for app
 // identity; files are read from this machine's disk, so their paths are judged
 // by this machine's rules (`filePlatform`), and a relative path is never

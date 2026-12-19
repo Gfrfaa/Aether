@@ -1980,7 +1980,49 @@ function expectation({ action, text }) {
 // Whether a step did what it was meant to (app/verify.js), from facts SkyFall
 // can read and the guard's pixel check. It only reads. Tests replace both.
 let verifyStep = verifyOutcome;
-let readFacts = (changed) => factsFor({ platform: process.platform, changed });
+// On Windows a model's step is also checked with UI Automation
+// (app/controls/windows.js facts()): the window in front, the focused field,
+// its scroll position and its value. Each is one read-only request to the
+// helper, under the helper's own 1850 ms timeout, asked only before typing or
+// scrolling (capture) and after a step (verify), never between them and the
+// input. A fact that throws, or hasn't answered after `factWait` ms, reads as
+// unavailable, and the verifier falls back. The person's own commands and
+// workflows never ask, so they keep their speed. The field's value is handed
+// straight to app/verify.js, which keeps only a count, a length and a keyed
+// hash: main.js never logs, stores or sends it.
+let factWait = 2000;
+const uiaFactNames = ["frontWindow", "fieldId", "scrollPosition", "fieldValue"];
+function uiaFacts() {
+  let facts;
+  try {
+    facts = require("./controls/windows").facts();
+  } catch {
+    return {};
+  }
+  const safe = {};
+  for (const name of uiaFactNames) {
+    const fact = facts?.[name];
+    if (typeof fact !== "function") continue;
+    safe[name] = () =>
+      new Promise((resolve) => {
+        const timer = setTimeout(() => resolve(null), factWait);
+        timer.unref?.();
+        const answer = (value) => {
+          clearTimeout(timer);
+          resolve(value ?? null);
+        };
+        Promise.resolve()
+          .then(() => fact())
+          .then(answer, () => answer(null));
+      });
+  }
+  return safe;
+}
+// `fromModel` is false for the person's own commands and workflows.
+let readFacts = (changed, fromModel = false) => ({
+  ...factsFor({ platform: process.platform, changed }),
+  ...(fromModel && process.platform === "win32" ? uiaFacts() : {}),
+});
 // The facts a verifier reads about the desktop after a step. Reading one that
 // answers is an observation, as a screenshot or a pixel check is.
 const observations = [
@@ -1994,10 +2036,10 @@ const observations = [
 // Only one of the four verdict words is recorded, with plain words or none,
 // so task.finish() can't refuse it and leave the step running. `observed`
 // says whether any fact answered.
-async function checkStep(step, { startedAt, changed, captured }) {
+async function checkStep(step, { startedAt, changed, captured, fromModel }) {
   let observed = false;
   try {
-    const facts = readFacts(changed);
+    const facts = readFacts(changed, fromModel);
     const watched = facts && typeof facts === "object" ? { ...facts } : facts;
     if (watched)
       for (const name of observations)
@@ -2197,6 +2239,8 @@ async function keyboardTarget(signal, check, expected) {
 }
 async function execute(steps, localOnly, resolveStep, options = {}) {
   const { task, judged = false, enforce = false } = options;
+  // A model proposed these steps, rather than the person choosing them.
+  const fromModel = !options.own;
   // Only the first step that sends input replaces the earlier one. For
   // Claude, the step recovery asked to replace waits for it (pendingReplan).
   let replacing = options.replanOf ?? null;
@@ -2391,7 +2435,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
     if (tracked) advance(task, taskStates.EXECUTING);
     // Typing and scrolling are judged against what was there before.
     if (stepId != null && (a === "type" || a === "scroll"))
-      captured = await captureBefore(s, readFacts(false)).catch(
+      captured = await captureBefore(s, readFacts(false, fromModel)).catch(
         () => undefined,
       );
     if (token !== epoch) throw Error("Cancelled");
@@ -2441,6 +2485,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
         // A quick command isn't compared with the screen.
         changed,
         captured,
+        fromModel,
       });
       book(() => task.finish(stepId, verdict, reason));
       if (!batch || lastJudged !== batch) return;

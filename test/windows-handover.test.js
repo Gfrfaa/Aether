@@ -147,6 +147,8 @@ function desktop(t, { locale = "en", gap = 8 } = {}) {
     "./controls/platform": {
       platformAccess: () => ({ close() {}, run: async () => null }),
     },
+    // No UI Automation helper is started: its verifier facts never answer.
+    "./controls/windows": { facts: () => ({}) },
     "./controls/front": {
       ...require("../app/controls/front"),
       frontApp: () =>

@@ -124,6 +124,8 @@ function loadMain(
   stub("../app/controls/platform", {
     platformAccess: () => ({ close() {}, run: async () => null }),
   });
+  // No Windows UI Automation helper is ever started: its facts never answer.
+  stub("../app/controls/windows", { facts: () => ({}) });
   stub("../app/controls/front", {
     ...require("../app/controls/front"),
     frontApp: () => null,

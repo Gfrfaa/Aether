@@ -25,6 +25,10 @@ const { createRequire } = require("node:module");
 //   sources   answers desktopCapturer.getSources() for the share request
 //   images    a log of what main.js did to images it captured itself
 //   uiState   functions of app/ui-state.js to replace
+//   windows   what app/controls/windows.js facts() returns (the Windows UI
+//             Automation facts for the verifier); by default none answer, so
+//             no helper is ever started
+//   screen    members of Electron's fake `screen` to replace (displays)
 function loadMain(
   t,
   {
@@ -39,6 +43,8 @@ function loadMain(
     sources = async () => [{ id: "screen:0:0", display_id: "" }],
     images = [],
     uiState,
+    windows = () => ({}),
+    screen = {},
   } = {},
 ) {
   if (platform && platform !== process.platform) {
@@ -160,6 +166,7 @@ function loadMain(
         size: { width: 1000, height: 800 },
         scaleFactor: 1,
       }),
+      ...screen,
     },
   });
   stub("../../app/updates", {
@@ -188,6 +195,7 @@ function loadMain(
     run: async () => null,
   };
   stub("../../app/controls/platform", { platformAccess: () => helpers });
+  stub("../../app/controls/windows", { facts: () => windows() });
   stub("../../app/controls/front", {
     ...require("../../app/controls/front"),
     frontApp: () => front(),
@@ -306,7 +314,9 @@ function loadMain(
       " setConfig: (next) => (config = { ...config, ...next })," +
       " now: () => ({ busy, voice, executing, live })," +
       " setVerify: (fn) => (verifyStep = fn)," +
-      " setFacts: (fn) => (readFacts = fn) };",
+      " setFacts: (fn) => (readFacts = fn)," +
+      " setFactWait: (ms) => {" +
+      ' if (typeof factWait !== "undefined") factWait = ms; } };',
     [
       "require",
       "module",
