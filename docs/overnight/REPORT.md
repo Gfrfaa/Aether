@@ -55,10 +55,7 @@ Phase 1 is done: the 1A review fixes, then 1B, then 1C. There are 118 commits si
 
 - **`npm run check` on a clean copy of `8e3a282`:** 1,647 tests. 1,641 pass, 0 fail, 6 skipped: 5 need real Windows, which CI runs, and 1 needs GNOME.
 - **Linux smoke test** (real Electron, unprivileged user, sandbox on): passes.
-- **CI:**
-  - At `517c7ce`, Ubuntu and macOS pass, and Windows was still running.
-  - At `960e21e`, the Windows tests passed in full (1,622 pass, 0 fail), including the real synthetic-form test, but the job was cancelled during packaging.
-  - The Windows result at the final head is still to come. It is the first thing to check this morning.
+- **CI at the final head `1eb4107`:** Ubuntu, macOS and Windows all pass, including the real-Windows UI Automation tests and packaging.
 - **Not run anywhere:** your laptop, a real Claude Code request, or real multiple monitors.
 
 ## 3. Skipped or reverted
