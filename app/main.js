@@ -392,7 +392,7 @@ const guard = new Guard({
         onEnd: (why, question) => {
           answered = { why, question, effect: proposal.kind };
         },
-        onStop: () => stop(),
+        onStop: () => personStop(),
         onVisible: (visible) => {
           ui("review", visible);
           visibility.review(visible);
@@ -607,7 +607,7 @@ function change(name, value) {
   write(next);
   if (name === "automaticUpdates") updates.schedule(value);
   if (name === "claudeDisconnected") {
-    if (value) claude.disconnect();
+    if (value) disconnectClaude();
     else claude.connect();
   }
   if (name === "show") applyPresence();
@@ -725,6 +725,9 @@ async function checkClaude() {
 }
 // What Settings shows: the state only, never a message from Claude Code.
 const claudeState = () => claudeStatus?.state || "";
+// Whether Claude was chosen, or connected or disconnected in Settings before.
+const claudeWanted = () =>
+  provider() === "claude" || typeof config.claudeDisconnected === "boolean";
 async function refreshClaude() {
   const status = await checkClaude();
   refreshSettings();
@@ -753,13 +756,18 @@ handle("cancelClaudeLogin", () => {
 });
 // Disconnect only makes SkyFall stop using Claude. Claude Code stays signed
 // in, and the choice survives a restart.
-handle("disconnectClaude", () => {
+// SkyFall stops using Claude: nothing more is asked, and a round or a
+// sign-in in flight ends now. However it was asked for.
+function disconnectClaude() {
   claude.disconnect();
   claude.cancel();
   claude.cancelLogin();
+  if (provider() === "claude") stop();
+}
+handle("disconnectClaude", () => {
   if (!config.claudeDisconnected)
     write(setOption(config, "claudeDisconnected", true));
-  if (provider() === "claude") stop();
+  disconnectClaude();
   return refreshClaude();
 });
 handle("account", (login) => account(login === true));
@@ -1193,10 +1201,10 @@ function watchEscape() {
     globalShortcut.register("Escape", () => {
       const now = Date.now();
       if (now - escapeTime < 1000) {
-        stop();
+        personStop();
         bar.hide();
       } else {
-        stop();
+        personStop();
         watchEscape();
         clearTimeout(escapeTimer);
         escapeTimer = setTimeout(() => {
@@ -1254,10 +1262,9 @@ function stop(message = "") {
   clearTimeout(escapeTimer);
   endTask(message);
   cancel();
-  // Ends a Claude request in flight, whichever client started it, and a
-  // sign-in that is still waiting.
+  // Ends a Claude request in flight, whichever client started it. A sign-in
+  // that is still waiting ends only on the person's own Stop (personStop).
   claude.cancel();
-  claude.cancelLogin();
   sharing.end();
   live?.close();
   live = null;
@@ -1272,6 +1279,13 @@ function stop(message = "") {
   ui("reset");
   stopping();
   if (message) problem(message);
+}
+// The person's own Stop: the bar's Stop button, Esc, the Stop in a question,
+// and "stop" or "cancel" typed or said. Only these, the emergency stop,
+// Disconnect and quit also end a Claude sign-in that is still waiting.
+function personStop() {
+  claude.cancelLogin();
+  stop();
 }
 function listeningTip() {
   return liveModels[provider()] || provider() === "minicpm"
@@ -2209,6 +2223,13 @@ function connect() {
     cancel,
     shortcuts,
     workflow: (text) => {
+      // “Stop” said aloud stops here, like the Stop button. No model hears it.
+      // Every client that sends what was heard to a model asks this first.
+      if (stopCommand(text, config.language)) {
+        personStop();
+        end("note", tr("Stopped."));
+        return Promise.resolve("");
+      }
       request = text;
       acted = false;
       // Every request that was heard is a task of its own.
@@ -2314,7 +2335,7 @@ ipcMain.on("stop", (event, reason) => {
   if (setup?.trial) return setup.failedTrial();
   if (fromBar(event) && reason === "microphone")
     return stop("Voice stopped. Check your microphone and try again.");
-  stop();
+  personStop();
 });
 ipcMain.on("quit", (event) => {
   if (fromBar(event)) app.quit();
@@ -2544,7 +2565,7 @@ ipcMain.on("command", (event, input) => {
   if (!fromBar(event) || typeof input !== "string") return;
   if (!input.trim() || input.length > 4000) return;
   // “Stop” typed in the bar stops here, like the Stop button. No model sees it.
-  if (stopCommand(input, config.language)) return stop();
+  if (stopCommand(input, config.language)) return personStop();
   if (waylandOnly) return waylandCommand(event, input);
   request = input;
   return run(input);
@@ -2988,8 +3009,10 @@ else
     presence = new Presence({ state: presenceState, choose, open: show, tr });
     applyPresence();
     if (!waylandOnly) updates.schedule(config.automaticUpdates);
-    // Learn whether Claude is ready once start-up is over.
-    if (!waylandOnly)
+    // Learn whether Claude is ready once start-up is over, but only for
+    // someone who chose Claude or connected it before. Everyone else is
+    // asked when they open the AI settings or choose Claude.
+    if (!waylandOnly && claudeWanted())
       setTimeout(() => checkClaude().catch(() => {}), 3000).unref();
     // macOS activates the app on its first launch. That must not reveal a
     // login start; a later Dock click still opens the bar.

@@ -156,7 +156,9 @@ function loadMain(
   const boot = compileFunction(
     fs.readFileSync(filename, "utf8") +
       "\nbar = testBar; visibility = hooks.visibility;" +
-      " hooks.emergencyStop = emergencyStop;",
+      " hooks.emergencyStop = emergencyStop;" +
+      " hooks.connect = connect; hooks.claudeWanted = claudeWanted;" +
+      " hooks.setConfig = (next) => (config = next);",
     [
       "require",
       "module",
@@ -540,4 +542,110 @@ test("the Disconnect choice is a validated setting", () => {
     true,
   );
   assert.throws(() => setOption({}, "claudeDisconnected", "yes"));
+});
+
+eachPlatform(
+  "“stop” said aloud stops locally, before any model hears it",
+  async (t, platform) => {
+    const pending = Promise.withResolvers();
+    const main = loadMain(t, { platform, request: () => pending.promise });
+    const asked = main.command("Find the settings page");
+    await tick();
+    assert.equal(main.claude.requests.length, 1);
+    const client = main.hooks.connect();
+    // Every client that turns speech into text asks main.js first.
+    const cancels = main.claude.cancels;
+    const logins = main.claude.cancelLogins;
+    const handled = client.workflow("stop");
+    assert.ok(handled, "a stop is handled here");
+    assert.equal(await handled, "");
+    assert.ok(main.claude.cancels > cancels, "the request was cancelled");
+    assert.equal(main.claude.cancelLogins, logins + 1, "the person's Stop");
+    assert.equal(main.claude.requests[0].options.signal.aborted, true);
+    assert.equal(ended(main.sent).at(-1)[2].text, "Stopped.");
+    pending.resolve({ answer: "late", steps: [] });
+    await asked;
+    assert.equal(main.claude.requests.length, 1);
+    // Anything else said goes on as before.
+    assert.equal(main.hooks.connect().workflow("What time is it?"), undefined);
+  },
+);
+
+eachPlatform(
+  "“stop” said aloud to the Claude client never reaches Claude",
+  async (t, platform) => {
+    const main = loadMain(t, { platform });
+    const client = main.hooks.connect();
+    client.speech.transcript = async () => "cancel";
+    await client.ask(null, new Uint8Array(4), {
+      controller: new AbortController(),
+    });
+    assert.equal(main.claude.requests.length, 0);
+    assert.equal(ended(main.sent).at(-1)[2].text, "Stopped.");
+  },
+);
+
+eachPlatform(
+  "setting claudeDisconnected also ends a Claude round in flight",
+  async (t, platform) => {
+    const pending = Promise.withResolvers();
+    const main = loadMain(t, { platform, request: () => pending.promise });
+    const asked = main.command("Find the settings page");
+    await tick();
+    const cancels = main.claude.cancels;
+    const logins = main.claude.cancelLogins;
+    await main.invoke("set", undefined, "claudeDisconnected", true);
+    assert.equal(main.claude.disconnected, true);
+    assert.ok(main.claude.cancels > cancels);
+    assert.equal(main.claude.cancelLogins, logins + 1);
+    assert.equal(main.claude.requests[0].options.signal.aborted, true);
+    pending.resolve({
+      answer: "",
+      steps: [{ action: "open", text: "downloads" }],
+    });
+    await asked;
+    assert.equal(main.claude.requests.length, 1);
+  },
+);
+
+eachPlatform(
+  "only the person's Stop ends a waiting sign-in, not other reasons to stop",
+  async (t, platform) => {
+    const main = loadMain(t, { platform, status: { state: "notSignedIn" } });
+    const logins = main.claude.cancelLogins;
+    // Changing what shapes a session starts a new one, and stops the old.
+    for (const [name, value] of [
+      ["language", "ko"],
+      ["preferences", "Call me Sam."],
+      ["speed", "priority"],
+    ])
+      await main.invoke("set", undefined, name, value);
+    // A provider error stops too.
+    main.claude.instance.request = async () => {
+      throw new ProviderError(errors.offline, "x");
+    };
+    await main.command("Write a poem about the sea");
+    assert.equal(main.claude.cancelLogins, logins);
+    // The bar's Stop, Esc's handler and typed “stop” do.
+    main.command("stop");
+    assert.equal(main.claude.cancelLogins, logins + 1);
+  },
+);
+
+test("Claude is looked for at start only by someone who chose it", (t) => {
+  const main = loadMain(t);
+  // Claude is the chosen AI here.
+  assert.equal(main.hooks.claudeWanted(), true);
+  main.hooks.setConfig({ provider: "openai" });
+  assert.equal(main.hooks.claudeWanted(), false);
+  for (const claudeDisconnected of [true, false]) {
+    main.hooks.setConfig({ provider: "openai", claudeDisconnected });
+    assert.equal(main.hooks.claudeWanted(), true, String(claudeDisconnected));
+  }
+  // The timer itself is behind the same check.
+  const source = fs.readFileSync(require.resolve("../app/main"), "utf8");
+  assert.match(
+    source,
+    /if \(!waylandOnly && claudeWanted\(\)\)\s*setTimeout\(\(\) => checkClaude\(\)/,
+  );
 });
