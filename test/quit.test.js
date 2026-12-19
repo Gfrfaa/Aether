@@ -142,7 +142,9 @@ function scripts(dir = app) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
     const file = path.join(dir, entry.name);
     if (entry.isDirectory()) return scripts(file);
-    return entry.name.endsWith(".js") ? [path.relative(app, file)] : [];
+    return entry.name.endsWith(".js")
+      ? [path.relative(app, file).split(path.sep).join("/")]
+      : [];
   });
 }
 
