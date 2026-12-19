@@ -37,7 +37,13 @@ const {
   languageInstructions,
   whisperLanguage,
 } = require("./languages");
-const { LocalCommands, folders, programs, validate } = require("./commands");
+const {
+  LocalCommands,
+  folders,
+  programs,
+  validate,
+  stopCommand,
+} = require("./commands");
 const { windowsApps, openWindowsApp } = require("./windows-apps");
 const Live = require("./realtime");
 const { Gemini } = require("./gemini");
@@ -89,6 +95,7 @@ const { perf, readMetrics } = require("./perf");
 const { EmergencyStop, warning: stopNotice } = require("./emergency");
 const { migrateUserData } = require("./migrate");
 const { ClaudeCode } = require("./intelligence/claude-code");
+const { ClaudeClient } = require("./intelligence/claude-client");
 const {
   fromWindow,
   isAudio,
@@ -1164,6 +1171,8 @@ function stop(message = "") {
   clearTimeout(idleTimer);
   clearTimeout(escapeTimer);
   cancel();
+  // Ends a Claude request in flight, whichever client started it.
+  claude.cancel();
   sharing.end();
   live?.close();
   live = null;
@@ -1832,6 +1841,7 @@ function connect() {
     vercel: Vercel,
     deepseek: DeepSeek,
     custom: CustomGateway,
+    claude: ClaudeClient,
   }[mode];
   let settled;
   // Only when a request is on its way. While somebody is still talking, the
@@ -1849,6 +1859,8 @@ function connect() {
     model: modelSettings(config, providerEnv)[mode],
     ...(mode === "custom" ? { baseUrl: config.customBaseUrl } : {}),
     ...(mode === "here" ? { server: () => onDevice.start() } : {}),
+    // Claude reports its own state; it has no key.
+    ...(mode === "claude" ? { claude } : {}),
     speed: config.speed,
     selected: (model) => {
       chosen = model;
@@ -2176,6 +2188,8 @@ async function waitKeys(lifted, { signal, window, ...options }) {
 ipcMain.on("command", (event, input) => {
   if (!fromBar(event) || typeof input !== "string") return;
   if (!input.trim() || input.length > 4000) return;
+  // “Stop” typed in the bar stops here, like the Stop button. No model sees it.
+  if (stopCommand(input, config.language)) return stop();
   if (waylandOnly) return waylandCommand(event, input);
   request = input;
   return run(input);
@@ -2422,6 +2436,7 @@ function emergencyStop() {
   } catch {
     // The pin may already be gone.
   }
+  claude.cancel();
   stop();
   done();
   end("note", tr("Stopped."));

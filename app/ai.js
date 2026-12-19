@@ -177,6 +177,7 @@ const own = {
   studio: "MonstarX Studio",
   minicpm: "MiniCPM",
   here: "On-device AI",
+  claude: "Claude",
 };
 const serviceName = (connection) =>
   own[connection] || serviceFor(connection)?.name || "ChatGPT";

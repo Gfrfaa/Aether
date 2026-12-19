@@ -187,7 +187,7 @@ class ClaudeClient {
           if (signal.aborted) return;
           screenshot = frame;
         } else {
-          this.prepare?.();
+          // Nothing is captured, so the bar stays in view with Stop.
           this.status(
             i
               ? "Thinking…"
