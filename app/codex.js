@@ -1,5 +1,5 @@
 const { spawn } = require("node:child_process");
-const { createHash } = require("node:crypto");
+const { createDedupe } = require("./frames");
 const { createInterface } = require("node:readline");
 const { homedir, tmpdir } = require("node:os");
 const { join, dirname, delimiter } = require("node:path");
@@ -160,22 +160,11 @@ class Server {
   }
 }
 
-// Remember only the last inline screenshot sent in this turn. A remote URL
-// could return different pixels on every request.
-function frameHash(url) {
-  if (
-    typeof url !== "string" ||
-    !/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+={0,2}$/.test(url) ||
-    (url.length - url.indexOf(",") - 1) % 4
-  )
-    return;
-  return createHash("sha256").update(url).digest("hex");
-}
-
 class Subscription {
   constructor(_, callbacks, Transport = Server) {
     Object.assign(this, callbacks);
     this.generation = 0;
+    this.frames = createDedupe();
     this.rate = this.localVoice ? 16000 : 24000;
     this.server = new Transport();
     this.server.onError = (message) => this.fail(message);
@@ -345,9 +334,12 @@ class Subscription {
       id: turn.id,
       reply: "",
       rounds: 0,
-      lastFrame: frameHash(url),
       frameChanged: false,
     };
+    // Remember only the last inline screenshot sent in this turn. A remote URL
+    // could return different pixels on every request.
+    this.frames.reset();
+    this.frames.seen(url);
   }
   async receive({ id, method, params: p }) {
     const active = this.current;
@@ -403,8 +395,8 @@ class Subscription {
       if (this.current !== active) return;
       const hint = this.observe && (await this.observe(imageUrl));
       if (this.current !== active) return;
-      const hash = frameHash(imageUrl);
-      const unchanged = hash && hash === active.lastFrame;
+      const shot = this.frames.seen(imageUrl);
+      const unchanged = !shot.changed;
       // A wait immediately after a screen transition can leave the model
       // referring to the old target. Show the settled view once. Later waits
       // on the same screen still get just the result and fresh control hints.
@@ -432,8 +424,7 @@ class Subscription {
         contentItems.push({ type: "inputImage", imageUrl });
       active.pending = false;
       this.server.send({ id, result: { success: true, contentItems } });
-      active.frameChanged = Boolean(hash && active.lastFrame && !unchanged);
-      active.lastFrame = hash;
+      active.frameChanged = Boolean(shot.id && !shot.first && !unchanged);
       this.status("Checking…");
     }
     if (method === "item/agentMessage/delta" && typeof p.delta === "string")
