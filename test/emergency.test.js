@@ -2,7 +2,10 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { EmergencyStop, defaults } = require("../app/emergency");
+const { compileFunction } = require("node:vm");
+const { EmergencyStop, defaults, warning } = require("../app/emergency");
+const { labels } = require("../app/hotkey");
+const { translate } = require("../app/i18n");
 const { setOption } = require("../app/options");
 
 function shortcuts(refused = []) {
@@ -122,4 +125,238 @@ test("the emergency stop releases the pointer pin, stops everything and is timed
     cancel.slice(0, cancel.indexOf("\n}\n")),
     /guard\.reset\(|epoch\+\+/,
   );
+});
+
+test("the stop reports whether its keys are the chosen ones, others or none", () => {
+  const keys = shortcuts(["Control+Alt+Q"]);
+  const stop = new EmergencyStop(keys, () => {}, { platform: "win32" });
+  assert.equal(stop.status().state, "off");
+  stop.start();
+  assert.deepEqual(stop.status(), {
+    shortcut: "Control+Alt+Shift+S",
+    chosen: "Control+Alt+Shift+S",
+    state: "saved",
+  });
+  stop.start("Control+Alt+Q");
+  assert.deepEqual(stop.status(), {
+    shortcut: "Control+Alt+Shift+S",
+    chosen: "Control+Alt+Q",
+    state: "moved",
+  });
+  // Another app holds the default, so the next one is used.
+  const busy = shortcuts(["Control+Alt+Shift+S"]);
+  const other = new EmergencyStop(busy, () => {});
+  other.start();
+  assert.equal(other.status().state, "moved");
+  assert.equal(other.status().shortcut, "Control+Alt+Shift+X");
+  const none = new EmergencyStop(shortcuts(defaults), () => {});
+  none.start();
+  assert.deepEqual(none.status(), {
+    shortcut: null,
+    chosen: "Control+Alt+Shift+S",
+    state: "none",
+  });
+});
+
+test("the warning names the keys that stop SkyFall now, or says none do", () => {
+  const tr = (text, values = {}) =>
+    text.replace(/\{(\w+)\}/g, (_, name) => values[name]);
+  const spell = (value) => labels(value, "win32").join(" + ");
+  assert.equal(
+    warning({ state: "saved", shortcut: "Control+Alt+Shift+S" }, tr, spell),
+    null,
+  );
+  assert.equal(warning({ state: "off", shortcut: null }, tr, spell), null);
+  const moved = warning(
+    {
+      state: "moved",
+      shortcut: "Control+Alt+Shift+X",
+      chosen: "Control+Alt+Shift+S",
+    },
+    tr,
+    spell,
+  );
+  assert.equal(moved.title, "Stop shortcut changed");
+  assert.match(moved.text, /^Ctrl \+ Alt \+ Shift \+ S is in use/);
+  assert.match(moved.text, /Ctrl \+ Alt \+ Shift \+ X stops SkyFall/);
+  assert.match(moved.text, /Esc and the Stop button still work\./);
+  assert.deepEqual(moved.right, { label: "OK", act: "dismiss" });
+  const none = warning(
+    { state: "none", shortcut: null, chosen: "Control+Alt+Shift+S" },
+    tr,
+    spell,
+  );
+  assert.equal(none.title, "No stop shortcut");
+  assert.match(none.text, /Esc and the Stop button still work\./);
+  // Every word is translated, and the keys survive translation.
+  for (const locale of ["ko", "zh-Hans", "zh-Hant"]) {
+    const local = (text, values) => translate(locale, text, values);
+    for (const status of [
+      {
+        state: "moved",
+        shortcut: "Control+Alt+Shift+X",
+        chosen: "Control+Alt+Shift+S",
+      },
+      { state: "none", shortcut: null, chosen: "Control+Alt+Shift+S" },
+    ]) {
+      const english = warning(status, tr, spell);
+      const notice = warning(status, local, spell);
+      assert.notEqual(notice.title, english.title);
+      assert.notEqual(notice.text, english.text);
+      assert.notEqual(notice.right.label, "OK");
+      if (status.state === "moved") {
+        assert.match(notice.text, /Ctrl \+ Alt \+ Shift \+ X/);
+        assert.match(notice.text, /Ctrl \+ Alt \+ Shift \+ S/);
+      }
+      assert.match(notice.text, /Esc/);
+    }
+  }
+});
+
+// Runs the real main.js functions that decide when the bar is told.
+function stopNotices(emergency) {
+  const source = fs.readFileSync(
+    path.join(__dirname, "..", "app", "main.js"),
+    "utf8",
+  );
+  const take = (start) => {
+    const from = source.indexOf(start);
+    assert.notEqual(from, -1, start);
+    const body = source.slice(from);
+    return body.slice(0, body.indexOf("\n}\n") + 3);
+  };
+  const state = { busy: false, voice: false, reviewing: false, setup: null };
+  const ended = [];
+  let refreshed = 0;
+  // What the rest of main.js knows: whether SkyFall works, listens, asks or
+  // runs setup.
+  const scope = {
+    get busy() {
+      return state.busy;
+    },
+    get voice() {
+      return state.voice;
+    },
+    get setup() {
+      return state.setup;
+    },
+    reviewing: () => state.reviewing,
+  };
+  const code = [
+    "with (scope) {",
+    "let stopWarning = null, stopTold = null;",
+    "const spell = (value) => labels(value).join(' + ');",
+    take("function stopSettings()"),
+    take("function stopChanged()"),
+    take("function tellStop()"),
+    "return { stopSettings, stopChanged, tellStop };",
+    "}",
+  ].join("\n");
+  const fns = compileFunction(code, [
+    "emergency",
+    "labels",
+    "stopNotice",
+    "tr",
+    "end",
+    "refreshSettings",
+    "scope",
+  ]);
+  const api = fns.call(
+    null,
+    emergency,
+    (value) => labels(value, "win32"),
+    warning,
+    (text, values = {}) =>
+      text.replace(/\{(\w+)\}/g, (_, name) => values[name]),
+    (kind, data) => ended.push({ kind, data }),
+    () => refreshed++,
+    scope,
+  );
+  return { ...api, ended, state, refreshed: () => refreshed };
+}
+
+test("the bar is told once per start when the stop keys moved or are missing", () => {
+  const keys = shortcuts(["Control+Alt+Shift+S"]);
+  const emergency = new EmergencyStop(keys, () => {}, { platform: "win32" });
+  emergency.start();
+  const bar = stopNotices(emergency);
+  bar.stopChanged();
+  assert.equal(bar.refreshed(), 1);
+  assert.deepEqual(bar.stopSettings(), {
+    stopShortcut: "Control+Alt+Shift+X",
+    stopShortcutKeys: ["Ctrl", "Alt", "Shift", "X"],
+    stopShortcutChosen: "Control+Alt+Shift+S",
+    stopShortcutState: "moved",
+  });
+  assert.equal(bar.tellStop(), true);
+  assert.equal(bar.ended.length, 1);
+  assert.equal(bar.ended[0].kind, "notice");
+  assert.equal(bar.ended[0].data.title, "Stop shortcut changed");
+  // Opening the bar again, or the same keys again, says nothing more.
+  assert.equal(bar.tellStop(), false);
+  emergency.start();
+  bar.stopChanged();
+  assert.equal(bar.tellStop(), false);
+  // Losing every key is new, so it is said.
+  keys.registered.clear();
+  const none = new EmergencyStop(shortcuts(defaults), () => {});
+  none.start();
+  const empty = stopNotices(none);
+  empty.stopChanged();
+  assert.equal(empty.stopSettings().stopShortcutState, "none");
+  assert.equal(empty.stopSettings().stopShortcut, null);
+  assert.equal(empty.tellStop(), true);
+  assert.equal(empty.ended[0].data.title, "No stop shortcut");
+});
+
+test("nothing is said when the chosen stop keys work", () => {
+  const emergency = new EmergencyStop(shortcuts(), () => {});
+  emergency.start();
+  const bar = stopNotices(emergency);
+  bar.stopChanged();
+  assert.equal(bar.tellStop(), false);
+  assert.equal(bar.ended.length, 0);
+  assert.equal(bar.stopSettings().stopShortcutState, "saved");
+});
+
+test("the warning waits while SkyFall works, listens, asks or runs setup", () => {
+  const emergency = new EmergencyStop(shortcuts(defaults), () => {});
+  emergency.start();
+  const bar = stopNotices(emergency);
+  bar.stopChanged();
+  for (const [name, value] of [
+    ["busy", true],
+    ["voice", true],
+    ["reviewing", true],
+    ["setup", { active: true }],
+  ]) {
+    bar.state[name] = value;
+    assert.equal(bar.tellStop(), false, name);
+    bar.state[name] = name === "setup" ? null : false;
+  }
+  assert.equal(bar.ended.length, 0);
+  assert.equal(bar.tellStop(), true);
+});
+
+test("start-up and the bar tell the person about the stop keys", () => {
+  const source = fs.readFileSync(
+    path.join(__dirname, "..", "app", "main.js"),
+    "utf8",
+  );
+  // Settings carries the active stop keys and their state.
+  const settings = source.slice(source.indexOf("function settings()"));
+  assert.match(
+    settings.slice(0, settings.indexOf("\n}\n")),
+    /\.\.\.stopSettings\(\)/,
+  );
+  // Opening the bar says it before any other news.
+  const show = source.slice(source.indexOf("async function show("));
+  assert.match(
+    show.slice(0, show.indexOf("\n}\n")),
+    /if \(!tellStop\(\)\) tellNews\(\);/,
+  );
+  // Every start of the stop is followed by a check of what it got.
+  const starts = source.match(/emergency\.start\([^)]*\);\n\s*(\S+)/g) || [];
+  assert.ok(starts.length >= 1);
+  for (const start of starts) assert.match(start, /stopChanged\(\);$/);
 });

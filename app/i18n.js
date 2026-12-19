@@ -775,6 +775,12 @@ const korean = {
     "로컬 Whisper가 {seconds}초 안에 응답하지 않았습니다. 더 짧은 명령이나 더 작은 Whisper 모델을 사용하세요.",
   "The local model took more than {seconds} seconds to reply. Try a smaller model or a shorter request.":
     "로컬 모델이 {seconds}초 안에 응답하지 않았습니다. 더 작은 모델을 사용하거나 요청을 줄여 보세요.",
+  "No stop shortcut": "중지 단축키 없음",
+  "Every stop shortcut SkyFall tried is in use. Esc and the Stop button still work.":
+    "SkyFall가 시도한 중지 단축키가 모두 사용 중입니다. Esc와 중지 버튼은 계속 작동합니다.",
+  "Stop shortcut changed": "중지 단축키가 바뀌었습니다",
+  "{wanted} is in use, so {keys} stops SkyFall from any app now. Esc and the Stop button still work.":
+    "{wanted}이(가) 사용 중이어서 이제 어느 앱에서든 {keys}로 SkyFall를 중지합니다. Esc와 중지 버튼은 계속 작동합니다.",
 };
 
 const simplifiedChinese = {
@@ -1559,6 +1565,12 @@ const simplifiedChinese = {
     "本地 Whisper 超过 {seconds} 秒未完成识别。请缩短指令或换用更小的 Whisper 模型。",
   "The local model took more than {seconds} seconds to reply. Try a smaller model or a shorter request.":
     "本地模型超过 {seconds} 秒未回复。请换用更小的模型或缩短请求。",
+  "No stop shortcut": "没有停止快捷键",
+  "Every stop shortcut SkyFall tried is in use. Esc and the Stop button still work.":
+    "SkyFall 尝试的停止快捷键都已被占用。Esc 和“停止”按钮仍然可用。",
+  "Stop shortcut changed": "停止快捷键已更改",
+  "{wanted} is in use, so {keys} stops SkyFall from any app now. Esc and the Stop button still work.":
+    "{wanted} 已被占用，现在在任何应用中按 {keys} 都能停止 SkyFall。Esc 和“停止”按钮仍然可用。",
 };
 
 const traditionalChinese = {
@@ -2344,6 +2356,12 @@ const traditionalChinese = {
     "本機 Whisper 超過 {seconds} 秒仍未完成辨識。請縮短指令或改用較小的 Whisper 模型。",
   "The local model took more than {seconds} seconds to reply. Try a smaller model or a shorter request.":
     "本機模型超過 {seconds} 秒仍未回覆。請改用較小的模型或縮短請求。",
+  "No stop shortcut": "沒有停止快速鍵",
+  "Every stop shortcut SkyFall tried is in use. Esc and the Stop button still work.":
+    "SkyFall 嘗試的停止快速鍵都已被佔用。Esc 和「停止」按鈕仍然可用。",
+  "Stop shortcut changed": "停止快速鍵已變更",
+  "{wanted} is in use, so {keys} stops SkyFall from any app now. Esc and the Stop button still work.":
+    "{wanted} 已被佔用，現在在任何應用程式中按 {keys} 都能停止 SkyFall。Esc 和「停止」按鈕仍然可用。",
 };
 
 const translations = {

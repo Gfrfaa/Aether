@@ -86,7 +86,7 @@ const { normalizeBaseUrl } = require("./gateway-url");
 const { Updates } = require("./updates");
 const { writeAtomic, readJson } = require("./atomic-file");
 const { perf, readMetrics } = require("./perf");
-const { EmergencyStop } = require("./emergency");
+const { EmergencyStop, warning: stopNotice } = require("./emergency");
 const { migrateUserData } = require("./migrate");
 const { ClaudeCode } = require("./intelligence/claude-code");
 const {
@@ -632,6 +632,9 @@ function settings() {
     shortcut,
     shortcutKeys: labels(shortcut),
     shortcutFixed: !!driver.gnome,
+    // The keys that stop SkyFall from any app, and whether they are the ones
+    // chosen ("saved"), others because those were in use ("moved"), or none.
+    ...stopSettings(),
     show: config.show || "both",
     startAtLogin: loginStatus.enabled,
     startAtLoginAvailable: loginStatus.available,
@@ -1024,7 +1027,7 @@ async function show({ listen = true } = {}) {
   guard.access.warm?.();
   ui("focus");
   if (waylandOnly && previous?.error) problem(previous.error.message);
-  tellNews();
+  if (!tellStop()) tellNews();
   if (opened && !busy && !voice) ui("opened");
 }
 // The bar stays above other windows, so it would cover GNOME's dialog.
@@ -2339,6 +2342,37 @@ function windowFor(file, options) {
 // screen sharing, any open approval (its signal aborts) and a pointer still
 // pinned for a click. Nothing from the cancelled task can act afterwards.
 let emergency;
+// When the stop keys aren't the ones chosen, the bar says so the next time it
+// opens, once per start and again only if they change.
+let stopWarning = null,
+  stopTold = null;
+const spell = (value) => labels(value).join(" + ");
+function stopSettings() {
+  const status = emergency?.status() || { shortcut: null, state: "off" };
+  return {
+    stopShortcut: status.shortcut,
+    stopShortcutKeys: labels(status.shortcut),
+    stopShortcutChosen: status.chosen || null,
+    stopShortcutState: status.state,
+  };
+}
+function stopChanged() {
+  const status = emergency?.status();
+  if (!status || status.state === "saved" || status.state === "off")
+    stopWarning = stopTold = null;
+  else if (stopTold !== status.state + ":" + status.shortcut)
+    stopWarning = status;
+  refreshSettings();
+}
+function tellStop() {
+  if (!stopWarning || busy || voice || reviewing() || setup?.active)
+    return false;
+  const status = stopWarning;
+  stopWarning = null;
+  stopTold = status.state + ":" + status.shortcut;
+  end("notice", stopNotice(status, tr, spell));
+  return true;
+}
 function emergencyStop() {
   const done = perf.start("stop.emergency");
   try {
@@ -2528,14 +2562,17 @@ else
     if (!waylandOnly) {
       emergency = new EmergencyStop(globalShortcut, emergencyStop);
       emergency.start(config.stopShortcut);
+      stopChanged();
     }
     // GNOME and the Wayland-only mode set their shortcut in the desktop.
     if (!driver.gnome && !waylandOnly)
       hotkey.start(config.shortcut).then((value) => {
         shortcut = value;
         // The two shortcuts must differ. Move the stop if they collide.
-        if (emergency && value && emergency.current === value)
+        if (emergency && value && emergency.current === value) {
           emergency.start(config.stopShortcut, value);
+          stopChanged();
+        }
         refreshSettings();
         presence.refresh();
       });
