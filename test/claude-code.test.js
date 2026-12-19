@@ -537,6 +537,12 @@ test("the child environment drops every name that could change who pays, and kee
     "my_api_key",
     "NODE_OPTIONS",
     "node_options",
+    "CLAUDE_CODE_OAUTH_REFRESH_TOKEN",
+    "claude_code_oauth_client_id",
+    "BUN_OPTIONS",
+    "bun_options",
+    "API_KEY",
+    "api_key",
   ];
   const kept = [
     "PATH",

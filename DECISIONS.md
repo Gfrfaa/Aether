@@ -38,9 +38,9 @@ Rules:
    - every `ANTHROPIC_*` name (keys, tokens, base URLs, headers, model overrides);
    - every `CLAUDE_CODE_USE_*` switch (Bedrock, Vertex, Foundry and any later one);
    - every `CLAUDE_CODE_*_FILE_DESCRIPTOR` (a key or token passed through a file descriptor);
-   - `CLAUDE_CODE_OAUTH_TOKEN`, `CLAUDE_CODE_SIMPLE` (bare mode) and `AWS_BEARER_TOKEN_BEDROCK`;
-   - any `*_API_KEY`;
-   - `NODE_OPTIONS`, which could load code into Claude Code's own runtime.
+   - every `CLAUDE_CODE_OAUTH_*` name (`CLAUDE_CODE_OAUTH_TOKEN` and any other OAuth token or setting), `CLAUDE_CODE_SIMPLE` (bare mode) and `AWS_BEARER_TOKEN_BEDROCK`;
+   - any `*_API_KEY`, and a bare `API_KEY`;
+   - `NODE_OPTIONS` and `BUN_OPTIONS`, which could load code into Claude Code's own runtime.
 
    It **keeps** `CLAUDE_CONFIG_DIR` and the proxy variables (`HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY`), because they are the person's own setup: where their own Claude Code keeps its sign-in, and how their computer reaches the internet. Neither changes who pays.
 

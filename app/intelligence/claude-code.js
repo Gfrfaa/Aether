@@ -30,14 +30,19 @@ const blockedPatterns = Object.freeze([
   /^CLAUDE_CODE_USE_/i,
   // A key or token handed over through a file descriptor.
   /^CLAUDE_CODE_.*_FILE_DESCRIPTOR$/i,
-  /^CLAUDE_CODE_OAUTH_TOKEN$/i,
+  // Every OAuth setting, such as CLAUDE_CODE_OAUTH_TOKEN and any later
+  // OAuth refresh token or client setting.
+  /^CLAUDE_CODE_OAUTH_/i,
   // Bare mode skips the subscription sign-in.
   /^CLAUDE_CODE_SIMPLE$/i,
   /^AWS_BEARER_TOKEN_BEDROCK$/i,
   // Any other service's key, which SkyFall never hands on.
   /_API_KEY$/i,
+  /^API_KEY$/i,
   // Could load code into Claude Code's own Node.js runtime.
   /^NODE_OPTIONS$/i,
+  // The same for Bun, which the native Claude Code build is made with.
+  /^BUN_OPTIONS$/i,
 ]);
 // Kept on purpose, because they are the person's own setup, not a way to
 // change who pays: CLAUDE_CONFIG_DIR (where their own Claude Code keeps its
