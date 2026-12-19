@@ -20,6 +20,21 @@ function parse(value, platform = process.platform) {
   if (platform === "win32" && keys.includes("Super")) return null;
   return { keys, key };
 }
+// One spelling for a shortcut, so the order of its modifiers doesn't matter:
+// "Alt+Control+Shift+S" and "Control+Alt+Shift+S" are the same keys.
+function normalise(value) {
+  if (typeof value !== "string" || !value) return null;
+  const keys = value.split("+");
+  const key = keys.pop();
+  const rank = (k) => {
+    const i = modifiers.indexOf(k);
+    return i === -1 ? modifiers.length : i;
+  };
+  const sorted = [...new Set(keys)].sort(
+    (a, b) => rank(a) - rank(b) || (a < b ? -1 : a > b ? 1 : 0),
+  );
+  return [...sorted, key].join("+");
+}
 // The words printed on the person's own keyboard.
 function labels(value, platform = process.platform) {
   const parsed = parse(value, platform);
@@ -89,7 +104,12 @@ async function conflict(value, platform = process.platform, run) {
   return null;
 }
 
-const standards = ["Control+Space", "Alt+Space", "Control+Alt+Space"];
+// The keys the bar falls back to, in order, when its saved keys can't be used.
+const standards = Object.freeze([
+  "Control+Space",
+  "Alt+Space",
+  "Control+Alt+Space",
+]);
 // Holds the one shortcut that opens SkyFall from any app.
 class Hotkey {
   constructor(globalShortcut, toggle, { platform, run } = {}) {
@@ -142,4 +162,4 @@ class Hotkey {
     return { value };
   }
 }
-module.exports = { Hotkey, parse, labels, conflict };
+module.exports = { Hotkey, parse, normalise, labels, conflict, standards };

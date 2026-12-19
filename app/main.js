@@ -76,7 +76,7 @@ const { setOption } = require("./options");
 const { checkKey, inspectServer } = require("./connections");
 const { trouble, unanswered, unsure } = require("./trouble");
 const { serviceName, isLive } = require("./ai");
-const { Hotkey, labels } = require("./hotkey");
+const { Hotkey, labels, normalise, standards: barKeys } = require("./hotkey");
 const { useConnectorFolder, installConnector } = require("./connector");
 const codex = require("./codex");
 const { OnDevice } = require("./on-device");
@@ -2370,25 +2370,35 @@ function tellStop() {
   end("notice", stopNotice(status, tr, spell));
   return true;
 }
-// The stop never takes the keys that open the bar.
+// The stop never takes the keys that open the bar. `taken` may be a list.
 function startStop(taken = shortcut) {
   emergency.start(config.stopShortcut, taken ?? null);
   stopChanged();
 }
-// The bar's shortcut is registered first, so the stop steps aside from it
-// instead of taking it. GNOME and the Wayland-only mode set the bar's
-// shortcut in the desktop, where SkyFall can't read it. There the stop starts
-// at once with its own keys, and Wayland-only mode has no stop shortcut.
+// The stop is registered first, at once, so there is a stop from the moment
+// the app is ready (D8). Finding the bar's keys can take seconds on macOS,
+// where each candidate is checked against the system's own shortcuts. Until
+// they are known the stop stays off every key the bar may take: its saved
+// keys and its standard ones. Once the bar has its keys, the stop is started
+// again beside them, which may give it back its own chosen keys. Keys it
+// already holds are kept, so it is never without keys in between.
+// GNOME and the Wayland-only mode set the bar's shortcut in the desktop,
+// where SkyFall can't read it. There the stop starts at once with its own
+// keys, and Wayland-only mode has no stop shortcut.
 async function startShortcuts() {
-  if (!driver.gnome && !waylandOnly)
+  const ours = !driver.gnome && !waylandOnly;
+  if (emergency) startStop(ours ? [config.shortcut, ...barKeys] : shortcut);
+  if (ours) {
     shortcut = await hotkey.start(config.shortcut).catch(() => null);
-  if (emergency) startStop();
+    if (emergency) startStop();
+  }
   presence?.refresh();
 }
 // When the bar gets new keys, the stop is started again beside them. If it
 // holds those keys, it steps aside first, so some stop keys always work.
 async function changeShortcut(value) {
-  if (emergency && value === emergency.current) startStop(value);
+  if (emergency && normalise(value) === normalise(emergency.current))
+    startStop([value, shortcut]);
   const result = await hotkey.change(value);
   if (result.value) {
     shortcut = result.value;

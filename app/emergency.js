@@ -1,4 +1,4 @@
-const { parse } = require("./hotkey");
+const { parse, normalise } = require("./hotkey");
 
 // The emergency stop works from any app, at any time, not only while a task
 // runs. Windows keeps Ctrl+Shift+Esc (Task Manager), Ctrl+Alt+Del and the
@@ -17,13 +17,27 @@ class EmergencyStop {
     this.current = null;
   }
   // Use the saved shortcut if it's valid and free, else the first default
-  // that registers. Never the shortcut that opens the bar.
+  // that registers. Never a shortcut in `taken`: the keys that open the bar,
+  // or a list of keys the bar may still take. Keys are compared whatever the
+  // order of their modifiers.
+  //
+  // The new keys are registered before the old ones are released, and keys
+  // it already holds are kept, so a restart never leaves a moment without a
+  // stop. Only when no key can be registered does it hold none.
   start(saved, taken = null) {
-    this.close();
     const wanted = parse(saved, this.platform) ? [saved] : [];
     this.chosen = wanted[0] || defaults[0];
-    for (const value of [...new Set([...wanted, ...defaults])]) {
-      if (value === taken) continue;
+    const skip = new Set(
+      (Array.isArray(taken) ? taken : [taken]).map(normalise).filter(Boolean),
+    );
+    const held = normalise(this.current);
+    const seen = new Set();
+    for (const value of [...wanted, ...defaults]) {
+      const key = normalise(value);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      if (skip.has(key)) continue;
+      if (key === held) return this.use(this.current, wanted, saved);
       let ok = false;
       try {
         ok = this.globalShortcut.register(value, () => this.onStop());
@@ -31,13 +45,18 @@ class EmergencyStop {
         ok = false;
       }
       if (ok) {
-        this.current = value;
-        this.lost = !!wanted.length && value !== saved;
-        return value;
+        this.close();
+        return this.use(value, wanted, saved);
       }
     }
+    this.close();
     this.lost = true;
     return null;
+  }
+  use(value, wanted, saved) {
+    this.current = value;
+    this.lost = !!wanted.length && normalise(value) !== normalise(saved);
+    return value;
   }
   // What stops SkyFall now, beside what the person chose (or the default).
   status() {
@@ -45,7 +64,8 @@ class EmergencyStop {
     if (this.chosen === undefined)
       return { shortcut: null, chosen, state: "off" };
     if (!this.current) return { shortcut: null, chosen, state: "none" };
-    const state = this.current === chosen ? "saved" : "moved";
+    const state =
+      normalise(this.current) === normalise(chosen) ? "saved" : "moved";
     return { shortcut: this.current, chosen, state };
   }
   close() {

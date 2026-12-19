@@ -214,7 +214,7 @@ test("the warning names the keys that stop SkyFall now, or says none do", () => 
 });
 
 // Runs the real main.js functions that decide when the bar is told.
-function stopNotices(emergency) {
+function stopNotices(emergency, { waylandOnly = false } = {}) {
   const source = fs.readFileSync(
     path.join(__dirname, "..", "app", "main.js"),
     "utf8",
@@ -231,6 +231,7 @@ function stopNotices(emergency) {
   // What the rest of main.js knows: whether SkyFall works, listens, asks or
   // runs setup.
   const scope = {
+    waylandOnly,
     get busy() {
       return state.busy;
     },
@@ -365,7 +366,7 @@ test("start-up and the bar tell the person about the stop keys", () => {
 // be up with Settings open, as when macOS sends "activate" for a Dock click
 // or another launch reveals it again. A notice there would close Settings
 // under the person's hand, so it waits until the bar really opens.
-function opening(emergency, { visible }) {
+function opening(emergency, { visible, waylandOnly = false, target } = {}) {
   const source = fs.readFileSync(
     path.join(__dirname, "..", "app", "main.js"),
     "utf8",
@@ -390,15 +391,18 @@ function opening(emergency, { visible }) {
     bar,
     visibility: { parked: false },
     setup: null,
-    waylandOnly: false,
+    waylandOnly,
     busy: false,
     voice: false,
     previous: undefined,
     driver: { active: () => null },
-    guard: { access: {} },
+    wayland: { target: target || (async () => ({})) },
+    stop() {},
+    guard: { access: {}, signal: { aborted: false } },
     reviewing: () => false,
     ui: (name) => sent.push(name),
-    problem() {},
+    problems: [],
+    problem: (message) => scope.problems.push(message),
     tellNews: () => news++,
   };
   const code = [
@@ -431,7 +435,7 @@ function opening(emergency, { visible }) {
     () => {},
     scope,
   );
-  return { ...api, bar, ended, sent, news: () => news };
+  return { ...api, bar, ended, sent, scope, news: () => news };
 }
 
 test("a bar that is already up never gets the stop notice over its Settings", async () => {
@@ -464,7 +468,12 @@ test("a bar that is already up never gets the stop notice over its Settings", as
 
 // Runs the real start-up and change code from main.js with the real Hotkey
 // and EmergencyStop, on a fake set of global shortcuts.
-function desktopKeys({ gnome = false, waylandOnly = false, config = {} } = {}) {
+function desktopKeys({
+  gnome = false,
+  waylandOnly = false,
+  config = {},
+  hotkey = {},
+} = {}) {
   const source = fs.readFileSync(
     path.join(__dirname, "..", "app", "main.js"),
     "utf8",
@@ -503,8 +512,10 @@ function desktopKeys({ gnome = false, waylandOnly = false, config = {} } = {}) {
       scope.changes++;
     },
   };
-  const { Hotkey } = require("../app/hotkey");
-  scope.hotkey = new Hotkey(keys, () => {}, { platform: "win32" });
+  const { Hotkey, standards, normalise } = require("../app/hotkey");
+  scope.barKeys = standards;
+  scope.normalise = normalise;
+  scope.hotkey = new Hotkey(keys, () => {}, { platform: "win32", ...hotkey });
   if (!waylandOnly)
     scope.emergency = new EmergencyStop(keys, () => {}, {
       platform: "win32",
@@ -521,7 +532,7 @@ function desktopKeys({ gnome = false, waylandOnly = false, config = {} } = {}) {
   return { ...api, keys, order, scope };
 }
 
-test("at start-up the bar's keys are registered first and the stop steps aside", async () => {
+test("at start-up the stop steps aside from the bar's keys", async () => {
   const same = "Control+Alt+Shift+S";
   const desk = desktopKeys({
     config: { shortcut: same, stopShortcut: same },
@@ -530,10 +541,13 @@ test("at start-up the bar's keys are registered first and the stop steps aside",
   // The bar keeps the keys the person chose for it.
   assert.equal(desk.scope.shortcut, same);
   assert.equal(desk.scope.hotkey.lost, false);
-  assert.deepEqual(desk.order, [same, "Control+Alt+Shift+X"]);
+  // The stop is registered first, off the bar's keys, and keeps its keys
+  // when it is started again beside the bar.
+  assert.deepEqual(desk.order, ["Control+Alt+Shift+X", same]);
   assert.equal(desk.scope.emergency.current, "Control+Alt+Shift+X");
   assert.equal(desk.scope.emergency.status().state, "moved");
-  assert.equal(desk.scope.changes, 1);
+  // Once at once, once beside the bar's keys.
+  assert.equal(desk.scope.changes, 2);
 });
 
 test("at start-up without a clash both shortcuts keep their keys", async () => {
@@ -542,7 +556,100 @@ test("at start-up without a clash both shortcuts keep their keys", async () => {
   assert.equal(desk.scope.shortcut, "Control+Space");
   assert.equal(desk.scope.emergency.current, "Control+Alt+Shift+S");
   assert.equal(desk.scope.emergency.status().state, "saved");
-  assert.deepEqual(desk.order, ["Control+Space", "Control+Alt+Shift+S"]);
+  assert.deepEqual(desk.order, ["Control+Alt+Shift+S", "Control+Space"]);
+});
+
+test("the stop is registered before the bar's keys are known, and never without keys", async () => {
+  // As on macOS, where finding the bar's keys asks the system and can take
+  // seconds.
+  const desk = desktopKeys({ config: {} });
+  const real = desk.scope.hotkey.start.bind(desk.scope.hotkey);
+  let release;
+  const gate = new Promise((resolve) => (release = resolve));
+  desk.scope.hotkey.start = async (saved) => {
+    await gate;
+    return real(saved);
+  };
+  const stop = desk.scope.emergency;
+  const started = desk.startShortcuts();
+  // Nothing has been awaited, and the stop already holds its keys.
+  assert.equal(stop.current, "Control+Alt+Shift+S");
+  assert.ok(desk.keys.registered.has("Control+Alt+Shift+S"));
+  assert.equal(desk.scope.shortcut, undefined);
+  // The stop is never without keys from here on.
+  const unregister = desk.keys.unregister;
+  desk.keys.unregister = (value) => {
+    unregister(value);
+    assert.ok(stop.current === null || desk.keys.registered.has(stop.current));
+  };
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(stop.current, "Control+Alt+Shift+S");
+  release();
+  await started;
+  assert.equal(desk.scope.shortcut, "Control+Space");
+  assert.equal(stop.current, "Control+Alt+Shift+S");
+  assert.equal(stop.status().state, "saved");
+});
+
+test("until the bar has its keys the stop stays off every key the bar may take", async () => {
+  const { standards } = require("../app/hotkey");
+  for (const stopShortcut of [...standards, "Control+Alt+Q"]) {
+    const desk = desktopKeys({
+      config: { shortcut: "Control+Alt+Q", stopShortcut },
+    });
+    let release;
+    const gate = new Promise((resolve) => (release = resolve));
+    const real = desk.scope.hotkey.start.bind(desk.scope.hotkey);
+    desk.scope.hotkey.start = async (saved) => {
+      await gate;
+      return real(saved);
+    };
+    const started = desk.startShortcuts();
+    const stop = desk.scope.emergency;
+    // Neither the bar's saved keys nor its fallbacks are held by the stop.
+    assert.equal(stop.current, "Control+Alt+Shift+S", stopShortcut);
+    release();
+    await started;
+    assert.equal(desk.scope.shortcut, "Control+Alt+Q");
+    // Its own keys come back once they turn out to be free.
+    const wanted =
+      stopShortcut === "Control+Alt+Q" ? "Control+Alt+Shift+S" : stopShortcut;
+    assert.equal(stop.current, wanted, stopShortcut);
+    assert.ok(desk.keys.registered.has(wanted));
+    assert.ok(desk.keys.registered.has("Control+Alt+Q"));
+  }
+});
+
+test("the order of modifiers doesn't make keys different", () => {
+  const { normalise } = require("../app/hotkey");
+  assert.equal(
+    normalise("Alt+Control+Shift+S"),
+    normalise("Control+Alt+Shift+S"),
+  );
+  assert.equal(normalise("Shift+Alt+Control+S"), "Control+Alt+Shift+S");
+  assert.notEqual(normalise("Control+Alt+S"), normalise("Control+Alt+Shift+S"));
+  const keys = shortcuts();
+  const stop = new EmergencyStop(keys, () => {}, { platform: "win32" });
+  // The bar's keys, written another way, are still not taken.
+  assert.equal(
+    stop.start("Control+Alt+Shift+S", "Alt+Control+Shift+S"),
+    "Control+Alt+Shift+X",
+  );
+  // A list of taken keys works the same, in any order.
+  assert.equal(
+    stop.start(undefined, ["Shift+Alt+Control+S", "Alt+Shift+Control+X"]),
+    "Control+Alt+F12",
+  );
+  assert.deepEqual([...keys.registered.keys()], ["Control+Alt+F12"]);
+  // A saved value spelled another way counts as the chosen keys.
+  const other = new EmergencyStop(shortcuts(), () => {}, { platform: "win32" });
+  other.start("Alt+Control+Shift+S");
+  assert.equal(other.status().state, "saved");
+  assert.equal(other.lost, false);
+  // Restarting with the same keys spelled another way keeps them.
+  const held = [...other.globalShortcut.registered.keys()];
+  other.start("Shift+Control+Alt+S");
+  assert.deepEqual([...other.globalShortcut.registered.keys()], held);
 });
 
 test("choosing the stop's keys for the bar moves the stop, and it never goes without keys", async () => {
