@@ -211,6 +211,44 @@ test("save: a file written after the start is verified", async () => {
   assert.deepEqual(seen, ["C:\\notes.txt"]);
 });
 
+// Third review, item 2: a time far in the future proves nothing.
+test("save: an mtime more than two minutes after now is unverified", async () => {
+  const at = (mtimeMs, now) =>
+    verify(
+      { action: "press", text: "primary+s" },
+      {
+        startedAt: 1000,
+        expect: { file: "C:\\notes.txt" },
+        facts: {
+          platform: "win32",
+          now: () => now,
+          fileStat: () => ({ exists: true, isFile: true, mtimeMs }),
+        },
+      },
+    );
+  assert.equal((await at(1000 + 3 * 60_000, 2000)).verdict, "unverified");
+  assert.equal((await at(1e15, 2000)).verdict, "unverified");
+  assert.equal((await at(2000 + 119_000, 2000)).verdict, "verified");
+  assert.equal((await at(1500, 2000)).verdict, "verified");
+  // Without a now fact, the real clock is used.
+  const real = await verify(
+    { action: "press", text: "primary+s" },
+    {
+      startedAt: 1000,
+      expect: { file: "C:\\notes.txt" },
+      facts: {
+        platform: "win32",
+        fileStat: () => ({
+          exists: true,
+          isFile: true,
+          mtimeMs: Date.now() + 10 * 60_000,
+        }),
+      },
+    },
+  );
+  assert.equal(real.verdict, "unverified");
+});
+
 test("save: a missing or older file fails", async () => {
   // Review fixes 6b and 7b: an absolute path, and "older" now means more than
   // 2.5 s before the start (999 vs 1000 is unverified, tested below).
@@ -539,11 +577,52 @@ test("type: unreadable before or after is unverified", async () => {
   assert.equal(after.result.verdict, "unverified");
 });
 
-test("capture keeps only a count and a length, never the value", async () => {
+// Third review, item 1: capture now also keeps a keyed hash of the value
+// (this used to pin exactly { count, length }).
+test("capture keeps a count, a length and a keyed hash, never the value", async () => {
+  const { createHash } = require("node:crypto");
   const secret = "correct horse";
   const { captured } = await typed("horse", secret, secret + " horse");
-  assert.deepEqual(captured, { field: { count: 1, length: 13 } });
+  assert.deepEqual(Object.keys(captured.field).sort(), [
+    "count",
+    "hash",
+    "length",
+  ]);
+  assert.equal(captured.field.count, 1);
+  assert.equal(captured.field.length, 13);
+  assert.match(captured.field.hash, /^[0-9a-f]{64}$/);
   assert.doesNotMatch(JSON.stringify(captured), /horse|correct/);
+  // Keyed: not a plain hash anyone could recompute from a guess.
+  for (const algorithm of ["sha256", "sha1", "md5"])
+    assert.notEqual(
+      captured.field.hash,
+      createHash(algorithm).update(secret).digest("hex"),
+    );
+  // The same value gives the same hash within the process.
+  const again = await typed("horse", secret, secret);
+  assert.equal(again.captured.field.hash, captured.field.hash);
+});
+
+test("type: a field that changed at the same length and count is unverified, not failed", async () => {
+  // All of "abcde" selected, "HELLO" typed into a field that lower-cases.
+  const { result } = await typed("HELLO", "abcde", "hello");
+  assert.equal(result.verdict, "unverified");
+  assert.equal(
+    (await typed("hello", "world", "hellp")).result.verdict,
+    "unverified",
+  );
+  // Only the very same value fails.
+  assert.equal(
+    (await typed("HELLO", "abcde", "abcde")).result.verdict,
+    "failed",
+  );
+  // A capture without a hash can't prove nothing changed.
+  const step = { action: "type", text: "hello" };
+  const r = await verify(step, {
+    before: { field: { count: 0, length: 3 } },
+    facts: { fieldValue: () => "abc" },
+  });
+  assert.equal(r.verdict, "unverified");
 });
 
 test("save: a directory at the path fails, a relative path is unverified", async () => {

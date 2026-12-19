@@ -31,13 +31,17 @@
 //   fieldValue()    The focused field's current value as a string, or null
 //                   when it can't be read (a password box, no UI Automation
 //                   ValuePattern yet, Linux). Read once before the step with
-//                   capture(), which keeps only how often the text occurs and
-//                   the length, and once after.
+//                   capture(), which keeps only how often the text occurs,
+//                   the length and a keyed hash (HMAC with a key that lives
+//                   only in this process, so the hash can't be matched
+//                   against a guess elsewhere), and once after.
 //   scrollPosition() A number, or { x, y }, for the focused scrollable area,
 //                   or null. Read once before the step with capture() and once
 //                   after.
 //   changed         true or false from the existing pixel check (Guard.after),
 //                   or a function returning it. Missing means "no change seen".
+//   now()           The current time in ms (Date.now() clock). Defaults to
+//                   Date.now. A saved file dated well after it proves nothing.
 //
 // What a step means comes from the step itself, or from `expect` when the
 // action alone can't say (a save is a "press primary+s" with expect.file):
@@ -48,6 +52,7 @@
 //   expect.text     the text the focused field should contain (default
 //                   step.text for "type").
 const path = require("node:path");
+const { createHmac, randomBytes } = require("node:crypto");
 const { programs, folders } = require("./commands");
 
 const result = (verdict, reason) => ({ verdict, reason });
@@ -162,9 +167,14 @@ function wantedText(step, expect) {
   return typeof wanted === "string" && wanted ? lines(wanted) : null;
 }
 
+// Keyed per process, so a field's hash only means "the same value" here.
+const secret = randomBytes(32);
+const digest = (value) =>
+  createHmac("sha256", secret).update(value).digest("hex");
+
 // Facts that must be read before the step runs: the scroll position, and for
-// typing how often the text already occurs in the field and its length. The
-// field's value itself is never kept.
+// typing how often the text already occurs in the field, its length and a
+// keyed hash of it. The field's value itself is never kept.
 async function capture(step, facts, { expect = {} } = {}) {
   if (step?.action === "scroll")
     return { scroll: position(await ask(facts, "scrollPosition")) };
@@ -173,7 +183,11 @@ async function capture(step, facts, { expect = {} } = {}) {
     let value = wanted && (await ask(facts, "fieldValue"));
     if (typeof value !== "string") return { field: null };
     value = lines(value);
-    const field = { count: occurrences(value, wanted), length: value.length };
+    const field = {
+      count: occurrences(value, wanted),
+      length: value.length,
+      hash: digest(value),
+    };
     value = null;
     return { field };
   }
@@ -211,11 +225,12 @@ async function switchWindow(expect, facts) {
 }
 // Verified only when the text is new: it occurs more often than before, or
 // the field grew by at least its length and holds it. Text that was already
-// there proves nothing. Failed only when the field didn't change at all (the
-// same length and the same count) and the text isn't there: a field that
+// there proves nothing. Failed only when the field didn't change at all (its
+// keyed hash is the same as before) and the text isn't there: a field that
 // changed may have taken the typing in another form (auto-capitalise,
-// autocorrect, a mask), and calling that failed would let recovery type it
-// twice. Typing changes pixels almost always, so the pixel check is never
+// autocorrect, a mask, a lower-casing field that replaced a selection of the
+// same length), and calling that failed would let recovery type it twice. A
+// capture without a hash can't show that nothing changed. Typing changes pixels almost always, so the pixel check is never
 // consulted here.
 async function typeText(step, expect, facts, before) {
   const wanted = wantedText(step, expect);
@@ -236,7 +251,8 @@ async function typeText(step, expect, facts, before) {
   value = lines(value);
   const count = occurrences(value, wanted);
   const grew = value.length - start.length >= wanted.length;
-  const unchanged = value.length === start.length && count === start.count;
+  const unchanged =
+    typeof start.hash === "string" && digest(value) === start.hash;
   value = null;
   if (count > start.count || (grew && count > 0))
     return result("verified", "The text box has the text.");
@@ -256,6 +272,13 @@ async function typeText(step, expect, facts, before) {
 // Saved file times can be coarse (FAT keeps two seconds) and clocks drift a
 // little, so a time only just before the start doesn't prove the save failed.
 const slack = 2500;
+// A file dated more than this after now has a wrong clock or a forged time,
+// so its time proves nothing.
+const ahead = 2 * 60_000;
+async function clock(facts) {
+  const now = await ask(facts, "now");
+  return Number.isFinite(now) ? now : Date.now();
+}
 function absolute(file, platform) {
   if (platform === "win32")
     return /^[a-zA-Z]:[\\/]/.test(file) || /^\\\\[^\\]+\\[^\\]+/.test(file);
@@ -281,6 +304,11 @@ async function saveFile(expect, startedAt, facts) {
   if (stat.isFile !== true) return fallback(facts, "whether that is a file");
   if (!Number.isFinite(stat.mtimeMs))
     return fallback(facts, "when the file was saved");
+  if (stat.mtimeMs - (await clock(facts)) > ahead)
+    return result(
+      "unverified",
+      "The file's time is in the future, so SkyFall can't tell when it was saved.",
+    );
   if (stat.mtimeMs >= startedAt)
     return result("verified", "The file was saved.");
   return startedAt - stat.mtimeMs < slack
