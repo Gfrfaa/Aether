@@ -637,6 +637,44 @@ test("Windows asks for the wider map only when told to, and checks every row", a
   }
 });
 
+// The helper itself can't run here, so its fixed C# is read instead. The
+// wider map's own kinds (text fields, combo boxes, lists, list items, areas
+// that scroll) take a name only from the element that labels them: their own
+// Name is often their text, such as a file name or a mail subject.
+test("Windows never reads a list's, an item's or a field's own name for the wider map", () => {
+  const source = readFileSync(
+    require.resolve("../app/controls/windows"),
+    "utf8",
+  );
+  const script = source.slice(0, source.indexOf("\n`;\n"));
+  const body = (start, end) => {
+    const from = script.indexOf(start);
+    const to = script.indexOf(end, from);
+    assert.ok(from > 0 && to > from, start);
+    return script.slice(from, to);
+  };
+  const read = body("KindInfo ReadKind(", "KindInfo Row(");
+  assert.doesNotMatch(read, /\.Name\b|ValuePattern|TextPattern|Selection/);
+  assert.match(read, /string name = Label\(element\);/);
+  // Label() reads only the labelling element's Name.
+  const label = body("static string Label(", "bool Within(");
+  assert.deepEqual(
+    [...label.matchAll(/([\w.]+)\.Name\b/g)].map((m) => m[1]),
+    ["label.Current"],
+  );
+  // The whole walk asks for an element's own Name in one place only: Read(),
+  // which only the plain map's kinds (buttons and their like) reach.
+  const walk = body("public void WalkAll()", "// The focused element");
+  assert.deepEqual(
+    [...walk.matchAll(/([\w.]+)\.Name\b/g)].map((m) => m[1]),
+    ["label.Current"],
+  );
+  assert.match(
+    body("KindInfo Row(", "void VisitAll("),
+    /if \(Role\(element\.Cached\.ControlType\) != null\) \{\s+var row = Read\(element\);/,
+  );
+});
+
 const field = {
   id: "c".repeat(64),
   kind: "edit",

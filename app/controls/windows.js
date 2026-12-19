@@ -51,9 +51,11 @@ public sealed class Place {
 }
 
 // One row of the wider map: a fixed kind word, whether it can be used, and
-// where it is. A text field's or a combo box's label comes only from the
-// element that labels it, because some apps put a field's text in its Name.
-// No value, text or selection is ever read here.
+// where it is. A button and its like keep their own short Name, as in the
+// plain map. A text field's, combo box's, list's, list item's or scrolling
+// area's label comes only from the element that labels it, or is empty,
+// because their own Name is often their text: a field's contents, a file
+// name, a mail subject. No value, text or selection is ever read here.
 public sealed class KindInfo {
   public string id, role, name;
   public bool enabled;
@@ -326,13 +328,8 @@ public sealed class ActiveWindow {
     int y = checked((int)Math.Floor(box.Y + box.Height / 2));
     var hit = Hit(x, y);
     if (hit == null || !Within(element, hit, 8)) return null;
-    string name;
-    if (role == "edit" || role == "combobox") {
-      name = Label(element);
-    } else {
-      name = element.Current.Name;
-      if (name == null || name.Length > 96) name = "";
-    }
+    // Never this element's own Name. See KindInfo above.
+    string name = Label(element);
     return new KindInfo {
       id = Identity(element, info.ProcessId.ToString()), role = role, name = name, enabled = info.IsEnabled,
       x = box.X, y = box.Y, width = box.Width, height = box.Height
