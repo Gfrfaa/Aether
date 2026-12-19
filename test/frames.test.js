@@ -200,6 +200,21 @@ test("fit rejects sizes that aren't images", () => {
     assert.throws(() => fit(size, limits.claude));
 });
 
+// Third review, item 8: a limit that isn't a positive number used to give a
+// 1×1 image instead of an error.
+test("fit rejects limits that aren't positive numbers", () => {
+  const size = { width: 1920, height: 1080 };
+  for (const bad of [NaN, 0, -5, "1000", null, {}, true, -Infinity])
+    for (const key of ["maxEdge", "maxTokens"])
+      assert.throws(
+        () => fit(size, { [key]: bad }),
+        TypeError,
+        `${key} ${bad}`,
+      );
+  assert.deepEqual(fit(size, { maxEdge: Infinity, maxTokens: Infinity }), size);
+  assert.deepEqual(fit(size, { maxEdge: undefined }), size);
+});
+
 test("quality stays at 78 unless a byte budget is exceeded", () => {
   const size = { width: 1920, height: 1080 };
   assert.equal(quality(size), 78);

@@ -75,7 +75,16 @@ function dimension(value, name) {
 // The largest size with the same shape that fits both limits. It never makes an
 // image bigger. The long edge is searched in whole pixels and the short edge is
 // rounded from it, so the same input always gives the same answer.
+// A limit is a positive number or Infinity (no limit). Anything else (NaN,
+// zero, a negative number, a string) is a caller's mistake, never "1×1".
+function limit(value, name) {
+  if (typeof value !== "number" || !(value > 0))
+    throw new TypeError(`${name} must be a positive number.`);
+  return value;
+}
 function fit(size, { maxEdge = Infinity, maxTokens = Infinity } = {}) {
+  limit(maxEdge, "maxEdge");
+  limit(maxTokens, "maxTokens");
   const width = dimension(size?.width, "width");
   const height = dimension(size?.height, "height");
   const within = (s) => s.width <= maxEdge && s.height <= maxEdge;
