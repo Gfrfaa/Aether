@@ -4,7 +4,7 @@ Everything Opensky does, in one place: what each feature is for, how it behaves,
 
 It’s written for someone who joined today. You don’t need to know the code to follow it. If you do want the code, every feature ends with the files and tests behind it.
 
-This guide describes **Opensky 0.9.2**.
+This guide describes **Opensky 0.9.2**, which SkyFall is a fork of, and the changes SkyFall has made since. Where a section names SkyFall, that part is new.
 
 **On this page**
 
@@ -13,7 +13,7 @@ This guide describes **Opensky 0.9.2**.
 - [Everything at a glance](#everything-at-a-glance)
 - [What happens when you ask for something](#what-happens-when-you-ask-for-something)
 - Getting started: [Setup](#setup) · [Your AI](#your-ai) · [Permissions](#permissions)
-- Every day: [The bar](#the-bar) · [Voice](#voice) · [Built-in commands](#built-in-commands) · [Seeing the screen](#seeing-the-screen) · [Clicking and typing](#clicking-and-typing) · [Asking first](#asking-first) · [Stopping and taking over](#stopping-and-taking-over)
+- Every day: [The bar](#the-bar) · [Voice](#voice) · [Built-in commands](#built-in-commands) · [Seeing the screen](#seeing-the-screen) · [Apps it leaves alone](#apps-it-leaves-alone) · [Clicking and typing](#clicking-and-typing) · [Asking first](#asking-first) · [Stopping and taking over](#stopping-and-taking-over)
 - More ways to use it: [Pointing things out](#pointing-things-out) · [Numbers](#numbers) · [Workflows](#workflows) · [Screenshots and recordings](#screenshots-and-recordings) · [Command line](#command-line)
 - Around it: [Settings](#settings) · [Menus, shortcut and login](#menus-shortcut-and-login) · [When something is off](#when-something-is-off) · [Updates](#updates) · [Languages](#languages)
 - Behind it: [Privacy and data](#privacy-and-data) · [Windows, Mac and Linux](#windows-mac-and-linux) · [How the app is put together](#how-the-app-is-put-together) · [Testing and releasing](#testing-and-releasing)
@@ -75,18 +75,21 @@ Some topics have their own document, and this guide links to it instead of repea
 | [ChatGPT](#your-ai) | ✅ | 🟡 | 🟡 | Mac and Windows get the connector installed for them. On Linux, people install Codex themselves |
 | [Private AI on this computer](#your-ai) | ✅ | 🟡 | ➖ | Not measured yet on a PC without a graphics card. Linux can use [its own server](docs/local.md) |
 | [API keys and your own server](#your-ai) | ✅ | ✅ | ✅ | |
+| [Claude through Claude Code](#claude-through-claude-code) | 🟡 | 🟡 | 🟡 | Text only until a picture of the screen is confirmed to reach Claude. Not yet tried with a real signed-in Claude Code |
 | [Live conversation](#your-ai) | ✅ | ✅ | ✅ | Google, OpenAI and OpenRouter keys |
 | [Speech included in the app](#voice) | ✅ | 🟡 | ➖ | On Linux, [add Whisper](docs/local.md#add-voice-with-whisper) or let the AI hear you |
 | [Built-in commands](#built-in-commands) | ✅ | ✅ | ✅ | niri and Sway only have four |
 | [Its own pointer](#clicking-and-typing) | ✅ | ✅ | ➖ | On Linux it moves your real pointer. On Windows 10 its pointer blinks |
 | [Asking first](#asking-first) | ✅ | ✅ | ✅ | |
+| [Emergency stop shortcut](#stopping-and-taking-over) | 🟡 | 🟡 | 🟡 | Not on Wayland-only mode. No Settings row yet |
+| [Apps it leaves alone](#apps-it-leaves-alone) | 🟡 | 🟡 | ➖ | Linux can’t name the app in front. No Settings page yet |
 | [Saying “Allow”](#asking-first) | ✅ | ✅ | 🟡 | Needs Whisper on Linux |
 | [Pointing things out](#pointing-things-out) | ✅ | ✅ | ✅ | |
 | [Numbers](#numbers) | ✅ | ✅ | 🟡 | X11 at normal display scaling only |
 | [Workflows](#workflows) | ✅ | ✅ | 🟡 | Steps that look for a button by name need X11. Not on niri or Sway |
 | [Screenshots and recordings](#screenshots-and-recordings) | ✅ | ✅ | 🟡 | No recording on niri or Sway |
 | [Menus, shortcut and login](#menus-shortcut-and-login) | ✅ | 🟡 | 🟡 | On GNOME with Wayland, people add the shortcut in the system settings |
-| [Automatic updates](#updates) | ✅ | ✅ | 🟡 | Not for the Windows ZIP or the Linux archive |
+| [Automatic updates](#updates) | ➖ | ➖ | ➖ | Off in SkyFall until it has its own releases and certificate |
 | [Command line](#command-line) | 🟡 | 🟡 | 🟡 | Run it from the source code. Text only, with gaps on Mac and Windows |
 
 ## What happens when you ask for something
@@ -146,8 +149,9 @@ With every step, the AI must also say what the step causes: pay, delete, send, m
 | **RUN-2** | An AI can ask for 1 to 8 steps at a time. All of them are checked before the first one runs. If one is wrong, none of them run. |
 | **RUN-3** | Only one task controls the desktop at a time. |
 | **RUN-4** | What’s on the screen, and what an AI says, is never treated as an instruction from you. |
-| **RUN-5** | With an API key or your own server, Opensky pauses after 20 rounds with the AI, so it can’t go on forever. |
+| **RUN-5** | With an API key, your own server or Claude, Opensky pauses after 20 rounds with the AI, so it can’t go on forever. |
 | **RUN-6** | When it isn’t listening, Opensky closes the connection to the AI 90 seconds after your last request. |
+| **RUN-7** | With Claude, a step that may already have happened is never sent again. After a click, key or typing that SkyFall couldn’t confirm, no more input is sent in that task, and it asks you instead. Only a step that was checked and didn’t work leads to a new plan, at most 2 per step. |
 
 **Code and tests.** [main.js](app/main.js) decides what happens and carries out each step. [commands.js](app/commands.js) recognizes commands and checks every batch. Tests: [core](test/core.test.js), [typed command](test/typed-command.test.js), [chat completions](test/chat-completions.test.js).
 
@@ -218,7 +222,7 @@ The order matters. Voice comes before the AI, because hearing it work is the mom
 
 ## Your AI
 
-Opensky doesn’t have an AI of its own. You choose one, and you can change it whenever you like. There are four ways in, and each one ends with a model already picked.
+Opensky doesn’t have an AI of its own. You choose one, and you can change it whenever you like. There are four ways in from setup, and each one ends with a model already picked. SkyFall adds a fifth, [Claude](#claude-through-claude-code), in **Settings → Your AI → Switch**.
 
 | Way in | What it means | What it costs |
 | --- | --- | --- |
@@ -226,6 +230,7 @@ Opensky doesn’t have an AI of its own. You choose one, and you can change it w
 | **Keep it on this Mac** or **this PC** | A model called Qwen3-VL 2B runs on your computer. Nothing you say or show leaves it. Mac and Windows | Free, after one 1.9 GB download. Needs about 8 GB of memory and 3 GB of space |
 | **Use an API key** | Paste a key. Opensky recognizes whose it is | You pay that company |
 | **Connect your own server** | Ollama, MonstarX Studio, LM Studio, vLLM, Azure OpenAI or anything else that speaks the OpenAI API | Up to you |
+| **Claude** | Through the Claude Code program that’s already installed and signed in on this computer. Only in Settings for now | Counts toward your Claude plan |
 
 **Which model you start with**
 
@@ -244,6 +249,20 @@ Opensky doesn’t have an AI of its own. You choose one, and you can change it w
 
 **From before 0.9.** If someone connected Ollama, MonstarX Studio or MiniCPM Live in 0.8, it keeps working. New connections to Ollama and Studio go through **Connect your own server**. MiniCPM Live can’t be chosen any more.
 
+### Claude through Claude Code
+
+SkyFall reaches Claude through the official Claude Code program on your own computer, signed in with your own Claude subscription. Claude Code does the signing in. SkyFall never sees, stores or sends a password, token or key for Claude, and it never asks for one. SkyFall is a personal build for one person. If it is ever given to other people, this way in has to be replaced by one where each person brings their own key.
+
+**Choosing it.** In **Settings → Your AI → Switch**, choose **Claude**. SkyFall asks Claude Code whether it’s signed in. Claude becomes your AI only once the answer is “ready”. Until then your current AI stays, and the Claude page shows what’s missing: **Install Claude Code**, which opens the official page, **Connect Claude**, which starts Claude Code’s own sign-in in your browser, with **Cancel** while it waits, or **Check again**. **Disconnect** only makes SkyFall stop using Claude. Claude Code stays signed in.
+
+**Only the subscription.** If Claude Code is signed in another way, such as with an API key, SkyFall says so and doesn’t use it. It never falls back to API billing.
+
+**Claude only proposes.** Claude gets no tools of its own. It answers with words and up to 8 steps from [the 14 actions](#the-14-actions). SkyFall checks every step, asks first where it would for any AI, and does the steps itself. Each round starts a fresh Claude Code process, which ends with the answer, after two minutes, or on Stop.
+
+**It can’t see the screen yet.** SkyFall sends a picture only once it has confirmed that Claude Code accepts one, and that isn’t confirmed yet. So today Claude gets your words, your language and instructions and what happened to earlier steps, and no picture is taken. It can answer, open an app or folder from SkyFall’s list and wait. SkyFall refuses any other step, and the bar says so the first time. Speech is turned into text on your computer, as with the private AI.
+
+**When something is wrong**, the bar says it in plain words: Claude Code isn’t installed or isn’t signed in, the plan’s limit is reached and when it resets, Claude can’t be reached, or it didn’t answer in time. Built-in commands still work.
+
 ### Rules
 
 | Rule | What must stay true |
@@ -258,6 +277,10 @@ Opensky doesn’t have an AI of its own. You choose one, and you can change it w
 | **AI-8** | Servers on the internet need encryption (`https`). Servers on this computer and your home network don’t, but Opensky warns you about the home network. |
 | **AI-9** | Downloads are checked against a fingerprint built into the app. They continue where they stopped, and a file that doesn’t match is deleted. |
 | **AI-10** | ChatGPT signs in through OpenAI’s own program, Codex. Opensky starts it read-only, so it can’t change files. |
+| **AI-11** | SkyFall never sees, stores or sends a Claude credential. Claude Code signs in, and SkyFall only asks it whether it is signed in. |
+| **AI-12** | Claude is used only with the Claude subscription sign-in. Any other sign-in, or an answer SkyFall doesn’t recognise, stops the request, and keys in the environment never reach Claude Code. There is no fallback to API billing. |
+| **AI-13** | Claude gets no tools and can’t act. Its steps go through the same checks and questions as any other AI’s. |
+| **AI-14** | Without a confirmed picture of the screen, Claude may only answer, open something from SkyFall’s list and wait. |
 
 ### Screens
 
@@ -293,7 +316,7 @@ Opensky doesn’t have an AI of its own. You choose one, and you can change it w
 </tr>
 </table>
 
-**Code and tests.** [ai.js](app/ai.js) lists the services and first models. [providers.js](app/providers.js) keeps the settings and keys, and [connections.js](app/connections.js) checks a key or server before it’s saved. [connector.js](app/connector.js) gets the ChatGPT program, and [on-device.js](app/on-device.js) runs the private model. Both use [download.js](app/download.js). [conversation.js](app/conversation.js) spots follow-up questions. Each service has [its own client](#the-files). Tests: [connections](test/connections.test.js), [provider environment](test/provider-environment.test.js), [custom gateway](test/custom-gateway.test.js), [subscription](test/subscription.test.js), [Gemini](test/gemini.test.js), [local vision](test/local-vision.test.js), [conversation](test/conversation.test.js).
+**Code and tests.** [ai.js](app/ai.js) lists the services and first models. [providers.js](app/providers.js) keeps the settings and keys, and [connections.js](app/connections.js) checks a key or server before it’s saved. [connector.js](app/connector.js) gets the ChatGPT program, and [on-device.js](app/on-device.js) runs the private model. Both use [download.js](app/download.js). [conversation.js](app/conversation.js) spots follow-up questions. Each service has [its own client](#the-files). Claude: [claude-code.js](app/intelligence/claude-code.js) runs Claude Code, [claude-client.js](app/intelligence/claude-client.js) is its client in the bar, [claude-prompt.js](app/intelligence/claude-prompt.js) its instructions and [provider.js](app/intelligence/provider.js) the contract every provider meets. Tests: [Claude Code](test/claude-code.test.js), [Claude request](test/claude-request.test.js), [Claude client](test/claude-client.test.js), [Claude wiring](test/claude-wiring.test.js), [connections](test/connections.test.js), [provider environment](test/provider-environment.test.js), [custom gateway](test/custom-gateway.test.js), [subscription](test/subscription.test.js), [Gemini](test/gemini.test.js), [local vision](test/local-vision.test.js), [conversation](test/conversation.test.js).
 
 More: [what each one costs](docs/costs.md) · [running it all locally](docs/local.md) · [how fast they are](docs/latency.md)
 
@@ -451,11 +474,19 @@ Opensky understands many short requests by itself. They run at once, don’t nee
 | Browsers | `new tab`, `next tab`, `find on page`, `zoom in`, `go back` |
 | Text | `select all`, `copy selection`, `bold the selection`, `type Hello` |
 | Clicking | `click`, `double click`, `right click`, where your mouse is |
+| Sound and windows | `volume up`, `mute`, `next track`, `pause the music`, `minimise`, `maximise the window`, `restore the window`, `next window` |
+| Stopping | `stop`, `cancel`, `stop everything` |
 | The screen | `screenshot`, `record 3`, `label Look here` |
 | Finding things | `point to the Search button`, `show numbers` |
 | Workflows | `save workflow …`, `run workflow …` |
 
 [All the commands and exactly what they do](docs/commands.md)
+
+**Volume, media and window keys** go to the system, not to a model. On Windows they use the system’s own volume and media keys, and the window commands act on the window in front. On a Mac, `minimise` and `maximise` work, and volume, media and restore say they aren’t available yet. On Linux they use the desktop’s media keys, and the window commands work on GNOME. Only steps made from your own words can press these keys. An AI can’t ask for them.
+
+**Hindi.** With the language set to automatic or Hindi, whole Hindi phrases work too, in Devanagari and in common Latin spellings: volume, mute, play and pause, next and previous track, minimise, maximise and restore the window, next and previous window, and opening Documents, Downloads, Desktop and Pictures. For example `आवाज़ बढ़ाओ`, `awaaz badhao` or `डाउनलोड्स खोलो`. “SkyFall,” and कृपया are fine in front, as “please” is in English.
+
+**“Stop” stops on your computer.** Typing or saying `stop`, `cancel` or `stop everything`, or the Hindi `रुको` and similar forms, does what the Stop button does. When it’s typed, or said while speech is turned into text on your computer, no AI gets it. In a live conversation the AI hears your voice anyway.
 
 ### Rules
 
@@ -467,6 +498,9 @@ Opensky understands many short requests by itself. They run at once, don’t nee
 | **CMD-4** | What comes after `type` is typed as it is, even if it looks like a command. |
 | **CMD-5** | “A little more” only works within 15 seconds of scrolling, and it scrolls the same way. |
 | **CMD-6** | `open` only starts apps on a fixed list. Opensky never searches for a program by a name it was given. |
+| **CMD-7** | “Stop” and “cancel”, typed or turned into text on this computer, in English or Hindi, stop like the Stop button. They aren’t sent to an AI and never become a step. |
+| **CMD-8** | Volume, media and window keys can only come from your own words. A step from an AI, or a copy of one of yours, can’t press them. |
+| **CMD-9** | Hindi phrases match only as whole phrases, and only when the language is automatic or Hindi. |
 
 ### Screens
 
@@ -476,7 +510,7 @@ Opensky understands many short requests by itself. They run at once, don’t nee
 </tr>
 </table>
 
-**Code and tests.** [commands.js](app/commands.js), [shortcuts.js](app/shortcuts.js) for the phrases, [phrases.json](app/phrases.json) for other languages, and [windows-apps.js](app/windows-apps.js) for apps on Windows. Tests: [shortcuts](test/shortcuts.test.js), [core](test/core.test.js), [Windows apps](test/windows-apps.test.js).
+**Code and tests.** [commands.js](app/commands.js), [shortcuts.js](app/shortcuts.js) for the phrases, [phrases.json](app/phrases.json) for other languages, and [windows-apps.js](app/windows-apps.js) for apps on Windows. Tests: [shortcuts](test/shortcuts.test.js), [Level 1 commands](test/level1-commands.test.js), [core](test/core.test.js), [Windows apps](test/windows-apps.test.js), [Windows system keys](test/windows-system-keys.test.js).
 
 ## Seeing the screen
 
@@ -486,15 +520,38 @@ Your AI needs to see the screen to help with it. Opensky takes a picture of your
 
 | Rule | What must stay true |
 | --- | --- |
-| **SEE-1** | Only the main screen is shared. If Opensky can’t tell which one that is, it shares nothing. |
+| **SEE-1** | Only the main screen is shared. If Opensky can’t tell which one that is, it shares nothing. The one exception is the `multiDisplay` setting, off by default and not in Settings yet: then an AI’s typed request uses the display with the window in front, chosen once for the task, and only that display is shared. If the displays change during the task, it stops. |
 | **SEE-2** | Without a live conversation, a picture goes to the AI only when you ask for something and while that request runs. |
 | **SEE-3** | A live conversation keeps sharing while it listens, even when you’re quiet. Opensky says so before it starts, and Stop ends it. |
 | **SEE-4** | Pictures for the AI are never saved to disk by Opensky. |
 | **SEE-5** | While a question is open, no new picture goes to the AI. |
 | **SEE-6** | Opensky’s own pointer isn’t in the pictures. |
-| **SEE-7** | Opensky can read the names of buttons in the window in front, to aim better. The names stay on your computer unless you turn on **Share button names**. It also looks up which box has the keyboard and where it is, and that never leaves your computer. It never reads what’s inside text or password fields. |
+| **SEE-7** | Opensky can read the names of buttons in the window in front, to aim better. The names stay on your computer unless you turn on **Share button names**. It also looks up which box has the keyboard and where it is, and that never leaves your computer. It never reads what’s inside a password field. On Windows, to check whether an AI’s typing worked, it reads the text box that has the keyboard before and after, and keeps only a count, a length and a scrambled fingerprint of it. That text is never saved, shown or sent. |
 
 **Code and tests.** [share.js](app/share.js) picks the screen. The `capture` and `media` functions in [main.js](app/main.js) take the pictures. [map.js](app/controls/map.js) turns button names into a list and leaves out anything that looks private. [platform.js](app/controls/platform.js) reads them through [mac.js](app/controls/mac.js), [windows.js](app/controls/windows.js) or [linux.js](app/controls/linux.js), in a separate [worker](app/controls/worker.js). Tests: [share](test/share.test.js), [control guard](test/control-guard.test.js), [Mac](test/mac-controls.test.js), [Windows](test/windows-controls.test.js) and [Linux](test/linux-controls.test.js) controls.
+
+## Apps it leaves alone
+
+Some apps are too private for an AI to look at: password managers, Windows Security and the windows where Windows asks for your password or permission. While one of them is in front, SkyFall takes no picture, shows no numbers and sends no clicks or keys. A request ends with “SkyFall doesn’t look at or control KeePass.”, with the app’s name, and nothing else happens. Volume and media keys from your own commands still work, because they go to the system.
+
+| On | Left alone by default |
+| --- | --- |
+| Windows | 1Password, KeePass, KeePassXC, Bitwarden, LastPass, Dashlane, Windows Security, Windows sign-in, User Account Control |
+| Mac | 1Password, Bitwarden, KeePassXC, Keychain Access, Passwords |
+
+SkyFall knows an app by its program file on Windows and its bundle id on a Mac, so their helpers count too. It can’t tell on Linux, so nothing is left alone there yet. A password manager inside a browser isn’t caught either. The list is kept with the settings, as apps added and defaults taken off. There’s no Settings page for it yet.
+
+### Rules
+
+| Rule | What must stay true |
+| --- | --- |
+| **EXCL-1** | While a listed app is in front, no picture is taken and no input is sent. The check runs before every picture, before every batch and again after every wait and question. |
+| **EXCL-2** | A recording stops as soon as a listed app comes to the front, and nothing of it is kept. |
+| **EXCL-3** | On Windows and on a Mac, if no app can be named within 2 seconds of a listed app being in front, no picture is taken. |
+| **EXCL-4** | The list and the name of the app in front stay on this computer. They are never part of a request to an AI. |
+| **EXCL-5** | A saved list that isn’t valid is ignored, so every default stays on. |
+
+**Code and tests.** [exclusions.js](app/exclusions.js) has the list and the matching. `excludedNow` and `keepOut` in [main.js](app/main.js) apply it. Tests: [exclusions](test/exclusions.test.js), [exclusion wiring](test/exclusions-wiring.test.js), [CLI](test/headless-exclude.test.js).
 
 ## Clicking and typing
 
@@ -551,6 +608,8 @@ This is how Opensky earns trust. It doesn’t ask about every click, because peo
 | **Click something it can’t read** | Yes, unless the AI says it’s harmless | No, use a click or the keys |
 
 **How it decides.** Opensky looks at the name of the button, in 15 languages, at the app in front and at the key. Return runs a command in a terminal and sends a message in a chat, for example. The AI also has to say what each step causes. If Opensky can’t tell, it asks.
+
+SkyFall didn’t change any of this. Claude’s steps ask exactly when any other AI’s would, and the default is still **Only when it matters**.
 
 **You can change it** under **Settings → Ask before**:
 
@@ -611,6 +670,8 @@ You never have to fight Opensky for your computer.
 | You do this | Opensky does this |
 | --- | --- |
 | Press **Stop**, or <kbd>Esc</kbd> | Stops everything: the task, the microphone and sharing |
+| Press <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>S</kbd> in any app | The emergency stop. The same as Stop, at any time, even when SkyFall isn’t in front |
+| Type or say “stop” | The same as Stop. [Built-in commands](#built-in-commands) |
 | Press <kbd>Esc</kbd> again within a second | Hides the bar |
 | Start typing, or open the bar, while it works | Pauses. **Carry on** continues |
 | Click the bar while it only listens | Nothing on a Mac and on Windows. It gives the keyboard back when you speak, unless you typed in it. On Linux, your next request pauses |
@@ -627,10 +688,14 @@ You never have to fight Opensky for your computer.
 | **STOP-3** | A late answer from an AI can’t start anything again. |
 | **STOP-4** | Stop can’t undo a click that already reached an app, and Opensky doesn’t pretend that it can. |
 | **STOP-5** | **Carry on** looks at the screen first, because part of the work may be done already. |
+| **STOP-6** | The emergency stop shortcut is registered for as long as SkyFall runs, not only while it works. A restart of the shortcut registers the new keys before it lets go of the old ones. |
+| **STOP-7** | If another app holds the stop keys, SkyFall tries <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>X</kbd>, then <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>F12</kbd>, and says once which keys stop it now. If none work, it says so, and <kbd>Esc</kbd> and Stop still work. |
 
 On Linux, people can choose how much mouse movement pauses Opensky, under **Settings → More**. Opensky can’t always tell there that you’ve started typing, so use Stop or the mouse. Where the system keeps <kbd>Esc</kbd> for itself, such as Hyprland, people use [their own stop shortcut](docs/linux.md).
 
-**Code and tests.** `stop`, `cancel` and `finish` in [main.js](app/main.js), and [input-guard.js](app/input-guard.js) to notice that you’ve taken over. Tests: [input guard](test/input-guard.test.js), [Windows handover](test/windows-handover.test.js), [window lifecycle](test/window-lifecycle.test.js), and the [smoke test](scripts/smoke.js) in a real window.
+**The emergency stop.** The keys can be changed in the settings data (`stopShortcut`), but there’s no Settings row for them yet. They are never the keys that open the bar. Wayland-only mode registers no global shortcuts, so it has no emergency stop shortcut, and the bar says so once each time it starts.
+
+**Code and tests.** `stop`, `cancel` and `finish` in [main.js](app/main.js), [emergency.js](app/emergency.js) for the emergency stop, and [input-guard.js](app/input-guard.js) to notice that you’ve taken over. Tests: [emergency stop](test/emergency.test.js), [input guard](test/input-guard.test.js), [Windows handover](test/windows-handover.test.js), [window lifecycle](test/window-lifecycle.test.js), and the [smoke test](scripts/smoke.js) in a real window.
 
 ## Pointing things out
 
@@ -752,10 +817,11 @@ npm run cli -- "open the downloads folder"
 | **CLI-2** | It asks in your terminal, with a new four-digit code each time. A script can’t answer, so piping `yes` into it approves nothing. |
 | **CLI-3** | Where it can’t ask or can’t tell which window is in front, it does nothing. |
 | **CLI-4** | Keys come from the environment. It never reads the ones saved in the app. |
+| **CLI-5** | It leaves the same sensitive apps alone as the app. `--exclude` can only add to that list, never take an app off it. |
 
-On X11 it sends a picture of all your displays, not only the main one. There’s no voice, recording, numbers or workflows yet. Typing by an AI doesn’t work on a Mac or on Windows, and nothing that needs your approval works on Windows. [The full guide](docs/cli.md)
+While a password manager or a sign-in prompt is in front, it takes no picture and sends no input, and the request ends with the same message as in the app. `--exclude notes.exe` leaves one more app alone. On X11 it sends a picture of all your displays, not only the main one. There’s no voice, recording, numbers or workflows yet. Typing by an AI doesn’t work on a Mac or on Windows, and nothing that needs your approval works on Windows. [The full guide](docs/cli.md)
 
-**Code and tests.** [opensky-cli.js](bin/opensky-cli.js) starts [cli.js](app/headless/cli.js), which uses [runner.js](app/headless/runner.js), [approve.js](app/headless/approve.js), [capture.js](app/headless/capture.js), [target.js](app/headless/target.js) and [open.js](app/headless/open.js). Tests: [CLI](test/headless-cli.test.js), [runner](test/headless-runner.test.js), [approve](test/headless-approve.test.js), [capture](test/headless-capture.test.js).
+**Code and tests.** [opensky-cli.js](bin/opensky-cli.js) starts [cli.js](app/headless/cli.js), which uses [runner.js](app/headless/runner.js), [approve.js](app/headless/approve.js), [capture.js](app/headless/capture.js), [target.js](app/headless/target.js) and [open.js](app/headless/open.js) and [exclude.js](app/headless/exclude.js). Tests: [CLI](test/headless-cli.test.js), [sensitive apps](test/headless-exclude.test.js), [runner](test/headless-runner.test.js), [approve](test/headless-approve.test.js), [capture](test/headless-capture.test.js).
 
 ## Settings
 
@@ -777,6 +843,8 @@ Settings open inside the bar, one page at a time. There’s no Save button, exce
 | **More → Pause when I move the mouse** | How much movement counts. Linux only | Easily |
 | **More → Updates** | Automatic updates, and **Check now** | On |
 | **More → Set up again** | Opens setup | |
+
+**Saved, but not in Settings yet.** SkyFall keeps a few more settings that have no row until they have a design: `stopShortcut` (the [emergency stop](#stopping-and-taking-over) keys), `excludedApps` and `excludedAppsRemoved` ([apps it leaves alone](#apps-it-leaves-alone)), `lowResource`, which starts nothing ahead of time (no Claude check at start and no warm helpers), and `multiDisplay`, off, which lets an AI’s request work on the display in front. `claudeDisconnected` is set by **Disconnect** on the Claude row of **Your AI**.
 
 ### Rules
 
@@ -891,7 +959,7 @@ Things go wrong: the internet drops, a key expires, a plan runs out. Opensky say
 
 ## Updates
 
-Opensky keeps itself up to date. Once a day it asks GitHub whether there’s a new version, downloads it in the background and installs it when you quit.
+**Updates are off in SkyFall.** It has no releases and no signing certificate of its own yet, so it doesn’t check, download or contact GitHub. **Check now** says that updates are off. Opensky’s own releases are never offered. The rest of this section is how updates work once SkyFall has both: once a day it asks GitHub whether there’s a new version, downloads it in the background and installs it when you quit.
 
 ### Rules
 
@@ -903,6 +971,7 @@ Opensky keeps itself up to date. Once a day it asks GitHub whether there’s a n
 | **UPD-4** | The check contains nothing about you, your settings or what you do. GitHub sees your IP address, as any website does. |
 | **UPD-5** | A copy that can’t replace itself, such as the Windows ZIP, shows a link instead. |
 | **UPD-6** | If the daily check fails, Opensky doesn’t bother you. It tries again later. |
+| **UPD-7** | Without both a SkyFall release feed and SkyFall’s own publisher, nothing is checked, scheduled, announced or downloaded. On Windows, the publisher packaged with the app must be exactly SkyFall’s before a download starts. |
 
 ### Screens
 
@@ -956,7 +1025,8 @@ There are four different things here, and it helps to keep them apart.
 | An API key | That company, and for OpenRouter, Vercel and TrustedRouter also the company behind the model | Your words, the recent conversation and pictures of your screen |
 | A live conversation | That company, and for OpenRouter also Google | Your voice and your screen, until you stop |
 | Your own server | That server | Your words, the recent conversation and pictures of your screen |
-| Downloads and updates | Hugging Face, npm or GitHub | Your IP address |
+| Claude | Anthropic, through Claude Code | Your words, your language and instructions, and what happened to earlier steps in the task. No picture of the screen yet, and never your voice |
+| Downloads | Hugging Face or npm | Your IP address. Updates are off, so GitHub gets nothing |
 
 ### What stays on your computer
 
@@ -969,6 +1039,9 @@ Opensky keeps these in its own folder.
 | `models/` | The private AI, if you downloaded it |
 | `connector/` | OpenAI’s program for ChatGPT, if you needed it |
 | `gnome-session` | On GNOME, the screen you allowed, so it doesn’t ask each time |
+| `diagnostics/` | Only with `SKYFALL_PERF=1`: timings and CPU and memory numbers, no words or pictures |
+
+The folder is named SkyFall. The first time SkyFall starts, it copies `preferences.json` and `workflows.json` from an older Opensky folder if it has none yet, and leaves the old folder as it was.
 
 ### Rules
 
@@ -1056,6 +1129,11 @@ flowchart LR
 | Voice | [audio.js](app/audio.js), [speech.js](app/speech.js), [whisper.js](app/whisper.js), [local-services.js](app/local-services.js) |
 | Choosing an AI | [ai.js](app/ai.js), [providers.js](app/providers.js), [connections.js](app/connections.js), [connector.js](app/connector.js), [on-device.js](app/on-device.js), [download.js](app/download.js), [gateway-url.js](app/gateway-url.js) |
 | ChatGPT | [codex.js](app/codex.js) |
+| Claude | Everything in [app/intelligence](app/intelligence) |
+| Keeping track of a task | [task.js](app/task.js), [verify.js](app/verify.js), [recovery.js](app/recovery.js) |
+| Leaving things alone and stopping | [exclusions.js](app/exclusions.js), [emergency.js](app/emergency.js) |
+| Screens and pictures | [displays.js](app/displays.js), [frames.js](app/frames.js) |
+| Housekeeping | [resources.js](app/resources.js), [ui-state.js](app/ui-state.js), [ipc-guard.js](app/ipc-guard.js), [atomic-file.js](app/atomic-file.js), [migrate.js](app/migrate.js), [perf.js](app/perf.js) |
 | API keys and your own server | [chat-completions.js](app/chat-completions.js) and [chat-stream.js](app/chat-stream.js) are shared. Then [openai.js](app/openai.js), also for Google without live, [openrouter.js](app/openrouter.js), [vercel.js](app/vercel.js), also for your own server, [deepseek.js](app/deepseek.js), [trustedrouter.js](app/trustedrouter.js) |
 | Live conversations | [gemini.js](app/gemini.js), [gemini-wire.js](app/gemini-wire.js), [realtime.js](app/realtime.js), [minicpm.js](app/minicpm.js) |
 | Private AI, Ollama and Studio | [local-vision.js](app/local-vision.js) |
@@ -1094,7 +1172,11 @@ Things we know about. [The roadmap](ROADMAP.md) says what comes next, and [the o
 | The tile you drag into System Settings stays at the bottom of the screen. It should follow the window | [Permissions](#permissions) |
 | The cursor and highlight ring from the design aren’t built. The pointer mark does both jobs | [Pointing things out](#pointing-things-out) |
 | Numbers, and finding a button by its name, don’t work on Wayland | [Numbers](#numbers) |
-| Only the main screen is supported | [Seeing the screen](#seeing-the-screen) |
+| Only the main screen is supported. The `multiDisplay` setting is off until it’s tried on two real displays with different scaling | [Seeing the screen](#seeing-the-screen) |
+| Claude can’t see the screen until a picture is confirmed to reach it, and nothing has been tried with a real signed-in Claude Code yet | [Claude](#claude-through-claude-code) |
+| Settings rows for the stop shortcut, the apps left alone, low resource use and more than one display need a design first | [Settings](#settings) |
+| Apps left alone can’t be named on Linux | [Apps it leaves alone](#apps-it-leaves-alone) |
+| Updates are off until SkyFall has its own releases and certificate | [Updates](#updates) |
 
 ## Your first day
 
