@@ -1,0 +1,267 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const {
+  ClaudeCode,
+  childEnvironment,
+  findClaude,
+  readAuth,
+} = require("../app/intelligence/claude-code");
+const {
+  states,
+  errors,
+  ProviderError,
+  isProvider,
+} = require("../app/intelligence/provider");
+
+// A fake `claude` program. Each call answers by its arguments.
+function fakeClaude(answers) {
+  const calls = [];
+  return {
+    calls,
+    exec: async (file, args, options) => {
+      calls.push({ file, args, options });
+      const answer = answers[args.join(" ")];
+      if (typeof answer === "function") return answer(options);
+      return answer || { code: 0, stdout: "" };
+    },
+  };
+}
+const installed = () => ({ file: "/usr/local/bin/claude" });
+const version = { code: 0, stdout: "2.1.353 (Claude Code)\n" };
+
+test("Claude Code not installed", async () => {
+  const claude = new ClaudeCode({ find: () => ({ file: null }) });
+  const status = await claude.status();
+  assert.equal(status.state, states.notInstalled);
+  assert.match(status.detail.installUrl, /^https:\/\/code\.claude\.com\//);
+});
+
+test("an npm script without claude.exe is reported, not run through a shell", async () => {
+  const claude = new ClaudeCode({
+    find: () => ({ file: null, script: "C:\\npm\\claude.cmd" }),
+  });
+  const status = await claude.status();
+  assert.equal(status.state, states.notInstalled);
+  assert.match(status.message, /official Windows installer/);
+});
+
+test("Claude Code installed but not signed in", async () => {
+  const fake = fakeClaude({
+    "--version": version,
+    "auth status": { code: 1, stdout: '{"authMethod":"none"}' },
+  });
+  const claude = new ClaudeCode({ find: installed, exec: fake.exec });
+  const status = await claude.status();
+  assert.equal(status.state, states.notSignedIn);
+  assert.equal(status.version, "2.1.353");
+});
+
+test("signed in with the subscription is ready, and only that is kept", async () => {
+  const fake = fakeClaude({
+    "--version": version,
+    "auth status": {
+      code: 0,
+      stdout: JSON.stringify({
+        authMethod: "claude.ai",
+        loginExpiresAt: "2027-01-20T00:00:00Z",
+        email: "person@example.com",
+        organization: "Example",
+      }),
+    },
+  });
+  const claude = new ClaudeCode({ find: installed, exec: fake.exec });
+  const status = await claude.status();
+  assert.equal(status.state, states.ready);
+  assert.deepEqual(status.detail, { loginExpiresAt: "2027-01-20T00:00:00Z" });
+  assert.doesNotMatch(JSON.stringify(status), /example/);
+});
+
+test("an API key or other sign-in is not used as if it were the subscription", async () => {
+  for (const authMethod of ["api_key", "oauth_token", "third_party"]) {
+    const fake = fakeClaude({
+      "--version": version,
+      "auth status": { code: 0, stdout: JSON.stringify({ authMethod }) },
+    });
+    const claude = new ClaudeCode({ find: installed, exec: fake.exec });
+    const status = await claude.status();
+    assert.equal(status.state, states.otherSignIn, authMethod);
+  }
+});
+
+test("a hanging or broken Claude Code is reported plainly", async () => {
+  const hung = fakeClaude({ "--version": { code: -1, killed: true } });
+  let status = await new ClaudeCode({
+    find: installed,
+    exec: hung.exec,
+  }).status();
+  assert.equal(status.state, states.unavailable);
+  assert.match(status.message, /in time/);
+
+  const garbled = fakeClaude({
+    "--version": version,
+    "auth status": { code: 0, stdout: "not json" },
+  });
+  status = await new ClaudeCode({
+    find: installed,
+    exec: garbled.exec,
+  }).status();
+  assert.equal(status.state, states.unavailable);
+
+  const vanished = fakeClaude({
+    "--version": { code: -1, errorCode: "ENOENT" },
+  });
+  status = await new ClaudeCode({
+    find: installed,
+    exec: vanished.exec,
+  }).status();
+  assert.equal(status.state, states.notInstalled);
+});
+
+test("only the version and the auth status are ever run", async () => {
+  const fake = fakeClaude({
+    "--version": version,
+    "auth status": { code: 0, stdout: '{"authMethod":"claude.ai"}' },
+  });
+  await new ClaudeCode({ find: installed, exec: fake.exec }).status();
+  assert.deepEqual(
+    fake.calls.map((c) => c.args),
+    [["--version"], ["auth", "status"]],
+  );
+  for (const call of fake.calls) {
+    assert.equal(call.file, "/usr/local/bin/claude");
+    assert.equal(call.options.shell, undefined);
+    assert.ok(!call.args.includes("--bare"));
+  }
+});
+
+test("no API key or token reaches the child process", async () => {
+  const env = {
+    PATH: "/usr/bin",
+    HOME: "/home/me",
+    ANTHROPIC_API_KEY: "sk-ant-secret",
+    anthropic_auth_token: "secret",
+    CLAUDE_CODE_OAUTH_TOKEN: "secret",
+    ANTHROPIC_BASE_URL: "https://proxy.example.com",
+    CLAUDE_CODE_USE_BEDROCK: "1",
+    CLAUDE_CODE_SIMPLE: "1",
+    OPENAI_API_KEY: "sk-secret",
+  };
+  assert.deepEqual(childEnvironment(env), {
+    PATH: "/usr/bin",
+    HOME: "/home/me",
+  });
+  const fake = fakeClaude({
+    "--version": version,
+    "auth status": { code: 0, stdout: '{"authMethod":"claude.ai"}' },
+  });
+  await new ClaudeCode({ find: installed, exec: fake.exec, env }).status();
+  for (const call of fake.calls)
+    assert.deepEqual(Object.keys(call.options.env).sort(), ["HOME", "PATH"]);
+});
+
+test("the check can be cancelled", async () => {
+  const fake = fakeClaude({ "--version": { code: -1, aborted: true } });
+  const status = await new ClaudeCode({
+    find: installed,
+    exec: fake.exec,
+  }).status({
+    signal: AbortSignal.abort(),
+  });
+  assert.equal(status.state, states.unavailable);
+  assert.equal(fake.calls[0].options.signal.aborted, true);
+});
+
+test("disconnect only stops SkyFall using Claude", async () => {
+  const fake = fakeClaude({});
+  const claude = new ClaudeCode({ find: installed, exec: fake.exec });
+  claude.disconnect();
+  assert.equal((await claude.status()).state, states.disconnected);
+  // Claude Code itself is never asked to log out.
+  assert.equal(fake.calls.length, 0);
+  claude.connect();
+  assert.notEqual((await claude.status()).state, states.disconnected);
+});
+
+test("requests say plainly that they aren't available yet", async () => {
+  const claude = new ClaudeCode({ find: installed });
+  await assert.rejects(claude.request("open notepad"), (error) => {
+    assert.ok(error instanceof ProviderError);
+    assert.equal(error.code, errors.notImplemented);
+    assert.match(
+      error.message,
+      /Local commands and saved workflows still work/,
+    );
+    return true;
+  });
+});
+
+test("the provider meets the provider contract", () => {
+  assert.equal(isProvider(new ClaudeCode()), true);
+  assert.equal(isProvider({ id: "x", name: "x", status() {} }), false);
+  assert.throws(() => new ProviderError("made-up", "x"), TypeError);
+});
+
+test("finding claude prefers the native program and never a script", () => {
+  const files = new Set([
+    "C:\\Users\\me\\.local\\bin\\claude.exe",
+    "C:\\npm\\claude.cmd",
+  ]);
+  const exists = (file) => files.has(file);
+  assert.deepEqual(
+    findClaude({
+      env: { Path: "C:\\npm;C:\\Windows" },
+      platform: "win32",
+      home: "C:\\Users\\me",
+      exists,
+    }),
+    { file: "C:\\Users\\me\\.local\\bin\\claude.exe" },
+  );
+  files.delete("C:\\Users\\me\\.local\\bin\\claude.exe");
+  assert.deepEqual(
+    findClaude({
+      env: { Path: "C:\\npm" },
+      platform: "win32",
+      home: "C:\\Users\\me",
+      exists,
+    }),
+    { file: null, script: "C:\\npm\\claude.cmd" },
+  );
+  assert.deepEqual(
+    findClaude({
+      env: { PATH: "/usr/bin:/opt/bin" },
+      platform: "linux",
+      home: "/home/me",
+      exists: (f) => f === "/opt/bin/claude",
+    }),
+    { file: "/opt/bin/claude" },
+  );
+});
+
+test("auth output keeps only the sign-in method and its end", () => {
+  assert.deepEqual(readAuth('{"authMethod":"claude.ai","email":"a@b.c"}'), {
+    authMethod: "claude.ai",
+    loginExpiresAt: null,
+  });
+  assert.equal(readAuth("nope"), null);
+  assert.equal(readAuth("null"), null);
+});
+
+test("SkyFall never reads Claude Code's own files", () => {
+  // Code only: the comments explain what is never done.
+  const source = fs
+    .readFileSync(
+      path.join(__dirname, "..", "app", "intelligence", "claude-code.js"),
+      "utf8",
+    )
+    .replace(/^\s*\/\/.*$/gm, "");
+  assert.doesNotMatch(
+    source,
+    /credentials\.json|\.claude[\\/]|keychain|readFile/i,
+  );
+  assert.doesNotMatch(
+    source,
+    /shell:\s*true|--bare|bypassPermissions|dangerously/,
+  );
+});

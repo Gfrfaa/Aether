@@ -100,6 +100,9 @@ require("../app/codex").Server = class {
   }
   close() {}
 };
+// Never start the real Claude Code during the smoke test.
+require("../app/intelligence/claude-code").ClaudeCode.prototype.status =
+  async () => ({ state: "notInstalled", message: "Smoke test" });
 // Keys are checked here without contacting any service.
 const keys = { refuse: "", seen: [] };
 Object.assign(require("../app/connections"), {

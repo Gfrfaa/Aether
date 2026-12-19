@@ -87,6 +87,7 @@ const { Updates } = require("./updates");
 const { writeAtomic, readJson } = require("./atomic-file");
 const { perf, readMetrics } = require("./perf");
 const { EmergencyStop } = require("./emergency");
+const { ClaudeCode } = require("./intelligence/claude-code");
 const {
   fromWindow,
   isAudio,
@@ -674,6 +675,18 @@ function handle(name, fn) {
   });
 }
 handle("set", change);
+// Level 3: Claude through the Claude Code installation on this computer.
+// Checking runs `claude --version` and `claude auth status` only. Local
+// commands and workflows never wait for it.
+const claude = new ClaudeCode();
+let claudeStatus = null;
+async function checkClaude() {
+  const done = perf.start("claude.detect");
+  claudeStatus = await claude.status();
+  done();
+  return claudeStatus;
+}
+handle("intelligence", () => checkClaude());
 handle("account", (login) => account(login === true));
 handle("checkUpdates", checkForUpdates);
 handle("startAtLogin", (enabled) => {
@@ -2526,6 +2539,9 @@ else
     presence = new Presence({ state: presenceState, choose, open: show, tr });
     applyPresence();
     if (!waylandOnly) updates.schedule(config.automaticUpdates);
+    // Learn whether Claude is ready once start-up is over.
+    if (!waylandOnly)
+      setTimeout(() => checkClaude().catch(() => {}), 3000).unref();
     // macOS activates the app on its first launch. That must not reveal a
     // login start; a later Dock click still opens the bar.
     app.on("activate", (_, visible) => {
@@ -2571,6 +2587,7 @@ else
   });
 app.on("will-quit", () => {
   emergency?.close();
+  claude.close();
   savePerf();
   cleanup();
   globalShortcut.unregisterAll();
