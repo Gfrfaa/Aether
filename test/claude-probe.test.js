@@ -54,6 +54,11 @@ function fakeSpawn(lines, { stderr = "", code = 0 } = {}) {
   return { spawn, calls };
 }
 const found = () => ({ file: "/fake/bin/claude" });
+// The subscription guard's check, answering "signed in with the subscription".
+const exec = async (file, args) =>
+  args[0] === "--version"
+    ? { code: 0, stdout: "2.1.353 (Claude Code)\n" }
+    : { code: 0, stdout: '{"authMethod":"claude.ai"}' };
 
 test("the probe refuses to run without the consent flag and starts nothing", async () => {
   const fake = fakeSpawn([]);
@@ -144,6 +149,7 @@ test("with the flag it makes one request and prints names, never values", async 
   const { code, lines } = await probe({
     argv: [consent],
     find: found,
+    exec,
     spawn: fake.spawn,
     env: { PATH: "/usr/bin", ANTHROPIC_API_KEY: secrets[3] },
   });
@@ -181,6 +187,7 @@ test("odd categories and rejected flags are named without their values", async (
   const first = await probe({
     argv: [consent, "--text"],
     find: found,
+    exec,
     spawn: odd.spawn,
   });
   const text = first.lines.join("\n");
@@ -199,6 +206,7 @@ test("odd categories and rejected flags are named without their values", async (
   const second = await probe({
     argv: [consent],
     find: found,
+    exec,
     spawn: old.spawn,
   });
   const out = second.lines.join("\n");

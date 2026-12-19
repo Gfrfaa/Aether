@@ -19,23 +19,35 @@ const { perf: sharedPerf } = require("../perf");
 
 // Claude Code prefers these over the subscription sign-in, and in `-p` mode
 // "the key is always used when present". Removing them keeps every request
-// on the person's own subscription, never silently on API billing.
-const blocked = [
-  "ANTHROPIC_API_KEY",
-  "ANTHROPIC_AUTH_TOKEN",
-  "ANTHROPIC_BASE_URL",
-  "CLAUDE_CODE_OAUTH_TOKEN",
-  "CLAUDE_CODE_USE_BEDROCK",
-  "CLAUDE_CODE_USE_VERTEX",
-  "CLAUDE_CODE_USE_FOUNDRY",
+// on the person's own subscription, never silently on API billing. Names
+// are matched case-insensitively, by prefix or suffix where a family of
+// names exists, so a new member of the family is dropped too.
+const blockedPatterns = Object.freeze([
+  // Keys, tokens, base URLs, custom headers and model overrides.
+  /^ANTHROPIC_/i,
+  // Switches to Bedrock, Vertex, Foundry and any later cloud provider.
+  /^CLAUDE_CODE_USE_/i,
+  // A key or token handed over through a file descriptor.
+  /^CLAUDE_CODE_.*_FILE_DESCRIPTOR$/i,
+  /^CLAUDE_CODE_OAUTH_TOKEN$/i,
   // Bare mode skips the subscription sign-in.
-  "CLAUDE_CODE_SIMPLE",
-];
+  /^CLAUDE_CODE_SIMPLE$/i,
+  /^AWS_BEARER_TOKEN_BEDROCK$/i,
+  // Any other service's key, which SkyFall never hands on.
+  /_API_KEY$/i,
+  // Could load code into Claude Code's own Node.js runtime.
+  /^NODE_OPTIONS$/i,
+]);
+// Kept on purpose, because they are the person's own setup, not a way to
+// change who pays: CLAUDE_CONFIG_DIR (where their own Claude Code keeps its
+// sign-in) and HTTP_PROXY, HTTPS_PROXY and NO_PROXY (how this computer
+// reaches the internet). DECISIONS.md D3 records this.
+const blocked = (name) =>
+  blockedPatterns.some((pattern) => pattern.test(String(name)));
 function childEnvironment(env = process.env) {
   const next = {};
   for (const [key, value] of Object.entries(env))
-    if (!blocked.includes(key.toUpperCase()) && !/_API_KEY$/i.test(key))
-      next[key] = value;
+    if (!blocked(key)) next[key] = value;
   return next;
 }
 
@@ -59,10 +71,16 @@ function findClaude({
   const separator = win ? ";" : ":";
   const join = win ? path.win32.join : path.posix.join;
   const pathKey = Object.keys(env).find((k) => k.toUpperCase() === "PATH");
+  // On Windows, a drive path (C:\\...) or a network path (\\\\server\\...).
+  const absolute = win
+    ? (folder) => /^(?:[A-Za-z]:[\\/]|\\\\)/.test(folder)
+    : path.posix.isAbsolute;
+  // Only absolute folders: a relative PATH entry would find a program in
+  // whatever folder SkyFall happens to run in.
   const folders = [
-    ...(env[pathKey] || "").split(separator).filter(Boolean),
+    ...(env[pathKey] || "").split(separator),
     join(home, ".local", "bin"),
-  ];
+  ].filter((folder) => folder && absolute(folder));
   for (const folder of folders) {
     const file = join(folder, name);
     if (exists(file)) return { file };
@@ -170,6 +188,10 @@ function authFields(stdout) {
 
 const installUrl = "https://code.claude.com/docs/en/setup";
 
+// How long a `ready` answer from `claude auth status` is trusted before a
+// request checks again.
+const statusMaxAgeMs = 60 * 1000;
+
 // ---------------------------------------------------------------------------
 // Requests (Phase 1B-1). Claude proposes; SkyFall acts. Claude gets no tools.
 // One process per model round, started without a shell, in a new empty
@@ -276,7 +298,10 @@ function compactStep(step) {
 function roundText(input, mode) {
   const { objective, history = [], hints } = input || {};
   if (typeof objective !== "string" || !objective.trim())
-    throw TypeError("A Claude request needs an objective");
+    throw new ProviderError(
+      errors.badRequest,
+      "There was nothing to ask Claude. Nothing was sent.",
+    );
   const lines = [
     "Request from the person: " + clip(objective, limits.objective),
   ];
@@ -913,6 +938,7 @@ class ClaudeCode {
     timeoutMs = 120000,
     loginTimeoutMs = 10 * 60 * 1000,
     tmpRoot = os.tmpdir(),
+    now = Date.now,
   } = {}) {
     Object.assign(this, {
       find,
@@ -924,7 +950,9 @@ class ClaudeCode {
       timeoutMs,
       loginTimeoutMs,
       tmpRoot,
+      now,
     });
+    this.checked = null;
     this.id = "claude-code";
     this.name = "Claude";
     this.disconnected = false;
@@ -934,7 +962,14 @@ class ClaudeCode {
   environment() {
     return childEnvironment(this.env);
   }
+  // Asks Claude Code whether it is signed in, and remembers the answer so a
+  // request can tell whether a recent check said `ready`.
   async status({ signal } = {}) {
+    const status = await this.check({ signal });
+    this.checked = { at: this.now(), status };
+    return status;
+  }
+  async check({ signal } = {}) {
     if (this.disconnected)
       return {
         state: states.disconnected,
@@ -1052,13 +1087,8 @@ class ClaudeCode {
         errors.disconnected,
         "SkyFall isn’t using Claude. Connect it again in Settings.",
       );
-    const found = this.find({ env: this.env });
-    if (!found.file)
-      throw new ProviderError(errors.notInstalled, messages.notInstalled, {
-        installUrl,
-      });
-    // Any earlier round is stale now; its late lines must never act.
-    this.cancel();
+    // Validated before anything starts: an empty or oversized request is
+    // SkyFall's own mistake and never reaches Claude Code.
     let mode = this.mode(input);
     let message = stdinMessage(input, mode);
     if (mode === "image" && Buffer.byteLength(message) > limits.stdin) {
@@ -1067,11 +1097,19 @@ class ClaudeCode {
     }
     if (Buffer.byteLength(message) > limits.stdin)
       throw new ProviderError(
-        errors.badReply,
-        "That request is too long to send.",
+        errors.badRequest,
+        "That request is too long to send. Nothing was sent.",
       );
+    await this.requireReady({ signal });
     if (signal?.aborted)
       throw new ProviderError(errors.cancelled, messages.cancelled);
+    const found = this.find({ env: this.env });
+    if (!found.file)
+      throw new ProviderError(errors.notInstalled, messages.notInstalled, {
+        installUrl,
+      });
+    // Any earlier round is stale now; its late lines must never act.
+    this.cancel();
     const round = runRound({
       file: found.file,
       args: claudeArgs({ mode }),
@@ -1091,10 +1129,56 @@ class ClaudeCode {
     signal?.addEventListener("abort", abort, { once: true });
     try {
       return await round.promise;
+    } catch (error) {
+      if ([errors.notSignedIn, errors.otherSignIn].includes(error?.code))
+        this.forget();
+      throw error;
     } finally {
       signal?.removeEventListener("abort", abort);
       if (this.round === round) this.round = null;
     }
+  }
+  // The subscription guard. A request runs only after `claude auth status`
+  // said, within the last minute, that Claude Code is signed in with
+  // exactly the subscription (authMethod "claude.ai"). Without such an
+  // answer it asks again, and refuses unless the answer is `ready`. The
+  // init event's apiKeySource is checked as well, in guardInit().
+  //
+  // What neither check can see, because Claude Code's documented output
+  // doesn't say it (DECISIONS.md D3):
+  //   - where a run is billed. `ready` says how Claude Code is signed in,
+  //     not which account or plan pays for a given run;
+  //   - a provider switch, key or token set in the `env` block of Claude
+  //     Code's own settings files. SkyFall never reads those files, and the
+  //     child environment can only remove variables SkyFall itself passes.
+  //     Whether --safe-mode ignores that block is not documented.
+  async requireReady({ signal } = {}) {
+    const recent =
+      this.checked?.status?.state === states.ready &&
+      this.now() - this.checked.at < statusMaxAgeMs &&
+      this.now() >= this.checked.at;
+    if (recent) return;
+    const status = await this.status({ signal });
+    if (status.state === states.ready) return;
+    if (signal?.aborted)
+      throw new ProviderError(errors.cancelled, messages.cancelled);
+    const code = {
+      [states.notInstalled]: errors.notInstalled,
+      [states.notSignedIn]: errors.notSignedIn,
+      [states.otherSignIn]: errors.otherSignIn,
+      [states.limitReached]: errors.limitReached,
+      [states.disconnected]: errors.disconnected,
+    }[status.state];
+    throw new ProviderError(
+      code || errors.unavailable,
+      status.message || messages.unavailable,
+      status.detail?.installUrl ? { installUrl } : undefined,
+    );
+  }
+  // A request that ends with a sign-in problem makes the next one check
+  // again.
+  forget() {
+    this.checked = null;
   }
   // Ends the round in flight: the emergency stop, Esc and Stop.
   cancel() {
@@ -1187,6 +1271,7 @@ class ClaudeCode {
   // Only stops SkyFall using Claude. Claude Code stays signed in.
   disconnect() {
     this.disconnected = true;
+    this.forget();
   }
   connect() {
     this.disconnected = false;
@@ -1216,4 +1301,6 @@ module.exports = {
   authMethods,
   run,
   blocked,
+  blockedPatterns,
+  statusMaxAgeMs,
 };

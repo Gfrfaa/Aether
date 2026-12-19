@@ -13,11 +13,14 @@
 // category values (such as apiKeySource) when they are on a known list,
 // whether the image block was accepted, and the three timings. It never
 // prints account values (address, organisation, ids, tokens) or the reply.
-// It never runs `claude auth` and never reads Claude Code's files.
+// Like SkyFall, it first runs `claude --version` and `claude auth status`
+// (the subscription guard) and prints only the resulting state, never that
+// output. It never signs in or out and never reads Claude Code's files.
 const {
   ClaudeCode,
   claudeArgs,
   findClaude,
+  run,
 } = require("../app/intelligence/claude-code");
 const { Perf } = require("../app/perf");
 const { spawn: spawnProcess } = require("node:child_process");
@@ -96,6 +99,7 @@ async function probe({
   env = process.env,
   find = findClaude,
   spawn = spawnProcess,
+  exec = run,
 } = {}) {
   const mode = argv.includes("--text") ? "text" : "image";
   const lines = plan(mode);
@@ -129,6 +133,7 @@ async function probe({
   const claude = new ClaudeCode({
     env,
     find: () => found,
+    exec,
     spawn: tapped,
     perf,
     imageVerified: mode === "image",

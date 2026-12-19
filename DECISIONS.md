@@ -34,13 +34,22 @@ Rules:
 
 1. **SkyFall never sees, stores or sends a Claude credential.** It runs `claude auth status` (JSON, exit 0 when signed in) and `claude auth login` only. It never reads `~/.claude`, `.credentials.json` or the keychain.
 2. **No `--bare`.** The docs say bare mode "doesn't use your claude.ai login".
-3. **No API-key fallback.** The child environment drops these, because Claude Code ranks them above the subscription sign-in and "in non-interactive mode (`-p`), the key is always used when present":
-   - `ANTHROPIC_API_KEY`
-   - `ANTHROPIC_AUTH_TOKEN`
-   - `CLAUDE_CODE_OAUTH_TOKEN`
-   - `ANTHROPIC_BASE_URL`
-   - the `CLAUDE_CODE_USE_BEDROCK`, `CLAUDE_CODE_USE_VERTEX` and `CLAUDE_CODE_USE_FOUNDRY` switches
-4. **Only the subscription counts.** `authMethod` must be `claude.ai` for the state "ready". Any other method is reported as "signed in another way" and is not used.
+3. **No API-key fallback.** Claude Code ranks keys and provider switches above the subscription sign-in, and "in non-interactive mode (`-p`), the key is always used when present". The child environment (`childEnvironment()`) drops, case-insensitively:
+   - every `ANTHROPIC_*` name (keys, tokens, base URLs, headers, model overrides);
+   - every `CLAUDE_CODE_USE_*` switch (Bedrock, Vertex, Foundry and any later one);
+   - every `CLAUDE_CODE_*_FILE_DESCRIPTOR` (a key or token passed through a file descriptor);
+   - `CLAUDE_CODE_OAUTH_TOKEN`, `CLAUDE_CODE_SIMPLE` (bare mode) and `AWS_BEARER_TOKEN_BEDROCK`;
+   - any `*_API_KEY`;
+   - `NODE_OPTIONS`, which could load code into Claude Code's own runtime.
+
+   It **keeps** `CLAUDE_CONFIG_DIR` and the proxy variables (`HTTP_PROXY`, `HTTPS_PROXY`, `NO_PROXY`), because they are the person's own setup: where their own Claude Code keeps its sign-in, and how their computer reaches the internet. Neither changes who pays.
+
+4. **Only the subscription counts.** `authMethod` must be `claude.ai` for the state "ready". Any other method is reported as "signed in another way" and is not used. `request()` itself enforces this: it runs only if `claude auth status` said `ready` within the last 60 seconds, and otherwise checks again and refuses with the matching error (not installed, not signed in, signed in another way, unavailable). The `init` event's `apiKeySource` is checked as a second guard.
+
+   **What SkyFall cannot detect** from Claude Code's documented output:
+   - **the billing source.** `ready` says how Claude Code is signed in, not which account or plan pays for a given run;
+   - **a provider, key or token set in the `env` block of Claude Code's own settings files.** SkyFall never reads those files (rule 1), and the child environment can only remove what SkyFall itself passes on. Whether `--safe-mode` ignores that block is not documented. If such a setting makes a run report a non-subscription `apiKeySource`, the init guard stops it; that field is itself unverified until the owner's probe prints it.
+
 5. **Locked-down sessions.** Inference runs with built-in tools off (`--tools ""`), MCP tools denied except SkyFall's own validated tool set, no session persistence, and never a permission-bypass mode. Claude proposes actions. SkyFall's own engine approves, executes and verifies them.
 6. **No idle inference.** The process starts on demand and ends with the request, or on Stop or quit.
 

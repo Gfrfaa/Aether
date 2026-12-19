@@ -509,3 +509,195 @@ test("auth fields are names only", () => {
   assert.equal(readAuth("{}"), null);
   assert.equal(readAuth('{"authMethod":5}'), null);
 });
+
+test("the child environment drops every name that could change who pays, and keeps the person's own setup", () => {
+  const dropped = [
+    "ANTHROPIC_API_KEY",
+    "ANTHROPIC_AUTH_TOKEN",
+    "ANTHROPIC_BASE_URL",
+    "ANTHROPIC_CUSTOM_HEADERS",
+    "ANTHROPIC_MODEL",
+    "ANTHROPIC_BEDROCK_BASE_URL",
+    "anthropic_api_key",
+    "Anthropic_Something_New",
+    "CLAUDE_CODE_USE_BEDROCK",
+    "CLAUDE_CODE_USE_VERTEX",
+    "CLAUDE_CODE_USE_FOUNDRY",
+    "claude_code_use_something_new",
+    "CLAUDE_CODE_OAUTH_TOKEN_FILE_DESCRIPTOR",
+    "CLAUDE_CODE_API_KEY_FILE_DESCRIPTOR",
+    "claude_code_x_file_descriptor",
+    "CLAUDE_CODE_OAUTH_TOKEN",
+    "claude_code_oauth_token",
+    "CLAUDE_CODE_SIMPLE",
+    "AWS_BEARER_TOKEN_BEDROCK",
+    "aws_bearer_token_bedrock",
+    "OPENAI_API_KEY",
+    "GEMINI_API_KEY",
+    "my_api_key",
+    "NODE_OPTIONS",
+    "node_options",
+  ];
+  const kept = [
+    "PATH",
+    "HOME",
+    "USERPROFILE",
+    "APPDATA",
+    "CLAUDE_CONFIG_DIR",
+    "HTTP_PROXY",
+    "HTTPS_PROXY",
+    "NO_PROXY",
+    "http_proxy",
+    "https_proxy",
+    "no_proxy",
+    "CLAUDE_CODE_GIT_BASH_PATH",
+    "API_KEY_HINT",
+    "NODE_ENV",
+  ];
+  const env = Object.fromEntries(
+    [...dropped, ...kept].map((name) => [name, "value-" + name]),
+  );
+  const child = childEnvironment(env);
+  for (const name of dropped) assert.ok(!(name in child), name);
+  for (const name of kept) assert.equal(child[name], "value-" + name, name);
+  assert.deepEqual(Object.keys(child).sort(), [...kept].sort());
+});
+
+test("finding claude uses only absolute PATH folders", () => {
+  const seen = [];
+  const exists = (file) => (seen.push(file), false);
+  findClaude({
+    env: { PATH: "bin:./tools:/usr/bin::relative/x" },
+    platform: "linux",
+    home: "/home/me",
+    exists,
+  });
+  assert.deepEqual(seen, ["/usr/bin/claude", "/home/me/.local/bin/claude"]);
+  seen.length = 0;
+  findClaude({
+    env: { Path: "bin;.\\tools;C:\\Tools;C:relative;\\\\server\\share;\\x" },
+    platform: "win32",
+    home: "C:\\Users\\me",
+    exists,
+  });
+  assert.deepEqual(
+    seen.filter((file) => file.endsWith(".exe")),
+    [
+      "C:\\Tools\\claude.exe",
+      "\\\\server\\share\\claude.exe",
+      "C:\\Users\\me\\.local\\bin\\claude.exe",
+    ],
+  );
+  assert.deepEqual(
+    findClaude({
+      env: { PATH: "bin" },
+      platform: "linux",
+      home: "/home/me",
+      exists: (file) => file === "bin/claude",
+    }),
+    { file: null },
+  );
+});
+
+test("a request needs a recent ready status, and refuses otherwise without starting Claude", async () => {
+  const spawned = [];
+  const spawn = (...args) => {
+    spawned.push(args);
+    throw Error("must not start");
+  };
+  const cases = [
+    [{ code: 1, stdout: '{"authMethod":"none"}' }, errors.notSignedIn],
+    [{ code: 0, stdout: '{"authMethod":"api_key"}' }, errors.otherSignIn],
+    [{ code: 0, stdout: '{"authMethod":"oauth_token"}' }, errors.otherSignIn],
+    [{ code: 0, stdout: "not json" }, errors.unavailable],
+    [{ code: -1, killed: true, stdout: "" }, errors.unavailable],
+  ];
+  for (const [answer, code] of cases) {
+    const fake = fakeClaude({ "--version": version, "auth status": answer });
+    const claude = new ClaudeCode({ find: installed, exec: fake.exec, spawn });
+    await assert.rejects(claude.request({ objective: "open notepad" }), (e) => {
+      assert.ok(e instanceof ProviderError);
+      assert.equal(e.code, code, answer.stdout);
+      return true;
+    });
+    assert.deepEqual(
+      fake.calls.map((c) => c.args.join(" ")),
+      ["--version", "auth status"],
+    );
+  }
+  const missing = new ClaudeCode({
+    find: () => ({ file: null }),
+    spawn,
+  });
+  await assert.rejects(missing.request({ objective: "x" }), (e) => {
+    assert.equal(e.code, errors.notInstalled);
+    assert.match(e.detail.installUrl, /^https:\/\/code\.claude\.com\//);
+    return true;
+  });
+  assert.equal(spawned.length, 0);
+});
+
+test("a ready status is trusted for 60 seconds, then checked again", async () => {
+  let clock = 1000000;
+  let method = "claude.ai";
+  const fake = fakeClaude({
+    "--version": version,
+    "auth status": () => ({
+      code: 0,
+      stdout: JSON.stringify({ authMethod: method }),
+    }),
+  });
+  let started = 0;
+  const spawn = () => {
+    started++;
+    throw Object.assign(Error("stop here"), { code: "EPERM" });
+  };
+  const claude = new ClaudeCode({
+    find: installed,
+    exec: fake.exec,
+    spawn,
+    now: () => clock,
+    tmpRoot: require("node:os").tmpdir(),
+  });
+  // The status the app checked at start-up counts as the recent check.
+  assert.equal((await claude.status()).state, states.ready);
+  const authCalls = () =>
+    fake.calls.filter((c) => c.args.join(" ") === "auth status").length;
+  await assert.rejects(claude.request({ objective: "x" }), {
+    code: errors.crashed,
+  });
+  assert.equal(authCalls(), 1);
+  assert.equal(started, 1);
+  clock += 59999;
+  await assert.rejects(claude.request({ objective: "x" }), {
+    code: errors.crashed,
+  });
+  assert.equal(authCalls(), 1);
+  // Older than 60 s: checked again, and now it's signed in another way.
+  clock += 2;
+  method = "api_key";
+  await assert.rejects(claude.request({ objective: "x" }), {
+    code: errors.otherSignIn,
+  });
+  assert.equal(authCalls(), 2);
+  assert.equal(started, 2);
+  // A clock that went backwards never makes an old answer count.
+  method = "claude.ai";
+  await claude.status();
+  clock -= 1000;
+  await assert.rejects(claude.request({ objective: "x" }));
+  assert.equal(authCalls(), 4);
+});
+
+test("an empty objective is a ProviderError before anything starts", async () => {
+  const fake = fakeClaude({});
+  const claude = new ClaudeCode({ find: installed, exec: fake.exec });
+  for (const objective of ["", "   ", undefined, 42])
+    await assert.rejects(claude.request({ objective }), (e) => {
+      assert.ok(e instanceof ProviderError, String(e));
+      assert.equal(e.code, errors.badRequest);
+      return true;
+    });
+  await assert.rejects(claude.request(null), { code: errors.badRequest });
+  assert.equal(fake.calls.length, 0);
+});

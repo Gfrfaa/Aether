@@ -42,6 +42,12 @@ const pixel =
 const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "skyfall-test-"));
 test.after(() => fs.rmSync(tmpRoot, { recursive: true, force: true }));
 const installed = () => ({ file: "/fake/bin/claude" });
+// `claude --version` and `claude auth status` answering "signed in with the
+// subscription", so the subscription guard lets a request through.
+const readyExec = async (file, args) =>
+  args[0] === "--version"
+    ? { code: 0, stdout: "2.1.353 (Claude Code)\n" }
+    : { code: 0, stdout: '{"authMethod":"claude.ai","loggedIn":true}' };
 
 const init = {
   type: "system",
@@ -128,6 +134,7 @@ function provider(script, options = {}) {
   const perf = new Perf();
   const claude = new ClaudeCode({
     find: installed,
+    exec: readyExec,
     spawn: fake.spawn,
     perf,
     tmpRoot,
@@ -607,7 +614,11 @@ test("a screenshot that is not an image data URL is never sent", () => {
     TypeError,
   );
   assert.throws(() => stdinMessage({ objective: "x" }, "video"), TypeError);
-  assert.throws(() => roundText({ objective: " " }, "text"), TypeError);
+  assert.throws(
+    () => roundText({ objective: " " }, "text"),
+    (error) =>
+      error instanceof ProviderError && error.code === errors.badRequest,
+  );
   const claude = new ClaudeCode({ imageVerified: true });
   assert.equal(
     claude.mode({ objective: "x", screenshot: "data:text/html;base64,AA==" }),
@@ -770,6 +781,7 @@ process.stdin.on("end", () => {
     fs.chmodSync(file, 0o755);
     const claude = new ClaudeCode({
       find: () => ({ file }),
+      exec: readyExec,
       tmpRoot,
       env: { ...process.env, ANTHROPIC_API_KEY: "sk-ant-fake" },
     });

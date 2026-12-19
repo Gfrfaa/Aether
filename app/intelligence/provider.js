@@ -46,6 +46,9 @@ const errors = Object.freeze({
   // The reply was missing, not in the agreed shape, or proposed steps that
   // fail SkyFall's checks. Nothing from it is ever run.
   badReply: "badReply",
+  // SkyFall's own request was unusable (no objective, or too long to send),
+  // so nothing was sent. Raised before any process starts.
+  badRequest: "badRequest",
   // The provider started in a state SkyFall must not use, such as with
   // tools or a permission bypass enabled. The request is stopped.
   unsafe: "unsafe",
