@@ -85,6 +85,7 @@ const { Presence } = require("./presence");
 const { normalizeBaseUrl } = require("./gateway-url");
 const { Updates } = require("./updates");
 const { writeAtomic, readJson } = require("./atomic-file");
+const { perf, readMetrics } = require("./perf");
 const {
   fromWindow,
   isAudio,
@@ -241,7 +242,23 @@ let config = {},
   barReady = false,
   startedAtLogin = false;
 let toBar = (...message) => bar.webContents.send(...message);
-const ui = (name, data) => bar && !bar.isDestroyed() && toBar("ui", name, data);
+const ui = (name, data) => {
+  if (timing && !timing.responded && name !== "busy" && name !== "media") {
+    timing.responded = true;
+    perf.record(timing.kind + ".firstResponse", perf.now() - timing.began);
+  }
+  return bar && !bar.isDestroyed() && toBar("ui", name, data);
+};
+// Timing of the request in progress: local, workflow or model. Only the kind
+// and durations are kept, never the words.
+let timing = null;
+function timeCommand(kind) {
+  timing = { kind: "command." + kind, began: perf.now() };
+}
+function timeEnd() {
+  if (timing) perf.record(timing.kind + ".total", perf.now() - timing.began);
+  timing = null;
+}
 // What the menu says while something happens.
 let doingNow = "";
 const status = (text) => {
@@ -1124,6 +1141,8 @@ function cancel() {
   if (!numbers.active) clearOverlay();
 }
 function stop(message = "") {
+  const stopping = perf.start("stop.total");
+  timeEnd();
   numbers.clear();
   shortcuts.reset();
   clearTimeout(idleTimer);
@@ -1141,6 +1160,7 @@ function stop(message = "") {
   presence?.setToolTip("Opensky");
   globalShortcut.unregister("Escape");
   ui("reset");
+  stopping();
   if (message) problem(message);
 }
 function listeningTip() {
@@ -1149,6 +1169,7 @@ function listeningTip() {
     : tr("Opensky · Listening");
 }
 function finish(message, kind = "done") {
+  timeEnd();
   if (guard.unverified || guard.unverifiedClick) {
     kind = "notice";
     // It held the rest back, because the keys would have gone somewhere else.
@@ -1246,10 +1267,15 @@ async function capture() {
   return img;
 }
 // Every picture of the screen, without Opensky's own pointer in it.
-const media = (kind, arg) =>
-  unseen && kind !== "record"
-    ? unseen.read(() => takeMedia(kind, arg))
-    : takeMedia(kind, arg);
+function media(kind, arg) {
+  // A recording lasts as long as asked, so only still captures are timed.
+  const done = kind === "record" ? () => {} : perf.start("capture." + kind);
+  const taken =
+    unseen && kind !== "record"
+      ? unseen.read(() => takeMedia(kind, arg))
+      : takeMedia(kind, arg);
+  return taken.finally(done);
+}
 async function takeMedia(kind, arg) {
   if (driver.gnome && kind === "record") shared();
   if (compositor && kind !== "record") {
@@ -1481,6 +1507,10 @@ async function execute(steps, localOnly, resolveStep) {
     if (token !== epoch) throw Error("Cancelled");
     const pointerInput = a.includes("click") || a === "scroll";
     if (!["label", "line", "box", "open", "record"].includes(a)) await check();
+    if (timing && !timing.acted) {
+      timing.acted = true;
+      perf.record(timing.kind + ".firstAction", perf.now() - timing.began);
+    }
     status(doing(s));
     // Approval may move the pointer. Preserve the original destination for
     // model clicks that omitted a position. Explicit built-in commands keep
@@ -2187,6 +2217,7 @@ async function run(input) {
   }
   if (live) live.interrupt();
   else cancel();
+  timeCommand(saved ? "workflow" : step ? "local" : "model");
   watchEscape();
   clearTimeout(idleTimer);
   const token = epoch;
@@ -2226,6 +2257,7 @@ async function run(input) {
     } else if (step) {
       if (!["label", "open", "record"].includes(step.action)) await delay(35);
       if (token !== epoch) return;
+      perf.record("command.local.dispatch", perf.now() - timing?.began);
       const result =
         step.action === "numbers"
           ? await navigate(step.command)
@@ -2287,6 +2319,32 @@ function windowFor(file, options) {
   win.loadFile(path.join(__dirname, file + ".html"));
   return win;
 }
+// What the app is doing, for resource samples. Never the words.
+function perfState() {
+  if (setup?.window && !setup.window.isDestroyed() && setup.window.isVisible())
+    return "setup";
+  if (executing !== undefined) return "executing";
+  if (busy) return "busy";
+  if (voice) return "listening";
+  if (bar && !bar.isDestroyed() && !bar.isVisible()) return "hidden";
+  return "idle";
+}
+// With diagnostics on, keep the numbers on this computer only.
+function savePerf() {
+  if (process.env.SKYFALL_PERF !== "1") return;
+  perf.stopSampling();
+  try {
+    const folder = path.join(app.getPath("userData"), "diagnostics");
+    fs.mkdirSync(folder, { recursive: true, mode: 0o700 });
+    const stamp = new Date().toISOString().replace(/[:.]/g, "-");
+    writeAtomic(
+      path.join(folder, "perf-" + stamp + ".json"),
+      JSON.stringify({ version: app.getVersion(), ...perf.report() }, null, 1),
+    );
+  } catch {
+    // Diagnostics never stop the app from quitting.
+  }
+}
 function cleanup() {
   numbers.clear();
   guard.reset();
@@ -2322,6 +2380,11 @@ if (relaunch) {
   app.quit();
 else
   app.whenReady().then(() => {
+    // Milliseconds since the process started.
+    perf.record("startup.ready", perf.now());
+    // Resource sampling is for diagnostics only: SKYFALL_PERF=1.
+    if (process.env.SKYFALL_PERF === "1")
+      perf.startSampling(() => readMetrics(app), { label: perfState });
     startedAtLogin = login.launchedAtLogin();
     locale = language(app.getPreferredSystemLanguages()[0] || app.getLocale());
     configPath = path.join(app.getPath("userData"), "preferences.json");
@@ -2381,6 +2444,9 @@ else
       ...compact,
       ...(mac ? { type: "panel" } : type),
     });
+    bar.webContents.once("did-finish-load", () =>
+      perf.record("startup.barLoaded", perf.now()),
+    );
     toBar = mail(bar.webContents);
     visibility = new Visibility(bar);
     if (waylandOnly)
@@ -2478,6 +2544,7 @@ else
     });
   });
 app.on("will-quit", () => {
+  savePerf();
   cleanup();
   globalShortcut.unregisterAll();
 });
