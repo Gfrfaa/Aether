@@ -1,5 +1,7 @@
 # Tasks
 
+Development currently targets Windows 11. See the [Windows handoff](WINDOWS-HANDOFF.md) for the latest local changes, test evidence and outstanding hardware checks.
+
 Status markers: `[x]` done, `[ ]` pending, `[~]` in progress. The IDs (I1, R1 and so on) refer to [AUDIT.md](AUDIT.md). The D numbers refer to [DECISIONS.md](DECISIONS.md).
 
 ## Phase 0 · Audit and baseline ✅
@@ -26,7 +28,6 @@ Status markers: `[x]` done, `[ ]` pending, `[~]` in progress. The IDs (I1, R1 an
 - [ ] Setup's animated sky costs about 7.5% CPU in its renderer and 3.5% in the GPU process under software rendering. Measure on Windows, then decide (Phase 1C)
 - [ ] Rename of internal lowercase names (`OPENSKY_*` environment variables, `opensky:` IPC channels, `bin/opensky-cli.js`, the autostart `.desktop` file). Deferred: they're not visible, and renaming them breaks settings people already have
 - [ ] Docs under `docs/` and PRODUCT.md, DESIGN.md and SECURITY.md still describe Opensky. Rewrite as features change
-- [ ] Settings page rows for Claude status and the stop shortcut (needs a design per DESIGN.md first, Phase 1B/2)
 - [ ] Settings row for the stop shortcut's state. A person who only opens Settings never sees the bar's one-time notice. `settings()` already carries `stopShortcut`, `stopShortcutKeys`, `stopShortcutChosen` and `stopShortcutState` ("saved", "moved", "none", or "off" before start); the row should say which keys stop SkyFall now, or that none do and Esc and the Stop button still work (UI work, needs a design first)
 - [ ] Wayland-only mode (`OPENSKY_WAYLAND_LOCAL=1`) has no global stop shortcut: SkyFall registers no global shortcut there. The bar shows the "No stop shortcut" notice once per start, and `stopShortcutState` is "none". Its text ("Every stop shortcut SkyFall tried is in use…") was written for the case where every key is taken; Wayland-only mode deserves its own wording with Korean and Chinese entries
 - [ ] Code signing and a SkyFall release feed. Updates stay off until both exist. With the certificate: put its publisher name in `build.publish.publisherName`, pass the same list to `Updates`, and pass `-Publisher` to `scripts/verify-windows.ps1` in `verify-downloads.yml` (D10)
@@ -36,12 +37,13 @@ Status markers: `[x]` done, `[ ]` pending, `[~]` in progress. The IDs (I1, R1 an
 - [x] 03 · Upstream publisher removed from the build. Updates need a repository and SkyFall's own publisher, and on Windows the packaged list must match (D10)
 - [x] 04 · `claude auth status` parsing fails safe. "Ready" needs exit code 0 and `authMethod` exactly `claude.ai`. Anything else is not signed in, signed in another way, or "an answer SkyFall doesn't recognise". `scripts/claude-detect.js` prints what SkyFall detects (run it on the laptop, above)
 
-## Phase 1B · Next (not started)
+## Phase 1B · Implemented, Windows validation pending
 
-- [ ] Claude requests through `claude -p --output-format stream-json`: built-in tools off, SkyFall's validated tool set only, cancel wired to stop. Check for `--bare` becoming the default
-- [ ] "Connect Claude" (`claude auth login`) and "Disconnect" in settings
-- [ ] Claude timings: process start, first streamed token, total
-- [ ] Local execution, Windows UIA helper, task state, semantic verification, bounded recovery (D5)
+- [x] Claude requests through `claude -p --output-format stream-json` with built-in tools disabled, validated steps and cancellation. [Provider tests](test/claude-request.test.js)
+- [x] Claude status, Connect, Cancel and Disconnect in [Settings](app/settings.js). [Integration tests](test/claude-wiring.test.js)
+- [x] Claude timings for process start, first streamed token and total time. Measure real latency separately on the laptop.
+- [x] Local execution, Windows UI Automation, task state, step verification and bounded recovery. Windows checks the target again after slow verifier reads. [Regression tests](test/verify-facts-wiring.test.js)
+- [ ] Confirm the installed Claude Code version’s login and input behavior on Windows with the owner’s permission, including whether it now defaults to `--bare`. Image transfer remains disabled by default. See D3 in [Decisions](DECISIONS.md).
 
 ## Phase 1C · Wiring the capture, exclusion, resource and state modules
 
