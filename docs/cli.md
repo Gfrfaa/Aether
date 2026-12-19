@@ -13,13 +13,14 @@ Pass a request to run it once and exit. Without a request, the CLI reads one req
 printf 'scroll down\nwhat changed?\n' | node bin/opensky-cli.js
 ```
 
-| Option            | Meaning                                                   |
-| ----------------- | --------------------------------------------------------- |
-| `--provider <id>` | `openrouter`, `vercel`, `custom`, `ollama` or `chatgpt`.  |
-| `--model <id>`    | Model ID. Defaults to the app’s default for the provider. |
-| `--json`          | Print NDJSON events on stdout instead of plain text.      |
-| `--slow`          | Move the pointer slowly.                                  |
-| `-h`, `--help`    | Show usage.                                               |
+| Option            | Meaning                                                                                                                                                                                    |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `--provider <id>` | `openrouter`, `vercel`, `custom`, `ollama` or `chatgpt`.                                                                                                                                   |
+| `--model <id>`    | Model ID. Defaults to the app’s default for the provider.                                                                                                                                  |
+| `--json`          | Print NDJSON events on stdout instead of plain text.                                                                                                                                       |
+| `--slow`          | Move the pointer slowly.                                                                                                                                                                   |
+| `--exclude <app>` | Also leave this app alone: a program file such as `notes.exe` or a bundle id such as `com.example.notes`. Repeat it for more apps. [Apps the CLI leaves alone](#apps-the-cli-leaves-alone) |
+| `-h`, `--help`    | Show usage.                                                                                                                                                                                |
 
 Text requests only. Voice is a follow-up.
 
@@ -54,6 +55,28 @@ Each model turn sends a screenshot to the provider you chose, along with your re
 On X11, the CLI captures the whole root window. With several monitors, that is every display, not just the primary one, so anything open on any screen goes to the provider. Close or move what you don't want to share. On Hyprland, macOS and Windows, only the primary display is captured.
 
 Provider keys stay in the CLI process. They're removed from the environment before any screen helper, input helper or app starts.
+
+## Apps the CLI leaves alone
+
+The CLI leaves the same sensitive apps alone as the desktop app: password managers, Windows Security, the Windows sign-in prompt and User Account Control on Windows, and 1Password, Bitwarden, KeePassXC, Keychain Access and Passwords on macOS. The full list is in [SECURITY.md](../SECURITY.md#apps-skyfall-leaves-alone).
+
+While one of them is in front, the CLI takes no screenshot and sends no input. It checks before every screenshot and crop, once for the whole batch before its first step, and again just before each click, scroll or key. The request then ends with this message on stderr, or as an `error` event with `--json`, and exits with code 1:
+
+```text
+SkyFall doesn’t look at or control KeePass.
+```
+
+Nothing more of that request runs. In stdin mode, the next line runs as usual. Volume and media keys from your own built-in commands still work, because they go to the system.
+
+The CLI has no saved settings, so it always uses the default list. `--exclude` adds to it and can’t take a default off:
+
+```sh
+node bin/opensky-cli.js --exclude notes.exe --exclude obsidian.exe "summarize this window"
+```
+
+A value that isn't a program file ending in `.exe` or a bundle id with at least two parts is a usage error. The CLI exits with code 2 before it runs anything.
+
+On Windows and macOS, a screenshot is also refused while no app can be named within 2 seconds of a sensitive app being in front, so a window that is closing can't leak a frame. Linux can't name the app in front, so the CLI leaves nothing alone there. The list and the app's name stay in the CLI process and are never sent to the provider.
 
 ## Approve clicks and typing
 
@@ -105,12 +128,12 @@ Ctrl+C cancels the current request. Opensky stops sending input after the step i
 
 Moving the pointer or typing while the model is working also pauses the request, as in the app.
 
-| Exit code | Meaning                                          |
-| --------- | ------------------------------------------------ |
-| 0         | Every request finished.                          |
-| 1         | A request failed, was paused or wasn't approved. |
-| 2         | Invalid arguments or no provider configured.     |
-| 130       | Stopped with Ctrl+C.                             |
+| Exit code | Meaning                                                                    |
+| --------- | -------------------------------------------------------------------------- |
+| 0         | Every request finished.                                                    |
+| 1         | A request failed, was paused, wasn't approved or met a sensitive app.      |
+| 2         | Invalid arguments, including a bad `--exclude`, or no provider configured. |
+| 130       | Stopped with Ctrl+C.                                                       |
 
 ## What isn’t supported yet
 
@@ -119,3 +142,4 @@ Moving the pointer or typing while the model is working also pauses the request,
 - Workflows and numbered controls. Requests such as `run workflow …`, `show numbers` or `click 2`, including malformed ones, are answered with an error and never sent to the provider.
 - Labels, boxes and lines aren’t drawn. They’re reported as `mark` events instead.
 - Gemini Live, OpenAI Realtime, MonstarX Studio and MiniCPM.
+- Claude through Claude Code. It works only in the desktop app.
