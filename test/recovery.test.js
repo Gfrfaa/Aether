@@ -93,13 +93,14 @@ test("an interrupted consequential step asks", () => {
 });
 
 test("a harmless step that didn't work is replanned with a likely cause", () => {
+  // Review fix 5: "changed" on a harmless step now continues, and an
+  // unverified click asks, so the unverified case uses a non-input step.
   const cases = {
-    failed: /expected result didn't happen/,
-    unverified: /couldn't confirm/,
-    changed: /screen changed/,
+    failed: [/expected result didn't happen/, undefined],
+    unverified: [/couldn't confirm/, { action: "wait" }],
   };
-  for (const [verdict, reason] of Object.entries(cases)) {
-    const { task } = finished(verdict);
+  for (const [verdict, [reason, step]] of Object.entries(cases)) {
+    const { task } = step ? finished(verdict, null, step) : finished(verdict);
     const next = decide(task, { verdict });
     assert.equal(next.action, "replan", verdict);
     assert.equal(next.status, "PLANNING");
@@ -108,7 +109,8 @@ test("a harmless step that didn't work is replanned with a likely cause", () => 
 });
 
 test("an unknown verdict proves nothing and is treated as unconfirmed", () => {
-  const harmless = finished("unverified").task;
+  // A non-input step, since an unverified click now asks (review fix 5).
+  const harmless = finished("unverified", null, { action: "wait" }).task;
   assert.equal(decide(harmless, { verdict: "ok" }).action, "replan");
   assert.equal(decide(harmless, undefined).action, "replan");
   const costlyTask = finished("unverified", "pay").task;
@@ -165,7 +167,12 @@ test("works on a snapshot too", () => {
   risky.propose({ action: "click", x: 7, y: 7 });
   const unchecked = JSON.parse(JSON.stringify(risky.snapshot()));
   assert.equal(unchecked.step.consequence, "unknown");
-  assert.equal(decide(unchecked, "failed").action, "ask");
+  // Review fix 3: the proposed step isn't judged, the finished one is.
+  assert.equal(decide(unchecked, "failed").action, "replan");
+  const blind = finished("failed", undefined).task;
+  const blindSnap = JSON.parse(JSON.stringify(blind.snapshot()));
+  assert.equal(blindSnap.steps.at(-1).consequence, "unknown");
+  assert.equal(decide(blindSnap, "failed").action, "ask");
   const spent = { ...snap, budget: { replans: 0, rounds: 5 } };
   assert.equal(decide(spent, "failed").action, "fail");
 });
@@ -178,12 +185,13 @@ test("duplicate prevention: the same input is refused whatever its outcome", () 
     assert.equal(answer.ok, false, verdict);
     assert.match(answer.reason, /doesn't repeat input/);
   }
-  const { task } = finished("failed", null, step);
-  assert.deepEqual(allow(task, { action: "type", text: "hello world" }), {
-    ok: true,
-    reason: null,
-  });
-  assert.ok(allow(task, { action: "click", x: 1, y: 1 }).ok);
+  // Review fix 4: after a failed step a recovery step names what it replaces.
+  const { task, id } = finished("failed", null, step);
+  assert.deepEqual(
+    allow(task, { action: "type", text: "hello world", replanOf: id }),
+    { ok: true, reason: null },
+  );
+  assert.ok(allow(task, { action: "click", x: 1, y: 1, replanOf: id }).ok);
 });
 
 test("a step id that already ran is refused, and says so when uncertain", () => {
@@ -221,4 +229,149 @@ test("decide doesn't change the task", () => {
   decide(task, "unverified", { takeover: true });
   allow(task, { action: "click", x: 1, y: 1 });
   assert.equal(JSON.stringify(task.snapshot()), before);
+});
+
+// Review fixes (Phase 1B-3).
+
+test("costly is an allow-list: only a checked, harmless step is harmless", () => {
+  assert.equal(costly(null), false);
+  for (const value of [undefined, "unknown", "none", "harmless", "", "x", 0])
+    assert.ok(costly(value), String(value));
+});
+
+test("decide judges the finished step, not one proposed after it", () => {
+  const { task } = finished("failed");
+  task.to(S.PLANNING);
+  task.propose({ action: "click", x: 700, y: 700 }, { consequence: "pay" });
+  assert.equal(decide(task, "failed").action, "replan");
+  const snap = JSON.parse(JSON.stringify(task.snapshot()));
+  assert.equal(decide(snap, "failed").action, "replan");
+
+  const risky = finished("failed", "send").task;
+  risky.to(S.PLANNING);
+  risky.propose({ action: "scroll", dy: 100 }, { consequence: null });
+  assert.equal(decide(risky, "failed").action, "ask");
+});
+
+test("decide judges an explicit step or id, and asks for an unknown id", () => {
+  const { task, id } = finished("failed", "delete");
+  assert.equal(decide(task, "failed", { step: id }).action, "ask");
+  // The record wins over a step object that claims to be harmless.
+  assert.equal(
+    decide(task, "failed", { step: { id, consequence: null } }).action,
+    "ask",
+  );
+  assert.equal(
+    decide(task, "failed", { step: { consequence: null } }).action,
+    "ask",
+  );
+  const plain = finished("failed");
+  assert.equal(
+    decide(plain.task, "failed", { step: plain.id }).action,
+    "replan",
+  );
+  assert.equal(decide(task, "failed", { step: "nope" }).action, "ask");
+  assert.equal(
+    decide(task, "failed", { step: { id: "nope", consequence: null } }).action,
+    "ask",
+  );
+  const snap = JSON.parse(JSON.stringify(task.snapshot()));
+  assert.equal(decide(snap, "failed", { step: "nope" }).action, "ask");
+});
+
+test("a harmless step whose screen changed continues without a replan", () => {
+  for (const step of [
+    { action: "click", x: 3, y: 3 },
+    { action: "type", text: "hi" },
+    { action: "wait" },
+  ]) {
+    const { task } = finished("changed", null, step);
+    const next = decide(task, { verdict: "changed", reason: "Pixels moved." });
+    assert.equal(next.action, "continue", step.action);
+    assert.equal(next.status, null);
+    assert.match(next.reason, /Pixels moved\./);
+    assert.ok(task.steps.at(-1).uncertain, "still uncertain for duplicates");
+  }
+});
+
+test("an unconfirmed harmless input asks; an unconfirmed non-input replans", () => {
+  for (const step of [
+    { action: "click", x: 3, y: 3 },
+    { action: "double_click", x: 3, y: 3 },
+    { action: "right_click", x: 3, y: 3 },
+    { action: "type", text: "hi" },
+    { action: "press", text: "enter" },
+  ]) {
+    const { task } = finished("unverified", null, step);
+    const next = decide(task, "unverified");
+    assert.equal(next.action, "ask", step.action);
+    assert.equal(next.status, "PAUSED");
+  }
+  for (const step of [
+    { action: "wait" },
+    { action: "label", text: "Save" },
+    { action: "open", text: "notes" },
+  ]) {
+    const { task } = finished("unverified", null, step);
+    assert.equal(decide(task, "unverified").action, "replan", step.action);
+  }
+});
+
+test("costly and not verified always asks, even when the screen changed", () => {
+  for (const verdict of ["changed", "unverified", "failed"]) {
+    const { task } = finished(verdict, "pay", { action: "wait" });
+    assert.equal(decide(task, verdict).action, "ask", verdict);
+  }
+});
+
+function recovering(
+  verdict = "failed",
+  step = { action: "click", x: 1, y: 1 },
+) {
+  const { task, id } = finished(verdict, null, step);
+  task.to(S.RECOVERING);
+  return { task, id };
+}
+
+test("allow refuses a recovery step that doesn't say what it replaces", () => {
+  const { task, id } = recovering();
+  const answer = allow(task, { action: "press", text: "tab" });
+  assert.equal(answer.ok, false);
+  assert.match(answer.reason, /replaces/);
+  assert.ok(allow(task, { action: "press", text: "tab", replanOf: id }).ok);
+  // Also after a verdict that wasn't verified, once back in PLANNING.
+  task.to(S.PLANNING);
+  assert.equal(allow(task, { action: "press", text: "tab" }).ok, false);
+  // After a verified step an ordinary next step needs no replanOf.
+  const sure = finished("verified").task;
+  sure.to(S.PLANNING);
+  assert.ok(allow(sure, { action: "press", text: "tab" }).ok);
+});
+
+test("allow refuses a replan once the chain's budget is spent", () => {
+  const { task, id } = recovering();
+  task.to(S.PLANNING);
+  task.replan(id);
+  task.replan(id);
+  const answer = allow(task, { action: "press", text: "tab", replanOf: id });
+  assert.equal(answer.ok, false);
+  assert.match(answer.reason, /replans/);
+  assert.equal(
+    allow(task, { action: "press", text: "tab", replanOf: "nope" }).ok,
+    false,
+  );
+});
+
+test("allow refuses near-identical input and annotations", () => {
+  const { task, id } = recovering("failed", {
+    action: "click",
+    x: 100,
+    y: 100,
+  });
+  for (const step of [
+    { action: "click", x: 101.5, y: 99, replanOf: id },
+    { action: "click", x: 120, y: 120, effect: "none", replanOf: id },
+  ])
+    assert.match(allow(task, step).reason, /doesn't repeat input/);
+  assert.ok(allow(task, { action: "click", x: 300, y: 100, replanOf: id }).ok);
 });

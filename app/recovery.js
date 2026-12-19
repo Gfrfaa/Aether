@@ -1,16 +1,41 @@
-const { limits, terminal, verdicts } = require("./task");
+const { limits, states, terminal, verdicts } = require("./task");
 
 // What to do after a step, given what the verifier saw. Pure: it reads the
 // task record and returns a decision; the caller changes the record. D5 is
 // the rule: nothing is replayed, recovery starts from a fresh observation,
-// and a costly step that may have happened is put to the person.
+// and a step that may have happened is never guessed at.
 //
-// Decisions: done, replan, ask, stop, fail. Each has a reason in plain words
-// and the task state the caller should move to (null for done: the caller
-// decides between the next step and COMPLETED).
+// Decisions, each with a reason in plain words and the task state the caller
+// should move to:
+//   done      the expected result is there (null: the caller decides between
+//             the next step and COMPLETED).
+//   continue  a harmless step changed the screen and nothing contradicts it:
+//             go on to the next step without replanning (null, like done).
+//             The step still counts as uncertain, so it is never repeated.
+//   replan    plan a different approach (PLANNING). It names the step it
+//             replaces and goes through permissions and allow() again.
+//   ask       put it to the person (PAUSED).
+//   stop      takeover, Stop, or the task already ended (CANCELLED).
+//   fail      the budget is spent (FAILED).
+//
+// Rule order, first match wins:
+//   1. takeover or stop                      -> stop
+//   2. the task has ended                    -> stop
+//   3. verified                              -> done
+//   4. no step to judge (or an unknown id)   -> ask
+//   5. costly step, anything not verified    -> ask
+//   6. harmless, changed                     -> continue
+//   7. harmless, unverified input            -> ask (never guess after an
+//                                               uncertain click or key)
+//   8. no rounds left                        -> fail
+//   9. no replans left for the step's chain  -> fail
+//  10. harmless, failed or unverified non-input -> replan
+//
+// An unrecognised verdict proves nothing and is read as "unverified".
 
 // The cost() classes from controls/cost.js that can't be undone, plus the two
-// readings that mean nobody knows: "unknown", and no reading at all.
+// readings that mean nobody knows. Kept for reference and tests: costly() is
+// an allow-list and doesn't depend on this.
 const consequential = new Set([
   "pay",
   "delete",
@@ -21,12 +46,28 @@ const consequential = new Set([
   "record",
   "unknown",
 ]);
+// Only null, "checked and harmless", is harmless. undefined (nobody checked),
+// "unknown" and any other word are costly.
 function costly(consequence) {
-  return consequence === undefined || consequential.has(consequence);
+  return consequence !== null;
 }
+
+// Actions that don't press, click or type. An unconfirmed one of these can be
+// replanned; any other action, including one not listed, counts as input.
+const nonInput = new Set([
+  "open",
+  "move",
+  "scroll",
+  "label",
+  "box",
+  "line",
+  "copy_region",
+  "wait",
+]);
 
 const status = {
   done: null,
+  continue: null,
   replan: "PLANNING",
   ask: "PAUSED",
   stop: "CANCELLED",
@@ -47,8 +88,25 @@ function cause(verdict, why) {
   return `SkyFall couldn't confirm the result.${detail}`;
 }
 
+// The step a verdict is about: the one named (an id, or a step with an id),
+// else the last finished step. Never a step that was only proposed unless it
+// is named. Null when there is none or the id is unknown.
+function judged(task, step) {
+  const steps = Array.isArray(task.steps) ? task.steps : [];
+  if (step === undefined || step === null) return steps.at(-1) ?? null;
+  const id = typeof step === "string" ? step : step?.id;
+  if (typeof id !== "string" || !id) return null;
+  const known =
+    steps.find((done) => done.id === id) ??
+    (task.step?.id === id ? task.step : null);
+  // The record wins: a step object passed in can't make a recorded step
+  // look harmless.
+  return known;
+}
+
 // `task` is a Task or its snapshot. `verdict` is { verdict, reason } from
-// verify.js, or the bare word. `step` defaults to the last finished step.
+// verify.js, or the bare word. `step` is the step (or its id) the verdict is
+// about; it defaults to the last finished step.
 function decide(
   task,
   verdict,
@@ -62,12 +120,11 @@ function decide(
     return decision("stop", "This task has already ended.");
   const word = typeof verdict === "string" ? verdict : verdict?.verdict;
   const why = typeof verdict === "object" ? verdict?.reason : null;
-  // A verdict nobody recognises proves nothing. Treat it as unconfirmed.
   const result = verdicts.includes(word) ? word : "unverified";
   if (result === "verified")
     return decision("done", why || "The expected result is there.");
 
-  const last = step || task.step || task.steps?.at(-1);
+  const last = judged(task, step);
   // Anything that might have paid, sent, deleted, moved, run or agreed is
   // never tried again by itself. A "failed" check on such a step is still
   // a step that ran, so it is put to the person too.
@@ -76,6 +133,16 @@ function decide(
       "ask",
       `${cause(result, why)} This step could have had consequences, so check before SkyFall continues.`,
     );
+  if (result === "changed")
+    return decision(
+      "continue",
+      `Something changed and nothing shows it went wrong, so SkyFall goes on.${why ? ` ${why}` : ""}`,
+    );
+  if (result === "unverified" && !nonInput.has(last.action))
+    return decision(
+      "ask",
+      `${cause(result, why)} SkyFall won't guess whether the input went through, so check before it continues.`,
+    );
 
   const rounds = task.budget?.rounds ?? task.rounds ?? 0;
   if (rounds <= 0)
@@ -83,10 +150,18 @@ function decide(
       "fail",
       `SkyFall used all ${limits.rounds} reasoning rounds for this task. ${cause(result, why)}`,
     );
-  const replans =
-    typeof task.replansLeft === "function"
-      ? task.replansLeft(last.id)
-      : (task.budget?.replans ?? 0);
+  let replans = 0;
+  try {
+    replans =
+      typeof task.replansLeft === "function"
+        ? task.replansLeft(last.id)
+        : (task.budget?.replans ?? 0);
+  } catch {
+    return decision(
+      "ask",
+      `${cause(result, why)} SkyFall can't tell which step this was, so check before it continues.`,
+    );
+  }
   if (replans <= 0)
     return decision(
       "fail",
@@ -95,9 +170,12 @@ function decide(
   return decision("replan", cause(result, why));
 }
 
-// Whether a step proposed during recovery may run. It must be a different
-// approach: a step that would send the same input as one that already ran
-// (whatever its outcome) is refused, and so is an id that already ran.
+// Whether a step proposed during recovery may run. This is the stricter gate:
+// a step that would send the same input as one that already ran (whatever
+// its outcome, positions compared the way task.js does) is refused, and so is
+// an id that already ran. During recovery, or after a step that wasn't
+// verified, the step must name the one it replaces (`replanOf`), and that
+// chain must have a replan left. Takes a Task, not a snapshot.
 function allow(task, step) {
   if (!task || terminal.has(task.status))
     return { ok: false, reason: "This task has already ended." };
@@ -122,7 +200,30 @@ function allow(task, step) {
     };
   if (task.rounds <= 0)
     return { ok: false, reason: "No reasoning rounds are left." };
+  const last = task.steps.at(-1);
+  if (step.replanOf == null) {
+    if (
+      task.status === states.RECOVERING ||
+      (last && last.outcome !== "verified")
+    )
+      return {
+        ok: false,
+        reason: "A different approach has to say which step it replaces.",
+      };
+    return { ok: true, reason: null };
+  }
+  let left = 0;
+  try {
+    left = task.replansLeft(step.replanOf);
+  } catch {
+    return { ok: false, reason: "No step has that id." };
+  }
+  if (left <= 0)
+    return {
+      ok: false,
+      reason: `SkyFall already tried ${limits.replans} other ways. No replans are left for this step.`,
+    };
   return { ok: true, reason: null };
 }
 
-module.exports = { allow, consequential, costly, decide };
+module.exports = { allow, consequential, costly, decide, nonInput };
