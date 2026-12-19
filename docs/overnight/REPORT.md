@@ -28,22 +28,40 @@ Updated after every subphase. Times are UTC, 2026-12-19.
 | Level 1 commands: volume, media, window keys, Hindi phrases, local "stop" | `f02e784`, `0882521` |
 | Windows UI Automation: timing in CI, then one long-lived helper | `3d33dd4`, `26e6650` |
 
-**In progress.** Wiring Claude into the app (provider choice, Connect and Disconnect, settings rows), then wiring task state, verification and recovery.
+| Claude wired into the app: provider choice, Connect and Disconnect, settings rows, typed and spoken "stop" handled locally | `2611364`, `bb56619`, `2d28e15`, `31e349d`, `9b82910`, `0a7ee4d`, `08f1fcb` |
+| Task record, verifier and recovery wired into the app | `a7bd8c6`, `ccba6a1`, `eb28e79`, `3fa256b`, `064b83d` |
+
+**Important limits of what was wired (see QUESTIONS.md).**
+
+- **Claude is text-only until the laptop probe confirms screenshots.** Until then Claude can answer and open apps or folders, and nothing else.
+- **Duplicate-prevention and recovery rules are enforced for Claude's steps only.** For other providers they are recorded and never block, so nothing that worked before changed.
+
+**Phase 1C, so far.**
+
+| Work | Commits |
+| --- | --- |
+| Pure modules: display mapping, interface state, resource policy and quit registry, frame sizing and dedupe, sensitive-app list | `3207b9b`, `eb87a91`, `5135f51`, `7bd70e8`, `f6d5d50` and review fixes `a26729e`..`56f92fa` |
+| Codex and Gemini use the shared frame dedupe | `bf4ca0f`, `116c2b3` |
+| Setup's sky animation rests when unfocused or idle (measured, AUDIT.md §10) | `8b8c61d` |
+| macOS smoke: a newly created window gets 30 s to load, from CI evidence | `f49a274` |
+
+**In progress.** Wiring the Phase 1C modules into the app (exclusions, capture lifecycle, quit registry, interface state), spoken stop for the two live-audio clients, and a fourth review.
 
 ## 2. Test results as run
 
-- `npm run check` on a clean copy of `0882521`: 1072 tests, 1068 pass, 0 fail, 4 skipped.
-- `npm run check` on a clean copy of `3d33dd4`: 1097 tests, 1092 pass, 0 fail, 5 skipped.
+- `npm run check` on a clean copy of `064b83d`: 1441 tests, 1436 pass, 0 fail, 5 skipped (4 need real Windows, 1 needs GNOME).
 - Linux smoke test (real Electron): passes. It was last run by the build agents on their working trees.
-- CI at `6d248af`: Ubuntu, macOS and Windows all pass, including the Windows smoke test and packaging.
-- Earlier macOS failures: two runs failed at two different points, and the same code later passed. They are treated as timing-dependent. Diagnostics will print if it happens again.
-- Earlier Windows Whisper restart failure: it did not repeat in the two later Windows runs.
+- CI at `9b82910`:
+  - Ubuntu and Windows pass. That includes the real-Windows helper tests, the Windows smoke test and packaging.
+  - macOS failed in the smoke test. A new setup window was still loading after 5 s. `f49a274` gives new windows 30 s. CI on the later commits was still running when this was written.
+- Windows UI Automation helper, measured in CI: snapshots 541 → 46 ms, matches 665 → 10 ms (AUDIT.md §9).
+- Earlier Windows Whisper restart failure: it has not repeated in four later Windows runs.
 
 ## 3. Skipped or reverted
 
-Nothing reverted.
-
-Two independent reviews ran. The first found 14 issues, including an uncertain click that could be repeated, a `cancel()` that could throw, and a verifier that claimed "verified" too easily. All were fixed. The second, of the Claude request code, found 13 more. All were fixed. A third review of the fixes is running.
+- **Reverted** (`a664ea6`): frame dedupe for chat-completions providers. It was measured and made requests 141 bytes larger, not smaller.
+- **Not done, by decision.** Enforcing the duplicate-prevention rules on other providers. Today typing can't be verified on Windows, so enforcing would have stopped "type, then press Enter" (QUESTIONS.md Q3).
+- **Three independent reviews** found 14, 13 and 17 issues. All are fixed or listed in TASKS.md. A fourth review is running.
 
 ## 4. Questions waiting for you
 
