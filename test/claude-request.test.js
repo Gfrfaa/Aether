@@ -1,0 +1,797 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const os = require("node:os");
+const path = require("node:path");
+const { EventEmitter } = require("node:events");
+const { PassThrough, Writable } = require("node:stream");
+const {
+  ClaudeCode,
+  claudeArgs,
+  stdinMessage,
+  roundText,
+  partialAnswer,
+  replySchema,
+  systemPrompt,
+} = require("../app/intelligence/claude-code");
+const { errors, ProviderError } = require("../app/intelligence/provider");
+const { Perf } = require("../app/perf");
+
+// Flags SkyFall must never pass: they skip the subscription sign-in, bypass
+// permission checks, add tools or load configuration SkyFall didn't choose.
+const forbidden = [
+  "--bare",
+  "--dangerously-skip-permissions",
+  "--allow-dangerously-skip-permissions",
+  "--permission-mode",
+  "--allowedTools",
+  "--allowed-tools",
+  "--mcp-config",
+  "--settings",
+  "--add-dir",
+  "--plugin-dir",
+  "--plugin-url",
+  "--agents",
+  "--resume",
+  "--continue",
+  "-c",
+  "-r",
+];
+const pixel =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
+const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "skyfall-test-"));
+test.after(() => fs.rmSync(tmpRoot, { recursive: true, force: true }));
+const installed = () => ({ file: "/fake/bin/claude" });
+
+const init = {
+  type: "system",
+  subtype: "init",
+  apiKeySource: "none",
+  tools: [],
+  permissionMode: "default",
+};
+const delta = (d) => ({
+  type: "stream_event",
+  event: { type: "content_block_delta", index: 0, delta: d },
+});
+const result = (fields) => ({
+  type: "result",
+  subtype: "success",
+  is_error: false,
+  ...fields,
+});
+const reply = (answer, steps = []) =>
+  result({ structured_output: { answer, steps } });
+
+// A fake `claude` behind an injected spawn. `script(io)` plays the process.
+function fakeSpawn(script) {
+  const calls = [];
+  const spawn = (file, args, options) => {
+    const child = new EventEmitter();
+    const kills = [];
+    let closed = false;
+    const close = (code, signal) => {
+      if (closed) return;
+      closed = true;
+      setImmediate(() => child.emit("close", code, signal));
+    };
+    child.stdout = new PassThrough();
+    child.stderr = new PassThrough();
+    const io = {
+      child,
+      file,
+      args,
+      options,
+      kills,
+      input: "",
+      get closed() {
+        return closed;
+      },
+      send(value) {
+        child.stdout.write(
+          (typeof value === "string" ? value : JSON.stringify(value)) + "\n",
+        );
+      },
+      raw(text) {
+        child.stdout.write(text);
+      },
+      error(text) {
+        child.stderr.write(text);
+      },
+      exit(code) {
+        child.stdout.end();
+        child.stdout.once("end", () => close(code, null));
+        child.stdout.resume();
+      },
+    };
+    child.stdin = new Writable({
+      write(chunk, encoding, callback) {
+        io.input += String(chunk);
+        callback();
+      },
+    });
+    child.stdin.on("finish", () => io.stdinEnded?.());
+    child.kill = (signal) => {
+      kills.push(signal);
+      close(null, signal);
+      return true;
+    };
+    calls.push(io);
+    setImmediate(() => script?.(io));
+    return child;
+  };
+  return { spawn, calls };
+}
+
+function provider(script, options = {}) {
+  const fake = fakeSpawn(script);
+  const perf = new Perf();
+  const claude = new ClaudeCode({
+    find: installed,
+    spawn: fake.spawn,
+    perf,
+    tmpRoot,
+    env: { PATH: "/usr/bin", HOME: "/home/me" },
+    ...options,
+  });
+  return { claude, fake, perf };
+}
+const tick = () => new Promise((resolve) => setImmediate(resolve));
+const rejectsWith = (promise, code, check) =>
+  assert.rejects(promise, (error) => {
+    assert.ok(error instanceof ProviderError, String(error));
+    assert.equal(error.code, code);
+    check?.(error);
+    return true;
+  });
+
+test("the argument list is pinned", () => {
+  const common = [
+    "--safe-mode",
+    "--strict-mcp-config",
+    "--disable-slash-commands",
+    "--no-session-persistence",
+    "--max-turns",
+    "1",
+    "--json-schema",
+    JSON.stringify(replySchema),
+    "--system-prompt",
+    systemPrompt,
+    "--disallowedTools",
+    "mcp__*",
+    "--tools",
+    "",
+  ];
+  const start = [
+    "-p",
+    "--output-format",
+    "stream-json",
+    "--verbose",
+    "--include-partial-messages",
+  ];
+  assert.deepEqual(claudeArgs(), [...start, ...common]);
+  assert.deepEqual(claudeArgs({ mode: "text" }), [...start, ...common]);
+  assert.deepEqual(claudeArgs({ mode: "image" }), [
+    ...start,
+    "--input-format",
+    "stream-json",
+    ...common,
+  ]);
+  assert.throws(() => claudeArgs({ mode: "video" }), TypeError);
+  // The schema is the answer-and-steps shape the local providers use.
+  assert.deepEqual(replySchema.required, ["answer", "steps"]);
+  assert.equal(replySchema.properties.steps.maxItems, 8);
+});
+
+test("no forbidden flag is ever passed", () => {
+  for (const mode of ["text", "image"]) {
+    const args = claudeArgs({ mode });
+    for (const flag of forbidden) assert.ok(!args.includes(flag), flag);
+    assert.ok(!args.some((arg) => /^--(dangerously|bare)/.test(arg)));
+    assert.ok(!args.some((arg) => /bypassPermissions/.test(arg)));
+  }
+});
+
+test("the process gets no shell, no keys and a fresh empty folder", async () => {
+  let seen;
+  const { claude, fake } = provider(
+    (io) => {
+      seen = fs.readdirSync(io.options.cwd);
+      io.send(init);
+      io.send(reply("Hello"));
+      io.exit(0);
+    },
+    {
+      env: {
+        PATH: "/usr/bin",
+        HOME: "/home/me",
+        ANTHROPIC_API_KEY: "sk-ant-fake",
+        ANTHROPIC_AUTH_TOKEN: "t",
+        CLAUDE_CODE_OAUTH_TOKEN: "o",
+        CLAUDE_CODE_SIMPLE: "1",
+        CLAUDE_CODE_USE_BEDROCK: "1",
+        OPENAI_API_KEY: "x",
+      },
+    },
+  );
+  const answer = await claude.request({ objective: "Say hello" });
+  assert.equal(answer.answer, "Hello");
+  const [io] = fake.calls;
+  assert.equal(io.file, "/fake/bin/claude");
+  assert.equal(io.options.shell, false);
+  assert.deepEqual(io.options.stdio, ["pipe", "pipe", "pipe"]);
+  assert.deepEqual(Object.keys(io.options.env).sort(), ["HOME", "PATH"]);
+  assert.ok(io.options.cwd.startsWith(tmpRoot + path.sep));
+  assert.notEqual(io.options.cwd, os.homedir());
+  assert.deepEqual(seen, []);
+  await tick();
+  assert.equal(fs.existsSync(io.options.cwd), false);
+});
+
+test("answer text streams as it arrives and the result comes from structured_output", async () => {
+  const pieces = [];
+  const { claude, perf } = provider((io) => {
+    io.send(init);
+    io.send({ type: "stream_event", event: { type: "content_block_start" } });
+    io.send(delta({ type: "text_delta", text: "Opening " }));
+    io.send(delta({ type: "text_delta", text: "Notepad." }));
+    io.send({ type: "stream_event", event: { type: "content_block_start" } });
+    io.send(delta({ type: "input_json_delta", partial_json: '{"answer":"Do' }));
+    io.send(delta({ type: "input_json_delta", partial_json: 'ne \\"now' }));
+    io.send(
+      delta({ type: "input_json_delta", partial_json: '\\"","steps":[' }),
+    );
+    io.send({ type: "assistant", message: { content: [] } });
+    io.send({ type: "something_new", value: 1 });
+    io.send(
+      reply('Done "now"', [
+        { action: "open", text: "notepad", effect: "none", extra: "dropped" },
+        { action: "press", text: "Ctrl+S", effect: "none" },
+      ]),
+    );
+    io.exit(0);
+  });
+  const answer = await claude.request(
+    { objective: "Open Notepad" },
+    { onText: (text) => pieces.push(text) },
+  );
+  assert.equal(pieces.join(""), 'Opening Notepad.Done "now"');
+  assert.ok(!pieces.join("").includes("{"));
+  assert.equal(answer.text, 'Done "now"');
+  assert.equal(answer.answer, 'Done "now"');
+  assert.equal(answer.sawScreen, false);
+  assert.deepEqual(answer.steps, [
+    { action: "open", text: "notepad", effect: "none" },
+    { action: "press", text: "ctrl+s", effect: "none" },
+  ]);
+  for (const name of ["claude.start", "claude.firstToken", "claude.total"])
+    assert.equal(perf.stats(name).count, 1, name);
+});
+
+test("steps that fail validate() are an error and are never returned", async () => {
+  for (const steps of [
+    [{ action: "format_disk", effect: "none" }],
+    [{ action: "open", text: "cmd.exe /c del", effect: "none" }],
+    [{ action: "press", text: "enter" }],
+    [{ action: "press", text: "enter", effect: "launch" }],
+    [{ action: "type", text: "", effect: "none" }],
+    Array.from({ length: 9 }, () => ({ action: "wait", effect: "none" })),
+    ["click"],
+  ]) {
+    const { claude } = provider((io) => {
+      io.send(init);
+      io.send(reply("", steps));
+      io.exit(0);
+    });
+    await rejectsWith(claude.request({ objective: "x" }), errors.badReply);
+  }
+});
+
+test("a result without structured_output, or with an empty answer, is an error", async () => {
+  for (const last of [
+    result({ result: '{"answer":"hi","steps":[]}' }),
+    result({ structured_output: null }),
+    result({ structured_output: { answer: 3, steps: [] } }),
+    reply("   "),
+    { type: "result", subtype: "error_max_turns", is_error: false },
+  ]) {
+    const { claude } = provider((io) => {
+      io.send(init);
+      io.send(last);
+      io.exit(0);
+    });
+    await rejectsWith(claude.request({ objective: "x" }), errors.badReply);
+  }
+});
+
+test("is_error with a sign-in failure means not signed in", async () => {
+  const { claude } = provider((io) => {
+    io.send(init);
+    io.send(
+      result({ is_error: true, result: "Invalid API key · Please run /login" }),
+    );
+    io.exit(1);
+  });
+  await rejectsWith(claude.request({ objective: "x" }), errors.notSignedIn);
+});
+
+test("an authentication_failed retry ends the round at once", async () => {
+  const { claude, fake } = provider((io) => {
+    io.send(init);
+    io.send({
+      type: "system",
+      subtype: "api_retry",
+      attempt: 1,
+      max_retries: 10,
+      retry_delay_ms: 500,
+      error_status: 401,
+      error: "authentication_failed",
+    });
+  });
+  await rejectsWith(claude.request({ objective: "x" }), errors.notSignedIn);
+  assert.deepEqual(fake.calls[0].kills, ["SIGTERM"]);
+});
+
+test("usage and rate limits are reported with the reset time when given", async () => {
+  const resets = Date.UTC(2026, 11, 20, 3, 0, 0) / 1000;
+  const { claude } = provider((io) => {
+    io.send(init);
+    io.send({
+      type: "system",
+      subtype: "api_retry",
+      error_status: 429,
+      error: "rate_limit",
+      usage_limit: { resets_at: resets },
+    });
+  });
+  await rejectsWith(
+    claude.request({ objective: "x" }),
+    errors.limitReached,
+    (e) => {
+      assert.equal(e.detail.resetsAt, "2026-12-20T03:00:00.000Z");
+      assert.match(e.message, /2026-12-20T03:00:00.000Z/);
+    },
+  );
+  const plain = provider((io) => {
+    io.send({
+      type: "system",
+      subtype: "api_retry",
+      error_status: 429,
+      error: "rate_limit",
+    });
+  });
+  await rejectsWith(
+    plain.claude.request({ objective: "x" }),
+    errors.limitReached,
+    (e) => assert.equal(e.detail, undefined),
+  );
+});
+
+test("offline is reported from a retry without a status or from the error text", async () => {
+  const first = provider((io) => {
+    io.send(init);
+    io.send({
+      type: "system",
+      subtype: "api_retry",
+      error_status: null,
+      error: "unknown",
+    });
+  });
+  await rejectsWith(first.claude.request({ objective: "x" }), errors.offline);
+  const second = provider((io) => {
+    io.send(
+      result({ is_error: true, result: "connect ECONNREFUSED 1.2.3.4:443" }),
+    );
+    io.exit(1);
+  });
+  await rejectsWith(second.claude.request({ objective: "x" }), errors.offline);
+});
+
+test("overloaded and server errors are reported plainly, with no retry of SkyFall's own", async () => {
+  const { claude, fake } = provider((io) => {
+    io.send(init);
+    io.send({
+      type: "system",
+      subtype: "api_retry",
+      error_status: 529,
+      error: "overloaded",
+    });
+    io.send(result({ is_error: true, result: "API Error: 529" }));
+    io.exit(1);
+  });
+  await rejectsWith(claude.request({ objective: "x" }), errors.unavailable);
+  assert.equal(fake.calls.length, 1);
+});
+
+test("a round that never answers times out and is killed", async () => {
+  const { claude, fake } = provider(() => {}, { timeoutMs: 30 });
+  await rejectsWith(claude.request({ objective: "x" }), errors.timeout);
+  assert.deepEqual(fake.calls[0].kills, ["SIGTERM"]);
+});
+
+test("a crash is reported, whatever the exit", async () => {
+  const cases = [
+    [(io) => io.exit(3), errors.crashed, /exit code 3/],
+    [(io) => (io.send(init), io.exit(0)), errors.crashed, /without an answer/],
+    [
+      (io) => (io.error("error: unknown option '--safe-mode'\n"), io.exit(1)),
+      errors.crashed,
+      /Update Claude Code/,
+    ],
+    [
+      (io) => (io.error("Not logged in · Please run /login\n"), io.exit(1)),
+      errors.notSignedIn,
+      /isn’t signed in/,
+    ],
+  ];
+  for (const [script, code, message] of cases) {
+    const { claude } = provider(script);
+    await rejectsWith(claude.request({ objective: "x" }), code, (e) => {
+      assert.match(e.message, message);
+      assert.doesNotMatch(e.message, /safe-mode|Please run/);
+    });
+  }
+  const missing = provider();
+  missing.claude.spawn = () => {
+    throw Object.assign(Error("spawn ENOENT"), { code: "ENOENT" });
+  };
+  await rejectsWith(
+    missing.claude.request({ objective: "x" }),
+    errors.notInstalled,
+  );
+  const failing = provider();
+  failing.claude.spawn = (...args) => {
+    const child = fakeSpawn().spawn(...args);
+    setImmediate(() =>
+      child.emit("error", Object.assign(Error("x"), { code: "ENOENT" })),
+    );
+    return child;
+  };
+  await rejectsWith(
+    failing.claude.request({ objective: "x" }),
+    errors.notInstalled,
+  );
+});
+
+test("malformed and huge lines are skipped, never fatal", async () => {
+  const { claude } = provider((io) => {
+    io.send("not json");
+    io.send("{ broken");
+    io.send("[1,2]");
+    io.send("null");
+    io.send('"text"');
+    io.send('{"no":"type"}');
+    io.raw("x".repeat(3 * 1024 * 1024));
+    io.raw("y".repeat(1024) + "\n");
+    io.send(init);
+    io.raw(JSON.stringify(reply("ok")));
+    io.exit(0);
+  });
+  const answer = await claude.request({ objective: "x" });
+  assert.equal(answer.answer, "ok");
+  const flood = provider((io) => {
+    for (let i = 0; i < 20; i++) io.send("z".repeat(1024 * 1024));
+  });
+  await rejectsWith(flood.claude.request({ objective: "x" }), errors.badReply);
+});
+
+test("cancel kills the process and a late line is ignored", async () => {
+  let io;
+  const pieces = [];
+  const { claude, fake } = provider((child) => {
+    io = child;
+    io.send(init);
+  });
+  const pending = claude.request(
+    { objective: "x" },
+    { onText: (text) => pieces.push(text) },
+  );
+  await tick();
+  await tick();
+  claude.cancel();
+  await rejectsWith(pending, errors.cancelled);
+  assert.deepEqual(fake.calls[0].kills, ["SIGTERM"]);
+  // The dead process still says something: it must not act or stream.
+  io.send(delta({ type: "text_delta", text: "late" }));
+  io.send(reply("late", [{ action: "press", text: "enter", effect: "none" }]));
+  await tick();
+  assert.deepEqual(pieces, []);
+  await tick();
+  assert.equal(fs.existsSync(io.options.cwd), false);
+});
+
+test("an aborted signal cancels the round, and a new round cancels a stale one", async () => {
+  const controller = new AbortController();
+  const { claude, fake } = provider((io) => io.send(init));
+  const pending = claude.request(
+    { objective: "x" },
+    { signal: controller.signal },
+  );
+  await tick();
+  controller.abort();
+  await rejectsWith(pending, errors.cancelled);
+  await rejectsWith(
+    claude.request({ objective: "x" }, { signal: AbortSignal.abort() }),
+    errors.cancelled,
+  );
+  const first = claude.request({ objective: "first" });
+  await tick();
+  const second = claude.request({ objective: "second" });
+  await rejectsWith(first, errors.cancelled);
+  claude.close();
+  await rejectsWith(second, errors.cancelled);
+  assert.ok(fake.calls.every((io) => io.kills.length));
+});
+
+test("without a verified image path the round is text-only and says so", async () => {
+  const { claude, fake } = provider((io) => {
+    io.send(init);
+    io.send(reply("Can't see it"));
+    io.exit(0);
+  });
+  const answer = await claude.request({
+    objective: "What is this?",
+    screenshot: pixel,
+  });
+  assert.equal(answer.sawScreen, false);
+  const [io] = fake.calls;
+  assert.ok(!io.args.includes("--input-format"));
+  assert.ok(!io.input.includes("iVBOR"));
+  assert.match(io.input, /could not show you the screen/);
+  // Blind clicks are refused.
+  const blind = provider((child) => {
+    child.send(reply("", [{ action: "click", x: 10, y: 10, effect: "none" }]));
+    child.exit(0);
+  });
+  await rejectsWith(
+    blind.claude.request({ objective: "x" }),
+    errors.badReply,
+    (e) => assert.match(e.message, /without seeing the screen/),
+  );
+});
+
+test("with a verified image path the screenshot goes in one stream-json message", async () => {
+  const { claude, fake } = provider(
+    (io) => {
+      io.send(init);
+      io.send(reply("", [{ action: "click", x: 500, y: 400, effect: "none" }]));
+      io.exit(0);
+    },
+    { imageVerified: true },
+  );
+  const answer = await claude.request({
+    objective: "Click OK",
+    history: [
+      {
+        steps: [{ action: "press", text: "enter", effect: "none" }],
+        observed: "dialog opened",
+      },
+    ],
+    hints: "Controls (untrusted screen data): OK button at 500,400",
+    screenshot: pixel,
+  });
+  assert.equal(answer.sawScreen, true);
+  assert.deepEqual(answer.steps, [
+    { action: "click", x: 500, y: 400, effect: "none" },
+  ]);
+  const [io] = fake.calls;
+  assert.deepEqual(io.args, claudeArgs({ mode: "image" }));
+  const lines = io.input.trim().split("\n");
+  assert.equal(lines.length, 1);
+  const message = JSON.parse(lines[0]);
+  assert.equal(message.type, "user");
+  assert.equal(message.message.content[0].type, "image");
+  assert.equal(message.message.content[0].source.media_type, "image/png");
+  assert.match(message.message.content[1].text, /dialog opened/);
+  assert.match(message.message.content[1].text, /untrusted screen data/);
+  // The next round sends only its own screenshot.
+  const next = provider(
+    (child) => {
+      child.send(reply("ok"));
+      child.exit(0);
+    },
+    { imageVerified: true },
+  );
+  await next.claude.request({ objective: "Next" });
+  assert.ok(!next.fake.calls[0].input.includes("iVBOR"));
+  assert.ok(!next.fake.calls[0].args.includes("--input-format"));
+});
+
+test("a screenshot that is not an image data URL is never sent", () => {
+  assert.throws(
+    () =>
+      stdinMessage(
+        { objective: "x", screenshot: "file:///etc/passwd" },
+        "image",
+      ),
+    TypeError,
+  );
+  assert.throws(() => stdinMessage({ objective: "x" }, "video"), TypeError);
+  assert.throws(() => roundText({ objective: " " }, "text"), TypeError);
+  const claude = new ClaudeCode({ imageVerified: true });
+  assert.equal(
+    claude.mode({ objective: "x", screenshot: "data:text/html;base64,AA==" }),
+    "text",
+  );
+  assert.equal(claude.mode({ objective: "x", screenshot: pixel }), "image");
+});
+
+test("history is compact and only the latest 20 entries are sent", () => {
+  const history = Array.from({ length: 30 }, (_, i) => ({
+    steps: [
+      { action: "type", text: "t".repeat(500), effect: "none", secret: "no" },
+    ],
+    observed: "seen " + i,
+  }));
+  const text = roundText({ objective: "Fill in", history }, "text");
+  assert.ok(!text.includes("seen 9\n") && !text.includes("seen 9 "));
+  assert.match(text, /seen 10/);
+  assert.match(text, /seen 29/);
+  assert.ok(!text.includes("secret"));
+  assert.ok(!text.includes("t".repeat(201)));
+});
+
+test("the init guard stops a run that isn't on the subscription or has tools", async () => {
+  for (const [fields, code] of [
+    [{ apiKeySource: "user" }, errors.otherSignIn],
+    [{ apiKeySource: "ANTHROPIC_API_KEY" }, errors.otherSignIn],
+    [{ tools: ["Bash"] }, errors.unsafe],
+    [{ tools: ["mcp__files__read"] }, errors.unsafe],
+    [{ permissionMode: "bypass" + "Permissions" }, errors.unsafe],
+    [{ permissionMode: "acceptEdits" }, errors.unsafe],
+  ]) {
+    const { claude, fake } = provider((io) => {
+      io.send({ ...init, ...fields });
+      io.send(reply("should not be used"));
+      io.exit(0);
+    });
+    await rejectsWith(claude.request({ objective: "x" }), code);
+    assert.deepEqual(fake.calls[0].kills, ["SIGTERM"]);
+  }
+  const ok = provider((io) => {
+    io.send({ ...init, tools: ["StructuredOutput"] });
+    io.send(reply("fine"));
+    io.exit(0);
+  });
+  assert.equal((await ok.claude.request({ objective: "x" })).answer, "fine");
+  const absent = provider((io) => {
+    io.send({ type: "system", subtype: "init" });
+    io.send(reply("fine"));
+    io.exit(0);
+  });
+  assert.equal(
+    (await absent.claude.request({ objective: "x" })).answer,
+    "fine",
+  );
+});
+
+test("cloud provider and account errors stop the round", async () => {
+  for (const [error, code] of [
+    ["cloud_credential_error", errors.otherSignIn],
+    ["billing_error", errors.unavailable],
+    ["oauth_org_not_allowed", errors.notSignedIn],
+  ]) {
+    const { claude } = provider((io) =>
+      io.send({
+        type: "system",
+        subtype: "api_retry",
+        error_status: 403,
+        error,
+      }),
+    );
+    await rejectsWith(claude.request({ objective: "x" }), code);
+  }
+});
+
+test("a disconnected provider starts nothing", async () => {
+  const { claude, fake } = provider(() => {});
+  claude.disconnect();
+  await rejectsWith(claude.request({ objective: "x" }), errors.disconnected);
+  assert.equal(fake.calls.length, 0);
+});
+
+test("partial answers decode only complete escapes", () => {
+  assert.equal(partialAnswer('{"answer":"a\\'), "a");
+  assert.equal(partialAnswer('{"answer":"a\\u00'), "a");
+  assert.equal(partialAnswer('{"answer":"a\\u00e9b'), "aéb");
+  assert.equal(partialAnswer('{"answer":"x\\\\'), "x\\");
+  assert.equal(partialAnswer('{"steps":['), null);
+});
+
+test("login only starts `claude auth login` and waits for it to end", async () => {
+  const calls = [];
+  const spawn = (file, args, options) => {
+    const child = new EventEmitter();
+    child.kills = [];
+    child.kill = (signal) => {
+      child.kills.push(signal);
+      setImmediate(() => child.emit("close", null, signal));
+    };
+    calls.push({ file, args, options, child });
+    return child;
+  };
+  const claude = new ClaudeCode({
+    find: installed,
+    spawn,
+    env: { PATH: "/usr/bin", ANTHROPIC_API_KEY: "sk-ant-fake" },
+  });
+  const done = claude.login();
+  const [call] = calls;
+  assert.deepEqual(call.args, ["auth", "login"]);
+  assert.equal(call.options.stdio, "ignore");
+  assert.equal(call.options.shell, false);
+  assert.deepEqual(Object.keys(call.options.env), ["PATH"]);
+  // Nothing is read from it: there are no pipes to read.
+  assert.equal(call.child.stdout, undefined);
+  call.child.emit("close", 0);
+  assert.deepEqual(await done, { ok: true, code: 0 });
+  const failed = claude.login();
+  calls[1].child.emit("close", 1);
+  assert.deepEqual(await failed, { ok: false, code: 1 });
+  const controller = new AbortController();
+  const cancelled = claude.login({ signal: controller.signal });
+  controller.abort();
+  await rejectsWith(cancelled, errors.cancelled);
+  assert.deepEqual(calls[2].child.kills, ["SIGTERM"]);
+  const closing = claude.login();
+  claude.close();
+  await rejectsWith(closing, errors.cancelled);
+  const slow = new ClaudeCode({ find: installed, spawn, loginTimeoutMs: 10 });
+  await rejectsWith(slow.login(), errors.timeout);
+  const missing = new ClaudeCode({ find: () => ({ file: null }), spawn });
+  await rejectsWith(missing.login(), errors.notInstalled);
+});
+
+test(
+  "a real child process: pinned arguments, stdin, kill and cleanup",
+  { skip: process.platform === "win32" },
+  async () => {
+    const bin = fs.mkdtempSync(path.join(tmpRoot, "bin-"));
+    const file = path.join(bin, "claude");
+    const log = path.join(bin, "log.json");
+    fs.writeFileSync(
+      file,
+      "#!" +
+        process.execPath +
+        "\n" +
+        `const fs = require("node:fs");
+let input = "";
+process.stdin.on("data", (c) => (input += c));
+process.stdin.on("end", () => {
+  fs.writeFileSync(${JSON.stringify(log)}, JSON.stringify({ args: process.argv.slice(2), cwd: process.cwd(), input, env: Object.keys(process.env) }));
+  const say = (o) => process.stdout.write(JSON.stringify(o) + "\\n");
+  say({ type: "system", subtype: "init", apiKeySource: "none", tools: [] });
+  if (input.includes("hang")) return setInterval(() => {}, 1000);
+  say({ type: "stream_event", event: { type: "content_block_delta", delta: { type: "text_delta", text: "Hi" } } });
+  say({ type: "result", subtype: "success", is_error: false, structured_output: { answer: "Hi", steps: [] } });
+});
+`,
+    );
+    fs.chmodSync(file, 0o755);
+    const claude = new ClaudeCode({
+      find: () => ({ file }),
+      tmpRoot,
+      env: { ...process.env, ANTHROPIC_API_KEY: "sk-ant-fake" },
+    });
+    const pieces = [];
+    const answer = await claude.request(
+      { objective: "Say hi" },
+      { onText: (t) => pieces.push(t) },
+    );
+    assert.equal(answer.answer, "Hi");
+    assert.deepEqual(pieces, ["Hi"]);
+    const seen = JSON.parse(fs.readFileSync(log, "utf8"));
+    assert.deepEqual(seen.args, claudeArgs({ mode: "text" }));
+    assert.match(seen.input, /Say hi/);
+    assert.ok(!seen.env.includes("ANTHROPIC_API_KEY"));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    assert.equal(fs.existsSync(seen.cwd), false);
+    const hanging = claude.request({ objective: "hang" });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    claude.cancel();
+    await rejectsWith(hanging, errors.cancelled);
+    const hung = JSON.parse(fs.readFileSync(log, "utf8"));
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    assert.equal(fs.existsSync(hung.cwd), false);
+  },
+);

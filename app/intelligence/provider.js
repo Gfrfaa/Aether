@@ -7,7 +7,9 @@
 //   id, name                       stable id and display name
 //   status({ signal })             -> Promise<Status>, never throws
 //   request(input, { signal, onText })
-//                                  -> Promise<{ text }>, or throws ProviderError
+//                                  -> Promise<{ text, ... }>, or throws
+//                                     ProviderError. A provider only returns
+//                                     what it proposes; it never acts.
 //   cancel()                       ends any request in flight (emergency stop)
 //   close()                        ends everything it started
 //
@@ -36,15 +38,29 @@ const errors = Object.freeze({
   timeout: "timeout",
   crashed: "crashed",
   cancelled: "cancelled",
+  // SkyFall has stopped using this provider (Disconnect).
+  disconnected: "disconnected",
+  // The service answered but can't serve now (overloaded, server error,
+  // account problem). SkyFall adds no retry of its own.
+  unavailable: "unavailable",
+  // The reply was missing, not in the agreed shape, or proposed steps that
+  // fail SkyFall's checks. Nothing from it is ever run.
+  badReply: "badReply",
+  // The provider started in a state SkyFall must not use, such as with
+  // tools or a permission bypass enabled. The request is stopped.
+  unsafe: "unsafe",
   notImplemented: "notImplemented",
 });
 
 class ProviderError extends Error {
-  constructor(code, message) {
+  // detail holds plain facts for the caller, such as { resetsAt } for
+  // limitReached. Never a credential, never model or screen text.
+  constructor(code, message, detail) {
     super(message);
     if (!Object.values(errors).includes(code))
       throw TypeError("Unknown provider error: " + code);
     this.code = code;
+    if (detail) this.detail = detail;
   }
 }
 

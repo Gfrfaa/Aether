@@ -185,17 +185,17 @@ test("disconnect only stops SkyFall using Claude", async () => {
   assert.notEqual((await claude.status()).state, states.disconnected);
 });
 
-test("requests say plainly that they aren't available yet", async () => {
-  const claude = new ClaudeCode({ find: installed });
-  await assert.rejects(claude.request("open notepad"), (error) => {
-    assert.ok(error instanceof ProviderError);
-    assert.equal(error.code, errors.notImplemented);
-    assert.match(
-      error.message,
-      /Local commands and saved workflows still work/,
-    );
-    return true;
-  });
+test("a request without Claude Code says how to install it", async () => {
+  const claude = new ClaudeCode({ find: () => ({ file: null }) });
+  await assert.rejects(
+    claude.request({ objective: "open notepad" }),
+    (error) => {
+      assert.ok(error instanceof ProviderError);
+      assert.equal(error.code, errors.notInstalled);
+      assert.match(error.detail.installUrl, /^https:\/\/code\.claude\.com\//);
+      return true;
+    },
+  );
 });
 
 test("the provider meets the provider contract", () => {
