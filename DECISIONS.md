@@ -50,8 +50,9 @@ Rules:
    - **the billing source.** `ready` says how Claude Code is signed in, not which account or plan pays for a given run;
    - **a provider, key or token set in the `env` block of Claude Code's own settings files.** SkyFall never reads those files (rule 1), and the child environment can only remove what SkyFall itself passes on. Whether `--safe-mode` ignores that block is not documented. If such a setting makes a run report a non-subscription `apiKeySource`, the init guard stops it; that field is itself unverified until the owner's probe prints it.
 
-5. **Locked-down sessions.** Inference runs with built-in tools off (`--tools ""`), MCP tools denied except SkyFall's own validated tool set, no session persistence, and never a permission-bypass mode. Claude proposes actions. SkyFall's own engine approves, executes and verifies them.
-6. **No idle inference.** The process starts on demand and ends with the request, or on Stop or quit.
+5. **Turn limit.** Requests pass `--max-turns 2`, not 1, set by the provider's `maxTurns` option (1 to 5). If Claude Code delivers `--json-schema` output through a tool call, that call may take a turn of its own, so one turn could end every run with `error_max_turns`. That result is reported as a bad reply with `detail.reason: "maxTurns"`, and the owner's probe prints it, so the limit can be settled on the laptop.
+6. **Locked-down sessions.** Inference runs with built-in tools off (`--tools ""`), MCP tools denied except SkyFall's own validated tool set, no session persistence, and never a permission-bypass mode. Claude proposes actions. SkyFall's own engine approves, executes and verifies them.
+7. **No idle inference.** The process starts on demand and ends with the request, or on Stop or quit.
 
 **Policy note (read 2026-12-19, code.claude.com/docs/en/agent-sdk/overview).** "Unless previously approved, Anthropic does not allow third party developers to offer claude.ai login or rate limits for their products, including agents built on the Claude Agent SDK."
 

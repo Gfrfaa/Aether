@@ -159,7 +159,7 @@ test("the argument list is pinned", () => {
     "--disable-slash-commands",
     "--no-session-persistence",
     "--max-turns",
-    "1",
+    "2",
     "--json-schema",
     JSON.stringify(replySchema),
     "--system-prompt",
@@ -359,6 +359,8 @@ test("usage and rate limits are reported with the reset time when given", async 
       assert.match(e.message, /2026-12-20T03:00:00.000Z/);
     },
   );
+  // A rate_limit retry without usage_limit is transient: Claude Code
+  // retries, and only a final failure after it means the limit.
   const plain = provider((io) => {
     io.send({
       type: "system",
@@ -366,6 +368,8 @@ test("usage and rate limits are reported with the reset time when given", async 
       error_status: 429,
       error: "rate_limit",
     });
+    io.send(result({ is_error: true, result: "API Error: 429" }));
+    io.exit(1);
   });
   await rejectsWith(
     plain.claude.request({ objective: "x" }),
@@ -374,7 +378,7 @@ test("usage and rate limits are reported with the reset time when given", async 
   );
 });
 
-test("offline is reported from a retry without a status or from the error text", async () => {
+test("offline is reported only from a final failure with a network error", async () => {
   const first = provider((io) => {
     io.send(init);
     io.send({
@@ -383,6 +387,10 @@ test("offline is reported from a retry without a status or from the error text",
       error_status: null,
       error: "unknown",
     });
+    io.send(
+      result({ is_error: true, result: "connect ECONNREFUSED 1.2.3.4:443" }),
+    );
+    io.exit(1);
   });
   await rejectsWith(first.claude.request({ objective: "x" }), errors.offline);
   const second = provider((io) => {
@@ -392,6 +400,11 @@ test("offline is reported from a retry without a status or from the error text",
     io.exit(1);
   });
   await rejectsWith(second.claude.request({ objective: "x" }), errors.offline);
+  const third = provider((io) => {
+    io.error("TypeError: fetch failed\n");
+    io.exit(1);
+  });
+  await rejectsWith(third.claude.request({ objective: "x" }), errors.offline);
 });
 
 test("overloaded and server errors are reported plainly, with no retry of SkyFall's own", async () => {
@@ -881,4 +894,165 @@ test("every kept step value is checked by type and range, and unused keys are dr
     io.exit(0);
   });
   await rejectsWith(claude.request({ objective: "x" }), errors.badReply);
+});
+
+const retry = (fields) => ({
+  type: "system",
+  subtype: "api_retry",
+  attempt: 1,
+  max_retries: 10,
+  retry_delay_ms: 10,
+  ...fields,
+});
+
+test("the turn limit is a provider option, 2 by default, pinned in the arguments", async () => {
+  const at = (args) => args[args.indexOf("--max-turns") + 1];
+  assert.equal(at(claudeArgs()), "2");
+  assert.equal(at(claudeArgs({ maxTurns: 1 })), "1");
+  for (const maxTurns of [0, 6, 1.5, "2", null])
+    assert.throws(() => claudeArgs({ maxTurns }), TypeError);
+  assert.throws(() => new ClaudeCode({ maxTurns: 0 }), TypeError);
+  const { claude, fake } = provider(
+    (io) => {
+      io.send(init);
+      io.send(reply("ok"));
+      io.exit(0);
+    },
+    { maxTurns: 3 },
+  );
+  await claude.request({ objective: "x" });
+  assert.equal(at(fake.calls[0].args), "3");
+  assert.deepEqual(fake.calls[0].args, claudeArgs({ maxTurns: 3 }));
+});
+
+test("error_max_turns is a bad reply naming the turn limit, even with is_error", async () => {
+  for (const isError of [true, false]) {
+    const { claude } = provider((io) => {
+      io.send(init);
+      io.send({
+        type: "result",
+        subtype: "error_max_turns",
+        is_error: isError,
+        result: "Please run /login",
+      });
+      io.exit(isError ? 1 : 0);
+    });
+    await rejectsWith(
+      claude.request({ objective: "x" }),
+      errors.badReply,
+      (e) => {
+        assert.deepEqual(e.detail, { reason: "maxTurns", maxTurns: 2 });
+        assert.match(e.message, /2 turns/);
+        assert.match(e.message, /turn limit/);
+      },
+    );
+  }
+});
+
+test("a transient rate_limit retry doesn't end the round", async () => {
+  const pieces = [];
+  const { claude, fake } = provider(async (io) => {
+    io.send(init);
+    io.send(retry({ error_status: 429, error: "rate_limit" }));
+    await tick();
+    io.send(retry({ attempt: 2, error_status: 429, error: "rate_limit" }));
+    await tick();
+    assert.deepEqual(io.kills, []);
+    io.send(reply("Done after a wait"));
+    io.exit(0);
+  });
+  const answer = await claude.request(
+    { objective: "x" },
+    { onText: (t) => pieces.push(t) },
+  );
+  assert.equal(answer.answer, "Done after a wait");
+  assert.equal(fake.calls.length, 1);
+});
+
+test("an unknown retry with no status is not offline on its own", async () => {
+  const { claude } = provider(async (io) => {
+    io.send(init);
+    io.send(retry({ error_status: null, error: "unknown" }));
+    await tick();
+    assert.deepEqual(io.kills, []);
+    io.send(reply("Fine"));
+    io.exit(0);
+  });
+  assert.equal((await claude.request({ objective: "x" })).answer, "Fine");
+  // And a final failure without a network error after it is not offline.
+  const other = provider((io) => {
+    io.send(retry({ error_status: null, error: "unknown" }));
+    io.send(result({ is_error: true, result: "Something odd happened" }));
+    io.exit(1);
+  });
+  await rejectsWith(
+    other.claude.request({ objective: "x" }),
+    errors.unavailable,
+  );
+});
+
+test("error text is matched by specific phrases, never single words, and never from Claude's answer", async () => {
+  const { finalError } = require("../app/intelligence/claude-code");
+  const code = (text, last) => finalError(text, last)?.code ?? null;
+  for (const text of [
+    "Not logged in · Please run /login",
+    "Invalid API key · Please run /login",
+    "OAuth token has expired",
+    'API Error: 401 {"type":"authentication_error"}',
+  ])
+    assert.equal(code(text), errors.notSignedIn, text);
+  for (const text of [
+    "Claude AI usage limit reached|1766199600",
+    "You've hit your limit · resets 3am",
+  ])
+    assert.equal(code(text), errors.limitReached, text);
+  for (const text of [
+    "getaddrinfo ENOTFOUND api.anthropic.com",
+    "API Error: Connection error.",
+    "TypeError: fetch failed",
+  ])
+    assert.equal(code(text), errors.offline, text);
+  for (const text of [
+    "Tip: sign in to sync your settings",
+    "Log in with your browser later",
+    "network settings loaded",
+    "authenticating plugins",
+    "the user is offline-first",
+    "",
+  ])
+    assert.equal(code(text), null, text);
+  // Retry codes come first.
+  assert.equal(
+    code("Please run /login", { error: "rate_limit" }),
+    errors.limitReached,
+  );
+  assert.equal(code("x", { error: "overloaded" }), errors.unavailable);
+  assert.equal(code("x", { error: "server_error" }), errors.unavailable);
+  // A successful answer that talks about signing in is just an answer.
+  const { claude } = provider((io) => {
+    io.send(init);
+    io.send(reply("Please run /login in the terminal. You are not logged in."));
+    io.exit(0);
+  });
+  assert.match(
+    (await claude.request({ objective: "x" })).answer,
+    /not logged in/,
+  );
+});
+
+test("benign stderr with a non-zero exit is a crash, not a sign-in or network problem", async () => {
+  for (const text of [
+    "Warning: sign in to get updates\n",
+    "network: using system proxy\n",
+    "Debugger listening\n",
+  ]) {
+    const { claude } = provider((io) => {
+      io.send(init);
+      io.error(text);
+      io.exit(2);
+    });
+    await rejectsWith(claude.request({ objective: "x" }), errors.crashed, (e) =>
+      assert.match(e.message, /exit code 2/),
+    );
+  }
 });

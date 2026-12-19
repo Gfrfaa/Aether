@@ -224,8 +224,14 @@ const inputModes = Object.freeze(["image", "text"]);
 // section 01); "text" reads plain text from stdin. test/claude-request.test.js
 // pins the list and checks it holds none of the flags that skip the
 // subscription sign-in, bypass permissions, add tools or load other config.
-function claudeArgs({ mode = "text" } = {}) {
+// --max-turns 1 may be too few if Claude Code delivers --json-schema output
+// through a tool call of its own (UNVERIFIED; DECISIONS.md D3), so the
+// default is 2. Claude still gets no tools to act with.
+const defaultMaxTurns = 2;
+function claudeArgs({ mode = "text", maxTurns = defaultMaxTurns } = {}) {
   if (!inputModes.includes(mode)) throw TypeError("Unknown input mode");
+  if (!Number.isInteger(maxTurns) || maxTurns < 1 || maxTurns > 5)
+    throw TypeError("The turn limit must be 1 to 5");
   const args = [
     "-p",
     "--output-format",
@@ -238,7 +244,7 @@ function claudeArgs({ mode = "text" } = {}) {
     "--disable-slash-commands",
     "--no-session-persistence",
     "--max-turns",
-    "1",
+    String(maxTurns),
     "--json-schema",
     JSON.stringify(replySchema),
     "--system-prompt",
@@ -552,50 +558,70 @@ function limitError(resetsAt) {
   );
 }
 
-// An api_retry event. Errors that won't go away by retrying end the round
-// at once; the rest are left to Claude Code's own retries.
+// An api_retry event. Only errors that retrying can't fix end the round at
+// once: a reached usage limit (usage_limit present), a failed sign-in, an
+// account problem or another provider's credentials. Everything else,
+// including a transient rate_limit and an "unknown" error with no status,
+// is left to Claude Code's own retries: SkyFall keeps waiting for the
+// result or its own timeout, and judges only the final failure.
 function retryError(event) {
   const kind = event.error;
   if (isObject(event.usage_limit))
     return limitError(event.usage_limit.resets_at);
-  if (kind === "rate_limit") return limitError(null);
   if (kind === "authentication_failed" || kind === "oauth_org_not_allowed")
     return new ProviderError(errors.notSignedIn, messages.notSignedIn);
   if (kind === "account_on_hold" || kind === "billing_error")
     return new ProviderError(errors.unavailable, messages.account);
   if (kind === "cloud_credential_error")
     return new ProviderError(errors.otherSignIn, messages.otherSignIn);
-  // No HTTP status means the request never reached the service. This is a
-  // heuristic (UNVERIFIED against a real offline run).
-  if (event.error_status == null || event.error_status === 0)
-    return new ProviderError(errors.offline, messages.offline);
   return null;
 }
 
-// Classifies error text (a result's text or stderr). The text itself is
-// never passed on: only the code and SkyFall's own message.
-function textError(text, lastRetry) {
-  const value = String(text || "");
-  if (
-    /usage limit|rate limit|limit reached|hit your limit|out of usage/i.test(
-      value,
-    )
-  )
-    return limitError(null);
-  if (
-    /not logged in|log ?in|sign ?in|authenticat|oauth|invalid api key|unauthori[sz]ed|\b401\b/i.test(
-      value,
-    )
-  )
-    return new ProviderError(errors.notSignedIn, messages.notSignedIn);
-  if (
-    /ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ETIMEDOUT|network|offline|unable to connect|connection error|fetch failed/i.test(
-      value,
-    )
-  )
-    return new ProviderError(errors.offline, messages.offline);
-  if (lastRetry && ["overloaded", "server_error"].includes(lastRetry.error))
+// Phrases Claude Code's own error text is known or expected to use. Each is
+// anchored to a specific wording, never a lone word like "login" or
+// "network", and none is ever applied to Claude's answer: only to the
+// `result` of an is_error result and to stderr. UNVERIFIED against a real
+// install; the api_retry codes are preferred wherever there is one.
+const textPatterns = Object.freeze({
+  limit: [
+    /\busage limit reached\b/i,
+    /\byou(?:'|’)ve (?:hit|reached) your (?:usage )?limit\b/i,
+    /\brate_limit_error\b/i,
+  ],
+  signIn: [
+    /\bnot logged in\b/i,
+    /\bplease run \/login\b/i,
+    /\binvalid api key\b/i,
+    /\bOAuth token (?:has expired|has been revoked|is invalid)\b/i,
+    /\bauthentication_error\b/i,
+    /\bAPI Error: 401\b/,
+  ],
+  offline: [
+    /\b(?:ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ECONNRESET|ETIMEDOUT|ENETUNREACH|EHOSTUNREACH|ENETDOWN)\b/,
+    /\bgetaddrinfo\b/,
+    /\bfetch failed\b/i,
+    /\bAPI Error: Connection error\b/i,
+    /\bUnable to connect to API\b/i,
+  ],
+});
+const matches = (list, text) => list.some((pattern) => pattern.test(text));
+
+// Classifies a final failure: a result with is_error, or an exit without a
+// result. The last api_retry code decides first; then Claude Code's own
+// error text, by the anchored phrases above. The text itself is never
+// passed on: only the code and SkyFall's own message. Offline is only ever
+// concluded here, from a network error code or phrase.
+function finalError(text, lastRetry) {
+  const kind = lastRetry?.error;
+  if (kind === "rate_limit") return limitError(null);
+  if (kind === "overloaded" || kind === "server_error")
     return new ProviderError(errors.unavailable, messages.unavailable);
+  const value = String(text || "");
+  if (matches(textPatterns.limit, value)) return limitError(null);
+  if (matches(textPatterns.signIn, value))
+    return new ProviderError(errors.notSignedIn, messages.notSignedIn);
+  if (matches(textPatterns.offline, value))
+    return new ProviderError(errors.offline, messages.offline);
   return null;
 }
 
@@ -672,6 +698,7 @@ const unknownOption = /unknown option|error: option/i;
 function runRound({
   file,
   args,
+  maxTurns,
   env,
   message,
   sawScreen,
@@ -772,19 +799,37 @@ function runRound({
       return;
     }
     if (event.type !== "result") return;
-    // Documented: check is_error first; subtype can still be "success".
+    // The subtype is checked first, so a run stopped by the turn limit is
+    // named as that even when it also sets is_error.
+    if (event.subtype === "error_max_turns")
+      return finish(
+        new ProviderError(
+          errors.badReply,
+          "Claude didn’t finish its answer within " +
+            maxTurns +
+            " turns, SkyFall’s turn limit. Nothing was done.",
+          { reason: "maxTurns", maxTurns },
+        ),
+      );
+    if (event.subtype === "error_max_structured_output_retries")
+      return finish(
+        new ProviderError(
+          errors.badReply,
+          "Claude’s answer wasn’t in the agreed form, so SkyFall ignored it. Nothing was done.",
+        ),
+      );
+    // Documented: check is_error before using the result; the subtype can
+    // still be "success".
     if (event.is_error === true)
       return finish(
-        textError(event.result, lastRetry) ||
+        finalError(event.result, lastRetry) ||
           new ProviderError(errors.unavailable, messages.unavailable),
       );
     if (event.subtype !== "success")
       return finish(
         new ProviderError(
           errors.badReply,
-          event.subtype === "error_max_turns"
-            ? "Claude didn’t finish its answer in one turn. Nothing was done."
-            : "Claude Code stopped with an error. Nothing was done.",
+          "Claude Code stopped with an error. Nothing was done.",
         ),
       );
     // Documented: without valid structured output there is no
@@ -898,7 +943,7 @@ function runRound({
     if (settled) return;
     if (unknownOption.test(stderr))
       return finish(new ProviderError(errors.crashed, messages.oldVersion));
-    const fromText = textError(stderr, lastRetry);
+    const fromText = finalError(stderr, lastRetry);
     if (code !== 0 && fromText) return finish(fromText);
     finish(
       new ProviderError(
@@ -935,6 +980,7 @@ class ClaudeCode {
     spawn = spawnProcess,
     perf = sharedPerf,
     imageVerified = false,
+    maxTurns = defaultMaxTurns,
     timeoutMs = 120000,
     loginTimeoutMs = 10 * 60 * 1000,
     tmpRoot = os.tmpdir(),
@@ -947,12 +993,14 @@ class ClaudeCode {
       spawn,
       perf,
       imageVerified: imageVerified === true,
+      maxTurns,
       timeoutMs,
       loginTimeoutMs,
       tmpRoot,
       now,
     });
     this.checked = null;
+    claudeArgs({ maxTurns }); // A bad turn limit fails here, not later.
     this.id = "claude-code";
     this.name = "Claude";
     this.disconnected = false;
@@ -1112,7 +1160,8 @@ class ClaudeCode {
     this.cancel();
     const round = runRound({
       file: found.file,
-      args: claudeArgs({ mode }),
+      args: claudeArgs({ mode, maxTurns: this.maxTurns }),
+      maxTurns: this.maxTurns,
       env: this.environment(),
       message,
       sawScreen: mode === "image",
@@ -1281,12 +1330,15 @@ class ClaudeCode {
 module.exports = {
   ClaudeCode,
   claudeArgs,
+  defaultMaxTurns,
   inputModes,
   stdinMessage,
   roundText,
   checkReply,
   actionKeys,
   guardInit,
+  retryError,
+  finalError,
   partialAnswer,
   replySchema,
   systemPrompt,
