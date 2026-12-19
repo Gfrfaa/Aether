@@ -173,6 +173,7 @@ class Guard {
     this.unverified = false;
     this.unverifiedClick = false;
     this.lost = this.unseen = this.strayed = false;
+    this.sawChange = false;
     // Words typed for one request must never appear in a question about another.
     this.typed = null;
     this.typedBefore = false;
@@ -561,6 +562,9 @@ class Guard {
   // which window was in front, if the system says so right away, and whether the
   // app was there.
   async after(step, more, { arrived = false, settle = false, hand } = {}) {
+    // Nothing below reads it. It only tells the task record (main.js) whether
+    // this step's picture changed, the pixel fact verify.js may use.
+    this.sawChange = false;
     if (!mutates(step)) return "";
     this.newest = null;
     // Any other input can send the words or open another conversation.
@@ -671,6 +675,7 @@ class Guard {
       }
     }
     const sent = same && local && arrived;
+    this.sawChange = !same;
     // What follows would go to the wrong place if the old window still has the
     // keys after opening an app, or another box after typing. Look again first.
     // So would they after the person clicked something meanwhile.

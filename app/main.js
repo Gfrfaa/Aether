@@ -113,7 +113,9 @@ const {
   watchActiveWindow,
 } = require("./visibility");
 const { Pointer, Unseen } = require("./pointer");
-const { Guard, needsReview } = require("./controls/guard");
+const { Guard, needsReview, mutates } = require("./controls/guard");
+const { cost } = require("./controls/cost");
+const { Tasks, states: taskStates, transitions } = require("./task");
 const { Answer } = require("./controls/answer");
 const {
   frontApp,
@@ -295,6 +297,10 @@ const trace = (text, values) => {
 // The request as it was typed or heard, so nobody has to repeat it.
 let request = "",
   acted = false;
+// The task record (app/task.js), and the person's words for the request in
+// progress.
+const tasks = new Tasks();
+let objective = "";
 const paused = (message) => ({
   title: tr("Paused"),
   text: message.replace(/^[^·]+· /, ""),
@@ -456,7 +462,7 @@ const numbers = new Numbers({
   size: () => primary().bounds,
   show: (points) => mark({ action: "numbers", points }),
   hide: clearOverlay,
-  click: (step) => act([step]),
+  click: (step) => act([step], false, { own: true }),
   expire: () => {
     if (!busy && !voice) globalShortcut.unregister("Escape");
     if (!busy) end("note", tr("Numbers hidden."));
@@ -1216,6 +1222,11 @@ const sharing = createShare(async () => {
     : null;
 });
 function cancel() {
+  // Whatever was in flight is abandoned. A task that waits for the person
+  // stays until they answer or ask something else.
+  const task = tasks.current;
+  if (task && !task.done && task.status !== taskStates.PAUSED)
+    book(() => task.cancel("Stopped."));
   // Whisper interrupts at speech onset, before we know the next command.
   guard.reset(numbers.active);
   disarm();
@@ -1230,6 +1241,7 @@ function stop(message = "") {
   shortcuts.reset();
   clearTimeout(idleTimer);
   clearTimeout(escapeTimer);
+  endTask(message);
   cancel();
   // Ends a Claude request in flight, whichever client started it, and a
   // sign-in that is still waiting.
@@ -1257,6 +1269,10 @@ function listeningTip() {
 }
 function finish(message, kind = "done") {
   timeEnd();
+  // A task that waits for the person keeps waiting.
+  const task = tasks.current;
+  if (task && task.status !== taskStates.PAUSED)
+    advance(task, taskStates.COMPLETED);
   if (guard.unverified || guard.unverifiedClick) {
     kind = "notice";
     // It held the rest back, because the keys would have gone somewhere else.
@@ -1505,6 +1521,81 @@ function progress(text) {
   if (Object.hasOwn(steps, text)) return status(tr(steps[text]));
   ui("answering", text);
 }
+// The task record (app/task.js): what the person asked for, where it is and
+// which steps already ran. It is bookkeeping: a mistake in it is counted in
+// perf and never stops a command. It keeps no screenshot, typed text or field
+// value; task.js only takes names, ids, outcomes and short plain words.
+function book(fn) {
+  try {
+    return fn();
+  } catch {
+    perf.record("task.bookkeeping", 1);
+    return undefined;
+  }
+}
+// Moves a task on, through PLANNING when the record has to pass it (a request
+// that ends before anything was planned).
+function advance(task, next, reason) {
+  if (!task || task.done || task.status === next) return;
+  book(() => {
+    if (
+      !task.can(next) &&
+      task.can(taskStates.PLANNING) &&
+      transitions[taskStates.PLANNING].includes(next)
+    )
+      task.to(taskStates.PLANNING);
+    task.to(next, reason);
+  });
+}
+// How stop() ends the task, the way the bar tells it: a pause waits for the
+// person, Stop and a declined question cancel, anything else failed.
+function endTask(message) {
+  const task = tasks.current;
+  if (!task || task.done) return;
+  const original = (message && originals.get(message)) || message || "";
+  if (original.startsWith("Paused · "))
+    advance(task, taskStates.PAUSED, original);
+  else if (!original || ["Action cancelled", "Cancelled"].includes(original))
+    book(() => task.cancel("Stopped."));
+  else advance(task, taskStates.FAILED, "The task failed.");
+}
+// A new task for a new request. Whatever was there before is cancelled by
+// Tasks.create, which refuses only while a task is moving the pointer or
+// typing; every caller cancels that one first (cancel() above).
+function newTask(text) {
+  if (typeof text === "string" && text.trim()) objective = text;
+  return book(() => tasks.create({ objective: objective || "Spoken request" }));
+}
+// The task a batch belongs to. Model steps join the request's task. A command
+// of the person's own (a quick command, a number) is a task by itself, unless
+// the request was made for it and nothing ran yet.
+function taskFor(own) {
+  const task = tasks.current;
+  const live = task && !task.done && task.status !== taskStates.PAUSED;
+  if (live && (!own || (!task.steps.length && !task.step))) return task;
+  return newTask();
+}
+// The current task for the UI state model (Phase 1C). Never sent to a model.
+function taskState() {
+  return book(() => tasks.snapshot()) ?? null;
+}
+// The cost() class of a step, from the app in front. undefined when it can't
+// be worked out, which the record reads as costly.
+function consequenceOf(step) {
+  try {
+    return cost(step, { app: guard.front?.() ?? null });
+  } catch {
+    return undefined;
+  }
+}
+// What the step is meant to do, in a few words. Never the words typed.
+function expectation({ action, text }) {
+  if (action === "open") return `${text} is open and in front.`;
+  if (action === "type") return "The text is in the box that has the keyboard.";
+  if (action === "scroll") return "The page scrolled.";
+  if (action === "press") return "The keys reached the app in front.";
+  return "The click reached its target.";
+}
 let executing;
 // Count the person's clicks and keys as they come, from the first picture until
 // nothing is running and the microphone is off. A Mac does that itself. Windows forgets a short click that
@@ -1521,21 +1612,28 @@ function countInput() {
   }, 10);
   counting.unref?.();
 }
-async function act(steps, localOnly = false) {
+// `own` says the person chose these steps (a quick command, a number or a
+// saved workflow); otherwise a model proposed them. `task` names the task
+// they belong to when the caller knows it.
+async function act(steps, localOnly = false, options = {}) {
   validate(steps);
   if (!steps.every((s) => ["label", "line", "box", "wait"].includes(s.action)))
     acted = true;
-  return runBatch(steps, localOnly);
+  return runBatch(steps, localOnly, undefined, {
+    own: localOnly,
+    ...options,
+  });
 }
 // A workflow resolves names as the desktop changes. Keep ownership of the
 // desktop and the expected pointer for the entire sequence, including waits.
-async function runBatch(steps, localOnly, resolveStep) {
+async function runBatch(steps, localOnly, resolveStep, options = {}) {
   if (executing === epoch || reviewing())
     throw Error("Paused · Another action is pending.");
   const token = (executing = epoch);
   countInput();
   try {
-    return await execute(steps, localOnly, resolveStep);
+    const task = options.task ?? taskFor(!!options.own);
+    return await execute(steps, localOnly, resolveStep, { ...options, task });
   } finally {
     if (executing === token) executing = undefined;
   }
@@ -1562,7 +1660,9 @@ async function keyboardTarget(signal, check, expected) {
   if (!target) throw Error("Paused · The target changed. Ask again.");
   return target;
 }
-async function execute(steps, localOnly, resolveStep) {
+async function execute(steps, localOnly, resolveStep, options = {}) {
+  const { task, judged = false } = options;
+  if (task?.status === taskStates.CREATED) advance(task, taskStates.PLANNING);
   disarm();
   if (!localOnly) shortcuts.reset();
   const token = epoch;
@@ -1609,6 +1709,27 @@ async function execute(steps, localOnly, resolveStep) {
         throw Error("Pointer outside the primary display.");
       s = { ...s, x, y };
     }
+    // Every step that sends input is in the record. A model can't choose the
+    // id or the step it replaces, so neither is taken from the step itself.
+    const tracked = !!task && mutates(s);
+    let stepId = null,
+      begun = false;
+    if (tracked) {
+      const { id: _id, replanOf: _replanOf, ...plain } = s;
+      stepId =
+        book(() =>
+          task.propose(plain, {
+            consequence: consequenceOf(s),
+            expected: expectation(s),
+          }),
+        ) ?? null;
+    }
+    // From here on the step counts as sent, even if nobody learns what it did.
+    const begin = () => {
+      if (begun || stepId == null) return;
+      begun = true;
+      book(() => task.start(stepId));
+    };
     // Bind each key step before review. An earlier click may legitimately
     // select a window, but approval must never transfer to another one.
     const target =
@@ -1643,10 +1764,13 @@ async function execute(steps, localOnly, resolveStep) {
       ownPointer && s.x != null && (a === "move" || pointerInput)
         ? showPointer(s)
         : null;
+    if (tracked && !localOnly && needsReview(s))
+      advance(task, taskStates.WAITING_FOR_APPROVAL);
     const before = localOnly
       ? {}
       : await guard.before(s, check, { requireReview: !!resolveStep });
     if (token !== epoch) throw Error("Cancelled");
+    if (tracked) advance(task, taskStates.EXECUTING);
     let arrived = false;
     // What the person does from here on isn't part of this step. `own` is what
     // SkyFall is about to add to the counts. A Mac counts its shortcuts too.
@@ -1674,17 +1798,33 @@ async function execute(steps, localOnly, resolveStep) {
     starts({ strokes: mac && a === "press" ? 1 : 0 });
     const stays = !localOnly && target ? guard.stays() : null;
     const verify = async () => {
-      if (localOnly) return;
-      if (token !== epoch) throw Error("Cancelled");
-      if (a === "move") return guard.hover(s, before);
-      const feedback = await guard.after(s, steps[index + 1], {
-        arrived,
-        settle: true,
-        hand,
-      });
-      if (feedback) result = [result, feedback].filter(Boolean).join(" ");
+      if (!localOnly) {
+        if (token !== epoch) throw Error("Cancelled");
+        if (a === "move") return guard.hover(s, before);
+        const feedback = await guard.after(s, steps[index + 1], {
+          arrived,
+          settle: true,
+          hand,
+        });
+        if (feedback) result = [result, feedback].filter(Boolean).join(" ");
+      }
+      if (!begun || stepId == null) return;
+      advance(task, taskStates.VERIFYING);
+      // Only what the pixels said, for now: a change proves nothing.
+      const changed = !localOnly && guard.sawChange === true;
+      book(() =>
+        task.finish(
+          stepId,
+          changed ? "changed" : "unverified",
+          changed
+            ? "The screen changed, but SkyFall could not check the result."
+            : "SkyFall could not check the result.",
+        ),
+      );
     };
     if (before.pressed) {
+      // The guard pressed it natively, after the question.
+      begin();
       Object.assign(hand, before.hands);
       tapPointer();
       await delay(55);
@@ -1727,6 +1867,7 @@ async function execute(steps, localOnly, resolveStep) {
       continue;
     }
     if (a === "open") {
+      begin();
       await openProgram(s.text);
       if (!localOnly) await delay(220);
       await verify();
@@ -1756,6 +1897,7 @@ async function execute(steps, localOnly, resolveStep) {
       await check();
       if (pointerInput && visibility.park(at)) await delay(35);
       if (a.includes("click") && !localOnly) await guard.recheck(before, s);
+      begin();
       const send = (place) => {
         if (a === "scroll") return driver.scroll(s.dy);
         tapPointer();
@@ -1780,6 +1922,7 @@ async function execute(steps, localOnly, resolveStep) {
         if (i === frames && a.includes("click") && !localOnly)
           await guard.recheck(before, s);
         await check();
+        if (pointerInput) begin();
         last = {
           x: Math.round(start.x + ((p.x - start.x) * i) / frames),
           y: Math.round(start.y + ((p.y - start.y) * i) / frames),
@@ -1800,10 +1943,12 @@ async function execute(steps, localOnly, resolveStep) {
           await guard.recheck(before, s);
           await check();
         }
+        begin();
         await clicking(last);
       }
       if (a === "scroll") {
         await check();
+        begin();
         await driver.scroll(s.dy);
       }
     }
@@ -1816,6 +1961,7 @@ async function execute(steps, localOnly, resolveStep) {
         globalShortcut.isRegistered("Escape");
       if (sendEscape) globalShortcut.unregister("Escape");
       try {
+        begin();
         await driver.press(s.text, signal);
       } finally {
         if (sendEscape && token === epoch && (busy || voice)) watchEscape();
@@ -1832,6 +1978,7 @@ async function execute(steps, localOnly, resolveStep) {
           await checkKeys();
         },
         send: async () => {
+          begin();
           await driver.paste();
           await delay(250);
         },
@@ -1843,6 +1990,7 @@ async function execute(steps, localOnly, resolveStep) {
         async () => {
           await check();
           await stays?.();
+          begin();
         },
         (ms) => {
           if (!localOnly && token === epoch) live?.typingPause?.(ms);
@@ -1857,6 +2005,7 @@ async function execute(steps, localOnly, resolveStep) {
           ? s.text.match(/.{1,60}/gsu)
           : [s.text]) {
         await checkKeys();
+        begin();
         await driver.type(chunk, signal);
         await delay(12);
       }
@@ -1866,6 +2015,10 @@ async function execute(steps, localOnly, resolveStep) {
     await verify();
     if (guard.unverified) break;
   }
+  // The model decides what comes next. Claude's loop moves its own task on
+  // once it has judged the last step.
+  if (!judged && task?.status === taskStates.VERIFYING)
+    advance(task, taskStates.PLANNING);
   return result;
 }
 // The model ChatGPT picked when nobody chose one.
@@ -1939,6 +2092,8 @@ function connect() {
     workflow: (text) => {
       request = text;
       acted = false;
+      // Every request that was heard is a task of its own.
+      newTask(text);
       return isWorkflow(text) ? runWorkflow(text, true) : undefined;
     },
     observe: (frame, share = true) =>
@@ -1951,7 +2106,9 @@ function connect() {
       numbers.clear();
     },
     act: (steps, localOnly) =>
-      act(steps, !!localOnly && !steps.some((s) => needsReview(s))),
+      act(steps, !!localOnly && !steps.some((s) => needsReview(s)), {
+        own: !!localOnly,
+      }),
     // Whether the last step's outcome is uncertain, so a client that loops
     // (Claude) stops instead of asking for another round. finish() then
     // shows the uncertain-result notice.
@@ -2176,6 +2333,8 @@ ipcMain.on("warm", (event) => {
 function runWorkflow(input, voice, failed) {
   shortcuts.reset();
   numbers.clear();
+  // A saved workflow is the person's own, one task from start to end.
+  const task = taskFor(true);
   return workflow(input, {
     directory: app.getPath("userData"),
     voice,
@@ -2184,8 +2343,9 @@ function runWorkflow(input, voice, failed) {
       // The bar can retain focus on Windows when no other window is open.
       // Pure labels use the same validated path as a direct overlay command.
       // Even one non-label step requires takeover checks from the start.
-      if (steps.every((step) => step.action === "label")) return act(steps);
-      return runBatch(steps, false, resolveStep);
+      if (steps.every((step) => step.action === "label"))
+        return act(steps, false, { own: true, task });
+      return runBatch(steps, false, resolveStep, { own: true, task });
     },
   }).catch((error) => {
     failed?.();
@@ -2313,6 +2473,9 @@ async function run(input) {
   }
   if (live) live.interrupt();
   else cancel();
+  // A new task for every request, after the old one was cancelled, so only
+  // one is ever in control.
+  newTask(input);
   timeCommand(saved ? "workflow" : step ? "local" : "model");
   watchEscape();
   clearTimeout(idleTimer);
@@ -2357,7 +2520,7 @@ async function run(input) {
       const result =
         step.action === "numbers"
           ? await navigate(step.command)
-          : await act([step], true);
+          : await act([step], true, { own: true });
       if (token === epoch) {
         shortcuts.completed(step);
         const done = tr("Done");
@@ -2381,6 +2544,9 @@ async function run(input) {
       }
       const client = connect();
       const request = client.ask(input);
+      // Some clients interrupt themselves as they start, which cancels the
+      // request's task. It is the same request.
+      if (!tasks.current || tasks.current.done) newTask(input);
       // Realtime starts its own epoch synchronously inside ask().
       const requestEpoch = epoch;
       await request.catch((e) => {
