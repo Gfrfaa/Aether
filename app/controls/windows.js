@@ -67,6 +67,24 @@ public sealed class WideView {
   public List<KindInfo> controls;
 }
 
+// Facts about the focused element, for checking a step SkyFall just took.
+// Only a text field's own value is read, never a password box's, and it goes
+// back to SkyFall alone. v and h are scroll percents, or null.
+public sealed class ScrollInfo {
+  public object v, h;
+}
+
+public sealed class FieldFacts {
+  public string id, kind, value;
+  public bool enabled, password;
+  public ScrollInfo scroll;
+}
+
+public sealed class FieldView {
+  public string window;
+  public FieldFacts field;
+}
+
 public sealed class FocusInfo {
   public string window;
   public Place frame, field;
@@ -362,6 +380,99 @@ public sealed class ActiveWindow {
     }
   }
 
+  // The focused element of this window, or no field when focus is elsewhere.
+  public FieldView Field() {
+    var view = new FieldView { window = window };
+    try {
+      var element = AutomationElement.FocusedElement;
+      if (element != null && Inside(element)) view.field = Describe(element);
+    } catch (Exception) {
+      view.field = null;
+    }
+    return view;
+  }
+
+  bool Inside(AutomationElement element) {
+    if (element.Current.ProcessId == self || Automation.Compare(element, root)) return false;
+    var node = walker.GetParent(element);
+    for (int i = 0; i < 64 && node != null; i++) {
+      if (Automation.Compare(node, root)) return true;
+      node = walker.GetParent(node);
+    }
+    return false;
+  }
+
+  static string FieldKind(ControlType type) {
+    if (type == ControlType.Edit) return "edit";
+    if (type == ControlType.Document) return "document";
+    if (type == ControlType.ComboBox) return "combobox";
+    if (type == ControlType.List) return "list";
+    if (type == ControlType.ListItem) return "listitem";
+    string role = Role(type);
+    return role != null ? role : "other";
+  }
+
+  FieldFacts Describe(AutomationElement element) {
+    var current = element.Current;
+    var type = current.ControlType;
+    var info = new FieldFacts {
+      id = Identity(element, window), kind = FieldKind(type), enabled = current.IsEnabled,
+      password = current.IsPassword, value = null, scroll = Position(element)
+    };
+    if (!info.password && (type == ControlType.Edit || type == ControlType.Document))
+      info.value = ReadValue(element);
+    return info;
+  }
+
+  // A value longer than this is not sent at all: a cut one would look as if
+  // the end of the text never changed.
+  static string ReadValue(AutomationElement element) {
+    object pattern;
+    try {
+      if (element.TryGetCurrentPattern(ValuePattern.Pattern, out pattern)) {
+        string value = ((ValuePattern)pattern).Current.Value;
+        return value != null && value.Length <= 20000 ? value : null;
+      }
+      if (element.TryGetCurrentPattern(TextPattern.Pattern, out pattern)) {
+        string text = ((TextPattern)pattern).DocumentRange.GetText(20001);
+        return text != null && text.Length <= 20000 ? text : null;
+      }
+    } catch (Exception) {
+      return null;
+    }
+    return null;
+  }
+
+  // The nearest area around the element that can scroll, up to the window.
+  ScrollInfo Position(AutomationElement element) {
+    var info = new ScrollInfo();
+    try {
+      var node = element;
+      for (int i = 0; i < 32 && node != null; i++) {
+        object pattern;
+        if (node.TryGetCurrentPattern(ScrollPattern.Pattern, out pattern)) {
+          var scroll = ((ScrollPattern)pattern).Current;
+          if (scroll.VerticallyScrollable || scroll.HorizontallyScrollable) {
+            info.v = Percent(scroll.VerticallyScrollable, scroll.VerticalScrollPercent);
+            info.h = Percent(scroll.HorizontallyScrollable, scroll.HorizontalScrollPercent);
+            return info;
+          }
+        }
+        if (Automation.Compare(node, root)) break;
+        node = walker.GetParent(node);
+      }
+    } catch (Exception) {
+      info.v = null;
+      info.h = null;
+    }
+    return info;
+  }
+
+  static object Percent(bool able, double value) {
+    if (able && value >= 0 && value <= 100) return value;
+    return null;
+  }
+
   public void Probe(int x, int y) {
     var hit = Hit(x, y);
     if (hit == null) return;
@@ -420,10 +531,10 @@ function Test-Number($value, [long]$least, [long]$most) {
 function Test-Request($value) {
   if ($value -isnot [Management.Automation.PSCustomObject]) { return $false }
   if (!(Test-Number $value.id 1 2147483647) -or $value.kind -isnot [string]) { return $false }
-  if ('snapshot', 'matches', 'press', 'invoke', 'skip' -cnotcontains $value.kind) { return $false }
+  if ('snapshot', 'matches', 'press', 'field', 'invoke', 'skip' -cnotcontains $value.kind) { return $false }
   $fields = 'id', 'kind'
   if ($value.kind -ceq 'snapshot' -and $null -ne $value.PSObject.Properties['wide']) { $fields = 'id', 'kind', 'self', 'wide' }
-  elseif ($value.kind -ceq 'snapshot') { $fields = 'id', 'kind', 'self' }
+  elseif ($value.kind -ceq 'snapshot' -or $value.kind -ceq 'field') { $fields = 'id', 'kind', 'self' }
   elseif ($value.kind -ceq 'matches' -or $value.kind -ceq 'press') { $fields = 'id', 'kind', 'self', 'window', 'x', 'y' }
   $names = @($value.PSObject.Properties | ForEach-Object { $_.Name })
   if ($names.Count -ne $fields.Count) { return $false }
@@ -467,6 +578,8 @@ while ($null -ne $line) {
         $answer = $view.Wide()
       } elseif ($request.kind -ceq 'snapshot') {
         $view.Walk()
+      } elseif ($request.kind -ceq 'field') {
+        $answer = $view.Field()
       } elseif ($request.window -cne $view.window) {
         $answer = $null
       } else {
@@ -570,6 +683,49 @@ function wideData(value) {
   return { window: value.window, hasTitle: value.hasTitle, controls };
 }
 
+// Facts about the focused field, as the helper reported them. Anything odd
+// means unknown. The value is kept apart from the rest (see facts() below).
+const fieldKinds = new Set([
+  ...roles,
+  "edit",
+  "document",
+  "combobox",
+  "list",
+  "listitem",
+  "other",
+]);
+const valueLimit = 20_000;
+const percent = (n) =>
+  n === null ? null : Number.isFinite(n) && n >= 0 && n <= 100 ? n : undefined;
+function fieldData(value) {
+  if (!token(value?.window)) return null;
+  const { window, field } = value;
+  if (field === null) return { facts: { window, field: null }, typed: null };
+  if (!field || typeof field !== "object" || Array.isArray(field)) return null;
+  const { id, kind, enabled, password, scroll } = field;
+  const v = percent(scroll?.v),
+    h = percent(scroll?.h);
+  if (
+    !token(id) ||
+    !fieldKinds.has(kind) ||
+    typeof enabled !== "boolean" ||
+    typeof password !== "boolean" ||
+    v === undefined ||
+    h === undefined ||
+    (field.value !== null && typeof field.value !== "string")
+  )
+    return null;
+  const readable =
+    !password &&
+    (kind === "edit" || kind === "document") &&
+    typeof field.value === "string" &&
+    field.value.length <= valueLimit;
+  return {
+    facts: { window, field: { id, kind, enabled, password, scroll: { v, h } } },
+    typed: readable ? field.value : null,
+  };
+}
+
 function snapshotData(value) {
   if (
     !token(value?.window) ||
@@ -634,6 +790,7 @@ const fields = {
   snapshot: ["id", "kind", "self"],
   matches: ["id", "kind", "self", "window", "x", "y"],
   press: ["id", "kind", "self", "window", "x", "y"],
+  field: ["id", "kind", "self"],
   invoke: ["id", "kind"],
   skip: ["id", "kind"],
 };
@@ -709,7 +866,9 @@ function createAdapter(
     current.buffer += chunk;
     const lines = current.buffer.split("\n");
     current.buffer = lines.pop();
-    if (current.buffer.length > 96 * 1024) return stop(current, "protocol");
+    // A field's value may be 20000 characters, each escaped as six.
+    const limit = current.job?.long ? 192 : 96;
+    if (current.buffer.length > limit * 1024) return stop(current, "protocol");
     for (const text of lines) {
       if (current.stopped) return;
       let reply;
@@ -769,7 +928,7 @@ function createAdapter(
 
   function run(method, options) {
     const { window, control, signal, check, wide } = options ?? {};
-    const reading = method === "snapshot",
+    const reading = method === "snapshot" || method === "field",
       press = method === "press";
     const failure = reading ? null : false;
     // Said only while nothing can have been pressed: "late" for a check,
@@ -844,6 +1003,7 @@ function createAdapter(
       const deadline = performance.now() + timeout;
       const job = {
         id: request.id,
+        long: method === "field",
         gone(error) {
           if (error) late();
           else finish(failure);
@@ -866,6 +1026,7 @@ function createAdapter(
             failures = 0;
             const { view } = reply;
             if (view === null) return finish(failure);
+            if (method === "field") return finish(fieldData(view));
             if (reading)
               return finish(request.wide ? wideData(view) : snapshotData(view));
             if (signal?.aborted || !sameTarget(view, window, expected)) {
@@ -922,16 +1083,64 @@ function createAdapter(
       }
     });
   }
-  return {
+  const api = {
     snapshot: (options) => run("snapshot", options),
     matches: (options) => run("matches", options),
     press: (options) => run("press", options),
+    // The focused field of the window in front: { window, field } with the
+    // field's id, kind, enabled, password and scroll, or field null when
+    // focus is elsewhere. Null when that can't be told. Never its value.
+    field: async ({ signal } = {}) =>
+      (await run("field", { signal }))?.facts ?? null,
     // Kills the helper and forgets earlier failures. It's called whenever a
     // request is over, and when SkyFall quits. The next request starts anew.
     close() {
       stop(helper);
       failures = 0;
       refusal = undefined;
+    },
+  };
+  readers.set(api, ({ signal } = {}) => run("field", { signal }));
+  return api;
+}
+
+// What reads a field's value, for each adapter. Only facts() below asks it.
+const readers = new WeakMap();
+
+// The verifier's facts (app/verify.js), from one adapter. Every one asks the
+// helper afresh. fieldValue() is the only way out for a field's value: it
+// hands it to the verifier in memory, which keeps only a count, a length and
+// a keyed hash. It is never logged, stored, sent to a model or put in an error.
+function facts(adapter = module.exports) {
+  const look = async () => {
+    try {
+      return (await adapter?.field?.()) ?? null;
+    } catch {
+      return null;
+    }
+  };
+  return {
+    async frontWindow() {
+      return (await look())?.window ?? null;
+    },
+    async fieldId() {
+      return (await look())?.field?.id ?? null;
+    },
+    async scrollPosition() {
+      const scroll = (await look())?.field?.scroll;
+      const v = scroll?.v ?? null,
+        h = scroll?.h ?? null;
+      if (v === null && h === null) return null;
+      return h === null ? v : { x: h, y: v ?? 0 };
+    },
+    async fieldValue() {
+      const read = readers.get(adapter);
+      if (!read) return null;
+      try {
+        return (await read())?.typed ?? null;
+      } catch {
+        return null;
+      }
     },
   };
 }
@@ -1038,9 +1247,12 @@ function createKeys(
   };
 }
 
+const shared = createAdapter();
 module.exports = {
   createAdapter,
   createKeys,
   requestLine,
-  ...createAdapter(),
+  facts,
+  ...shared,
 };
+readers.set(module.exports, readers.get(shared));

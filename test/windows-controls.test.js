@@ -3,10 +3,12 @@ const assert = require("node:assert/strict");
 const { EventEmitter } = require("node:events");
 const { PassThrough } = require("node:stream");
 const { spawn, spawnSync } = require("node:child_process");
+const { readFileSync } = require("node:fs");
 const {
   createAdapter,
   createKeys,
   requestLine,
+  facts,
 } = require("../app/controls/windows");
 
 const window = "a".repeat(64);
@@ -394,6 +396,10 @@ test(
       { id: 11, kind: "snapshot", self, wide: "true" },
       { id: 12, kind: "snapshot", self, wide: 1 },
       { id: 13, kind: "matches", self, window, x: 0, y: 0, wide: true },
+      { id: 14, kind: "field" },
+      { id: 15, kind: "field", self, window },
+      { id: 16, kind: "field", self: 0 },
+      { id: 17, kind: "Field", self },
     ];
     const asked = { id: 9, kind: "matches", self, window, x: 0, y: 0 };
     const input = [...odd.map((line) => JSON.stringify(line)), "[1]", "x"]
@@ -622,6 +628,243 @@ test("Windows asks for the wider map only when told to, and checks every row", a
     odd.view(view);
     assert.equal(await asked, null, JSON.stringify(view));
   }
+});
+
+const field = {
+  id: "c".repeat(64),
+  kind: "edit",
+  enabled: true,
+  password: false,
+  value: "Dear team,\nthanks",
+  scroll: { v: 25, h: null },
+};
+
+test("Windows asks only for the focused field's facts, checked on both sides", async () => {
+  const self = process.pid;
+  const asked = { id: 1, kind: "field", self };
+  assert.equal(requestLine(asked), JSON.stringify(asked) + "\n");
+  for (const request of [
+    { id: 1, kind: "field" },
+    { id: 1, kind: "field", self, window },
+    { id: 1, kind: "field", self, wide: true },
+    { id: 1, kind: "field", self: "1" },
+    { id: 1, kind: "field", self, value: "x" },
+  ])
+    assert.equal(requestLine(request), null, JSON.stringify(request));
+  const desk = bridge();
+  const result = desk.adapter.field();
+  assert.deepEqual(desk.asked, [asked]);
+  desk.view({ window, field: { ...field, name: "private", title: "private" } });
+  // The adapter itself never hands the value out.
+  const seen = await result;
+  assert.deepEqual(seen, {
+    window,
+    field: {
+      id: field.id,
+      kind: "edit",
+      enabled: true,
+      password: false,
+      scroll: { v: 25, h: null },
+    },
+  });
+  assert.doesNotMatch(JSON.stringify(seen), /Dear|private/);
+  // Focus elsewhere: a window and no field.
+  const none = desk.adapter.field();
+  desk.view({ window, field: null });
+  assert.deepEqual(await none, { window, field: null });
+  // Nothing in front, or nothing the helper could look at.
+  const empty = desk.adapter.field();
+  desk.view(null);
+  assert.equal(await empty, null);
+  assert.equal(desk.children.length, 1);
+  desk.adapter.close();
+});
+
+test("Windows hands a field's value only to the verifier, and only for a readable text field", async () => {
+  const cases = [
+    [field, "Dear team,\nthanks"],
+    [{ ...field, kind: "document", value: "" }, ""],
+    // A password box's value is never passed on, whatever the helper says.
+    [{ ...field, password: true }, null],
+    [{ ...field, password: true, value: null }, null],
+    // Not a text field: no value.
+    [{ ...field, kind: "button" }, null],
+    [{ ...field, kind: "combobox" }, null],
+    [{ ...field, kind: "other" }, null],
+    // Too long to be the whole text: unknown, never cut.
+    [{ ...field, value: "x".repeat(20_001) }, null],
+    [{ ...field, value: "<".repeat(20_000) }, "<".repeat(20_000)],
+    [{ ...field, value: null }, null],
+  ];
+  for (const [reply, expected] of cases) {
+    const desk = bridge();
+    const read = facts(desk.adapter);
+    const value = read.fieldValue();
+    // As ConvertTo-Json may escape it: each "<" as six characters.
+    desk.hello();
+    desk.send({ id: desk.id, started: true });
+    const line = JSON.stringify({
+      id: desk.id,
+      view: { window, field: reply },
+    });
+    desk.stdout.write(line.replace(/</g, "\\u003c") + "\r\n");
+    assert.equal(await value, expected, reply.kind);
+    assert.equal(desk.killed, undefined);
+  }
+});
+
+test("Windows treats an odd field answer as unknown", async () => {
+  for (const reply of [
+    { window: "x", field },
+    { window, field: { ...field, id: "zz" } },
+    { window, field: { ...field, kind: "password" } },
+    { window, field: { ...field, enabled: "true" } },
+    { window, field: { ...field, password: undefined } },
+    { window, field: { ...field, value: 5 } },
+    { window, field: { ...field, scroll: { v: 101, h: null } } },
+    { window, field: { ...field, scroll: { v: -1, h: null } } },
+    { window, field: { ...field, scroll: { v: "1", h: null } } },
+    { window, field: { ...field, scroll: null } },
+    { window, field: [field] },
+    { window },
+  ]) {
+    const desk = bridge();
+    const read = facts(desk.adapter);
+    const asked = read.fieldValue();
+    desk.view(reply);
+    assert.equal(await asked, null, JSON.stringify(reply));
+    const again = desk.adapter.field();
+    desk.view(reply);
+    assert.equal(await again, null, JSON.stringify(reply));
+  }
+  // Longer than any value could be, escaped: the helper goes.
+  const desk = bridge();
+  const huge = desk.adapter.field();
+  desk.started();
+  desk.stdout.write("x".repeat(192 * 1024 + 1));
+  assert.equal(await huge, null);
+  assert.equal(desk.killed, true);
+  // A snapshot keeps its old, smaller limit.
+  const small = bridge();
+  const shot = small.adapter.snapshot();
+  small.started();
+  small.stdout.write("x".repeat(96 * 1024 + 1));
+  assert.equal(await shot, null);
+  assert.equal(small.killed, true);
+});
+
+test("Windows field facts ignore stale answers, time out and can be cancelled", async (t) => {
+  const desk = bridge();
+  const controller = new AbortController();
+  const old = desk.adapter.field({ signal: controller.signal });
+  desk.started();
+  controller.abort();
+  assert.equal(await old, null);
+  const read = facts(desk.adapter);
+  const next = read.fieldValue();
+  // The answer to the request given up on is never taken for this one.
+  desk.send({ id: 1, view: { window, field: { ...field, value: "old" } } });
+  desk.send({ id: 2, started: true });
+  desk.send({ id: 2, view: { window, field } });
+  assert.equal(await next, field.value);
+  assert.equal(desk.children.length, 1);
+  assert.equal(await desk.adapter.field({ signal: AbortSignal.abort() }), null);
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const slow = bridge();
+  const silent = slow.adapter.field();
+  slow.started();
+  await turn();
+  t.mock.timers.tick(1850);
+  assert.equal(await silent, null);
+  assert.equal(slow.killed, true);
+});
+
+test("Windows gives the verifier its facts from the field answer", async () => {
+  const answer = async (reply, ask) => {
+    const desk = bridge();
+    const asked = ask(facts(desk.adapter));
+    desk.view(reply);
+    return asked;
+  };
+  const front = { window, field };
+  assert.equal(await answer(front, (f) => f.frontWindow()), window);
+  assert.equal(await answer(front, (f) => f.fieldId()), field.id);
+  assert.equal(await answer(front, (f) => f.scrollPosition()), 25);
+  const both = { ...field, scroll: { v: 10, h: 40 } };
+  assert.deepEqual(
+    await answer({ window, field: both }, (f) => f.scrollPosition()),
+    { x: 40, y: 10 },
+  );
+  const across = { ...field, scroll: { v: null, h: 40 } };
+  assert.deepEqual(
+    await answer({ window, field: across }, (f) => f.scrollPosition()),
+    { x: 40, y: 0 },
+  );
+  const still = { ...field, scroll: { v: null, h: null } };
+  assert.equal(
+    await answer({ window, field: still }, (f) => f.scrollPosition()),
+    null,
+  );
+  const away = { window, field: null };
+  assert.equal(await answer(away, (f) => f.frontWindow()), window);
+  assert.equal(await answer(away, (f) => f.fieldId()), null);
+  assert.equal(await answer(away, (f) => f.fieldValue()), null);
+  assert.equal(await answer(null, (f) => f.frontWindow()), null);
+  // Another adapter, such as a test's fake, never gives a value.
+  const fake = facts({ field: async () => ({ window, field }) });
+  assert.equal(await fake.fieldValue(), null);
+  assert.equal(await fake.fieldId(), field.id);
+  assert.equal(
+    await facts({
+      field: () => {
+        throw Error("x");
+      },
+    }).fieldId(),
+    null,
+  );
+  assert.equal(await facts(null).frontWindow(), null);
+  // The module's own adapter works the same way.
+  assert.equal(typeof facts().fieldValue, "function");
+});
+
+test("Windows passes a field's value on from one function only", () => {
+  const source = readFileSync(
+    require.resolve("../app/controls/windows"),
+    "utf8",
+  );
+  // The Node side, after the helper's fixed script.
+  const code = source.slice(source.indexOf("\n`;\n"));
+  assert.ok(code.length > 1000);
+  const body = (name) => {
+    const start = code.indexOf(name);
+    assert.notEqual(start, -1, name);
+    return [start, code.indexOf("\n}\n", start)];
+  };
+  const within = ([from, to], at) => at > from && at < to;
+  const all = (pattern) => [...code.matchAll(pattern)].map((m) => m.index);
+  // The value is taken from the helper's answer only inside fieldData().
+  const parse = body("function fieldData(");
+  assert.ok(all(/\bfield\.value\b/g).length > 0);
+  for (const at of all(/\bfield\.value\b|\.value\b/g))
+    assert.ok(within(parse, at), code.slice(at - 40, at + 20));
+  // It's kept apart as `typed`, and read back only in fieldValue().
+  const reads = all(/\.typed\b/g);
+  assert.equal(reads.length, 1);
+  const start = code.indexOf("async fieldValue()");
+  assert.ok(reads[0] > start && reads[0] < code.indexOf("\n    },", start));
+  // Only fieldValue() asks the reader that keeps it.
+  const asks = all(/readers\.get\(/g);
+  assert.equal(asks.length, 2);
+  assert.ok(asks[0] > start && asks[0] < reads[0]);
+  assert.match(
+    code.slice(asks[1] - 40),
+    /^[^\n]*readers\.set\(module\.exports, readers\.get\(shared\)\);/m,
+  );
+  // Nothing on this side writes anything anywhere.
+  assert.doesNotMatch(
+    code,
+    /console\.|process\.std(?:out|err)|writeFile|appendFile/,
+  );
 });
 
 test("Windows ignores an answer to a request it gave up on", async () => {
@@ -1004,6 +1247,32 @@ test(
           (counts[role + (enabled ? "" : "-disabled")] ?? 0) + 1;
       console.log(
         `UIA kinds: ${wide === null ? "none" : JSON.stringify(counts)}`,
+      );
+      // The focused field. Only its shape is checked, and its value is never
+      // printed.
+      started = performance.now();
+      const front = await adapter.field();
+      timing("field", since(started));
+      assert.ok(
+        front === null ||
+          (/^[a-f0-9]{64}$/.test(front.window) &&
+            (front.field === null ||
+              (/^[a-f0-9]{64}$/.test(front.field.id) &&
+                typeof front.field.kind === "string" &&
+                typeof front.field.enabled === "boolean" &&
+                typeof front.field.password === "boolean" &&
+                !("value" in front.field) &&
+                [front.field.scroll.v, front.field.scroll.h].every(
+                  (n) => n === null || (n >= 0 && n <= 100),
+                )))),
+        "The field facts have an odd shape.",
+      );
+      started = performance.now();
+      const value = await facts(adapter).fieldValue();
+      timing("field-value", since(started));
+      assert.ok(value === null || typeof value === "string", typeof value);
+      console.log(
+        `UIA field: ${front === null ? "none" : front.field === null ? "no field" : front.field.kind}, value ${value === null ? "null" : "string"}`,
       );
     } finally {
       adapter.close?.();
