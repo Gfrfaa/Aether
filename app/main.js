@@ -145,6 +145,16 @@ const { portalDisplay, portalSource } = require("./gnome");
 const { createShare, primarySource } = require("./share");
 const exclusions = require("./exclusions");
 const frames = require("./frames");
+const { createRegistry } = require("./resources");
+// Every helper SkyFall starts, owned where it starts, so quitting ends each
+// one (app/resources.js). Their own stops are safe to call twice: quit's
+// cleanup() below still calls most of them too.
+const resources = createRegistry();
+// The OCR workers are made on demand (app/pointing.js) and dropped with each
+// session; whatever is left ends on quit.
+resources.own("ocr-worker", () => closeLabelWorker());
+// GNOME's screen-sharing helper (app/gnome.js), opened for a request.
+resources.own("desktop-helper", () => driver.close?.());
 const { Login, LOGIN_FLAG } = require("./login");
 const {
   pointerMode,
@@ -255,6 +265,15 @@ function packagedWhisper() {
   if (server.incomplete && !app.isPackaged) return;
   whisper = server;
   usePackagedWhisper(server);
+  ownWhisper(server);
+}
+// The speech server's process starts on first use; closing it ends it.
+function ownWhisper(server) {
+  resources.own("speech", () => server.close());
+}
+// The on-device model server (llama), the same way.
+function ownOnDevice(local) {
+  resources.own("on-device", () => local.close());
 }
 let config = {},
   configPath,
@@ -546,6 +565,11 @@ const guard = new Guard({
   reviewMode,
   patchMatches,
 });
+// The Windows UI Automation and keyboard helpers (the worker on a Mac), the
+// keyboard one too, which stays ready between requests.
+resources.own("windows-helper", () =>
+  guard.access.dispose ? guard.access.dispose() : guard.access.close(),
+);
 function reviewMode() {
   return reviewLevel(config);
 }
@@ -840,6 +864,15 @@ handle("set", change);
 // Checking runs `claude --version` and `claude auth status` only. Local
 // commands and workflows never wait for it.
 const claude = new ClaudeCode();
+// The `claude -p` round in flight and a sign-in that is still waiting.
+resources.own("claude", () => claude.close());
+// The AI in use, the Codex app-server among them, and a ChatGPT sign-in.
+resources.own("model-client", () => {
+  live?.close();
+  live = null;
+  auth?.close();
+  auth = null;
+});
 let claudeStatus = null;
 async function checkClaude() {
   const done = perf.start("claude.detect");
@@ -3175,6 +3208,7 @@ else
         folder: path.join(app.getPath("userData"), "models"),
         changed: (state) => setup?.send("onDevice", state),
       });
+      ownOnDevice(onDevice);
       setup = new Setup({
         permissions: permissionState,
         transcribe: (audio, signal) =>
@@ -3258,6 +3292,9 @@ else
     });
   });
 app.on("will-quit", () => {
+  // Every helper's stop is called here, in this tick: the process may end
+  // before any promise settles.
+  resources.closeAll();
   emergency?.close();
   claude.close();
   savePerf();

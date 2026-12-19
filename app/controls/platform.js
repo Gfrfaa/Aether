@@ -68,6 +68,13 @@ class Access {
     this.adapter?.close?.();
     this.keys?.close();
   }
+  // Ends every helper, the keyboard one that stays ready between requests
+  // too (close() leaves that one running). For quit.
+  dispose() {
+    this.close();
+    this.adapter?.dispose?.();
+    this.keys?.dispose();
+  }
   // The window and the control that would get a key now, and where they are.
   // Null when the system can't say. One question at a time, oldest first.
   focus() {
