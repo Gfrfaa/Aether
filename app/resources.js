@@ -146,35 +146,41 @@ const kinds = Object.freeze([
 // Resources SkyFall owns, ended together on quit. own(kind, stop) returns a
 // disposer that forgets the resource without stopping it (for one that ended
 // on its own or was stopped by its owner). closeAll() calls every remaining
-// stop exactly once, newest first, waits up to `timeout` ms for each, never
-// throws and reports which failed. Reports carry only kinds and a reason,
-// never an error's message, which could carry anything.
+// stop exactly once, newest first, all of them synchronously before it
+// returns, then waits for them together, up to `timeout` ms each (so one
+// stop that hangs delays the report by `timeout` at most, and never delays
+// the others). It never throws and reports which failed. Reports carry only
+// kinds and a reason, never an error's message, which could carry anything.
+//
+// For quit, the synchronous part is what matters: in Electron's `will-quit`
+// the process may exit before any promise settles, so each stop must start
+// ending its helper (child.kill(), worker.terminate()) in the call itself,
+// not after an await. Awaiting the returned promise is only for the report.
 function createRegistry({ timeout = 2000 } = {}) {
   const owned = [];
   let closing = null;
   let closed = false;
 
-  async function end(entry) {
-    let timer;
+  // Calls the stop now, in this tick, and returns a promise of its outcome.
+  function end(entry) {
+    let done;
     try {
-      const done = Promise.resolve().then(() => entry.stop());
-      const outcome = await Promise.race([
-        done.then(
-          () => "stopped",
-          () => "failed",
-        ),
-        new Promise((resolve) => {
-          timer = setTimeout(() => resolve("timeout"), timeout);
-        }),
-      ]);
-      // A late rejection must not become an unhandled one.
-      done.catch(() => {});
-      return outcome;
+      done = Promise.resolve(entry.stop());
     } catch {
-      return "failed";
-    } finally {
-      clearTimeout(timer);
+      return Promise.resolve("failed");
     }
+    // A late rejection must not become an unhandled one.
+    done.catch(() => {});
+    let timer;
+    return Promise.race([
+      done.then(
+        () => "stopped",
+        () => "failed",
+      ),
+      new Promise((resolve) => {
+        timer = setTimeout(() => resolve("timeout"), timeout);
+      }),
+    ]).finally(() => clearTimeout(timer));
   }
 
   function report(entries, outcomes) {
@@ -217,12 +223,12 @@ function createRegistry({ timeout = 2000 } = {}) {
       if (closing) return closing;
       // Taken out first, so each stop runs once however often this is called.
       const entries = owned.splice(0).reverse();
-      closing = (async () => {
-        const outcomes = [];
-        for (const entry of entries) outcomes.push(await end(entry));
+      // Every stop is called here, before the first await.
+      const pending = entries.map(end);
+      closing = Promise.all(pending).then((outcomes) => {
         closed = true;
         return report(entries, outcomes);
-      })();
+      });
       return closing;
     },
   };

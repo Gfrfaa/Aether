@@ -237,6 +237,49 @@ test("an async stop is awaited, and one that hangs times out without holding the
   assert.deepEqual(report.failed, [{ kind: "claude", reason: "timeout" }]);
 });
 
+// Third review, item 3: in will-quit the process can exit before a later
+// stop is reached, so every stop is called in the first tick.
+test("closeAll calls every stop synchronously, newest first, before it returns", () => {
+  const registry = createRegistry({ timeout: 20 });
+  const ended = [];
+  registry.own("speech", () => ended.push("speech"));
+  registry.own("claude", () => {
+    ended.push("claude");
+    return new Promise(() => {});
+  });
+  registry.own("windows-helper", async () => {
+    ended.push("windows-helper");
+    await new Promise(() => {});
+  });
+  registry.own("ocr-worker", () => {
+    ended.push("ocr-worker");
+    throw new Error("x");
+  });
+  const closing = registry.closeAll();
+  assert.deepEqual(ended, ["ocr-worker", "windows-helper", "claude", "speech"]);
+  assert.ok(closing instanceof Promise);
+  return closing.then((report) => {
+    assert.deepEqual(report.stopped, ["speech"]);
+    assert.deepEqual(report.failed, [
+      { kind: "ocr-worker", reason: "failed" },
+      { kind: "windows-helper", reason: "timeout" },
+      { kind: "claude", reason: "timeout" },
+    ]);
+  });
+});
+
+test("hanging stops time out together, not one after another", async () => {
+  const registry = createRegistry({ timeout: 150 });
+  for (const kind of ["speech", "claude", "windows-helper", "ocr-worker"])
+    registry.own(kind, () => new Promise(() => {}));
+  const began = Date.now();
+  const report = await registry.closeAll();
+  const took = Date.now() - began;
+  assert.equal(report.failed.length, 4);
+  // One after another would take at least 600 ms.
+  assert.ok(took < 450, `${took} ms`);
+});
+
 test("a stop that rejects after its timeout raises no unhandled rejection", async () => {
   const unhandled = [];
   const listen = (e) => unhandled.push(e);
