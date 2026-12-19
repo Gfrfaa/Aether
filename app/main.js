@@ -146,6 +146,7 @@ const { createShare, primarySource } = require("./share");
 const exclusions = require("./exclusions");
 const frames = require("./frames");
 const { createRegistry } = require("./resources");
+const uiState = require("./ui-state");
 // Every helper SkyFall starts, owned where it starts, so quitting ends each
 // one (app/resources.js). Their own stops are safe to call twice: quit's
 // cleanup() below still calls most of them too.
@@ -288,8 +289,98 @@ const ui = (name, data) => {
   }
   // "release" and "reset" both make the bar stop sharing the screen.
   if (name === "release" || name === "reset") released();
-  return bar && !bar.isDestroyed() && toBar("ui", name, data);
+  noteShown(name, data);
+  const sent = bar && !bar.isDestroyed() && toBar("ui", name, data);
+  if (uiState.messages[uiState.message(name, data)]) stateChanged();
+  return sent;
 };
+// The interface state (app/ui-state.js), sent to the bar on its own "state"
+// channel alongside the messages above, for the Phase 2 interface. The bar
+// doesn't use it yet. It is worked out once the messages of one moment have
+// all been sent (a stop sends "reset" and then its ending), so it describes
+// where the bar ends up rather than each step on the way. It only reads: a
+// mistake in it is counted and never touches a request.
+let shownResult = null,
+  shownStatus = "",
+  heardWords = false,
+  approvalShown = false,
+  recordingShown = false,
+  stateQueued = false,
+  // Whether the ending being sent is a problem (see end()).
+  endingProblem = true;
+function noteShown(name, data) {
+  if (name === "end") {
+    const { kind, text, notice } = data ?? {};
+    shownResult = { kind, text, notice, problem: endingProblem };
+  }
+  if (name === "busy" && data) {
+    shownResult = null;
+    heardWords = false;
+  }
+  // Opening the bar again ends a pause on screen; the task still waits.
+  if (name === "opened" && shownResult?.kind === "paused")
+    shownResult = { kind: "opened" };
+  if (name === "status") shownStatus = typeof data === "string" ? data : "";
+  if (name === "partial") heardWords = !!data;
+  if (name === "review") approvalShown = !!data;
+  if (name === "record") recordingShown = true;
+  if (name === "end" || name === "reset" || (name === "busy" && !data)) {
+    shownStatus = "";
+    recordingShown = false;
+  }
+  if (name === "reset") approvalShown = heardWords = false;
+}
+// The task as the bar shows it. A task waiting for approval is shown as that
+// only while the question is open: once it closes, SkyFall looks at the screen
+// again before the task moves on, and the bar already shows it working. A
+// paused task is shown as paused only while that pause is what the bar shows:
+// not once a notice tells it ("Paused · The target changed") or the bar was
+// opened again.
+function shownTask() {
+  const task = taskState();
+  if (task?.status === taskStates.WAITING_FOR_APPROVAL && !approvalShown)
+    return { ...task, status: taskStates.EXECUTING };
+  if (
+    task?.status === taskStates.PAUSED &&
+    shownResult &&
+    shownResult.kind !== "paused"
+  )
+    return null;
+  return task;
+}
+function interfaceState() {
+  const result = shownResult;
+  return uiState.present({
+    task: shownTask(),
+    voice,
+    heard: heardWords,
+    approval: approvalShown,
+    busy,
+    executing: executing !== undefined,
+    recording: recordingShown,
+    result: result && {
+      kind: result.kind,
+      ...(result.kind === "notice"
+        ? { notice: result.notice }
+        : { text: result.text }),
+    },
+    error: result?.kind === "notice" && result.problem,
+    text: busy ? shownStatus : "",
+  });
+}
+function stateChanged() {
+  if (stateQueued) return;
+  stateQueued = true;
+  queueMicrotask(() => {
+    stateQueued = false;
+    try {
+      const state = interfaceState();
+      if (bar && !bar.isDestroyed()) toBar("state", state);
+    } catch {
+      perf.record("ui.state.failed", 1);
+    }
+  });
+}
 // The bar's screen stream: opened by the first capture of a task or voice
 // session, released when it ends (finish(), stop() and quit). `capture.open`
 // times a request that has to open it, until the first frame is back;
@@ -320,11 +411,15 @@ const status = (text) => {
   ui("status", text);
 };
 // Show how a request ended: “done”, “reply”, “paused”, “missed” or “notice”.
-function end(kind, data) {
+// A notice is a problem unless `problem` is false (an update offer, a setting
+// explained): the interface state shows only a problem as an error.
+function end(kind, data, { problem = true } = {}) {
+  endingProblem = problem;
   ui("end", {
     kind,
     ...(kind === "notice" ? { notice: data } : { text: data }),
   });
+  endingProblem = true;
   // The practice in setup moves on when a request has worked.
   setup?.ended(kind);
 }
@@ -652,14 +747,18 @@ const updates = new Updates({
     confirmUpdate?.(false);
     return new Promise((resolve) => {
       confirmUpdate = resolve;
-      end("notice", {
-        title,
-        text,
-        ...(action && { left: { label: tr("Later"), act: "dismiss" } }),
-        right: action
-          ? { label: action, act: "update" }
-          : { label: tr("OK"), act: "dismiss" },
-      });
+      end(
+        "notice",
+        {
+          title,
+          text,
+          ...(action && { left: { label: tr("Later"), act: "dismiss" } }),
+          right: action
+            ? { label: action, act: "update" }
+            : { label: tr("OK"), act: "dismiss" },
+        },
+        { problem: false },
+      );
     });
   },
   // An update is waiting, or was taken back.
@@ -1070,14 +1169,18 @@ handle("connect", async (choice) => {
   refreshSettings();
   // “Never ask” was a choice for the AI they had. Say that it ended.
   if (next.reviewMode !== before)
-    end("notice", {
-      title: tr("SkyFall asks again"),
-      text: tr(
-        "You switched AI, so it checks with you before anything that matters.",
-      ),
-      left: { label: tr("Change"), act: "settings", page: "ask" },
-      right: { label: tr("OK"), act: "dismiss" },
-    });
+    end(
+      "notice",
+      {
+        title: tr("SkyFall asks again"),
+        text: tr(
+          "You switched AI, so it checks with you before anything that matters.",
+        ),
+        left: { label: tr("Change"), act: "settings", page: "ask" },
+        right: { label: tr("OK"), act: "dismiss" },
+      },
+      { problem: false },
+    );
   return settings();
 });
 handle("forgetKey", () => {
@@ -2999,7 +3102,7 @@ function tellStop() {
   const status = stopWarning;
   stopWarning = null;
   stopTold = status.state + ":" + status.shortcut;
-  end("notice", stopNotice(status, tr, spell));
+  end("notice", stopNotice(status, tr, spell), { problem: false });
   return true;
 }
 // The stop never takes the keys that open the bar. `taken` may be a list.

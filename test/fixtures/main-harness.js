@@ -24,6 +24,7 @@ const { createRequire } = require("node:module");
 //   access    the fake platform access (Windows helpers)
 //   sources   answers desktopCapturer.getSources() for the share request
 //   images    a log of what main.js did to images it captured itself
+//   uiState   functions of app/ui-state.js to replace
 function loadMain(
   t,
   {
@@ -37,6 +38,7 @@ function loadMain(
     access,
     sources = async () => [{ id: "screen:0:0", display_id: "" }],
     images = [],
+    uiState,
   } = {},
 ) {
   if (platform && platform !== process.platform) {
@@ -126,7 +128,8 @@ function loadMain(
       requestSingleInstanceLock: () => false,
       quit() {},
       on: (name, fn) => appEvents.on(name, fn),
-      getPath: (name) => (name === "userData" ? directory : name),
+      // Recordings and everything else are saved in the test's own folder.
+      getPath: () => directory,
       getVersion: () => "0.0.0",
       isPackaged: false,
     },
@@ -214,6 +217,11 @@ function loadMain(
     ...require("../../app/intelligence/claude-code"),
     ClaudeCode: FakeClaudeCode,
   });
+  if (uiState)
+    stub("../../app/ui-state", {
+      ...require("../../app/ui-state"),
+      ...uiState,
+    });
   if (client)
     stub("../../app/codex", {
       ...require("../../app/codex"),
@@ -276,6 +284,7 @@ function loadMain(
     "resourceState",
     "ownWhisper",
     "ownOnDevice",
+    "show",
   ];
   const inside = names
     .map(
