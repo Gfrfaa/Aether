@@ -22,6 +22,8 @@ const { createRequire } = require("node:module");
 //   media     answers the bar's capture requests: (data) => value, or
 //             undefined to never answer (a capture that times out)
 //   access    the fake platform access (Windows helpers)
+//   sources   answers desktopCapturer.getSources() for the share request
+//   images    a log of what main.js did to images it captured itself
 function loadMain(
   t,
   {
@@ -33,6 +35,8 @@ function loadMain(
     front = () => null,
     media = () => "data:image/jpeg;base64,AAAA",
     access,
+    sources = async () => [{ id: "screen:0:0", display_id: "" }],
+    images = [],
   } = {},
 ) {
   if (platform && platform !== process.platform) {
@@ -86,8 +90,35 @@ function loadMain(
   const opened = [];
   const approvals = [];
   const labelWorkers = { closes: 0 };
+  // An image as nativeImage has it, recording each change.
+  const image = ({ width, height }) => ({
+    getSize: () => ({ width, height }),
+    isEmpty: () => false,
+    crop: (rect) => (images.push(["crop", rect]), image(rect)),
+    resize: (size) => {
+      images.push(["resize", size]);
+      const wide = size.width != null;
+      return image({
+        width: wide ? size.width : Math.round((size.height * width) / height),
+        height: wide ? Math.round((size.width * height) / width) : size.height,
+      });
+    },
+    toJPEG: (quality) => (
+      images.push(["jpeg", quality, { width, height }]),
+      Buffer.from("jpeg")
+    ),
+    toDataURL: () => (
+      images.push(["png", { width, height }]),
+      "data:image/png;base64,AAAA"
+    ),
+  });
   stub("electron", {
     ipcMain,
+    desktopCapturer: { getSources: () => sources() },
+    nativeImage: {
+      createFromBuffer: (shot) => image(shot),
+      createFromDataURL: () => image({ width: 1, height: 1 }),
+    },
     app: {
       commandLine: { appendSwitch() {} },
       relaunch() {},

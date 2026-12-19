@@ -144,6 +144,7 @@ const { paste } = require("./paste");
 const { portalDisplay, portalSource } = require("./gnome");
 const { createShare, primarySource } = require("./share");
 const exclusions = require("./exclusions");
+const frames = require("./frames");
 const { Login, LOGIN_FLAG } = require("./login");
 const {
   pointerMode,
@@ -266,8 +267,23 @@ const ui = (name, data) => {
     timing.responded = true;
     perf.record(timing.kind + ".firstResponse", perf.now() - timing.began);
   }
+  // "release" and "reset" both make the bar stop sharing the screen.
+  if (name === "release" || name === "reset") released();
   return bar && !bar.isDestroyed() && toBar("ui", name, data);
 };
+// The bar's screen stream: opened by the first capture of a task or voice
+// session, released when it ends (finish(), stop() and quit). `capture.open`
+// times a request that has to open it, until the first frame is back;
+// `capture.release` times the release on this side, and counts releases.
+let streamOpen = false,
+  streamOpening = null;
+function released() {
+  if (!streamOpen && !streamOpening) return;
+  const done = perf.start("capture.release");
+  streamOpen = false;
+  streamOpening = null;
+  done();
+}
 // Timing of the request in progress: local, workflow or model. Only the kind
 // and durations are kept, never the words.
 let timing = null;
@@ -1488,6 +1504,16 @@ function arm() {
 }
 let requestId = 0;
 const requests = new Map();
+// How long the bar has to answer a capture request.
+let captureTimeout = 25000;
+// The size and JPEG quality of a frame for a model (app/frames.js). Every model
+// gets today's default: a long edge of at most 1440 px, quality 78, never
+// upscaled.
+const framePreset = frames.limits.default;
+function frameTarget(size) {
+  const target = frames.fit(size, framePreset);
+  return { ...target, quality: frames.quality(target) };
+}
 ipcMain.on("result", (event, id, value, error) => {
   // Only the bar captures, and only for a request it was sent.
   if (!fromBar(event) || !isRequestId(id) || !isMediaResult(value, error))
@@ -1526,28 +1552,38 @@ async function takeMedia(kind, arg) {
   if (driver.gnome && kind === "record") shared();
   if (compositor && kind !== "record") {
     let img = await capture();
-    const { width, height } = img.getSize();
+    const size = img.getSize();
     if (kind === "crop") {
-      const x = Math.floor((width * arg.x) / 1000),
-        y = Math.floor((height * arg.y) / 1000);
-      return img
-        .crop({
-          x,
-          y,
-          width: Math.max(1, Math.floor((width * arg.w) / 1000)),
-          height: Math.max(1, Math.floor((height * arg.h) / 1000)),
-        })
-        .toDataURL();
+      // The region at full resolution, as a PNG.
+      const { x, y, width, height } = frames.region(arg, size);
+      return img.crop({ x, y, width, height }).toDataURL();
     }
-    if (Math.max(width, height) > 1440)
-      img = img.resize(width >= height ? { width: 1440 } : { height: 1440 });
-    return "data:image/jpeg;base64," + img.toJPEG(78).toString("base64");
+    const target = frameTarget(size);
+    // Only the long edge is given, so the image keeps its shape exactly.
+    if (target.width !== size.width || target.height !== size.height)
+      img = img.resize(
+        size.width >= size.height
+          ? { width: target.width }
+          : { height: target.height },
+      );
+    return (
+      "data:image/jpeg;base64," + img.toJPEG(target.quality).toString("base64")
+    );
   }
+  // The bar captures. It is told the largest long edge and the quality; it
+  // measures the stream itself, and a crop stays at full resolution.
+  const frame = {
+    maxEdge: framePreset.maxEdge,
+    quality: frames.quality(primary().size ?? primary().bounds) / 100,
+  };
+  const opening = !streamOpen && !streamOpening;
+  const opened = opening ? perf.start("capture.open") : null;
+  if (opening) streamOpening = opened;
   return new Promise((resolve, reject) => {
     const id = ++requestId;
     const timer = setTimeout(
       () => requests.get(id)?.(null, "Screen capture timed out."),
-      25000,
+      captureTimeout,
     );
     // A recording runs for seconds. If a sensitive app comes to the front
     // meanwhile, it ends there and nothing of it is kept.
@@ -1563,10 +1599,25 @@ async function takeMedia(kind, arg) {
       clearTimeout(timer);
       clearInterval(watch);
       requests.delete(id);
+      // The stream is open once a frame came back, and nothing released it
+      // in between.
+      if (opening && streamOpening === opened) {
+        streamOpening = null;
+        if (!error) {
+          opened();
+          streamOpen = true;
+        }
+      }
       if (error) reject(Error(error));
       else resolve(value);
     });
-    ui("media", { id, kind, arg, fresh: driver.gnome && kind === "record" });
+    ui("media", {
+      id,
+      kind,
+      arg,
+      fresh: driver.gnome && kind === "record",
+      ...(kind === "frame" ? { frame } : {}),
+    });
   });
 }
 function mark(s) {
@@ -2432,6 +2483,8 @@ function connect() {
       await settled;
       if (background !== true) await rested();
       if (token !== epoch || reviewing()) return "";
+      // Nothing is captured at idle: only for a request or a voice session.
+      if (!busy && !voice && executing === undefined) return "";
       const count = reviewCount();
       countInput();
       // A picture from a moment ago comes with the counts from back then.
@@ -2584,6 +2637,9 @@ async function startListening(requested, automatic) {
     return;
   }
   voice = true;
+  // The bar opens the screen stream itself for a voice session that shares
+  // the screen. It is released with the session.
+  if (!compositor) streamOpen = true;
   ui("busy", false);
   presence?.setToolTip(listeningTip());
   watchEscape();
@@ -2994,6 +3050,10 @@ function cleanup() {
   numbers.clear();
   guard.reset();
   epoch++;
+  // A share that is still being answered gets nothing, and the bar lets go
+  // of the screen if it is still there.
+  sharing.end();
+  ui("release");
   disarm();
   stopActiveWatch?.();
   stopActiveWatch = null;

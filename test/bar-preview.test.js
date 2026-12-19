@@ -67,7 +67,7 @@ function loadBar(options = {}) {
     document: {
       getElementById: get,
       querySelector: () => null,
-      createElement: (tag) => element(tag),
+      createElement: (tag) => options.createElement?.(tag) ?? element(tag),
     },
     screen: { availHeight: 900 },
     getComputedStyle: () => ({ font: "14px sans-serif" }),
@@ -82,7 +82,7 @@ function loadBar(options = {}) {
     navigator: {
       mediaDevices: {
         getUserMedia: options.getUserMedia || (async () => stream),
-        getDisplayMedia: async () => stream,
+        getDisplayMedia: options.getDisplayMedia || (async () => stream),
       },
     },
     AudioContext: class {
@@ -412,4 +412,81 @@ test("the bar takes a new request after someone took over", async () => {
   heard.key({ key: "h", target: {}, preventDefault() {} });
   assert.equal(heard.get("prompt").value, "h");
   assert.deepEqual(heard.sent, [["stop"]]);
+});
+
+// A screen of `width` × `height`, and every frame the bar draws from it.
+function screenBar(width, height) {
+  const drawn = [];
+  const canvas = () => {
+    const c = {
+      width: 0,
+      height: 0,
+      getContext: () => ({
+        drawImage: (...args) => drawn.push({ source: args.slice(1, 5) }),
+        measureText: (t) => ({ width: t.length * 7 }),
+      }),
+      toDataURL: (type, quality) => {
+        drawn.at(-1).out = { width: c.width, height: c.height, type, quality };
+        return "data:image/jpeg;base64,AAAA";
+      },
+    };
+    return c;
+  };
+  const video = {
+    videoWidth: width,
+    videoHeight: height,
+    play: async () => {},
+  };
+  const display = {
+    getTracks: () => [],
+    getVideoTracks: () => [{ onended: null }],
+  };
+  const bar = loadBar({
+    createElement: (tag) =>
+      tag === "video" ? video : tag === "canvas" ? canvas() : undefined,
+    getDisplayMedia: async () => display,
+  });
+  return { ...bar, drawn };
+}
+const frameResult = async (bar, data) => {
+  await bar.ui("media", { id: 1, kind: "frame", ...data });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  return bar.drawn.at(-1).out;
+};
+
+test("a frame uses the size and quality the main process sends", async () => {
+  const bar = screenBar(2880, 1800);
+  assert.deepEqual(
+    await frameResult(bar, { frame: { maxEdge: 1000, quality: 0.5 } }),
+    { width: 1000, height: 625, type: "image/jpeg", quality: 0.5 },
+  );
+  assert.deepEqual(bar.sent.at(-1), [
+    "result",
+    1,
+    "data:image/jpeg;base64,AAAA",
+  ]);
+});
+
+test("without numbers, or with bad ones, a frame is 1440 px at 0.78 as before", async () => {
+  for (const frame of [
+    undefined,
+    {},
+    { maxEdge: -1, quality: 2 },
+    { maxEdge: "1000", quality: 0 },
+    { maxEdge: Infinity, quality: NaN },
+  ]) {
+    const bar = screenBar(2880, 1800);
+    assert.deepEqual(await frameResult(bar, { frame }), {
+      width: 1440,
+      height: 900,
+      type: "image/jpeg",
+      quality: 0.78,
+    });
+  }
+  // Today's numbers from main.js give the same frame as no numbers.
+  const bar = screenBar(1800, 2880);
+  assert.deepEqual(
+    await frameResult(bar, { frame: { maxEdge: 1440, quality: 0.78 } }),
+    { width: 900, height: 1440, type: "image/jpeg", quality: 0.78 },
+  );
 });

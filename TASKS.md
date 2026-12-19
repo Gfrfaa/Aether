@@ -46,5 +46,6 @@ Status markers: `[x]` done, `[ ]` pending, `[~]` in progress. The IDs (I1, R1 an
 ## Phase 1C · Wiring the capture, exclusion, resource and state modules
 
 - [x] Sensitive app exclusions are applied before every capture (frame, crop, recording, numbered controls) and every input batch, and again after each wait and question. A request in front of one is stopped with "SkyFall doesn’t look at or control {name}." Volume and media keys still work. The list is in the settings data (`excludedApps`, `excludedAppsRemoved`, `excludedAppsInEffect`), validated like other settings
+- [x] Screen stream lifecycle: opened by a task's or voice session's first capture, released on finish, Stop, the emergency stop, a provider error, a capture timeout and quit, with `capture.open` and `capture.release` spans. A model client can no longer ask for a frame at idle. The capture request carries the size and quality from `app/frames.js` (today's 1440 px and 0.78), and the compositor crop uses `frames.region()`
 - [ ] Settings page rows for the excluded apps: add, remove, restore a default (needs a design per DESIGN.md first, Phase 2)
 - [ ] **On the laptop:** check which program is in front for Windows Security (`SecurityHealthUI.exe` or `SecHealthUI.exe`) and the UAC and sign-in prompts, and that a frame is never captured while one of them is in front

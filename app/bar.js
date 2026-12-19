@@ -484,7 +484,13 @@ function capture() {
   return opening;
 }
 const frameCanvas = document.createElement("canvas");
-async function media(kind, arg, fresh = false) {
+// `frame` is what the main process chose for a model (app/frames.js): the
+// largest long edge and the JPEG quality. Without it, today's 1440 and 0.78.
+const edge = (frame) =>
+  frame?.maxEdge > 0 && Number.isFinite(frame.maxEdge) ? frame.maxEdge : 1440;
+const jpeg = (frame) =>
+  frame?.quality > 0 && frame.quality <= 1 ? frame.quality : 0.78;
+async function media(kind, arg, fresh = false, frame) {
   if (fresh) {
     // Bind every GNOME recording to a new verified source. Leave the voice
     // session and any newer recording alone on failure or cancellation.
@@ -515,7 +521,7 @@ async function media(kind, arg, fresh = false) {
   const { videoWidth: w, videoHeight: h } = video;
   const c = kind === "crop" ? document.createElement("canvas") : frameCanvas;
   const r = kind === "crop" ? arg : { x: 0, y: 0, w: 1000, h: 1000 };
-  const scale = kind === "crop" ? 1 : Math.min(1, 1440 / Math.max(w, h));
+  const scale = kind === "crop" ? 1 : Math.min(1, edge(frame) / Math.max(w, h));
   const width = Math.max(1, Math.round(((w * r.w) / 1000) * scale));
   const height = Math.max(1, Math.round(((h * r.h) / 1000) * scale));
   if (c.width !== width) c.width = width;
@@ -531,7 +537,9 @@ async function media(kind, arg, fresh = false) {
     c.width,
     c.height,
   );
-  return kind === "crop" ? c.toDataURL() : c.toDataURL("image/jpeg", 0.78);
+  return kind === "crop"
+    ? c.toDataURL()
+    : c.toDataURL("image/jpeg", jpeg(frame));
 }
 function record(seconds) {
   const started = performance.now();
@@ -644,7 +652,7 @@ sky.on("ui", async (name, data) => {
         sky.send(
           "result",
           data.id,
-          await media(data.kind, data.arg, data.fresh),
+          await media(data.kind, data.arg, data.fresh, data.frame),
         );
       } catch (e) {
         sky.send("result", data.id, null, e.message);
