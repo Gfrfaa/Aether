@@ -1,76 +1,99 @@
-# Overnight report
+# Overnight report: Phase 1 complete
 
-Updated after every subphase. Times are UTC, 2026-12-19.
+Final update: 2026-12-19, about 23:00 UTC. Branch `claude/clever-bell-vd6zqr`, head `8e3a282`, PR #1 (draft). Phase 2 has not been started, as asked.
 
 ## 1. Finished
 
-**Phase 1A review fixes** (your four items, plus the macOS CI failure).
+Phase 1 is done: the 1A review fixes, then 1B, then 1C. There are 118 commits since the Phase 1A report. Every change was built by an Opus agent and checked by a fresh Fable reviewer. Six full reviews found about 75 issues, and every one was fixed or is listed in TASKS.md.
 
-| Item | Commits |
-| --- | --- |
-| 1. Emergency stop never fails silently: a bar notice when the keys moved or none could be registered; state in settings data | `6fc2f69`, `3a0bb2b`, `04b63e5` |
-| 2. Stop and open-bar shortcuts can't clash at start-up, and the stop is registered before the bar's keys are known | `5471bf2`, `547a5a9` |
-| 3. Upstream publisher removed. Updates need SkyFall's own repository **and** publisher. Signature checks were not turned off | `7d4838e`, `decc450` |
-| 4. `claude auth status` parsing fails safe; `scripts/claude-detect.js` | `ddda613`, `36b1f26` |
-| macOS CI: diagnostics on failure, and one real fix (the stop notice could close an open Settings page) | `3a0bb2b` |
+### Phase 1A review fixes (your four items, plus the macOS CI failure)
 
-**Item 3 finding.** electron-updater skips the Windows signature check entirely when no publisher name is packaged. Removing the name alone would have turned verification off. SkyFall now refuses to download unless its own publisher is configured (DECISIONS D10).
+| Item | What changed | Main commits |
+| --- | --- | --- |
+| 1. Stop shortcut never fails silently | A notice appears if the keys moved or none could be registered. The state is in settings data. | `6fc2f69`, `04b63e5` |
+| 2. Stop and open-bar shortcuts can't clash | The stop is registered first, synchronously, and avoids the bar's keys. | `5471bf2`, `547a5a9` |
+| 3. Upstream publisher removed | Updates need SkyFall's own repository and publisher. Signature checks are kept. | `7d4838e`, `decc450` |
+| 4. Claude detection fails safe | Covered by `scripts/claude-detect.js`. | `ddda613`, `36b1f26` |
+| macOS CI | The real cause was slow window start-up on hosted Macs. Diagnostics were added and the fix is based on evidence. | `3a0bb2b`, `f49a274`, `6bd0ee1` |
 
-**Phase 1B, so far.**
+### Phase 1B
 
-| Work | Commits |
-| --- | --- |
-| Task record and state machine (`app/task.js`) | `bbf33b2`, `5177077` |
-| Bounded recovery policy (`app/recovery.js`) | `301a4b7`, `71cd0fa` |
-| Read-only verifier (`app/verify.js`) | `982e7b5`, `2b99f6c` |
-| Claude requests through `claude -p`: no tools, JSON steps only, checked before anything runs | `e74829f`, `8037c10`, `7e8ea9b`, `d8c5dae`, `d122506`, `258edb0`, `7c76055` |
-| Laptop scripts: `claude-detect.js`, `claude-probe.js` | `ddda613`, `6d248af`, `917761c` |
-| Level 1 commands: volume, media, window keys, Hindi phrases, local "stop" | `f02e784`, `0882521` |
-| Windows UI Automation: timing in CI, then one long-lived helper | `3d33dd4`, `26e6650` |
+- **Claude through your signed-in Claude Code** (`e74829f` and others, then the review fixes).
+  - It uses `claude -p` with no tools.
+  - Claude only proposes steps. SkyFall checks every value, then runs the steps through its own approvals and guard.
+  - SkyFall never touches credentials, never uses `--bare`, and passes no API-key variables to Claude Code.
+  - Each round's text goes as one JSON object, so injected text can't pose as your request.
+- **Settings** (`2611364`..`9b82910`): Claude can be chosen only once it is ready. Connect, Cancel sign-in, Install, Check again and Disconnect are available, built from existing components only.
+- **Task record, verifier and bounded recovery, wired into the app** (`a7bd8c6`..`ba7a6c5`).
+  - A step that may already have happened is never repeated.
+  - At most 2 replans per step and 20 rounds per task.
+  - Enforcement applies to Claude only (Q3), so nothing that worked before changed.
+- **Level 1 commands** (`f02e784`, `0882521`): volume, media and window keys, plus Hindi and Hinglish phrases. A typed or spoken "stop" is handled locally.
+- **Windows UI Automation**:
+  - One long-lived helper serves every request. Measured in CI: snapshots went from 541 to 46 ms and matches from 665 to 10 ms.
+  - It now sees text fields, combo boxes, lists and scrolling areas.
+  - It gives the verifier read-only facts about the focused field. The value is read only when asked, never for password fields, and is kept only as a count, a length and a keyed hash.
+  - A real-Windows CI test now runs against a synthetic form and passes.
 
-| Claude wired into the app: provider choice, Connect and Disconnect, settings rows, typed and spoken "stop" handled locally | `2611364`, `bb56619`, `2d28e15`, `31e349d`, `9b82910`, `0a7ee4d`, `08f1fcb` |
-| Task record, verifier and recovery wired into the app | `a7bd8c6`, `ccba6a1`, `eb28e79`, `3fa256b`, `064b83d` |
+### Phase 1C
 
-**Important limits of what was wired (see QUESTIONS.md).**
-
-- **Claude is text-only until the laptop probe confirms screenshots.** Until then Claude can answer and open apps or folders, and nothing else.
-- **Duplicate-prevention and recovery rules are enforced for Claude's steps only.** For other providers they are recorded and never block, so nothing that worked before changed.
-
-**Phase 1C, so far.**
-
-| Work | Commits |
-| --- | --- |
-| Pure modules: display mapping, interface state, resource policy and quit registry, frame sizing and dedupe, sensitive-app list | `3207b9b`, `eb87a91`, `5135f51`, `7bd70e8`, `f6d5d50` and review fixes `a26729e`..`56f92fa` |
-| Codex and Gemini use the shared frame dedupe | `bf4ca0f`, `116c2b3` |
-| Setup's sky animation rests when unfocused or idle (measured, AUDIT.md §10) | `8b8c61d` |
-| macOS smoke: a newly created window gets 30 s to load, from CI evidence | `f49a274` |
-
-**In progress.** Wiring the Phase 1C modules into the app (exclusions, capture lifecycle, quit registry, interface state), spoken stop for the two live-audio clients, and a fourth review.
+- **Sensitive-app exclusions**:
+  - Password managers, Windows Security, UAC and the sign-in prompt are covered by default.
+  - It is checked before every capture and input, re-checked when a picture arrives, and covers pointing too.
+  - Model requests are refused up front.
+  - Four entries can't be removed.
+  - The CLI has the same rules (`12fa9fd`).
+- **Capture lifecycle**: the stream is released on every exit path, and nothing captures at idle.
+- **Quit**: one registry ends every helper SkyFall starts.
+- **Frame dedupe** through a shared helper for Codex and Gemini.
+- **Multiple monitors** behind `multiDisplay`, which is off by default. With it off, the numbers are proved identical to before.
+- **Interface state model and channel**, ready for Phase 2. The bar's look is unchanged.
+- **Resource policy and a `lowResource` setting**.
+- **Setup's sky animation rests when the window is idle**. Measured: setup CPU went from 13.0% to 4.0% over 90 s (AUDIT.md §10).
 
 ## 2. Test results as run
 
-- `npm run check` on a clean copy of `064b83d`: 1441 tests, 1436 pass, 0 fail, 5 skipped (4 need real Windows, 1 needs GNOME).
-- Linux smoke test (real Electron): passes. It was last run by the build agents on their working trees.
-- CI at `9b82910`:
-  - Ubuntu and Windows pass. That includes the real-Windows helper tests, the Windows smoke test and packaging.
-  - macOS failed in the smoke test. A new setup window was still loading after 5 s. `f49a274` gives new windows 30 s. CI on the later commits was still running when this was written.
-- Windows UI Automation helper, measured in CI: snapshots 541 → 46 ms, matches 665 → 10 ms (AUDIT.md §9).
-- Earlier Windows Whisper restart failure: it has not repeated in four later Windows runs.
+- **`npm run check` on a clean copy of `8e3a282`:** 1,647 tests. 1,641 pass, 0 fail, 6 skipped: 5 need real Windows, which CI runs, and 1 needs GNOME.
+- **Linux smoke test** (real Electron, unprivileged user, sandbox on): passes.
+- **CI:**
+  - At `517c7ce`, Ubuntu and macOS pass, and Windows was still running.
+  - At `960e21e`, the Windows tests passed in full (1,622 pass, 0 fail), including the real synthetic-form test, but the job was cancelled during packaging.
+  - The Windows result at the final head is still to come. It is the first thing to check this morning.
+- **Not run anywhere:** your laptop, a real Claude Code request, or real multiple monitors.
 
 ## 3. Skipped or reverted
 
-- **Reverted** (`a664ea6`): frame dedupe for chat-completions providers. It was measured and made requests 141 bytes larger, not smaller.
-- **Not done, by decision.** Enforcing the duplicate-prevention rules on other providers. Today typing can't be verified on Windows, so enforcing would have stopped "type, then press Enter" (QUESTIONS.md Q3).
-- **Three independent reviews** found 14, 13 and 17 issues. All are fixed or listed in TASKS.md. A fourth review is running.
+| What | Why |
+| --- | --- |
+| Reverted: frame dedupe for chat-completions providers (`a664ea6`) | Measured 141 bytes larger, not smaller. |
+| Reverted: spoken "stop" for OpenAI Realtime (`cf2659a`) | It added billed transcription and up to 2 s of delay per voice action (Q4). |
+| Not done: enforcing duplicate prevention for non-Claude providers | It would have broken "type, then press Enter" (Q3). |
+| Not done: screenshots to Claude | Off until the laptop probe proves an image reaches it. Until then Claude answers and opens apps or folders only. |
+| Not done: settings pages for the stop shortcut, sensitive apps, `lowResource` and `multiDisplay` | They need a Phase 2 design. |
+
+Codex: its branch `codex/skyfall-local-verification` had no commits of its own when work resumed, and none arrived on our branch overnight, so there was nothing to merge.
 
 ## 4. Questions waiting for you
 
-See [QUESTIONS.md](QUESTIONS.md).
+See [QUESTIONS.md](QUESTIONS.md):
+
+- **Q1:** how screenshots reach Claude.
+- **Q2:** `--bare` may become the default.
+- **Q3:** enforce duplicate prevention for other providers?
+- **Q4:** spoken stop on OpenAI Realtime.
 
 ## 5. To run on your laptop
 
-See [LAPTOP.md](LAPTOP.md). The Claude probe matters most: it settles whether screenshots reach Claude and whether the flags work.
+See [LAPTOP.md](LAPTOP.md). The most useful, in order:
 
-## 6. Next
+1. `node scripts/claude-detect.js`
+2. `node scripts/claude-probe.js --yes-use-my-subscription`. This one shows whether Claude can see screenshots and whether the flags work.
+3. `npm run check` and `npm run smoke`.
+4. `npm run bench`.
+5. The two-monitor check before turning on `multiDisplay`.
 
-Finish the wiring, review it, then Phase 1C: capture efficiency, multiple monitors, measured optimisations and the UI state model.
+## 6. What I'd do next
+
+1. Run the laptop scripts. If the probe says "Image seen: yes", turn on image input for Claude, which unlocks real screen actions.
+2. Decide Q3 once Windows typing can be verified (it now can, from UI Automation). Then extend enforcement to all providers.
+3. Start Phase 2, the floating glass pill, from `docs/prompts/00-project-brief.md` §13. Rewrite DESIGN.md first, as you asked.
