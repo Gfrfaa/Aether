@@ -140,14 +140,69 @@ test("type: a field without the text that didn't change fails", async () => {
   );
 });
 
-test("type: an unreadable field is unverified, even when pixels changed", async () => {
-  for (const fieldValue of [undefined, () => null, throws, () => 42]) {
-    const r = await verify(
-      { action: "type", text: "hello" },
-      { facts: { changed: true, fieldValue } },
-    );
-    assert.equal(r.verdict, "unverified");
+// Lead's follow-up to the third review: this used to assert "unverified"
+// even when pixels changed. An unreadable field now falls back like any
+// other action: changed with a pixel change, unverified without.
+test("type: an unreadable field falls back to the pixel check, never verified", async () => {
+  for (const fieldValue of [undefined, () => null, throws, () => 42])
+    for (const [changed, want] of [
+      [true, "changed"],
+      [() => true, "changed"],
+      [false, "unverified"],
+      [undefined, "unverified"],
+    ]) {
+      const r = await verify(
+        { action: "type", text: "hello" },
+        { facts: { changed, fieldValue } },
+      );
+      assert.equal(r.verdict, want);
+    }
+});
+
+test("type: unreadable before or after falls back to the pixel check", async () => {
+  const step = { action: "type", text: "hello" };
+  for (const [changed, want] of [
+    [true, "changed"],
+    [false, "unverified"],
+  ]) {
+    // Readable after, but no capture from before.
+    const facts = { changed, fieldValue: () => "hello" };
+    assert.equal((await verify(step, { facts })).verdict, want);
+    assert.equal((await verify(step, { before: {}, facts })).verdict, want);
+    // Readable before, unreadable after.
+    let value = "";
+    const live = { changed, fieldValue: () => value };
+    const before = await capture(step, live);
+    value = null;
+    assert.equal((await verify(step, { before, facts: live })).verdict, want);
   }
+  // A press without a structured fact follows the same fallback.
+  const press = { action: "press", text: "enter" };
+  assert.equal(
+    (await verify(press, { facts: { changed: true } })).verdict,
+    "changed",
+  );
+  assert.equal((await verify(press, { facts: {} })).verdict, "unverified");
+});
+
+test("type: a readable field decides, and pixels never upgrade it", async () => {
+  const changed = { changed: true };
+  assert.equal(
+    (await typed("hello", "", "", changed)).result.verdict,
+    "failed",
+  );
+  assert.equal(
+    (await typed("hello", "hello", "hello", changed)).result.verdict,
+    "unverified",
+  );
+  assert.equal(
+    (await typed("HELLO", "abcde", "hello", changed)).result.verdict,
+    "unverified",
+  );
+  assert.equal(
+    (await typed("hello", "", "hello", changed)).result.verdict,
+    "verified",
+  );
 });
 
 test("reasons never repeat the text, the value, the window or the path", async () => {

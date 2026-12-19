@@ -230,8 +230,11 @@ async function switchWindow(expect, facts) {
 // changed may have taken the typing in another form (auto-capitalise,
 // autocorrect, a mask, a lower-casing field that replaced a selection of the
 // same length), and calling that failed would let recovery type it twice. A
-// capture without a hash can't show that nothing changed. Typing changes pixels almost always, so the pixel check is never
-// consulted here.
+// capture without a hash can't show that nothing changed. When the field can
+// be read, these rules decide and the pixel check is never consulted. When
+// it can't be read, before or after, the step falls back like any other
+// action: changed when the pixel check saw a change, unverified when it saw
+// none. Never verified from pixels.
 async function typeText(step, expect, facts, before) {
   const wanted = wantedText(step, expect);
   if (!wanted) return result("unverified", "There was no text to check.");
@@ -241,13 +244,9 @@ async function typeText(step, expect, facts, before) {
     !Number.isInteger(start.count) ||
     !Number.isInteger(start.length)
   )
-    return result(
-      "unverified",
-      "SkyFall could not read the text box before typing.",
-    );
+    return fallback(facts, "the text box before typing");
   let value = await ask(facts, "fieldValue");
-  if (typeof value !== "string")
-    return result("unverified", "SkyFall could not read the text box.");
+  if (typeof value !== "string") return fallback(facts, "the text box");
   value = lines(value);
   const count = occurrences(value, wanted);
   const grew = value.length - start.length >= wanted.length;
