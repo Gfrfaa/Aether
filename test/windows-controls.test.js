@@ -2,7 +2,7 @@ const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { EventEmitter } = require("node:events");
 const { PassThrough } = require("node:stream");
-const { spawnSync } = require("node:child_process");
+const { spawn, spawnSync } = require("node:child_process");
 const { createAdapter, createKeys } = require("../app/controls/windows");
 
 const window = "a".repeat(64);
@@ -17,6 +17,42 @@ const control = {
 };
 const target = { window, control };
 const snapshot = { window, controls: [control] };
+
+// The Windows CI job prints these, so the cost of each call can be compared
+// between runs (D6). They are times on the runner's desktop, not a benchmark.
+function timing(name, ms) {
+  console.log(`UIA timing: ${name} ${Math.round(ms)} ms`);
+}
+const since = (started) => performance.now() - started;
+
+// Start the real helper and note when each line of its answer arrives.
+function timeLines(file, args, options, input, count) {
+  return new Promise((resolve, reject) => {
+    const started = performance.now();
+    const child = spawn(file, args, { ...options, stdio: "pipe" });
+    const times = [];
+    let buffer = "";
+    const timer = setTimeout(() => {
+      child.kill();
+      reject(Error("The helper didn’t answer in time."));
+    }, 30_000);
+    child.once("error", reject);
+    child.stdout.setEncoding("utf8").on("data", (chunk) => {
+      buffer += chunk;
+      const lines = buffer.split("\n");
+      buffer = lines.pop();
+      for (const line of lines) {
+        times.push({ line: line.trim(), ms: performance.now() - started });
+        if (times.length === count) {
+          clearTimeout(timer);
+          child.stdin.end();
+          resolve(times);
+        }
+      }
+    });
+    child.stdin.write(input);
+  });
+}
 
 // No UI Automation calls. The test drives both sides of the helper handshake.
 function bridge(limits) {
@@ -300,6 +336,7 @@ test(
         `$writer.WriteLine([ActiveWindow].Name + ':' + $request.self)
 exit 0`,
       );
+    const started = performance.now();
     const result = spawnSync(file, [...args.slice(0, -1), probe], {
       ...options,
       stdio: "pipe",
@@ -307,6 +344,7 @@ exit 0`,
       encoding: "utf8",
       timeout: 15_000,
     });
+    timing("compile", since(started));
     assert.equal(
       result.status,
       0,
@@ -531,6 +569,52 @@ test(
       result.stdout.trim().split(/\r?\n/).map(JSON.parse),
       ask.map(({ id }) => ({ id, focus: null })),
     );
+    const times = await timeLines(
+      file,
+      args,
+      options,
+      ask.map((line) => JSON.stringify(line) + "\n").join(""),
+      2,
+    );
+    assert.deepEqual(
+      times.map(({ line }) => JSON.parse(line)),
+      ask.map(({ id }) => ({ id, focus: null })),
+    );
+    timing("focus-first", times[0].ms);
+    timing("focus-second", times[1].ms - times[0].ms);
+  },
+);
+
+// Real snapshots and a real match on the runner's desktop. Nothing is pressed.
+// Whatever is in front decides what they find, so only the shape is checked.
+test(
+  "Windows times real snapshots and a match",
+  { skip: process.platform !== "win32" },
+  async () => {
+    const adapter = createAdapter(spawn, { timeout: 30_000 });
+    const shape = (value) =>
+      value === null ||
+      (/^[a-f0-9]{64}$/.test(value.window) && Array.isArray(value.controls));
+    try {
+      let started = performance.now();
+      const first = await adapter.snapshot();
+      timing("snapshot-first", since(started));
+      started = performance.now();
+      const second = await adapter.snapshot();
+      timing("snapshot-second", since(started));
+      assert.ok(shape(first), JSON.stringify(first));
+      assert.ok(shape(second), JSON.stringify(second));
+      const seen = second?.controls[0] ? second : first;
+      const probe = seen?.controls[0]
+        ? { window: seen.window, control: seen.controls[0] }
+        : target;
+      started = performance.now();
+      const same = await adapter.matches(probe);
+      timing("match", since(started));
+      assert.ok([true, false, "late"].includes(same), String(same));
+    } finally {
+      adapter.close?.();
+    }
   },
 );
 
