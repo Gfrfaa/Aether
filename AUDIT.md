@@ -110,3 +110,35 @@ The Phase 0 idle analysis blamed loops that the source shows can't be running in
 - **Baseline conditions.** The 46% / 950 MB reading was taken on the **first-run setup window**, under **software rendering** (Xvfb, no GPU). Setup runs a canvas sky animation (`sky.js`, 30 fps). The reading is a setup-state number only. It is not "idle".
 
 The Phase 1A benchmark (`scripts/bench.js`) now measures eight states separately: setup, normal idle, hidden, listening, capture active, executing, just after a task, and extended idle after several tasks.
+
+## 8. Phase 1A measurements (2026-12-19)
+
+**Windows CI (windows-latest, unchanged upstream code at `44e7f6b`).** These steps passed:
+
+- `npm run check`
+- the Electron smoke test **on the native Windows desktop**
+- the Windows signature tests
+- packaging
+
+The packaged-speech step failed. `whisper-server.exe` started in 3595 ms and transcribed 11 s of audio in 3756 ms. After the check kills it, the next request didn't restart it within 30 s. That is a real Windows finding, tracked in TASKS.md.
+
+**Benchmark (`npm run bench`, Linux 6.18, Xvfb with software rendering, Node 22, Electron 45.7.0, 15 s per state).** CPU is the sum over all processes, as a percentage of one core. Memory is the summed working set, which counts shared pages more than once. Linux reports no private bytes.
+
+| State | CPU median | CPU p95 | Working set median | Processes |
+| --- | --- | --- | --- | --- |
+| First-run setup | 13.7% | 15.2% | 791 MB | 6 |
+| Normal idle | 0.5% | 0.8–1.3% | 611 MB | 5 |
+| Hidden | 0.5% | 14.5–17% (single spikes) | 611 MB | 5 |
+| Screen capture open (24 fps) | 12.0% | 13.0% | 814 MB | 6 |
+| Executing local commands | invalid here (see below) | | | |
+| Listening | not measured (no voice provider) | | | |
+
+- **Setup's cost is its own renderer** (7.5%) plus the GPU process (3.5%). That confirms the Phase 0 reading was a setup-state number.
+- **"Executing" can't be measured on this machine.** There is no Linux input tool, so the first `scroll` opens setup to ask for access, and setup's animation is counted instead. The benchmark now flags this.
+- **Timings from the same runs:**
+  - start-up: app ready 166 ms, bar loaded 271 ms;
+  - local command dispatch: 35.6 ms median, 36.5 ms p95. Almost all of that is the deliberate 35 ms wait for keys to be released in `run()`;
+  - local command total: 40.4 ms median, 42.5 ms p95;
+  - `stop()`: 1.4 ms median, 2.4 ms p95;
+  - event-loop delay p95: under 1 ms in every state.
+- **Targets on Windows (laptop):** idle CPU <1% and memory <300 MB *private* still need measuring there with `npm run bench`. Electron's working set isn't the private figure the target names.

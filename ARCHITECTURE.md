@@ -81,6 +81,21 @@ Claude is reachable today only through gateways, as `anthropic/claude-haiku-5.5`
 
 Conversation history lives in memory only: the last 8 messages. There is no long-term memory and no activity log.
 
+## 1b. Added in Phase 1A
+
+| Module | Role |
+| --- | --- |
+| `app/ipc-guard.js` | `fromWindow()` sender-frame check and payload validators. Every `ipcMain` handler in `main.js` uses it, and a test enforces that |
+| `app/atomic-file.js` | Write-to-temp, fsync and rename for `preferences.json` and `workflows.json`. A damaged file is kept aside |
+| `app/perf.js` | Bounded timing series (median, p95, max) always on. CPU, memory and event-loop sampling only with `SKYFALL_PERF=1`. Report in `userData/diagnostics` |
+| `scripts/bench.js` | `npm run bench`: the real app, one state at a time, with per-process snapshots and GPU counters on Windows |
+| `app/emergency.js` | Global stop shortcut, registered for the whole session, with fallbacks. Calls `emergencyStop()` → unpin → `stop()` |
+| `app/intelligence/provider.js` | Provider contract, states and structured errors (Level 3) |
+| `app/intelligence/claude-code.js` | Finds the native `claude` and runs only `--version` and `auth status`, without a shell and without API-key variables. Requests return `notImplemented` until Phase 1B |
+| `app/migrate.js` | Copies settings and workflows from the old Opensky data folder once |
+
+Execution levels: **Level 1** (built-in commands) and **Level 2** (saved workflows) run in `run()` before any provider and need no network or account. **Level 3** goes through a provider, and its state is reported, never simulated.
+
 ## 2. Proposed target architecture
 
 **Proposed.** We grow the existing modules in place. Nothing is rewritten unless a measured problem calls for it (see [DECISIONS.md](DECISIONS.md)).
