@@ -9,9 +9,12 @@ const { execFile } = require("node:child_process");
 const {
   probe,
   consent,
-  solidPng,
-  namesColour,
+  gridPng,
+  namesColours,
+  pickColours,
   colours,
+  initFields,
+  resultFields,
 } = require("../scripts/claude-probe");
 const { claudeArgs } = require("../app/intelligence/claude-code");
 
@@ -149,7 +152,7 @@ test("with the flag it makes one request and prints names, never values", async 
       result: secrets[5],
       session_id: secrets[2],
       api_key: secrets[3],
-      structured_output: { answer: "Red.", steps: [] },
+      structured_output: { answer: "Red, green, blue, yellow.", steps: [] },
     },
   ]);
   const { code, lines } = await probe({
@@ -170,10 +173,11 @@ test("with the flag it makes one request and prints names, never values", async 
     /image/,
   );
   for (const secret of secrets) assert.ok(!text.includes(secret), secret);
-  assert.match(
-    text,
-    /Init fields: .*session_id.*email.*organization.* and 1 other/,
-  );
+  // Second review, item 9: this used to expect "email" and "organization"
+  // to be printed. Only names on a known list are printed now; the other
+  // three (email, organization and the address used as a name) are counted.
+  assert.match(text, /Init fields: .*session_id.* and 3 other$/m);
+  assert.doesNotMatch(text, /email|organization/);
   assert.match(text, /Result fields: .*structured_output/);
   assert.match(
     text,
@@ -182,7 +186,7 @@ test("with the flag it makes one request and prints names, never values", async 
   assert.match(text, /Delta types: +text_delta/);
   assert.match(text, /apiKeySource: +none/);
   assert.match(text, /Flags accepted: +yes/);
-  assert.match(text, /Image colour: +red/);
+  assert.match(text, /Image colours: +red, green, blue, yellow/);
   assert.match(text, /Image seen: +yes/);
   assert.match(text, /Sign-in check: +ready/);
   assert.match(text, /Turn limit: +2/);
@@ -196,7 +200,10 @@ test("with the flag it makes one request and prints names, never values", async 
   // The image sent is a real PNG of the chosen colour.
   const sent = JSON.parse(fake.calls[0].input()).message.content[0].source;
   assert.equal(sent.media_type, "image/png");
-  assert.deepEqual(Buffer.from(sent.data, "base64"), solidPng(colours.red));
+  assert.deepEqual(
+    Buffer.from(sent.data, "base64"),
+    gridPng(["red", "green", "blue", "yellow"]),
+  );
   assert.match(text, /claude\.total: +\d+ ms/);
 });
 
@@ -276,32 +283,117 @@ async function imageRun(
   return { ...out, text: out.lines.join("\n"), fake };
 }
 
-test("Image seen is yes only when the answer names the colour that was sent", async () => {
-  // random 0 → red, 0.5 → green, 0.99 → blue.
-  assert.match((await imageRun("red")).text, /Image seen: +yes/);
-  assert.match(
-    (await imageRun("It is green.", { random: () => 0.5 })).text,
-    /Image colour: +green\nImage seen: +yes/,
-  );
-  assert.match(
-    (await imageRun("BLUE", { random: () => 0.99 })).text,
-    /Image seen: +yes/,
-  );
+// Second review, item 8: one colour in three passed a blind guess. Now four
+// cells, in reading order, from six colours: a guess passes 1 time in 360.
+test("Image seen is yes only when the answer names all four cells in order", async () => {
+  // random 0 picks the first colour left each time.
+  const right = await imageRun("Red, green, blue, yellow.");
+  assert.match(right.text, /Image colours: +red, green, blue, yellow/);
+  assert.match(right.text, /Image seen: +yes/);
+  assert.match((await imageRun("RED GREEN BLUE YELLOW")).text, /seen: +yes/);
   for (const answer of [
-    "green",
-    "red or green",
+    "red",
+    "red, green, blue",
+    "green, red, blue, yellow",
+    "red, green, blue, yellow, black",
+    "red, green, blue, white",
+    "red red red red",
     "I can't see an image",
     "ready",
   ]) {
     const { text } = await imageRun(answer);
     assert.match(text, /Image seen: +no$/m, answer);
     // The reply itself is never printed.
-    if (answer.length > 5) assert.ok(!text.includes(answer), answer);
+    if (/[^a-z ,]/i.test(answer)) assert.ok(!text.includes(answer), answer);
   }
   const silent = await imageRun(null);
   assert.match(silent.text, /Image seen: +no \(no reply/);
-  assert.ok(namesColour("Red!", "red"));
-  assert.ok(!namesColour("reddish", "red"));
+  assert.ok(
+    namesColours("Red! Green? blue... yellow", [
+      "red",
+      "green",
+      "blue",
+      "yellow",
+    ]),
+  );
+  assert.ok(
+    !namesColours("reddish green blue yellow", [
+      "red",
+      "green",
+      "blue",
+      "yellow",
+    ]),
+  );
+});
+
+test("the four colours are distinct, random and from the six names", () => {
+  assert.deepEqual(Object.keys(colours).sort(), [
+    "black",
+    "blue",
+    "green",
+    "red",
+    "white",
+    "yellow",
+  ]);
+  assert.deepEqual(
+    pickColours(() => 0),
+    ["red", "green", "blue", "yellow"],
+  );
+  assert.deepEqual(
+    pickColours(() => 0.999),
+    ["white", "black", "yellow", "blue"],
+  );
+  const seen = new Set();
+  let n = 1;
+  const random = () => ((n = (n * 1103515245 + 12345) % 2 ** 31), n / 2 ** 31);
+  for (let i = 0; i < 200; i++) {
+    const four = pickColours(random);
+    assert.equal(new Set(four).size, 4);
+    for (const name of four) assert.ok(Object.hasOwn(colours, name));
+    seen.add(four.join());
+  }
+  assert.ok(seen.size > 5);
+});
+
+test("the probe prints only known init and result field names", async () => {
+  const { text } = await imageRun("red, green, blue, yellow", {
+    extra: [],
+  });
+  assert.match(text, /Init fields: +type, subtype, apiKeySource, tools$/m);
+  const fake = fakeSpawn([
+    {
+      type: "system",
+      subtype: "init",
+      tools: [],
+      some_new_field: 1,
+      person_at_example_com: 2,
+    },
+    {
+      type: "result",
+      subtype: "success",
+      is_error: false,
+      structured_output: { answer: "ready", steps: [] },
+      another_new_field: 3,
+    },
+  ]);
+  const out = (
+    await probe({
+      argv: [consent, "--text"],
+      find: found,
+      exec,
+      spawn: fake.spawn,
+    })
+  ).lines.join("\n");
+  assert.match(out, /Init fields: +type, subtype, tools and 2 other$/m);
+  assert.match(
+    out,
+    /Result fields: +type, subtype, is_error, structured_output and 1 other$/m,
+  );
+  assert.doesNotMatch(out, /some_new_field|person_at|another_new_field/);
+  for (const name of ["session_id", "model", "tools", "apiKeySource"])
+    assert.ok(initFields.includes(name), name);
+  for (const name of ["is_error", "structured_output", "usage"])
+    assert.ok(resultFields.includes(name), name);
 });
 
 test("the probe counts tools and names none but StructuredOutput", async () => {
@@ -350,8 +442,9 @@ test("the probe stops before any request when the sign-in isn't the subscription
   assert.ok(!text.includes(secrets[0]));
 });
 
-test("the generated PNG is a valid image of one colour", () => {
-  const png = solidPng([1, 2, 3], 4);
+test("the generated PNG is a valid 2x2 grid of the four colours", () => {
+  const four = ["red", "green", "blue", "yellow"];
+  const png = gridPng(four, 4);
   assert.deepEqual([...png.subarray(0, 8)], [137, 80, 78, 71, 13, 10, 26, 10]);
   assert.equal(png.readUInt32BE(16), 4);
   assert.equal(png.readUInt32BE(20), 4);
@@ -359,10 +452,16 @@ test("the generated PNG is a valid image of one colour", () => {
   const at = png.indexOf("IDAT");
   const length = png.readUInt32BE(at - 4);
   const raw = zlib.inflateSync(png.subarray(at + 4, at + 4 + length));
-  assert.equal(raw.length, 4 * (1 + 4 * 3));
-  assert.deepEqual([...raw.subarray(0, 4)], [0, 1, 2, 3]);
-  assert.deepEqual(
-    new Set(Object.keys(colours)),
-    new Set(["red", "green", "blue"]),
-  );
+  const stride = 1 + 4 * 3;
+  assert.equal(raw.length, 4 * stride);
+  const pixel = (x, y) => [
+    ...raw.subarray(y * stride + 1 + x * 3, y * stride + 4 + x * 3),
+  ];
+  // Reading order: top left, top right, bottom left, bottom right.
+  assert.deepEqual(pixel(0, 0), colours.red);
+  assert.deepEqual(pixel(3, 0), colours.green);
+  assert.deepEqual(pixel(0, 3), colours.blue);
+  assert.deepEqual(pixel(3, 3), colours.yellow);
+  assert.equal(raw[0], 0);
+  assert.throws(() => gridPng(["red", "red", "red"]));
 });

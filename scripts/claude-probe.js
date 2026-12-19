@@ -6,10 +6,11 @@
 //   node scripts/claude-probe.js --yes-use-my-subscription
 //   node scripts/claude-probe.js --yes-use-my-subscription --text
 //
-// With an image (the default) it sends a 64x64 picture of one solid colour,
-// chosen at random from red, green and blue on each run, over stdin, and
-// asks which colour it is. "Image seen: yes" is printed only when the
-// structured answer names that colour, so a reply alone never counts as
+// With an image (the default) it sends a 64x64 picture over stdin: a 2x2
+// grid of four different colours, drawn at random on each run from six named
+// colours, and asks for the four names in reading order. "Image seen: yes"
+// is printed only when the structured answer names all four in that order,
+// so a blind guess passes one time in 360 and a reply alone never counts as
 // the image being seen. With --text it sends "Reply with the single word
 // ready" and no image.
 //
@@ -17,7 +18,9 @@
 // (the subscription guard) and prints only the resulting state, never that
 // output. It never signs in or out and never reads Claude Code's files.
 // It prints only: whether the flags were accepted, the event types seen, the
-// field NAMES of the init and result messages, a few fixed category values
+// field NAMES of the init and result messages that are on a known list (any
+// other name is only counted, as scripts/claude-detect.js does, since a
+// value such as an address could arrive as a name), a few fixed category values
 // (such as apiKeySource) when they are on a known list, how many tools the
 // run reported and whether each is on SkyFall's allow-list, whether the
 // image was seen, and the three timings. It never prints account values
@@ -36,14 +39,20 @@ const { Perf } = require("../app/perf");
 const { spawn: spawnProcess } = require("node:child_process");
 
 const consent = "--yes-use-my-subscription";
+// Six colours far apart, so a model that sees the image can't confuse them.
 const colours = Object.freeze({
-  red: [220, 30, 30],
-  green: [30, 180, 60],
-  blue: [30, 60, 220],
+  red: Object.freeze([220, 30, 30]),
+  green: Object.freeze([30, 180, 60]),
+  blue: Object.freeze([30, 60, 220]),
+  yellow: Object.freeze([240, 220, 30]),
+  black: Object.freeze([0, 0, 0]),
+  white: Object.freeze([255, 255, 255]),
 });
 const textObjective = "Reply with the single word ready";
 const imageObjective =
-  "The attached image is filled with one solid colour. Is it red, green or blue? Put only that one colour word in answer, and give no steps.";
+  "The attached image is a 2 by 2 grid of four squares, each one solid colour: " +
+  Object.keys(colours).join(", ") +
+  ". Name the colour of each square in reading order (top left, top right, bottom left, bottom right). Put only those four colour words in answer, separated by commas, and give no steps.";
 
 const crcTable = Array.from({ length: 256 }, (_, n) => {
   let c = n;
@@ -63,16 +72,40 @@ function chunk(type, data) {
   crc.writeUInt32BE(crc32(body));
   return Buffer.concat([length, body, crc]);
 }
-// A PNG of one solid colour, made here so nothing is read from disk.
-function solidPng([r, g, b], size = 64) {
+// Four different colour names in random order, from the six.
+function pickColours(random = Math.random) {
+  const left = Object.keys(colours);
+  const four = [];
+  while (four.length < 4) {
+    const at = Math.min(left.length - 1, Math.floor(random() * left.length));
+    four.push(...left.splice(Math.max(0, at), 1));
+  }
+  return four;
+}
+// A PNG of a 2x2 grid, cells in reading order, made here so nothing is read
+// from disk.
+function gridPng(names, size = 64) {
+  if (
+    !Array.isArray(names) ||
+    names.length !== 4 ||
+    !names.every((name) => Object.hasOwn(colours, name))
+  )
+    throw Error("Expected four colour names.");
   const header = Buffer.alloc(13);
   header.writeUInt32BE(size, 0);
   header.writeUInt32BE(size, 4);
   header[8] = 8; // bit depth
   header[9] = 2; // truecolour RGB
-  const row = Buffer.alloc(1 + size * 3);
-  for (let x = 0; x < size; x++) row.set([r, g, b], 1 + x * 3);
-  const pixels = Buffer.concat(Array.from({ length: size }, () => row));
+  const half = size / 2;
+  const rows = [0, 2].map((first) => {
+    const row = Buffer.alloc(1 + size * 3);
+    for (let x = 0; x < size; x++)
+      row.set(colours[names[first + (x < half ? 0 : 1)]], 1 + x * 3);
+    return row;
+  });
+  const pixels = Buffer.concat(
+    Array.from({ length: size }, (_, y) => rows[y < half ? 0 : 1]),
+  );
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     chunk("IHDR", header),
@@ -80,20 +113,59 @@ function solidPng([r, g, b], size = 64) {
     chunk("IEND", Buffer.alloc(0)),
   ]);
 }
-// Whether an answer names exactly the colour that was sent.
-function namesColour(answer, colour) {
-  const words = new Set(
+// Whether an answer names exactly the four colours sent, in reading order,
+// and no other colour.
+function namesColours(answer, sent) {
+  const said = (
     String(answer)
       .toLowerCase()
-      .match(/[a-z]+/g) || [],
-  );
+      .match(/[a-z]+/g) || []
+  ).filter((word) => Object.hasOwn(colours, word));
   return (
-    words.has(colour) &&
-    Object.keys(colours).every((name) => name === colour || !words.has(name))
+    said.length === sent.length && said.every((name, i) => name === sent[i])
   );
 }
 
 const safeName = /^[A-Za-z_][A-Za-z0-9_]{0,39}$/;
+// Field names Claude Code is known to send in the init and result messages.
+// Only these are printed; any other name is counted.
+const initFields = Object.freeze([
+  "type",
+  "subtype",
+  "cwd",
+  "session_id",
+  "uuid",
+  "tools",
+  "mcp_servers",
+  "model",
+  "permissionMode",
+  "slash_commands",
+  "apiKeySource",
+  "claude_code_version",
+  "output_style",
+  "agents",
+  "skills",
+  "plugins",
+  "betas",
+]);
+const resultFields = Object.freeze([
+  "type",
+  "subtype",
+  "is_error",
+  "duration_ms",
+  "duration_api_ms",
+  "num_turns",
+  "result",
+  "session_id",
+  "uuid",
+  "total_cost_usd",
+  "usage",
+  "modelUsage",
+  "permission_denials",
+  "structured_output",
+  "stop_reason",
+  "errors",
+]);
 // Fixed categories, printed only when the value is one of these.
 const known = {
   apiKeySource: [
@@ -123,10 +195,10 @@ const known = {
   ],
 };
 
-function names(value) {
+function names(value, list) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const all = Object.keys(value);
-  const shown = all.filter((name) => safeName.test(name)).slice(0, 60);
+  const shown = all.filter((name) => list.includes(name));
   return (
     (shown.join(", ") || "(none)") +
     (all.length > shown.length
@@ -149,7 +221,7 @@ function plan(mode) {
     "subscription Claude Code is signed in with. It uses a little of your",
     "usage. Claude gets no tools. Nothing on this computer is changed.",
     mode === "image"
-      ? "It sends a small picture of one solid colour over stdin and asks which colour it is."
+      ? "It sends a small picture of four coloured squares over stdin and asks for their colours."
       : "Text only (--text): no image is sent. The request is: " +
         JSON.stringify(textObjective) +
         ".",
@@ -198,11 +270,9 @@ async function probe({
     return child;
   };
   const perf = new Perf();
-  const choices = Object.keys(colours);
-  const colour =
-    choices[Math.floor(random() * choices.length) % choices.length];
+  const sent = pickColours(random);
   const screenshot =
-    "data:image/png;base64," + solidPng(colours[colour]).toString("base64");
+    "data:image/png;base64," + gridPng(sent).toString("base64");
   const claude = new ClaudeCode({
     env,
     find: () => found,
@@ -277,14 +347,14 @@ async function probe({
       ([...types].map(([key, count]) => key + " ×" + count).join(", ") ||
         "(none)"),
     "Delta types:     " + ([...deltas].join(", ") || "(none)"),
-    "Init fields:     " + (names(init) || "no init event"),
+    "Init fields:     " + (names(init, initFields) || "no init event"),
     "  apiKeySource:  " +
       (init ? category("apiKeySource", init.apiKeySource) : "-"),
     "  permissionMode:" +
       " " +
       (init ? category("permissionMode", init.permissionMode) : "-"),
     "  tools:         " + toolLine,
-    "Result fields:   " + (names(result) || "no result event"),
+    "Result fields:   " + (names(result, resultFields) || "no result event"),
     "  subtype:       " + (result ? category("subtype", result.subtype) : "-"),
     "  is_error:      " + (result ? String(result.is_error === true) : "-"),
     "  structured_output: " +
@@ -298,9 +368,9 @@ async function probe({
           "Image seen:      not tested (--text)",
         ]
       : [
-          "Image colour:    " + colour,
+          "Image colours:   " + sent.join(", "),
           "Image seen:      " +
-            (reply && namesColour(reply.answer, colour) ? "yes" : "no") +
+            (reply && namesColours(reply.answer, sent) ? "yes" : "no") +
             (reply ? "" : " (no reply; see Outcome, or try again with --text)"),
         ]),
     "Outcome:         " +
@@ -330,4 +400,13 @@ if (require.main === module)
     },
   );
 
-module.exports = { probe, consent, solidPng, namesColour, colours };
+module.exports = {
+  probe,
+  consent,
+  gridPng,
+  pickColours,
+  namesColours,
+  colours,
+  initFields,
+  resultFields,
+};
