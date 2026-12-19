@@ -65,7 +65,32 @@ module.exports = async function checkControls(bar) {
         });
       });
       assert(result, "Approval panel closed before rendering");
+      // review.js starts its 400 ms settle window (`ready`) in its own
+      // "opensky:painted" listener, which runs in the same emit as ours, so
+      // this time is at or just after `ready`.
+      const readyAt = performance.now();
       const panel = BrowserWindow.fromWebContents(result[0].sender);
+      const press = () =>
+        ipcMain.emit(
+          "opensky:review",
+          {
+            sender: panel.webContents,
+            senderFrame: panel.webContents.mainFrame,
+          },
+          true,
+        );
+      if (allow) {
+        // A click already on its way when the question appeared doesn't
+        // count. Press before any other awaited check: on the hosted macOS
+        // runner those checks took over 400 ms, so a later "early" press
+        // legitimately counted and the approval resolved.
+        press();
+        assert(
+          performance.now() - readyAt < 400,
+          "The early press must land inside the 400 ms settle window",
+        );
+        assert(reviewing());
+      }
       assert(panel?.webContents.getURL().endsWith("/review.html"));
       assert(
         await isolated(panel),
@@ -128,19 +153,9 @@ module.exports = async function checkControls(bar) {
       await wait(30);
       assert(reviewing());
       if (allow) {
-        const press = () =>
-          ipcMain.emit(
-            "opensky:review",
-            {
-              sender: panel.webContents,
-              senderFrame: panel.webContents.mainFrame,
-            },
-            true,
-          );
-        // A click already on its way when the question appeared doesn't count.
-        press();
-        assert(reviewing());
-        await wait(400);
+        // Measure rather than assume how long the checks above took.
+        const left = 400 - (performance.now() - readyAt);
+        if (left > 0) await wait(left + 30);
         press();
       } else controller.abort();
       assert.equal(await approval, allow);
