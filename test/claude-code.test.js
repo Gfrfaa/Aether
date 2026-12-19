@@ -569,6 +569,88 @@ test("the child environment drops every name that could change who pays, and kee
   assert.deepEqual(Object.keys(child).sort(), [...kept].sort());
 });
 
+test("the child environment drops other services' tokens, secrets, passwords and keys", () => {
+  const dropped = [
+    "GITHUB_TOKEN",
+    "GH_TOKEN",
+    "API_TOKEN",
+    "github_token",
+    "Npm_Token",
+    "OPENAI_KEY",
+    "AWS_SECRET_ACCESS_KEY",
+    "aws_secret_access_key",
+    "AWS_SESSION_TOKEN",
+    "DJANGO_SECRET_KEY",
+    "CLIENT_SECRET",
+    "client_secret",
+    "DB_PASSWORD",
+    "Db_Password",
+    "STRIPE_KEY",
+    "SSH_KEY",
+    "TOKEN",
+    "SECRET",
+    "PASSWORD",
+    "KEY",
+    "token",
+  ];
+  const kept = [
+    "PATH",
+    "Path",
+    "PATHEXT",
+    "HOME",
+    "USERPROFILE",
+    "APPDATA",
+    "LOCALAPPDATA",
+    "TEMP",
+    "TMP",
+    "TMPDIR",
+    "SystemRoot",
+    "windir",
+    "ComSpec",
+    "LANG",
+    "LC_ALL",
+    "LC_CTYPE",
+    "TERM",
+    "XDG_RUNTIME_DIR",
+    "XDG_CONFIG_HOME",
+    "HTTP_PROXY",
+    "HTTPS_PROXY",
+    "NO_PROXY",
+    "ALL_PROXY",
+    "http_proxy",
+    "https_proxy",
+    "no_proxy",
+    "all_proxy",
+    "SSL_CERT_FILE",
+    "NODE_EXTRA_CA_CERTS",
+    "CLAUDE_CONFIG_DIR",
+    "claude_config_dir",
+    // Not secrets, though they name a key, a token or an auth socket.
+    "SSH_AUTH_SOCK",
+    "GPG_AGENT_INFO",
+    "AWS_ACCESS_KEY_ID",
+    "KEYBOARD_LAYOUT",
+    "TOKEN_COUNT_HINT",
+    "API_KEY_HINT",
+    "NODE_ENV",
+  ];
+  const env = Object.fromEntries(
+    [...dropped, ...kept].map((name) => [name, "value-" + name]),
+  );
+  const child = childEnvironment(env);
+  for (const name of dropped) assert.ok(!(name in child), name);
+  for (const name of kept) assert.equal(child[name], "value-" + name, name);
+  assert.deepEqual(Object.keys(child).sort(), [...kept].sort());
+  // The keep-list never lets a name through that could change who pays.
+  assert.deepEqual(
+    childEnvironment({ XDG_X_API_KEY: "a", LC_ANTHROPIC: "b", PATH: "/bin" }),
+    { LC_ANTHROPIC: "b", PATH: "/bin" },
+  );
+  // A keep-list name with a credential ending is still kept: it is needed
+  // to run, never a credential SkyFall chose to pass.
+  assert.equal(childEnvironment({ XDG_SESSION_KEY: "x" }).XDG_SESSION_KEY, "x");
+});
+
 test("finding claude uses only absolute PATH folders", () => {
   const seen = [];
   const exists = (file) => (seen.push(file), false);

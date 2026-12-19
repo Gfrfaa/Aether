@@ -50,10 +50,56 @@ const blockedPatterns = Object.freeze([
 // reaches the internet). DECISIONS.md D3 records this.
 const blocked = (name) =>
   blockedPatterns.some((pattern) => pattern.test(String(name)));
+
+// Other services' credentials, which Claude Code never needs: any name
+// ending in _TOKEN, _SECRET, _SECRET_KEY, _PASSWORD or _KEY, and those
+// words alone (GITHUB_TOKEN, API_TOKEN, OPENAI_KEY, AWS_SECRET_ACCESS_KEY).
+// Matched case-insensitively.
+const credentialPatterns = Object.freeze([
+  /(?:^|_)(?:TOKEN|SECRET|SECRET_KEY|PASSWORD|KEY)$/i,
+]);
+// What Claude Code needs to run, never dropped as a credential-looking
+// name, compared case-insensitively. The rules above that could change who
+// pays (blockedPatterns) still apply to these.
+const keepNames = Object.freeze([
+  "PATH",
+  "PATHEXT",
+  "HOME",
+  "USERPROFILE",
+  "APPDATA",
+  "LOCALAPPDATA",
+  "TEMP",
+  "TMP",
+  "TMPDIR",
+  "SYSTEMROOT",
+  "WINDIR",
+  "COMSPEC",
+  "LANG",
+  "TERM",
+  "HTTP_PROXY",
+  "HTTPS_PROXY",
+  "NO_PROXY",
+  "ALL_PROXY",
+  "SSL_CERT_FILE",
+  "NODE_EXTRA_CA_CERTS",
+  "CLAUDE_CONFIG_DIR",
+]);
+const keepPrefixes = Object.freeze(["LC_", "XDG_"]);
+const needed = (name) => {
+  const upper = String(name).toUpperCase();
+  return (
+    keepNames.includes(upper) ||
+    keepPrefixes.some((prefix) => upper.startsWith(prefix))
+  );
+};
+const credential = (name) =>
+  !needed(name) &&
+  credentialPatterns.some((pattern) => pattern.test(String(name)));
+
 function childEnvironment(env = process.env) {
   const next = {};
   for (const [key, value] of Object.entries(env))
-    if (!blocked(key)) next[key] = value;
+    if (!blocked(key) && !credential(key)) next[key] = value;
   return next;
 }
 
@@ -1563,5 +1609,9 @@ module.exports = {
   run,
   blocked,
   blockedPatterns,
+  credential,
+  credentialPatterns,
+  keepNames,
+  keepPrefixes,
   statusMaxAgeMs,
 };
