@@ -168,9 +168,13 @@ function toPixelRect(r, g) {
   };
 }
 
-// Grid to a whole DIP or physical pixel that is always on the display.
-const gridToDip = (f, g) => toPixels(f.dip, g);
-const gridToPhysical = (f, g) => toPixels(f.physical, g);
+// Grid to a whole DIP or physical pixel that is always on the display. A
+// point whose x or y isn't a finite number has no place, so the answer is
+// null rather than a guess such as the top-left pixel. Callers must refuse
+// the step when they get null.
+const placed = (g) => !!g && typeof g === "object" && finite(g.x, g.y);
+const gridToDip = (f, g) => (placed(g) ? toPixels(f.dip, g) : null);
+const gridToPhysical = (f, g) => (placed(g) ? toPixels(f.physical, g) : null);
 // A DIP or physical point to the grid, with `inside` false off the display.
 const dipToGrid = (f, p) => toGrid(f.dip, p);
 const physicalToGrid = (f, p) => toGrid(f.physical, p);

@@ -255,15 +255,34 @@ test("grid points outside 0–1000 are clamped onto the display", () => {
   for (const g of [
     { x: -50, y: -50 },
     { x: 2000, y: 1e9 },
-    { x: NaN, y: Infinity },
-    { x: "5", y: null },
-    {},
-    null,
+    { x: -1e9, y: 1000 },
   ]) {
     assert.ok(inside(f.dip, d.gridToDip(f, g)));
     assert.ok(inside(f.physical, d.gridToPhysical(f, g)));
   }
   assert.deepEqual(d.gridToDip(f, { x: -50, y: 2000 }), { x: -2048, y: 1151 });
+});
+
+// Third review, item 5: a point that isn't a number has no place, so it
+// can't become the display's top-left pixel. This replaces the cases
+// (NaN, Infinity, "5", null, {}, null) the test above used to clamp.
+test("a grid point that isn't a finite number maps to null", () => {
+  const f = d.frame(leftOf[1]);
+  for (const g of [
+    { x: NaN, y: 500 },
+    { x: 500, y: Infinity },
+    { x: "5", y: 500 },
+    { x: 500, y: null },
+    { x: 500 },
+    {},
+    null,
+    undefined,
+    "500,500",
+  ]) {
+    assert.equal(d.gridToDip(f, g), null, JSON.stringify(g));
+    assert.equal(d.gridToPhysical(f, g), null, JSON.stringify(g));
+  }
+  assert.ok(d.gridToDip(f, { x: 0, y: 0 }));
 });
 
 test("points off the display map to the grid with inside false", () => {
