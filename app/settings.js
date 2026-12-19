@@ -300,7 +300,7 @@ const pages = {
         prefs.configured ? aiStatus() : tr("Not set up yet"),
         { value: tr("Switch") },
       ),
-      prefs.provider === "claude" && claudeRows(),
+      ...(prefs.provider === "claude" ? claudeRows() : []),
       list.length > 0 && h(".lab", null, tr("Model")),
       list.length > 0 &&
         choices(
