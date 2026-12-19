@@ -783,6 +783,39 @@ const korean = {
   "Stop shortcut changed": "중지 단축키가 바뀌었습니다",
   "{wanted} is in use, so {keys} stops SkyFall from any app now. Esc and the Stop button still work.":
     "{wanted}이(가) 사용 중이어서 이제 어느 앱에서든 {keys}로 SkyFall를 중지합니다. Esc와 중지 버튼은 계속 작동합니다.",
+  "Claude Code is signed in another way, not with your Claude subscription, so SkyFall didn’t use it.":
+    "Claude Code가 Claude 구독이 아닌 다른 방식으로 로그인되어 있어 SkyFall이 사용하지 않았습니다.",
+  "Claude Code isn’t installed on this computer. Install it, then choose Claude again. Quick commands still work.":
+    "이 컴퓨터에 Claude Code가 설치되어 있지 않습니다. 설치한 뒤 Claude를 다시 선택하세요. 빠른 명령은 계속 작동합니다.",
+  "Claude Code isn’t signed in. Connect Claude in Settings. Quick commands still work.":
+    "Claude Code에 로그인되어 있지 않습니다. 설정에서 Claude를 연결하세요. 빠른 명령은 계속 작동합니다.",
+  "Claude Code started in a way SkyFall doesn’t allow, so SkyFall stopped it.":
+    "Claude Code가 SkyFall이 허용하지 않는 방식으로 시작되어 SkyFall이 중지했습니다.",
+  "Claude Code stopped unexpectedly. Nothing was done.":
+    "Claude Code가 예기치 않게 멈췄습니다. 아무 작업도 하지 않았습니다.",
+  "Claude can’t be reached. Check your network connection.":
+    "Claude에 연결할 수 없습니다. 네트워크 연결을 확인하세요.",
+  "Claude can’t see your screen yet, so it works from your words alone.":
+    "Claude는 아직 화면을 볼 수 없어서 요청 내용만으로 작업합니다.",
+  "Claude couldn’t answer. Nothing was done.":
+    "Claude가 답하지 못했습니다. 아무 작업도 하지 않았습니다.",
+  "Claude didn’t answer in time. Nothing was done.":
+    "Claude가 제시간에 답하지 않았습니다. 아무 작업도 하지 않았습니다.",
+  "Claude is busy or having a problem right now. Try later.":
+    "Claude가 지금 바쁘거나 문제가 있습니다. 나중에 다시 시도하세요.",
+  "Claude’s answer couldn’t be used, so SkyFall ignored it. Nothing was done.":
+    "Claude의 답을 사용할 수 없어 SkyFall이 무시했습니다. 아무 작업도 하지 않았습니다.",
+  "Missing screen image.": "화면 이미지가 없습니다.",
+  "Paused · Claude took 20 rounds without finishing. Ask to carry on.":
+    "일시 중지 · Claude가 20번 시도했지만 끝내지 못했습니다. 계속하려면 요청하세요.",
+  "SkyFall isn’t using Claude. Connect it again in Settings.":
+    "SkyFall이 Claude를 사용하고 있지 않습니다. 설정에서 다시 연결하세요.",
+  "That request is too long to send to Claude. Nothing was sent.":
+    "요청이 너무 길어 Claude에 보낼 수 없습니다. 아무것도 보내지 않았습니다.",
+  "You’ve reached your Claude plan’s limit for now. Quick commands still work.":
+    "지금은 Claude 요금제 한도에 도달했습니다. 빠른 명령은 계속 작동합니다.",
+  "You’ve reached your Claude plan’s limit until {time}. Quick commands still work.":
+    "{time}까지 Claude 요금제 한도에 도달했습니다. 빠른 명령은 계속 작동합니다.",
 };
 
 const simplifiedChinese = {
@@ -1575,6 +1608,39 @@ const simplifiedChinese = {
   "Stop shortcut changed": "停止快捷键已更改",
   "{wanted} is in use, so {keys} stops SkyFall from any app now. Esc and the Stop button still work.":
     "{wanted} 已被占用，现在在任何应用中按 {keys} 都能停止 SkyFall。Esc 和“停止”按钮仍然可用。",
+  "Claude Code is signed in another way, not with your Claude subscription, so SkyFall didn’t use it.":
+    "Claude Code 是用其他方式登录的，不是你的 Claude 订阅，因此 SkyFall 没有使用它。",
+  "Claude Code isn’t installed on this computer. Install it, then choose Claude again. Quick commands still work.":
+    "这台电脑上没有安装 Claude Code。安装后再选择 Claude。快捷指令仍然可用。",
+  "Claude Code isn’t signed in. Connect Claude in Settings. Quick commands still work.":
+    "Claude Code 尚未登录。请在设置中连接 Claude。快捷指令仍然可用。",
+  "Claude Code started in a way SkyFall doesn’t allow, so SkyFall stopped it.":
+    "Claude Code 以 SkyFall 不允许的方式启动，因此 SkyFall 已将其停止。",
+  "Claude Code stopped unexpectedly. Nothing was done.":
+    "Claude Code 意外停止。没有执行任何操作。",
+  "Claude can’t be reached. Check your network connection.":
+    "无法连接 Claude。请检查网络连接。",
+  "Claude can’t see your screen yet, so it works from your words alone.":
+    "Claude 暂时还看不到你的屏幕，所以只根据你的话来处理。",
+  "Claude couldn’t answer. Nothing was done.":
+    "Claude 无法回答。没有执行任何操作。",
+  "Claude didn’t answer in time. Nothing was done.":
+    "Claude 没有及时回答。没有执行任何操作。",
+  "Claude is busy or having a problem right now. Try later.":
+    "Claude 目前忙碌或出现问题。请稍后再试。",
+  "Claude’s answer couldn’t be used, so SkyFall ignored it. Nothing was done.":
+    "Claude 的回答无法使用，因此 SkyFall 忽略了它。没有执行任何操作。",
+  "Missing screen image.": "缺少屏幕画面。",
+  "Paused · Claude took 20 rounds without finishing. Ask to carry on.":
+    "已暂停 · Claude 进行了 20 轮仍未完成。如需继续，请再次发出指令。",
+  "SkyFall isn’t using Claude. Connect it again in Settings.":
+    "SkyFall 目前没有使用 Claude。请在设置中重新连接。",
+  "That request is too long to send to Claude. Nothing was sent.":
+    "这个请求太长，无法发送给 Claude。没有发送任何内容。",
+  "You’ve reached your Claude plan’s limit for now. Quick commands still work.":
+    "你暂时已达到 Claude 套餐的用量上限。快捷指令仍然可用。",
+  "You’ve reached your Claude plan’s limit until {time}. Quick commands still work.":
+    "你已达到 Claude 套餐的用量上限，{time} 恢复。快捷指令仍然可用。",
 };
 
 const traditionalChinese = {
@@ -2368,6 +2434,39 @@ const traditionalChinese = {
   "Stop shortcut changed": "停止快速鍵已變更",
   "{wanted} is in use, so {keys} stops SkyFall from any app now. Esc and the Stop button still work.":
     "{wanted} 已被佔用，現在在任何應用程式中按 {keys} 都能停止 SkyFall。Esc 和「停止」按鈕仍然可用。",
+  "Claude Code is signed in another way, not with your Claude subscription, so SkyFall didn’t use it.":
+    "Claude Code 是用其他方式登入的，不是你的 Claude 訂閱，因此 SkyFall 沒有使用它。",
+  "Claude Code isn’t installed on this computer. Install it, then choose Claude again. Quick commands still work.":
+    "這台電腦上沒有安裝 Claude Code。安裝後再選擇 Claude。快速指令仍然可用。",
+  "Claude Code isn’t signed in. Connect Claude in Settings. Quick commands still work.":
+    "Claude Code 尚未登入。請在設定中連接 Claude。快速指令仍然可用。",
+  "Claude Code started in a way SkyFall doesn’t allow, so SkyFall stopped it.":
+    "Claude Code 以 SkyFall 不允許的方式啟動，因此 SkyFall 已將其停止。",
+  "Claude Code stopped unexpectedly. Nothing was done.":
+    "Claude Code 意外停止。沒有執行任何操作。",
+  "Claude can’t be reached. Check your network connection.":
+    "無法連線到 Claude。請檢查網路連線。",
+  "Claude can’t see your screen yet, so it works from your words alone.":
+    "Claude 暫時還看不到你的螢幕，所以只根據你的話來處理。",
+  "Claude couldn’t answer. Nothing was done.":
+    "Claude 無法回答。沒有執行任何操作。",
+  "Claude didn’t answer in time. Nothing was done.":
+    "Claude 沒有及時回答。沒有執行任何操作。",
+  "Claude is busy or having a problem right now. Try later.":
+    "Claude 目前忙碌或發生問題。請稍後再試。",
+  "Claude’s answer couldn’t be used, so SkyFall ignored it. Nothing was done.":
+    "Claude 的回答無法使用，因此 SkyFall 忽略了它。沒有執行任何操作。",
+  "Missing screen image.": "缺少螢幕畫面。",
+  "Paused · Claude took 20 rounds without finishing. Ask to carry on.":
+    "已暫停 · Claude 進行了 20 輪仍未完成。如需繼續，請再次發出指令。",
+  "SkyFall isn’t using Claude. Connect it again in Settings.":
+    "SkyFall 目前沒有使用 Claude。請在設定中重新連接。",
+  "That request is too long to send to Claude. Nothing was sent.":
+    "這個請求太長，無法傳送給 Claude。沒有傳送任何內容。",
+  "You’ve reached your Claude plan’s limit for now. Quick commands still work.":
+    "你暫時已達到 Claude 方案的用量上限。快速指令仍然可用。",
+  "You’ve reached your Claude plan’s limit until {time}. Quick commands still work.":
+    "你已達到 Claude 方案的用量上限，{time} 恢復。快速指令仍然可用。",
 };
 
 const translations = {

@@ -1,0 +1,280 @@
+// The bar's client for Claude (Level 3). It speaks the same contract as the
+// other clients in main.js: ask(), audio(), interrupt(), close(), fail().
+// Claude only proposes. Every step it returns goes through the same act()
+// callback as any other model's, so validation, the input guard, approvals
+// and takeover checks all apply. Nothing it writes reaches a shell.
+//
+// Speech is turned into text on this computer, as with the local models, so
+// sound never goes to Claude or anywhere else.
+const { LocalCommands, validate } = require("../commands");
+const { complete } = require("../complete");
+const { Speech, noTranscript } = require("../speech");
+const { ready, transcribe } = require("../local-services");
+const { errors, ProviderError } = require("./provider");
+
+// The cap on reasoning rounds for one request (DECISIONS.md D5).
+const maxRounds = 20;
+
+const image = (frame) =>
+  typeof frame === "string" &&
+  frame.startsWith("data:image/") &&
+  frame.includes(",");
+
+// When the limit resets, in the computer's own words for the time.
+function resetTime(value) {
+  const at = new Date(value);
+  if (!value || Number.isNaN(at.getTime())) return "";
+  const today = new Date().toDateString() === at.toDateString();
+  return today
+    ? at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
+    : at.toLocaleString([], {
+        weekday: "short",
+        hour: "numeric",
+        minute: "2-digit",
+      });
+}
+
+// Each provider error, in plain words. Cancelled says nothing: whoever
+// cancelled already knows.
+function message(error, tr) {
+  switch (error?.code) {
+    case errors.cancelled:
+      return "";
+    case errors.notInstalled:
+      return tr(
+        "Claude Code isn’t installed on this computer. Install it, then choose Claude again. Quick commands still work.",
+      );
+    case errors.notSignedIn:
+      return tr(
+        "Claude Code isn’t signed in. Connect Claude in Settings. Quick commands still work.",
+      );
+    case errors.otherSignIn:
+      return tr(
+        "Claude Code is signed in another way, not with your Claude subscription, so SkyFall didn’t use it.",
+      );
+    case errors.limitReached: {
+      const time = resetTime(error.detail?.resetsAt);
+      return time
+        ? tr(
+            "You’ve reached your Claude plan’s limit until {time}. Quick commands still work.",
+            { time },
+          )
+        : tr(
+            "You’ve reached your Claude plan’s limit for now. Quick commands still work.",
+          );
+    }
+    case errors.offline:
+      return tr("Claude can’t be reached. Check your network connection.");
+    case errors.timeout:
+      return tr("Claude didn’t answer in time. Nothing was done.");
+    case errors.crashed:
+      return tr("Claude Code stopped unexpectedly. Nothing was done.");
+    case errors.unavailable:
+      return tr("Claude is busy or having a problem right now. Try later.");
+    case errors.badReply:
+      return tr(
+        "Claude’s answer couldn’t be used, so SkyFall ignored it. Nothing was done.",
+      );
+    case errors.unsafe:
+      return tr(
+        "Claude Code started in a way SkyFall doesn’t allow, so SkyFall stopped it.",
+      );
+    case errors.disconnected:
+      return tr("SkyFall isn’t using Claude. Connect it again in Settings.");
+    case errors.badRequest:
+      return tr(
+        "That request is too long to send to Claude. Nothing was sent.",
+      );
+    default:
+      return tr("Claude couldn’t answer. Nothing was done.");
+  }
+}
+
+class ClaudeClient {
+  // callbacks are main.js's, plus `claude`: the ClaudeCode provider.
+  constructor(_, callbacks, request = fetch) {
+    Object.assign(this, callbacks);
+    this.tr ??= (text, values) =>
+      text.replace(/\{(\w+)\}/g, (gap, name) => values?.[name] ?? gap);
+    this.shortcuts ??= new LocalCommands();
+    this.request = request;
+    this.rate = 16000;
+    this.speech = new Speech(
+      () => {
+        this.interrupt();
+        this.status("Listening…");
+      },
+      (audio, pending) => this.ask(null, audio, pending),
+      this.prepare,
+      this.rate,
+    );
+    this.speech.useLocalTranscription(
+      (audio, signal) =>
+        transcribe(audio, this.request, signal, this.language, this.tr),
+      this.partial && ((text) => this.partial(text)),
+      (text) => complete(text, this.shortcuts, this.language),
+    );
+  }
+  voiceReady() {
+    return ready("whisper", this.request);
+  }
+  audio(bytes) {
+    if (this.closed) return;
+    this.speech.push(bytes);
+  }
+  // What was heard can still be a local command. Only the rest goes on.
+  async heard(audio, signal, pending) {
+    this.arm();
+    this.status("Transcribing locally…");
+    const text = await this.speech.transcript(audio, signal, pending);
+    if (signal.aborted) return { handled: true };
+    if (!text) {
+      noTranscript(this);
+      return { handled: true };
+    }
+    this.partial?.(text);
+    const workflow = this.workflow?.(text);
+    if (workflow) {
+      const result = await workflow;
+      if (!signal.aborted) this.done(result);
+      return { handled: true };
+    }
+    const numbered = this.numbers?.(text);
+    if (numbered) {
+      const result = await numbered;
+      if (!signal.aborted) this.done(result);
+      return { handled: true };
+    }
+    const step = this.shortcuts.match(text, this.language);
+    if (step) {
+      const result = await this.act(validate([step]), true);
+      if (signal.aborted) return { handled: true };
+      this.shortcuts.completed(step);
+      this.done(result || "Done · " + text);
+      return { handled: true };
+    }
+    if (this.point && (await this.point(text))) {
+      if (!signal.aborted) this.done("Marked");
+      return { handled: true };
+    }
+    return { text };
+  }
+  async ask(text, audio, pending) {
+    if (this.closed) return;
+    this.round?.abort();
+    const round = (this.round = pending?.controller ?? new AbortController());
+    const { signal } = round;
+    try {
+      if (audio) {
+        const heard = await this.heard(audio, signal, pending);
+        if (heard.handled || signal.aborted) return;
+        text = heard.text;
+      }
+      // Only once the owner's probe has shown that an image reaches Claude
+      // is a screenshot taken at all. Until then nothing is captured.
+      const sees = this.claude.imageVerified === true;
+      const history = [];
+      for (let i = 0; i < maxRounds; i++) {
+        this.arm();
+        let screenshot, hints;
+        if (sees) {
+          this.status("Looking…");
+          const frame = await this.frame();
+          if (signal.aborted) return;
+          if (!image(frame)) throw Error(this.tr("Missing screen image."));
+          // Names of controls only under shareControls, decided by observe.
+          hints = (this.observe && (await this.observe(frame))) || "";
+          if (signal.aborted) return;
+          screenshot = frame;
+        } else {
+          this.prepare?.();
+          this.status(
+            i
+              ? "Thinking…"
+              : this.tr(
+                  "Claude can’t see your screen yet, so it works from your words alone.",
+                ),
+          );
+        }
+        if (sees) this.status("Thinking…");
+        let streamed = "";
+        const reply = await this.claude.request(
+          {
+            objective: text,
+            // Only steps and what came of them. Never an earlier screenshot.
+            history: history.slice(),
+            hints: hints || undefined,
+            screenshot,
+          },
+          {
+            signal,
+            onText: (delta) => {
+              if (signal.aborted || typeof delta !== "string") return;
+              streamed += delta;
+              this.status(streamed);
+            },
+          },
+        );
+        screenshot = undefined;
+        if (signal.aborted) return;
+        const { answer = "", steps = [] } = reply || {};
+        if (!Array.isArray(steps) || !steps.length) {
+          if (typeof answer !== "string" || !answer.trim())
+            throw new ProviderError(errors.badReply, "Empty answer");
+          this.done(answer.trim());
+          return;
+        }
+        // The provider checked them already. Checked again here, because
+        // only checked steps ever reach act().
+        let checked;
+        try {
+          checked = validate(steps);
+        } catch {
+          throw new ProviderError(errors.badReply, "Steps failed validate()");
+        }
+        const result = await this.act(checked);
+        if (signal.aborted) return;
+        history.push({
+          steps: checked,
+          observed:
+            typeof result === "string" && result.trim()
+              ? result
+              : "Performed. SkyFall saw no problem.",
+        });
+      }
+      throw Error(
+        this.tr(
+          "Paused · Claude took 20 rounds without finishing. Ask to carry on.",
+        ),
+      );
+    } catch (error) {
+      if (signal.aborted) return;
+      if (error instanceof ProviderError) {
+        if (error.code === errors.cancelled) return;
+        return this.fail(message(error, this.tr));
+      }
+      this.fail(error?.message || message(null, this.tr));
+    } finally {
+      if (this.round === round) this.round = null;
+    }
+  }
+  interrupt() {
+    this.round?.abort();
+    this.speech.reset();
+    this.claude.cancel();
+    this.cancel?.();
+  }
+  close() {
+    this.closed = true;
+    this.round?.abort();
+    this.speech.reset();
+    this.claude.cancel();
+  }
+  fail(message) {
+    if (this.closed) return;
+    this.close();
+    this.error(message);
+  }
+}
+
+module.exports = { ClaudeClient, message, maxRounds, resetTime };
