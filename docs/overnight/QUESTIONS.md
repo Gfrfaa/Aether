@@ -34,3 +34,19 @@ Each entry gives the options, a recommendation and the safe, reversible choice t
 **Recommendation.** (b): enforce for every provider once the Windows helper can read the focused field's value.
 
 **Taken meanwhile.** (a). It is one switch in `app/main.js` (`enforce`), so widening it later is a one-line change with its tests.
+
+## Q4 · Spoken "stop" on the OpenAI Realtime voice path
+
+**Background.** With an OpenAI Realtime key, audio goes straight to OpenAI and SkyFall gets no transcript, so it can't recognise a spoken "stop" locally. A fix was built: ask OpenAI for input transcription and hold each voice action until the transcript arrives.
+
+**Why it was reverted** (`1cb23ee`, reverted). The transcription is billed extra, and every voice action waited up to 2 seconds.
+
+**Options.**
+
+- (a) Leave as is. Spoken "stop" on this path still interrupts the task, because speech onset already cancels, but the word also goes to the model. Esc, the Stop button and Ctrl+Alt+Shift+S always work.
+- (b) Turn the fix on, with the cost and delay.
+- (c) Run local Whisper beside Realtime just for stop words.
+
+**Recommendation.** (a) for now. You use Claude, which handles spoken stop locally.
+
+**Taken meanwhile.** (a).
