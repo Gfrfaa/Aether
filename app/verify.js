@@ -98,14 +98,14 @@ function expectedApp(name, platform = process.platform) {
 // only ever gives verified or the fallback. Windows Store apps such as
 // Calculator are hosted by ApplicationFrameHost.exe (or run as
 // CalculatorApp.exe), so a different process in front is not evidence of
-// failure. explorer.exe owns the desktop and the taskbar as well as folder
-// windows, so it is never proof either way (see openApp).
+// failure. The desktop shells, explorer.exe and Finder, own the desktop
+// (and the taskbar) as well as folder windows, so they are never proof
+// either way (see openApp).
 const owners = {
   win32: new Set(["notepad.exe", "chrome.exe", "msedge.exe"]),
   darwin: new Set([
     "calculator.app",
     "calendar.app",
-    "finder.app",
     "google chrome.app",
     "mail.app",
     "music.app",
@@ -120,9 +120,19 @@ function owns(expected, platform) {
   const key = expected.file ?? expected.id;
   return typeof key === "string" && !!owners[platform]?.has(key.toLowerCase());
 }
+// Every way expect.app or the table can name a desktop shell, on any
+// platform: whichever field names it, the shell rule applies.
+const shells = new Set([
+  "explorer.exe",
+  "explorer",
+  "finder.app",
+  "finder",
+  "com.apple.finder",
+]);
 const shell = (expected) =>
-  typeof expected.id === "string" &&
-  expected.id.toLowerCase() === "explorer.exe";
+  [expected.id, expected.file, expected.name].some(
+    (key) => typeof key === "string" && shells.has(key.toLowerCase()),
+  );
 function sameApp(front, expected) {
   const same = (a, b) =>
     typeof a === "string" &&
@@ -176,8 +186,8 @@ async function openApp(step, expect, facts) {
   if (!expected) return fallback(facts, "which app this opens");
   const front = await ask(facts, "frontApp");
   if (!front) return fallback(facts, "which app is in front");
-  if (platform === "win32" && shell(expected)) {
-    // explorer.exe is in front almost always (desktop, taskbar), so only a
+  if (shell(expected)) {
+    // The shell is in front almost always (desktop, taskbar), so only a
     // window fact can say the folder opened.
     if (expect.window == null || !sameApp(front, expected))
       return fallback(facts, "which folder window is in front");
@@ -201,8 +211,12 @@ async function switchWindow(expect, facts) {
 }
 // Verified only when the text is new: it occurs more often than before, or
 // the field grew by at least its length and holds it. Text that was already
-// there proves nothing. Typing changes pixels almost always, so the pixel
-// check is never consulted here.
+// there proves nothing. Failed only when the field didn't change at all (the
+// same length and the same count) and the text isn't there: a field that
+// changed may have taken the typing in another form (auto-capitalise,
+// autocorrect, a mask), and calling that failed would let recovery type it
+// twice. Typing changes pixels almost always, so the pixel check is never
+// consulted here.
 async function typeText(step, expect, facts, before) {
   const wanted = wantedText(step, expect);
   if (!wanted) return result("unverified", "There was no text to check.");
@@ -222,14 +236,20 @@ async function typeText(step, expect, facts, before) {
   value = lines(value);
   const count = occurrences(value, wanted);
   const grew = value.length - start.length >= wanted.length;
+  const unchanged = value.length === start.length && count === start.count;
   value = null;
   if (count > start.count || (grew && count > 0))
     return result("verified", "The text box has the text.");
-  if (count === 0)
-    return result("failed", "The text box doesn't have the text.");
+  if (unchanged && count === 0)
+    return result("failed", "The text box didn't change.");
+  if (unchanged)
+    return result(
+      "unverified",
+      "The text box already had this text, so SkyFall can't tell if it was typed.",
+    );
   return result(
     "unverified",
-    "The text box already had this text, so SkyFall can't tell if it was typed.",
+    "The text box changed, but SkyFall can't find the exact text in it.",
   );
 }
 

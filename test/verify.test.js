@@ -120,14 +120,24 @@ test("type: the field containing the text is verified", async () => {
   assert.equal(r.verdict, "verified");
 });
 
-test("type: a field without the text fails", async () => {
+// Second review, item 2: this used to assert that "" -> "help" fails. A field
+// that changed may have taken the typing in another form (auto-capitalise,
+// autocorrect), so failing it made recovery type the text twice. Only a field
+// that didn't change at all fails now.
+test("type: a field without the text that didn't change fails", async () => {
   const step = { action: "type", text: "hello" };
   let value = "";
   const facts = { changed: true, fieldValue: () => value };
   const before = await capture(step, facts);
   value = "help";
   const r = await verify(step, { before, facts });
-  assert.equal(r.verdict, "failed");
+  assert.equal(r.verdict, "unverified");
+  value = "";
+  const still = await capture(step, facts);
+  assert.equal(
+    (await verify(step, { before: still, facts })).verdict,
+    "failed",
+  );
 });
 
 test("type: an unreadable field is unverified, even when pixels changed", async () => {
@@ -173,7 +183,9 @@ test("reasons never repeat the text, the value, the window or the path", async (
   ];
   assert.deepEqual(
     results.map((r) => r.verdict),
-    ["verified", "failed", "unverified", "failed", "failed"],
+    // The second used to read "failed": the field changed without the text,
+    // which is "unverified" since the second review (item 2).
+    ["verified", "unverified", "unverified", "failed", "failed"],
   );
   for (const r of results) assert.doesNotMatch(r.reason, /s3cret|ecret/);
 });
@@ -432,9 +444,92 @@ test("type: the field growing by the text and holding it is verified", async () 
   assert.equal(result.verdict, "verified");
 });
 
-test("type: a field that doesn't hold the text after the step fails", async () => {
+// Second review, item 2: this used to expect "failed" for "" -> "help".
+test("type: a field that changed without holding the text is unverified", async () => {
   const { result } = await typed("hello", "", "help", { changed: true });
-  assert.equal(result.verdict, "failed");
+  assert.equal(result.verdict, "unverified");
+  const same = await typed("hello", "abc", "abc", { changed: true });
+  assert.equal(same.result.verdict, "failed");
+});
+
+test("type: a field that transformed the text is unverified, not failed", async () => {
+  for (const [before, after] of [
+    ["", "Hello"],
+    ["Dear Sam, ", "Dear Sam, Hello"],
+    ["", "hellp"],
+    ["", "h e l l o"],
+  ]) {
+    const { result } = await typed("hello", before, after, { changed: true });
+    assert.equal(result.verdict, "unverified", after);
+  }
+});
+
+test("type: only an unchanged field fails, and text already there isn't proof", async () => {
+  // Same length and count, text absent: nothing was typed.
+  assert.equal((await typed("hello", "", "")).result.verdict, "failed");
+  assert.equal((await typed("hello", "abc", "abc")).result.verdict, "failed");
+  // Same length and count, text present: it may have replaced a selection
+  // of the same words, so SkyFall can't tell.
+  assert.equal(
+    (await typed("hello", "hello", "hello")).result.verdict,
+    "unverified",
+  );
+});
+
+// Second review, item 4: the desktop shell is in front whenever the desktop is.
+test("open: a folder on macOS is never verified from Finder alone", async () => {
+  for (const text of ["files", "downloads", "documents", "desktop"])
+    for (const changed of [true, false]) {
+      const r = await verify(
+        { action: "open", text },
+        {
+          facts: {
+            platform: "darwin",
+            changed,
+            frontApp: () => ({
+              id: "com.apple.finder",
+              name: "Finder",
+              file: "Finder.app",
+            }),
+          },
+        },
+      );
+      assert.equal(r.verdict, changed ? "changed" : "unverified", text);
+    }
+  // Another app in front isn't proof the folder didn't open either.
+  const other = await verify(
+    { action: "open", text: "downloads" },
+    {
+      facts: {
+        platform: "darwin",
+        frontApp: () => ({ id: "com.apple.Safari", file: "Safari.app" }),
+      },
+    },
+  );
+  assert.equal(other.verdict, "unverified");
+});
+
+test("open: the shell rule holds however expect.app names the shell", async () => {
+  const cases = [
+    ["win32", { file: "explorer.exe" }, { id: "explorer.exe" }],
+    [
+      "win32",
+      { file: "EXPLORER.EXE" },
+      { id: "explorer.exe", file: "explorer.exe" },
+    ],
+    ["win32", { name: "explorer" }, { id: "explorer.exe", name: "explorer" }],
+    ["win32", { id: "Explorer.EXE" }, { id: "explorer.exe" }],
+    ["darwin", { file: "Finder.app" }, { file: "Finder.app" }],
+    ["darwin", { id: "com.apple.finder" }, { id: "com.apple.finder" }],
+    ["darwin", { name: "Finder" }, { name: "Finder" }],
+  ];
+  for (const [platform, app, front] of cases) {
+    const r = await verify(
+      { action: "open", text: "downloads" },
+      { expect: { app }, facts: { platform, frontApp: () => front } },
+    );
+    assert.equal(r.verdict, "unverified", JSON.stringify(app));
+  }
 });
 
 test("type: unreadable before or after is unverified", async () => {
