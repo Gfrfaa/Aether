@@ -47,6 +47,16 @@ function puff(seed, flat) {
     }
   return canvas;
 }
+// Whether the sky keeps moving. It rests when nobody can see it or nobody is
+// using the window, and starts again on the next key or pointer movement. A
+// climb between steps always finishes, so the picture ends at the right
+// height. Under reduced motion it is drawn once and never moves.
+const idleLimit = 30000;
+function shouldAnimate({ hidden, focused, idleMs, reducedMotion, climbing }) {
+  if (hidden || reducedMotion) return false;
+  if (climbing) return true;
+  return focused && idleMs < idleLimit;
+}
 class Sky {
   constructor(canvas) {
     this.canvas = canvas;
@@ -54,7 +64,17 @@ class Sky {
     this.still = matchMedia("(prefers-reduced-motion: reduce)");
     this.clouds = [puff(5), puff(23), puff(61), puff(90, true)];
     this.last = 0;
+    this.input = performance.now();
+    // Time spent resting, so the sky carries on where it stopped.
+    this.rested = 0;
     document.addEventListener("visibilitychange", () => this.run());
+    addEventListener("focus", () => this.run());
+    for (const type of ["pointermove", "pointerdown", "keydown", "wheel"])
+      addEventListener(type, () => this.wake(), { passive: true });
+  }
+  wake() {
+    this.input = performance.now();
+    this.run();
   }
   climb(to) {
     this.from = this.height;
@@ -67,6 +87,11 @@ class Sky {
     const step = (time) => {
       this.frame = null;
       if (document.hidden) return;
+      if (this.stopped !== undefined) {
+        this.rested += time - this.stopped;
+        this.last += time - this.stopped;
+        this.stopped = undefined;
+      }
       // 30 frames a second is enough for mist and stars.
       if (time - this.last > 30) {
         this.last = time;
@@ -76,8 +101,20 @@ class Sky {
         const ease = 1 - (1 - t) ** 3;
         this.height =
           (this.from ?? 0) + (this.target - (this.from ?? 0)) * ease;
-        this.draw(this.still.matches ? 52000 : time);
+        this.draw(this.still.matches ? 52000 : time - this.rested);
         if (this.still.matches) return;
+        if (
+          !shouldAnimate({
+            hidden: document.hidden,
+            focused: document.hasFocus(),
+            idleMs: performance.now() - this.input,
+            reducedMotion: false,
+            climbing: t < 1,
+          })
+        ) {
+          this.stopped = time;
+          return;
+        }
       }
       this.frame = requestAnimationFrame(step);
     };
@@ -174,3 +211,5 @@ class Sky {
     c.fillRect(0, 400, 720, 200);
   }
 }
+if (typeof module !== "undefined")
+  module.exports = { shouldAnimate, idleLimit };
