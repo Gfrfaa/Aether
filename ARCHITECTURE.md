@@ -55,12 +55,12 @@ Every client follows the same unwritten contract, which `main.js:1765-1870` puts
 | `gemini`, `routerlive` | `gemini.js`, `gemini-wire.js` | Gemini Live WebSocket |
 | `here`, `ollama`, `studio` | `local-vision.js`, `on-device.js` | llama.cpp / Ollama with a JSON schema |
 
-Claude is reachable today only through gateways, as `anthropic/claude-haiku-5.5` via OpenRouter, Vercel or TrustedRouter. **There is no direct Anthropic client.**
+In Opensky 0.9.2, Claude was reachable only through gateways, as `anthropic/claude-haiku-5.5` via OpenRouter, Vercel or TrustedRouter. Phase 1 adds the `claude` provider id: `app/intelligence/claude-client.js` over the signed-in Claude Code CLI (section 1b, [DECISIONS.md](DECISIONS.md) D3). There is still no client that calls the Anthropic API itself.
 
 ### Perception
 
 - **Capture.** `getDisplayMedia` captures the **primary display only**. Frames are sampled on demand and dedupe happens only in the Codex and Gemini clients.
-- **Structure.** On Windows, UI Automation lists up to 48 clickable controls in the foreground window (`controls/map.js`). These are sent only when "share button names" is on, and they are labelled as untrusted. Text fields are excluded.
+- **Structure.** On Windows, UI Automation lists up to 48 clickable controls in the foreground window (`controls/map.js`). These are sent only when "share button names" is on, and they are labelled as untrusted. Text fields are excluded from that map. Phase 1 adds one read of a field's value, for the verifier only (section 1b).
 - **OCR.** OCR is used only to place a "point at X" label. It never drives input.
 - **Verification.** A change on screen is detected by pixel diffs of JPEG patches (`controls/review.js:50-79`, `guard.after`).
 
@@ -81,20 +81,47 @@ Claude is reachable today only through gateways, as `anthropic/claude-haiku-5.5`
 
 Conversation history lives in memory only: the last 8 messages. There is no long-term memory and no activity log.
 
-## 1b. Added in Phase 1A
+## 1b. Added in Phase 1
+
+Phase 1A laid the foundations, 1B added Claude and the task loop, and 1C wired capture, exclusions, resources and state. Paths are under `app/`, except `scripts/bench.js` at the repository root.
 
 | Module | Role |
 | --- | --- |
-| `app/ipc-guard.js` | `fromWindow()` sender-frame check and payload validators. Every `ipcMain` handler in `main.js` uses it, and a test enforces that |
-| `app/atomic-file.js` | Write-to-temp, fsync and rename for `preferences.json` and `workflows.json`. A damaged file is kept aside |
-| `app/perf.js` | Bounded timing series (median, p95, max) always on. CPU, memory and event-loop sampling only with `SKYFALL_PERF=1`. Report in `userData/diagnostics` |
+| `intelligence/provider.js` | The provider contract (`status`, `request`, `cancel`, `close`), its states and its structured errors. A provider only proposes. It never acts |
+| `intelligence/claude-code.js` | The `ClaudeCode` provider. Finds the native `claude` without a shell, checks `--version` and `auth status`, runs `auth login` on Connect, and runs one locked-down `claude -p --output-format stream-json` process per round. Builds the child environment, the round's stdin, and checks every step Claude proposes |
+| `intelligence/claude-client.js` | The bar's client for the `claude` provider id, with the same contract as the other clients. Local Whisper for speech, local commands first, then up to 20 rounds: request, `act()`, `judge()`, history |
+| `intelligence/claude-prompt.js` | Claude's two system prompts, with and without the screen, and `blindActions` (`open`, `wait`) |
+| `task.js` | One in-memory task record per request: state machine, steps with keyed fingerprints, outcomes, the replan and round budget, and D5's refusals (`repeat`, `type`, `budget`, `replan`) |
+| `verify.js` | Gives each step a verdict (`verified`, `failed`, `unverified`, `changed`) from injected facts. Keeps only a count, a length and a keyed hash of a field's value |
+| `recovery.js` | Pure: turns a verdict into `done`, `continue`, `replan`, `ask`, `stop` or `fail` (D5), and `allow()` refuses a repeat during recovery |
+| `displays.js` | Pure: which display a task works on, and the 0–1000 grid in DIP and physical pixels for any display |
+| `frames.js` | Pure: frame size and JPEG quality (1440 px, 0.78 today), crop regions on the grid, and unchanged-frame hashes |
+| `exclusions.js` | The sensitive-app list, its validation and the match against the app in front. `excludedNow()` and `keepOut()` in `main.js` apply it before every capture and input |
+| `resources.js` | The resource policy (`idle`, `active`, `background`, `gaming`) and one registry that ends every helper on quit |
+| `ui-state.js` | Pure: one presentation state for the bar, sent on the `state` channel. The bar doesn't use it yet |
+| `migrate.js` | Copies `preferences.json` and `workflows.json` from the old Opensky data folder once, never overwriting |
+| `atomic-file.js` | Write to a temp file, fsync and rename. A damaged JSON file is kept aside |
+| `ipc-guard.js` | `fromWindow()` sender-frame check and payload validators. Every `ipcMain` handler uses it, and a test enforces that |
+| `perf.js` | Bounded timing series (median, p95, max) always on. CPU, memory and event-loop sampling only with `SKYFALL_PERF=1`, written to `userData/diagnostics` on quit |
+| `emergency.js` | The global stop shortcut, registered for the whole session, with fallbacks. Calls `emergencyStop()`: unpin, cancel Claude and its sign-in, `stop()` |
+| `headless/exclude.js` | The same sensitive-app rule for the CLI, with `--exclude` |
+| `controls/windows.js` (changed) | The UI Automation helper now also answers `field`: the focused field's identity, kind, scroll and, for the verifier only, its value. Never a password field's |
 | `scripts/bench.js` | `npm run bench`: the real app, one state at a time, with per-process snapshots and GPU counters on Windows |
-| `app/emergency.js` | Global stop shortcut, registered for the whole session, with fallbacks. Calls `emergencyStop()` → unpin → `stop()` |
-| `app/intelligence/provider.js` | Provider contract, states and structured errors (Level 3) |
-| `app/intelligence/claude-code.js` | Finds the native `claude` and runs only `--version` and `auth status`, without a shell and without API-key variables. Requests return `notImplemented` until Phase 1B |
-| `app/migrate.js` | Copies settings and workflows from the old Opensky data folder once |
 
-Execution levels: **Level 1** (built-in commands) and **Level 2** (saved workflows) run in `run()` before any provider and need no network or account. **Level 3** goes through a provider, and its state is reported, never simulated.
+### How a typed request flows now
+
+1. The bar sends `command`. `ipc-guard.js` checks the sender. "Stop" or "cancel" ends here with `personStop()`.
+2. `run()` tries **Level 1** (built-in commands, numbers, pointing) and **Level 2** (saved workflows). They need no network or account. A step that sends input is refused while a sensitive app is in front.
+3. Otherwise `newTask()` opens a task record and `connect()` builds the client for the chosen provider (**Level 3**).
+4. With Claude, each round `ClaudeCode.request()` checks the sign-in (at most 60 s old), starts `claude -p` in a new temp folder and writes one message to stdin. With other providers, the client asks for a frame through `media()`. Each capture first calls `keepOut("capture")`. Claude asks for no frame until `imageVerified` is set, and that is off.
+5. The reply's steps are checked (`checkReply()`, then `validate()` again in the client) and go to `act()`. For Claude, `act()` runs with `enforce`: `task.propose()`, `task.start()` and `recovery.allow()` may refuse a step, and the batch stops there. For every other provider the record is bookkeeping only.
+6. `act()` calls `keepOut("input")` for the whole batch, then for each step the guard's checks, the approval window where needed, and `keepOut("input")` again after every wait and question. Then the input, once.
+7. `guard.after()` checks the screen, and `verify.js` gives the step a verdict from the facts it can read: on Windows, for an AI's steps, the UI Automation helper's facts too.
+8. For Claude, `judge()` asks `recovery.decide()` what comes next, and the client adds the steps and SkyFall's own words about them to the next round's history. At most 20 rounds and 2 replans per step.
+
+Stop, Esc, the emergency stop and a takeover raise the `epoch`, as before. Stop and the emergency stop also cancel Claude's round, and the emergency stop also ends a sign-in that is still waiting.
+
+Not yet confirmed on a real laptop: Claude Code's real output with SkyFall's flags, image input, `claude auth login` without a terminal, two displays with different scaling, and which program fronts Windows Security ([docs/overnight/LAPTOP.md](docs/overnight/LAPTOP.md)).
 
 ## 2. Proposed target architecture
 
@@ -123,7 +150,7 @@ flowchart TB
 
 Principles:
 
-- **Claude goes in through the existing client contract.** Phase 1 adds `app/anthropic.js`, written against the official `@anthropic-ai/sdk`, and keeps the same contract as the other clients. Before that, `main.js:connect()` gets a written interface file.
+- **Claude goes in through the existing client contract.** Superseded by [DECISIONS.md](DECISIONS.md) D3: Phase 1 reaches Claude through the signed-in Claude Code CLI (`app/intelligence/`), not through `@anthropic-ai/sdk`, and the provider contract is written down in `app/intelligence/provider.js`.
 - **The executor and guard stay.** The safety layer has good tests and is the strongest part of the codebase. The task state, verification and recovery loops (Phase 4) wrap it instead of replacing it. "No automatic retry of input" stays the rule. Recovery means a new plan that goes through review again, never replaying a click.
 - **Perception gets richer, one layer at a time.** First the UIA tree (Value, Text and Scroll patterns), window and process metadata, and region crops. Full-screen vision comes last.
 - **main.js is split along the seams it already has,** one seam per change: config, voice, capture, execution, model connection. Each split is covered by the tests that already exist.
