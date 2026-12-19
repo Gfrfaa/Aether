@@ -650,19 +650,21 @@ eachPlatform(
 
 const told = (main) => lastEnd(main)?.notice?.text;
 
+// Claude's batches, opened in blind mode (open and wait only).
+const claudeBatch = (...steps) => ({ answer: "", steps, sawScreen: false });
+const open = (text) => ({ action: "open", text });
+
 eachPlatform(
-  "a model step that may already have happened is not sent again, and the person is told",
+  "Claude: a step that may already have happened is not sent again, and the person is told",
   async (t, platform) => {
     const driver = desk();
-    let second;
     const main = loadMain(t, {
       platform,
       driver,
-      client: fakeClient(async (client) => {
-        await client.act([{ action: "open", text: "downloads" }]);
-        second = client.act([{ action: "open", text: "downloads" }]);
-        return second;
-      }),
+      request: (_input, _options, n) =>
+        n === 1
+          ? claudeBatch(open("downloads"), open("downloads"))
+          : { answer: "Finished.", steps: [], sawScreen: false },
     });
     main.setVerify(async () => ({
       verdict: "unverified",
@@ -670,8 +672,8 @@ eachPlatform(
     }));
     main.command("Show me what I downloaded");
     await untilEnded(main);
-    await assert.rejects(second, /didn’t repeat a step it couldn’t confirm/);
     assert.deepEqual(main.opened, ["downloads"]);
+    assert.equal(main.claude.requests.length, 1);
     assert.equal(lastEnd(main).kind, "notice");
     assert.equal(
       told(main),
@@ -680,6 +682,30 @@ eachPlatform(
     const { task } = main.created.at(-1);
     assert.equal(task.steps.length, 1);
     assert.equal(task.status, "PAUSED");
+  },
+);
+
+eachPlatform(
+  "other AIs: the record only keeps count, and every step runs as before",
+  async (t, platform) => {
+    const driver = desk();
+    const main = loadMain(t, {
+      platform,
+      driver,
+      client: fakeClient(async (client) => {
+        await client.act([{ action: "open", text: "downloads" }]);
+        return client.act([{ action: "open", text: "downloads" }]);
+      }),
+    });
+    main.setVerify(async () => ({ verdict: "unverified" }));
+    const before = perf.stats("task.bookkeeping").count;
+    main.command("Show me what I downloaded");
+    await untilEnded(main);
+    assert.deepEqual(main.opened, ["downloads", "downloads"]);
+    assert.deepEqual(lastEnd(main), { kind: "done", text: "Done" });
+    // The step the record would refuse goes unrecorded and is counted.
+    assert.equal(main.created.at(-1).task.steps.length, 1);
+    assert.ok(perf.stats("task.bookkeeping").count > before);
   },
 );
 
@@ -703,45 +729,71 @@ eachPlatform(
   },
 );
 
+// The record refuses a step that isn't the same as any before it, as it does
+// for every input after an unconfirmed one.
+function refusing(main, code) {
+  const create = main.tasks.create;
+  main.tasks.create = (options) => {
+    const task = create(options);
+    const propose = task.propose.bind(task);
+    task.propose = (step, more) => {
+      if (step.text === "documents")
+        throw new TaskError(code, "Refused by the record.");
+      return propose(step, more);
+    };
+    return task;
+  };
+}
+
 eachPlatform(
-  "any refusal from the record stops a model batch before its input",
+  "Claude: any refusal from the record stops the batch before its input",
   async (t, platform) => {
     for (const code of ["repeat", "type"]) {
       const driver = desk();
-      let second;
       const main = loadMain(t, {
         platform,
         driver,
-        client: fakeClient(async (client) => {
-          await client.act([{ action: "open", text: "downloads" }]);
-          second = client.act([
-            { action: "open", text: "documents" },
-            { action: "open", text: "pictures" },
-          ]);
-          return second;
-        }),
+        request: (_input, _options, n) =>
+          n === 1
+            ? claudeBatch(open("downloads"))
+            : n === 2
+              ? claudeBatch(open("documents"), open("pictures"))
+              : { answer: "Finished.", steps: [], sawScreen: false },
       });
       main.setVerify(async () => ({ verdict: "verified" }));
-      const create = main.tasks.create;
-      main.tasks.create = (options) => {
-        const task = create(options);
-        const propose = task.propose.bind(task);
-        // The record refuses a step that isn't the same as any before it,
-        // as it does for every input after an unconfirmed one.
-        task.propose = (step, more) => {
-          if (step.text === "documents")
-            throw new TaskError(code, "Refused by the record.");
-          return propose(step, more);
-        };
-        return task;
-      };
+      refusing(main, code);
       main.command("Show me where my files are");
       await untilEnded(main);
-      await assert.rejects(second, /didn’t (?:repeat|run)/);
       // Nothing after the refused step ran either.
       assert.deepEqual(main.opened, ["downloads"], code);
+      assert.equal(main.claude.requests.length, 2, code);
       assert.equal(lastEnd(main).kind, "notice", code);
+      assert.match(told(main), /didn’t (?:repeat|run)/, code);
     }
+  },
+);
+
+eachPlatform(
+  "other AIs: a refusal from the record never blocks a step",
+  async (t, platform) => {
+    const driver = desk();
+    const main = loadMain(t, {
+      platform,
+      driver,
+      client: fakeClient(async (client) => {
+        await client.act([{ action: "open", text: "downloads" }]);
+        return client.act([
+          { action: "open", text: "documents" },
+          { action: "open", text: "pictures" },
+        ]);
+      }),
+    });
+    main.setVerify(async () => ({ verdict: "verified" }));
+    refusing(main, "repeat");
+    main.command("Show me where my files are");
+    await untilEnded(main);
+    assert.deepEqual(main.opened, ["downloads", "documents", "pictures"]);
+    assert.deepEqual(lastEnd(main), { kind: "done", text: "Done" });
   },
 );
 

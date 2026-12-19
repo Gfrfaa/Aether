@@ -1643,15 +1643,18 @@ async function checkStep(step, { startedAt, changed, captured }) {
     reason: "SkyFall could not check the result.",
   };
 }
-// D5: a step a model proposes is never sent when it may already have
+// D5: a step Claude proposes is never sent when it may already have
 // happened, or when the record can't take it. The batch stops there and the
-// person is told; nothing is dropped silently. The person's own commands are
-// theirs to repeat, and each is a task of its own.
+// person is told; nothing is dropped silently. Enforcement scope (D5): only a
+// batch Claude proposed is held to the record (`enforce`). For every other
+// AI, and for the person's own commands and workflows, the record is only
+// bookkeeping: a refusal is counted and that step goes unrecorded, and their
+// guard rules decide as before.
 const notRepeated =
   "Paused · SkyFall didn’t repeat a step it couldn’t confirm.";
 const notRun = "Paused · SkyFall didn’t run that step. Ask again.";
-function refuse(error, own) {
-  if (own || error?.name !== "TaskError") return;
+function refuse(error, enforce) {
+  if (!enforce || error?.name !== "TaskError") return;
   if (error.code === "repeat") throw Error(notRepeated);
   if (["type", "budget", "replan", "unknown"].includes(error.code))
     throw Error(notRun);
@@ -1765,7 +1768,7 @@ async function keyboardTarget(signal, check, expected) {
   return target;
 }
 async function execute(steps, localOnly, resolveStep, options = {}) {
-  const { task, judged = false, own = false } = options;
+  const { task, judged = false, enforce = false } = options;
   // Only the batch's first step that sends input replaces the earlier one.
   let replacing = options.replanOf ?? null;
   if (judged) lastJudged = { task, id: null };
@@ -1843,7 +1846,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
           expected: expectation(s),
         });
       } catch (error) {
-        refuse(error, own);
+        refuse(error, enforce);
         perf.record("task.bookkeeping", 1);
       }
     }
@@ -1855,7 +1858,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       try {
         task.start(stepId);
       } catch (error) {
-        refuse(error, own);
+        refuse(error, enforce);
         perf.record("task.bookkeeping", 1);
       }
     };
@@ -2252,7 +2255,7 @@ function connect() {
       act(steps, !!localOnly && !steps.some((s) => needsReview(s)), {
         own: !!localOnly,
         ...(mode === "claude" && !localOnly
-          ? { judged: true, replanOf: replanOf ?? null }
+          ? { judged: true, enforce: true, replanOf: replanOf ?? null }
           : {}),
       }),
     // What to do after Claude's batch (app/recovery.js), and one reasoning
