@@ -232,7 +232,7 @@ test("a reply is shown as text, with only bold, lists and web addresses formatte
 test("download progress doesn't cover a reply or come back after it is closed", async () => {
   const { get, ui, text } = loadBar();
   const update = (percent) =>
-    ui("update", { title: "Getting Opensky 0.10", text: "", percent });
+    ui("update", { title: "Getting SkyFall 0.10", text: "", percent });
   await update(0);
   await update(40);
   assert.equal(get("sheet").querySelector(".prog i").style.width, "40%");
@@ -403,7 +403,7 @@ test("the bar takes a new request after someone took over", async () => {
   assert.equal(typed.get("prompt").value, "h");
   assert.deepEqual(typed.sent, []);
   // With the microphone still on, typing turns it off, as it does while
-  // Opensky listens.
+  // SkyFall listens.
   const heard = loadBar();
   await heard.submit();
   await heard.ui("end", { kind: "paused", text: "Paused. You took over." });

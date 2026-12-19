@@ -32,7 +32,7 @@ function entries({
   if (busy) list.push({ id: "stop", label: tr("Stop") });
   list.push({
     id: "show",
-    label: tr("Ask Opensky"),
+    label: tr("Ask SkyFall"),
     hint: keys.join(mac ? " " : " + "),
   });
   if (!busy && listening !== undefined)
@@ -54,20 +54,20 @@ function entries({
       label: tr(updateReady ? "Restart to update" : "Check for updates"),
     });
   if (!list.at(-1).line) list.push({ line: true });
-  list.push({ id: "quit", label: tr("Quit Opensky"), hint: mac ? "⌘ Q" : "" });
+  list.push({ id: "quit", label: tr("Quit SkyFall"), hint: mac ? "⌘ Q" : "" });
   return list;
 }
 
-// Where Opensky lives: the menu bar or tray, the Dock or taskbar, or both.
+// Where SkyFall lives: the menu bar or tray, the Dock or taskbar, or both.
 class Presence {
   constructor({ state, choose, open, tr }) {
     Object.assign(this, { state, choose, open, tr });
-    this.tip = "Opensky";
+    this.tip = "SkyFall";
     ipcMain.on("menu:size", (event, height) => {
       if (!fromWindow(event, this.menu)) return;
       if (Number.isFinite(height)) this.place(Math.ceil(height));
     });
-    // Quitting closes every window. One that refuses would keep Opensky running
+    // Quitting closes every window. One that refuses would keep SkyFall running
     // where nobody can see it, and no update could be installed.
     app.on("before-quit", () => (this.quitting = true));
     ipcMain.on("menu:choose", (event, id) => {
@@ -135,7 +135,7 @@ class Presence {
       transparent: true,
       resizable: true,
       show: false,
-      title: "Opensky",
+      title: "SkyFall",
       icon: path.join(__dirname, "../assets/icon.png"),
       webPreferences: { sandbox: true, contextIsolation: true },
     }));
@@ -164,7 +164,7 @@ class Presence {
     else if (!win && this.tray)
       this.tray.setContextMenu(Menu.buildFromTemplate(this.template()));
   }
-  // The right-click menu of Opensky's button in the Windows taskbar.
+  // The right-click menu of SkyFall's button in the Windows taskbar.
   tasks() {
     const task = (id, title) => ({
       program: process.execPath,
@@ -175,7 +175,7 @@ class Presence {
       iconIndex: 0,
     });
     app.setUserTasks([
-      task("show", this.tr("Ask Opensky")),
+      task("show", this.tr("Ask SkyFall")),
       task("settings", this.tr("Settings…")),
       task("stop", this.tr("Stop")),
     ]);

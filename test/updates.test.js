@@ -10,7 +10,7 @@ const { translate } = require("../app/i18n");
 const release = (version, ...names) => ({
   tag_name: "v" + version,
   assets: names.map((name) => ({
-    name: name.startsWith("latest") ? name : "Opensky-" + version + "-" + name,
+    name: name.startsWith("latest") ? name : "SkyFall-" + version + "-" + name,
     state: "uploaded",
   })),
 });
@@ -19,7 +19,7 @@ const manifest = {
   version: "0.10.1",
   files: [
     {
-      url: "Opensky-0.10.1-mac-arm64.zip",
+      url: "SkyFall-0.10.1-mac-arm64.zip",
       sha512: Buffer.alloc(64).toString("base64"),
     },
   ],
@@ -88,6 +88,8 @@ function fixture(answers, overrides = {}) {
     quitAndInstall: () => events.push("install"),
   };
   const client = new Updates({
+    // The mechanism is tested against the release feed it was written for.
+    repository: "saadkamal/opensky",
     app: { getVersion: () => "0.6.2", isPackaged: true },
     platform: "darwin",
     arch: "arm64",
@@ -141,7 +143,7 @@ test("Chinese update prompts preserve version numbers and the choice to defer", 
     });
     await client.check();
     assert.equal(prompt.action, download);
-    assert.match(prompt.title, /Opensky 0\.10\.1/);
+    assert.match(prompt.title, /SkyFall 0\.10\.1/);
     assert.match(prompt.text, /0\.6\.2/);
     assert.deepEqual(events, []);
   }
@@ -213,7 +215,7 @@ test("quitting still installs the update after the timers stop", async () => {
   client.schedule(false);
   assert.equal(engine.autoInstallOnAppQuit, false);
 });
-test("a restart waits until Opensky has nothing to do", async () => {
+test("a restart waits until SkyFall has nothing to do", async () => {
   let busy = true;
   const { client, events } = await daily([true], { busy: () => busy });
   await client.check(false);
@@ -269,7 +271,7 @@ test("Check now joins a download that already started", async () => {
   await started.promise;
   shown.length = 0;
   await client.check();
-  assert.deepEqual(shown, [["Getting Opensky 0.10.1", 0]]);
+  assert.deepEqual(shown, [["Getting SkyFall 0.10.1", 0]]);
   file.resolve();
   await check;
   assert.deepEqual(events, [address, "Restart", "stop", "install"]);
@@ -301,7 +303,7 @@ test("turning it off during the check stops before the download", async () => {
 });
 test("only an installed copy replaces itself", () => {
   const files = new Set([
-    "/Programs/Opensky/Uninstall Opensky.exe",
+    "/Programs/SkyFall/Uninstall SkyFall.exe",
     "/home/sam/Apps",
   ]);
   const installs = (platform, execPath, env = {}) =>
@@ -312,21 +314,21 @@ test("only an installed copy replaces itself", () => {
       exists: (file) => files.has(file.replaceAll("\\", "/")),
       writable: (folder) => files.has(folder),
     });
-  const app = "Opensky.app/Contents/MacOS/Opensky";
+  const app = "SkyFall.app/Contents/MacOS/SkyFall";
   assert.ok(installs("darwin", "/Applications/" + app));
   // A disk image, or a download macOS runs from a read-only copy.
-  assert.ok(!installs("darwin", "/Volumes/Opensky/" + app));
+  assert.ok(!installs("darwin", "/Volumes/SkyFall/" + app));
   assert.ok(!installs("darwin", "/private/var/x/AppTranslocation/1/d/" + app));
-  assert.ok(installs("win32", "/Programs/Opensky/Opensky.exe"));
-  assert.ok(!installs("win32", "/Downloads/Opensky/Opensky.exe"));
+  assert.ok(installs("win32", "/Programs/SkyFall/SkyFall.exe"));
+  assert.ok(!installs("win32", "/Downloads/SkyFall/SkyFall.exe"));
   const image = (folder) =>
-    installs("linux", "/tmp/opensky", { APPIMAGE: folder + "/Opensky" });
+    installs("linux", "/tmp/opensky", { APPIMAGE: folder + "/SkyFall" });
   assert.ok(image("/home/sam/Apps"));
   assert.ok(!image("/opt"));
   assert.ok(!installs("linux", "/opt/opensky/opensky"));
 });
 
-test("GitHub hears nothing until Opensky has said it checks", async (t) => {
+test("GitHub hears nothing until SkyFall has said it checks", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
   const asked = (choice, packaged = true) => {
     let requests = 0;
@@ -428,7 +430,7 @@ test("download progress ignores non-finite percentages and clamps valid ones", a
   });
   await client.check();
   // Once when the download starts, then for every valid number.
-  const text = "Getting Opensky 0.10.1";
+  const text = "Getting SkyFall 0.10.1";
   assert.deepEqual(progress, [
     [text, 0],
     [text, 0],
@@ -459,4 +461,32 @@ test("an updater error while the restart prompt is open invalidates its confirma
   assert.ok(events.includes("View releases"));
   assert.ok(!events.includes("stop"));
   assert.ok(!events.includes("install"));
+});
+
+test("without a release feed nothing is checked, scheduled or announced", async () => {
+  const asked = [];
+  const requests = [];
+  const client = new Updates({
+    app: { getVersion: () => "0.9.2", isPackaged: true },
+    shell: { openExternal: async (url) => requests.push(url) },
+    request: async (url) => requests.push(url),
+    ask: async (question) => asked.push(question.title),
+  });
+  assert.equal(client.repository, null);
+  client.schedule(true);
+  assert.equal(client.enabled, false);
+  assert.equal(client.shouldTell(undefined), false);
+  await client.check(true);
+  await client.check(false);
+  await client.page();
+  assert.deepEqual(requests, []);
+  assert.deepEqual(asked, ["Updates are off"]);
+  client.close();
+});
+
+test("a repository name must be owner/name", () => {
+  const app = { getVersion: () => "0.9.2", isPackaged: true };
+  assert.equal(new Updates({ app, repository: "a/b" }).repository, "a/b");
+  for (const bad of ["a", "a/b/c", "https://evil.example/a/b", "", 5])
+    assert.equal(new Updates({ app, repository: bad }).repository, null);
 });
