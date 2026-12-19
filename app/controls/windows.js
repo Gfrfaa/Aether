@@ -4,8 +4,9 @@ const { cleanName, focusData } = require("./map");
 
 // Windows PowerShell ships with the .NET Framework UI Automation client. Keep
 // it out of Electron's UI thread: a single provider call can block indefinitely.
-// This entire command is constant. Only a PID, window token, point and (after
-// verifying the response) a fixed acknowledgement ever travel over stdin.
+// This entire command is constant. Only requestLine() lines travel over stdin:
+// a fixed kind, a PID, a window token, a point and (after verifying the
+// response) a fixed "invoke" or "skip". The helper checks them again.
 const script = String.raw`
 $ErrorActionPreference = 'Stop'
 $writer = [IO.StreamWriter]::new([Console]::OpenStandardOutput(), [Text.UTF8Encoding]::new($false))
@@ -243,8 +244,10 @@ public sealed class ActiveWindow {
 '@
 $line = [Console]::ReadLine()
 if ($null -eq $line) { exit 0 }
-$request = ConvertFrom-Json -InputObject $line
-# Compiling takes a second, so this one stays and answers until stdin closes.
+$request = $null
+try { $request = ConvertFrom-Json -InputObject $line } catch { $request = $null }
+# Compiling takes a second, so both kinds of helper stay and answer until stdin
+# closes. This one only says where the keys go.
 if ($request.follow) {
   while ($null -ne $line) {
     $request = ConvertFrom-Json -InputObject $line
@@ -255,19 +258,83 @@ if ($request.follow) {
   }
   exit 0
 }
-# Starting took until here. From now on the app is being asked.
-$writer.WriteLine('"ready"')
-$view = [ActiveWindow]::new($request.self)
-if ($request.window) {
-  if ($request.window -cne $view.window) { exit 1 }
-  $view.Probe($request.x, $request.y)
-} else {
-  $view.Walk()
+# Everything else is one request per line, answered in order until stdin
+# closes. Only these kinds, with these typed and bounded fields, are accepted.
+# Nothing in a request is ever run, loaded or used as a path.
+function Test-Number($value, [long]$least, [long]$most) {
+  return ($value -is [int] -or $value -is [long]) -and $value -ge $least -and $value -le $most
 }
-if (!$view.Active()) { exit 1 }
-$writer.WriteLine((ConvertTo-Json -InputObject $view -Depth 4 -Compress))
-if ($request.press -and [Console]::ReadLine() -ceq 'invoke') {
-  $writer.WriteLine($view.Press().ToString().ToLowerInvariant())
+function Test-Request($value) {
+  if ($value -isnot [Management.Automation.PSCustomObject]) { return $false }
+  if (!(Test-Number $value.id 1 2147483647) -or $value.kind -isnot [string]) { return $false }
+  if ('snapshot', 'matches', 'press', 'invoke', 'skip' -cnotcontains $value.kind) { return $false }
+  $fields = 'id', 'kind'
+  if ($value.kind -ceq 'snapshot') { $fields = 'id', 'kind', 'self' }
+  elseif ($value.kind -ceq 'matches' -or $value.kind -ceq 'press') { $fields = 'id', 'kind', 'self', 'window', 'x', 'y' }
+  $names = @($value.PSObject.Properties | ForEach-Object { $_.Name })
+  if ($names.Count -ne $fields.Count) { return $false }
+  foreach ($name in $names) { if ($fields -cnotcontains $name) { return $false } }
+  if ($fields.Count -eq 2) { return $true }
+  if (!(Test-Number $value.self 1 2147483647)) { return $false }
+  if ($fields.Count -eq 3) { return $true }
+  if ($value.window -isnot [string] -or $value.window -cnotmatch '^[a-f0-9]{64}\z') { return $false }
+  return (Test-Number $value.x (-1000000) 1000000) -and (Test-Number $value.y (-1000000) 1000000)
+}
+function Read-Request([string]$text) {
+  $value = $null
+  try { if ($text.Length -le 1024) { $value = ConvertFrom-Json -InputObject $text } } catch { $value = $null }
+  # The comma keeps an array an array, so it can't pass as one request.
+  return ,$value
+}
+function Send-Line($value) {
+  $writer.WriteLine((ConvertTo-Json -InputObject $value -Depth 6 -Compress))
+}
+# Starting took until here. From now on the app is being asked.
+$writer.WriteLine('{"ready":true}')
+while ($null -ne $line) {
+  $request = Read-Request $line
+  $line = $null
+  $id = 0
+  if ($request -is [Management.Automation.PSCustomObject] -and (Test-Number $request.id 1 2147483647)) {
+    $id = [int]($request.id)
+  }
+  if (!(Test-Request $request) -or $request.kind -ceq 'invoke' -or $request.kind -ceq 'skip') {
+    Send-Line @{ id = $id; error = $true }
+  } else {
+    Send-Line @{ id = $id; started = $true }
+    $view = $null
+    try {
+      $view = [ActiveWindow]::new([int]($request.self))
+      if ($request.kind -ceq 'snapshot') {
+        $view.Walk()
+      } elseif ($request.window -cne $view.window) {
+        $view = $null
+      } else {
+        $view.Probe([int]($request.x), [int]($request.y))
+      }
+      if ($null -ne $view -and !$view.Active()) { $view = $null }
+    } catch {
+      $view = $null
+    }
+    Send-Line @{ id = $id; view = $view }
+    # A press waits for one more line. Only "invoke" for this very request
+    # presses, after the control is checked again. "skip" or anything else
+    # leaves it alone, and anything else is the next request.
+    if ($request.kind -ceq 'press' -and $null -ne $view) {
+      $line = [Console]::ReadLine()
+      $answer = Read-Request $line
+      $mine = (Test-Request $answer) -and $answer.id -eq $id
+      if ($mine -and ($answer.kind -ceq 'invoke' -or $answer.kind -ceq 'skip')) {
+        $line = $null
+        if ($answer.kind -ceq 'invoke') {
+          $pressed = $false
+          try { $pressed = $view.Press() } catch { $pressed = $false }
+          Send-Line @{ id = $id; pressed = $pressed }
+        }
+      }
+    }
+  }
+  if ($null -eq $line) { $line = [Console]::ReadLine() }
 }
 `;
 
@@ -357,17 +424,151 @@ function openHelper(start) {
   );
 }
 
+const most = 2 ** 31 - 1;
+const whole = (n, least, top) =>
+  Number.isSafeInteger(n) && n >= least && n <= top;
+const fields = {
+  snapshot: ["id", "kind", "self"],
+  matches: ["id", "kind", "self", "window", "x", "y"],
+  press: ["id", "kind", "self", "window", "x", "y"],
+  invoke: ["id", "kind"],
+  skip: ["id", "kind"],
+};
+
+// The only lines the helper is ever sent: a fixed kind with typed, bounded
+// fields. The helper checks the same again. Null for anything else.
+function requestLine(request) {
+  if (!request || typeof request !== "object" || Array.isArray(request))
+    return null;
+  const shape =
+    typeof request.kind === "string" &&
+    Object.hasOwn(fields, request.kind) &&
+    fields[request.kind];
+  const keys = Object.keys(request);
+  if (
+    !shape ||
+    keys.length !== shape.length ||
+    !keys.every((key) => shape.includes(key)) ||
+    !whole(request.id, 1, most)
+  )
+    return null;
+  if (shape.length > 2 && !whole(request.self, 1, most)) return null;
+  if (
+    shape.length > 3 &&
+    (!token(request.window) ||
+      !whole(request.x, -1_000_000, 1_000_000) ||
+      !whole(request.y, -1_000_000, 1_000_000))
+  )
+    return null;
+  return JSON.stringify(request) + "\n";
+}
+
+// One helper process answers every snapshot, match and press, because starting
+// PowerShell and compiling the C# above takes a second or more. It starts on
+// first use, leaves after a minute without work and is killed by close(). One
+// that breaks is started again once. If that one breaks too, it isn't started
+// again until close(), and every request fails the way a helper that couldn't
+// start always has.
 function createAdapter(
   start = process.platform === "win32" && spawn,
-  { timeout = 1850 } = {},
+  { timeout = 1850, idle = 60_000, startup = 30_000 } = {},
 ) {
+  let helper,
+    count = 0,
+    failures = 0,
+    // What a helper that can't be had says: "unknown" when PowerShell itself
+    // didn't start, otherwise a no.
+    refusal;
+
+  function stop(current, broken) {
+    if (!current || current.stopped) return;
+    current.stopped = true;
+    if (helper === current) helper = undefined;
+    clearTimeout(current.idle);
+    clearTimeout(current.starting);
+    if (broken) {
+      failures++;
+      refusal = broken === "error" ? "unknown" : "no";
+    }
+    if (current.child.exitCode === null) current.child.kill();
+    const { job } = current;
+    current.job = null;
+    job?.gone(broken === "error");
+  }
+
+  function hear(current, chunk) {
+    if (current.stopped) return;
+    current.buffer += chunk;
+    const lines = current.buffer.split("\n");
+    current.buffer = lines.pop();
+    if (current.buffer.length > 96 * 1024) return stop(current, "protocol");
+    for (const text of lines) {
+      if (current.stopped) return;
+      let reply;
+      try {
+        reply = JSON.parse(text);
+      } catch {
+        return stop(current, "protocol");
+      }
+      if (!reply || typeof reply !== "object" || Array.isArray(reply))
+        return stop(current, "protocol");
+      if (!current.ready) {
+        if (reply.ready !== true || Object.keys(reply).length !== 1)
+          return stop(current, "protocol");
+        current.ready = true;
+        clearTimeout(current.starting);
+        continue;
+      }
+      if (!whole(reply.id, 0, most)) return stop(current, "protocol");
+      // An answer to a request that was cancelled or timed out is never taken
+      // for the answer to a later one.
+      if (current.job && reply.id === current.job.id) current.job.hear(reply);
+    }
+  }
+
+  function open() {
+    if (helper) return helper;
+    if (failures >= 2) return null;
+    const current = { buffer: "", ready: false, job: null };
+    try {
+      current.child = openHelper(start);
+    } catch {
+      failures++;
+      refusal = "no";
+      return null;
+    }
+    helper = current;
+    const { child } = current;
+    child.on("error", () => stop(current, "error"));
+    child.once("close", () => stop(current, "exit"));
+    child.stdin.on("error", () => stop(current, "exit"));
+    child.stdout.on("error", () => stop(current, "exit"));
+    child.stdout
+      .setEncoding("utf8")
+      .on("data", (chunk) => hear(current, chunk));
+    // Compiling can take several seconds on a slow computer, but not this long.
+    current.starting = setTimeout(() => stop(current, "exit"), startup);
+    current.starting.unref?.();
+    return current;
+  }
+
+  function send(current, request) {
+    const line = requestLine(request);
+    if (!line || current.stopped)
+      throw Error("Not a request the helper takes.");
+    current.child.stdin.write(line);
+  }
+
   function run(method, options) {
     const { window, control, signal, check } = options ?? {};
     const reading = method === "snapshot",
       press = method === "press";
     const failure = reading ? null : false;
+    // Said only while nothing can have been pressed: "late" for a check,
+    // "unsent" for a press. The caller then decides from the picture.
+    const unknown = reading ? null : press ? "unsent" : "late";
     if (!start || signal?.aborted) return Promise.resolve(failure);
-    const request = { self: process.pid };
+    const request = { id: 0, kind: method, self: process.pid };
     let expected;
     if (!reading) {
       expected = item(control);
@@ -376,90 +577,138 @@ function createAdapter(
       request.window = window;
       request.x = Math.floor(expected.x + expected.width / 2);
       request.y = Math.floor(expected.y + expected.height / 2);
-      request.press = press;
     }
+    if (helper?.job) return Promise.resolve(failure);
+    const current = open();
+    if (!current)
+      return Promise.resolve(refusal === "unknown" ? unknown : failure);
+    count = count >= most ? 1 : count + 1;
+    request.id = count;
+    if (!requestLine(request)) return Promise.resolve(failure);
 
     return new Promise((resolve) => {
-      let child,
-        buffer = "",
+      let started = false,
+        stuck = false,
+        viewed = false,
         checking = false,
         confirmed = false,
-        result,
-        done = false;
+        done = false,
+        settle;
       const finish = (value) => {
         if (done) return;
         done = true;
         clearTimeout(timer);
-        clearTimeout(ready);
+        clearTimeout(settle);
         signal?.removeEventListener("abort", cancel);
-        if (child?.exitCode === null) child.kill();
+        if (current.job === job && !current.stopped) {
+          current.job = null;
+          clearTimeout(current.idle);
+          current.idle = setTimeout(() => stop(current), idle);
+          current.idle.unref?.();
+        }
         resolve(value);
       };
-      const cancel = () => finish(failure);
-      // Starting PowerShell takes about a second, and longer on a slow computer.
-      // If it wasn't ready in time, that doesn't mean the control changed, so
-      // the caller is told: "late" for a check, "unsent" for a press. That's
-      // only said while nothing can have been pressed. Once it's ready, an app
-      // that keeps it waiting is a different matter and counts as a no.
-      const unknown = reading ? null : press ? "unsent" : "late";
-      let ready, stuck;
-      const late = () =>
+      // The control was seen and nothing was pressed. Tell the helper so.
+      const skip = () => {
+        try {
+          send(current, { id: request.id, kind: "skip" });
+        } catch {
+          stop(current);
+        }
+      };
+      const cancel = () => {
+        finish(failure);
+        // A press that is cancelled can't be finished later, even by mistake.
+        if (press) stop(current);
+      };
+      // PowerShell may still be starting, which doesn't mean the control
+      // changed. Once the helper is looking, an app that keeps it waiting is a
+      // different matter and counts as a no. Once the press may have gone out,
+      // or while somebody is taking over, silence is never a reason to click.
+      const late = () => {
+        if (done) return;
         finish(confirmed || checking || stuck ? failure : unknown);
-      const deadline = performance.now() + timeout;
+        if (checking) skip();
+        else if (current.ready) stop(current, "timeout");
+      };
       const timer = setTimeout(late, timeout);
-      try {
-        child = openHelper(start);
-        signal?.addEventListener("abort", cancel, { once: true });
-        child.once("error", late);
-        child.stdin.once("error", cancel);
-        child.stdout.once("error", cancel);
-        child.once("close", (code) =>
-          finish(
-            code === 0 && result !== undefined && !buffer && !signal?.aborted
-              ? result
-              : failure,
-          ),
-        );
-        child.stdout.setEncoding("utf8").on("data", async (chunk) => {
+      const deadline = performance.now() + timeout;
+      const job = {
+        id: request.id,
+        gone(error) {
+          if (error) late();
+          else finish(failure);
+        },
+        async hear(reply) {
           if (done) return;
-          buffer += chunk;
-          if (checking || buffer.length > 96 * 1024 || result !== undefined)
-            return cancel();
-          if (!ready && /^"ready"\r?\n/.test(buffer)) {
-            buffer = buffer.replace(/^"ready"\r?\n/, "");
-            ready = setTimeout(() => (stuck = true), 600);
+          const keys = Object.keys(reply).sort().join();
+          if (!started) {
+            if (keys === "error,id" && reply.error === true)
+              return finish(failure);
+            if (keys !== "id,started" || reply.started !== true)
+              return stop(current, "protocol");
+            started = true;
+            settle = setTimeout(() => (stuck = true), 600);
+            return;
           }
-          if (!buffer.includes("\n")) return;
-          try {
-            const reply = JSON.parse(buffer);
-            buffer = "";
-            if (reading) return (result = snapshotData(reply));
-            if (confirmed) return (result = reply === true);
-            if (signal?.aborted || !sameTarget(reply, window, expected))
-              return cancel();
-            if (!press) return (result = true);
-
-            // A user may take over while PowerShell or a provider starts.
-            if (check) {
-              checking = true;
-              if ((await check()) === false) return cancel();
-              checking = false;
+          if (!viewed) {
+            if (keys !== "id,view") return stop(current, "protocol");
+            viewed = true;
+            failures = 0;
+            const { view } = reply;
+            if (view === null) return finish(failure);
+            if (reading) return finish(snapshotData(view));
+            if (signal?.aborted || !sameTarget(view, window, expected)) {
+              if (press) skip();
+              return finish(false);
             }
-            if (done || signal?.aborted) return cancel();
+            if (!press) return finish(true);
+            try {
+              // A user may take over while PowerShell or a provider starts.
+              if (check) {
+                checking = true;
+                const ok = await check();
+                if (done) return;
+                checking = false;
+                if (ok === false) {
+                  skip();
+                  return finish(false);
+                }
+              }
+            } catch {
+              if (done) return;
+              skip();
+              return finish(false);
+            }
+            if (done) return;
+            if (signal?.aborted) return cancel();
             // Too little time left to hear how the press went. Nothing was
             // pressed yet, so say that instead.
-            if (performance.now() >= deadline - 400) return finish(unknown);
+            if (performance.now() >= deadline - 400) {
+              skip();
+              return finish(unknown);
+            }
             confirmed = true;
-            child.stdin.end("invoke\n");
-          } catch {
-            cancel();
+            try {
+              send(current, { id: request.id, kind: "invoke" });
+            } catch {
+              stop(current);
+              return finish(false);
+            }
+            return;
           }
-        });
-        const line = JSON.stringify(request) + "\n";
-        if (press) child.stdin.write(line);
-        else child.stdin.end(line);
+          if (!confirmed || keys !== "id,pressed")
+            return stop(current, "protocol");
+          finish(reply.pressed === true);
+        },
+      };
+      current.job = job;
+      clearTimeout(current.idle);
+      signal?.addEventListener("abort", cancel, { once: true });
+      try {
+        send(current, request);
       } catch {
-        cancel();
+        stop(current, "exit");
       }
     });
   }
@@ -467,6 +716,13 @@ function createAdapter(
     snapshot: (options) => run("snapshot", options),
     matches: (options) => run("matches", options),
     press: (options) => run("press", options),
+    // Kills the helper and forgets earlier failures. It's called whenever a
+    // request is over, and when SkyFall quits. The next request starts anew.
+    close() {
+      stop(helper);
+      failures = 0;
+      refusal = undefined;
+    },
   };
 }
 
@@ -572,4 +828,9 @@ function createKeys(
   };
 }
 
-module.exports = { createAdapter, createKeys, ...createAdapter() };
+module.exports = {
+  createAdapter,
+  createKeys,
+  requestLine,
+  ...createAdapter(),
+};

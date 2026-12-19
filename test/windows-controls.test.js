@@ -3,7 +3,11 @@ const assert = require("node:assert/strict");
 const { EventEmitter } = require("node:events");
 const { PassThrough } = require("node:stream");
 const { spawn, spawnSync } = require("node:child_process");
-const { createAdapter, createKeys } = require("../app/controls/windows");
+const {
+  createAdapter,
+  createKeys,
+  requestLine,
+} = require("../app/controls/windows");
 
 const window = "a".repeat(64);
 const control = {
@@ -54,32 +58,81 @@ function timeLines(file, args, options, input, count) {
   });
 }
 
-// No UI Automation calls. The test drives both sides of the helper handshake.
+const turn = () => new Promise(setImmediate);
+
+// No UI Automation calls. The test plays the helper's side of every line. Each
+// start of the helper makes a new fake child; `desk` speaks for the newest.
 function bridge(limits) {
-  const child = new EventEmitter();
-  child.exitCode = null;
-  child.stdin = new PassThrough();
-  child.stdout = new PassThrough();
-  child.lines = [];
-  child.stdin.on("data", (chunk) => child.lines.push(chunk.toString().trim()));
-  child.kill = () => {
-    child.killed = true;
-  };
-  child.close = (code = 0) => {
-    child.exitCode = code;
-    child.emit("close", code);
-  };
-  child.send = (value) => {
-    const bytes = Buffer.from(JSON.stringify(value) + "\r\n");
-    const split = Math.max(1, bytes.indexOf("日") + 1);
-    child.stdout.write(bytes.subarray(0, split));
-    child.stdout.write(bytes.subarray(split));
-  };
-  child.adapter = createAdapter((file, args, options) => {
+  const children = [];
+  const adapter = createAdapter((file, args, options) => {
+    const child = new EventEmitter();
+    child.exitCode = null;
     child.command = { file, args, options };
+    child.stdin = new PassThrough();
+    child.stdout = new PassThrough();
+    child.lines = [];
+    child.stdin.on("data", (chunk) =>
+      child.lines.push(...chunk.toString().split("\n").filter(Boolean)),
+    );
+    child.kill = () => {
+      child.killed = true;
+    };
+    children.push(child);
     return child;
   }, limits);
-  return child;
+  const latest = () => children.at(-1);
+  const desk = {
+    adapter,
+    children,
+    get command() {
+      return latest()?.command;
+    },
+    get lines() {
+      return latest()?.lines ?? [];
+    },
+    get killed() {
+      return latest()?.killed;
+    },
+    get stdout() {
+      return latest().stdout;
+    },
+    get asked() {
+      return desk.lines.map(JSON.parse);
+    },
+    emit: (...args) => latest().emit(...args),
+    close(code = 0) {
+      latest().exitCode = code;
+      latest().emit("close", code);
+    },
+    // Split inside a multibyte character, as a pipe may.
+    send(value) {
+      const bytes = Buffer.from(JSON.stringify(value) + "\r\n");
+      const split = Math.max(1, bytes.indexOf("日") + 1);
+      latest().stdout.write(bytes.subarray(0, split));
+      latest().stdout.write(bytes.subarray(split));
+    },
+    hello() {
+      if (latest().hello) return;
+      latest().hello = true;
+      desk.send({ ready: true });
+    },
+    // The id of the newest request (not a press decision) this child was sent.
+    get id() {
+      return desk.asked.filter((line) => line.self).at(-1).id;
+    },
+    started(id = desk.id) {
+      desk.hello();
+      desk.send({ id, started: true });
+    },
+    view(view, id = desk.id) {
+      desk.started(id);
+      desk.send({ id, view });
+    },
+    pressed(pressed, id = desk.id) {
+      desk.send({ id, pressed });
+    },
+  };
+  return desk;
 }
 
 test("Windows returns only visible control metadata and filters sensitive labels", async () => {
@@ -96,8 +149,10 @@ test("Windows returns only visible control metadata and filters sensitive labels
   assert.equal(options.env.OPENAI_API_KEY, undefined);
   assert.equal(options.env.OPENSKY_CUSTOM_API_KEY, undefined);
   assert.ok(!args.join(" ").includes(control.name));
-  assert.deepEqual(child.lines, [JSON.stringify({ self: process.pid })]);
-  child.send({
+  assert.deepEqual(child.lines, [
+    JSON.stringify({ id: 1, kind: "snapshot", self: process.pid }),
+  ]);
+  child.view({
     window,
     title: "Window title",
     controls: [
@@ -112,8 +167,11 @@ test("Windows returns only visible control metadata and filters sensitive labels
       { ...control, id: "" },
     ],
   });
-  child.close();
   assert.deepEqual(await result, snapshot);
+  // It stays for the next request.
+  assert.equal(child.killed, undefined);
+  child.adapter.close();
+  assert.equal(child.killed, true);
 });
 
 test("Windows compares the entire control before acknowledging a press", async () => {
@@ -123,25 +181,19 @@ test("Windows compares the entire control before acknowledging a press", async (
       ...target,
       check: async () => true,
     });
-    assert.deepEqual(child.lines.map(JSON.parse), [
-      {
-        self: process.pid,
-        window,
-        x: -229,
-        y: 68,
-        press: method === "press",
-      },
+    assert.deepEqual(child.asked, [
+      { id: 1, kind: method, self: process.pid, window, x: -229, y: 68 },
     ]);
     assert.ok(!child.command.args.join(" ").includes(control.name));
-    child.send(snapshot);
+    child.view(snapshot);
     if (method === "press") {
       assert.equal(child.lines.length, 1);
-      await new Promise(setImmediate);
-      assert.deepEqual(child.lines.slice(1), ["invoke"]);
-      child.send(true);
+      await turn();
+      assert.deepEqual(child.asked.slice(1), [{ id: 1, kind: "invoke" }]);
+      child.pressed(true);
     } else assert.equal(child.lines.length, 1);
-    child.close();
     assert.equal(await result, true);
+    child.adapter.close();
   }
 });
 
@@ -162,11 +214,17 @@ test("Windows rejects stale, missing and ambiguous hits before invoking", async 
   ]) {
     const child = bridge();
     const result = child.adapter.press(target);
-    child.send(response);
-    child.close();
+    child.view(response);
     assert.equal(await result, false);
-    assert.equal(child.lines.length, 1);
+    // The helper hears that nothing is to be pressed, and it never was.
+    assert.deepEqual(child.asked.slice(1), [{ id: 1, kind: "skip" }]);
   }
+  // The helper itself found nothing, or the window changed: no more lines.
+  const child = bridge();
+  const result = child.adapter.press(target);
+  child.view(null);
+  assert.equal(await result, false);
+  assert.equal(child.lines.length, 1);
 });
 
 test("Windows never presses non-buttons or retries an uncertain invocation", async () => {
@@ -186,19 +244,24 @@ test("Windows never presses non-buttons or retries an uncertain invocation", asy
     );
     assert.equal(child.command, undefined);
   }
-  for (const [reply, code] of [
-    [false, 0],
-    ["true", 0],
-    [true, 1],
-    [undefined, 0],
+  for (const ending of [
+    (child) => child.pressed(false),
+    (child) => child.pressed("true"),
+    (child) => child.close(1),
+    (child) => child.close(0),
+    (child) => child.send({ id: 1, view: snapshot }),
   ]) {
     const child = bridge();
     const result = child.adapter.press(target);
-    child.send(snapshot);
-    if (reply !== undefined) child.send(reply);
-    child.close(code);
+    child.view(snapshot);
+    await turn();
+    ending(child);
     assert.equal(await result, false);
-    assert.deepEqual(child.lines.slice(1), ["invoke"]);
+    assert.deepEqual(child.asked.slice(1), [{ id: 1, kind: "invoke" }]);
+    // Nothing is sent again, and no other helper is started to try again.
+    await turn();
+    assert.equal(child.children.length, 1);
+    assert.equal(child.lines.length, 2);
   }
 });
 
@@ -206,23 +269,24 @@ test("Windows suppresses malformed, oversized and duplicate snapshots", async ()
   for (const payload of [
     "no JSON",
     "x".repeat(98_305),
-    JSON.stringify({ window, controls: [control, control] }),
-    JSON.stringify({ window, controls: Array(97).fill(null) }),
+    JSON.stringify({ id: 1, view: { window, controls: [control, control] } }),
+    JSON.stringify({ id: 1, view: { window, controls: Array(97).fill(null) } }),
+    JSON.stringify({ id: 1, view: { window, controls: [control] }, more: 1 }),
   ]) {
     const child = bridge();
     const result = child.adapter.snapshot();
+    child.started();
     child.stdout.write(payload + "\n");
-    child.close();
     assert.equal(await result, null);
   }
 });
 
-test("Windows kills a cancelled probe and ignores late data", async () => {
+test("Windows kills a cancelled press and ignores late data", async () => {
   const child = bridge();
   const controller = new AbortController();
   const result = child.adapter.press({ ...target, signal: controller.signal });
   controller.abort();
-  child.send(snapshot);
+  child.view(snapshot);
   assert.equal(await result, false);
   assert.equal(child.killed, true);
   assert.equal(child.lines.length, 1);
@@ -241,108 +305,103 @@ test("Windows bounds unresponsive helpers and doesn't take silence for a no", as
     ["matches", "late"],
     ["press", "unsent"],
   ]) {
+    // Still starting. That says nothing about the control, and it may keep
+    // starting for the next request, but not for ever.
     const child = bridge();
     const result = child.adapter[method](target);
     t.mock.timers.tick(1999);
-    assert.equal(child.killed, true);
     assert.equal(await result, answer);
+    assert.equal(child.killed, undefined);
     assert.equal(child.lines.length, 1);
+    t.mock.timers.tick(30_000);
+    assert.equal(child.killed, true);
     // PowerShell that can't be started says nothing about the button either.
     const broken = bridge();
     const failed = broken.adapter[method](target);
     broken.emit("error", Error("spawn"));
     assert.equal(await failed, answer);
     // It started in time and the app hasn't answered since. That isn't a slow
-    // computer, and the button may be gone.
+    // computer, and the button may be gone. A stuck helper goes.
     const stuck = bridge();
     const silent = stuck.adapter[method](target);
-    stuck.stdout.write('"ready"\r\n');
-    await new Promise(setImmediate);
+    stuck.started();
+    await turn();
     t.mock.timers.tick(1999);
     assert.equal(await silent, method === "snapshot" ? null : false);
+    assert.equal(stuck.killed, true);
     // It started with too little time left to tell.
     const slow = bridge();
     const tardy = slow.adapter[method](target);
     t.mock.timers.tick(1500);
-    slow.stdout.write('"rea');
-    slow.stdout.write('dy"\r\n');
-    await new Promise(setImmediate);
+    slow.stdout.write('{"rea');
+    slow.stdout.write('dy":true}\r\n');
+    slow.send({ id: 1, started: true });
+    await turn();
     t.mock.timers.tick(499);
     assert.equal(await tardy, answer);
     // The answer still counts after it said that it's ready.
     if (method === "press") continue;
     const fine = bridge();
     const good = fine.adapter[method](target);
-    fine.stdout.write('"ready"\r\n');
-    fine.send(snapshot);
-    fine.close();
+    fine.view(snapshot);
     assert.deepEqual(await good, method === "snapshot" ? snapshot : true);
   }
   // An answer with too little time left to hear how the press went: don't
   // press, and say so.
   const tight = bridge({ timeout: 300 });
   const pressed = tight.adapter.press(target);
-  tight.send(snapshot);
-  await new Promise(setImmediate);
+  tight.view(snapshot);
+  await turn();
   assert.equal(await pressed, "unsent");
-  assert.equal(tight.lines.length, 1);
+  assert.deepEqual(tight.asked.slice(1), [{ id: 1, kind: "skip" }]);
   // Once the press may have gone out, or while somebody is taking over, silence
   // is never an invitation to click again.
   for (const check of [async () => true, () => new Promise(() => {})]) {
     const child = bridge();
     const result = child.adapter.press({ ...target, check });
-    child.send(snapshot);
-    await new Promise(setImmediate);
+    child.view(snapshot);
+    await turn();
     t.mock.timers.tick(1999);
     assert.equal(await result, false);
+    assert.ok(!child.asked.slice(2).some((line) => line.kind === "invoke"));
   }
 });
 
-// Send a real newline-delimited request. Stop just before the first desktop
-// call so the test exercises the compiler and both directions of the pipe
-// even on a runner with no active foreground window.
+// Send real newline-delimited requests that the helper must refuse, and one
+// that asks about a window that can't be in front. That exercises the
+// compiler, the checks on both sides and both directions of the pipe even on
+// a runner with no active foreground window. Nothing is pressed.
 test(
-  "Windows compiles the fixed UIA script offline",
+  "Windows compiles the fixed UIA script and refuses odd requests",
   { skip: process.platform !== "win32" },
   async () => {
     const child = bridge();
     const pending = child.adapter.snapshot();
-    child.close(1);
+    child.adapter.close();
     await pending;
     const { file, args, options } = child.command;
-    const line = child.lines[0];
-    const source = args.at(-1);
-    const firstDesktopCall = "$view = [ActiveWindow]::new($request.self)";
-    assert.ok(source.includes(firstDesktopCall));
-    const probe = source
-      .replace(
-        "$wpf =",
-        "[Console]::Error.WriteLine('loading assemblies')\n$wpf =",
-      )
-      .replace(
-        "Import-Module -Name",
-        "[Console]::Error.WriteLine('loading utility module')\nImport-Module -Name",
-      )
-      .replace(
-        "Add-Type -ReferencedAssemblies",
-        "[Console]::Error.WriteLine('compiling')\nAdd-Type -ReferencedAssemblies",
-      )
-      .replace(
-        "$line = [Console]::ReadLine()",
-        "[Console]::Error.WriteLine('reading input')\n$line = [Console]::ReadLine()",
-      )
-      .replace(
-        firstDesktopCall,
-        `$writer.WriteLine([ActiveWindow].Name + ':' + $request.self)
-exit 0`,
-      );
+    const self = process.pid;
+    const odd = [
+      { id: 1, kind: "run", self },
+      { id: 2, kind: "snapshot", self, path: "C:\\Windows" },
+      { id: 3, kind: "invoke" },
+      { id: 4, kind: "matches", self, window: "zz", x: 0, y: 0 },
+      { id: 5, kind: "press", self, window, x: 1.5, y: 0 },
+      { id: 6, kind: ["snapshot"], self },
+      { id: 7, kind: "SNAPSHOT", self },
+      { id: 8, kind: "snapshot", self: "1" },
+    ];
+    const asked = { id: 9, kind: "matches", self, window, x: 0, y: 0 };
+    const input = [...odd.map((line) => JSON.stringify(line)), "[1]", "x"]
+      .concat(JSON.stringify(asked))
+      .join("\n");
     const started = performance.now();
-    const result = spawnSync(file, [...args.slice(0, -1), probe], {
+    const result = spawnSync(file, args, {
       ...options,
       stdio: "pipe",
-      input: line + "\n",
+      input: input + "\n",
       encoding: "utf8",
-      timeout: 15_000,
+      timeout: 30_000,
     });
     timing("compile", since(started));
     assert.equal(
@@ -352,9 +411,14 @@ exit 0`,
         .filter(Boolean)
         .join("\n"),
     );
-    assert.deepEqual(result.stdout.trim().split(/\r?\n/), [
-      '"ready"',
-      "ActiveWindow:" + process.pid,
+    assert.deepEqual(result.stdout.trim().split(/\r?\n/).map(JSON.parse), [
+      { ready: true },
+      ...odd.map(({ id }) => ({ id, error: true })),
+      { id: 0, error: true },
+      { id: 0, error: true },
+      { id: 9, started: true },
+      // No window has this token, so nothing is looked at more closely.
+      { id: 9, view: null },
     ]);
   },
 );
@@ -370,10 +434,10 @@ test("Windows checks for takeover after startup and before invocation", async ()
     },
   });
   assert.equal(checks, 0);
-  child.send(snapshot);
+  child.view(snapshot);
   assert.equal(await result, false);
   assert.equal(checks, 1);
-  assert.equal(child.lines.length, 1);
+  assert.deepEqual(child.asked.slice(1), [{ id: 1, kind: "skip" }]);
 });
 
 test("Windows cannot proceed after cancellation during an async check", async () => {
@@ -385,12 +449,229 @@ test("Windows cannot proceed after cancellation during an async check", async ()
     signal: controller.signal,
     check: () => promise,
   });
-  child.send(snapshot);
+  child.view(snapshot);
   assert.equal(child.lines.length, 1);
   controller.abort();
   resolve(true);
   assert.equal(await result, false);
+  await turn();
   assert.equal(child.lines.length, 1);
+  assert.equal(child.killed, true);
+});
+
+test("Windows answers many requests from one helper", async () => {
+  const child = bridge();
+  const first = child.adapter.snapshot();
+  child.view(snapshot);
+  assert.deepEqual(await first, snapshot);
+  const same = child.adapter.matches(target);
+  child.view(snapshot);
+  assert.equal(await same, true);
+  const press = child.adapter.press(target);
+  child.view(snapshot);
+  await turn();
+  child.pressed(true);
+  assert.equal(await press, true);
+  const again = child.adapter.snapshot();
+  child.view({ window, controls: [] });
+  assert.deepEqual(await again, { window, controls: [] });
+  assert.equal(child.children.length, 1);
+  assert.deepEqual(
+    child.asked.map(({ id, kind }) => [id, kind]),
+    [
+      [1, "snapshot"],
+      [2, "matches"],
+      [3, "press"],
+      [3, "invoke"],
+      [4, "snapshot"],
+    ],
+  );
+  // It said it was ready once, and only once.
+  const late = child.adapter.snapshot();
+  child.send({ ready: true });
+  assert.equal(await late, null);
+  assert.equal(child.killed, true);
+});
+
+test("Windows only ever sends the fixed kinds of request", async () => {
+  const self = process.pid;
+  const good = [
+    { id: 1, kind: "snapshot", self },
+    { id: 2, kind: "matches", self, window, x: -5, y: 6 },
+    { id: 3, kind: "press", self, window, x: 0, y: 0 },
+    { id: 4, kind: "invoke" },
+    { id: 5, kind: "skip" },
+  ];
+  for (const request of good)
+    assert.equal(requestLine(request), JSON.stringify(request) + "\n");
+  for (const request of [
+    null,
+    [],
+    "snapshot",
+    { id: 1, kind: "run", self },
+    { id: 1, kind: "toString", self },
+    { id: 1, kind: ["snapshot"], self },
+    { id: 1, kind: "snapshot", self, script: "Get-Process" },
+    { id: 1, kind: "snapshot" },
+    { id: 0, kind: "snapshot", self },
+    { id: 1.5, kind: "snapshot", self },
+    { id: 2 ** 31, kind: "snapshot", self },
+    { id: "1", kind: "snapshot", self },
+    { id: 1, kind: "snapshot", self: -1 },
+    { id: 1, kind: "invoke", self },
+    { id: 1, kind: "matches", self, window: "A".repeat(64), x: 0, y: 0 },
+    { id: 1, kind: "matches", self, window, x: 0 },
+    { id: 1, kind: "matches", self, window, x: 0.5, y: 0 },
+    { id: 1, kind: "press", self, window, x: 1_000_001, y: 0 },
+    { id: 1, kind: "press", self, window, x: 0, y: "0" },
+  ])
+    assert.equal(requestLine(request), null, JSON.stringify(request));
+  // A control far outside any screen is never asked about.
+  const child = bridge();
+  const far = { ...control, x: 999_999, width: 999_999 };
+  assert.equal(await child.adapter.matches({ window, control: far }), false);
+  assert.equal(child.lines.length, 0);
+});
+
+test("Windows ignores an answer to a request it gave up on", async () => {
+  const child = bridge();
+  const controller = new AbortController();
+  const old = child.adapter.matches({ ...target, signal: controller.signal });
+  child.started();
+  controller.abort();
+  assert.equal(await old, false);
+  // A cancelled look doesn't end the helper. It finishes and is ignored.
+  assert.equal(child.killed, undefined);
+  const next = child.adapter.matches(target);
+  assert.equal(child.asked[1].id, 2);
+  child.send({ id: 1, view: snapshot });
+  child.send({ id: 2, started: true });
+  child.send({ id: 2, view: { ...snapshot, window: "e".repeat(64) } });
+  assert.equal(await next, false);
+  const third = child.adapter.snapshot();
+  child.send({ id: 2, view: snapshot });
+  child.send({ id: 3, started: true });
+  child.send({ id: 3, view: { window, controls: [] } });
+  assert.deepEqual(await third, { window, controls: [] });
+  assert.equal(child.children.length, 1);
+  // A refused request is a no, and the helper stays.
+  const refused = child.adapter.snapshot();
+  child.send({ id: 4, error: true });
+  assert.equal(await refused, null);
+  assert.equal(child.killed, undefined);
+  // One request at a time. Another while one is out is a no, unsent.
+  const busy = child.adapter.snapshot();
+  assert.equal(await child.adapter.matches(target), false);
+  assert.equal(child.lines.length, 5);
+  child.view(null);
+  assert.equal(await busy, null);
+});
+
+test("Windows starts a broken helper again once, then stops trying", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const child = bridge();
+  const first = child.adapter.matches(target);
+  child.started();
+  t.mock.timers.tick(1850);
+  assert.equal(await first, false);
+  assert.equal(child.children[0].killed, true);
+  const second = child.adapter.matches(target);
+  assert.equal(child.children.length, 2);
+  child.started();
+  t.mock.timers.tick(1850);
+  assert.equal(await second, false);
+  assert.equal(child.children[1].killed, true);
+  // The second failure is reported and nothing starts again, however often
+  // it is asked.
+  for (let i = 0; i < 5; i++) {
+    assert.equal(await child.adapter.matches(target), false);
+    assert.equal(await child.adapter.press(target), false);
+    assert.equal(await child.adapter.snapshot(), null);
+  }
+  assert.equal(child.children.length, 2);
+  // Ending the request starts afresh next time.
+  child.adapter.close();
+  const fresh = child.adapter.snapshot();
+  assert.equal(child.children.length, 3);
+  child.view(snapshot);
+  assert.deepEqual(await fresh, snapshot);
+});
+
+test("Windows fails as before where the helper can't run", async () => {
+  // Such as Constrained Language Mode: PowerShell starts and stops at Add-Type.
+  const blocked = bridge();
+  for (let i = 0; i < 4; i++) {
+    const asked = blocked.adapter.press(target);
+    blocked.close(1);
+    assert.equal(await asked, false);
+  }
+  assert.equal(blocked.children.length, 2);
+  assert.equal(await blocked.adapter.matches(target), false);
+  assert.equal(await blocked.adapter.snapshot(), null);
+  // No PowerShell at all: nothing is known about the button.
+  const missing = bridge();
+  for (const [method, answer] of [
+    ["press", "unsent"],
+    ["matches", "late"],
+    ["snapshot", null],
+    ["press", "unsent"],
+  ]) {
+    const asked = missing.adapter[method](target);
+    missing.emit("error", Error("ENOENT"));
+    missing.close(-4058);
+    assert.equal(await asked, answer);
+  }
+  assert.equal(missing.children.length, 2);
+  // Starting can also fail at once.
+  const thrown = createAdapter(() => {
+    throw Error("EPERM");
+  });
+  assert.equal(await thrown.press(target), false);
+  assert.equal(await thrown.snapshot(), null);
+});
+
+test("Windows ends the helper after a minute without work", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const child = bridge();
+  const first = child.adapter.snapshot();
+  child.view(snapshot);
+  await first;
+  t.mock.timers.tick(59_999);
+  assert.equal(child.killed, undefined);
+  const busy = child.adapter.snapshot();
+  // Not while it's working.
+  t.mock.timers.tick(1000);
+  child.view(snapshot);
+  await busy;
+  t.mock.timers.tick(59_999);
+  assert.equal(child.killed, undefined);
+  t.mock.timers.tick(1);
+  assert.equal(child.killed, true);
+  // The next request starts another, and that isn't counted as a failure.
+  for (let i = 0; i < 3; i++) {
+    const next = child.adapter.snapshot();
+    assert.equal(child.children.length, i + 2);
+    child.view(snapshot);
+    assert.deepEqual(await next, snapshot);
+    t.mock.timers.tick(60_000);
+  }
+});
+
+test("Windows kills the helper on close, even mid-request", async () => {
+  const child = bridge();
+  const { promise, resolve } = Promise.withResolvers();
+  const pending = child.adapter.press({ ...target, check: () => promise });
+  child.view(snapshot);
+  await turn();
+  child.adapter.close();
+  resolve(true);
+  assert.equal(await pending, false);
+  assert.equal(child.killed, true);
+  await turn();
+  assert.equal(child.lines.length, 1);
+  // Closing twice, or with nothing running, is fine.
+  child.adapter.close();
+  bridge().adapter.close();
 });
 
 // The helper that says where keys go. It stays ready between questions.
@@ -414,7 +695,6 @@ function keys(idle) {
   }, idle);
   return { adapter, children };
 }
-const turn = () => new Promise(setImmediate);
 const focus = {
   window,
   frame: { x: 0, y: 0, width: 900, height: 700 },
@@ -630,4 +910,46 @@ test("Windows stops starting a helper that never answers", async () => {
   }
   assert.equal(children.length, 3);
   adapter.dispose();
+});
+
+test("Windows ends a helper that answers out of turn", async () => {
+  for (const wrong of [
+    // Pressed, though it was never told to.
+    (desk) => {
+      desk.started();
+      desk.send({ id: 1, pressed: true });
+    },
+    // Pressed while SkyFall was still checking for a takeover.
+    (desk) => {
+      desk.view(snapshot);
+      desk.send({ id: 1, pressed: true });
+    },
+    (desk) => {
+      desk.view(snapshot);
+      desk.send({ id: 1, pressed: true, more: true });
+    },
+    (desk) => desk.send({ id: 1, started: true }),
+    (desk) => {
+      desk.started();
+      desk.send({ id: 1, started: true });
+    },
+    (desk) => {
+      desk.hello();
+      desk.send({ id: -1, started: true });
+    },
+    (desk) => {
+      desk.hello();
+      desk.send([1]);
+    },
+  ]) {
+    const desk = bridge();
+    const result = desk.adapter.press({
+      ...target,
+      check: () => new Promise(() => {}),
+    });
+    wrong(desk);
+    assert.equal(await result, false);
+    assert.equal(desk.killed, true);
+    assert.ok(!desk.asked.some((line) => line.kind === "invoke"));
+  }
 });
