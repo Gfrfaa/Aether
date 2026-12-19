@@ -457,3 +457,29 @@ test("a saved addition that isn't valid is dropped on its own", async (t) => {
   assert.deepEqual(driver.log.scrolls, []);
   assert.deepEqual(lastEnd(main), refusal("notepad"));
 });
+
+// Sixth review: more than 200 saved additions keep the first 200 valid ones,
+// and Settings reports only the removals that took effect.
+test("more than 200 saved additions keep the first 200 valid ones", async (t) => {
+  const main = loadMain(t, { platform: "win32", driver: desk() });
+  const names = Array.from({ length: 205 }, (_, i) => `tool${i}.exe`);
+  main.inside.setConfig({
+    excludedApps: ["../evil", names[0], ...names],
+  });
+  const data = main.inside.settings();
+  assert.deepEqual(data.excludedApps, names.slice(0, 200));
+  for (const name of defaults)
+    assert.ok(data.excludedAppsInEffect.includes(name), name);
+});
+
+test("a default that can't be taken off isn't reported as removed", async (t) => {
+  const main = loadMain(t, { platform: "win32", driver: desk() });
+  const data = await main.invoke("set", "excludedAppsRemoved", [
+    "consent.exe",
+    "keepass.exe",
+    "Com.Apple.Passwords",
+  ]);
+  assert.deepEqual(data.excludedAppsRemoved, ["keepass.exe"]);
+  assert.ok(data.excludedAppsInEffect.includes("consent.exe"));
+  assert.ok(!data.excludedAppsInEffect.includes("keepass.exe"));
+});

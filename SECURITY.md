@@ -124,7 +124,7 @@ With each picture for a request, and again before it types, Opensky also asks th
 
 On Windows the same helper process answers the control map, the target checks before a click and these field questions. It accepts only six fixed request kinds (`snapshot`, `matches`, `press`, `field`, `invoke` and `skip`) with typed, bounded fields, and runs nothing it is sent. It starts on first use, ends when a request is over, after 60 seconds without work and when SkyFall quits. It gets a minimal environment with no provider keys. The helper can also build a wider map that includes text fields, lists and their items, labelled only by the element that labels them, never by their own text. Nothing in the app asks for that wider map yet.
 
-Screenshots cover the primary display. The `multiDisplay` setting, off by default and not yet in Settings, makes an AI’s typed request work on the display that holds the window in front instead. Then that display is captured, and only that one.
+Screenshots cover the primary display. The `multiDisplay` setting, off by default and not yet in Settings, makes an AI’s typed request work on one display chosen at the start of the task instead. On Windows that is the display that holds the window in front. On macOS and Linux, and on Windows when the focus helper gives no answer, it is the display nearest the pointer. Then that display is captured, and only that one. The overlay shows on it too. With the setting off, nothing changes.
 
 For [numbered navigation](docs/commands.md#choose-a-control-by-number), Opensky holds the selected window's control references locally between commands for up to 20 seconds. The overlay receives only badge positions. A numbered click requires local review, including a screen preview, and consumes the list. Stop clears the list. Number commands recognized from typed input or local Whisper do not send the selection or preview to a model.
 
@@ -132,12 +132,7 @@ For [numbered navigation](docs/commands.md#choose-a-control-by-number), Opensky 
 
 ### Apps SkyFall leaves alone
 
-**Since `6711b5c` and `162d734`:**
-
-- A model-served request is refused before anything is sent while a sensitive app is in front. Pointing ("point to …") is refused the same way, because it reads the app's control names.
-- Every picture is checked again when it arrives. One taken just as a sensitive app came to the front is dropped.
-- Four entries can't be removed: User Account Control (`consent.exe`), the Windows sign-in prompt (`credentialuibroker.exe`), Keychain Access and Passwords on macOS. Listing them in `excludedAppsRemoved` has no effect.
-- Added names are checked one at a time, so one bad entry doesn't discard the others.
+A request a model would serve is refused before anything is sent while a sensitive app is in front. Pointing ("point to …") is refused the same way, because it reads the app's control names. Every picture is checked again when it arrives, and one taken just as a sensitive app came to the front is dropped. Four entries can't be removed: User Account Control (`consent.exe`), the Windows sign-in prompt (`credentialuibroker.exe`), and Keychain Access and Passwords on macOS. Listing them in `excludedAppsRemoved` has no effect, and Settings doesn't show them as removed.
 
 While a sensitive app is in front, SkyFall takes no picture of the screen, shows no numbers and sends no input. A request in front of one ends with “SkyFall doesn’t look at or control {name}.” and nothing after it runs. This is checked before every picture (a frame, a crop, a recording and the numbered controls), before every batch of steps, and again after each wait and question, just before input. A recording that is running stops as soon as one comes to the front, and nothing of it is kept. Volume and media keys from your own commands still work, because they go to the system, not the app. Minimising or maximising its window doesn’t.
 
@@ -152,7 +147,7 @@ An app is named by its program file on Windows and by its bundle id on macOS. It
 
 **What this can’t catch:** Linux, where SkyFall can’t name the app in front, so nothing is left alone there; a program renamed or copied to an unrelated name; a short name Windows made from a hash; a look-alike name in another script; a password manager inside another app, such as a browser extension or a web vault; and Store apps whose window belongs to `ApplicationFrameHost.exe`. Which program is in front for Windows Security and the sign-in prompts hasn’t been checked on a real Windows desktop yet.
 
-The list is in the settings data: `excludedApps` holds apps you added and `excludedAppsRemoved` the defaults you took off. Each is checked like any other setting, and a list with anything else in it is refused whole. A saved list that isn’t valid is ignored, so every default stays on. There is no Settings page for it yet. The list and the name of the app in front stay on this computer and are never part of a request to an AI.
+The list is in the settings data: `excludedApps` holds apps you added and `excludedAppsRemoved` the defaults you took off. Each is checked like any other setting, and a list with anything else in it is refused whole when you change it. A saved file can still hold a bad entry, for example after editing it by hand. Then each saved addition is checked on its own: one that isn’t valid is dropped, the others are kept, and only the first 200 valid ones count. A saved list of removals that isn’t valid is ignored whole, so every default stays on. The list in effect holds at most 200 names, defaults first. There is no Settings page for it yet. The list and the name of the app in front stay on this computer and are never part of a request to an AI.
 
 ### When Opensky asks first
 
@@ -242,7 +237,7 @@ The design below is Opensky’s and stays in the code for when updates are on. T
 - Both OpenRouter connections use the same key. Removing it affects both. TrustedRouter, Vercel AI Gateway, DeepSeek, Google and OpenAI each have their own key.
 - Opensky also stores how far you got in setup, your shortcut, where its icon appears and whether voice is on.
 - Opensky stores custom instructions and connection preferences in plain text in Electron’s user data directory. Keep secrets out of custom instructions.
-- SkyFall adds these settings, each checked before it’s saved: `stopShortcut` (the emergency stop keys), `claudeDisconnected` (SkyFall stopped using Claude), `excludedApps` and `excludedAppsRemoved` ([apps SkyFall leaves alone](#apps-skyfall-leaves-alone)), `lowResource` (start no optional helpers ahead of time) and `multiDisplay` (work on the display in front). None of them holds a key, a request or screen content.
+- SkyFall adds these settings, each checked before it’s saved: `stopShortcut` (the emergency stop keys), `claudeDisconnected` (SkyFall stopped using Claude), `excludedApps` and `excludedAppsRemoved` ([apps SkyFall leaves alone](#apps-skyfall-leaves-alone)), `lowResource` (start no optional helpers ahead of time) and `multiDisplay` (work on the display chosen for a task). None of them holds a key, a request or screen content.
 - SkyFall saves settings and workflows by writing a new file and then replacing the old one, so a crash can’t leave half a file. A file that can’t be read as JSON is kept beside it under a new name instead of being overwritten.
 - SkyFall keeps its data in a folder named SkyFall. The first time it starts with the standard profile, it copies `preferences.json` and `workflows.json` from an earlier `Opensky` folder, if there is one and SkyFall doesn’t have them yet. It never overwrites anything and leaves the old folder as it was. Keys saved with the system’s key store still open, because the same person on the same computer reads them.
 - Each request has a task record in memory only: the request in your words, each step’s action, consequence and outcome, and a keyed fingerprint of the step, made with a key that exists only while SkyFall runs. It never holds screenshots, typed text, keys or positions. Only the current task is kept, and it is gone when SkyFall quits.

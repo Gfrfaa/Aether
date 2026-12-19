@@ -520,7 +520,7 @@ Your AI needs to see the screen to help with it. Opensky takes a picture of your
 
 | Rule | What must stay true |
 | --- | --- |
-| **SEE-1** | Only the main screen is shared. If Opensky can’t tell which one that is, it shares nothing. The one exception is the `multiDisplay` setting, off by default and not in Settings yet: then an AI’s typed request uses the display with the window in front, chosen once for the task, and only that display is shared. If the displays change during the task, it stops. |
+| **SEE-1** | Only the main screen is shared. If Opensky can’t tell which one that is, it shares nothing. The one exception is the `multiDisplay` setting, off by default and not in Settings yet: then an AI’s typed request uses one display, chosen once for the task, and only that display is shared. On Windows it’s the display that holds the window in front. On a Mac, on Linux, and on Windows when it can’t tell where that window is, it’s the display nearest the pointer. Marks and the pointer show on that display. If the displays change during the task, it stops. |
 | **SEE-2** | Without a live conversation, a picture goes to the AI only when you ask for something and while that request runs. |
 | **SEE-3** | A live conversation keeps sharing while it listens, even when you’re quiet. Opensky says so before it starts, and Stop ends it. |
 | **SEE-4** | Pictures for the AI are never saved to disk by Opensky. |
@@ -549,7 +549,8 @@ SkyFall knows an app by its program file on Windows and its bundle id on a Mac, 
 | **EXCL-2** | A recording stops as soon as a listed app comes to the front, and nothing of it is kept. |
 | **EXCL-3** | On Windows and on a Mac, if no app can be named within 2 seconds of a listed app being in front, no picture is taken. |
 | **EXCL-4** | The list and the name of the app in front stay on this computer. They are never part of a request to an AI. |
-| **EXCL-5** | A saved list that isn’t valid is ignored, so every default stays on. |
+| **EXCL-5** | Each saved addition is checked on its own: one that isn’t valid is dropped and the others are kept, up to the first 200. A saved list of removals that isn’t valid is ignored whole, so every default stays on. |
+| **EXCL-6** | User Account Control, the Windows sign-in prompt, Keychain Access and Passwords can’t be taken off the list. While a listed app is in front, a request an AI would serve and pointing (“point to …”), which reads the app’s control names, are refused before anything is sent. |
 
 **Code and tests.** [exclusions.js](app/exclusions.js) has the list and the matching. `excludedNow` and `keepOut` in [main.js](app/main.js) apply it. Tests: [exclusions](test/exclusions.test.js), [exclusion wiring](test/exclusions-wiring.test.js), [CLI](test/headless-exclude.test.js).
 
@@ -844,7 +845,7 @@ Settings open inside the bar, one page at a time. There’s no Save button, exce
 | **More → Updates** | Automatic updates, and **Check now** | On |
 | **More → Set up again** | Opens setup | |
 
-**Saved, but not in Settings yet.** SkyFall keeps a few more settings that have no row until they have a design: `stopShortcut` (the [emergency stop](#stopping-and-taking-over) keys), `excludedApps` and `excludedAppsRemoved` ([apps it leaves alone](#apps-it-leaves-alone)), `lowResource`, which starts nothing ahead of time (no Claude check at start and no warm helpers), and `multiDisplay`, off, which lets an AI’s request work on the display in front. `claudeDisconnected` is set by **Disconnect** on the Claude row of **Your AI**.
+**Saved, but not in Settings yet.** SkyFall keeps a few more settings that have no row until they have a design: `stopShortcut` (the [emergency stop](#stopping-and-taking-over) keys), `excludedApps` and `excludedAppsRemoved` ([apps it leaves alone](#apps-it-leaves-alone)), `lowResource`, which starts nothing ahead of time (no Claude check at start and no warm helpers), and `multiDisplay`, off, which lets an AI’s typed request work on a display other than the main one ([SEE-1](#seeing-the-screen)). `claudeDisconnected` is set by **Disconnect** on the Claude row of **Your AI**.
 
 ### Rules
 

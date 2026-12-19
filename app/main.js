@@ -565,9 +565,10 @@ const apiKey = () => readKey(provider(), config, safeStorage, providerEnv);
 // ever part of a request to a model.
 //
 // Each addition is checked on its own, so one that isn't valid doesn't drop
-// the others. A list of removals that isn't valid is ignored whole, which
-// keeps every default on. The Windows sign-in and permission prompts and the
-// Mac password apps can't be taken off at all.
+// the others, and the first 200 valid ones are kept. A list of removals that
+// isn't valid is ignored whole, which keeps every default on. The Windows
+// sign-in and permission prompts and the Mac password apps can't be taken
+// off at all.
 const alwaysExcluded = [
   "consent.exe",
   "credentialuibroker.exe",
@@ -576,22 +577,27 @@ const alwaysExcluded = [
 ];
 function savedAdditions() {
   if (!Array.isArray(config.excludedApps)) return [];
-  const good = config.excludedApps.filter((name) => exclusions.valid([name]));
-  try {
-    return exclusions.validate(good);
-  } catch {
-    return [];
+  const out = [];
+  for (const value of config.excludedApps) {
+    if (out.length >= 200) break;
+    if (!exclusions.valid([value])) continue;
+    const [name] = exclusions.validate([value]);
+    if (!out.includes(name)) out.push(name);
   }
+  return out;
+}
+// The removals that take effect: none from a list that isn't valid, and
+// never one that can't be taken off.
+function savedRemovals() {
+  const list = config.excludedAppsRemoved;
+  if (!Array.isArray(list) || !exclusions.valid(list)) return [];
+  return exclusions
+    .validate(list)
+    .filter((name) => !alwaysExcluded.includes(name));
 }
 function excludedList() {
   const added = savedAdditions();
-  const removed =
-    Array.isArray(config.excludedAppsRemoved) &&
-    exclusions.valid(config.excludedAppsRemoved)
-      ? exclusions
-          .validate(config.excludedAppsRemoved)
-          .filter((name) => !alwaysExcluded.includes(name))
-      : [];
+  const removed = savedRemovals();
   try {
     return exclusions.merge(exclusions.defaults, added, removed);
   } catch {
@@ -1010,9 +1016,7 @@ function settings() {
     // the person added and the defaults they took off. For Settings only.
     excludedAppsInEffect: excludedList(),
     excludedApps: savedAdditions(),
-    excludedAppsRemoved: exclusions.valid(config.excludedAppsRemoved ?? [])
-      ? exclusions.validate(config.excludedAppsRemoved ?? [])
-      : [],
+    excludedAppsRemoved: savedRemovals(),
     startAtLogin: loginStatus.enabled,
     startAtLoginAvailable: loginStatus.available,
     startAtLoginError: loginStatus.error,
