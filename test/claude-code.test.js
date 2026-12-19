@@ -628,7 +628,8 @@ test("the child environment drops other services' tokens, secrets, passwords and
     // Not secrets, though they name a key, a token or an auth socket.
     "SSH_AUTH_SOCK",
     "GPG_AGENT_INFO",
-    "AWS_ACCESS_KEY_ID",
+    // AWS_ACCESS_KEY_ID used to be kept here. Fourth review: it pairs with
+    // the secret key, so it is dropped now (see the test below).
     "KEYBOARD_LAYOUT",
     "TOKEN_COUNT_HINT",
     "API_KEY_HINT",
@@ -788,4 +789,43 @@ test("an empty objective is a ProviderError before anything starts", async () =>
     });
   await assert.rejects(claude.request(null), { code: errors.badRequest });
   assert.equal(fake.calls.length, 0);
+});
+
+// Fourth independent review: more credential names that reached the child.
+test("the child environment drops passwords, PATs, credentials and database URLs", () => {
+  const dropped = [
+    "PGPASSWORD",
+    "pgpassword",
+    "MYSQL_PASSWORD",
+    "PASSWORD",
+    "GITHUB_PAT",
+    "AZURE_DEVOPS_PAT",
+    "ado_pat",
+    "GOOGLE_APPLICATION_CREDENTIALS",
+    "AWS_CREDENTIALS",
+    "CREDENTIALS",
+    "DATABASE_URL",
+    "database_url",
+    "AWS_ACCESS_KEY_ID",
+    "aws_access_key_id",
+  ];
+  const kept = [
+    "PATH",
+    "HOME",
+    "CLAUDE_CONFIG_DIR",
+    "HTTPS_PROXY",
+    "XDG_CONFIG_HOME",
+    "LC_ALL",
+    "PATCH_LEVEL",
+    "COMPAT",
+    "DATABASE_NAME",
+    "PASSWORD_HINT_SHOWN",
+    "SSH_AUTH_SOCK",
+  ];
+  const env = Object.fromEntries(
+    [...dropped, ...kept].map((name) => [name, "value-" + name]),
+  );
+  const child = childEnvironment(env);
+  for (const name of dropped) assert.ok(!(name in child), name);
+  assert.deepEqual(Object.keys(child).sort(), [...kept].sort());
 });

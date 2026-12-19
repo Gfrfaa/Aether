@@ -52,11 +52,18 @@ const blocked = (name) =>
   blockedPatterns.some((pattern) => pattern.test(String(name)));
 
 // Other services' credentials, which Claude Code never needs: any name
-// ending in _TOKEN, _SECRET, _SECRET_KEY, _PASSWORD or _KEY, and those
-// words alone (GITHUB_TOKEN, API_TOKEN, OPENAI_KEY, AWS_SECRET_ACCESS_KEY).
-// Matched case-insensitively.
+// ending in _TOKEN, _SECRET, _SECRET_KEY, _PASSWORD, _KEY or _CREDENTIALS,
+// and those words alone (GITHUB_TOKEN, API_TOKEN, OPENAI_KEY,
+// AWS_SECRET_ACCESS_KEY, GOOGLE_APPLICATION_CREDENTIALS); any name ending in
+// _PAT (a personal access token, GITHUB_PAT); PGPASSWORD; DATABASE_URL,
+// which usually carries a password; and AWS_ACCESS_KEY_ID, which pairs with
+// the secret key. Matched case-insensitively.
 const credentialPatterns = Object.freeze([
-  /(?:^|_)(?:TOKEN|SECRET|SECRET_KEY|PASSWORD|KEY)$/i,
+  /(?:^|_)(?:TOKEN|SECRET|SECRET_KEY|PASSWORD|KEY|CREDENTIALS)$/i,
+  /_PAT$/i,
+  /^PGPASSWORD$/i,
+  /^DATABASE_URL$/i,
+  /^AWS_ACCESS_KEY_ID$/i,
 ]);
 // What Claude Code needs to run, never dropped as a credential-looking
 // name, compared case-insensitively. The rules above that could change who
@@ -322,6 +329,9 @@ const limits = Object.freeze({
   history: 20,
   observed: 500,
   stepText: 200,
+  stepField: 40,
+  // Steps per history entry: the reply schema's own limit.
+  steps: 8,
   // Claude Code caps piped stdin at 10 MB.
   stdin: 9 * 1024 * 1024,
   line: 2 * 1024 * 1024,
@@ -344,12 +354,16 @@ const clip = (value, max) =>
     ? String(value).slice(0, max) + "…"
     : String(value);
 
+// Every string field of a step is clipped: the text to limits.stepText and
+// the rest (action, effect, and a position sent as a string) to
+// limits.stepField.
 function compactStep(step) {
   if (!step || typeof step !== "object") return null;
   const out = {};
   for (const key of ["action", "x", "y", "w", "h", "dy", "seconds", "effect"])
-    if (typeof step[key] === "string" || Number.isFinite(step[key]))
-      out[key] = step[key];
+    if (typeof step[key] === "string")
+      out[key] = clip(step[key], limits.stepField);
+    else if (Number.isFinite(step[key])) out[key] = step[key];
   if (typeof step.text === "string")
     out.text = clip(step.text, limits.stepText);
   return out;
@@ -392,7 +406,8 @@ function roundText(input, mode) {
       if (typeof entry === "string") return clip(entry, limits.observed);
       const steps = (Array.isArray(entry?.steps) ? entry.steps : [])
         .map(compactStep)
-        .filter(Boolean);
+        .filter(Boolean)
+        .slice(0, limits.steps);
       const observed =
         typeof entry?.observed === "string"
           ? clip(entry.observed, limits.observed)

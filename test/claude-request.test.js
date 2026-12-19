@@ -789,6 +789,47 @@ test("history is compact and only the latest 20 entries are sent", () => {
   assert.ok(!text.includes("t".repeat(201)));
 });
 
+// Fourth independent review: every string field of a history step is
+// clipped, and an entry carries at most 8 steps (the tool's own limit).
+test("history steps are clipped in every string field and capped at 8", () => {
+  const long = "a".repeat(300);
+  const steps = Array.from({ length: 12 }, (_, i) => ({
+    action: long,
+    effect: long,
+    text: "t".repeat(500),
+    x: "9".repeat(100),
+    seconds: i,
+  }));
+  const text = roundText(
+    { objective: "Fill in", history: [{ steps, observed: "o" }] },
+    "text",
+  );
+  const sent = JSON.parse(text.split("\n")[1]).history[0].steps;
+  assert.equal(sent.length, 8);
+  assert.deepEqual(
+    sent.map((step) => step.seconds),
+    [0, 1, 2, 3, 4, 5, 6, 7],
+  );
+  for (const step of sent) {
+    assert.equal(step.action, "a".repeat(40) + "…");
+    assert.equal(step.effect, "a".repeat(40) + "…");
+    assert.equal(step.x, "9".repeat(40) + "…");
+    assert.equal(step.text, "t".repeat(200) + "…");
+  }
+  assert.ok(!text.includes("a".repeat(41)));
+  // Short fields are sent as they are.
+  const plain = roundText(
+    {
+      objective: "x",
+      history: [{ steps: [{ action: "click", x: 3, y: 4, effect: "none" }] }],
+    },
+    "text",
+  );
+  assert.deepEqual(JSON.parse(plain.split("\n")[1]).history[0].steps, [
+    { action: "click", x: 3, y: 4, effect: "none" },
+  ]);
+});
+
 // The one JSON object of a round, from the line after the fixed intro.
 const roundData = (text) => {
   const lines = text.split("\n");
