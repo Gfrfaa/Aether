@@ -1056,6 +1056,9 @@ class ClaudeCode {
     });
     this.checked = null;
     this.swept = false;
+    // Raised by every cancel and every new request, so a request still
+    // waiting for its sign-in check never starts after Stop.
+    this.generation = 0;
     claudeArgs({ maxTurns }); // A bad turn limit fails here, not later.
     this.id = "claude-code";
     this.name = "Claude";
@@ -1204,9 +1207,15 @@ class ClaudeCode {
         errors.badRequest,
         "That request is too long to send. Nothing was sent.",
       );
+    const ticket = ++this.generation;
     await this.requireReady({ signal });
-    if (signal?.aborted)
+    if (signal?.aborted || ticket !== this.generation)
       throw new ProviderError(errors.cancelled, messages.cancelled);
+    if (this.disconnected)
+      throw new ProviderError(
+        errors.disconnected,
+        "SkyFall isn’t using Claude. Connect it again in Settings.",
+      );
     const found = this.find({ env: this.env });
     if (!found.file)
       throw new ProviderError(errors.notInstalled, messages.notInstalled, {
@@ -1292,6 +1301,7 @@ class ClaudeCode {
   }
   // Ends the round in flight: the emergency stop, Esc and Stop.
   cancel() {
+    this.generation++;
     const round = this.round;
     this.round = null;
     round?.cancel();
@@ -1400,6 +1410,7 @@ class ClaudeCode {
   // On quit: every process SkyFall started is killed now, and the request
   // folder is removed now.
   close() {
+    this.generation++;
     const round = this.round;
     this.round = null;
     round?.close();

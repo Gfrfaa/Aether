@@ -1368,3 +1368,38 @@ test("the Claude system prompt says no tools and JSON only, never to call deskto
   assert.match(claudePrompt("win32"), /on Windows/);
   assert.match(claudePrompt("darwin"), /on macOS/);
 });
+
+test("Stop, close or disconnect while the sign-in check runs means no process starts", async () => {
+  for (const how of ["cancel", "close", "disconnect", "newer"]) {
+    let release;
+    const gate = new Promise((resolve) => (release = resolve));
+    const { claude, fake } = provider(
+      (io) => {
+        io.send(init);
+        io.send(reply("ok"));
+        io.exit(0);
+      },
+      {
+        exec: async (file, args) => {
+          if (args[0] === "auth") await gate;
+          return readyExec(file, args);
+        },
+      },
+    );
+    const pending = claude.request({ objective: "first" });
+    await tick();
+    let newer;
+    if (how === "newer") newer = claude.request({ objective: "second" });
+    else claude[how]();
+    release();
+    await rejectsWith(
+      pending,
+      how === "disconnect" ? errors.disconnected : errors.cancelled,
+    );
+    if (newer) {
+      assert.equal((await newer).answer, "ok");
+      assert.equal(fake.calls.length, 1);
+      assert.match(fake.calls[0].input, /second/);
+    } else assert.equal(fake.calls.length, 0, how);
+  }
+});
