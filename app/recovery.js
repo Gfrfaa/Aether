@@ -11,7 +11,9 @@ const { limits, states, terminal, verdicts } = require("./task");
 //             the next step and COMPLETED).
 //   continue  a harmless step changed the screen and nothing contradicts it:
 //             go on to the next step without replanning (null, like done).
-//             The step still counts as uncertain, so it is never repeated.
+//             The screen changed, so the step did something: task.js lets
+//             an ordinary round follow it with a similar step, but allow()
+//             still refuses its repeat during recovery.
 //   replan    plan a different approach (PLANNING). It names the step it
 //             replaces and goes through permissions and allow() again.
 //   ask       put it to the person (PAUSED).
@@ -26,7 +28,9 @@ const { limits, states, terminal, verdicts } = require("./task");
 //   5. costly step, anything not verified    -> ask
 //   6. harmless, changed                     -> continue
 //   7. harmless, unverified input            -> ask (never guess after an
-//                                               uncertain click or key)
+//                                               uncertain click or key; the
+//                                               task refuses all further
+//                                               input, see task.js)
 //   8. no rounds left                        -> fail
 //   9. no replans left for the step's chain  -> fail
 //  10. harmless, failed or unverified non-input -> replan
@@ -173,7 +177,9 @@ function decide(
 // Whether a step proposed during recovery may run. This is the stricter gate:
 // a step that would send the same input as one that already ran (whatever
 // its outcome, positions compared the way task.js does) is refused, and so is
-// an id that already ran. During recovery, or after a step that wasn't
+// an id that already ran. Whatever task.js refuses because of an uncertain
+// step (any input after an uncertain input, the same app after an uncertain
+// open) is refused here too. During recovery, or after a step that wasn't
 // verified, the step must name the one it replaces (`replanOf`): the last
 // finished step that wasn't verified, or a step of its chain, never anything
 // else. That chain must have a replan left. Takes a Task, not a snapshot.
@@ -199,6 +205,9 @@ function allow(task, step) {
       reason:
         "That is the same step that already ran. SkyFall doesn't repeat input.",
     };
+  const blocked =
+    typeof task.blocked === "function" ? task.blocked(step) : null;
+  if (blocked) return { ok: false, reason: blocked };
   if (task.rounds <= 0)
     return { ok: false, reason: "No reasoning rounds are left." };
   const last = task.steps.at(-1);

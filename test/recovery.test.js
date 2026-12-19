@@ -292,7 +292,11 @@ test("a harmless step whose screen changed continues without a replan", () => {
     assert.equal(next.action, "continue", step.action);
     assert.equal(next.status, null);
     assert.match(next.reason, /Pixels moved\./);
-    assert.ok(task.steps.at(-1).uncertain, "still uncertain for duplicates");
+    // This used to assert the step stays uncertain. "changed" isn't
+    // uncertain any more (third review, lead's decision on D5), but a
+    // recovery step still can't repeat it.
+    assert.equal(task.steps.at(-1).uncertain, false);
+    assert.equal(allow(task, { ...step }).ok, false, step.action);
   }
 });
 
@@ -423,5 +427,42 @@ test("allow refuses a replan of an older chain, and of a step not finished", () 
   assert.equal(
     allow(task, { action: "press", text: "enter", replanOf: pending }).ok,
     false,
+  );
+});
+
+// Third independent review: allow() refuses what task.js would refuse after
+// an uncertain input, with the same plain reason.
+test("allow refuses any input after an uncertain input, and allows the rest", () => {
+  const { task, id } = finished("unverified", null, {
+    action: "press",
+    text: "enter",
+  });
+  for (const step of [
+    { action: "type", text: "\n", replanOf: id },
+    { action: "click", x: 900, y: 100, replanOf: id },
+    { action: "press", text: "tab", replanOf: id },
+  ]) {
+    const verdict = allow(task, step);
+    assert.equal(verdict.ok, false, step.action);
+    assert.match(verdict.reason, /won't send more input/);
+  }
+  assert.equal(allow(task, { action: "wait", replanOf: id }).ok, true);
+  assert.equal(decide(task, "unverified").action, "ask");
+});
+
+test("allow refuses an uncertain open's app under another name", () => {
+  const { task, id } = finished("unverified", null, {
+    action: "open",
+    text: "chrome",
+  });
+  const verdict = allow(task, {
+    action: "open",
+    text: "Google Chrome",
+    replanOf: id,
+  });
+  assert.equal(verdict.ok, false);
+  assert.equal(
+    allow(task, { action: "open", text: "notepad", replanOf: id }).ok,
+    true,
   );
 });
