@@ -141,25 +141,30 @@ app.whenReady().then(() => {
     });
   };
 });
+// Installed before the app starts, so its first shortcuts are seen too.
+const trace = require("./smoke-trace");
 require("../app/main");
 assert.equal(process.env.OPENSKY_CUSTOM_API_KEY, undefined);
 app
   .whenReady()
   .then(async () => {
+    let bar;
     const until = async (test, what) => {
       for (let i = 0; i < 200; i++) {
         if (await test()) return;
         await wait(25);
       }
-      throw Error("Timeout waiting for " + what);
+      throw Error(
+        "Timeout waiting for " + what + "\n" + (await trace.dump(bar)),
+      );
     };
-    let bar;
     await until(() => {
       bar = BrowserWindow.getAllWindows().find((w) =>
         w.webContents.getURL().endsWith("bar.html"),
       );
       return bar;
     }, "the bar");
+    trace.watchBar(bar);
     const run = (code) => bar.webContents.executeJavaScript(code, true);
     const check = async (code) => {
       for (let i = 0; i < 160; i++) {
@@ -170,7 +175,9 @@ app
         "Timeout waiting for " +
           code +
           " " +
-          (await run("JSON.stringify([mode, said, document.body.innerText])")),
+          (await run("JSON.stringify([mode, said, document.body.innerText])")) +
+          "\n" +
+          (await trace.dump(bar)),
       );
     };
     // The environment names a server, so nothing is missing at first. Setup
@@ -278,7 +285,11 @@ app
       await run('$("settings").style.maxHeight = "296px"; fit()');
       await check("innerWidth === 352 && innerHeight <= 297");
       await run('$("settings").scrollTop = $("settings").scrollHeight');
-      assert(await run('$("settings").scrollTop > 0'));
+      if (!(await run('$("settings").scrollTop > 0')))
+        assert.fail(
+          "Settings didn't scroll on a short display\n" +
+            (await trace.dump(bar)),
+        );
       // Each Back step returns to the row that opened that page.
       const top = await run('$("settings").scrollTop');
       await run(row("More") + ".click()");
@@ -389,6 +400,7 @@ app
     // Switching opens setup at that step. The connection that worked stays
     // until the new one does.
     await open("switch");
+    trace.note("smoke", "clicks API key");
     await run(row("API key") + ".click()");
     const setupWindow = () =>
       BrowserWindow.getAllWindows().find((w) =>

@@ -353,12 +353,113 @@ test("start-up and the bar tell the person about the stop keys", () => {
   const show = source.slice(source.indexOf("async function show("));
   assert.match(
     show.slice(0, show.indexOf("\n}\n")),
-    /if \(!tellStop\(\)\) tellNews\(\);/,
+    /if \(!\(opened && tellStop\(\)\)\) tellNews\(\);/,
   );
   // Every start of the stop is followed by a check of what it got.
   const starts = source.match(/emergency\.start\([^)]*\);\n\s*(\S+)/g) || [];
   assert.ok(starts.length >= 1);
   for (const start of starts) assert.match(start, /stopChanged\(\);$/);
+});
+
+// Runs the real show() from main.js with a stop warning waiting. The bar can
+// be up with Settings open, as when macOS sends "activate" for a Dock click
+// or another launch reveals it again. A notice there would close Settings
+// under the person's hand, so it waits until the bar really opens.
+function opening(emergency, { visible }) {
+  const source = fs.readFileSync(
+    path.join(__dirname, "..", "app", "main.js"),
+    "utf8",
+  );
+  const take = (start) => {
+    const from = source.indexOf(start);
+    assert.notEqual(from, -1, start);
+    const body = source.slice(from);
+    return body.slice(0, body.indexOf("\n}\n") + 3);
+  };
+  const sent = [];
+  let news = 0;
+  const bar = {
+    visible,
+    isDestroyed: () => false,
+    isVisible: () => bar.visible,
+    isFocused: () => bar.visible,
+    show: () => (bar.visible = true),
+    focus() {},
+  };
+  const scope = {
+    bar,
+    visibility: { parked: false },
+    setup: null,
+    waylandOnly: false,
+    busy: false,
+    voice: false,
+    previous: undefined,
+    driver: { active: () => null },
+    guard: { access: {} },
+    reviewing: () => false,
+    ui: (name) => sent.push(name),
+    problem() {},
+    tellNews: () => news++,
+  };
+  const code = [
+    "with (scope) {",
+    "let stopWarning = null, stopTold = null;",
+    "const spell = (value) => labels(value).join(' + ');",
+    take("function stopChanged()"),
+    take("function tellStop()"),
+    take("async function show("),
+    "return { stopChanged, show };",
+    "}",
+  ].join("\n");
+  const ended = [];
+  const api = compileFunction(code, [
+    "emergency",
+    "labels",
+    "stopNotice",
+    "tr",
+    "end",
+    "refreshSettings",
+    "scope",
+  ]).call(
+    null,
+    emergency,
+    (value) => labels(value, "win32"),
+    warning,
+    (text, values = {}) =>
+      text.replace(/\{(\w+)\}/g, (_, name) => values[name]),
+    (kind, data) => ended.push({ kind, data }),
+    () => {},
+    scope,
+  );
+  return { ...api, bar, ended, sent, news: () => news };
+}
+
+test("a bar that is already up never gets the stop notice over its Settings", async () => {
+  // Every default refused, as when other apps hold the keys.
+  const emergency = new EmergencyStop(shortcuts(defaults), () => {}, {
+    platform: "win32",
+  });
+  emergency.start();
+  const up = opening(emergency, { visible: true });
+  up.stopChanged();
+  await up.show();
+  await up.show({ listen: false });
+  assert.deepEqual(up.ended, []);
+  assert.equal(up.news(), 2);
+  // Opening it for something else, such as Settings, doesn't say it either.
+  const hidden = opening(emergency, { visible: false });
+  hidden.stopChanged();
+  await hidden.show({ listen: false });
+  assert.deepEqual(hidden.ended, []);
+  // The next real opening does, once.
+  hidden.bar.visible = false;
+  await hidden.show();
+  assert.equal(hidden.ended.length, 1);
+  assert.equal(hidden.ended[0].kind, "notice");
+  assert.equal(hidden.ended[0].data.title, "No stop shortcut");
+  hidden.bar.visible = false;
+  await hidden.show();
+  assert.equal(hidden.ended.length, 1);
 });
 
 // Runs the real start-up and change code from main.js with the real Hotkey

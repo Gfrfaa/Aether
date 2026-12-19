@@ -1022,7 +1022,9 @@ async function show({ listen = true } = {}) {
   guard.access.warm?.();
   ui("focus");
   if (waylandOnly && previous?.error) problem(previous.error.message);
-  if (!tellStop()) tellNews();
+  // The stop keys are told only when the bar really opens. A bar that is
+  // already up may have Settings open, and a notice would close it.
+  if (!(opened && tellStop())) tellNews();
   if (opened && !busy && !voice) ui("opened");
 }
 // The bar stays above other windows, so it would cover GNOME's dialog.
