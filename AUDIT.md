@@ -142,3 +142,17 @@ The packaged-speech step failed. `whisper-server.exe` started in 3595 ms and tra
   - `stop()`: 1.4 ms median, 2.4 ms p95;
   - event-loop delay p95: under 1 ms in every state.
 - **Targets on Windows (laptop):** idle CPU <1% and memory <300 MB *private* still need measuring there with `npm run bench`. Electron's working set isn't the private figure the target names.
+
+## 9. Windows UI Automation helper, measured in CI (2026-12-19)
+
+Measured on windows-latest (GitHub runner) by the real-Windows tests in `test/windows-controls.test.js`, one run each. "Before" is commit `3d33dd4`, where a new PowerShell process compiled the C# for every call. "After" is commit `444cecd`, with one long-lived helper.
+
+| Measure | Before | After |
+| --- | --- | --- |
+| First snapshot | 1197 ms | 456 ms |
+| Second snapshot | 541 ms | 46 ms |
+| Match | 665 ms | 10 ms |
+| Compile test (PowerShell start plus `Add-Type`) | 6593 ms | 5443 ms (now also includes 11 request round trips) |
+| Focus helper, first answer | 429 ms | 275 ms (unchanged code; run-to-run variation) |
+
+These are single runs on a shared runner, so they show the size of the change, not exact figures. The helper is still stopped at the end of every task, so the first request of each task pays the start-up cost. Keeping it warm across tasks waits for laptop numbers (`03-phase-1c.md` section 03).
