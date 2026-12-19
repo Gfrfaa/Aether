@@ -116,6 +116,7 @@ const { Pointer, Unseen } = require("./pointer");
 const { Guard, needsReview, mutates } = require("./controls/guard");
 const { cost } = require("./controls/cost");
 const { Tasks, states: taskStates, transitions } = require("./task");
+const recovery = require("./recovery");
 const {
   verify: verifyOutcome,
   capture: captureBefore,
@@ -306,6 +307,10 @@ let request = "",
 // progress.
 const tasks = new Tasks();
 let objective = "";
+// The last step of Claude's last batch, and whether finish() should show the
+// uncertain-result notice because recovery put the step to the person.
+let lastJudged = null,
+  askPerson = false;
 const paused = (message) => ({
   title: tr("Paused"),
   text: message.replace(/^[^·]+· /, ""),
@@ -1232,6 +1237,7 @@ function cancel() {
   const task = tasks.current;
   if (task && !task.done && task.status !== taskStates.PAUSED)
     book(() => task.cancel("Stopped."));
+  askPerson = false;
   // Whisper interrupts at speech onset, before we know the next command.
   guard.reset(numbers.active);
   disarm();
@@ -1278,7 +1284,9 @@ function finish(message, kind = "done") {
   const task = tasks.current;
   if (task && task.status !== taskStates.PAUSED)
     advance(task, taskStates.COMPLETED);
-  if (guard.unverified || guard.unverifiedClick) {
+  const asked = askPerson;
+  askPerson = false;
+  if (guard.unverified || guard.unverifiedClick || asked) {
     kind = "notice";
     // It held the rest back, because the keys would have gone somewhere else.
     message = guard.lost
@@ -1634,6 +1642,50 @@ function refuse(error, own) {
   if (["type", "budget", "replan", "unknown"].includes(error.code))
     throw Error(notRun);
 }
+// After Claude's batch: what recovery.decide() says about its last finished
+// step, with the task moved to match. A batch that sent nothing goes on as
+// before. The guard's own doubt (a step that changed nothing, keys that may
+// have gone elsewhere) always puts it to the person.
+function judge() {
+  const task = tasks.current;
+  const id = lastJudged?.task === task ? lastJudged.id : null;
+  const record = id != null && task?.steps.find((step) => step.id === id);
+  const doubt = !!(guard.unverified || guard.unverifiedClick);
+  let decision;
+  if (!task || task.done) decision = { action: "stop" };
+  else if (!record) decision = { action: doubt ? "ask" : "continue" };
+  else
+    decision = book(() =>
+      recovery.decide(
+        task,
+        { verdict: record.outcome, reason: record.observed },
+        {
+          stopped: task.signal.aborted,
+          takeover: task.status === taskStates.PAUSED,
+          step: record.id,
+        },
+      ),
+    ) ?? { action: "ask" };
+  if (doubt && ["done", "continue", "replan"].includes(decision.action))
+    decision = { action: "ask" };
+  const { action } = decision;
+  if (action === "done" || action === "continue")
+    advance(task, taskStates.PLANNING);
+  else if (action === "replan") {
+    advance(task, taskStates.RECOVERING, "Planning a different approach.");
+    advance(task, taskStates.PLANNING);
+  } else if (action === "ask") {
+    advance(task, taskStates.PAUSED, "Waiting for you to check the result.");
+    askPerson = true;
+  } else if (action === "fail")
+    advance(task, taskStates.FAILED, "SkyFall tried other ways and stopped.");
+  return {
+    action,
+    ...(action === "replan" ? { replanOf: record.id } : {}),
+    // Plain words about the step, for Claude's next round. Never typed text.
+    ...(typeof decision.reason === "string" ? { reason: decision.reason } : {}),
+  };
+}
 let executing;
 // Count the person's clicks and keys as they come, from the first picture until
 // nothing is running and the microphone is off. A Mac does that itself. Windows forgets a short click that
@@ -1700,6 +1752,9 @@ async function keyboardTarget(signal, check, expected) {
 }
 async function execute(steps, localOnly, resolveStep, options = {}) {
   const { task, judged = false, own = false } = options;
+  // Only the batch's first step that sends input replaces the earlier one.
+  let replacing = options.replanOf ?? null;
+  if (judged) lastJudged = { task, id: null };
   if (task?.status === taskStates.CREATED) advance(task, taskStates.PLANNING);
   disarm();
   if (!localOnly) shortcuts.reset();
@@ -1756,6 +1811,18 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       captured;
     if (tracked) {
       const { id: _id, replanOf: _replanOf, ...plain } = s;
+      if (replacing != null) {
+        plain.replanOf = replacing;
+        replacing = null;
+        // The stricter gate for a step proposed in recovery.
+        let allowed;
+        try {
+          allowed = recovery.allow(task, plain);
+        } catch {
+          allowed = { ok: false };
+        }
+        if (!allowed?.ok) throw Error(notRepeated);
+      }
       try {
         stepId = task.propose(plain, {
           consequence: consequenceOf(s),
@@ -1872,6 +1939,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
         captured,
       });
       book(() => task.finish(stepId, verdict, reason));
+      if (judged && lastJudged?.task === task) lastJudged.id = stepId;
     };
     if (before.pressed) {
       // The guard pressed it natively, after the question.
@@ -2156,14 +2224,24 @@ function connect() {
       if (command !== undefined) return navigate(command);
       numbers.clear();
     },
-    act: (steps, localOnly) =>
+    // `replanOf` (Claude only) names the step the batch's first step
+    // replaces: the record and recovery.allow() hold it to a different
+    // approach and to the replan budget.
+    act: (steps, localOnly, { replanOf } = {}) =>
       act(steps, !!localOnly && !steps.some((s) => needsReview(s)), {
         own: !!localOnly,
+        ...(mode === "claude" && !localOnly
+          ? { judged: true, replanOf: replanOf ?? null }
+          : {}),
       }),
-    // Whether the last step's outcome is uncertain, so a client that loops
-    // (Claude) stops instead of asking for another round. finish() then
-    // shows the uncertain-result notice.
-    uncertain: () => !!(guard.unverified || guard.unverifiedClick),
+    // What to do after Claude's batch (app/recovery.js), and one reasoning
+    // round spent. Both only ever read the task the batch belonged to.
+    judge,
+    charge: () => {
+      const task = tasks.current;
+      if (!task || task.done) return true;
+      return book(() => task.round()) ?? true;
+    },
     // After doing something, a few words are enough. An answer stays open.
     done: (message) =>
       message.startsWith("Paused · ")

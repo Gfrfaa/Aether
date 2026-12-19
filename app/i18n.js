@@ -814,6 +814,8 @@ const korean = {
     "일시 중지 · SkyFall은 결과를 확인할 수 없었던 단계를 반복하지 않았습니다.",
   "Paused · SkyFall didn’t run that step. Ask again.":
     "일시 중지 · SkyFall이 그 단계를 실행하지 않았습니다. 다시 요청하세요.",
+  "SkyFall tried other ways and stopped.":
+    "SkyFall이 다른 방법도 시도해 본 뒤 멈췄습니다.",
   "SkyFall isn’t using Claude. Connect it again in Settings.":
     "SkyFall이 Claude를 사용하고 있지 않습니다. 설정에서 다시 연결하세요.",
   "That request is too long to send to Claude. Nothing was sent.":
@@ -1676,6 +1678,8 @@ const simplifiedChinese = {
     "已暂停 · SkyFall 没有重复一个无法确认结果的步骤。",
   "Paused · SkyFall didn’t run that step. Ask again.":
     "已暂停 · SkyFall 没有执行该步骤。请再次发出指令。",
+  "SkyFall tried other ways and stopped.":
+    "SkyFall 尝试了其他方法，然后停止了。",
   "SkyFall isn’t using Claude. Connect it again in Settings.":
     "SkyFall 目前没有使用 Claude。请在设置中重新连接。",
   "That request is too long to send to Claude. Nothing was sent.":
@@ -2536,6 +2540,8 @@ const traditionalChinese = {
     "已暫停 · SkyFall 沒有重複一個無法確認結果的步驟。",
   "Paused · SkyFall didn’t run that step. Ask again.":
     "已暫停 · SkyFall 沒有執行該步驟。請再次發出指令。",
+  "SkyFall tried other ways and stopped.":
+    "SkyFall 嘗試了其他方法，然後停止了。",
   "SkyFall isn’t using Claude. Connect it again in Settings.":
     "SkyFall 目前沒有使用 Claude。請在設定中重新連接。",
   "That request is too long to send to Claude. Nothing was sent.":

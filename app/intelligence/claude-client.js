@@ -183,6 +183,9 @@ class ClaudeClient {
       // is a screenshot taken at all. Until then nothing is captured.
       const sees = this.claude.imageVerified === true;
       const history = [];
+      // The step Claude's next batch replaces, after recovery asked for a
+      // different approach (DECISIONS.md D5).
+      let replanOf = null;
       for (let i = 0; i < maxRounds; i++) {
         this.arm();
         let screenshot, hints;
@@ -252,27 +255,51 @@ class ClaudeClient {
         } catch {
           throw new ProviderError(errors.badReply, "Steps failed validate()");
         }
-        const result = await this.act(checked);
+        const result = await this.act(
+          checked,
+          false,
+          replanOf != null ? { replanOf } : undefined,
+        );
         if (signal.aborted) return;
-        // The guard couldn't confirm what happened (DECISIONS.md D5). Claude
-        // isn't asked for another round on a screen nobody understands:
-        // the request ends here, and main.js's finish() shows the person
-        // its "Did that work?" notice instead of these words.
-        if (this.uncertain?.()) {
-          this.done(
-            (typeof answer === "string" && answer.trim()) ||
-              (typeof result === "string" && result.trim()) ||
-              "Done",
-          );
-          return;
+        // What recovery (app/recovery.js) says about the batch's last step.
+        // Without a judge, every batch goes on to the next round.
+        const decision = (this.judge && (await this.judge())) || {
+          action: "continue",
+        };
+        if (signal.aborted) return;
+        replanOf = null;
+        let observed =
+          typeof result === "string" && result.trim()
+            ? result
+            : "Performed. SkyFall saw no problem.";
+        switch (decision.action) {
+          // A step that may have had consequences, or input nobody could
+          // confirm: Claude isn't asked for another round on a screen nobody
+          // understands. main.js's finish() shows the "Did that work?"
+          // notice instead of these words.
+          case "ask":
+            this.done(
+              (typeof answer === "string" && answer.trim()) ||
+                (typeof result === "string" && result.trim()) ||
+                "Done",
+            );
+            return;
+          case "stop":
+            this.done(this.tr("Stopped."));
+            return;
+          case "fail":
+            throw Error(this.tr("SkyFall tried other ways and stopped."));
+          case "replan":
+            replanOf = decision.replanOf ?? null;
+            observed +=
+              " The last step did not do what was expected" +
+              (decision.reason ? ` (${decision.reason})` : "") +
+              ". SkyFall will not repeat it. Choose a different approach: do not send the same input again.";
+            break;
         }
-        history.push({
-          steps: checked,
-          observed:
-            typeof result === "string" && result.trim()
-              ? result
-              : "Performed. SkyFall saw no problem.",
-        });
+        history.push({ steps: checked, observed });
+        // One reasoning round spent on the task (20 at most).
+        if (this.charge && this.charge() === false) break;
       }
       throw Error(
         this.tr(

@@ -398,7 +398,9 @@ test("the person's language and saved instructions reach every round", async () 
     assert.equal(input.preferences, "Reply in Korean. Keep answers short.");
 });
 
-test("after a step the guard can't confirm, Claude is not asked again", async () => {
+test("after a step recovery puts to the person, Claude is not asked again", async () => {
+  // Interim behaviour (commit ad33577) read the guard through uncertain();
+  // main.js's judge() now folds the guard's doubt into recovery's "ask".
   let unsure = false;
   const { client, log } = setup({
     imageVerified: true,
@@ -415,7 +417,7 @@ test("after a step the guard can't confirm, Claude is not asked again", async ()
       unsure = true;
       return "";
     },
-    uncertain: () => unsure,
+    judge: () => ({ action: unsure ? "ask" : "continue" }),
   });
   await client.ask("Save this");
   assert.equal(log.acted.length, 1);
@@ -434,9 +436,73 @@ test("after a step the guard can't confirm, Claude is not asked again", async ()
       },
       { answer: "Saved.", steps: [] },
     ],
-    uncertain: () => false,
+    judge: () => ({ action: "continue" }),
   });
   await sure.client.ask("Save this");
   assert.equal(sure.log.requests.length, 2);
   assert.deepEqual(sure.log.done, ["Saved."]);
+});
+
+test("a replan tells Claude to take a different approach and names the step it replaces", async () => {
+  const options = [];
+  const decisions = [
+    { action: "replan", replanOf: "task:1", reason: "The app isn't in front." },
+    { action: "continue" },
+  ];
+  const { client, log } = setup({
+    replies: [
+      { answer: "", steps: [{ action: "open", text: "notes" }] },
+      { answer: "", steps: [{ action: "open", text: "calculator" }] },
+      { answer: "Opened.", steps: [] },
+    ],
+    act: async (steps, localOnly, more) => {
+      log.acted.push(steps);
+      options.push([localOnly, more]);
+      return "";
+    },
+    judge: () => decisions.shift(),
+  });
+  await client.ask("Open my notes");
+  assert.deepEqual(options, [
+    [false, undefined],
+    [false, { replanOf: "task:1" }],
+  ]);
+  const { history } = log.requests[1].input;
+  assert.match(history[0].observed, /The app isn't in front\./);
+  assert.match(history[0].observed, /different approach/);
+  // Only the round after the replan carries it.
+  assert.doesNotMatch(log.requests[2].input.history[1].observed, /different/);
+  assert.match(log.done[0], /^Opened\./);
+});
+
+test("when recovery gives up, the person is told SkyFall tried other ways", async () => {
+  const { client, log } = setup({
+    replies: [{ answer: "", steps: [{ action: "open", text: "notes" }] }],
+    judge: () => ({ action: "fail" }),
+  });
+  await client.ask("Open my notes");
+  assert.equal(log.requests.length, 1);
+  assert.deepEqual(log.errors, ["SkyFall tried other ways and stopped."]);
+  const stopped = setup({
+    replies: [{ answer: "", steps: [{ action: "open", text: "notes" }] }],
+    judge: () => ({ action: "stop" }),
+  });
+  await stopped.client.ask("Open my notes");
+  assert.equal(stopped.log.requests.length, 1);
+  assert.deepEqual(stopped.log.done, ["Stopped."]);
+});
+
+test("each round is charged to the task, and an empty budget ends the loop", async () => {
+  let left = 3;
+  const replies = Array.from({ length: 10 }, () => ({
+    answer: "",
+    steps: [{ action: "wait" }],
+  }));
+  const { client, log } = setup({
+    replies,
+    charge: () => left-- > 0,
+  });
+  await client.ask("Keep waiting");
+  assert.equal(log.requests.length, 4);
+  assert.match(log.errors[0], /^Paused · Claude took 20 rounds/);
 });

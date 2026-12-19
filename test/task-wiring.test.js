@@ -765,3 +765,166 @@ eachPlatform(
     assert.deepEqual(driver.log.scrolls, [600, 600]);
   },
 );
+
+// Claude's rounds, as main.js runs them: each reply is one round.
+const rounds =
+  (...replies) =>
+  (_input, _options, n) =>
+    replies[n - 1] ?? { answer: "Finished.", steps: [], sawScreen: false };
+const opening = (text, more = {}) => ({
+  answer: "",
+  steps: [{ action: "open", text, ...more }],
+  sawScreen: false,
+});
+
+eachPlatform(
+  "Claude: a failed harmless step is replanned, and a different step runs",
+  async (t, platform) => {
+    const driver = desk();
+    const main = loadMain(t, {
+      platform,
+      driver,
+      request: rounds(opening("downloads"), opening("documents")),
+    });
+    const verdicts = ["failed", "verified"];
+    main.setVerify(async () => ({
+      verdict: verdicts.shift(),
+      reason: "Another window is in front.",
+    }));
+    main.command("Show me what I downloaded");
+    await untilEnded(main);
+    assert.deepEqual(main.opened, ["downloads", "documents"]);
+    const { task, states } = main.created.at(-1);
+    assert.ok(states.includes("RECOVERING"));
+    // The second step names the first as the one it replaces.
+    assert.equal(task.steps[1].root, task.steps[0].id);
+    assert.equal(task.replansLeft(task.steps[1].id), 1);
+    // Claude was told, in the round after, to take another way.
+    const [, second] = main.claude.requests;
+    assert.match(second.input.history[0].observed, /different approach/);
+    assert.equal(main.claude.requests.length, 3);
+    assert.equal(task.status, "COMPLETED");
+  },
+);
+
+eachPlatform(
+  "Claude: the same step proposed as a different approach is refused",
+  async (t, platform) => {
+    const driver = desk();
+    const main = loadMain(t, {
+      platform,
+      driver,
+      request: rounds(opening("downloads"), opening("downloads")),
+    });
+    main.setVerify(async () => ({ verdict: "failed" }));
+    main.command("Show me what I downloaded");
+    await untilEnded(main);
+    assert.deepEqual(main.opened, ["downloads"]);
+    assert.equal(main.claude.requests.length, 2);
+    assert.equal(
+      told(main),
+      "SkyFall didn’t repeat a step it couldn’t confirm.",
+    );
+  },
+);
+
+eachPlatform(
+  "Claude: after two other ways, SkyFall stops and says so",
+  async (t, platform) => {
+    const driver = desk();
+    const main = loadMain(t, {
+      platform,
+      driver,
+      request: rounds(
+        opening("downloads"),
+        opening("documents"),
+        opening("pictures"),
+        opening("desktop"),
+      ),
+    });
+    main.setVerify(async () => ({ verdict: "failed" }));
+    main.command("Show me what I downloaded");
+    await untilEnded(main);
+    // The first try and two replans; never a third.
+    assert.deepEqual(main.opened, ["downloads", "documents", "pictures"]);
+    assert.equal(main.claude.requests.length, 3);
+    assert.equal(main.created.at(-1).task.status, "FAILED");
+    assert.match(
+      JSON.stringify(lastEnd(main)),
+      /SkyFall tried other ways and stopped\./,
+    );
+  },
+);
+
+eachPlatform(
+  "Claude: an unconfirmed step that could have consequences is put to the person",
+  async (t, platform) => {
+    const driver = desk();
+    const main = loadMain(t, {
+      platform,
+      driver,
+      request: rounds(opening("downloads", { effect: "run" })),
+    });
+    main.setVerify(async () => ({ verdict: "changed" }));
+    main.command("Show me what I downloaded");
+    await untilEnded(main);
+    assert.deepEqual(main.opened, ["downloads"]);
+    // No further round.
+    assert.equal(main.claude.requests.length, 1);
+    const { task } = main.created.at(-1);
+    assert.equal(task.steps[0].consequence, "run");
+    assert.equal(task.status, "PAUSED");
+    assert.equal(lastEnd(main).notice?.id, "unsure");
+  },
+);
+
+eachPlatform(
+  "Claude: a harmless step that changed the screen goes on to the next round",
+  async (t, platform) => {
+    const driver = desk();
+    const main = loadMain(t, {
+      platform,
+      driver,
+      request: rounds(opening("downloads")),
+    });
+    main.setVerify(async () => ({ verdict: "changed" }));
+    main.command("Show me what I downloaded");
+    await untilEnded(main);
+    assert.equal(main.claude.requests.length, 2);
+    assert.equal(main.created.at(-1).task.status, "COMPLETED");
+  },
+);
+
+eachPlatform(
+  "Claude: the emergency stop during a round sends nothing more",
+  async (t, platform) => {
+    const main = loadMain(t, {
+      platform,
+      driver: desk({
+        // The person hits the emergency stop as the first folder opens.
+        opening: (folder) =>
+          folder === "downloads" && main.hooks.emergencyStop(),
+      }),
+      request: rounds(
+        {
+          answer: "",
+          steps: [
+            { action: "open", text: "downloads" },
+            { action: "wait" },
+            { action: "open", text: "documents" },
+          ],
+          sawScreen: false,
+        },
+        opening("pictures"),
+      ),
+    });
+    main.command("Show me what I downloaded");
+    await until(() => lastEnd(main)?.text === "Stopped.");
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    assert.deepEqual(main.opened, ["downloads"]);
+    assert.equal(main.claude.requests.length, 1);
+    const { task } = main.created.at(-1);
+    assert.equal(task.status, "CANCELLED");
+    assert.equal(task.signal.aborted, true);
+  },
+);
