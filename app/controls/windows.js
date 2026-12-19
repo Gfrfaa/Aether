@@ -50,6 +50,23 @@ public sealed class Place {
   }
 }
 
+// One row of the wider map: a fixed kind word, whether it can be used, and
+// where it is. A text field's or a combo box's label comes only from the
+// element that labels it, because some apps put a field's text in its Name.
+// No value, text or selection is ever read here.
+public sealed class KindInfo {
+  public string id, role, name;
+  public bool enabled;
+  public double x, y, width, height;
+}
+
+// The window's title is never sent. Only whether it has one.
+public sealed class WideView {
+  public string window;
+  public bool hasTitle;
+  public List<KindInfo> controls;
+}
+
 public sealed class FocusInfo {
   public string window;
   public Place frame, field;
@@ -72,6 +89,9 @@ public sealed class ActiveWindow {
   readonly int owner, self;
   readonly AutomationElement root;
   readonly CacheRequest cache = new CacheRequest();
+  readonly CacheRequest wideCache = new CacheRequest();
+  readonly List<KindInfo> kinds = new List<KindInfo>();
+  int listItems = 0;
   readonly TreeWalker walker = TreeWalker.ControlViewWalker;
   readonly Stopwatch timer = Stopwatch.StartNew();
   int remaining = 512;
@@ -105,6 +125,13 @@ public sealed class ActiveWindow {
     cache.Add(AutomationElement.IsOffscreenProperty);
     cache.Add(AutomationElement.IsEnabledProperty);
     cache.Add(AutomationElement.BoundingRectangleProperty);
+    wideCache.Add(AutomationElement.ControlTypeProperty);
+    wideCache.Add(AutomationElement.ProcessIdProperty);
+    wideCache.Add(AutomationElement.IsPasswordProperty);
+    wideCache.Add(AutomationElement.IsOffscreenProperty);
+    wideCache.Add(AutomationElement.IsEnabledProperty);
+    wideCache.Add(AutomationElement.BoundingRectangleProperty);
+    wideCache.Add(AutomationElement.IsScrollPatternAvailableProperty);
   }
 
   public bool Active() {
@@ -189,7 +216,8 @@ public sealed class ActiveWindow {
   }
 
   bool Done() {
-    return remaining <= 0 || timer.ElapsedMilliseconds >= 600 || controls.Count >= 96;
+    return remaining <= 0 || timer.ElapsedMilliseconds >= 600 || controls.Count >= 96 ||
+      kinds.Count >= 96;
   }
 
   public void Walk() { Visit(root, 0); }
@@ -206,6 +234,131 @@ public sealed class ActiveWindow {
       }
       if (Done()) return;
       node = walker.GetNextSibling(node, cache);
+    }
+  }
+
+  // The wider map: the kinds above, disabled ones too, and text fields, combo
+  // boxes, lists, list items and areas that scroll. Password fields and
+  // anything inside them stay out. Nothing found here can be pressed: Press()
+  // only takes what Probe() found.
+  public WideView Wide() {
+    bool titled = false;
+    try { titled = !String.IsNullOrWhiteSpace(root.Current.Name); } catch (Exception) { titled = false; }
+    return new WideView { window = window, hasTitle = titled, controls = kinds };
+  }
+
+  public void WalkAll() { VisitAll(root, 0); }
+
+  bool Seen(AutomationElement element) {
+    var info = element.Cached;
+    var type = info.ControlType;
+    return info.ProcessId > 0 && info.ProcessId != self && !info.IsPassword && !info.IsOffscreen &&
+      type != ControlType.Spinner && type != ControlType.Window;
+  }
+
+  static string Kind(AutomationElement element) {
+    var type = element.Cached.ControlType;
+    if (type == ControlType.Edit) return "edit";
+    if (type == ControlType.ComboBox) return "combobox";
+    if (type == ControlType.List) return "list";
+    if (type == ControlType.ListItem) return "listitem";
+    object able = element.GetCachedPropertyValue(AutomationElement.IsScrollPatternAvailableProperty);
+    if (able is bool && (bool)able && Scrolls(element)) return "scroll";
+    return null;
+  }
+
+  static bool Scrolls(AutomationElement element) {
+    try {
+      object v = element.GetCurrentPropertyValue(ScrollPattern.VerticallyScrollableProperty);
+      object h = element.GetCurrentPropertyValue(ScrollPattern.HorizontallyScrollableProperty);
+      return (v is bool && (bool)v) || (h is bool && (bool)h);
+    } catch (Exception) {
+      return false;
+    }
+  }
+
+  // The name of the element that labels this one, never this one's own Name.
+  static string Label(AutomationElement element) {
+    try {
+      var label = element.Current.LabeledBy;
+      if (label == null) return "";
+      string name = label.Current.Name;
+      return name == null || name.Length > 96 ? "" : name;
+    } catch (Exception) {
+      return "";
+    }
+  }
+
+  // Whether the element at a point is this one or inside it.
+  bool Within(AutomationElement element, AutomationElement found, int levels) {
+    for (int i = 0; i <= levels && found != null; i++) {
+      if (Automation.Compare(element, found)) return true;
+      if (Automation.Compare(found, root)) return false;
+      found = walker.GetParent(found);
+    }
+    return false;
+  }
+
+  KindInfo ReadKind(AutomationElement element, string role) {
+    var info = element.Cached;
+    var box = info.BoundingRectangle;
+    if (box.IsEmpty || box.Width < 1 || box.Height < 1) return null;
+    int x = checked((int)Math.Floor(box.X + box.Width / 2));
+    int y = checked((int)Math.Floor(box.Y + box.Height / 2));
+    var hit = Hit(x, y);
+    if (hit == null || !Within(element, hit, 8)) return null;
+    string name;
+    if (role == "edit" || role == "combobox") {
+      name = Label(element);
+    } else {
+      name = element.Current.Name;
+      if (name == null || name.Length > 96) name = "";
+    }
+    return new KindInfo {
+      id = Identity(element, info.ProcessId.ToString()), role = role, name = name, enabled = info.IsEnabled,
+      x = box.X, y = box.Y, width = box.Width, height = box.Height
+    };
+  }
+
+  KindInfo Row(AutomationElement element) {
+    if (Role(element.Cached.ControlType) != null) {
+      var row = Read(element);
+      if (row == null) return null;
+      return new KindInfo {
+        id = row.id, role = row.role, name = row.name, enabled = element.Cached.IsEnabled,
+        x = row.x, y = row.y, width = row.width, height = row.height
+      };
+    }
+    string kind = Kind(element);
+    return kind == null ? null : ReadKind(element, kind);
+  }
+
+  void VisitAll(AutomationElement parent, int depth) {
+    if (depth >= 32 || Done()) return;
+    AutomationElement node = null;
+    try { node = walker.GetFirstChild(parent, wideCache); } catch (Exception) { return; }
+    while (node != null && !Done()) {
+      remaining--;
+      bool deeper = false;
+      try {
+        if (Seen(node)) {
+          var type = node.Cached.ControlType;
+          // A long list is cut short, so the rest of the window still fits.
+          if (type == ControlType.ListItem && listItems >= 32) return;
+          var row = Row(node);
+          if (row != null) {
+            kinds.Add(row);
+            if (type == ControlType.ListItem) listItems++;
+          }
+          // A field's or a combo box's parts hold its text or its choices.
+          deeper = type != ControlType.Edit && type != ControlType.ComboBox;
+        }
+      } catch (Exception) {
+        deeper = false;
+      }
+      if (deeper) VisitAll(node, depth + 1);
+      if (Done()) return;
+      try { node = walker.GetNextSibling(node, wideCache); } catch (Exception) { return; }
     }
   }
 
@@ -269,7 +422,8 @@ function Test-Request($value) {
   if (!(Test-Number $value.id 1 2147483647) -or $value.kind -isnot [string]) { return $false }
   if ('snapshot', 'matches', 'press', 'invoke', 'skip' -cnotcontains $value.kind) { return $false }
   $fields = 'id', 'kind'
-  if ($value.kind -ceq 'snapshot') { $fields = 'id', 'kind', 'self' }
+  if ($value.kind -ceq 'snapshot' -and $null -ne $value.PSObject.Properties['wide']) { $fields = 'id', 'kind', 'self', 'wide' }
+  elseif ($value.kind -ceq 'snapshot') { $fields = 'id', 'kind', 'self' }
   elseif ($value.kind -ceq 'matches' -or $value.kind -ceq 'press') { $fields = 'id', 'kind', 'self', 'window', 'x', 'y' }
   $names = @($value.PSObject.Properties | ForEach-Object { $_.Name })
   if ($names.Count -ne $fields.Count) { return $false }
@@ -277,6 +431,7 @@ function Test-Request($value) {
   if ($fields.Count -eq 2) { return $true }
   if (!(Test-Number $value.self 1 2147483647)) { return $false }
   if ($fields.Count -eq 3) { return $true }
+  if ($fields.Count -eq 4) { return ($value.wide -is [bool]) -and $value.wide }
   if ($value.window -isnot [string] -or $value.window -cnotmatch '^[a-f0-9]{64}\z') { return $false }
   return (Test-Number $value.x (-1000000) 1000000) -and (Test-Number $value.y (-1000000) 1000000)
 }
@@ -303,24 +458,29 @@ while ($null -ne $line) {
   } else {
     Send-Line @{ id = $id; started = $true }
     $view = $null
+    $answer = $null
     try {
       $view = [ActiveWindow]::new([int]($request.self))
-      if ($request.kind -ceq 'snapshot') {
+      $answer = $view
+      if ($request.kind -ceq 'snapshot' -and $request.wide) {
+        $view.WalkAll()
+        $answer = $view.Wide()
+      } elseif ($request.kind -ceq 'snapshot') {
         $view.Walk()
       } elseif ($request.window -cne $view.window) {
-        $view = $null
+        $answer = $null
       } else {
         $view.Probe([int]($request.x), [int]($request.y))
       }
-      if ($null -ne $view -and !$view.Active()) { $view = $null }
+      if ($null -ne $answer -and !$view.Active()) { $answer = $null }
     } catch {
-      $view = $null
+      $answer = $null
     }
-    Send-Line @{ id = $id; view = $view }
+    Send-Line @{ id = $id; view = $answer }
     # A press waits for one more line. Only "invoke" for this very request
     # presses, after the control is checked again. "skip" or anything else
     # leaves it alone, and anything else is the next request.
-    if ($request.kind -ceq 'press' -and $null -ne $view) {
+    if ($request.kind -ceq 'press' -and $null -ne $answer) {
       $line = [Console]::ReadLine()
       $answer = Read-Request $line
       $mine = (Test-Request $answer) -and $answer.id -eq $id
@@ -365,6 +525,49 @@ function item(value) {
   )
     return null;
   return { id, name, role, x, y, width, height };
+}
+
+// The wider map's kinds. These are never pressed or matched: item() above
+// refuses them, so press() and matches() can't be pointed at one.
+const kinds = new Set([
+  ...roles,
+  "edit",
+  "combobox",
+  "list",
+  "listitem",
+  "scroll",
+]);
+function wideItem(value) {
+  if (!value) return null;
+  const { id, name, role, enabled, x, y, width, height } = value;
+  if (
+    !token(id) ||
+    !kinds.has(role) ||
+    typeof enabled !== "boolean" ||
+    typeof name !== "string" ||
+    // A button and its like still need a label. A text field may have none.
+    (name ? !cleanName(name) : roles.has(role)) ||
+    ![x, y, width, height].every(
+      (n) => Number.isFinite(n) && Math.abs(n) <= 1_000_000,
+    ) ||
+    width < 1 ||
+    height < 1
+  )
+    return null;
+  return { id, name, role, enabled, x, y, width, height };
+}
+
+function wideData(value) {
+  if (
+    !token(value?.window) ||
+    typeof value.hasTitle !== "boolean" ||
+    !Array.isArray(value.controls) ||
+    value.controls.length > 96
+  )
+    return null;
+  const controls = value.controls.map(wideItem).filter(Boolean);
+  if (new Set(controls.map((c) => c.id)).size !== controls.length) return null;
+  return { window: value.window, hasTitle: value.hasTitle, controls };
 }
 
 function snapshotData(value) {
@@ -434,16 +637,20 @@ const fields = {
   invoke: ["id", "kind"],
   skip: ["id", "kind"],
 };
+// A snapshot of the wider map says so with `wide: true`, and nothing else.
+const wideFields = ["id", "kind", "self", "wide"];
 
 // The only lines the helper is ever sent: a fixed kind with typed, bounded
 // fields. The helper checks the same again. Null for anything else.
 function requestLine(request) {
   if (!request || typeof request !== "object" || Array.isArray(request))
     return null;
-  const shape =
+  let shape =
     typeof request.kind === "string" &&
     Object.hasOwn(fields, request.kind) &&
     fields[request.kind];
+  if (request.kind === "snapshot" && Object.hasOwn(request, "wide"))
+    shape = wideFields;
   const keys = Object.keys(request);
   if (
     !shape ||
@@ -452,9 +659,10 @@ function requestLine(request) {
     !whole(request.id, 1, most)
   )
     return null;
-  if (shape.length > 2 && !whole(request.self, 1, most)) return null;
+  if (shape.includes("self") && !whole(request.self, 1, most)) return null;
+  if (shape === wideFields && request.wide !== true) return null;
   if (
-    shape.length > 3 &&
+    shape.includes("window") &&
     (!token(request.window) ||
       !whole(request.x, -1_000_000, 1_000_000) ||
       !whole(request.y, -1_000_000, 1_000_000))
@@ -560,7 +768,7 @@ function createAdapter(
   }
 
   function run(method, options) {
-    const { window, control, signal, check } = options ?? {};
+    const { window, control, signal, check, wide } = options ?? {};
     const reading = method === "snapshot",
       press = method === "press";
     const failure = reading ? null : false;
@@ -569,6 +777,7 @@ function createAdapter(
     const unknown = reading ? null : press ? "unsent" : "late";
     if (!start || signal?.aborted) return Promise.resolve(failure);
     const request = { id: 0, kind: method, self: process.pid };
+    if (method === "snapshot" && wide === true) request.wide = true;
     let expected;
     if (!reading) {
       expected = item(control);
@@ -657,7 +866,8 @@ function createAdapter(
             failures = 0;
             const { view } = reply;
             if (view === null) return finish(failure);
-            if (reading) return finish(snapshotData(view));
+            if (reading)
+              return finish(request.wide ? wideData(view) : snapshotData(view));
             if (signal?.aborted || !sameTarget(view, window, expected)) {
               if (press) skip();
               return finish(false);

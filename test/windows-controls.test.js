@@ -390,6 +390,10 @@ test(
       { id: 6, kind: ["snapshot"], self },
       { id: 7, kind: "SNAPSHOT", self },
       { id: 8, kind: "snapshot", self: "1" },
+      { id: 10, kind: "snapshot", self, wide: false },
+      { id: 11, kind: "snapshot", self, wide: "true" },
+      { id: 12, kind: "snapshot", self, wide: 1 },
+      { id: 13, kind: "matches", self, window, x: 0, y: 0, wide: true },
     ];
     const asked = { id: 9, kind: "matches", self, window, x: 0, y: 0 };
     const input = [...odd.map((line) => JSON.stringify(line)), "[1]", "x"]
@@ -531,6 +535,93 @@ test("Windows only ever sends the fixed kinds of request", async () => {
   const far = { ...control, x: 999_999, width: 999_999 };
   assert.equal(await child.adapter.matches({ window, control: far }), false);
   assert.equal(child.lines.length, 0);
+});
+
+test("Windows asks for the wider map only when told to, and checks every row", async () => {
+  const self = process.pid;
+  const wide = { id: 1, kind: "snapshot", self, wide: true };
+  assert.equal(requestLine(wide), JSON.stringify(wide) + "\n");
+  for (const request of [
+    { ...wide, wide: false },
+    { ...wide, wide: "true" },
+    { ...wide, wide: 1 },
+    { ...wide, wide: null },
+    { id: 1, kind: "matches", self, window, x: 0, y: 0, wide: true },
+    { id: 1, kind: "invoke", wide: true },
+    { id: 1, kind: "snapshot", wide: true },
+  ])
+    assert.equal(requestLine(request), null, JSON.stringify(request));
+  // Without `wide`, the request and the answer are as they always were.
+  const plain = bridge();
+  const before = plain.adapter.snapshot({ wide: "yes" });
+  assert.deepEqual(plain.asked, [{ id: 1, kind: "snapshot", self }]);
+  plain.view({
+    window,
+    hasTitle: true,
+    controls: [
+      { ...control, enabled: false },
+      { ...control, role: "edit", id: "c".repeat(64), enabled: true },
+    ],
+  });
+  assert.deepEqual(await before, snapshot);
+  const desk = bridge();
+  const result = desk.adapter.snapshot({ wide: true });
+  assert.deepEqual(desk.asked, [wide]);
+  const row = (role, change = {}) => ({
+    ...control,
+    id: "c".repeat(64),
+    role,
+    name: "Label",
+    enabled: true,
+    ...change,
+  });
+  const good = [
+    { ...control, enabled: false },
+    row("edit", { name: "" }),
+    row("combobox", { id: "d".repeat(64) }),
+    row("list", { id: "e".repeat(64), name: "" }),
+    row("listitem", { id: "f".repeat(64) }),
+    row("scroll", { id: "1".repeat(64), name: "" }),
+  ];
+  desk.view({
+    window,
+    hasTitle: true,
+    title: "Window title",
+    controls: [
+      ...good.map((c) => ({ ...c, value: "private", text: "private" })),
+      row("password", { id: "2".repeat(64) }),
+      row("document", { id: "3".repeat(64) }),
+      row("edit", { id: "4".repeat(64), enabled: "true" }),
+      row("edit", { id: "5".repeat(64), enabled: undefined }),
+      row("edit", { id: "6".repeat(64), name: "person@example.com" }),
+      row("edit", { id: "7".repeat(64), name: 1 }),
+      row("button", { id: "8".repeat(64), name: "" }),
+      row("list", { id: "9".repeat(64), width: 0 }),
+      row("list", { id: "zz" }),
+    ],
+  });
+  const seen = await result;
+  assert.deepEqual(seen, { window, hasTitle: true, controls: good });
+  assert.doesNotMatch(JSON.stringify(seen), /private|Window title/);
+  // Not one of them can be pressed or matched.
+  for (const c of good.slice(1)) {
+    assert.equal(await desk.adapter.press({ window, control: c }), false);
+    assert.equal(await desk.adapter.matches({ window, control: c }), false);
+  }
+  assert.equal(desk.lines.length, 1);
+  // An odd whole answer is no answer.
+  for (const view of [
+    { window, controls: [] },
+    { window, hasTitle: "yes", controls: [] },
+    { window, hasTitle: true, controls: Array(97).fill(null) },
+    { window, hasTitle: true, controls: [good[1], good[1]] },
+    { window: "x", hasTitle: true, controls: [] },
+  ]) {
+    const odd = bridge();
+    const asked = odd.adapter.snapshot({ wide: true });
+    odd.view(view);
+    assert.equal(await asked, null, JSON.stringify(view));
+  }
 });
 
 test("Windows ignores an answer to a request it gave up on", async () => {
@@ -892,6 +983,28 @@ test(
       const same = await adapter.matches(probe);
       timing("match", since(started));
       assert.ok([true, false, "late"].includes(same), String(same));
+      // The wider map. Only how many of each kind it found is printed.
+      started = performance.now();
+      const wide = await adapter.snapshot({ wide: true });
+      timing("snapshot-wide", since(started));
+      assert.ok(
+        wide === null ||
+          (/^[a-f0-9]{64}$/.test(wide.window) &&
+            typeof wide.hasTitle === "boolean" &&
+            Array.isArray(wide.controls) &&
+            wide.controls.every(
+              (c) =>
+                typeof c.enabled === "boolean" && typeof c.role === "string",
+            )),
+        "The wider map has an odd shape.",
+      );
+      const counts = {};
+      for (const { role, enabled } of wide?.controls ?? [])
+        counts[role + (enabled ? "" : "-disabled")] =
+          (counts[role + (enabled ? "" : "-disabled")] ?? 0) + 1;
+      console.log(
+        `UIA kinds: ${wide === null ? "none" : JSON.stringify(counts)}`,
+      );
     } finally {
       adapter.close?.();
     }
