@@ -5,10 +5,11 @@ $fixture = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
 $native = 'resources\app.asar.unpacked\node_modules\@koromix\koffi-win32-x64\win32_x64\koffi.node'
 $koffi = Join-Path $fixture $native
 $speech = 'resources\whisper\whisper-server.exe'
+$publisher = 'SkyFall Test Publisher'
 
 function Get-AuthenticodeSignature([string]$LiteralPath) {
   $kind = Get-Content -LiteralPath $LiteralPath
-  $signer = [pscustomobject]@{ Subject = "Monstar Lab Pte Ltd" }
+  $signer = [pscustomobject]@{ Subject = $publisher }
   if ($kind -eq 'Vendor') { $signer.Subject = "Microsoft Corporation" }
   $signer | Add-Member ScriptMethod GetNameInfo { $this.Subject }
   [pscustomobject]@{
@@ -21,7 +22,7 @@ function Get-AuthenticodeSignature([string]$LiteralPath) {
 
 function Expect-Failure([string]$Pattern) {
   try {
-    & $verify -Path $fixture
+    & $verify -Path $fixture -Publisher $publisher
   } catch {
     if ($_.Exception.Message -notmatch $Pattern) { throw }
     return
@@ -40,15 +41,15 @@ try {
     Set-Content -LiteralPath (Join-Path $fixture $name) -Value 'Valid'
   }
   Set-Content -LiteralPath (Join-Path $fixture 'd3dcompiler_47.dll') -Value 'Vendor'
-  & $verify -Path $fixture
-  & $verify -Path (Join-Path $fixture 'SkyFall.exe')
+  & $verify -Path $fixture -Publisher $publisher
+  & $verify -Path (Join-Path $fixture 'SkyFall.exe') -Publisher $publisher
   $nested = Join-Path $fixture 'resources\d3dcompiler_47.dll'
   Set-Content -LiteralPath $nested -Value 'Vendor'
-  Expect-Failure 'Monstar Lab.*d3dcompiler_47'
+  Expect-Failure 'SkyFall Test Publisher.*d3dcompiler_47'
   Remove-Item -LiteralPath $nested
   foreach ($kind in 'Unsigned', 'Untimed', 'Vendor') {
     Set-Content -LiteralPath $koffi -Value $kind
-    Expect-Failure 'Monstar Lab.*koffi.node'
+    Expect-Failure 'SkyFall Test Publisher.*koffi.node'
   }
   Set-Content -LiteralPath $koffi -Value 'Valid'
   Remove-Item -LiteralPath (Join-Path $fixture $speech)

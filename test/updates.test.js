@@ -5,7 +5,10 @@ const {
   findUpdate,
   installsItself,
   verifyManifest,
+  publishers,
 } = require("../app/updates");
+const fs = require("node:fs");
+const path = require("node:path");
 const { translate } = require("../app/i18n");
 const release = (version, ...names) => ({
   tag_name: "v" + version,
@@ -90,6 +93,7 @@ function fixture(answers, overrides = {}) {
   const client = new Updates({
     // The mechanism is tested against the release feed it was written for.
     repository: "saadkamal/opensky",
+    publisher: ["SkyFall Test Publisher"],
     app: { getVersion: () => "0.6.2", isPackaged: true },
     platform: "darwin",
     arch: "arm64",
@@ -489,4 +493,141 @@ test("a repository name must be owner/name", () => {
   assert.equal(new Updates({ app, repository: "a/b" }).repository, "a/b");
   for (const bad of ["a", "a/b/c", "https://evil.example/a/b", "", 5])
     assert.equal(new Updates({ app, repository: bad }).repository, null);
+});
+
+test("a repository without a publisher leaves updates off", async () => {
+  const app = { getVersion: () => "0.9.2", isPackaged: true };
+  for (const publisher of [
+    undefined,
+    null,
+    [],
+    "",
+    [""],
+    ["  "],
+    [5],
+    ["SkyFall", null],
+    "Monstar Lab Pte Ltd",
+    ["SkyFall", "Monstar Lab Pte Ltd"],
+    ["monstar lab pte ltd"],
+  ]) {
+    const asked = [];
+    const requests = [];
+    const client = new Updates({
+      app,
+      repository: "a/b",
+      publisher,
+      shell: { openExternal: async (url) => requests.push(url) },
+      request: async (url) => requests.push(url),
+      ask: async (question) => asked.push(question.title),
+      engine: () => assert.fail("no updater without a publisher"),
+    });
+    assert.equal(client.publisher, null);
+    assert.equal(client.on, false);
+    client.schedule(true);
+    assert.equal(client.enabled, false);
+    assert.equal(client.shouldTell(undefined), false);
+    await client.check(true);
+    await client.check(false);
+    await client.page();
+    await assert.rejects(
+      client.download({ version: "0.10.1", file: "x" }),
+      /Updates are off/,
+    );
+    assert.deepEqual(requests, []);
+    assert.deepEqual(asked, ["Updates are off"]);
+    client.close();
+  }
+  assert.deepEqual(publishers(" SkyFall "), ["SkyFall"]);
+  assert.deepEqual(publishers(["A", "B"]), ["A", "B"]);
+});
+
+test("on Windows the packaged publisher list must match before a download", async () => {
+  const win = release("0.10.1", "win-x64-Setup.exe", "latest.yml");
+  const winManifest = {
+    version: "0.10.1",
+    files: [{ ...manifest.files[0], url: "SkyFall-0.10.1-win-x64-Setup.exe" }],
+  };
+  const missing = Object.assign(Error("no app-update.yml"), {
+    code: "ENOENT",
+  });
+  const run = async (config) => {
+    const { client, events } = fixture([true, false], {
+      platform: "win32",
+      arch: "x64",
+      request: async () => Response.json([win]),
+      engine: () => ({
+        on() {},
+        setFeedURL() {},
+        configOnDisk: config,
+        checkForUpdates: async () => ({
+          isUpdateAvailable: true,
+          updateInfo: winManifest,
+        }),
+        downloadUpdate: async () => events.push("download"),
+        quitAndInstall: () => events.push("install"),
+      }),
+    });
+    await client.check();
+    return events;
+  };
+  const value = (publisherName) => ({
+    value: Promise.resolve({ provider: "generic", publisherName }),
+  });
+  // electron-updater would skip verification for the first two.
+  for (const config of [
+    value(undefined),
+    { value: Promise.reject(missing) },
+    undefined,
+    value([]),
+    value(["Monstar Lab Pte Ltd"]),
+    value(["SkyFall Test Publisher", "Monstar Lab Pte Ltd"]),
+    value(["Someone Else"]),
+  ]) {
+    const events = await run(config);
+    assert.ok(!events.includes("download"), JSON.stringify(config));
+    assert.ok(events.includes("View releases"));
+  }
+  for (const name of [["SkyFall Test Publisher"], "SkyFall Test Publisher"]) {
+    const events = await run(value(name));
+    assert.ok(events.includes("download"));
+    assert.ok(!events.includes("View releases"));
+  }
+});
+
+test("the build and SkyFall's code never name the upstream publisher or skip verification", () => {
+  const root = path.join(__dirname, "..");
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json")));
+  assert.doesNotMatch(JSON.stringify(pkg.build), /Monstar/i);
+  assert.doesNotMatch(JSON.stringify(pkg.build), /verifyUpdateCodeSignature/);
+  const sources = (dir) =>
+    fs
+      .readdirSync(dir, { withFileTypes: true, recursive: true })
+      .filter((entry) => entry.isFile() && entry.name.endsWith(".js"))
+      .map((entry) => path.join(entry.parentPath, entry.name));
+  for (const file of sources(path.join(root, "app")))
+    assert.doesNotMatch(
+      fs.readFileSync(file, "utf8"),
+      /verifyUpdateCodeSignature\s*=|verifyUpdateCodeSignature:/,
+      file,
+    );
+  // The release check names its publisher. There is no default to fall
+  // back on, upstream or otherwise.
+  const verify = fs.readFileSync(
+    path.join(root, "scripts", "verify-windows.ps1"),
+    "utf8",
+  );
+  assert.match(
+    verify,
+    /\[Parameter\(Mandatory\)\]\[ValidateNotNullOrEmpty\(\)\]\[string\]\$Publisher\s*\)/,
+  );
+  assert.doesNotMatch(verify, /\$Publisher\s*=/);
+  assert.doesNotMatch(verify, /Monstar/i);
+  const fixtureScript = fs.readFileSync(
+    path.join(root, "test", "verify-windows.ps1"),
+    "utf8",
+  );
+  const calls = fixtureScript.match(/& \$verify [^\n]*/g);
+  assert.ok(calls.length >= 3);
+  for (const call of calls) assert.match(call, /-Publisher \$publisher\b/);
+  assert.doesNotMatch(fixtureScript, /Monstar/i);
 });

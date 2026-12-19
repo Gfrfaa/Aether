@@ -26,7 +26,11 @@ Status markers: `[x]` done, `[ ]` pending, `[~]` in progress. The IDs (I1, R1 an
 - [ ] Rename of internal lowercase names (`OPENSKY_*` environment variables, `opensky:` IPC channels, `bin/opensky-cli.js`, the autostart `.desktop` file). Deferred: they're not visible, and renaming them breaks settings people already have
 - [ ] Docs under `docs/` and PRODUCT.md, DESIGN.md and SECURITY.md still describe Opensky. Rewrite as features change
 - [ ] Settings page rows for Claude status and the stop shortcut (needs a design per DESIGN.md first, Phase 1B/2)
-- [ ] Code signing and a SkyFall release feed. Updates stay off until both exist
+- [ ] Code signing and a SkyFall release feed. Updates stay off until both exist. With the certificate: put its publisher name in `build.publish.publisherName`, pass the same list to `Updates`, and pass `-Publisher` to `scripts/verify-windows.ps1` in `verify-downloads.yml` (D10)
+
+## Phase 1A review fixes
+
+- [x] 03 · Upstream publisher removed from the build. Updates need a repository and SkyFall's own publisher, and on Windows the packaged list must match (D10)
 
 ## Phase 1B · Next (not started)
 

@@ -2,9 +2,48 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { translate } = require("./i18n");
 // SkyFall has no releases of its own yet, so by default nothing is checked
-// and nothing is sent. Pass a repository ("owner/name") to turn checks on.
+// and nothing is sent. Checks need both a repository ("owner/name") and the
+// publisher names that SkyFall's Windows certificate carries (D9, D10).
 const day = 24 * 60 * 60 * 1000;
 const versionPattern = /^(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})$/;
+// Opensky's publisher. A SkyFall update is never checked against it.
+const upstreamPublisher = "Monstar Lab Pte Ltd";
+
+// electron-updater skips the Windows signature check when the packaged
+// app-update.yml has no publisherName (NsisUpdater.verifySignature), so
+// SkyFall never downloads without a publisher list of its own.
+function publishers(value) {
+  const list = typeof value === "string" ? [value] : value;
+  if (!Array.isArray(list) || !list.length) return null;
+  const names = [];
+  for (const name of list) {
+    if (typeof name !== "string" || !name.trim()) return null;
+    if (name.trim().toLowerCase() === upstreamPublisher.toLowerCase())
+      return null;
+    names.push(name.trim());
+  }
+  return names;
+}
+
+// The publishers that electron-updater will verify against on Windows
+// must be exactly SkyFall's own. Anything else, including a missing or
+// unreadable list, stops the download before it starts.
+async function checkPublishers(engine, expected) {
+  let packaged;
+  try {
+    packaged = (await engine.configOnDisk.value).publisherName;
+  } catch {
+    throw Error("The update configuration cannot be read.");
+  }
+  const found = publishers(packaged);
+  if (
+    !found ||
+    found.length !== expected.length ||
+    expected.some((name) => !found.includes(name))
+  )
+    throw Error("The update publisher does not match SkyFall's.");
+}
+
 function newer(a, b) {
   const before = b.split(".").map(Number);
   const after = a.split(".").map(Number);
@@ -123,6 +162,7 @@ class Updates {
     installs = installsItself,
     engine = () => require("electron-updater").autoUpdater,
     repository = null,
+    publisher = null,
   }) {
     Object.assign(this, {
       tr,
@@ -145,17 +185,22 @@ class Updates {
       typeof repository === "string" && /^[\w.-]+\/[\w.-]+$/.test(repository)
         ? repository
         : null;
+    this.publisher = publishers(publisher);
     this.github = "https://github.com/" + this.repository + "/releases";
     this.catalog =
       "https://api.github.com/repos/" +
       this.repository +
       "/releases?per_page=30";
   }
+  // A release feed counts only with a publisher to verify its downloads.
+  get on() {
+    return !!this.repository && !!this.publisher;
+  }
   // Only a saved “on” starts the daily check. Until SkyFall has said that it
   // asks GitHub, nothing is sent.
   schedule(choice) {
     this.close();
-    this.enabled = choice === true && this.app.isPackaged && !!this.repository;
+    this.enabled = choice === true && this.app.isPackaged && this.on;
     if (this.updater) this.updater.autoInstallOnAppQuit = this.enabled;
     if (!this.enabled) return;
     this.launchTimer = setTimeout(() => this.check(false), 30000);
@@ -171,9 +216,7 @@ class Updates {
   // With no release feed there's nothing to tell, so the notice that names
   // GitHub never appears.
   shouldTell(choice) {
-    return (
-      !!this.repository && typeof choice !== "boolean" && this.app.isPackaged
-    );
+    return this.on && typeof choice !== "boolean" && this.app.isPackaged;
   }
   // What the bar can mention when it has nothing else to say.
   propose(update) {
@@ -184,7 +227,7 @@ class Updates {
     this.offer = null;
   }
   page(update = this.offer) {
-    if (!this.repository) return;
+    if (!this.on) return;
     return this.shell.openExternal(
       this.github + (update ? "/tag/v" + update.version : ""),
     );
@@ -218,7 +261,7 @@ class Updates {
   // Someone who asks while that runs joins it instead of starting another.
   async check(manual = true) {
     // Without a release feed, say so instead of asking anyone.
-    if (!this.repository) {
+    if (!this.on) {
       if (manual)
         await this.confirm(
           this.tr("Updates are off"),
@@ -343,6 +386,7 @@ class Updates {
     else this.progress(text, percent);
   }
   async download(update) {
+    if (!this.on) throw Error("Updates are off.");
     if (!this.updater) {
       const engine = (this.updater = this.engine());
       engine.autoDownload = false;
@@ -372,10 +416,18 @@ class Updates {
     const check = await engine.checkForUpdates();
     if (!check?.isUpdateAvailable) throw Error("Update unavailable");
     verifyManifest(check.updateInfo, update);
+    if (this.platform === "win32")
+      await checkPublishers(engine, this.publisher);
     this.getting = update.version;
     this.report(0);
     await engine.downloadUpdate();
     this.progress("");
   }
 }
-module.exports = { findUpdate, installsItself, verifyManifest, Updates };
+module.exports = {
+  findUpdate,
+  installsItself,
+  verifyManifest,
+  publishers,
+  Updates,
+};

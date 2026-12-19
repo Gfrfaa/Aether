@@ -81,3 +81,23 @@ Some apps may still claim the default, so registration is checked at runtime. If
 ## D9 · Updates off until SkyFall has its own releases · Accepted · 2026-12-19
 
 The upstream update feed (`saadkamal/opensky`) is no longer consulted: `Updates` gets `repository: null`, and every check reports "updates are off". Signature verification code is untouched, and no releases are published.
+
+## D10 · No upstream publisher, and no update without SkyFall's own · Accepted · 2026-12-19
+
+**Context.** package.json `build.publish` still named Opensky's publisher, "Monstar Lab Pte Ltd", beside SkyFall's release URL, and `scripts/verify-windows.ps1` used it as its default.
+
+**What electron-updater does (6.8.11).** On Windows it checks a downloaded installer's Authenticode signer against `publisherName` from the packaged `app-update.yml`. In `node_modules/electron-updater/out/NsisUpdater.js`:
+
+- `verifySignature` (line 84) returns `null`, which means "valid", when `publisherName` is missing (line 88) or when there is no `app-update.yml` at all (ENOENT, line 94).
+- The caller (line 52) rejects the download only when that result is not `null` (line 56).
+
+So simply removing the name would make a future Windows update install **without any signature check**. `configOnDisk`, which holds that file, is kept for reading (`AppUpdater.js` line 190) and is not replaced by `setFeedURL`.
+
+**Decision.**
+
+1. The upstream name is gone from `build.publish`. When SkyFall has a certificate, its publisher name goes there. `verifyUpdateCodeSignature` is never set, so electron-updater's own check stays in place.
+2. `Updates` (app/updates.js) takes a `publisher` list as well as a `repository`. Without both, updates are off: nothing is checked, scheduled, announced or downloaded, and `download()` refuses on its own. A blank list, or one that names the upstream publisher, counts as none. app/main.js passes neither, so D9 still holds.
+3. On Windows, before `downloadUpdate()`, SkyFall reads the packaged `publisherName` and requires it to be exactly its own list. A missing, unreadable or different list stops the download, so electron-updater can't fall back to "no check".
+4. `scripts/verify-windows.ps1` now requires `-Publisher`, with no default. The release workflow `verify-downloads.yml` doesn't pass one yet. It only runs on a published release, and there are none (D9). It needs `-Publisher` when SkyFall has a certificate.
+
+`test/updates.test.js` pins all of this, including a check that the build, the app code and both PowerShell scripts never name the upstream publisher.

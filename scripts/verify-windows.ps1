@@ -1,7 +1,9 @@
 # Verify one installer or a complete extracted Windows x64 package.
+# -Publisher is the name on SkyFall's own code-signing certificate. It has
+# no default, so a release is never checked against someone else's name.
 param(
   [Parameter(Mandatory)][string]$Path,
-  [string]$Publisher = "Monstar Lab Pte Ltd"
+  [Parameter(Mandatory)][ValidateNotNullOrEmpty()][string]$Publisher
 )
 $ErrorActionPreference = "Stop"
 
