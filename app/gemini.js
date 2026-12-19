@@ -6,6 +6,7 @@ const { matchLabel, readWords } = require("./pointing");
 const { isLoud } = require("./speech");
 const { google, router } = require("./gemini-wire");
 const { liveModels } = require("./providers");
+const { createDedupe } = require("./frames");
 
 const jpeg = "data:image/jpeg;base64,";
 const frameInterval = 1000;
@@ -47,11 +48,23 @@ class ScreenStream {
     this.error = error;
     this.lastSent = -Infinity;
     this.controller = new AbortController();
+    // `previous` is the last frame sent, kept because it is sent again and
+    // read by the hints. The shared helper hashes each frame once, and
+    // `sent` is the hash of `previous`.
+    this.frames = createDedupe();
+  }
+  // Hashes the frame once. `same` is true when its bytes equal the last frame
+  // sent. A frame that can't be compared is never the same.
+  unchanged(frame) {
+    const { id } = this.frames.seen(frame);
+    return { id, same: id !== undefined && id === this.sent };
   }
   close() {
     clearTimeout(this.timer);
     this.controller.abort();
     this.previous = null;
+    this.sent = undefined;
+    this.frames.reset();
   }
   async update(inline = false) {
     const { signal } = this.controller;
@@ -78,9 +91,12 @@ class ScreenStream {
       if (!frame?.startsWith(jpeg))
         throw Error("Missing Gemini Live screen frame.");
       this.previous = frame;
+      this.sent = this.frames.seen(frame).id;
       return frame.slice(jpeg.length);
     }
-    if (signal.aborted || !frame || this.previous === frame) return;
+    if (signal.aborted || !frame) return;
+    let shot = this.unchanged(frame);
+    if (shot.same) return;
     const wait = this.lastSent + frameInterval - performance.now();
     if (wait > 0) {
       // A just-completed action may still have the same view. In that case
@@ -88,13 +104,16 @@ class ScreenStream {
       await delay(Math.ceil(wait), null, { signal }).catch(() => {});
       if (signal.aborted) return;
       frame = await this.frame(this.continuous);
+      if (signal.aborted || !frame) return;
+      shot = this.unchanged(frame);
+      if (shot.same) return;
     }
-    if (signal.aborted || !frame || this.previous === frame) return;
     if (!frame.startsWith(jpeg))
       throw Error("Gemini Live needs a JPEG screen frame.");
     this.send(frame.slice(jpeg.length));
     this.lastSent = performance.now();
     this.previous = frame;
+    this.sent = shot.id;
   }
 }
 
