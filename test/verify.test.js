@@ -374,6 +374,10 @@ test("factsFor reads files from disk and leaves unreadable facts out", async (t)
     exists: false,
   });
   assert.equal(await facts.fileStat(""), null);
+  // A relative path is never resolved against the working folder.
+  assert.equal(await facts.fileStat("saved.txt"), null);
+  // The platform label is for app identity; the disk is this machine's.
+  assert.equal(facts.filePlatform, process.platform);
   const step = { action: "press", text: "primary+s" };
   const newer = await verify(step, {
     startedAt: 1_000_000,
@@ -600,4 +604,39 @@ test("factsFor: no window token on macOS, and files report whether they are file
     { startedAt: 0, expect: { file: dir }, facts },
   );
   assert.equal(r.verdict, "failed");
+});
+
+// Windows CI: factsFor({ platform: "linux" }) on a Windows host reads C:\ paths
+// from the real disk. Both path styles are covered here without the disk.
+test("saveFile judges a path by the rules of the disk the facts read", async () => {
+  const step = { action: "press", text: "primary+s" };
+  const fileStat = () => ({ exists: true, isFile: true, mtimeMs: 5000 });
+  const check = (file, facts) =>
+    verify(step, { startedAt: 1000, expect: { file }, facts });
+  const win = "C:\\Users\\me\\Documents\\saved.txt";
+  const unc = "\\\\server\\share\\saved.txt";
+  const posix = "/home/me/saved.txt";
+  for (const file of [win, unc]) {
+    const onWindows = { platform: "linux", filePlatform: "win32", fileStat };
+    assert.equal((await check(file, onWindows)).verdict, "verified", file);
+    const onPosix = { platform: "win32", filePlatform: "linux", fileStat };
+    assert.equal((await check(file, onPosix)).verdict, "unverified", file);
+  }
+  for (const filePlatform of ["linux", "darwin"]) {
+    const facts = { platform: "win32", filePlatform, fileStat };
+    assert.equal((await check(posix, facts)).verdict, "verified", filePlatform);
+  }
+  const winDisk = { platform: "darwin", filePlatform: "win32", fileStat };
+  assert.equal((await check(posix, winDisk)).verdict, "unverified");
+  assert.equal((await check("\\saved.txt", winDisk)).verdict, "unverified");
+  assert.equal((await check("C:saved.txt", winDisk)).verdict, "unverified");
+  // Without filePlatform the platform label decides, as before.
+  assert.equal(
+    (await check(win, { platform: "win32", fileStat })).verdict,
+    "verified",
+  );
+  assert.equal(
+    (await check(win, { platform: "linux", fileStat })).verdict,
+    "unverified",
+  );
 });

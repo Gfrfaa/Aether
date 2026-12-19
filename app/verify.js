@@ -15,6 +15,8 @@
 // missing, returns null or undefined, or throws, counts as unavailable:
 //
 //   platform        "win32" | "darwin" | "linux". Defaults to process.platform.
+//   filePlatform    Whose path rules a saved file's location follows (the
+//                   disk fileStat reads). Defaults to platform.
 //   frontApp()      { id, name?, file?, pid? } for the app in front, as
 //                   controls/front.js frontApp() returns it, or null.
 //   frontWindow()   A stable token for the foreground window (string or
@@ -242,7 +244,9 @@ function absolute(file, platform) {
 async function saveFile(expect, startedAt, facts) {
   if (!Number.isFinite(startedAt))
     return result("unverified", "SkyFall doesn't know when the save started.");
-  const platform = facts?.platform ?? process.platform;
+  // Paths follow the rules of the disk the facts read, which can differ from
+  // the platform label used for app identity.
+  const platform = facts?.filePlatform ?? facts?.platform ?? process.platform;
   if (typeof expect.file !== "string" || !absolute(expect.file, platform))
     return result(
       "unverified",
@@ -294,16 +298,21 @@ async function verify(step, { startedAt, facts, expect = {}, before } = {}) {
 // patterns the helpers don't expose yet, so they are left out and read as
 // unavailable. The macOS front-window token is left out too: it changes on
 // every focus change, so it isn't a stable identity (see frontWindow above).
-// `changed` is the pixel check's answer.
+// `changed` is the pixel check's answer. `platform` names the desktop for app
+// identity; files are read from this machine's disk, so their paths are judged
+// by this machine's rules (`filePlatform`), and a relative path is never
+// resolved against the working folder.
 function factsFor({ platform = process.platform, changed } = {}) {
   const front = require("./controls/front");
   const { stat } = require("node:fs/promises");
   return {
     platform,
+    filePlatform: process.platform,
     changed,
     frontApp: () => front.frontApp(platform),
     async fileStat(file) {
-      if (typeof file !== "string" || !file) return null;
+      if (typeof file !== "string" || !absolute(file, process.platform))
+        return null;
       try {
         const info = await stat(file);
         return { exists: true, isFile: info.isFile(), mtimeMs: info.mtimeMs };
