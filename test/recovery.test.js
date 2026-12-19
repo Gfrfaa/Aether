@@ -94,25 +94,30 @@ test("an interrupted consequential step asks", () => {
 
 test("a harmless step that didn't work is replanned with a likely cause", () => {
   // Review fix 5: "changed" on a harmless step now continues, and an
-  // unverified click asks, so the unverified case uses a non-input step.
-  const cases = {
-    failed: [/expected result didn't happen/, undefined],
-    unverified: [/couldn't confirm/, { action: "wait" }],
-  };
-  for (const [verdict, [reason, step]] of Object.entries(cases)) {
-    const { task } = step ? finished(verdict, null, step) : finished(verdict);
-    const next = decide(task, { verdict });
-    assert.equal(next.action, "replan", verdict);
+  // unverified click asks. Fourth review (D5): an unverified non-input step
+  // continues too, so only "failed" is replanned.
+  for (const step of [
+    undefined,
+    { action: "wait" },
+    { action: "open", text: "notes" },
+  ]) {
+    const { task } = step ? finished("failed", null, step) : finished("failed");
+    const next = decide(task, { verdict: "failed" });
+    assert.equal(next.action, "replan", step?.action);
     assert.equal(next.status, "PLANNING");
-    assert.match(next.reason, reason);
+    assert.match(next.reason, /expected result didn't happen/);
   }
 });
 
 test("an unknown verdict proves nothing and is treated as unconfirmed", () => {
   // A non-input step, since an unverified click now asks (review fix 5).
+  // Fourth review (D5): an unconfirmed non-input step continues; an
+  // unconfirmed input step asks.
   const harmless = finished("unverified", null, { action: "wait" }).task;
-  assert.equal(decide(harmless, { verdict: "ok" }).action, "replan");
-  assert.equal(decide(harmless, undefined).action, "replan");
+  assert.equal(decide(harmless, { verdict: "ok" }).action, "continue");
+  assert.equal(decide(harmless, undefined).action, "continue");
+  const input = finished("unverified", null, { action: "click", x: 4, y: 4 });
+  assert.equal(decide(input.task, { verdict: "ok" }).action, "ask");
   const costlyTask = finished("unverified", "pay").task;
   assert.equal(decide(costlyTask, "looks fine").action, "ask");
 });
@@ -300,7 +305,7 @@ test("a harmless step whose screen changed continues without a replan", () => {
   }
 });
 
-test("an unconfirmed harmless input asks; an unconfirmed non-input replans", () => {
+test("an unconfirmed harmless input asks; an unconfirmed non-input continues", () => {
   for (const step of [
     { action: "click", x: 3, y: 3 },
     { action: "double_click", x: 3, y: 3 },
@@ -318,8 +323,12 @@ test("an unconfirmed harmless input asks; an unconfirmed non-input replans", () 
     { action: "label", text: "Save" },
     { action: "open", text: "notes" },
   ]) {
+    // Fourth review (D5): SkyFall couldn't check it, which isn't a failure.
     const { task } = finished("unverified", null, step);
-    assert.equal(decide(task, "unverified").action, "replan", step.action);
+    const next = decide(task, "unverified");
+    assert.equal(next.action, "continue", step.action);
+    assert.equal(next.status, null);
+    assert.match(next.reason, /couldn't check/);
   }
 });
 
@@ -464,5 +473,91 @@ test("allow refuses an uncertain open's app under another name", () => {
   assert.equal(
     allow(task, { action: "open", text: "notepad", replanOf: id }).ok,
     true,
+  );
+});
+
+// Fourth independent review: a harmless step that simply couldn't be checked
+// isn't a failure.
+
+test("text-only mode: three unconfirmed opens continue and spend no replan", () => {
+  const task = new Task({ objective: "Open three apps" });
+  task.to(S.PLANNING).to(S.EXECUTING);
+  for (const app of ["notepad", "calculator", "paint"]) {
+    const id = task.propose(
+      { action: "open", text: app },
+      { consequence: null },
+    );
+    task.start(id);
+    task.to(S.VERIFYING);
+    task.finish(id, "unverified", "No screenshot in text-only mode.");
+    const before = { rounds: task.rounds, replans: task.replansLeft(id) };
+    const next = decide(task, {
+      verdict: "unverified",
+      reason: "No screenshot in text-only mode.",
+    });
+    assert.equal(next.action, "continue", app);
+    assert.equal(next.status, null);
+    assert.match(next.reason, /couldn't check/);
+    assert.doesNotMatch(next.reason, /didn't work/);
+    assert.equal(task.rounds, before.rounds);
+    assert.equal(task.replansLeft(id), before.replans);
+    task.to(S.EXECUTING);
+  }
+  assert.notEqual(task.status, S.FAILED);
+});
+
+test("every harmless non-input step continues when unverified or changed", () => {
+  for (const action of [
+    "open",
+    "move",
+    "scroll",
+    "label",
+    "box",
+    "line",
+    "copy_region",
+    "wait",
+  ])
+    for (const verdict of ["unverified", "changed"]) {
+      const step = { action, text: "x", x: 5, y: 5, dy: 10 };
+      const { task } = finished(verdict, null, step);
+      const next = decide(task, verdict);
+      assert.equal(next.action, "continue", `${action} ${verdict}`);
+      assert.match(next.reason, /couldn't check/);
+    }
+});
+
+test("an unconfirmed non-input step continues even with no budget left", () => {
+  const { task } = finished("unverified", null, { action: "scroll", dy: 10 });
+  for (let i = 0; i < 20; i++) task.round();
+  assert.equal(decide(task, "unverified").action, "continue");
+  assert.equal(decide(task, "failed").action, "fail");
+});
+
+test("checkable: false turns a stale failed into continue for non-input only", () => {
+  const open = finished("failed", null, { action: "open", text: "notes" });
+  assert.equal(decide(open.task, "failed").action, "replan");
+  const next = decide(open.task, "failed", { checkable: false });
+  assert.equal(next.action, "continue");
+  assert.match(next.reason, /couldn't check/);
+  // Input steps and costly steps are unchanged by it.
+  const click = finished("failed", null, { action: "click", x: 2, y: 2 });
+  assert.equal(
+    decide(click.task, "failed", { checkable: false }).action,
+    "replan",
+  );
+  assert.equal(
+    decide(click.task, "unverified", { checkable: false }).action,
+    "ask",
+  );
+  const paid = finished("failed", "pay", { action: "wait" });
+  assert.equal(decide(paid.task, "failed", { checkable: false }).action, "ask");
+  // Takeover and verified still win.
+  assert.equal(
+    decide(open.task, "failed", { checkable: false, takeover: true }).action,
+    "stop",
+  );
+  assert.equal(
+    decide(open.task, "verified", { checkable: false }).action,
+    "done",
   );
 });

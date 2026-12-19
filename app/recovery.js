@@ -9,13 +9,19 @@ const { limits, states, terminal, verdicts } = require("./task");
 // should move to:
 //   done      the expected result is there (null: the caller decides between
 //             the next step and COMPLETED).
-//   continue  a harmless step changed the screen and nothing contradicts it:
-//             go on to the next step without replanning (null, like done).
-//             The screen changed, so the step did something: task.js lets
-//             an ordinary round follow it with a similar step, but allow()
-//             still refuses its repeat during recovery.
+//   continue  a harmless step changed the screen and nothing contradicts it,
+//             or a harmless step that sends no input simply couldn't be
+//             checked: go on to the next step without replanning (null, like
+//             done) and without spending a replan or a round. The screen
+//             changed, or nothing says it went wrong, so the step is not
+//             treated as failed: task.js lets an ordinary round follow it
+//             with a similar step, but allow() still refuses its repeat
+//             during recovery, and task.js still refuses another open of the
+//             same app after an uncertain open.
 //   replan    plan a different approach (PLANNING). It names the step it
-//             replaces and goes through permissions and allow() again.
+//             replaces and goes through permissions and allow() again. Only
+//             a "failed" verdict (the step was checked and the expected
+//             result isn't there) leads here.
 //   ask       put it to the person (PAUSED).
 //   stop      takeover, Stop, or the task already ended (CANCELLED).
 //   fail      the budget is spent (FAILED).
@@ -31,11 +37,23 @@ const { limits, states, terminal, verdicts } = require("./task");
 //                                               uncertain click or key; the
 //                                               task refuses all further
 //                                               input, see task.js)
-//   8. no rounds left                        -> fail
-//   9. no replans left for the step's chain  -> fail
-//  10. harmless, failed or unverified non-input -> replan
+//   8. harmless non-input, unverified        -> continue (SkyFall couldn't
+//                                               check it, which is not a
+//                                               failure: in text-only mode
+//                                               there is no screenshot)
+//   9. harmless non-input, failed, but the   -> continue (a "failed" from
+//      caller says `checkable: false`           stale facts proves nothing)
+//  10. no rounds left                        -> fail
+//  11. no replans left for the step's chain  -> fail
+//  12. harmless, failed                      -> replan
 //
 // An unrecognised verdict proves nothing and is read as "unverified".
+//
+// `checkable` (third argument, default true): the caller sets it to false
+// when it knows no observation was possible after the step (no screenshot,
+// no readable field, nothing to compare). Then a harmless non-input step
+// never yields replan, even if a verifier returned "failed" from facts left
+// over from before the step. It changes nothing for input or costly steps.
 
 // The cost() classes from controls/cost.js that can't be undone, plus the two
 // readings that mean nobody knows. Kept for reference and tests: costly() is
@@ -114,7 +132,7 @@ function judged(task, step) {
 function decide(
   task,
   verdict,
-  { takeover = false, stopped = false, step } = {},
+  { takeover = false, stopped = false, step, checkable = true } = {},
 ) {
   if (takeover)
     return decision("stop", "You took control, so SkyFall stopped.");
@@ -140,12 +158,20 @@ function decide(
   if (result === "changed")
     return decision(
       "continue",
-      `Something changed and nothing shows it went wrong, so SkyFall goes on.${why ? ` ${why}` : ""}`,
+      `The screen changed, but SkyFall couldn't check the result. Nothing shows it went wrong, so it goes on.${why ? ` ${why}` : ""}`,
     );
   if (result === "unverified" && !nonInput.has(last.action))
     return decision(
       "ask",
       `${cause(result, why)} SkyFall won't guess whether the input went through, so check before it continues.`,
+    );
+  if (
+    nonInput.has(last.action) &&
+    (result === "unverified" || checkable === false)
+  )
+    return decision(
+      "continue",
+      `SkyFall couldn't check this step, and nothing shows it went wrong, so it goes on.${why ? ` ${why}` : ""}`,
     );
 
   const rounds = task.budget?.rounds ?? task.rounds ?? 0;
