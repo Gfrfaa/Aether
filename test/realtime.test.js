@@ -341,3 +341,120 @@ test("Realtime connection failures use fixed messages without upstream text", ()
     }
   }
 });
+
+async function voiceTurn(overrides) {
+  const heard = [];
+  const t = setup({
+    workflow: (text) => {
+      heard.push(text);
+      return Promise.resolve("");
+    },
+    ...overrides,
+  });
+  t.ws.open();
+  assert.deepEqual(t.ws.sent[0].session.audio.input.transcription, {
+    model: "gpt-4o-mini-transcribe",
+  });
+  await t.client.receive({ type: "input_audio_buffer.speech_started" });
+  clearTimeout(t.client.refresh);
+  await t.client.receive({
+    type: "input_audio_buffer.committed",
+    item_id: "spoken",
+  });
+  const turn = String(t.client.generation);
+  await t.client.receive({
+    type: "response.created",
+    response: { id: "r", metadata: { turn } },
+  });
+  const item = {
+    type: "function_call",
+    name: "desktop",
+    status: "completed",
+    call_id: "c1",
+    arguments: JSON.stringify({ steps: [{ action: "scroll", dy: 200 }] }),
+  };
+  // The model's call is complete before the transcript arrives.
+  await t.client.receive({
+    type: "response.output_item.done",
+    response_id: "r",
+    item,
+  });
+  await tick();
+  const end = {
+    type: "response.done",
+    response: {
+      id: "r",
+      metadata: { turn },
+      status: "completed",
+      output: [item],
+    },
+  };
+  return { ...t, heard, end };
+}
+
+test("a spoken stop takes the Stop path, cancels the response and runs none of its calls", async () => {
+  const { client, ws, heard, acted, errors, end } = await voiceTurn();
+  assert.deepEqual(acted, [], "a call waits for its utterance's transcript");
+  await client.receive({
+    type: "conversation.item.input_audio_transcription.completed",
+    item_id: "spoken",
+    transcript: "Stop.",
+  });
+  await tick();
+  assert.deepEqual(heard, ["Stop."]);
+  assert.ok(ws.sent.some((e) => e.type === "response.cancel"));
+  await client.receive(end);
+  await tick();
+  assert.deepEqual(acted, []);
+  assert.deepEqual(errors, []);
+});
+
+test("'stop the music' goes to the model and partial transcripts never stop", async () => {
+  const { client, ws, heard, acted, end } = await voiceTurn();
+  await client.receive({
+    type: "conversation.item.input_audio_transcription.delta",
+    item_id: "spoken",
+    delta: "Stop",
+  });
+  await tick();
+  assert.deepEqual(acted, []);
+  await client.receive({
+    type: "conversation.item.input_audio_transcription.completed",
+    item_id: "spoken",
+    transcript: "Stop the music",
+  });
+  await client.receive(end);
+  assert.deepEqual(heard, []);
+  assert.deepEqual(acted, [[{ action: "scroll", dy: 200 }]]);
+  assert.ok(!ws.sent.some((e) => e.type === "response.cancel"));
+});
+
+test("a failed transcription releases the waiting call", async () => {
+  const { client, heard, acted, end } = await voiceTurn();
+  await client.receive({
+    type: "conversation.item.input_audio_transcription.failed",
+    item_id: "spoken",
+  });
+  await client.receive(end);
+  assert.deepEqual(heard, []);
+  assert.deepEqual(acted, [[{ action: "scroll", dy: 200 }]]);
+});
+
+test("a stop transcript for another item or an earlier turn is not this turn's stop", async () => {
+  const { client, heard, acted, end } = await voiceTurn();
+  await client.receive({
+    type: "conversation.item.input_audio_transcription.completed",
+    item_id: "older",
+    transcript: "Stop",
+  });
+  await tick();
+  assert.deepEqual(heard, []);
+  assert.deepEqual(acted, []);
+  await client.receive({
+    type: "conversation.item.input_audio_transcription.completed",
+    item_id: "spoken",
+    transcript: "Scroll down",
+  });
+  await client.receive(end);
+  assert.deepEqual(acted, [[{ action: "scroll", dy: 200 }]]);
+});
