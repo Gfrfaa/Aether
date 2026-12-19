@@ -29,6 +29,8 @@ const { createRequire } = require("node:module");
 //             Automation facts for the verifier); by default none answer, so
 //             no helper is ever started
 //   screen    members of Electron's fake `screen` to replace (displays)
+//   dataImage what nativeImage.createFromDataURL() returns for a picture the
+//             bar sent (by default a 1×1 image that isn't empty)
 function loadMain(
   t,
   {
@@ -45,6 +47,7 @@ function loadMain(
     uiState,
     windows = () => ({}),
     screen = {},
+    dataImage,
   } = {},
 ) {
   if (platform && platform !== process.platform) {
@@ -125,7 +128,8 @@ function loadMain(
     desktopCapturer: { getSources: () => sources() },
     nativeImage: {
       createFromBuffer: (shot) => image(shot),
-      createFromDataURL: () => image({ width: 1, height: 1 }),
+      createFromDataURL: (url) =>
+        dataImage ? dataImage(url) : image({ width: 1, height: 1 }),
     },
     app: {
       commandLine: { appendSwitch() {} },

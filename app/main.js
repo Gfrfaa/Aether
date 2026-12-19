@@ -1376,10 +1376,14 @@ handle("permissions", async (action) => {
 // One check for everything. The picture is measured here and then dropped.
 handle("testAccess", async () => {
   if (driver.gnome) await testSharing();
-  const frame = await media("frame");
-  const image = nativeImage.createFromDataURL(frame);
-  if (image.isEmpty()) throw Error("SkyFall couldn’t see the screen.");
-  if (!busy && !voice) ui("release");
+  // The bar lets go of the screen however the picture turned out.
+  try {
+    const frame = await media("frame");
+    const image = nativeImage.createFromDataURL(frame);
+    if (image.isEmpty()) throw Error("SkyFall couldn’t see the screen.");
+  } finally {
+    if (!busy && !voice) ui("release");
+  }
   const state = permissionState();
   if (config.voice !== false && !hearsDirectly() && !linux)
     await ready("whisper");

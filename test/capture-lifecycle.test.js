@@ -275,3 +275,33 @@ test("frames.region() gives the old crop for every region inside the screen", ()
         );
       }
 });
+
+// Fifth review, item 4: the access check lets go of the stream however the
+// picture turns out.
+for (const [name, dataImage] of [
+  [
+    "can't be read",
+    () => ({
+      isEmpty: () => {
+        throw Error("Bad image");
+      },
+    }),
+  ],
+  ["is empty", () => ({ isEmpty: () => true })],
+])
+  test(`the access check releases the stream when the picture ${name}`, async (t) => {
+    const main = loadMain(t, { platform: "linux", driver: desk(), dataImage });
+    await assert.rejects(main.invoke("testAccess"));
+    releasedAfterLastCapture(main);
+  });
+
+test("the access check releases the stream when the capture fails", async (t) => {
+  const main = loadMain(t, {
+    platform: "linux",
+    driver: desk(),
+    media: () => undefined,
+  });
+  main.inside.setCaptureTimeout(20);
+  await assert.rejects(main.invoke("testAccess"), /timed out/);
+  releasedAfterLastCapture(main);
+});
