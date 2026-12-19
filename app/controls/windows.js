@@ -68,8 +68,9 @@ public sealed class WideView {
 }
 
 // Facts about the focused element, for checking a step SkyFall just took.
-// Only a text field's own value is read, never a password box's, and it goes
-// back to SkyFall alone. v and h are scroll percents, or null.
+// Only a text field's own value is read, never a password box's, only when the
+// request says "value: true", and it goes back to SkyFall alone. Otherwise
+// value stays null. v and h are scroll percents, or null.
 public sealed class ScrollInfo {
   public object v, h;
 }
@@ -381,11 +382,12 @@ public sealed class ActiveWindow {
   }
 
   // The focused element of this window, or no field when focus is elsewhere.
-  public FieldView Field() {
+  // Its value is read only when withValue is set.
+  public FieldView Field(bool withValue) {
     var view = new FieldView { window = window };
     try {
       var element = AutomationElement.FocusedElement;
-      if (element != null && Inside(element)) view.field = Describe(element);
+      if (element != null && Inside(element)) view.field = Describe(element, withValue);
     } catch (Exception) {
       view.field = null;
     }
@@ -412,14 +414,14 @@ public sealed class ActiveWindow {
     return role != null ? role : "other";
   }
 
-  FieldFacts Describe(AutomationElement element) {
+  FieldFacts Describe(AutomationElement element, bool withValue) {
     var current = element.Current;
     var type = current.ControlType;
     var info = new FieldFacts {
       id = Identity(element, window), kind = FieldKind(type), enabled = current.IsEnabled,
       password = current.IsPassword, value = null, scroll = Position(element)
     };
-    if (!info.password && (type == ControlType.Edit || type == ControlType.Document))
+    if (withValue && !info.password && (type == ControlType.Edit || type == ControlType.Document))
       info.value = ReadValue(element);
     return info;
   }
@@ -534,6 +536,7 @@ function Test-Request($value) {
   if ('snapshot', 'matches', 'press', 'field', 'invoke', 'skip' -cnotcontains $value.kind) { return $false }
   $fields = 'id', 'kind'
   if ($value.kind -ceq 'snapshot' -and $null -ne $value.PSObject.Properties['wide']) { $fields = 'id', 'kind', 'self', 'wide' }
+  elseif ($value.kind -ceq 'field' -and $null -ne $value.PSObject.Properties['value']) { $fields = 'id', 'kind', 'self', 'value' }
   elseif ($value.kind -ceq 'snapshot' -or $value.kind -ceq 'field') { $fields = 'id', 'kind', 'self' }
   elseif ($value.kind -ceq 'matches' -or $value.kind -ceq 'press') { $fields = 'id', 'kind', 'self', 'window', 'x', 'y' }
   $names = @($value.PSObject.Properties | ForEach-Object { $_.Name })
@@ -542,7 +545,11 @@ function Test-Request($value) {
   if ($fields.Count -eq 2) { return $true }
   if (!(Test-Number $value.self 1 2147483647)) { return $false }
   if ($fields.Count -eq 3) { return $true }
-  if ($fields.Count -eq 4) { return ($value.wide -is [bool]) -and $value.wide }
+  # A wide snapshot's 'wide' and a field's 'value' may only be true.
+  if ($fields.Count -eq 4) {
+    $flag = $value.PSObject.Properties[$fields[3]].Value
+    return ($flag -is [bool]) -and $flag
+  }
   if ($value.window -isnot [string] -or $value.window -cnotmatch '^[a-f0-9]{64}\z') { return $false }
   return (Test-Number $value.x (-1000000) 1000000) -and (Test-Number $value.y (-1000000) 1000000)
 }
@@ -579,7 +586,8 @@ while ($null -ne $line) {
       } elseif ($request.kind -ceq 'snapshot') {
         $view.Walk()
       } elseif ($request.kind -ceq 'field') {
-        $answer = $view.Field()
+        # Test-Request let 'value' through only as true.
+        $answer = $view.Field(($request.value -is [bool]) -and $request.value)
       } elseif ($request.window -cne $view.window) {
         $answer = $null
       } else {
@@ -697,7 +705,9 @@ const fieldKinds = new Set([
 const valueLimit = 20_000;
 const percent = (n) =>
   n === null ? null : Number.isFinite(n) && n >= 0 && n <= 100 ? n : undefined;
-function fieldData(value) {
+// A value comes only with an answer that was asked for one. Any other answer
+// that carries one is odd.
+function fieldData(value, wanted) {
   if (!token(value?.window)) return null;
   const { window, field } = value;
   if (field === null) return { facts: { window, field: null }, typed: null };
@@ -712,10 +722,11 @@ function fieldData(value) {
     typeof password !== "boolean" ||
     v === undefined ||
     h === undefined ||
-    (field.value !== null && typeof field.value !== "string")
+    (field.value !== null && (!wanted || typeof field.value !== "string"))
   )
     return null;
   const readable =
+    wanted &&
     !password &&
     (kind === "edit" || kind === "document") &&
     typeof field.value === "string" &&
@@ -794,8 +805,12 @@ const fields = {
   invoke: ["id", "kind"],
   skip: ["id", "kind"],
 };
-// A snapshot of the wider map says so with `wide: true`, and nothing else.
-const wideFields = ["id", "kind", "self", "wide"];
+// A snapshot of the wider map says so with `wide: true`, and a field request
+// that wants the field's value with `value: true`. Nothing else is added.
+const flags = {
+  snapshot: ["wide", ["id", "kind", "self", "wide"]],
+  field: ["value", ["id", "kind", "self", "value"]],
+};
 
 // The only lines the helper is ever sent: a fixed kind with typed, bounded
 // fields. The helper checks the same again. Null for anything else.
@@ -806,8 +821,9 @@ function requestLine(request) {
     typeof request.kind === "string" &&
     Object.hasOwn(fields, request.kind) &&
     fields[request.kind];
-  if (request.kind === "snapshot" && Object.hasOwn(request, "wide"))
-    shape = wideFields;
+  const flag =
+    shape && Object.hasOwn(flags, request.kind) && flags[request.kind];
+  if (flag && Object.hasOwn(request, flag[0])) shape = flag[1];
   const keys = Object.keys(request);
   if (
     !shape ||
@@ -817,7 +833,7 @@ function requestLine(request) {
   )
     return null;
   if (shape.includes("self") && !whole(request.self, 1, most)) return null;
-  if (shape === wideFields && request.wide !== true) return null;
+  if (flag && shape === flag[1] && request[flag[0]] !== true) return null;
   if (
     shape.includes("window") &&
     (!token(request.window) ||
@@ -866,7 +882,8 @@ function createAdapter(
     current.buffer += chunk;
     const lines = current.buffer.split("\n");
     current.buffer = lines.pop();
-    // A field's value may be 20000 characters, each escaped as six.
+    // A field's value may be 20000 characters, each escaped as six. Only an
+    // answer that was asked for a value may be that long.
     const limit = current.job?.long ? 192 : 96;
     if (current.buffer.length > limit * 1024) return stop(current, "protocol");
     for (const text of lines) {
@@ -927,7 +944,7 @@ function createAdapter(
   }
 
   function run(method, options) {
-    const { window, control, signal, check, wide } = options ?? {};
+    const { window, control, signal, check, wide, value } = options ?? {};
     const reading = method === "snapshot" || method === "field",
       press = method === "press";
     const failure = reading ? null : false;
@@ -937,6 +954,9 @@ function createAdapter(
     if (!start || signal?.aborted) return Promise.resolve(failure);
     const request = { id: 0, kind: method, self: process.pid };
     if (method === "snapshot" && wide === true) request.wide = true;
+    // Only fieldValue() asks for a field's value. See readers below.
+    const valued = method === "field" && value === true;
+    if (valued) Object.assign(request, { value: true });
     let expected;
     if (!reading) {
       expected = item(control);
@@ -1003,7 +1023,7 @@ function createAdapter(
       const deadline = performance.now() + timeout;
       const job = {
         id: request.id,
-        long: method === "field",
+        long: valued,
         gone(error) {
           if (error) late();
           else finish(failure);
@@ -1026,7 +1046,7 @@ function createAdapter(
             failures = 0;
             const { view } = reply;
             if (view === null) return finish(failure);
-            if (method === "field") return finish(fieldData(view));
+            if (method === "field") return finish(fieldData(view, valued));
             if (reading)
               return finish(request.wide ? wideData(view) : snapshotData(view));
             if (signal?.aborted || !sameTarget(view, window, expected)) {
@@ -1100,7 +1120,7 @@ function createAdapter(
       refusal = undefined;
     },
   };
-  readers.set(api, ({ signal } = {}) => run("field", { signal }));
+  readers.set(api, ({ signal } = {}) => run("field", { signal, value: true }));
   return api;
 }
 

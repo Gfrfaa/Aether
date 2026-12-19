@@ -400,6 +400,13 @@ test(
       { id: 15, kind: "field", self, window },
       { id: 16, kind: "field", self: 0 },
       { id: 17, kind: "Field", self },
+      { id: 18, kind: "field", self, value: false },
+      { id: 19, kind: "field", self, value: "true" },
+      { id: 20, kind: "field", self, value: 1 },
+      { id: 21, kind: "field", self, value: null },
+      { id: 22, kind: "snapshot", self, value: true },
+      { id: 23, kind: "field", self, value: true, wide: true },
+      { id: 24, kind: "field", value: true },
     ];
     const asked = { id: 9, kind: "matches", self, window, x: 0, y: 0 };
     const input = [...odd.map((line) => JSON.stringify(line)), "[1]", "x"]
@@ -638,6 +645,8 @@ const field = {
   value: "Dear team,\nthanks",
   scroll: { v: 25, h: null },
 };
+// What the helper answers when it wasn't asked for the value.
+const fact = { ...field, value: null };
 
 test("Windows asks only for the focused field's facts, checked on both sides", async () => {
   const self = process.pid;
@@ -649,12 +658,25 @@ test("Windows asks only for the focused field's facts, checked on both sides", a
     { id: 1, kind: "field", self, wide: true },
     { id: 1, kind: "field", self: "1" },
     { id: 1, kind: "field", self, value: "x" },
+    { id: 1, kind: "field", self, value: false },
+    { id: 1, kind: "field", self, value: "true" },
+    { id: 1, kind: "field", self, value: 1 },
+    { id: 1, kind: "field", self, value: null },
+    { id: 1, kind: "field", value: true },
+    { id: 1, kind: "field", self, value: true, wide: true },
+    { id: 1, kind: "snapshot", self, value: true },
+    { id: 1, kind: "matches", self, window, x: 0, y: 0, value: true },
+    { id: 1, kind: ["field"], self, value: true },
+    { id: 1, kind: ["snapshot"], self, wide: true },
   ])
     assert.equal(requestLine(request), null, JSON.stringify(request));
+  const valued = { ...asked, value: true };
+  assert.equal(requestLine(valued), JSON.stringify(valued) + "\n");
   const desk = bridge();
-  const result = desk.adapter.field();
+  const result = desk.adapter.field({ value: true });
+  // The adapter's field() never asks for the value, whatever it's told.
   assert.deepEqual(desk.asked, [asked]);
-  desk.view({ window, field: { ...field, name: "private", title: "private" } });
+  desk.view({ window, field: { ...fact, name: "private", title: "private" } });
   // The adapter itself never hands the value out.
   const seen = await result;
   assert.deepEqual(seen, {
@@ -668,6 +690,10 @@ test("Windows asks only for the focused field's facts, checked on both sides", a
     },
   });
   assert.doesNotMatch(JSON.stringify(seen), /Dear|private/);
+  // A value nobody asked for makes the answer odd, so unknown.
+  const unasked = desk.adapter.field();
+  desk.view({ window, field });
+  assert.equal(await unasked, null);
   // Focus elsewhere: a window and no field.
   const none = desk.adapter.field();
   desk.view({ window, field: null });
@@ -700,6 +726,10 @@ test("Windows hands a field's value only to the verifier, and only for a readabl
     const desk = bridge();
     const read = facts(desk.adapter);
     const value = read.fieldValue();
+    // Only this request asks for the value.
+    assert.deepEqual(desk.asked, [
+      { id: 1, kind: "field", self: process.pid, value: true },
+    ]);
     // As ConvertTo-Json may escape it: each "<" as six characters.
     desk.hello();
     desk.send({ id: desk.id, started: true });
@@ -739,18 +769,29 @@ test("Windows treats an odd field answer as unknown", async () => {
   }
   // Longer than any value could be, escaped: the helper goes.
   const desk = bridge();
-  const huge = desk.adapter.field();
+  const huge = facts(desk.adapter).fieldValue();
   desk.started();
   desk.stdout.write("x".repeat(192 * 1024 + 1));
   assert.equal(await huge, null);
   assert.equal(desk.killed, true);
-  // A snapshot keeps its old, smaller limit.
-  const small = bridge();
-  const shot = small.adapter.snapshot();
-  small.started();
-  small.stdout.write("x".repeat(96 * 1024 + 1));
-  assert.equal(await shot, null);
-  assert.equal(small.killed, true);
+  // A request for a value may take a long line, up to that limit.
+  const roomy = bridge();
+  const fits = facts(roomy.adapter).fieldValue();
+  roomy.started();
+  roomy.stdout.write("x".repeat(96 * 1024 + 1));
+  await turn();
+  assert.equal(roomy.killed, undefined);
+  roomy.adapter.close();
+  assert.equal(await fits, null);
+  // A snapshot and a field request with no value keep the smaller limit.
+  for (const ask of [(a) => a.snapshot(), (a) => a.field()]) {
+    const small = bridge();
+    const shot = ask(small.adapter);
+    small.started();
+    small.stdout.write("x".repeat(96 * 1024 + 1));
+    assert.equal(await shot, null);
+    assert.equal(small.killed, true);
+  }
 });
 
 test("Windows field facts ignore stale answers, time out and can be cancelled", async (t) => {
@@ -783,24 +824,38 @@ test("Windows gives the verifier its facts from the field answer", async () => {
   const answer = async (reply, ask) => {
     const desk = bridge();
     const asked = ask(facts(desk.adapter));
+    // Only fieldValue() asks for the value.
+    const valued = ask === value;
+    assert.deepEqual(desk.asked, [
+      {
+        id: 1,
+        kind: "field",
+        self: process.pid,
+        ...(valued && { value: true }),
+      },
+    ]);
     desk.view(reply);
     return asked;
   };
-  const front = { window, field };
+  const value = (f) => f.fieldValue();
+  const front = { window, field: fact };
   assert.equal(await answer(front, (f) => f.frontWindow()), window);
   assert.equal(await answer(front, (f) => f.fieldId()), field.id);
   assert.equal(await answer(front, (f) => f.scrollPosition()), 25);
-  const both = { ...field, scroll: { v: 10, h: 40 } };
+  assert.equal(await answer({ window, field }, value), field.value);
+  // The other facts never take a value, even one the helper sent.
+  assert.equal(await answer({ window, field }, (f) => f.fieldId()), null);
+  const both = { ...fact, scroll: { v: 10, h: 40 } };
   assert.deepEqual(
     await answer({ window, field: both }, (f) => f.scrollPosition()),
     { x: 40, y: 10 },
   );
-  const across = { ...field, scroll: { v: null, h: 40 } };
+  const across = { ...fact, scroll: { v: null, h: 40 } };
   assert.deepEqual(
     await answer({ window, field: across }, (f) => f.scrollPosition()),
     { x: 40, y: 0 },
   );
-  const still = { ...field, scroll: { v: null, h: null } };
+  const still = { ...fact, scroll: { v: null, h: null } };
   assert.equal(
     await answer({ window, field: still }, (f) => f.scrollPosition()),
     null,
@@ -808,7 +863,7 @@ test("Windows gives the verifier its facts from the field answer", async () => {
   const away = { window, field: null };
   assert.equal(await answer(away, (f) => f.frontWindow()), window);
   assert.equal(await answer(away, (f) => f.fieldId()), null);
-  assert.equal(await answer(away, (f) => f.fieldValue()), null);
+  assert.equal(await answer(away, value), null);
   assert.equal(await answer(null, (f) => f.frontWindow()), null);
   // Another adapter, such as a test's fake, never gives a value.
   const fake = facts({ field: async () => ({ window, field }) });
