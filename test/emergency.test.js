@@ -360,3 +360,158 @@ test("start-up and the bar tell the person about the stop keys", () => {
   assert.ok(starts.length >= 1);
   for (const start of starts) assert.match(start, /stopChanged\(\);$/);
 });
+
+// Runs the real start-up and change code from main.js with the real Hotkey
+// and EmergencyStop, on a fake set of global shortcuts.
+function desktopKeys({ gnome = false, waylandOnly = false, config = {} } = {}) {
+  const source = fs.readFileSync(
+    path.join(__dirname, "..", "app", "main.js"),
+    "utf8",
+  );
+  const take = (start) => {
+    const from = source.indexOf(start);
+    assert.notEqual(from, -1, start);
+    const body = source.slice(from);
+    return body.slice(0, body.indexOf("\n}\n") + 3);
+  };
+  const keys = shortcuts();
+  keys.isRegistered = (value) => keys.registered.has(value);
+  const order = [];
+  const register = keys.register;
+  keys.register = (value, fn) => {
+    const ok = register(value, fn);
+    if (ok) order.push(value);
+    return ok;
+  };
+  const scope = {
+    config: { ...config },
+    shortcut: undefined,
+    driver: { gnome },
+    waylandOnly,
+    // Declared in main.js, and only set when SkyFall has a stop shortcut.
+    emergency: undefined,
+    presence: { refresh() {} },
+    changes: 0,
+    written: [],
+    write(next) {
+      scope.written.push(next);
+      scope.config = next;
+    },
+    refreshSettings() {},
+    stopChanged() {
+      scope.changes++;
+    },
+  };
+  const { Hotkey } = require("../app/hotkey");
+  scope.hotkey = new Hotkey(keys, () => {}, { platform: "win32" });
+  if (!waylandOnly)
+    scope.emergency = new EmergencyStop(keys, () => {}, {
+      platform: "win32",
+    });
+  const code = [
+    "with (scope) {",
+    take("function startStop("),
+    take("async function startShortcuts()"),
+    take("async function changeShortcut("),
+    "return { startShortcuts, changeShortcut };",
+    "}",
+  ].join("\n");
+  const api = compileFunction(code, ["scope"]).call(null, scope);
+  return { ...api, keys, order, scope };
+}
+
+test("at start-up the bar's keys are registered first and the stop steps aside", async () => {
+  const same = "Control+Alt+Shift+S";
+  const desk = desktopKeys({
+    config: { shortcut: same, stopShortcut: same },
+  });
+  await desk.startShortcuts();
+  // The bar keeps the keys the person chose for it.
+  assert.equal(desk.scope.shortcut, same);
+  assert.equal(desk.scope.hotkey.lost, false);
+  assert.deepEqual(desk.order, [same, "Control+Alt+Shift+X"]);
+  assert.equal(desk.scope.emergency.current, "Control+Alt+Shift+X");
+  assert.equal(desk.scope.emergency.status().state, "moved");
+  assert.equal(desk.scope.changes, 1);
+});
+
+test("at start-up without a clash both shortcuts keep their keys", async () => {
+  const desk = desktopKeys({ config: {} });
+  await desk.startShortcuts();
+  assert.equal(desk.scope.shortcut, "Control+Space");
+  assert.equal(desk.scope.emergency.current, "Control+Alt+Shift+S");
+  assert.equal(desk.scope.emergency.status().state, "saved");
+  assert.deepEqual(desk.order, ["Control+Space", "Control+Alt+Shift+S"]);
+});
+
+test("choosing the stop's keys for the bar moves the stop, and it never goes without keys", async () => {
+  const desk = desktopKeys({ config: {} });
+  await desk.startShortcuts();
+  const stop = desk.scope.emergency;
+  // Every time the stop is started, check it holds some keys.
+  const start = stop.start.bind(stop);
+  const held = [];
+  stop.start = (...args) => {
+    const value = start(...args);
+    held.push(value);
+    return value;
+  };
+  const result = await desk.changeShortcut("Control+Alt+Shift+S");
+  assert.deepEqual(result, { value: "Control+Alt+Shift+S" });
+  assert.equal(desk.scope.shortcut, "Control+Alt+Shift+S");
+  assert.equal(desk.scope.config.shortcut, "Control+Alt+Shift+S");
+  // The bar holds the keys now.
+  assert.ok(desk.keys.registered.has("Control+Alt+Shift+S"));
+  assert.equal(stop.current, "Control+Alt+Shift+X");
+  assert.equal(stop.status().state, "moved");
+  assert.ok(held.length && held.every(Boolean));
+  // Moving the bar away again gives the stop its chosen keys back.
+  await desk.changeShortcut("Control+Alt+Space");
+  assert.equal(desk.scope.shortcut, "Control+Alt+Space");
+  assert.equal(stop.current, "Control+Alt+Shift+S");
+  assert.equal(stop.status().state, "saved");
+  assert.ok(!desk.keys.registered.has("Control+Alt+Shift+X"));
+});
+
+test("a refused change leaves the bar's keys and puts the stop back", async () => {
+  const desk = desktopKeys({ config: {} });
+  await desk.startShortcuts();
+  const result = await desk.changeShortcut("Shift+S");
+  assert.equal(result.error, "unsuitable");
+  assert.equal(desk.scope.shortcut, "Control+Space");
+  assert.equal(desk.scope.emergency.current, "Control+Alt+Shift+S");
+  assert.deepEqual(desk.scope.written, []);
+});
+
+test("on GNOME the desktop holds the bar's keys, so the stop starts at once with its own", async () => {
+  const desk = desktopKeys({
+    gnome: true,
+    config: { shortcut: "Control+Alt+Shift+S" },
+  });
+  const started = desk.startShortcuts();
+  // Nothing is awaited before the stop is registered.
+  assert.equal(desk.scope.emergency.current, "Control+Alt+Shift+S");
+  await started;
+  assert.equal(desk.scope.shortcut, undefined);
+  assert.deepEqual(desk.order, ["Control+Alt+Shift+S"]);
+});
+
+test("in Wayland-only mode SkyFall registers no global shortcut", async () => {
+  const desk = desktopKeys({ waylandOnly: true, config: {} });
+  await desk.startShortcuts();
+  assert.deepEqual(desk.order, []);
+  assert.equal(desk.scope.changes, 0);
+});
+
+test("start-up and Settings use the ordered shortcut code", () => {
+  const source = fs.readFileSync(
+    path.join(__dirname, "..", "app", "main.js"),
+    "utf8",
+  );
+  assert.match(source, /\n    startShortcuts\(\);\n/);
+  assert.match(source, /await changeShortcut\(value\)/);
+  // No other code starts either shortcut.
+  assert.equal(source.match(/hotkey\.start\(/g).length, 1);
+  assert.equal(source.match(/hotkey\.change\(/g).length, 1);
+  assert.equal(source.match(/emergency\.start\(/g).length, 1);
+});

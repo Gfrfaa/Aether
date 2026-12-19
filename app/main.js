@@ -778,12 +778,7 @@ handle("shortcut", async (action, value) => {
   if (action === "record") hotkey.pause();
   else if (action === "cancel") hotkey.resume();
   else if (action === "change") {
-    const result = await hotkey.change(value);
-    if (result.value) {
-      shortcut = result.value;
-      write({ ...config, shortcut });
-      refreshSettings();
-    }
+    const result = await changeShortcut(value);
     return result.error ? { ...result, keys: labels(value) } : result;
   }
 });
@@ -2373,6 +2368,34 @@ function tellStop() {
   end("notice", stopNotice(status, tr, spell));
   return true;
 }
+// The stop never takes the keys that open the bar.
+function startStop(taken = shortcut) {
+  emergency.start(config.stopShortcut, taken ?? null);
+  stopChanged();
+}
+// The bar's shortcut is registered first, so the stop steps aside from it
+// instead of taking it. GNOME and the Wayland-only mode set the bar's
+// shortcut in the desktop, where SkyFall can't read it. There the stop starts
+// at once with its own keys, and Wayland-only mode has no stop shortcut.
+async function startShortcuts() {
+  if (!driver.gnome && !waylandOnly)
+    shortcut = await hotkey.start(config.shortcut).catch(() => null);
+  if (emergency) startStop();
+  presence?.refresh();
+}
+// When the bar gets new keys, the stop is started again beside them. If it
+// holds those keys, it steps aside first, so some stop keys always work.
+async function changeShortcut(value) {
+  if (emergency && value === emergency.current) startStop(value);
+  const result = await hotkey.change(value);
+  if (result.value) {
+    shortcut = result.value;
+    write({ ...config, shortcut });
+  }
+  if (emergency) startStop();
+  refreshSettings();
+  return result;
+}
 function emergencyStop() {
   const done = perf.start("stop.emergency");
   try {
@@ -2559,23 +2582,9 @@ else
     hotkey = new Hotkey(globalShortcut, toggle);
     // The emergency stop is registered for the whole session, not only while
     // something runs, so it works the same every time.
-    if (!waylandOnly) {
+    if (!waylandOnly)
       emergency = new EmergencyStop(globalShortcut, emergencyStop);
-      emergency.start(config.stopShortcut);
-      stopChanged();
-    }
-    // GNOME and the Wayland-only mode set their shortcut in the desktop.
-    if (!driver.gnome && !waylandOnly)
-      hotkey.start(config.shortcut).then((value) => {
-        shortcut = value;
-        // The two shortcuts must differ. Move the stop if they collide.
-        if (emergency && value && emergency.current === value) {
-          emergency.start(config.stopShortcut, value);
-          stopChanged();
-        }
-        refreshSettings();
-        presence.refresh();
-      });
+    startShortcuts();
     presence = new Presence({ state: presenceState, choose, open: show, tr });
     applyPresence();
     if (!waylandOnly) updates.schedule(config.automaticUpdates);
