@@ -263,6 +263,44 @@ test("the emergency stop cancels a Claude request in flight", async (t) => {
   assert.equal(last.text, "Stopped.");
 });
 
+test("Claude's IPC handlers answer only SkyFall's own windows", async (t) => {
+  const main = loadMain(t, { status: { state: "notSignedIn" } });
+  for (const name of ["intelligence", "connectClaude", "disconnectClaude"])
+    assert.throws(
+      () => main.invoke(name, { sender: {}, senderFrame: {} }),
+      /Unknown window/,
+      name,
+    );
+  assert.equal(main.claude.logins, 0);
+  assert.equal(main.claude.disconnected, false);
+});
+
+test("Connect signs in only when needed; Disconnect is remembered", async (t) => {
+  const main = loadMain(t, { status: { state: "notSignedIn" } });
+  assert.deepEqual(await main.invoke("intelligence"), { state: "notSignedIn" });
+  await main.invoke("connectClaude");
+  assert.equal(main.claude.logins, 1);
+
+  assert.deepEqual(await main.invoke("disconnectClaude"), {
+    state: "disconnected",
+  });
+  assert.equal(main.claude.disconnected, true);
+  assert.equal(main.writes.at(-1).claudeDisconnected, true);
+  // A disconnected Claude is never asked anything.
+  await main.command("What time is it?");
+  assert.equal(main.claude.requests.length, 1);
+
+  await main.invoke("connectClaude");
+  assert.equal(main.claude.disconnected, false);
+  assert.equal(main.writes.at(-1).claudeDisconnected, false);
+});
+
+test("a signed-in Claude is connected without starting a sign-in", async (t) => {
+  const main = loadMain(t, { status: { state: "ready" } });
+  assert.deepEqual(await main.invoke("connectClaude"), { state: "ready" });
+  assert.equal(main.claude.logins, 0);
+});
+
 test("a quick command runs here and never touches Claude, even when it isn't there", async (t) => {
   const scrolled = [];
   const main = loadMain(t, {
@@ -315,4 +353,30 @@ test("Claude can be saved as the AI without a key or a model", () => {
   );
   assert.equal(serviceName("claude"), "Claude");
   assert.equal(isLive("claude"), false);
+});
+
+test("Settings learns Claude's state and the install page, never its messages", async (t) => {
+  const main = loadMain(t, {
+    status: {
+      state: "notInstalled",
+      message: "Words from Claude Code",
+      detail: { installUrl: "https://code.claude.com/docs/en/setup" },
+    },
+  });
+  await main.invoke("intelligence");
+  const prefs = await main.invoke("settings");
+  assert.equal(prefs.provider, "claude");
+  assert.equal(prefs.configured, true);
+  assert.equal(prefs.claude, "notInstalled");
+  assert.equal(prefs.claudeInstall, "https://code.claude.com/docs/en/setup");
+  assert.doesNotMatch(JSON.stringify(prefs), /Words from Claude Code/);
+});
+
+test("the Disconnect choice is a validated setting", () => {
+  const { setOption } = require("../app/options");
+  assert.equal(
+    setOption({}, "claudeDisconnected", true).claudeDisconnected,
+    true,
+  );
+  assert.throws(() => setOption({}, "claudeDisconnected", "yes"));
 });

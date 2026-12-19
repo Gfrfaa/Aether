@@ -590,6 +590,10 @@ function change(name, value) {
     throw Error("Turn on Voice first.");
   write(next);
   if (name === "automaticUpdates") updates.schedule(value);
+  if (name === "claudeDisconnected") {
+    if (value) claude.disconnect();
+    else claude.connect();
+  }
   if (name === "show") applyPresence();
   // These shape a session, so the next request starts a new one.
   if (
@@ -619,6 +623,12 @@ function settings() {
     updateProgress,
     provider: connection,
     configured: configured(),
+    // Level 3 through Claude Code: its last known state, if checked yet.
+    claude: claudeState(),
+    claudeInstall:
+      claudeState() === "notInstalled"
+        ? claudeStatus.detail?.installUrl || ""
+        : "",
     model: modelSettings(config, providerEnv)[connection] || chosen,
     models: modelSettings(config, providerEnv),
     locale,
@@ -697,7 +707,36 @@ async function checkClaude() {
   done();
   return claudeStatus;
 }
-handle("intelligence", () => checkClaude());
+// What Settings shows: the state only, never a message from Claude Code.
+const claudeState = () => claudeStatus?.state || "";
+async function refreshClaude() {
+  const status = await checkClaude();
+  refreshSettings();
+  return { state: status.state };
+}
+handle("intelligence", refreshClaude);
+// Connect: SkyFall uses Claude again. Only when Claude Code isn't signed in
+// does it start `claude auth login`, and it only waits for that to end. It
+// never reads what the sign-in prints.
+handle("connectClaude", async () => {
+  claude.connect();
+  if (config.claudeDisconnected)
+    write(setOption(config, "claudeDisconnected", false));
+  const status = await checkClaude();
+  if (status.state === "notSignedIn") await claude.login();
+  return refreshClaude();
+});
+// Disconnect only makes SkyFall stop using Claude. Claude Code stays signed
+// in, and the choice survives a restart.
+handle("disconnectClaude", () => {
+  claude.disconnect();
+  claude.cancel();
+  claude.cancelLogin();
+  if (!config.claudeDisconnected)
+    write(setOption(config, "claudeDisconnected", true));
+  if (provider() === "claude") stop();
+  return refreshClaude();
+});
 handle("account", (login) => account(login === true));
 handle("checkUpdates", checkForUpdates);
 handle("startAtLogin", (enabled) => {
@@ -2540,6 +2579,8 @@ else
             (kept ? " The old file was kept as " + path.basename(kept) : ""),
         );
     }
+    // Someone chose Disconnect before. SkyFall keeps not using Claude.
+    if (config.claudeDisconnected === true) claude.disconnect();
     packagedWhisper();
     useConnectorFolder(path.join(app.getPath("userData"), "connector"));
     // Voice works with every model here. Keep the choice of anyone who made one.

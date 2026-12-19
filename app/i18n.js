@@ -816,6 +816,34 @@ const korean = {
     "지금은 Claude 요금제 한도에 도달했습니다. 빠른 명령은 계속 작동합니다.",
   "You’ve reached your Claude plan’s limit until {time}. Quick commands still work.":
     "{time}까지 Claude 요금제 한도에 도달했습니다. 빠른 명령은 계속 작동합니다.",
+  "Claude Code signs you in on its own page in your browser. SkyFall never sees your password.":
+    "Claude Code가 브라우저에서 자체 페이지로 로그인합니다. SkyFall은 비밀번호를 볼 수 없습니다.",
+  "Connect Claude": "Claude 연결",
+  Disconnect: "연결 해제",
+  "In use": "사용 중",
+  "Install Claude Code": "Claude Code 설치",
+  "Opens the official page": "공식 페이지가 열립니다",
+  "Through Claude Code on {computer}, with your Claude plan":
+    "{computer}의 Claude Code를 통해 Claude 요금제로 사용",
+  "Waiting for sign-in…": "로그인 기다리는 중…",
+  Connected: "연결됨",
+  "Through Claude Code on {computer}": "{computer}의 Claude Code를 통해 사용",
+  "Not signed in": "로그인 안 됨",
+  "Sign in to Claude Code to use your plan":
+    "요금제를 사용하려면 Claude Code에 로그인하세요",
+  "Not installed": "설치 안 됨",
+  "Claude Code isn’t on {computer} yet":
+    "{computer}에 아직 Claude Code가 없습니다",
+  "Signed in another way": "다른 방식으로 로그인됨",
+  "SkyFall only uses your Claude subscription sign-in":
+    "SkyFall은 Claude 구독 로그인만 사용합니다",
+  "Limit reached": "한도 도달",
+  "It comes back when your plan resets":
+    "요금제가 초기화되면 다시 사용할 수 있습니다",
+  "SkyFall isn’t using Claude": "SkyFall이 Claude를 사용하고 있지 않습니다",
+  "Can’t tell": "알 수 없음",
+  "Claude Code didn’t give a clear answer":
+    "Claude Code가 분명한 답을 주지 않았습니다",
 };
 
 const simplifiedChinese = {
@@ -1641,6 +1669,31 @@ const simplifiedChinese = {
     "你暂时已达到 Claude 套餐的用量上限。快捷指令仍然可用。",
   "You’ve reached your Claude plan’s limit until {time}. Quick commands still work.":
     "你已达到 Claude 套餐的用量上限，{time} 恢复。快捷指令仍然可用。",
+  "Claude Code signs you in on its own page in your browser. SkyFall never sees your password.":
+    "Claude Code 会在浏览器中用它自己的页面让你登录。SkyFall 永远看不到你的密码。",
+  "Connect Claude": "连接 Claude",
+  Disconnect: "断开连接",
+  "In use": "正在使用",
+  "Install Claude Code": "安装 Claude Code",
+  "Opens the official page": "打开官方页面",
+  "Through Claude Code on {computer}, with your Claude plan":
+    "通过{computer}上的 Claude Code，使用你的 Claude 套餐",
+  "Waiting for sign-in…": "正在等待登录…",
+  Connected: "已连接",
+  "Through Claude Code on {computer}": "通过{computer}上的 Claude Code",
+  "Not signed in": "未登录",
+  "Sign in to Claude Code to use your plan":
+    "登录 Claude Code 即可使用你的套餐",
+  "Not installed": "未安装",
+  "Claude Code isn’t on {computer} yet": "{computer}上还没有 Claude Code",
+  "Signed in another way": "以其他方式登录",
+  "SkyFall only uses your Claude subscription sign-in":
+    "SkyFall 只使用你的 Claude 订阅登录",
+  "Limit reached": "已达上限",
+  "It comes back when your plan resets": "套餐重置后即可恢复",
+  "SkyFall isn’t using Claude": "SkyFall 目前没有使用 Claude",
+  "Can’t tell": "无法确定",
+  "Claude Code didn’t give a clear answer": "Claude Code 没有给出明确的回答",
 };
 
 const traditionalChinese = {
@@ -2467,6 +2520,31 @@ const traditionalChinese = {
     "你暫時已達到 Claude 方案的用量上限。快速指令仍然可用。",
   "You’ve reached your Claude plan’s limit until {time}. Quick commands still work.":
     "你已達到 Claude 方案的用量上限，{time} 恢復。快速指令仍然可用。",
+  "Claude Code signs you in on its own page in your browser. SkyFall never sees your password.":
+    "Claude Code 會在瀏覽器中用它自己的頁面讓你登入。SkyFall 永遠看不到你的密碼。",
+  "Connect Claude": "連接 Claude",
+  Disconnect: "中斷連線",
+  "In use": "使用中",
+  "Install Claude Code": "安裝 Claude Code",
+  "Opens the official page": "開啟官方頁面",
+  "Through Claude Code on {computer}, with your Claude plan":
+    "透過{computer}上的 Claude Code，使用你的 Claude 方案",
+  "Waiting for sign-in…": "正在等待登入…",
+  Connected: "已連接",
+  "Through Claude Code on {computer}": "透過{computer}上的 Claude Code",
+  "Not signed in": "未登入",
+  "Sign in to Claude Code to use your plan":
+    "登入 Claude Code 即可使用你的方案",
+  "Not installed": "未安裝",
+  "Claude Code isn’t on {computer} yet": "{computer}上還沒有 Claude Code",
+  "Signed in another way": "以其他方式登入",
+  "SkyFall only uses your Claude subscription sign-in":
+    "SkyFall 只使用你的 Claude 訂閱登入",
+  "Limit reached": "已達上限",
+  "It comes back when your plan resets": "方案重置後即可恢復",
+  "SkyFall isn’t using Claude": "SkyFall 目前沒有使用 Claude",
+  "Can’t tell": "無法確定",
+  "Claude Code didn’t give a clear answer": "Claude Code 沒有給出明確的回答",
 };
 
 const translations = {

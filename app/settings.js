@@ -97,9 +97,82 @@ function aiLine() {
   const name = modelName(prefs.model);
   return tr(serviceName(prefs.provider)) + (name ? ", " + name : "");
 }
+// Claude through Claude Code: what its last check said, in plain words.
+// Settings never shows a message from Claude Code itself.
+const claudeStates = {
+  ready: ["Connected", "Through Claude Code on {computer}", "ok"],
+  notSignedIn: ["Not signed in", "Sign in to Claude Code to use your plan"],
+  notInstalled: ["Not installed", "Claude Code isn’t on {computer} yet"],
+  otherSignIn: [
+    "Signed in another way",
+    "SkyFall only uses your Claude subscription sign-in",
+  ],
+  limitReached: ["Limit reached", "It comes back when your plan resets"],
+  disconnected: ["Not connected", "SkyFall isn’t using Claude"],
+  unavailable: ["Can’t tell", "Claude Code didn’t give a clear answer"],
+};
+const claudeState = () => claudeStates[prefs.claude] || ["Checking…", ""];
+const checkClaude = () => sky.invoke("intelligence").catch(() => {});
+function claudeRows() {
+  const state = prefs.claude;
+  const [label, detail, ok] = claudeState();
+  const rows = [
+    row(
+      "Claude Code",
+      detail && tr(detail, { computer: here() }),
+      tr(label),
+      ok || (claudeStates[state] ? "no" : ""),
+    ),
+  ];
+  const buttons = [];
+  if (state === "notSignedIn" || state === "disconnected") {
+    const connect = btn(
+      "pri",
+      tr("Connect Claude"),
+      quietly(async () => {
+        connect.disabled = true;
+        connect.textContent = tr("Waiting for sign-in…");
+        try {
+          await sky.invoke("connectClaude");
+        } finally {
+          connect.disabled = false;
+          connect.textContent = tr("Connect Claude");
+        }
+      }),
+    );
+    buttons.push(connect);
+  }
+  if (state === "notInstalled" && prefs.claudeInstall)
+    rows.push(
+      opens(tr("Install Claude Code"), tr("Opens the official page"), () =>
+        sky.invoke("openLink", prefs.claudeInstall).catch(fail),
+      ),
+    );
+  if (["notInstalled", "otherSignIn", "unavailable"].includes(state))
+    buttons.push(btn("sec", tr("Check again"), quietly(checkClaude)));
+  if (["ready", "limitReached", "otherSignIn"].includes(state))
+    buttons.push(
+      btn(
+        "sec",
+        tr("Disconnect"),
+        quietly(() => sky.invoke("disconnectClaude")),
+      ),
+    );
+  if (state === "notSignedIn")
+    rows.push(
+      tip(
+        tr(
+          "Claude Code signs you in on its own page in your browser. SkyFall never sees your password.",
+        ),
+      ),
+    );
+  if (buttons.length) rows.push(two(...buttons));
+  return rows;
+}
 function aiStatus() {
   const id = prefs.provider;
   if (id === "chatgpt") return tr("Signed in");
+  if (id === "claude") return tr(claudeState()[0]);
   if (["here", "ollama", "studio", "minicpm"].includes(id))
     return tr("On {computer}", { computer: here() });
   const saved = prefs.credentials[id];
@@ -227,6 +300,7 @@ const pages = {
         prefs.configured ? aiStatus() : tr("Not set up yet"),
         { value: tr("Switch") },
       ),
+      prefs.provider === "claude" && claudeRows(),
       list.length > 0 && h(".lab", null, tr("Model")),
       list.length > 0 &&
         choices(
@@ -318,6 +392,17 @@ const pages = {
     const setup = (step) => () => sky.invoke("openSetup", step).catch(fail);
     return [
       opens("ChatGPT", tr("Uses the plan you already have"), setup("chatgpt")),
+      opens(
+        "Claude",
+        tr("Through Claude Code on {computer}, with your Claude plan", {
+          computer: here(),
+        }),
+        quietly(async () => {
+          await connect("claude", "");
+          go("ai");
+        }),
+        { value: prefs.provider === "claude" ? tr("In use") : "" },
+      ),
       opens(
         tr("On {computer}", { computer: here() }),
         tr("Private and free. One 1.9 GB download."),
@@ -739,6 +824,8 @@ function go(next) {
   if (back === from) positions.set(from, settings.scrollTop);
   page = next;
   draw1(title, back, pages[next]());
+  // Ask Claude Code again when its page opens. The answer redraws it.
+  if (next === "ai" && prefs.provider === "claude") checkClaude();
   const opener = settings.querySelector(`[data-page="${from}"]`);
   settings.scrollTop = opener ? (positions.get(next) ?? 0) : 0;
   refresh();
