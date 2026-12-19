@@ -127,7 +127,12 @@ test("type: the field containing the text is verified", async () => {
 test("type: a field without the text that didn't change fails", async () => {
   const step = { action: "type", text: "hello" };
   let value = "";
-  const facts = { changed: true, fieldValue: () => value };
+  // Fourth review: "failed" needs the same known field before and after.
+  const facts = {
+    changed: true,
+    fieldValue: () => value,
+    fieldId: () => "box",
+  };
   const before = await capture(step, facts);
   value = "help";
   const r = await verify(step, { before, facts });
@@ -186,7 +191,8 @@ test("type: unreadable before or after falls back to the pixel check", async () 
 });
 
 test("type: a readable field decides, and pixels never upgrade it", async () => {
-  const changed = { changed: true };
+  // Fourth review: "failed" needs the same known field before and after.
+  const changed = { changed: true, fieldId: () => "box" };
   assert.equal(
     (await typed("hello", "", "", changed)).result.verdict,
     "failed",
@@ -541,7 +547,10 @@ test("type: the field growing by the text and holding it is verified", async () 
 test("type: a field that changed without holding the text is unverified", async () => {
   const { result } = await typed("hello", "", "help", { changed: true });
   assert.equal(result.verdict, "unverified");
-  const same = await typed("hello", "abc", "abc", { changed: true });
+  const same = await typed("hello", "abc", "abc", {
+    changed: true,
+    fieldId: () => "box",
+  });
   assert.equal(same.result.verdict, "failed");
 });
 
@@ -558,9 +567,14 @@ test("type: a field that transformed the text is unverified, not failed", async 
 });
 
 test("type: only an unchanged field fails, and text already there isn't proof", async () => {
-  // Same length and count, text absent: nothing was typed.
-  assert.equal((await typed("hello", "", "")).result.verdict, "failed");
-  assert.equal((await typed("hello", "abc", "abc")).result.verdict, "failed");
+  // Same length and count, text absent, same field: nothing was typed.
+  // Fourth review: that needs a known field identity (fieldId).
+  const box = { fieldId: () => "box" };
+  assert.equal((await typed("hello", "", "", box)).result.verdict, "failed");
+  assert.equal(
+    (await typed("hello", "abc", "abc", box)).result.verdict,
+    "failed",
+  );
   // Same length and count, text present: it may have replaced a selection
   // of the same words, so SkyFall can't tell.
   assert.equal(
@@ -666,9 +680,10 @@ test("type: a field that changed at the same length and count is unverified, not
     (await typed("hello", "world", "hellp")).result.verdict,
     "unverified",
   );
-  // Only the very same value fails.
+  // Only the very same value in the same known field fails.
   assert.equal(
-    (await typed("HELLO", "abcde", "abcde")).result.verdict,
+    (await typed("HELLO", "abcde", "abcde", { fieldId: () => "box" })).result
+      .verdict,
     "failed",
   );
   // A capture without a hash can't prove nothing changed.
@@ -868,4 +883,130 @@ test("saveFile judges a path by the rules of the disk the facts read", async () 
     (await check(win, { platform: "linux", fileStat })).verdict,
     "unverified",
   );
+});
+
+// Fourth independent review: typing "failed" needs the same field before and
+// after, and a just-opened app isn't "failed" yet.
+
+test("type: an unchanged field without a known identity is never failed", async () => {
+  for (const fieldId of [undefined, () => null, () => "", throws, () => 42]) {
+    const extra = fieldId ? { fieldId } : {};
+    for (const [before, after] of [
+      ["", ""],
+      ["abc", "abc"],
+    ]) {
+      const { result } = await typed("hello", before, after, extra);
+      assert.equal(result.verdict, "unverified", `${before} ${fieldId}`);
+      assert.match(result.reason, /same box/);
+    }
+  }
+  // Known before, unknown after (or the reverse): still never failed.
+  const step = { action: "type", text: "hello" };
+  let id = "box";
+  const facts = { fieldValue: () => "abc", fieldId: () => id };
+  const before = await capture(step, facts);
+  id = null;
+  assert.equal((await verify(step, { before, facts })).verdict, "unverified");
+  const blind = await capture(step, { fieldValue: () => "abc" });
+  assert.equal(
+    (
+      await verify(step, {
+        before: blind,
+        facts: { ...facts, fieldId: () => "box" },
+      })
+    ).verdict,
+    "unverified",
+  );
+});
+
+test("type: focus moved to another field after sending is never failed", async () => {
+  // The text went into the chat box and was sent; focus is now in an empty
+  // search box whose value happens to hash like the box before.
+  const step = { action: "type", text: "hello" };
+  let id = "chat";
+  const facts = { changed: true, fieldValue: () => "", fieldId: () => id };
+  const before = await capture(step, facts);
+  id = "search";
+  const r = await verify(step, { before, facts });
+  assert.equal(r.verdict, "unverified");
+  assert.match(r.reason, /another text box/);
+  assert.doesNotMatch(r.reason, /chat|search/);
+  // Even text present in the other field isn't proof of the typing.
+  let value = "";
+  id = "chat";
+  const live = { fieldValue: () => value, fieldId: () => id };
+  const start = await capture(step, live);
+  value = "hello";
+  id = "search";
+  assert.equal(
+    (await verify(step, { before: start, facts: live })).verdict,
+    "unverified",
+  );
+  // The same known field still decides as before.
+  id = "chat";
+  value = "";
+  const same = await capture(step, live);
+  assert.equal(
+    (await verify(step, { before: same, facts: live })).verdict,
+    "failed",
+  );
+  value = "hello";
+  assert.equal(
+    (await verify(step, { before: same, facts: live })).verdict,
+    "verified",
+  );
+});
+
+test("capture keeps only a keyed hash of the field identity", async () => {
+  const { createHash } = require("node:crypto");
+  const step = { action: "type", text: "hi" };
+  const captured = await capture(step, {
+    fieldValue: () => "",
+    fieldId: () => "Password box Q",
+  });
+  assert.match(captured.field.id, /^[0-9a-f]{64}$/);
+  assert.doesNotMatch(JSON.stringify(captured), /Password|box Q/);
+  assert.notEqual(
+    captured.field.id,
+    createHash("sha256").update("Password box Q").digest("hex"),
+  );
+  const unknown = await capture(step, { fieldValue: () => "" });
+  assert.equal("id" in unknown.field, false);
+});
+
+test("open: an app opened less than settleMs ago is not failed yet", async () => {
+  const { settleMs } = require("../app/verify");
+  assert.equal(typeof settleMs, "number");
+  assert.ok(settleMs >= 1000 && settleMs <= 5000);
+  const check = (startedAt, now) =>
+    verify(
+      { action: "open", text: "notes" },
+      {
+        startedAt,
+        facts: {
+          platform: "win32",
+          now: () => now,
+          frontApp: () => ({ id: "explorer.exe" }),
+        },
+      },
+    );
+  const early = await check(10_000, 10_000 + settleMs - 1);
+  assert.equal(early.verdict, "unverified");
+  assert.match(early.reason, /just opened/);
+  assert.equal((await check(10_000, 10_000)).verdict, "unverified");
+  assert.equal((await check(10_000, 10_000 + settleMs)).verdict, "failed");
+  assert.equal((await check(10_000, 10_000 + 60_000)).verdict, "failed");
+  // The right app in front is verified at once.
+  const right = await verify(
+    { action: "open", text: "notes" },
+    {
+      startedAt: 10_000,
+      facts: {
+        platform: "win32",
+        now: () => 10_001,
+        frontApp: () => ({ id: "notepad.exe" }),
+      },
+    },
+  );
+  assert.equal(right.verdict, "verified");
 });

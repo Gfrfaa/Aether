@@ -35,13 +35,27 @@
 //                   the length and a keyed hash (HMAC with a key that lives
 //                   only in this process, so the hash can't be matched
 //                   against a guess elsewhere), and once after.
+//   fieldId()       An opaque string that names the focused field (for
+//                   example a UI Automation runtime id), the same string for
+//                   the same field and a different one for another field, or
+//                   null when it isn't known. Read with fieldValue() before
+//                   and after; only a keyed hash of it is kept, and it is
+//                   only compared for equality. A typing step can be "failed"
+//                   only when this is known and the same before and after: if
+//                   focus moved to another field after the text was
+//                   submitted, an unchanged value there proves nothing, and
+//                   calling it failed would make recovery send it twice. No
+//                   real driver supplies one yet, so factsFor() leaves it out
+//                   and typing is never "failed" until one does.
 //   scrollPosition() A number, or { x, y }, for the focused scrollable area,
 //                   or null. Read once before the step with capture() and once
 //                   after.
 //   changed         true or false from the existing pixel check (Guard.after),
 //                   or a function returning it. Missing means "no change seen".
 //   now()           The current time in ms (Date.now() clock). Defaults to
-//                   Date.now. A saved file dated well after it proves nothing.
+//                   Date.now. A saved file dated well after it proves nothing,
+//                   and an app opened less than `settleMs` before it is never
+//                   "failed": its window may not be in front yet.
 //
 // What a step means comes from the step itself, or from `expect` when the
 // action alone can't say (a save is a "press primary+s" with expect.file):
@@ -56,6 +70,12 @@ const { createHmac, randomBytes } = require("node:crypto");
 const { programs, folders } = require("./commands");
 
 const result = (verdict, reason) => ({ verdict, reason });
+
+// How long a just-launched app may take to bring its window to the front, in
+// ms. Callers should wait about this long after an `open` before checking it;
+// until then a different app in front is not evidence that opening failed, so
+// openApp() gives the fallback instead of "failed".
+const settleMs = 1500;
 
 // Asks one fact. Any failure means the fact is unavailable.
 async function ask(facts, name, ...args) {
@@ -172,6 +192,10 @@ const secret = randomBytes(32);
 const digest = (value) =>
   createHmac("sha256", secret).update(value).digest("hex");
 
+// The keyed hash of a field identity, or null when it isn't known.
+const fieldToken = (id) =>
+  typeof id === "string" && id ? digest(`field\u0000${id}`) : null;
+
 // Facts that must be read before the step runs: the scroll position, and for
 // typing how often the text already occurs in the field, its length and a
 // keyed hash of it. The field's value itself is never kept.
@@ -189,12 +213,14 @@ async function capture(step, facts, { expect = {} } = {}) {
       hash: digest(value),
     };
     value = null;
+    const id = fieldToken(await ask(facts, "fieldId"));
+    if (id) field.id = id;
     return { field };
   }
   return {};
 }
 
-async function openApp(step, expect, facts) {
+async function openApp(step, expect, facts, startedAt) {
   const platform = facts?.platform ?? process.platform;
   const expected = expect.app ?? expectedApp(step.text, platform);
   if (!expected) return fallback(facts, "which app this opens");
@@ -212,9 +238,14 @@ async function openApp(step, expect, facts) {
   }
   if (sameApp(front, expected))
     return result("verified", "The app is open and in front.");
-  return owns(expected, platform)
-    ? result("failed", "Another app is in front.")
-    : fallback(facts, "which app is in front");
+  if (!owns(expected, platform))
+    return fallback(facts, "which app is in front");
+  if (Number.isFinite(startedAt) && (await clock(facts)) - startedAt < settleMs)
+    return result(
+      "unverified",
+      "The app was only just opened, so its window may not be in front yet.",
+    );
+  return result("failed", "Another app is in front.");
 }
 async function switchWindow(expect, facts) {
   const front = await ask(facts, "frontWindow");
@@ -223,6 +254,9 @@ async function switchWindow(expect, facts) {
     ? result("verified", "The window is in front.")
     : result("failed", "Another window is in front.");
 }
+// The field must be the same one before and after for "failed" (see
+// fieldId above): a known, different field falls back to unverified, and an
+// unknown identity never gives "failed".
 // Verified only when the text is new: it occurs more often than before, or
 // the field grew by at least its length and holds it. Text that was already
 // there proves nothing. Failed only when the field didn't change at all (its
@@ -253,10 +287,22 @@ async function typeText(step, expect, facts, before) {
   const unchanged =
     typeof start.hash === "string" && digest(value) === start.hash;
   value = null;
+  const after = fieldToken(await ask(facts, "fieldId"));
+  const known = typeof start.id === "string" && after !== null;
+  if (known && after !== start.id)
+    return result(
+      "unverified",
+      "The focus moved to another text box, so SkyFall can't tell if the text was typed.",
+    );
   if (count > start.count || (grew && count > 0))
     return result("verified", "The text box has the text.");
   if (unchanged && count === 0)
-    return result("failed", "The text box didn't change.");
+    return known
+      ? result("failed", "The text box didn't change.")
+      : result(
+          "unverified",
+          "The text box didn't change, but SkyFall can't tell if it is the same box.",
+        );
   if (unchanged)
     return result(
       "unverified",
@@ -333,7 +379,7 @@ async function verify(step, { startedAt, facts, expect = {}, before } = {}) {
   if (!step || typeof step.action !== "string")
     return result("unverified", "There was no step to check.");
   if (expect.file != null) return saveFile(expect, startedAt, facts);
-  if (step.action === "open") return openApp(step, expect, facts);
+  if (step.action === "open") return openApp(step, expect, facts, startedAt);
   if (expect.window != null) return switchWindow(expect, facts);
   if (step.action === "type") return typeText(step, expect, facts, before);
   if (step.action === "scroll") return scroll(before, facts);
@@ -370,4 +416,4 @@ function factsFor({ platform = process.platform, changed } = {}) {
   };
 }
 
-module.exports = { verify, capture, expectedApp, factsFor };
+module.exports = { verify, capture, expectedApp, factsFor, settleMs };
