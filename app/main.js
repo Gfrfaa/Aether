@@ -556,6 +556,8 @@ let request = "",
 // Only a model's steps are kept, so a quick command or a saved workflow
 // never opens the store.
 const tasks = new Tasks({
+  // False only when a model's step couldn't be written ahead: Task#start
+  // then refuses it (CHECKPOINT-5).
   moved: (task) => {
     if (
       checkpoints ||
@@ -563,7 +565,12 @@ const tasks = new Tasks({
       task.steps.some((step) => !step.own) ||
       (task.step && !task.step.own)
     )
-      quietly(() => marks().moved(task));
+      try {
+        return marks().moved(task) !== false;
+      } catch {
+        return false;
+      }
+    return true;
   },
   // The queue's two settings (Phase 7A), read when they are needed; a bad
   // value falls back to its default there.
@@ -1892,13 +1899,16 @@ function barFocused() {
 function barTyped({ type }) {
   if (type === "keyDown" && holding === "clicked") holding = false;
 }
-async function release() {
+// `fromBar` is false for a task that began from the queue: the person didn't
+// just use the bar, so the keyboard is never taken from it (QUEUE-2).
+async function release({ fromBar: sent = true } = {}) {
   await share();
   if (!bar || bar.isDestroyed()) return;
   if (!bar.isFocused()) {
     if (driver.gnome) await driver.release();
     return;
   }
+  if (!sent) return;
   handedBack = performance.now();
   if (driver.hypr) {
     await driver.release();
@@ -2022,7 +2032,11 @@ function stop(message = "") {
   shortcuts.reset();
   clearTimeout(idleTimer);
   clearTimeout(escapeTimer);
+  const ending = book(() =>
+    tasks.current && !tasks.current.done ? tasks.current : null,
+  );
   endTask(message);
+  queuedRun = undefined;
   cancel();
   aim = null;
   // Ends a Claude request in flight, whichever client started it. A sign-in
@@ -2043,6 +2057,19 @@ function stop(message = "") {
   ui("reset");
   stopping();
   if (message && typeof message === "string") problem(message);
+  // What comes next in the queue (QUEUE-8): after a failure the next task
+  // begins; after a pause, a takeover or a Stop the person wants quiet, so
+  // the tasks waiting behind it wait for their Resume.
+  if (ending?.status === taskStates.FAILED) setImmediate(drain);
+  else if (ending) holdQueue();
+}
+// Every foreground task waiting its turn is held until the person resumes it.
+function holdQueue() {
+  book(() => {
+    for (const task of tasks.waiting())
+      if (task.lane === "foreground") task.held = true;
+  });
+  showTasks();
 }
 // The person's own Stop: the bar's Stop button, Esc, the Stop in a question,
 // and "stop" or "cancel" typed or said. Only these, the emergency stop,
@@ -2050,6 +2077,7 @@ function stop(message = "") {
 function personStop() {
   claude.cancelLogin();
   stop();
+  holdQueue();
 }
 // SkyFall started again: from the taskbar's jump list (--stop, --settings) or
 // by the person. The jump list's Stop is the person's own.
@@ -2115,6 +2143,7 @@ function finish(message, kind = "done") {
   presence?.setToolTip(voice ? listeningTip() : "SkyFall");
   disarm();
   busy = false;
+  queuedRun = undefined;
   end(kind, message, { spoken });
   ui("busy", false);
   if (!voice) idle();
@@ -2525,8 +2554,12 @@ function newTask(text, resume = null) {
           resumedFrom: resume ? { ...resume, prints: inherited } : null,
         }),
   );
-  if (task && resume) quietly(() => marks().adopt(task, resume));
-  else if (task) {
+  if (task && resume) {
+    quietly(() => marks().adopt(task, resume));
+    // The row it came from after a restart is carried on by this task.
+    const row = resume.id ? book(() => tasks.find(resume.id)) : null;
+    if (row?.restored && !row.done) book(() => row.cancel("Carried on."));
+  } else if (task) {
     resuming = null;
     quietly(() => checkpoints?.forget(task));
   }
@@ -2765,9 +2798,11 @@ function judge() {
   };
 }
 let executing;
-// The epoch of a request that began from the queue (Phase 7A): its batches
-// take the lease with `wait`.
-let queuedEpoch;
+// Which run() a request is, and the one that began from the queue (Phase
+// 7A): its batches take the lease with `wait`. Counted by run(), not by the
+// epoch, which a client may move on inside its own ask().
+let runs = 0;
+let queuedRun;
 // Count the person's clicks and keys as they come, from the first picture until
 // nothing is running and the microphone is off. A Mac does that itself. Windows forgets a short click that
 // brought another window to the front.
@@ -2815,7 +2850,7 @@ async function runBatch(steps, localOnly, resolveStep, options = {}) {
     // A task that waited in the queue (Phase 7A) is the first that asks
     // with `wait`: the person may be in the middle of something.
     input =
-      options.wait === true || queuedEpoch === epoch
+      options.wait === true || (queuedRun !== undefined && queuedRun === runs)
         ? await inputLease.acquire({
             purpose: "task",
             wait: true,
@@ -3077,7 +3112,9 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
           expected: expectation(s),
           own: !fromModel,
           // Input goes only to the program a resumed task was paused in.
-          ...(task.resumed ? { app: frontApp()?.id ?? null } : {}),
+          ...(task.resumed
+            ? { app: checkpoint.appKey(frontApp()?.id ?? null) }
+            : {}),
         });
       } catch (error) {
         if (error?.code === "changed") {
@@ -3546,7 +3583,9 @@ function connect() {
     // something only after one (P4b).
     observe: (frame, share = true) => {
       const task = tasks.current;
-      if (task && !task.done) task.look();
+      // Only a picture counts as a look.
+      const seen = typeof frame === "string" ? frame.length > 0 : !!frame;
+      if (seen && task && !task.done) task.look();
       return guard.observe(frame, share && config.shareControls === true);
     },
     // Pointing reads the names of the controls in the window in front.
@@ -4018,8 +4057,12 @@ ipcMain.on("next", (event, act) => {
   if (act === "retry" || act === "carry") carryOn(act);
 });
 // Try again, or Carry on: the bar's buttons, and the task sheet's Resume
-// (Phase 7A) for the paused task. Only the person's press gets here.
-function carryOn(act) {
+// (Phase 7A) for the paused task. Only the person's press gets here. `id`
+// names a row of the task sheet that came back after a restart.
+function carryOn(act, id = null) {
+  // Pressed again while the task it carried on is at work: that task goes
+  // on, and nothing is queued behind it.
+  if (busy || executing !== undefined) return;
   resuming = null;
   const local =
     !!request &&
@@ -4029,13 +4072,15 @@ function carryOn(act) {
   if (act === "carry" && !local) {
     let found;
     try {
-      found = marks().latest();
+      found = id ? marks().pick(id) : marks().latest();
     } catch {
       found = { ok: false, reason: "invalid" };
     }
     // Nothing stored (a write failed, or it was refused before): the paused
-    // task in memory still holds its steps and its lock.
-    if (!found.ok && found.reason === "none") found = held(tasks.current);
+    // task in memory still holds its steps and its lock. A row from before
+    // a restart has nothing in memory.
+    if (!found.ok && found.reason === "none")
+      found = id ? { ok: false, reason: "invalid" } : held(tasks.current);
     if (!found.ok && found.reason !== "none") return refuseCarry(found.reason);
     if (found.ok) resuming = found.checkpoint;
   }
@@ -4087,9 +4132,13 @@ function refuseCarry(reason) {
         ? tr(
             "That task was paused too long ago, so SkyFall won’t carry it on. Ask again.",
           )
-        : tr(
-            "SkyFall couldn’t tell where that task stopped, so it won’t carry it on. Ask again.",
-          ),
+        : reason === "empty"
+          ? tr(
+              "That task never began, so there is nothing to carry on. Ask again.",
+            )
+          : tr(
+              "SkyFall couldn’t tell where that task stopped, so it won’t carry it on. Ask again.",
+            ),
     right: { label: tr("OK"), act: "dismiss" },
   });
 }
@@ -4106,9 +4155,11 @@ function carryWords(text, from) {
 }
 async function run(input, { queued = null } = {}) {
   acted = false;
-  // Taken once, by this request only.
-  const resume = resuming;
-  resuming = null;
+  const runId = ++runs;
+  // Taken once, by the person's own request only: a task that began from the
+  // queue never takes a Carry on meant for what they type next.
+  const resume = queued ? null : resuming;
+  if (!queued) resuming = null;
   const command = numberCommand(input, numbers.active, config.language);
   if (command === undefined) numbers.clear();
   const step =
@@ -4126,6 +4177,11 @@ async function run(input, { queued = null } = {}) {
   // File operations stay local on GNOME. Replay still requests sharing.
   const localWorkflow = driver.gnome && saved && managesWorkflows(input);
   if (!saved && !step && !device && !configured() && !target) {
+    // A task from the queue fails here; setup never opens by itself.
+    if (queued) {
+      advance(queued, taskStates.FAILED, "The task failed.");
+      return void showTasks();
+    }
     ui("draft", input);
     setup.open("ai");
     return;
@@ -4148,7 +4204,7 @@ async function run(input, { queued = null } = {}) {
   if (live) live.interrupt();
   else cancel();
   // A queued task waits for the person before it takes the lease.
-  queuedEpoch = queued ? epoch : undefined;
+  queuedRun = queued ? runId : undefined;
   adopting = queued;
   // A new request picks its own display, if any. A numbered choice stays
   // on the display of the control map it was made from.
@@ -4157,6 +4213,13 @@ async function run(input, { queued = null } = {}) {
   // A new task for every request, after the old one was cancelled, so only
   // one is ever in control.
   newTask(input, resumed);
+  // A queued task that couldn't begin ends; no second task is made for it.
+  if (queued && tasks.current !== queued) {
+    adopting = null;
+    queuedRun = undefined;
+    if (!queued.done) advance(queued, taskStates.FAILED, "The task failed.");
+    return void showTasks();
+  }
   timeCommand(saved ? "workflow" : step || device ? "local" : "model");
   watchEscape();
   clearTimeout(idleTimer);
@@ -4173,7 +4236,7 @@ async function run(input, { queued = null } = {}) {
     // dialog just to report that a number command has no matching control.
     // A device question types nothing, so the keyboard stays with the bar.
     if (!localWorkflow && !device && (command === undefined || !compositor))
-      window = (await release())?.window;
+      window = (await release({ fromBar: !queued }))?.window;
     if (token !== epoch) return;
     // Keys must reach the window people came from, however they sent this.
     if (enterHeld || (window && ["press", "type"].includes(step?.action))) {
@@ -4291,8 +4354,24 @@ function alongside(input, device) {
 }
 // Anything else waits behind the foreground task (QUEUE-1).
 function queueBehind(input) {
-  const task = book(() => tasks.enqueue({ objective: input }));
-  if (!task) return;
+  let full = false;
+  const task = book(() => {
+    try {
+      return tasks.enqueue({ objective: input });
+    } catch (error) {
+      full = error?.code === "full";
+      throw error;
+    }
+  });
+  // Too many waiting: the pill says so, and the request isn't kept.
+  if (!task) {
+    if (full)
+      ui(
+        "status",
+        tr("Too many tasks are waiting. Ask again when one has finished."),
+      );
+    return;
+  }
   quietly(() => marks().queued(task));
   if (doingNow) status(doingNow);
   showTasks();
@@ -4300,6 +4379,10 @@ function queueBehind(input) {
 // Begins what may begin: background tasks up to the limit, and the next
 // foreground task only once nothing else is in front (the last one ended,
 // not paused: a paused task waits for the person).
+// A foreground task never begins while the bar or Settings has the keyboard:
+// the person may be typing, and beginning would take it from them (QUEUE-2).
+// It is tried again a moment later.
+let drainLater = null;
 function drain() {
   const ready = book(() => tasks.startable()) ?? [];
   for (const task of ready) {
@@ -4307,6 +4390,13 @@ function drain() {
     else if (!busy && executing === undefined && !reviewing()) {
       const current = tasks.current;
       if (current && !current.done) continue;
+      if (ownFocused()) {
+        drainLater ??= setTimeout(() => {
+          drainLater = null;
+          drain();
+        }, 400);
+        continue;
+      }
       request = task.objective;
       void run(task.objective, { queued: task });
     }
@@ -4350,25 +4440,31 @@ function taskAction(act, id) {
   if (act === "list") return showTasks(true);
   const task = book(() => tasks.find(id));
   if (!task) return showTasks();
-  const working = task === tasks.current && busy;
+  // At work: the request runs, a batch sends input for it, or the record
+  // says it controls the desktop. Each is stopped like the bar's Stop.
+  const working =
+    task === tasks.current &&
+    (busy || executing !== undefined || task.controlling);
   if (act === "stop" || act === "cancel") {
     if (working) personStop();
     else book(() => tasks.stop(id));
     backgroundWork.delete(task);
+    // A row from before a restart: its checkpoint is no longer offered.
+    if (task.restored) quietly(() => marks().stopped(task.id));
   } else if (act === "pause") {
     if (working) stop(trace("Paused · You paused this task."));
     else book(() => tasks.pause(id));
   } else if (act === "resume") {
     const back = book(() => tasks.resume(id));
     if (back?.carry) {
-      if (task.restored)
-        end(
-          "note",
-          tr(
-            "Type what you were doing, and SkyFall will carry on from where it stopped. It looks first and asks before it changes anything.",
-          ),
-        );
-      else if (task === tasks.current && !busy) {
+      // After a restart: the person's Carry on for that row's checkpoint,
+      // with no words to repeat (CHECKPOINT-4, QUEUE-5).
+      if (task.restored) {
+        if (!busy && executing === undefined) {
+          request = "";
+          carryOn("carry", task.id);
+        }
+      } else if (task === tasks.current && !busy) {
         request = task.objective;
         carryOn("carry");
       } else
@@ -4592,7 +4688,10 @@ function emergencyStop() {
   inputLease.revoke("emergency");
   // Then the whole queue (Phase 7A, QUEUE-6): every running, waiting and
   // background task is cancelled, and nothing begins again in this tick.
+  // Rows from before a restart lose their checkpoints too.
+  const rows = book(() => tasks.queue.filter((task) => task.restored)) ?? [];
   book(() => tasks.cancelAll("Stopped."));
+  for (const row of rows) quietly(() => marks().stopped(row.id));
   backgroundWork.clear();
   setImmediate(() => tasks.reopen());
   const done = perf.start("stop.emergency");

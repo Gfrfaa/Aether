@@ -24,6 +24,8 @@ function loadMain(
     request,
     approve,
     imageVerified = false,
+    // A user data folder that already holds a store (a restart).
+    directory: given,
   } = {},
 ) {
   if (platform && platform !== process.platform) {
@@ -69,7 +71,8 @@ function loadMain(
       else delete require.cache[id];
     });
   }
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "task-wiring-"));
+  const directory =
+    given ?? fs.mkdtempSync(path.join(os.tmpdir(), "task-wiring-"));
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
   const opened = [];
   const approvals = [];
@@ -158,10 +161,12 @@ function loadMain(
   const filename = require.resolve("../app/main");
   const mainFrame = {};
   const sent = [];
+  // Whether the bar has the keyboard; a test sets it.
+  const focus = { bar: false };
   const testBar = {
     isDestroyed: () => false,
     getBounds: () => ({ x: 0, y: 0, width: 240, height: 42 }),
-    isFocused: () => false,
+    isFocused: () => focus.bar,
     isVisible: () => true,
     getBounds: () => ({ x: 0, y: 0, width: 240, height: 42 }),
     hide() {},
@@ -177,6 +182,9 @@ function loadMain(
       "\nbar = testBar; visibility = hooks.visibility;" +
       " hooks.emergencyStop = emergencyStop;" +
       " hooks.inside = { guard, tasks, taskState, stop," +
+      " setBusy: (value) => (busy = value)," +
+      // What start-up does with the store (app.whenReady in main.js).
+      " restart: () => { marks().recover(); tasks.restore(marks().waiting()); }," +
       " setVerify: (fn) => (verifyStep = fn)," +
       " setFacts: (fn) => (readFacts = fn) };",
     [
@@ -238,6 +246,11 @@ function loadMain(
     command: (input) => command(fromBar, input),
     // A button in the bar (Carry on, Try again), as the bar sends it.
     next: (act) => ipcMain.emit("next", fromBar, act),
+    // A button in the task sheet, as the bar sends it.
+    task: (act, id) => ipcMain.emit("task", fromBar, act, id),
+    // The bar's Stop.
+    personStop: () => ipcMain.emit("stop", fromBar),
+    focus,
     directory,
   };
 }
@@ -568,8 +581,13 @@ test("a queued task's batches take the lease with wait; the person's own don't",
     path.join(__dirname, "../app/main.js"),
     "utf8",
   );
-  assert.match(source, /options\.wait === true \|\| queuedEpoch === epoch/);
-  assert.match(source, /queuedEpoch = queued \? epoch : undefined;/);
+  // Held by the run, not the epoch: a client that starts its own epoch in
+  // ask() keeps the wait (finding 15).
+  assert.match(
+    source,
+    /options\.wait === true \|\| \(queuedRun !== undefined && queuedRun === runs\)/,
+  );
+  assert.match(source, /queuedRun = queued \? runId : undefined;/);
   // The give-up after 30 s and the takeover pause are the lease's own
   // (test/lease.test.js) and execute()'s check, unchanged.
   assert.match(source, /throw Error\("Paused · You took control"\)/);
@@ -1706,3 +1724,292 @@ test("start-up turns running checkpoints into paused ones and resumes nothing", 
       carry.indexOf("async function run("),
   );
 });
+
+// Fixes from the P4b and 7A review (docs/overnight/REVIEW-p4b-7a.md).
+const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+// A scroll that holds until the test lets it go, like a step at work.
+function heldDesk() {
+  const held = Promise.withResolvers();
+  const started = Promise.withResolvers();
+  let calls = 0;
+  const driver = desk({
+    scroll: async (dy) => {
+      driver.log.scrolls.push(dy);
+      if (calls++ === 0) {
+        started.resolve();
+        await held.promise;
+      }
+    },
+  });
+  return { driver, held, started };
+}
+// SkyFall crashed while a model's type step was on its way: the store holds a
+// running checkpoint with the step written ahead as interrupted.
+function crashedWhileTyping() {
+  const { createStore } = require("../app/store");
+  const { Tasks } = require("../app/task");
+  const checkpoint = require("../app/checkpoint");
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "task-wiring-"));
+  const store = createStore({ dir: directory });
+  const marks = checkpoint.createCheckpoints({
+    store,
+    front: () => "notepad.exe",
+  });
+  const tasks = new Tasks({ moved: (task) => marks.moved(task) });
+  const task = tasks.create({ objective: "Write hello in Notepad" });
+  task.to("PLANNING");
+  const id = task.propose(
+    { action: "type", text: "hello" },
+    { consequence: null, expected: "x" },
+  );
+  task.to("EXECUTING");
+  task.start(id);
+  // A task that was waiting its turn behind it, and never began.
+  marks.queued(tasks.enqueue({ objective: "Send the report" }));
+  return directory;
+}
+
+eachPlatform(
+  "Resume on a restarted row carries on with the lock; it never types again (finding 1)",
+  async (t, platform) => {
+    const driver = desk({ keyboardTarget: async () => "window" });
+    const main = loadMain(t, {
+      platform,
+      driver,
+      directory: crashedWhileTyping(),
+      client: fakeClient(async (client) => {
+        await client.observe("frame 2");
+        return client.act([{ action: "type", text: "hello" }]);
+      }),
+    });
+    main.hooks.inside.restart();
+    const rows = main.tasks.queue.filter((task) => task.restored);
+    assert.equal(rows.length, 2);
+    // The row that did something: Resume asks what they were doing.
+    const [row] = rows.filter(
+      (task) => stored(main).find((each) => each.id === task.id)?.steps > 0,
+    );
+    main.task("resume", row.id);
+    assert.equal(lastEnd(main).kind, "note");
+    assert.match(lastEnd(main).text, /carry on from where it stopped/);
+    main.command("Write hello in Notepad");
+    await untilEnded(main, 2);
+    const resumed = main.created.at(-1).task;
+    assert.ok(resumed.resumed, "the typed request carries on the checkpoint");
+    assert.equal(resumed.resumed.locked, true);
+    // The step that may already have happened is not sent again.
+    assert.deepEqual(driver.log.typed, []);
+    // The row it came from is no longer offered.
+    assert.equal(row.done, true);
+  },
+);
+
+eachPlatform(
+  "Resume on a restarted row that never began says to ask again (finding 1)",
+  async (t, platform) => {
+    const main = loadMain(t, {
+      platform,
+      driver: desk(),
+      directory: crashedWhileTyping(),
+    });
+    main.hooks.inside.restart();
+    const [row] = main.tasks.queue.filter(
+      (task) =>
+        task.restored &&
+        stored(main).find((each) => each.id === task.id)?.steps === 0,
+    );
+    main.task("resume", row.id);
+    assert.match(told(main), /never began/);
+    main.command("scroll down");
+    await untilEnded(main, 2);
+    assert.equal(main.created.at(-1).task.resumed, null);
+  },
+);
+
+eachPlatform(
+  "a queued task doesn't begin while the bar has the keyboard (finding 2)",
+  async (t, platform) => {
+    const { driver, held, started } = heldDesk();
+    const main = loadMain(t, { platform, driver });
+    const first = main.command("scroll down");
+    await started.promise;
+    main.command("scroll up");
+    const [queued] = main.tasks.waiting();
+    // The person is typing their next request in the bar as A ends.
+    main.focus.bar = true;
+    held.resolve();
+    await first;
+    await wait(150);
+    assert.equal(queued.status, "CREATED");
+    assert.deepEqual(driver.log.scrolls, [600]);
+    // Once the bar lets go, it begins after the person's quiet.
+    main.focus.bar = false;
+    await until(() => queued.status === "COMPLETED");
+    assert.deepEqual(driver.log.scrolls, [600, -600]);
+  },
+);
+
+eachPlatform(
+  "after a failure the next task begins; after the person's Stop it waits for Resume (finding 3)",
+  async (t, platform) => {
+    const held = Promise.withResolvers();
+    const started = Promise.withResolvers();
+    let calls = 0;
+    const driver = desk({
+      scroll: async (dy) => {
+        driver.log.scrolls.push(dy);
+        if (calls++ === 0) {
+          started.resolve();
+          await held.promise;
+        }
+      },
+    });
+    const main = loadMain(t, { platform, driver });
+    // A fails: the task behind it begins at once.
+    const first = main.command("scroll down");
+    await started.promise;
+    main.command("scroll up");
+    const [b] = main.tasks.waiting();
+    held.reject(Error("The scroll didn't work."));
+    await first;
+    assert.equal(main.created[0].task.status, "FAILED");
+    await until(() => b.status === "COMPLETED");
+    // C runs and D waits; the person stops C: D is held for their Resume.
+    const again = Promise.withResolvers();
+    const going = Promise.withResolvers();
+    driver.scroll = async (dy) => {
+      driver.log.scrolls.push(dy);
+      going.resolve();
+      await again.promise;
+    };
+    const third = main.command("scroll down");
+    await going.promise;
+    main.command("scroll left");
+    const [d] = main.tasks.waiting();
+    main.personStop();
+    again.resolve();
+    await third;
+    await wait(100);
+    assert.equal(d.status, "CREATED");
+    assert.equal(d.held, true);
+    driver.scroll = async (dy) => driver.log.scrolls.push(dy);
+    main.task("resume", d.id);
+    await until(() => d.status === "COMPLETED");
+  },
+);
+
+eachPlatform(
+  "Carry on pressed twice while the task is at work makes no second task (finding 4)",
+  async (t, platform) => {
+    const driver = desk();
+    const hold = Promise.withResolvers();
+    let round = 0;
+    const main = loadMain(t, {
+      platform,
+      driver,
+      client: fakeClient(async (client) => {
+        round++;
+        if (round === 1) {
+          await client.act([{ action: "open", text: "downloads" }]);
+          return "Paused · You took control";
+        }
+        await hold.promise;
+        return "Done";
+      }),
+    });
+    main.setVerify(async () => ({ verdict: "unverified" }));
+    main.command("Show me what I downloaded");
+    await untilEnded(main);
+    main.next("carry");
+    await until(() => round === 2);
+    const count = main.created.length;
+    const working = main.created.at(-1).task;
+    main.next("carry");
+    await wait(20);
+    assert.equal(main.created.length, count);
+    assert.deepEqual(main.tasks.waiting(), []);
+    assert.notEqual(working.status, "CANCELLED");
+    hold.resolve();
+    await untilEnded(main, 2);
+    assert.equal(round, 2);
+  },
+);
+
+eachPlatform(
+  "the list's Stop ends a batch at work even when busy is false (finding 7)",
+  async (t, platform) => {
+    const { driver, held, started } = heldDesk();
+    const main = loadMain(t, {
+      platform,
+      driver,
+      client: fakeClient((client) =>
+        client.act([
+          { action: "scroll", dy: 300 },
+          { action: "scroll", dy: -300 },
+        ]),
+      ),
+    });
+    const asked = main.command("Look further down the page");
+    await started.promise;
+    const task = main.tasks.current;
+    main.hooks.inside.setBusy(false);
+    main.task("stop", task.id);
+    held.resolve();
+    await asked;
+    await wait(50);
+    assert.deepEqual(driver.log.scrolls, [300]);
+    assert.equal(task.status, "CANCELLED");
+  },
+);
+
+eachPlatform(
+  "past 20 waiting tasks a request is refused in plain words (finding 13)",
+  async (t, platform) => {
+    const { driver, held, started } = heldDesk();
+    const main = loadMain(t, { platform, driver });
+    const first = main.command("scroll down");
+    await started.promise;
+    for (let i = 0; i < 21; i++) main.command("scroll up");
+    assert.equal(main.tasks.waiting().length, 20);
+    assert.ok(
+      main.sent.some(
+        ([channel, name, text]) =>
+          channel === "ui" &&
+          name === "status" &&
+          text ===
+            "Too many tasks are waiting. Ask again when one has finished.",
+      ),
+    );
+    main.hooks.emergencyStop();
+    held.resolve();
+    await first;
+  },
+);
+
+eachPlatform(
+  "an empty picture isn't a look for a resumed task (finding 16)",
+  async (t, platform) => {
+    const driver = desk();
+    let round = 0;
+    const main = loadMain(t, {
+      platform,
+      driver,
+      client: fakeClient(async (client) => {
+        round++;
+        if (round === 1) {
+          await client.act([{ action: "open", text: "downloads" }]);
+          return "Paused · You took control";
+        }
+        await client.observe("");
+        return client.act([{ action: "scroll", dy: 300 }]);
+      }),
+    });
+    main.setVerify(async () => ({ verdict: "unverified" }));
+    main.command("Show me what I downloaded");
+    await untilEnded(main);
+    main.next("carry");
+    await untilEnded(main, 2);
+    assert.ok(main.created.at(-1).task.resumed);
+    assert.deepEqual(driver.log.scrolls, []);
+  },
+);

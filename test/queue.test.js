@@ -227,7 +227,10 @@ test("pause, resume, cancel and reorder", () => {
   assert.equal(back.ok, true);
   assert.equal(back.carry, true);
   assert.equal(c.status, "PAUSED");
+  // A paused task in front holds the queue (QUEUE-1) until it ends.
   const d = tasks.enqueue({ objective: "d" });
+  assert.throws(() => tasks.begin(a), { code: "busy" });
+  tasks.stop(c.id);
   tasks.begin(a);
   a.to("EXECUTING");
   const busy = tasks.pause(a.id);

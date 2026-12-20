@@ -10,6 +10,11 @@ const korean = {
   "No tasks.": "작업이 없습니다.",
   "A task from before SkyFall restarted": "SkyFall을 다시 시작하기 전의 작업",
   "{count} queued": "{count}개 대기 중",
+  "That task never began, so there is nothing to carry on. Ask again.":
+    "그 작업은 시작되지 않아 이어서 할 것이 없습니다. 다시 요청하세요.",
+  "Too many tasks are waiting. Ask again when one has finished.":
+    "대기 중인 작업이 너무 많습니다. 하나가 끝나면 다시 요청하세요.",
+  "Carried on.": "이어서 진행했습니다.",
   "SkyFall can carry on only the last task you paused.":
     "SkyFall은 마지막으로 일시 중지한 작업만 이어서 할 수 있습니다.",
   "Paused · You paused this task.": "일시 중지 · 이 작업을 일시 중지했습니다.",
@@ -1015,6 +1020,11 @@ const simplifiedChinese = {
   "No tasks.": "没有任务。",
   "A task from before SkyFall restarted": "SkyFall 重新启动前的任务",
   "{count} queued": "{count} 个排队中",
+  "That task never began, so there is nothing to carry on. Ask again.":
+    "该任务从未开始，没有可继续的内容。请重新提出请求。",
+  "Too many tasks are waiting. Ask again when one has finished.":
+    "等待中的任务太多。请在其中一个完成后再提出请求。",
+  "Carried on.": "已继续。",
   "SkyFall can carry on only the last task you paused.":
     "SkyFall 只能继续你最后暂停的任务。",
   "Paused · You paused this task.": "已暂停 · 你暂停了这个任务。",
@@ -2010,6 +2020,11 @@ const traditionalChinese = {
   "No tasks.": "沒有任務。",
   "A task from before SkyFall restarted": "SkyFall 重新啟動前的任務",
   "{count} queued": "{count} 個排隊中",
+  "That task never began, so there is nothing to carry on. Ask again.":
+    "該任務從未開始，沒有可繼續的內容。請重新提出要求。",
+  "Too many tasks are waiting. Ask again when one has finished.":
+    "等待中的任務太多。請在其中一個完成後再提出要求。",
+  "Carried on.": "已繼續。",
   "SkyFall can carry on only the last task you paused.":
     "SkyFall 只能繼續你最後暫停的任務。",
   "Paused · You paused this task.": "已暫停 · 你暫停了這個任務。",

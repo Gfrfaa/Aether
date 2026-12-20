@@ -1,3 +1,4 @@
+const { createHash } = require("node:crypto");
 const { limits } = require("./task");
 
 // Checkpoints (P4b): a task kept up to its last verified step, so it can be
@@ -18,7 +19,8 @@ const { limits } = require("./task");
 //   uncertain open locks every open. Fingerprints use a key that lives only
 //   in one run of SkyFall, so across a restart the lock can't be narrower.
 //   Within one run, the parent's prints are carried too (prints());
-// - sends input only to the program it was paused in;
+// - sends input only to the program it was paused in, and none at all when
+//   that program couldn't be told (appKey(), UNKNOWN_APP);
 // - asks the person before each step that changes something (main.js).
 // A step that was running when the task stopped is written ahead as
 // "interrupted", before its input goes out, so a crash can't lift the lock.
@@ -80,10 +82,22 @@ function row(step, outcome) {
     observed: observedCodes[outcome],
   };
 }
+// The program in front as the store keeps it: a bare lower-case file name
+// ("notepad.exe"). A name that doesn't fit the pattern ("Notepad++.exe", a
+// space, a non-ASCII letter) becomes "x-" and a SHA-256 prefix of it, so input
+// is still held to that program and the name itself isn't kept. Names that
+// begin with "x-" are hashed too, so no program's key is ever UNKNOWN_APP.
+// Null when there is no name.
+const UNKNOWN_APP = "x-unknown";
+function appKey(app) {
+  if (typeof app !== "string" || !app) return null;
+  const name = app.toLowerCase();
+  if (appName.test(name) && !name.startsWith("x-")) return name;
+  return "x-" + createHash("sha256").update(name).digest("hex").slice(0, 32);
+}
 function cleanApp(app) {
   if (typeof app !== "string") return null;
-  const name = app.toLowerCase();
-  return appName.test(name) ? name : null;
+  return app === UNKNOWN_APP || appName.test(app) ? app : appKey(app);
 }
 
 // The store record for `task` now. `base` is the checkpoint it was resumed
@@ -236,8 +250,12 @@ function restore(record, { now = Date.now, hours = DEFAULT_HOURS } = {}) {
 // The parent's step prints, for a resume within the same run of SkyFall
 // (they mean nothing in another run). Hashes and names only.
 function prints(task) {
+  // A step that failed is held like one that may have happened: the same
+  // input is never sent again (D5).
   const uncertain = new Set(
-    task.steps.filter((step) => step.uncertain).map((step) => step.id),
+    task.steps
+      .filter((step) => step.uncertain || step.outcome === "failed")
+      .map((step) => step.id),
   );
   return [...task.prints.entries()].map(([id, print]) => ({
     ...print,
@@ -299,16 +317,39 @@ function createCheckpoints({
       status,
       base: entry.base,
     });
-    if (!record.done.length) return;
-    if (entry.id && store.update("tasks", entry.id, record).ok) return;
+    if (!record.done.length) return true;
+    if (entry.id && store.update("tasks", entry.id, record).ok) return true;
+    // The old record goes first, so a failed update can't leave a second
+    // running record behind; one that can't be removed is removed when the
+    // task ends.
+    if (entry.id && !gone(entry.id)) (entry.stale ??= []).push(entry.id);
+    entry.id = null;
     const added = store.add("tasks", record);
-    if (added.ok) entry.id = added.id;
-    else onProblem("checkpoint-write");
+    if (added.ok) {
+      entry.id = added.id;
+      return true;
+    }
+    onProblem("checkpoint-write");
+    return false;
   }
+  function gone(id) {
+    try {
+      const out = store.remove("tasks", id);
+      return !!out?.ok || out?.reason === "not-found";
+    } catch {
+      return false;
+    }
+  }
+  function sweep(entry) {
+    for (const id of entry.stale ?? []) gone(id);
+    entry.stale = [];
+  }
+  // Returns false only when a step that started couldn't be written ahead:
+  // Task#start then refuses the step (CHECKPOINT-5).
   function moved(task) {
     let entry = bound.get(task);
     if (!entry) {
-      if (task.done && !task.steps.length) return;
+      if (task.done && !task.steps.length) return true;
       entry = { id: null, base: null, app: null };
       bound.set(task, entry);
     }
@@ -319,7 +360,7 @@ function createCheckpoints({
       remove(entry.id);
       entry.id = null;
     }
-    if (entry.released) return;
+    if (entry.released) return true;
     // Only a model's steps are kept: Carry on for the person's own command
     // or saved workflow runs it again as they asked (main.js).
     const model =
@@ -328,11 +369,18 @@ function createCheckpoints({
     if (!model && !entry.base) {
       remove(entry.id);
       entry.id = null;
-      return;
+      return true;
     }
+    // The program in front when a step starts. When it can't be told, a
+    // resumed task sends no input at all (fails closed).
     if (task.step?.started) {
-      const app = front();
-      if (app) entry.app = app;
+      let app = null;
+      try {
+        app = appKey(front());
+      } catch {
+        app = null;
+      }
+      entry.app = app ?? UNKNOWN_APP;
     }
     const own = task.steps.length + (task.step?.started ? 1 : 0);
     // Ended: the checkpoint becomes a history entry (Phase 7A). Asked
@@ -351,20 +399,24 @@ function createCheckpoints({
       const record = capture(task, { cause: "paused", now, base: entry.base });
       remove(entry.id);
       entry.id = null;
-      if (!record.done.length) return;
+      sweep(entry);
+      if (!record.done.length) return true;
       const added = store.add("tasks", history(ended, record, now()));
       if (!added.ok) onProblem("history-write");
-      return;
+      return true;
     }
     if (task.status === "CANCELLED") {
       if (own || entry.base) write(task, entry, "paused", "stop");
-      return;
+      sweep(entry);
+      return true;
     }
     if (task.status === "PAUSED") {
       if (own || entry.base) write(task, entry, "paused", causeOf(task));
-      return;
+      sweep(entry);
+      return true;
     }
-    if (own) write(task, entry, "running", "restart");
+    if (own) return write(task, entry, "running", "restart");
+    return true;
   }
   // Paused checkpoints in the store, newest first.
   function paused() {
@@ -464,7 +516,12 @@ function createCheckpoints({
           record.id !== kept
         ) {
           remove(record.id);
-          if (Number.isSafeInteger(record.startedAt))
+          // A task that never began is no history (QUEUE-7).
+          if (
+            Number.isSafeInteger(record.startedAt) &&
+            Array.isArray(record.done) &&
+            record.done.length > 0
+          )
             store.add(
               "tasks",
               history("stopped", record, record.pausedAt ?? now()),
@@ -489,6 +546,49 @@ function createCheckpoints({
     invalidate(id) {
       remove(id);
     },
+    // The checkpoint with this id (a row of the task list after a restart),
+    // or why it can't be carried on: "none", "empty" (a queued task that
+    // never began, so there is nothing to carry on), "stale" or "invalid",
+    // handled as latest() does.
+    pick(id) {
+      const record =
+        typeof id === "string"
+          ? store.list("tasks").find((each) => each.id === id)
+          : null;
+      if (!record || record.status !== "paused")
+        return { ok: false, reason: "none" };
+      if (Array.isArray(record.done) && record.done.length === 0)
+        return { ok: false, reason: "empty" };
+      const found = restore(record, { now, hours: limit() });
+      if (found.ok) return found;
+      if (found.reason === "stale") remove(record.id);
+      else if (found.reason === "invalid") {
+        store.update("tasks", record.id, { status: "refused" });
+        onProblem("checkpoint-invalid");
+      }
+      return found;
+    },
+    // The person stopped a row of the task list that came back after a
+    // restart: its checkpoint can't be carried on any more. One whose task
+    // did something becomes "stopped" history (Phase 7A).
+    stopped(id) {
+      const record =
+        typeof id === "string"
+          ? store.list("tasks").find((each) => each.id === id)
+          : null;
+      if (!record || !["paused", "running", "queued"].includes(record.status))
+        return;
+      remove(record.id);
+      if (
+        Number.isSafeInteger(record.startedAt) &&
+        Array.isArray(record.done) &&
+        record.done.length > 0
+      )
+        store.add(
+          "tasks",
+          history("stopped", record, record.pausedAt ?? now()),
+        );
+    },
     // Whether `task` writes the checkpoint with this id.
     owns(task, id) {
       const entry = bound.get(task);
@@ -499,6 +599,8 @@ function createCheckpoints({
 
 module.exports = {
   DEFAULT_HOURS,
+  UNKNOWN_APP,
+  appKey,
   capture,
   history,
   placement,
