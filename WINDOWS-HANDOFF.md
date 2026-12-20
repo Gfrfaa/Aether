@@ -1,5 +1,7 @@
 # SkyFall Windows handoff
 
+> Merged into `claude/clever-bell-vd6zqr` in `3d422fd` (Codex commits up to `a9a7456`). Foreground targeting is now the `multiDisplay` setting; see the merge commit for what changed.
+
 Work from `skyfall-continuation`, based on Claude’s `76e24f3`. The local branch contains changes that are absent from the remote Claude branch. The requested platform is **Windows only**. Keep the existing cross-platform code intact.
 
 ## Changes to review

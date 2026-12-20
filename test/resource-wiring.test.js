@@ -161,3 +161,28 @@ test("A game starting during Windows voice preparation cancels automatic listeni
   assert.equal(main.inside.now().busy, false);
   assert.equal(main.inside.now().live, null);
 });
+
+// The low-resource setting reaches the same gate as a game, on every system:
+// opening the bar doesn't start listening, and a request the person makes
+// still does.
+for (const platform of ["linux", "darwin", "win32"])
+  test(`${platform}: the low-resource setting keeps automatic listening off`, async (t) => {
+    class Client extends fakeClient(async () => "Done") {
+      async voiceReady() {}
+    }
+    for (const lowResource of [true, false]) {
+      const main = loadMain(t, { platform, driver: desk(), client: Client });
+      main.inside.setConfig({ lowResource });
+      const session = await main.invoke("voice", true);
+      if (lowResource) {
+        assert.equal(session, undefined);
+        assert.equal(main.inside.now().voice, false);
+        // Asked for by the person, it listens.
+        assert.ok(await main.invoke("voice", false));
+        assert.equal(main.inside.now().voice, true);
+      } else {
+        assert.ok(session, `${platform} listens when the bar opens`);
+        assert.equal(main.inside.now().voice, true);
+      }
+    }
+  });
