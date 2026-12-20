@@ -144,4 +144,4 @@ So simply removing the name would make a future Windows update install **without
 
 ## D11 · Windows 11 only · Accepted · 2026-12-20
 
-The owner said "ONLY WINDOWS". From now on every new feature, design and test targets Windows 11. Code for macOS and Linux stays where it is, is not extended, and is not a reason to hold back a Windows change. Linux CI and the Linux container keep running the tests because they are the only place agents can run them. The macOS CI job is not removed, because that would weaken a check; the owner may ask to drop it.
+The owner said "ONLY WINDOWS" and then "NOTHING BUT WINDOWS". Every new feature, design and test targets Windows 11. CI now runs on `windows-latest` only: the Ubuntu and macOS jobs are removed from `ci.yml` at the owner's instruction. Agents still run the tests on Linux in their own containers, because that is the only place they can. Existing macOS and Linux code stays until a later task removes it; it is not extended and is not a reason to hold back a Windows change. The upstream release workflows for Mac and Linux downloads are untouched, since SkyFall publishes no releases.
