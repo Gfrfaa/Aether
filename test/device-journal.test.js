@@ -95,8 +95,8 @@ test("an intended entry with no outcome is marked unknown at start, once (S5)", 
   journal.finish(kept, { outcome: "done", undoable: true });
   // SkyFall crashed between the change and its outcome. Next start:
   const again = createJournal(createStore({ dir }));
-  assert.equal(again.recover(), 1);
-  assert.equal(again.recover(), 0, "only once");
+  assert.equal(again.settle(), 1);
+  assert.equal(again.settle(), 0, "only once");
   const entries = again.list();
   const unknown = entries.filter((e) => e.outcome === "unknown");
   assert.equal(unknown.length, 1);
@@ -118,7 +118,7 @@ test("a journal entry can't be edited or forged through any channel (S5)", (t) =
     "finish",
     "intend",
     "list",
-    "recover",
+    "settle",
   ]);
   // Values and names are refused, whatever they are called.
   for (const extra of [

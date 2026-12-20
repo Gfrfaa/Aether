@@ -7,7 +7,7 @@
 //
 // Write-ahead: intend() is written before the change leaves SkyFall, and
 // finish() adds a second entry naming it. A crash in between leaves an
-// "intended" entry with no outcome, which recover() marks "unknown" at the
+// "intended" entry with no outcome, which settle() marks "unknown" at the
 // next start. Nothing here edits or removes an entry: the person can clear
 // the journal from SkyFall's own windows, and nothing else can change it.
 
@@ -59,7 +59,7 @@ function createJournal(store) {
     },
     // At start: every intended change with no outcome is marked "unknown"
     // (SkyFall stopped between the change and its outcome). Returns how many.
-    recover() {
+    settle() {
       const entries = store.list("journal");
       const ended = new Set(entries.map((e) => e.intent).filter(Boolean));
       let count = 0;

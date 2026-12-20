@@ -157,6 +157,7 @@ const {
 const recovery = require("./recovery");
 const checkpoint = require("./checkpoint");
 const { createStore } = require("./store");
+const { createJournal } = require("./device/journal");
 const { createScheduler } = require("./scheduler");
 const { parse: scheduleWords, quietNow } = require("./schedule");
 const { createNotifier } = require("./notify");
@@ -1034,12 +1035,31 @@ resources.own("windows-helper", () =>
 const deviceHelper = createDevice();
 resources.own("device-helper", () => deviceHelper.close());
 // Tier 1 changes (DM2), from a third helper of the same kind, started on the
-// first change. A change is journalled in the local store without its values
-// (DEVICE-11); a journal that can't be written changes nothing.
+// first change. A change is written ahead in the device journal
+// (app/device/journal.js) without its values (DEVICE-11); a journal that
+// can't be written changes nothing. An intended change with no outcome is
+// marked unknown the first time the journal is used after a start. A
+// display setting waits 15 seconds in the approval window for Keep and is
+// put back otherwise (DEVICE-15).
+let deviceJournal = null;
+function journalled() {
+  if (!deviceJournal) {
+    deviceJournal = createJournal(stored());
+    try {
+      deviceJournal.settle();
+    } catch {}
+  }
+  return deviceJournal;
+}
 const deviceChanges = createChanges({
   helper: createChanger(),
   openSettings: (uri) => shell.openExternal(uri),
-  journal: (entry) => stored().add("journal", entry),
+  journal: {
+    intend: (entry) => journalled().intend(entry),
+    finish: (intent, result) => journalled().finish(intent, result),
+  },
+  confirm: (words, { signal } = {}) =>
+    deviceReview(words, signal, { wait: words.seconds * 1000 }),
   tr,
 });
 resources.own("device-changer", () => deviceChanges.close());
@@ -1094,13 +1114,12 @@ async function deviceAnswer({ tool, args, unsupported }, signal) {
       ? tr("SkyFall changes device settings on Windows only.")
       : tr("SkyFall reads device facts on Windows only.");
   const checked = registry.check(tool, args);
-  if (changing && checked.ok) {
-    const done = await deviceChanges.run(
+  if (changing && checked.ok)
+    return changeDevice(
       { tool, args, unsupported },
-      { source: "owner", signal },
+      { source: "owner" },
+      signal,
     );
-    return done.text ?? tr("Stopped.");
-  }
   if (!checked.ok || checked.tier !== "read" || checked.lane !== "background")
     return tr(
       "SkyFall couldn’t read that from Windows. Try again in a moment.",
@@ -1108,6 +1127,73 @@ async function deviceAnswer({ tool, args, unsupported }, signal) {
   const kind = checked.name.slice("device.".length);
   const facts = await deviceHelper.read(kind, { signal });
   return sayFacts(kind, facts, tr);
+}
+// Every device change runs here (DM2b): the person's own words with no
+// question, or an AI's change, which asks first in the approval window when
+// its task read anything from outside or that isn't known (QUESTIONS.md Q8).
+// Only the window's own Allow approves; nothing here does by itself.
+async function changeDevice(call, { source, tainted }, signal) {
+  if (process.platform !== "win32")
+    return tr("SkyFall changes device settings on Windows only.");
+  let approved = false;
+  for (;;) {
+    const done = await deviceChanges.run(call, {
+      source,
+      tainted,
+      approved,
+      signal,
+    });
+    if (!done.ask || approved) return done.text ?? tr("Stopped.");
+    approved = await deviceReview(
+      {
+        title: done.ask,
+        details: tr(
+          "Your AI asked for this change. Nothing changes unless you allow it.",
+        ),
+        yes: tr("Allow"),
+        no: tr("Don’t change"),
+      },
+      signal,
+    );
+    if (!approved) return tr("Not changed.");
+  }
+}
+// One device question in the approval window, with no picture and no voice
+// answer: an AI's change (Q8) or a display setting to keep (DEVICE-15). The
+// words are SkyFall's own. A timeout, Stop, a closed window or a question
+// already open is a no.
+async function deviceReview(words, signal, { wait } = {}) {
+  signal ??= new AbortController().signal;
+  if (signal.aborted || reviewing()) return false;
+  const allowed = await approve(
+    {
+      step: {
+        action: "device",
+        title: words.title,
+        details: words.details ?? "",
+        yes: words.yes,
+        no: words.no,
+      },
+      hand: true,
+      signal,
+    },
+    tr,
+    {
+      locale,
+      display: shared(),
+      anchor: driver.gnome
+        ? undefined
+        : reviewAnchor(screen, bar, layout, target()),
+      globalKeys: !driver.gnome,
+      wait,
+      onStop: () => personStop(),
+      onVisible: (visible) => {
+        ui("review", visible);
+        visibility.review(visible);
+      },
+    },
+  );
+  return allowed === true;
 }
 function reviewMode() {
   return reviewLevel(config);
@@ -3903,6 +3989,19 @@ function connect() {
           : {}),
       }),
     // A screenshot went to Claude for the task (LV2): counted on it.
+    // An AI's device change (DM2b), Claude only: through the registry and
+    // changeDevice(), asking per Q8. `tainted` is false only when the task
+    // read nothing but the person's own words.
+    ...(mode === "claude"
+      ? {
+          device: (call, { tainted } = {}) =>
+            changeDevice(
+              call,
+              { source: "model", tainted: tainted === false ? false : true },
+              guard.signal,
+            ),
+        }
+      : {}),
     screenshotSent: () => {
       const task = tasks.current;
       if (task && !task.done) book(() => task.screenshot());
@@ -4496,7 +4595,8 @@ async function run(input, { queued = null } = {}) {
   const device =
     command === undefined &&
     !step &&
-    (deviceQuestion(input, config.language) || deviceChange(input));
+    (deviceQuestion(input, config.language) ||
+      deviceChange(input, config.language));
   const target = !step && !device && pointTarget(input, config.language);
   const saved = !device && isWorkflow(input);
   // Only a request a model serves carries on from a checkpoint.
