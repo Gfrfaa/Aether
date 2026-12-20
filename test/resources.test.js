@@ -173,6 +173,7 @@ test("every kind of child process is ended on quit", async () => {
   assert.deepEqual([...kinds].sort(), [
     "claude",
     "desktop-helper",
+    "device-changer",
     "device-helper",
     "model-client",
     "ocr-worker",

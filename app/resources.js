@@ -142,6 +142,9 @@ const kinds = Object.freeze([
   "windows-helper",
   // The Windows device facts helper (app/controls/device.js), on demand only.
   "device-helper",
+  // The Windows Tier 1 change helper (app/controls/device-change.js), on
+  // demand only.
+  "device-changer",
   "desktop-helper",
   "claude",
   "model-client",

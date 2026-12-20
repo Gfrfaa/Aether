@@ -44,7 +44,7 @@ test("typed schedule words are shown back and stored only on the person's Schedu
   assert.match(sheet.proposal.objective, /^Battery check · Every day at /);
   assert.match(sheet.proposal.reason, /only reads/);
   assert.equal(main.claude.requests.length, 0, "no model is asked");
-  const store = main.inside.store();
+  const store = main.inside.stored();
   assert.deepEqual(store.list("schedules"), []);
   // Another window, a wrong id or a made-up act stores nothing.
   const other = { sender: {}, senderFrame: {} };
@@ -70,7 +70,7 @@ test("Cancel forgets what was shown; nothing is stored", (t) => {
   main.send("task", "decline", id);
   assert.equal(lastSheet(main).proposal, null);
   main.send("task", "schedule", id);
-  assert.deepEqual(main.inside.store().list("schedules"), []);
+  assert.deepEqual(main.inside.stored().list("schedules"), []);
   assert.match(JSON.stringify(lastEnd(main)), /wasn’t approved in time/);
 });
 
@@ -96,7 +96,7 @@ test("a model's reply that reads like a schedule request makes none", async (t) 
   await until(() => main.claude.requests.length > 0);
   await new Promise((resolve) => setTimeout(resolve, 50));
   assert.equal(main.inside.schedules().proposal(), null);
-  assert.deepEqual(main.inside.store().list("schedules"), []);
+  assert.deepEqual(main.inside.stored().list("schedules"), []);
 });
 
 test("a schedule's words that can't be read get a local note, not a model", (t) => {
@@ -117,7 +117,7 @@ test("Run now on a device check answers through the background queue; pause, res
   });
   main.command("schedule battery check daily at 9:00");
   main.send("task", "schedule", lastSheet(main).proposal.id);
-  const store = main.inside.store();
+  const store = main.inside.stored();
   const [{ id }] = store.list("schedules");
   main.send("task", "sched-run", id);
   await until(() => store.get("schedules", id).lastOutcome === "done");
@@ -152,7 +152,7 @@ test("the emergency stop ends a scheduled check under way, as failed, and it isn
   });
   main.command("schedule battery check daily at 9:00");
   main.send("task", "schedule", lastSheet(main).proposal.id);
-  const store = main.inside.store();
+  const store = main.inside.stored();
   const [{ id }] = store.list("schedules");
   main.send("task", "sched-run", id);
   await new Promise((resolve) => setTimeout(resolve, 20));
@@ -164,7 +164,7 @@ test("the emergency stop ends a scheduled check under way, as failed, and it isn
 
 test("one store object serves checkpoints and schedules", (t) => {
   const main = loadMain(t, { platform: "win32", driver: desk() });
-  assert.equal(main.inside.store(), main.inside.store());
+  assert.equal(main.inside.stored(), main.inside.stored());
   const source = fs.readFileSync(
     path.join(__dirname, "../app/main.js"),
     "utf8",
