@@ -4933,6 +4933,36 @@
                   b2("Done", 'data-m="idle"'),
                 ),
               ),
+            // A playbook (DM6), shown whole in the approval window before
+            // anything runs. Its steps are SkyFall's own words for the
+            // person's own list; a step that shows things first still asks.
+            aplaybook: () =>
+              go(() =>
+                yesno(
+                  "Run “Quiet mode”?",
+                  "1. Turn sound mute on<br>2. Turn microphone mute on<br>3. Set the volume to 20%<br>Steps that show things first still ask before they run.",
+                  "Don’t run",
+                  "",
+                  "Quiet mode: 3 of 3 steps done",
+                  "Click Allow to run it. Voice can’t approve this.",
+                ),
+              ),
+            aplaybookno: () =>
+              dock(
+                note(
+                  "Not run",
+                  "“Quiet mode” didn’t run. Nothing changed.",
+                  b2("Done", 'data-m="idle"'),
+                ),
+              ),
+            aplaybookstop: () =>
+              dock(
+                note(
+                  "Stopped at step 2 of 3",
+                  "Windows didn’t make that change. SkyFall didn’t try again. Step 3 didn’t run. Done before it: Turn sound mute on.",
+                  b2("Done", 'data-m="idle"'),
+                ),
+              ),
             label: () => {
               marks([["pt", "#over1 .over", 0.5, 0, "This went over"]]);
               dock(bar("ok", "Pointing at Groceries", { w: 310 }));
@@ -7131,6 +7161,86 @@
               "win",
             ],
             [
+              "pill-device",
+              "Device",
+              "Opened by typing “device” or from Tasks. The six facts update every 10 seconds only while this is showing; hidden, closed or stopped, SkyFall stops asking Windows. What SkyFall changed since it started has Undo on the last change while Windows still shows the value SkyFall set. History lists earlier journal entries without values. Playbooks show whole before they run.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("idle"),
+                    psheet(
+                      "Device",
+                      '<p class="sp2">Overview</p><div class="ln"><div>Processor<small>The processor is 12% busy. Chrome is using the most.</small></div></div><div class="ln"><div>Memory<small>Chrome is using most of your memory, 4.1 GB. 8.0 GB of 16 GB is in use (50%).</small></div></div><div class="ln"><div>Graphics<small>The graphics processor is 3% busy.</small></div></div><div class="ln"><div>Drives<small>C: has 112 GB free of 476 GB.</small></div></div><div class="ln"><div>Battery<small>The battery is at 64% and charging.</small></div></div><div class="ln"><div>On for<small>Windows has been running for 2 days, 3 hours.</small></div></div><p class="sp2">What SkyFall changed</p><div class="ln"><div>Volume<small>Done · 14:02</small></div><span class="r"><button class="btn sec" data-pill="pill-device">Undo</button></span></div><div class="ln"><div>Recycle Bin emptied<small>Done · 13:40 · Can’t be undone</small></div></div><p class="sp2">History</p><div class="ln"><div>Wi-Fi<small>Put back · 18 Dec</small></div></div><div class="ln"><div>Restart<small>Unknown: SkyFall stopped before it heard back · 17 Dec</small></div></div><p class="sp2">12 older changes</p><p class="sp2">Playbooks</p><div class="ln"><div>Free up space<small>Built in · 4 steps</small></div><span class="r"><button class="btn sec" data-pill="pill-playbook">Show</button><button class="btn sec" data-pill="idle">Run</button></span></div><div class="ln"><div>Quiet mode<small>Yours · 3 steps</small></div><span class="r"><button class="btn sec" data-pill="pill-playbook">Show</button><button class="btn sec" data-pill="idle">Run</button></span></div><p class="sp2">To make your own, type “new playbook”, a name, a colon and its steps, such as “new playbook Quiet mode: mute, mic off, volume 20”.</p><p class="sp2">Numbers update while this is open. The journal keeps which change, when and what came of it, never its values.</p>',
+                    ),
+                  ),
+                ),
+              "win",
+            ],
+            [
+              "pill-device-failed",
+              "Device, nothing read",
+              "A fact Windows doesn’t answer within 10 seconds, a missing battery or a journal that can’t be read is said plainly; nothing is guessed and nothing changes.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("idle"),
+                    psheet(
+                      "Device",
+                      '<p class="sp2">Overview</p><div class="ln"><div>Processor<small>SkyFall couldn’t read that from Windows. Try again in a moment.</small></div></div><div class="ln"><div>Battery<small>Windows doesn’t report a battery on this computer.</small></div></div><p class="sp2">What SkyFall changed</p><p class="sp2">Nothing yet.</p><p class="sp2">History</p><p class="sp2">SkyFall couldn’t read its journal. Nothing was changed.</p><p class="sp2">Playbooks</p><div class="ln"><div>Free up space<small>Built in · 4 steps</small></div><span class="r"><button class="btn sec" data-pill="pill-playbook">Show</button><button class="btn sec" data-pill="idle">Run</button></span></div>',
+                    ),
+                  ),
+                ),
+              "win",
+            ],
+            [
+              "pill-playbook",
+              "A playbook, shown whole",
+              "Every step in SkyFall’s own words. Only built-in playbooks and the person’s own typed ones exist; a model, a screen or a file can’t make or change one. Built-in ones can’t be deleted.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("idle"),
+                    psheet(
+                      "Device",
+                      '<div class="ln"><div>Quiet mode<small>Yours · 3 steps</small></div></div><p class="sp2">1. Turn sound mute on</p><p class="sp2">2. Turn microphone mute on</p><p class="sp2">3. Set the volume to 20%</p><div class="two"><button class="btn sec" data-pill="idle">Run</button><button class="btn sec" data-pill="pill-device">Delete</button><button class="btn sec" data-pill="pill-device">Close</button></div><p class="sp2">Run shows this whole list in the approval window first. Steps that show things first still ask. To change it, type “edit playbook Quiet mode:” and the new steps.</p>',
+                    ),
+                  ),
+                ),
+              "win",
+            ],
+            [
+              "pill-playbook-saved",
+              "A playbook saved",
+              "Only the person’s own typed “new playbook” or “edit playbook” saves. Heard words are told to type it.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("idle"),
+                    psheet(
+                      "Device",
+                      '<p class="sp2">Saved “Quiet mode” with 3 steps. Run it from Device or type “run playbook Quiet mode”.</p><div class="ln"><div>Quiet mode<small>Yours · 3 steps</small></div><span class="r"><button class="btn sec" data-pill="pill-playbook">Show</button><button class="btn sec" data-pill="idle">Run</button></span></div>',
+                    ),
+                  ),
+                ),
+              "win",
+            ],
+            [
+              "pill-playbook-refused",
+              "A playbook not saved",
+              "A step SkyFall can’t use, a name already taken or more than 12 steps saves nothing and says why.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("idle"),
+                    psheet(
+                      "Device",
+                      '<p class="sp2">SkyFall can’t use “send my files” as a playbook step. Nothing was saved.</p><p class="sp2">Steps it can use: volume, mute, mic mute, brightness, Wi-Fi, Bluetooth, hotspot, power plan, lock, clean temporary files, empty the Recycle Bin and the six checks.</p>',
+                    ),
+                  ),
+                ),
+              "win",
+            ],
+            [
               "pill-reply",
               "Reply",
               "A reply sheet keeps its title and exit visible while the body scrolls.",
@@ -7443,6 +7553,24 @@
               "Display not put back",
               "Windows refused. Settings opens so you can choose it yourself.",
               () => mode("akeepfail"),
+            ],
+            [
+              "ask-playbook",
+              "Run a playbook",
+              "The whole list first, in SkyFall’s own words. Needs a click or a key; voice can’t run it.",
+              () => mode("aplaybook"),
+            ],
+            [
+              "ask-playbook-no",
+              "Playbook not run",
+              "After Don’t run, Stop, silence or a closed window. Nothing changed.",
+              () => mode("aplaybookno"),
+            ],
+            [
+              "ask-playbook-stopped",
+              "Playbook stopped",
+              "A step Windows didn’t make, a no to a step’s own question, or Stop ends the run. The rest doesn’t run and nothing is tried again.",
+              () => mode("aplaybookstop"),
             ],
           ],
         ],
