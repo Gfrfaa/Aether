@@ -13,7 +13,7 @@ const { translate } = require("../app/i18n");
 const release = (version, ...names) => ({
   tag_name: "v" + version,
   assets: names.map((name) => ({
-    name: name.startsWith("latest") ? name : "SkyFall-" + version + "-" + name,
+    name: name.startsWith("latest") ? name : "Aether-" + version + "-" + name,
     state: "uploaded",
   })),
 });
@@ -22,7 +22,7 @@ const manifest = {
   version: "0.10.1",
   files: [
     {
-      url: "SkyFall-0.10.1-mac-arm64.zip",
+      url: "Aether-0.10.1-mac-arm64.zip",
       sha512: Buffer.alloc(64).toString("base64"),
     },
   ],
@@ -93,7 +93,7 @@ function fixture(answers, overrides = {}) {
   const client = new Updates({
     // The mechanism is tested against the release feed it was written for.
     repository: "saadkamal/opensky",
-    publisher: ["SkyFall Test Publisher"],
+    publisher: ["Aether Test Publisher"],
     app: { getVersion: () => "0.6.2", isPackaged: true },
     platform: "darwin",
     arch: "arm64",
@@ -147,7 +147,7 @@ test("Chinese update prompts preserve version numbers and the choice to defer", 
     });
     await client.check();
     assert.equal(prompt.action, download);
-    assert.match(prompt.title, /SkyFall 0\.10\.1/);
+    assert.match(prompt.title, /Aether 0\.10\.1/);
     assert.match(prompt.text, /0\.6\.2/);
     assert.deepEqual(events, []);
   }
@@ -219,7 +219,7 @@ test("quitting still installs the update after the timers stop", async () => {
   client.schedule(false);
   assert.equal(engine.autoInstallOnAppQuit, false);
 });
-test("a restart waits until SkyFall has nothing to do", async () => {
+test("a restart waits until Aether has nothing to do", async () => {
   let busy = true;
   const { client, events } = await daily([true], { busy: () => busy });
   await client.check(false);
@@ -275,7 +275,7 @@ test("Check now joins a download that already started", async () => {
   await started.promise;
   shown.length = 0;
   await client.check();
-  assert.deepEqual(shown, [["Getting SkyFall 0.10.1", 0]]);
+  assert.deepEqual(shown, [["Getting Aether 0.10.1", 0]]);
   file.resolve();
   await check;
   assert.deepEqual(events, [address, "Restart", "stop", "install"]);
@@ -307,7 +307,7 @@ test("turning it off during the check stops before the download", async () => {
 });
 test("only an installed copy replaces itself", () => {
   const files = new Set([
-    "/Programs/SkyFall/Uninstall SkyFall.exe",
+    "/Programs/Aether/Uninstall Aether.exe",
     "/home/sam/Apps",
   ]);
   const installs = (platform, execPath, env = {}) =>
@@ -318,21 +318,21 @@ test("only an installed copy replaces itself", () => {
       exists: (file) => files.has(file.replaceAll("\\", "/")),
       writable: (folder) => files.has(folder),
     });
-  const app = "SkyFall.app/Contents/MacOS/SkyFall";
+  const app = "Aether.app/Contents/MacOS/Aether";
   assert.ok(installs("darwin", "/Applications/" + app));
   // A disk image, or a download macOS runs from a read-only copy.
-  assert.ok(!installs("darwin", "/Volumes/SkyFall/" + app));
+  assert.ok(!installs("darwin", "/Volumes/Aether/" + app));
   assert.ok(!installs("darwin", "/private/var/x/AppTranslocation/1/d/" + app));
-  assert.ok(installs("win32", "/Programs/SkyFall/SkyFall.exe"));
-  assert.ok(!installs("win32", "/Downloads/SkyFall/SkyFall.exe"));
+  assert.ok(installs("win32", "/Programs/Aether/Aether.exe"));
+  assert.ok(!installs("win32", "/Downloads/Aether/Aether.exe"));
   const image = (folder) =>
-    installs("linux", "/tmp/opensky", { APPIMAGE: folder + "/SkyFall" });
+    installs("linux", "/tmp/opensky", { APPIMAGE: folder + "/Aether" });
   assert.ok(image("/home/sam/Apps"));
   assert.ok(!image("/opt"));
   assert.ok(!installs("linux", "/opt/opensky/opensky"));
 });
 
-test("GitHub hears nothing until SkyFall has said it checks", async (t) => {
+test("GitHub hears nothing until Aether has said it checks", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
   const asked = (choice, packaged = true) => {
     let requests = 0;
@@ -434,7 +434,7 @@ test("download progress ignores non-finite percentages and clamps valid ones", a
   });
   await client.check();
   // Once when the download starts, then for every valid number.
-  const text = "Getting SkyFall 0.10.1";
+  const text = "Getting Aether 0.10.1";
   assert.deepEqual(progress, [
     [text, 0],
     [text, 0],
@@ -505,9 +505,9 @@ test("a repository without a publisher leaves updates off", async () => {
     [""],
     ["  "],
     [5],
-    ["SkyFall", null],
+    ["Aether", null],
     "Monstar Lab Pte Ltd",
-    ["SkyFall", "Monstar Lab Pte Ltd"],
+    ["Aether", "Monstar Lab Pte Ltd"],
     ["monstar lab pte ltd"],
   ]) {
     const asked = [];
@@ -537,7 +537,7 @@ test("a repository without a publisher leaves updates off", async () => {
     assert.deepEqual(asked, ["Updates are off"]);
     client.close();
   }
-  assert.deepEqual(publishers(" SkyFall "), ["SkyFall"]);
+  assert.deepEqual(publishers(" Aether "), ["Aether"]);
   assert.deepEqual(publishers(["A", "B"]), ["A", "B"]);
 });
 
@@ -545,7 +545,7 @@ test("on Windows the packaged publisher list must match before a download", asyn
   const win = release("0.10.1", "win-x64-Setup.exe", "latest.yml");
   const winManifest = {
     version: "0.10.1",
-    files: [{ ...manifest.files[0], url: "SkyFall-0.10.1-win-x64-Setup.exe" }],
+    files: [{ ...manifest.files[0], url: "Aether-0.10.1-win-x64-Setup.exe" }],
   };
   const missing = Object.assign(Error("no app-update.yml"), {
     code: "ENOENT",
@@ -580,21 +580,21 @@ test("on Windows the packaged publisher list must match before a download", asyn
     undefined,
     value([]),
     value(["Monstar Lab Pte Ltd"]),
-    value(["SkyFall Test Publisher", "Monstar Lab Pte Ltd"]),
+    value(["Aether Test Publisher", "Monstar Lab Pte Ltd"]),
     value(["Someone Else"]),
   ]) {
     const events = await run(config);
     assert.ok(!events.includes("download"), JSON.stringify(config));
     assert.ok(events.includes("View releases"));
   }
-  for (const name of [["SkyFall Test Publisher"], "SkyFall Test Publisher"]) {
+  for (const name of [["Aether Test Publisher"], "Aether Test Publisher"]) {
     const events = await run(value(name));
     assert.ok(events.includes("download"));
     assert.ok(!events.includes("View releases"));
   }
 });
 
-test("the packaged publisher list must equal SkyFall's as a set, duplicates included", async () => {
+test("the packaged publisher list must equal Aether's as a set, duplicates included", async () => {
   const { checkPublishers } = require("../app/updates");
   const engine = (publisherName) => ({
     configOnDisk: { value: Promise.resolve({ publisherName }) },
@@ -640,7 +640,7 @@ test("the packaged publisher list must equal SkyFall's as a set, duplicates incl
     await checkPublishers(engine(packaged), expected);
 });
 
-test("the build and SkyFall's code never name the upstream publisher or skip verification", () => {
+test("the build and Aether's code never name the upstream publisher or skip verification", () => {
   const root = path.join(__dirname, "..");
   const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json")));
   assert.doesNotMatch(JSON.stringify(pkg.build), /Monstar/i);
