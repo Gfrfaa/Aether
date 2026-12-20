@@ -140,6 +140,8 @@ const kinds = Object.freeze([
   "speech",
   "on-device",
   "windows-helper",
+  // The Windows device facts helper (app/controls/device.js), on demand only.
+  "device-helper",
   "desktop-helper",
   "claude",
   "model-client",

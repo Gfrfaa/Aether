@@ -899,6 +899,71 @@ const korean = {
   "Can’t tell": "알 수 없음",
   "Claude Code didn’t give a clear answer":
     "Claude Code가 분명한 답을 주지 않았습니다",
+  "SkyFall couldn’t read that from Windows. Try again in a moment.":
+    "SkyFall이 Windows에서 그 정보를 읽지 못했습니다. 잠시 후 다시 시도하세요.",
+  "SkyFall reads device facts on Windows only.":
+    "SkyFall은 Windows에서만 기기 정보를 읽습니다.",
+  "{days} d {hours} h": "{days}일 {hours}시간",
+  "{hours} h {minutes} min": "{hours}시간 {minutes}분",
+  "{minutes} min": "{minutes}분",
+  "Windows doesn’t report how busy the processor is.":
+    "Windows가 프로세서 사용량을 알려주지 않습니다.",
+  "Your processor is mostly idle, {percent}% busy.":
+    "프로세서가 거의 쉬고 있습니다. 사용률 {percent}%.",
+  "Your processor is moderately busy, {percent}%.":
+    "프로세서가 적당히 바쁩니다. {percent}%.",
+  "Your processor is very busy, {percent}%.":
+    "프로세서가 매우 바쁩니다. {percent}%.",
+  "{app} is using the most, {percent}%.":
+    "{app}이(가) 가장 많이 사용 중입니다. {percent}%.",
+  "Windows doesn’t report memory use.":
+    "Windows가 메모리 사용량을 알려주지 않습니다.",
+  "Your memory is nearly full.": "메모리가 거의 가득 찼습니다.",
+  "{app} is using most of your memory, {amount}.":
+    "{app}이(가) 메모리의 대부분을 사용 중입니다. {amount}.",
+  "{app} is using the most memory, {amount}.":
+    "{app}이(가) 메모리를 가장 많이 사용 중입니다. {amount}.",
+  "{used} of {total} is in use ({percent}%).":
+    "{total} 중 {used} 사용 중 ({percent}%).",
+  "Windows doesn’t report graphics use.":
+    "Windows가 그래픽 사용량을 알려주지 않습니다.",
+  "Your graphics processor is mostly idle, {percent}% busy.":
+    "그래픽 프로세서가 거의 쉬고 있습니다. 사용률 {percent}%.",
+  "Your graphics processor is moderately busy, {percent}%.":
+    "그래픽 프로세서가 적당히 바쁩니다. {percent}%.",
+  "Your graphics processor is very busy, {percent}%.":
+    "그래픽 프로세서가 매우 바쁩니다. {percent}%.",
+  "{amount} of graphics memory is in use.":
+    "그래픽 메모리 {amount} 사용 중입니다.",
+  "Windows doesn’t report any drives.":
+    "Windows가 드라이브를 알려주지 않습니다.",
+  "Drive {drive} is nearly full, {free} free of {total}.":
+    "{drive} 드라이브가 거의 가득 찼습니다. {total} 중 {free} 남음.",
+  "Drive {drive} is getting full, {free} free of {total}.":
+    "{drive} 드라이브가 차 가고 있습니다. {total} 중 {free} 남음.",
+  "Drive {drive} has {free} free of {total}.":
+    "{drive} 드라이브: {total} 중 {free} 남음.",
+  "This computer has no battery.": "이 컴퓨터에는 배터리가 없습니다.",
+  "Windows doesn’t report the battery level.":
+    "Windows가 배터리 잔량을 알려주지 않습니다.",
+  "Your battery is low.": "배터리가 부족합니다.",
+  "Battery is at {percent}% and charging.": "배터리 {percent}%, 충전 중입니다.",
+  "Battery is at {percent}% and plugged in.":
+    "배터리 {percent}%, 전원에 연결되어 있습니다.",
+  "Battery is at {percent}%, about {time} left.":
+    "배터리 {percent}%, 약 {time} 남았습니다.",
+  "Battery is at {percent}%, on battery power.":
+    "배터리 {percent}%, 배터리로 작동 중입니다.",
+  "Windows doesn’t report battery health here.":
+    "Windows가 여기서는 배터리 상태를 알려주지 않습니다.",
+  "Battery health is good: it holds {percent}% of its original charge.":
+    "배터리 상태가 좋습니다. 원래 용량의 {percent}%를 유지합니다.",
+  "The battery has worn: it holds {percent}% of its original charge.":
+    "배터리가 닳았습니다. 원래 용량의 {percent}%를 유지합니다.",
+  "The battery has worn a lot: it holds {percent}% of its original charge.":
+    "배터리가 많이 닳았습니다. 원래 용량의 {percent}%를 유지합니다.",
+  "Windows has been running for {time} since it last started.":
+    "Windows가 마지막으로 시작된 후 {time} 동안 실행 중입니다.",
 };
 
 const simplifiedChinese = {
@@ -1801,6 +1866,64 @@ const simplifiedChinese = {
   "SkyFall isn’t using Claude": "SkyFall 目前没有使用 Claude",
   "Can’t tell": "无法确定",
   "Claude Code didn’t give a clear answer": "Claude Code 没有给出明确的回答",
+  "SkyFall couldn’t read that from Windows. Try again in a moment.":
+    "SkyFall 无法从 Windows 读取该信息。请稍后再试。",
+  "SkyFall reads device facts on Windows only.":
+    "SkyFall 仅在 Windows 上读取设备信息。",
+  "{days} d {hours} h": "{days} 天 {hours} 小时",
+  "{hours} h {minutes} min": "{hours} 小时 {minutes} 分钟",
+  "{minutes} min": "{minutes} 分钟",
+  "Windows doesn’t report how busy the processor is.":
+    "Windows 没有报告处理器的繁忙程度。",
+  "Your processor is mostly idle, {percent}% busy.":
+    "处理器基本空闲，占用 {percent}%。",
+  "Your processor is moderately busy, {percent}%.":
+    "处理器中等繁忙，{percent}%。",
+  "Your processor is very busy, {percent}%.": "处理器非常繁忙，{percent}%。",
+  "{app} is using the most, {percent}%.": "{app} 占用最多，{percent}%。",
+  "Windows doesn’t report memory use.": "Windows 没有报告内存使用情况。",
+  "Your memory is nearly full.": "内存快满了。",
+  "{app} is using most of your memory, {amount}.":
+    "{app} 占用了大部分内存，{amount}。",
+  "{app} is using the most memory, {amount}.":
+    "{app} 占用的内存最多，{amount}。",
+  "{used} of {total} is in use ({percent}%).":
+    "已使用 {used}，共 {total}（{percent}%）。",
+  "Windows doesn’t report graphics use.": "Windows 没有报告显卡使用情况。",
+  "Your graphics processor is mostly idle, {percent}% busy.":
+    "显卡基本空闲，占用 {percent}%。",
+  "Your graphics processor is moderately busy, {percent}%.":
+    "显卡中等繁忙，{percent}%。",
+  "Your graphics processor is very busy, {percent}%.":
+    "显卡非常繁忙，{percent}%。",
+  "{amount} of graphics memory is in use.": "已使用 {amount} 显存。",
+  "Windows doesn’t report any drives.": "Windows 没有报告任何驱动器。",
+  "Drive {drive} is nearly full, {free} free of {total}.":
+    "{drive} 盘快满了，共 {total}，剩余 {free}。",
+  "Drive {drive} is getting full, {free} free of {total}.":
+    "{drive} 盘空间渐少，共 {total}，剩余 {free}。",
+  "Drive {drive} has {free} free of {total}.":
+    "{drive} 盘共 {total}，剩余 {free}。",
+  "This computer has no battery.": "这台电脑没有电池。",
+  "Windows doesn’t report the battery level.": "Windows 没有报告电池电量。",
+  "Your battery is low.": "电池电量低。",
+  "Battery is at {percent}% and charging.": "电池电量 {percent}%，正在充电。",
+  "Battery is at {percent}% and plugged in.":
+    "电池电量 {percent}%，已接通电源。",
+  "Battery is at {percent}%, about {time} left.":
+    "电池电量 {percent}%，大约还能用 {time}。",
+  "Battery is at {percent}%, on battery power.":
+    "电池电量 {percent}%，正在使用电池供电。",
+  "Windows doesn’t report battery health here.":
+    "Windows 在这里没有报告电池健康状况。",
+  "Battery health is good: it holds {percent}% of its original charge.":
+    "电池状况良好：容量为原始容量的 {percent}%。",
+  "The battery has worn: it holds {percent}% of its original charge.":
+    "电池已有损耗：容量为原始容量的 {percent}%。",
+  "The battery has worn a lot: it holds {percent}% of its original charge.":
+    "电池损耗严重：容量为原始容量的 {percent}%。",
+  "Windows has been running for {time} since it last started.":
+    "Windows 自上次启动以来已运行 {time}。",
 };
 
 const traditionalChinese = {
@@ -2704,6 +2827,64 @@ const traditionalChinese = {
   "SkyFall isn’t using Claude": "SkyFall 目前沒有使用 Claude",
   "Can’t tell": "無法確定",
   "Claude Code didn’t give a clear answer": "Claude Code 沒有給出明確的回答",
+  "SkyFall couldn’t read that from Windows. Try again in a moment.":
+    "SkyFall 無法從 Windows 讀取該資訊。請稍後再試。",
+  "SkyFall reads device facts on Windows only.":
+    "SkyFall 僅在 Windows 上讀取裝置資訊。",
+  "{days} d {hours} h": "{days} 天 {hours} 小時",
+  "{hours} h {minutes} min": "{hours} 小時 {minutes} 分鐘",
+  "{minutes} min": "{minutes} 分鐘",
+  "Windows doesn’t report how busy the processor is.":
+    "Windows 沒有回報處理器的忙碌程度。",
+  "Your processor is mostly idle, {percent}% busy.":
+    "處理器大致閒置，使用率 {percent}%。",
+  "Your processor is moderately busy, {percent}%.":
+    "處理器中度忙碌，{percent}%。",
+  "Your processor is very busy, {percent}%.": "處理器非常忙碌，{percent}%。",
+  "{app} is using the most, {percent}%.": "{app} 使用最多，{percent}%。",
+  "Windows doesn’t report memory use.": "Windows 沒有回報記憶體使用情況。",
+  "Your memory is nearly full.": "記憶體快滿了。",
+  "{app} is using most of your memory, {amount}.":
+    "{app} 使用了大部分記憶體，{amount}。",
+  "{app} is using the most memory, {amount}.":
+    "{app} 使用的記憶體最多，{amount}。",
+  "{used} of {total} is in use ({percent}%).":
+    "已使用 {used}，共 {total}（{percent}%）。",
+  "Windows doesn’t report graphics use.": "Windows 沒有回報顯示卡使用情況。",
+  "Your graphics processor is mostly idle, {percent}% busy.":
+    "顯示卡大致閒置，使用率 {percent}%。",
+  "Your graphics processor is moderately busy, {percent}%.":
+    "顯示卡中度忙碌，{percent}%。",
+  "Your graphics processor is very busy, {percent}%.":
+    "顯示卡非常忙碌，{percent}%。",
+  "{amount} of graphics memory is in use.": "已使用 {amount} 顯示記憶體。",
+  "Windows doesn’t report any drives.": "Windows 沒有回報任何磁碟機。",
+  "Drive {drive} is nearly full, {free} free of {total}.":
+    "{drive} 磁碟快滿了，共 {total}，剩餘 {free}。",
+  "Drive {drive} is getting full, {free} free of {total}.":
+    "{drive} 磁碟空間漸少，共 {total}，剩餘 {free}。",
+  "Drive {drive} has {free} free of {total}.":
+    "{drive} 磁碟共 {total}，剩餘 {free}。",
+  "This computer has no battery.": "這台電腦沒有電池。",
+  "Windows doesn’t report the battery level.": "Windows 沒有回報電池電量。",
+  "Your battery is low.": "電池電量低。",
+  "Battery is at {percent}% and charging.": "電池電量 {percent}%，正在充電。",
+  "Battery is at {percent}% and plugged in.":
+    "電池電量 {percent}%，已接上電源。",
+  "Battery is at {percent}%, about {time} left.":
+    "電池電量 {percent}%，大約還能用 {time}。",
+  "Battery is at {percent}%, on battery power.":
+    "電池電量 {percent}%，正在使用電池供電。",
+  "Windows doesn’t report battery health here.":
+    "Windows 在這裡沒有回報電池健康狀況。",
+  "Battery health is good: it holds {percent}% of its original charge.":
+    "電池狀況良好：容量為原始容量的 {percent}%。",
+  "The battery has worn: it holds {percent}% of its original charge.":
+    "電池已有耗損：容量為原始容量的 {percent}%。",
+  "The battery has worn a lot: it holds {percent}% of its original charge.":
+    "電池耗損嚴重：容量為原始容量的 {percent}%。",
+  "Windows has been running for {time} since it last started.":
+    "Windows 自上次啟動以來已執行 {time}。",
 };
 
 const translations = {

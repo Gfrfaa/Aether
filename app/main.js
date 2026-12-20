@@ -52,6 +52,7 @@ const {
   programs,
   validate,
   stopCommand,
+  deviceQuestion,
 } = require("./commands");
 const { windowsApps, openWindowsApp } = require("./windows-apps");
 const Live = require("./realtime");
@@ -155,6 +156,9 @@ const {
 } = require("./controls/front");
 const { Numbers, numberCommand } = require("./controls/numbers");
 const { platformAccess } = require("./controls/platform");
+const { createDevice } = require("./controls/device");
+const { say: sayFacts } = require("./device/facts");
+const { registry } = require("./tools/registry");
 const { pointTarget } = require("./controls/map");
 const { closeLabelWorker } = require("./pointing");
 const { isWorkflow, managesWorkflows, workflow } = require("./workflows");
@@ -916,6 +920,26 @@ const guard = new Guard({
 resources.own("windows-helper", () =>
   guard.access.dispose ? guard.access.dispose() : guard.access.close(),
 );
+// Read-only facts about this computer, from a second Windows helper of the
+// same kind (Q6). It starts on the first device question, never ahead of
+// time, and leaves after a minute without one.
+const deviceHelper = createDevice();
+resources.own("device-helper", () => deviceHelper.close());
+// A device question, answered here in plain words (DEVICE-2). No AI request,
+// no screen capture and no input: the named tool is checked by the registry,
+// the helper reads one fixed kind, and the words come from app/device/facts.js.
+async function deviceAnswer({ tool, args }, signal) {
+  if (process.platform !== "win32")
+    return tr("SkyFall reads device facts on Windows only.");
+  const checked = registry.check(tool, args);
+  if (!checked.ok || checked.tier !== "read" || checked.lane !== "background")
+    return tr(
+      "SkyFall couldn’t read that from Windows. Try again in a moment.",
+    );
+  const kind = checked.name.slice("device.".length);
+  const facts = await deviceHelper.read(kind, { signal });
+  return sayFacts(kind, facts, tr);
+}
 function reviewMode() {
   return reviewLevel(config);
 }
@@ -3825,11 +3849,13 @@ async function run(input) {
     command === undefined
       ? shortcuts.match(input, config.language)
       : { action: "numbers", command };
-  const target = !step && pointTarget(input, config.language);
-  const saved = isWorkflow(input);
+  const device =
+    command === undefined && !step && deviceQuestion(input, config.language);
+  const target = !step && !device && pointTarget(input, config.language);
+  const saved = !device && isWorkflow(input);
   // File operations stay local on GNOME. Replay still requests sharing.
   const localWorkflow = driver.gnome && saved && managesWorkflows(input);
-  if (!saved && !step && !configured() && !target) {
+  if (!saved && !step && !device && !configured() && !target) {
     ui("draft", input);
     setup.open("ai");
     return;
@@ -3843,7 +3869,7 @@ async function run(input) {
   // A new task for every request, after the old one was cancelled, so only
   // one is ever in control.
   newTask(input);
-  timeCommand(saved ? "workflow" : step ? "local" : "model");
+  timeCommand(saved ? "workflow" : step || device ? "local" : "model");
   watchEscape();
   clearTimeout(idleTimer);
   const token = epoch;
@@ -3857,7 +3883,8 @@ async function run(input) {
     let window;
     // Wayland has no local control map. Don't open GNOME's screen-sharing
     // dialog just to report that a number command has no matching control.
-    if (!localWorkflow && (command === undefined || !compositor))
+    // A device question types nothing, so the keyboard stays with the bar.
+    if (!localWorkflow && !device && (command === undefined || !compositor))
       window = (await release())?.window;
     if (token !== epoch) return;
     // Keys must reach the window people came from, however they sent this.
@@ -3885,6 +3912,9 @@ async function run(input) {
       // Taking over pauses a workflow like any other request.
       if (result.startsWith("Paused · ")) stop(result);
       else finish(tr(result), kind);
+    } else if (device) {
+      const answer = await deviceAnswer(device, guard.signal);
+      if (token === epoch) finish(answer, "reply");
     } else if (step) {
       if (!["label", "open", "record"].includes(step.action)) await delay(35);
       if (token !== epoch) return;
@@ -4158,6 +4188,8 @@ function emergencyStop() {
   }
   claude.cancel();
   claude.cancelLogin();
+  // A device question in progress ends, and its helper with it.
+  deviceHelper.close();
   stop();
   done();
   end("note", tr("Stopped."));
