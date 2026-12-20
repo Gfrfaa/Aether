@@ -144,6 +144,10 @@ const speakModule = (() => {
       return id;
     };
     return {
+      // The number of the reply being said, or 0.
+      get id() {
+        return current;
+      },
       // Whether a reply is being said (or about to be).
       get speaking() {
         return current !== 0;
@@ -232,6 +236,39 @@ const speakModule = (() => {
     // The ordinary loudness of speech (speech.js isLoud).
     quiet: 380,
   });
+
+  // Bounds on how long a reply can hold the microphone back, counted in the
+  // 20 ms blocks the bar already receives, so no timer is needed. If Windows
+  // never starts the reply, or never says it ended, the bar cancels it.
+  const watchdog = Object.freeze({
+    // Blocks from `say` to the first sentence starting (3 s).
+    start: 150,
+    // Blocks for a whole reply (60 s; 600 characters take about 40 s).
+    reply: 3000,
+  });
+
+  // `push({ id, started })` for each block while a reply is being said;
+  // true when the bar should cancel it. A new id starts counting again.
+  function createWatchdog(options = {}) {
+    const c = { ...watchdog, ...options };
+    let id = 0,
+      blocks = 0,
+      waiting = 0;
+    return {
+      reset() {
+        id = blocks = waiting = 0;
+      },
+      push(reply) {
+        if (reply.id !== id) {
+          id = reply.id;
+          blocks = waiting = 0;
+        }
+        blocks++;
+        if (!reply.started) waiting++;
+        return waiting >= c.start || blocks >= c.reply;
+      },
+    };
+  }
 
   // The root mean square of one block of PCM16.
   function level(block) {
@@ -326,12 +363,14 @@ const speakModule = (() => {
     createBargeIn,
     createHandover,
     createSpeaker,
+    createWatchdog,
     level,
     forSpeech,
     limit,
     pickVoice,
     sentences,
     tail: fallbackTail,
+    watchdog,
   };
   return api;
 })();

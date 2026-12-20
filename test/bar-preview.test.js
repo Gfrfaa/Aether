@@ -921,3 +921,43 @@ test("barge-in only ever sends spoke and audio: it can't answer or approve", asy
   for (const name of names())
     assert.ok(["spoke", "audio"].includes(name), name);
 });
+
+// If Windows never says the reply, or never says it has finished, the
+// microphone must not stay discarded: the bar counts 20 ms blocks.
+test("a reply Windows never starts is cancelled after 3 s and the microphone is heard again", async (t) => {
+  const synth = fakeSynth();
+  const bar = loadBar({ synth });
+  await bar.submit();
+  t.after(() => bar.ui("reset"));
+  const heard = (level) =>
+    bar.processors[0].port.onmessage({ data: pcm(level) });
+  const audio = () => bar.sent.filter(([name]) => name === "audio").length;
+  bar.say({ id: 8, text: "One. Two." });
+  for (let i = 1; i < speak.watchdog.start; i++) heard(50);
+  assert.equal(synth.cancels, 0);
+  heard(50);
+  assert.ok(synth.cancels >= 1, "speech was cancelled");
+  assert.deepEqual(bar.sent.filter(([name]) => name === "spoke").at(-1), [
+    "spoke",
+    8,
+    "ended",
+  ]);
+  assert.equal(audio(), 0);
+  // After the handover, audio flows again.
+  for (let i = 0; i < 60; i++) heard(50);
+  assert.ok(audio() > 0, "audio passes again");
+});
+
+test("a reply that never ends is cancelled at the whole-reply cap", async (t) => {
+  const bar = await speakingBar(t);
+  const already = speak.bargeIn.learn;
+  for (let i = already + 1; i < speak.watchdog.reply; i++) bar.heard(700);
+  assert.equal(bar.synth.cancels, 0);
+  bar.heard(700);
+  assert.ok(bar.synth.cancels >= 1);
+  assert.deepEqual(bar.sent.filter(([name]) => name === "spoke").at(-1), [
+    "spoke",
+    6,
+    "ended",
+  ]);
+});

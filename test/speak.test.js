@@ -357,3 +357,38 @@ test("cancel with nothing being said reports nothing", () => {
   it.say({ id: 2, text: "Two." });
   assert.deepEqual(reports, [[1, "ended"]]);
 });
+
+test("a reply that never starts is given up after 3 s of audio blocks", () => {
+  const dog = speak.createWatchdog();
+  const { start } = speak.watchdog;
+  assert.equal(start, 150);
+  for (let i = 1; i < start; i++)
+    assert.equal(dog.push({ id: 1, started: false }), false, String(i));
+  assert.equal(dog.push({ id: 1, started: false }), true);
+  // A new reply starts counting again.
+  assert.equal(dog.push({ id: 2, started: false }), false);
+  // Once it has started, the start bound no longer applies.
+  for (let i = 0; i < start * 2; i++)
+    assert.equal(dog.push({ id: 3, started: i > 10 }), false);
+});
+
+test("no reply holds the microphone longer than the whole-reply cap", () => {
+  const dog = speak.createWatchdog();
+  const { reply } = speak.watchdog;
+  // 60 s of 20 ms blocks: longer than 600 characters take to say.
+  assert.equal(reply, 3000);
+  for (let i = 1; i < reply; i++)
+    assert.equal(dog.push({ id: 4, started: true }), false, String(i));
+  assert.equal(dog.push({ id: 4, started: true }), true);
+  dog.reset();
+  assert.equal(dog.push({ id: 4, started: true }), false);
+});
+
+test("the speaker says which reply it is on", () => {
+  const { it } = speaker();
+  assert.equal(it.id, 0);
+  it.say({ id: 5, text: "One." });
+  assert.equal(it.id, 5);
+  it.cancel();
+  assert.equal(it.id, 0);
+});

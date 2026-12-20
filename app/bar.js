@@ -536,6 +536,9 @@ function releaseDisplay() {
 // held back and only words that go on are passed (speak.createHandover).
 const bargeIn = speak.createBargeIn();
 const handover = speak.createHandover();
+// Bounds a reply that Windows never starts or never ends, so the microphone
+// is never held back for good.
+const watchdog = speak.createWatchdog();
 let heardSpeaking = false;
 const speaker = speak.createSpeaker({
   synth: globalThis.speechSynthesis,
@@ -556,6 +559,7 @@ function reset() {
   speaker.cancel();
   heardSpeaking = false;
   handover.reset();
+  watchdog.reset();
   replyDismissed = false;
   presentation = undefined;
   release();
@@ -627,6 +631,8 @@ async function startVoice(automatic) {
       // Only once its voice can be heard, and the bar cancels it itself.
       if (speaker.started && bargeIn.push(data, performance.now()))
         speaker.interrupt();
+      else if (watchdog.push({ id: speaker.id, started: speaker.started }))
+        speaker.cancel();
       return;
     }
     if (heardSpeaking) {
