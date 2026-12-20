@@ -318,6 +318,8 @@ function loadMain(
     "displayAdded",
     "gridPoint",
     "pointerGrid",
+    "placeBar",
+    "layout",
   ];
   const inside = names
     .map(

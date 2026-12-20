@@ -104,6 +104,7 @@ const {
 } = require("./ipc-guard");
 const { permissions, requestMicrophone, OldAccess } = require("./permissions");
 const { compact, BarBounds, onlyRoom } = require("./bar-bounds");
+const { snapOnRelease } = require("./windows-snap");
 const {
   Visibility,
   everywhere,
@@ -1466,6 +1467,13 @@ handle("testAccess", async () => {
   return state;
 });
 const layout = new BarBounds();
+// The bar starts at the top center of the primary display. On Windows a
+// drag you let go of near an edge snaps to it. Call this once: each call
+// adds its own listeners.
+function placeBar() {
+  bar.setBounds(layout.place(primary().workArea, null));
+  if (process.platform === "win32") snapOnRelease(bar, screen, layout);
+}
 function position(size) {
   const bounds = bar.getBounds();
   const next = layout.fit(screen, bounds, size);
@@ -3904,7 +3912,7 @@ else
       });
     bar.on("focus", barFocused);
     bar.webContents.on("before-input-event", (_, input) => barTyped(input));
-    bar.setBounds(layout.place(primary().workArea, null));
+    placeBar();
     if (process.platform === "win32")
       stopActiveWatch = watchActiveWindow(bar, () => {
         previous = driver.active();

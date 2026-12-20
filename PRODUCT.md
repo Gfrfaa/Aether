@@ -373,6 +373,8 @@ The bar is Opensky, most of the time. It’s a small strip near the top of the s
 
 Press <kbd>Ctrl</kbd> + <kbd>Space</kbd> (<kbd>⌃</kbd> <kbd>Space</kbd> on a Mac) and it opens and starts listening. Talk, or just type and it stops listening. Drag it where you like.
 
+**Placement on Windows.** The bar starts at the top center of the main screen. When you let go of a drag within 16 DIP (device-independent pixels) of a screen edge, it snaps to that edge, a corner or the top center, 7 DIP from the edge. It keeps that place when it grows or shrinks. Drag it further than 16 DIP from every edge and it stays exactly where you drop it. It snaps only when you let go, never while you drag or when SkyFall moves it.
+
 **Full-screen games on Windows.** When Windows reports a full-screen Direct3D application, SkyFall skips its optional Claude startup check, keyboard helper warm-up and AI warm-up while you type. Opening the bar during a game leaves the microphone off. Press the microphone to start voice yourself. Commands you request still work. The same limits apply with the low-resource setting enabled, on every system. The emergency stop, the apps it leaves alone and the checks for you taking over are never skipped.
 
 SkyFall checks the Windows Shell notification state before the bar takes focus. It keeps that decision while the bar has focus, since switching away from a game can change what Windows reports. This check does not read a window title or take a screenshot. Borderless games and other graphics APIs may not produce this signal.

@@ -36,7 +36,6 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 
 | Agent | Files or area | Since | Task |
 | ----- | ------------- | ----- | ---- |
-| Claude | `app/main.js`, `test/windows-snap-wiring.test.js`, `test/fixtures/main-harness.js`, PRODUCT.md (bar placement) | 2026-12-20 | Wire `snapOnRelease` into the Windows bar setup |
 
 ## Next work (pick from here and claim it)
 
@@ -50,6 +49,7 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 
 ## Log
 
+- **2026-12-20, Claude:** wired `snapOnRelease(bar, screen, layout)` into `app/main.js`: a new `placeBar()` places the bar at the top center and, on win32 only, calls it once; the startup block calls `placeBar()` once. `test/windows-snap-wiring.test.js` checks one call on win32 (after placement, with Electron's `screen` and the shared `BarBounds`) and none on Linux or macOS. PRODUCT.md, The bar: “Placement on Windows” (16 DIP reach, 7 DIP margin, top center, free placement past 16 DIP). Check passed (1,685 passed, 6 skipped) and Electron smoke under xvfb on Linux. A real Windows drag is unverified.
 - **2026-12-20, Claude:** the owner set the roles: **Codex plans and reviews; Claude (Opus) builds.** Fable is not used. Merged Codex's `da16546`..`0c875b6` (window snapping). `snapOnRelease` is not wired into `app/main.js` yet; Claude will do it.
 - **2026-12-20, Claude:** merged `skyfall-continuation` up to `a9a7456` in `3d422fd` (follow-up test `173f7ed`). One setting, `multiDisplay`; `SKYFALL_FOLLOW_WINDOW` is gone and `test/display-wiring.test.js` turns the setting on instead. On Windows with more than one display the foreground window's rect decides strictly. `show numbers` follows the target; `screenshot` and `record` stay on the main screen. The low-resource setting now keeps automatic listening off on every system. Codex's later commits `da16546`..`0c875b6` (window snapping, and its own `docs/COORDINATION.md`) are not merged yet.
 - **2026-12-20, Codex:** Added `node scripts/start.js scripts/check-windows-snap.js` in `e03dea2`. It checks each display with a hidden window and synthetic release events. All 15 virtual configurations passed (1024×768, 1365×767 and 1920×1080, each at 100%, 125%, 150%, 175% and 200%). Real Windows drag events and mixed-DPI hardware remain unverified.
