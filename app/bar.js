@@ -549,6 +549,7 @@ const speaker = speak.createSpeaker({
   },
   choose: () => ({
     name: prefs?.speechVoice || "",
+    setting: prefs?.language || "auto",
     lang: prefs?.locale || navigator.language,
   }),
 });

@@ -55,7 +55,7 @@ const speakModule = (() => {
     const text = clean(value);
     if (!text) return [];
     return text
-      .split(/(?<=[.!?…]["')\]”’]*)\s+|(?<=[。！？])/u)
+      .split(/(?<=[.!?…।॥]["')\]”’]*)\s+|(?<=[。！？])/u)
       .map((part) => part.trim())
       .filter((part) => /[\p{L}\p{N}]/u.test(part));
   }
@@ -89,6 +89,86 @@ const speakModule = (() => {
     if (!said.length) return "";
     if (cut && typeof tail === "string" && tail.trim()) said.push(tail.trim());
     return said.join(" ");
+  }
+
+  // Which language's voice a piece of text needs, from its letters: "hi" for
+  // mostly Devanagari, "ko" for Hangul, "ja" for kana, "zh" for Han, else
+  // "latin" (English, Hinglish in Latin letters and other Latin scripts).
+  function scriptOf(value) {
+    const count = { hi: 0, ko: 0, ja: 0, zh: 0, latin: 0 };
+    for (const char of typeof value === "string" ? value : "") {
+      if (/\p{Script=Devanagari}/u.test(char)) count.hi++;
+      else if (/\p{Script=Hangul}/u.test(char)) count.ko++;
+      else if (/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(char))
+        count.ja++;
+      else if (/\p{Script=Han}/u.test(char)) count.zh++;
+      else if (/\p{Script=Latin}/u.test(char)) count.latin++;
+    }
+    // Japanese text mixes kana with Han: any kana makes it Japanese.
+    if (count.ja) {
+      count.ja += count.zh;
+      count.zh = 0;
+    }
+    const [top, size] = Object.entries(count).sort((a, b) => b[1] - a[1])[0];
+    return size > 0 && top !== "latin" && size >= count.latin ? top : "latin";
+  }
+
+  const baseOf = (voice) => voice.lang.toLowerCase().split(/[-_]/)[0];
+  const regionOf = (voice) => voice.lang.toLowerCase().replace("_", "-");
+  const localVoices = (voices) =>
+    (Array.isArray(voices) ? voices : []).filter(
+      (voice) =>
+        voice &&
+        voice.localService === true &&
+        typeof voice.name === "string" &&
+        typeof voice.lang === "string",
+    );
+
+  // The voice for one piece of text (Phase 3D), or null when Windows has none
+  // for its language: the caller then says nothing and keeps the text on
+  // screen. `text` is what is said, `name` the person's chosen voice, `setting`
+  // the language setting ("auto", "hi", "en"...) and `lang` the interface
+  // language. Text in Devanagari, Hangul, kana or Han is said only by a local
+  // voice of that language, never by another; Latin text is said by the chosen
+  // voice, else an Indian English voice when the setting is Hindi or automatic,
+  // else the interface language's voice, else English.
+  function voiceFor(
+    voices,
+    { text = "", name = "", setting = "", lang = "" } = {},
+  ) {
+    const local = localVoices(voices);
+    const script = scriptOf(text);
+    const chosen = name && local.find((voice) => voice.name === name);
+    const first = (list) => list.find((voice) => voice.default) || list[0];
+    if (script !== "latin") {
+      if (chosen && baseOf(chosen) === script) return chosen;
+      return first(local.filter((voice) => baseOf(voice) === script)) || null;
+    }
+    if (chosen) return chosen;
+    const english = local.filter((voice) => baseOf(voice) === "en");
+    if (!setting || setting === "auto" || setting === "hi") {
+      const indian = english.filter((voice) => regionOf(voice) === "en-in");
+      if (indian.length) return first(indian);
+    }
+    const code = String(lang).toLowerCase().replace("_", "-");
+    const base = code.split("-")[0];
+    // The interface language's own voice, for its own words (Spanish, say).
+    // Korean, Chinese, Japanese and Hindi voices do not read Latin letters.
+    if (base && !["en", "hi", "ko", "zh", "ja"].includes(base)) {
+      const same = local.filter((voice) => baseOf(voice) === base);
+      const exact = same.find((voice) => regionOf(voice) === code);
+      if (exact || same.length) return exact || first(same);
+    }
+    return first(english) || null;
+  }
+
+  // Of these language codes ("hi", "en", "ko", "zh"), the ones with no local
+  // voice on this computer. Settings names them so the person can add one.
+  function missingVoices(voices, codes) {
+    const local = localVoices(voices);
+    return codes.filter(
+      (code) => !local.some((voice) => baseOf(voice) === code),
+    );
   }
 
   // A Windows voice that runs on this computer. `voices` are the objects
@@ -129,7 +209,9 @@ const speakModule = (() => {
     let current = 0,
       started = false,
       // Whether the last reply was cut off rather than finished.
-      cut = false;
+      cut = false,
+      // The languages of sentences left unsaid for want of a local voice.
+      skipped = [];
     // Chromium often lists no voices until it has loaded them, then fires
     // voiceschanged. Ask at once so loading starts, and keep listening. A
     // reply sent before the list arrives waits for it (bounded by the bar's
@@ -152,11 +234,25 @@ const speakModule = (() => {
         if (!reply || current !== reply.id) return;
         if (!queue(reply.id, reply.parts)) done(reply.id, true);
       });
-    // Queues the sentences with a local voice; false when there is none.
+    // Queues the sentences, each with the voice for its script. A sentence
+    // with no local voice is left out and its language noted in `skipped`;
+    // false when nothing could be queued.
     const queue = (id, parts) => {
-      const voice = pickVoice(voices(), choose());
-      if (!voice) return false;
-      parts.forEach((part, index) => {
+      const options = choose();
+      const lines = parts.map((part) => ({
+        part,
+        voice: voiceFor(voices(), { ...options, text: part }),
+      }));
+      skipped = [
+        ...new Set(
+          lines
+            .filter((line) => !line.voice)
+            .map((line) => scriptOf(line.part)),
+        ),
+      ];
+      const said = lines.filter((line) => line.voice);
+      if (!said.length) return false;
+      said.forEach(({ part, voice }, index) => {
         const next = utterance(part);
         next.voice = voice;
         next.lang = voice.lang;
@@ -168,7 +264,7 @@ const speakModule = (() => {
           };
         // The last sentence ends the reply. A sentence that fails ends it
         // too: the rest is not said.
-        next.onend = () => index === parts.length - 1 && done(id);
+        next.onend = () => index === said.length - 1 && done(id);
         next.onerror = () => {
           if (current !== id) return;
           synth.cancel?.();
@@ -209,6 +305,11 @@ const speakModule = (() => {
       get cut() {
         return cut;
       },
+      // The languages ("hi", "ko"…) of the last reply's sentences that were
+      // not said because Windows has no local voice for them.
+      get skipped() {
+        return skipped;
+      },
       // Whether its first sentence has begun, so its voice can be heard.
       get started() {
         return started;
@@ -220,16 +321,17 @@ const speakModule = (() => {
         waiting = null;
         const parts = sentences(text).slice(0, 40);
         if (!parts.length) return false;
-        const list = voices();
+        voices();
         if (!loaded && canWait) {
           // No voices listed yet: say it once they load.
           current = id;
           waiting = { id, parts };
           return true;
         }
-        if (!pickVoice(list, choose())) return false;
         current = id;
-        return queue(id, parts);
+        if (queue(id, parts)) return true;
+        current = 0;
+        return false;
       },
       // At once, and for good: nothing restarts by itself afterwards. A
       // reply that was being said is reported "ended" once, so the main
@@ -431,6 +533,9 @@ const speakModule = (() => {
     createWatchdog,
     level,
     forSpeech,
+    missingVoices,
+    scriptOf,
+    voiceFor,
     limit,
     pickVoice,
     sentences,

@@ -294,3 +294,26 @@ test("translated READMEs keep installation, provider and support details current
     }
   }
 });
+
+test("Hindi, English and automatic speech go to the local Whisper with the right language and no translation", async () => {
+  const signal = new AbortController().signal;
+  const seen = [];
+  const request = async (url, { body }) => {
+    assert.equal(new URL(url).hostname, "127.0.0.1");
+    seen.push([
+      body.get("language"),
+      body.get("translate"),
+      body.get("prompt") ?? null,
+    ]);
+    return { ok: true, json: async () => ({ text: "ठीक है।" }) };
+  };
+  for (const id of ["hi", "en", "auto"])
+    await transcribe("data:audio/wav;base64,AAAA", request, signal, id);
+  // Hindi asks for Devanagari with a short noun hint; English gets no hint;
+  // automatic lets Whisper guess one language per utterance.
+  assert.equal(seen[0][0], "hi");
+  assert.match(seen[0][2], /^[\u0900-\u097f\s,।]+$/u);
+  assert.deepEqual(seen[1], ["en", "false", null]);
+  assert.deepEqual(seen[2], ["auto", "false", null]);
+  assert.ok(seen.every(([, translate]) => translate === "false"));
+});
