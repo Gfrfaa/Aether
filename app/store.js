@@ -22,6 +22,9 @@ const tool = { t: "str", max: 64, re: /^[a-z][a-z0-9_.:-]*$/ };
 const key = { t: "str", max: 64, re: /^[A-Za-z0-9_.:-]+$/ };
 const time = { t: "int", min: 0, max: 8.64e15 };
 const count = { t: "int", min: 0, max: 100000 };
+const yes = { t: "bool", required: true };
+// What a step's outcome was (app/task.js verdicts, and "interrupted").
+const outcomes = ["verified", "failed", "unverified", "changed", "interrupted"];
 
 // `cap` is the most records kept. `full` says what happens at the cap: the
 // oldest are dropped and counted, or the new record is refused (for what the
@@ -31,9 +34,12 @@ const collections = {
     cap: 500,
     full: "drop",
     fields: {
+      // "running" is a checkpoint written while the task runs; at start-up
+      // it becomes "paused" (app/checkpoint.js recover()). "refused" also
+      // keeps aside a checkpoint whose parts don't agree.
       status: {
         t: "enum",
-        values: ["done", "failed", "stopped", "refused", "paused"],
+        values: ["done", "failed", "stopped", "refused", "paused", "running"],
         required: true,
       },
       rung: { t: "int", min: 0, max: 7 },
@@ -41,6 +47,46 @@ const collections = {
       steps: count,
       startedAt: { ...time, required: true },
       endedAt: time,
+      // A checkpoint (P4b, app/checkpoint.js): why it paused, when, which
+      // step comes next, the budgets spent, the program in front as a bare
+      // file name ("notepad.exe", never a path or a window title) and, per
+      // finished step, its tool and outcome codes. Never the request, typed
+      // text, positions, a screenshot or a model's words.
+      cause: {
+        t: "enum",
+        values: ["paused", "takeover", "stop", "lease", "restart", "ask"],
+      },
+      pausedAt: time,
+      next: count,
+      roundsUsed: count,
+      replansUsed: count,
+      app: { t: "str", max: 64, re: /^[a-z0-9][a-z0-9_.-]{0,63}$/ },
+      done: {
+        t: "rows",
+        max: 40,
+        of: {
+          tool: { ...tool, required: true },
+          outcome: { t: "enum", values: outcomes, required: true },
+          uncertain: yes,
+          costly: yes,
+          expected: {
+            t: "enum",
+            values: ["opened", "clicked", "typed", "keys", "scrolled", "none"],
+            required: true,
+          },
+          observed: {
+            t: "enum",
+            values: [
+              "result-seen",
+              "result-missing",
+              "screen-changed",
+              "not-checked",
+              "interrupted",
+            ],
+            required: true,
+          },
+        },
+      },
     },
   },
   schedules: {
@@ -131,6 +177,33 @@ function checkString(spec, value) {
   return null;
 }
 
+// One flat record inside a "rows" field: the same rules as a stored record
+// (no other key, no forbidden name, required fields present), one level only.
+function checkRow(fields, row) {
+  if (
+    row === null ||
+    typeof row !== "object" ||
+    Array.isArray(row) ||
+    isBinary(row) ||
+    (Object.getPrototypeOf(row) !== Object.prototype &&
+      Object.getPrototypeOf(row) !== null)
+  )
+    return "not-a-row";
+  const keys = Object.getOwnPropertyNames(row);
+  for (const name of keys) {
+    if (forbiddenKey.test(normalizeKey(name))) return "forbidden-field";
+    if (!Object.hasOwn(fields, name)) return "unknown-field";
+    const descriptor = Object.getOwnPropertyDescriptor(row, name);
+    if (!("value" in descriptor)) return "accessor";
+    if (fields[name].t === "rows") return "nested";
+    const problem = checkValue(fields[name], descriptor.value);
+    if (problem) return problem;
+  }
+  for (const [name, spec] of Object.entries(fields))
+    if (spec.required && !keys.includes(name)) return "missing";
+  return null;
+}
+
 function checkValue(spec, value) {
   if (isBinary(value)) return "binary";
   switch (spec.t) {
@@ -153,6 +226,15 @@ function checkValue(spec, value) {
       if (value.length > spec.max) return "too-long";
       for (const item of value) {
         const problem = checkString(spec.of, item);
+        if (problem) return problem;
+      }
+      return null;
+    }
+    case "rows": {
+      if (!Array.isArray(value)) return "type";
+      if (value.length > spec.max) return "too-long";
+      for (const row of value) {
+        const problem = checkRow(spec.of, row);
         if (problem) return problem;
       }
       return null;
