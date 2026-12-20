@@ -155,3 +155,7 @@ The owner said "ONLY WINDOWS" and then "NOTHING BUT WINDOWS". Every new feature,
 **Limits.** A filter bends only what its own window draws. A transparent Electron window cannot refract the desktop, and SkyFall does not capture the desktop to imitate it. The pill and sheets therefore get frost, tint, rim light and shadows. Real refraction applies to our own content: the level wave, switch thumbs, slider knobs and the selected segment.
 
 **What changes in what is stored or installed.** Nothing. No new dependency, no stored value, no permission and no network destination. The glass reads only the pointer position inside our own windows and the audio level SkyFall already has.
+
+## D13 · Phases 7, 8 and 9 are the priority · Accepted · 2026-12-20
+
+The owner said phases 7 (background and multi-agent), 8 (learning by demonstration) and 9 (proactive suggestions) matter most. Under the 60% usage budget the order becomes: finish 4A and 4B only; a minimal 5 (memory, view/edit/delete/off); a minimal 6 (`SKILL.md` skills, no MCP yet); then 7, 8 and 9. Phase 10 (performance) is measured only. Anything deferred goes to TASKS.md. The safety rules in the brief do not relax for these phases: background work needs a visible task list and Stop, recording is opt-in and pauses around sensitive apps, and proactive suggestions are off by default with no continuous monitoring.
