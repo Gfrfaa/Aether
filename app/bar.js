@@ -484,6 +484,25 @@ function taskSheet(view) {
       ),
     );
   }
+  // What SkyFall learned from a recording (Phase 8C): the steps in words,
+  // the tier, and Discard. Saving is only the person's own typed "save this
+  // as <name>" in the bar; no button here saves.
+  const learned = view.learned;
+  if (learned && typeof learned.id === "string") {
+    sections.push(h("p.sp2", null, tr("New procedure")));
+    sections.push(
+      row(
+        String(learned.objective || ""),
+        String(learned.tier || ""),
+        h("span", null, action(tr("Discard"), "learn-discard", learned.id)),
+      ),
+    );
+    // Main numbers the lines; control names are shown as text only.
+    const steps = Array.isArray(learned.steps) ? learned.steps : [];
+    for (const line of steps.slice(0, 40))
+      sections.push(h("p.sp2", { dir: "auto" }, String(line)));
+    sections.push(h("p.sp2", null, String(learned.reason || "")));
+  }
   for (const [key, title] of taskGroups) {
     const list = Array.isArray(view[key]) ? view[key] : [];
     if (!list.length) continue;
@@ -520,6 +539,19 @@ function taskSheet(view) {
           can.resume && action(tr("Resume"), "sched-resume", item.id),
           can.remove && action(tr("Delete"), "sched-delete", item.id),
         ),
+      ),
+    );
+  }
+  // Saved procedures (Phase 8C): name, steps, tier and Delete.
+  const procedures = Array.isArray(view.procedures) ? view.procedures : [];
+  if (procedures.length) sections.push(h("p.sp2", null, tr("Procedures")));
+  for (const item of procedures) {
+    if (typeof item?.id !== "string") continue;
+    sections.push(
+      row(
+        String(item.objective || ""),
+        String(item.reason || ""),
+        h("span", null, action(tr("Delete"), "proc-delete", item.id)),
       ),
     );
   }

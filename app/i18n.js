@@ -1237,6 +1237,44 @@ const korean = {
     "혼자 실행되며 읽기만 합니다. 그때 노트북이 꺼져 있으면 건너뜁니다.",
   "It will wait for you to press Run now.":
     "‘지금 실행’을 누를 때까지 기다립니다.",
+  "Nothing SkyFall can repeat was recorded. Nothing was saved.":
+    "SkyFall이 반복할 수 있는 것이 녹화되지 않았습니다. 아무것도 저장하지 않았습니다.",
+  "SkyFall learned {count} steps. Look them over in Tasks, then type “save this as” and a name.":
+    "SkyFall이 {count}단계를 배웠습니다. 작업 목록에서 살펴본 뒤 “save this as”와 이름을 입력하세요.",
+  "There is nothing to save. Type “watch how I do this” first.":
+    "저장할 것이 없습니다. 먼저 “watch how I do this”를 입력하세요.",
+  "Look the steps over in Tasks first.":
+    "먼저 작업 목록에서 단계를 살펴보세요.",
+  "Use a short name with letters, numbers, spaces or hyphens.":
+    "글자, 숫자, 공백 또는 하이픈으로 된 짧은 이름을 쓰세요.",
+  "A procedure with that name already exists.":
+    "같은 이름의 절차가 이미 있습니다.",
+  "SkyFall keeps at most 200 procedures. Delete one first.":
+    "SkyFall은 절차를 최대 200개까지 보관합니다. 먼저 하나를 삭제하세요.",
+  "SkyFall couldn’t save that.": "SkyFall이 저장하지 못했습니다.",
+  "Discarded. Nothing was saved.": "버렸습니다. 아무것도 저장하지 않았습니다.",
+  "Saved “{name}”.": "“{name}”을(를) 저장했습니다.",
+  "Only reads": "읽기만 함",
+  "Tier 1: clicks and types": "1단계: 클릭하고 입력함",
+  "Tier 2: asks first": "2단계: 먼저 물어봄",
+  "Tier 3: Windows asks too": "3단계: Windows도 물어봄",
+  "Learned in {app} · {count} steps": "{app}에서 배움 · {count}단계",
+  "It always asks first.": "항상 먼저 물어봅니다.",
+  "Type “save this as” and a name to keep it.":
+    "보관하려면 “save this as”와 이름을 입력하세요.",
+  "{count} steps in {app}": "{app}의 {count}단계",
+  "Type into “{name}”: you fill this in each time.":
+    "“{name}”에 입력: 실행할 때마다 직접 채웁니다.",
+  "Type into a field: you fill this in each time.":
+    "입력란에 입력: 실행할 때마다 직접 채웁니다.",
+  "Click a control with no name: found only by where it was, so it always asks.":
+    "이름 없는 컨트롤 클릭: 위치로만 찾을 수 있어 항상 물어봅니다.",
+  "Click “{name}”.": "“{name}” 클릭.",
+  "Then wait for a dialog.": "그런 다음 대화 상자를 기다립니다.",
+  "Then wait for a window.": "그런 다음 창을 기다립니다.",
+  "Then wait for it to close.": "그런 다음 닫힐 때까지 기다립니다.",
+  "New procedure": "새 절차",
+  Procedures: "절차",
 };
 
 const simplifiedChinese = {
@@ -2451,6 +2489,42 @@ const simplifiedChinese = {
   "It runs by itself and only reads. If the laptop is off then, it is skipped.":
     "它会自动运行，只读取信息。如果那时笔记本电脑关闭，就会跳过。",
   "It will wait for you to press Run now.": "它会等你按“立即运行”。",
+  "Nothing SkyFall can repeat was recorded. Nothing was saved.":
+    "没有录到 SkyFall 能重复的操作。没有保存任何内容。",
+  "SkyFall learned {count} steps. Look them over in Tasks, then type “save this as” and a name.":
+    "SkyFall 学会了 {count} 个步骤。在任务列表中查看后，输入“save this as”和一个名称。",
+  "There is nothing to save. Type “watch how I do this” first.":
+    "没有可保存的内容。请先输入“watch how I do this”。",
+  "Look the steps over in Tasks first.": "请先在任务列表中查看这些步骤。",
+  "Use a short name with letters, numbers, spaces or hyphens.":
+    "请使用由字母、数字、空格或连字符组成的简短名称。",
+  "A procedure with that name already exists.": "已有同名的流程。",
+  "SkyFall keeps at most 200 procedures. Delete one first.":
+    "SkyFall 最多保存 200 个流程。请先删除一个。",
+  "SkyFall couldn’t save that.": "SkyFall 无法保存。",
+  "Discarded. Nothing was saved.": "已丢弃。没有保存任何内容。",
+  "Saved “{name}”.": "已保存“{name}”。",
+  "Only reads": "只读取",
+  "Tier 1: clicks and types": "第 1 级：点击和输入",
+  "Tier 2: asks first": "第 2 级：先询问",
+  "Tier 3: Windows asks too": "第 3 级：Windows 也会询问",
+  "Learned in {app} · {count} steps": "在 {app} 中学会 · {count} 个步骤",
+  "It always asks first.": "它总是先询问。",
+  "Type “save this as” and a name to keep it.":
+    "输入“save this as”和一个名称即可保留。",
+  "{count} steps in {app}": "{app} 中的 {count} 个步骤",
+  "Type into “{name}”: you fill this in each time.":
+    "在“{name}”中输入：每次运行时由你填写。",
+  "Type into a field: you fill this in each time.":
+    "在输入框中输入：每次运行时由你填写。",
+  "Click a control with no name: found only by where it was, so it always asks.":
+    "点击一个没有名称的控件：只能按位置找到，所以总是先询问。",
+  "Click “{name}”.": "点击“{name}”。",
+  "Then wait for a dialog.": "然后等待对话框出现。",
+  "Then wait for a window.": "然后等待窗口出现。",
+  "Then wait for it to close.": "然后等待它关闭。",
+  "New procedure": "新流程",
+  Procedures: "流程",
 };
 
 const traditionalChinese = {
@@ -3666,6 +3740,42 @@ const traditionalChinese = {
   "It runs by itself and only reads. If the laptop is off then, it is skipped.":
     "它會自動執行，只讀取資訊。如果那時筆電關機，就會略過。",
   "It will wait for you to press Run now.": "它會等你按「立即執行」。",
+  "Nothing SkyFall can repeat was recorded. Nothing was saved.":
+    "沒有錄到 SkyFall 能重複的操作。沒有儲存任何內容。",
+  "SkyFall learned {count} steps. Look them over in Tasks, then type “save this as” and a name.":
+    "SkyFall 學會了 {count} 個步驟。在工作清單中查看後，輸入「save this as」和一個名稱。",
+  "There is nothing to save. Type “watch how I do this” first.":
+    "沒有可儲存的內容。請先輸入「watch how I do this」。",
+  "Look the steps over in Tasks first.": "請先在工作清單中查看這些步驟。",
+  "Use a short name with letters, numbers, spaces or hyphens.":
+    "請使用由字母、數字、空格或連字號組成的簡短名稱。",
+  "A procedure with that name already exists.": "已有同名的流程。",
+  "SkyFall keeps at most 200 procedures. Delete one first.":
+    "SkyFall 最多保存 200 個流程。請先刪除一個。",
+  "SkyFall couldn’t save that.": "SkyFall 無法儲存。",
+  "Discarded. Nothing was saved.": "已捨棄。沒有儲存任何內容。",
+  "Saved “{name}”.": "已儲存「{name}」。",
+  "Only reads": "只讀取",
+  "Tier 1: clicks and types": "第 1 級：點擊和輸入",
+  "Tier 2: asks first": "第 2 級：先詢問",
+  "Tier 3: Windows asks too": "第 3 級：Windows 也會詢問",
+  "Learned in {app} · {count} steps": "在 {app} 中學會 · {count} 個步驟",
+  "It always asks first.": "它總是先詢問。",
+  "Type “save this as” and a name to keep it.":
+    "輸入「save this as」和一個名稱即可保留。",
+  "{count} steps in {app}": "{app} 中的 {count} 個步驟",
+  "Type into “{name}”: you fill this in each time.":
+    "在「{name}」中輸入：每次執行時由你填寫。",
+  "Type into a field: you fill this in each time.":
+    "在輸入框中輸入：每次執行時由你填寫。",
+  "Click a control with no name: found only by where it was, so it always asks.":
+    "點擊一個沒有名稱的控制項：只能依位置找到，所以總是先詢問。",
+  "Click “{name}”.": "點擊「{name}」。",
+  "Then wait for a dialog.": "然後等待對話方塊出現。",
+  "Then wait for a window.": "然後等待視窗出現。",
+  "Then wait for it to close.": "然後等待它關閉。",
+  "New procedure": "新流程",
+  Procedures: "流程",
 };
 
 const translations = {

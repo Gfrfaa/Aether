@@ -178,6 +178,7 @@ const { platformAccess } = require("./controls/platform");
 const { createDevice } = require("./controls/device");
 const { createWatch } = require("./record/watch");
 const { createRecording, recordCommand } = require("./record/session");
+const { createLearned, learnCommand } = require("./record/procedures");
 const { say: sayFacts } = require("./device/facts");
 const { createChanger } = require("./controls/device-change");
 const {
@@ -1066,20 +1067,73 @@ resources.own("device-changer", () => deviceChanges.close());
 // Showing SkyFall how to do something (Phase 8A, PRODUCT.md LEARN-1 to
 // LEARN-9). Only the bar's typed command starts it; Stop, the emergency stop,
 // closing the bar and quitting end it. Events live in app/record/session.js,
-// in memory, and nothing is saved from them yet (8C).
+// in memory. Stop and the time limit hand a draft to app/record/procedures.js
+// (8B, 8C): a preview in the task list, saved only by the person's own typed
+// "save this as <name>" (LEARN-15 to LEARN-20).
 const recording = createRecording({
   watch: createWatch(),
   excludedList: () => excludedList(),
   platform: process.platform,
   onChange: (view) => recordingChanged(view),
+  onDraft: (draft) => learnedDraft(draft),
 });
 resources.own("recording", () => recording.cancel("quit"));
+let learnedStore = null;
+function learned() {
+  learnedStore ??= createLearned({
+    store: stored(),
+    onChange: () => showTasks(),
+  });
+  return learnedStore;
+}
+function learnedDraft(draft) {
+  const offered = book(() => learned().offer(draft)) ?? { ok: false };
+  if (!offered.ok)
+    return end(
+      "note",
+      tr("Nothing SkyFall can repeat was recorded. Nothing was saved."),
+    );
+  end(
+    "note",
+    tr(
+      "SkyFall learned {count} steps. Look them over in Tasks, then type “save this as” and a name.",
+      { count: offered.steps },
+    ),
+  );
+  showTasks(true);
+}
+const learnProblems = {
+  none: "There is nothing to save. Type “watch how I do this” first.",
+  unseen: "Look the steps over in Tasks first.",
+  name: "Use a short name with letters, numbers, spaces or hyphens.",
+  taken: "A procedure with that name already exists.",
+  full: "SkyFall keeps at most 200 procedures. Delete one first.",
+};
+// The person's own typed "save this as <name>" or "discard this", only while
+// a preview is waiting. Only the bar's typed command calls this.
+function learnedWords(words) {
+  if (words.act === "discard") {
+    book(() => learned().discard());
+    return end("note", tr("Discarded. Nothing was saved."));
+  }
+  const saved = book(() =>
+    learned().save({ name: words.name, origin: "typed" }),
+  ) ?? { ok: false };
+  if (!saved.ok)
+    return end(
+      "note",
+      tr(learnProblems[saved.reason] ?? "SkyFall couldn’t save that."),
+    );
+  end("note", tr("Saved “{name}”.", { name: saved.name }));
+  showTasks();
+}
 let watchShown = null;
 function recordingChanged(view) {
   const { ended, steps, ...shown } = view;
   watchShown = ended || shown.state === "idle" ? null : shown;
   ui("watch", watchShown);
-  if (ended === "stop" || ended === "limit")
+  // A draft goes to learnedDraft(); only an empty ending says so here.
+  if ((ended === "stop" || ended === "limit") && !steps)
     end(
       "note",
       ended === "limit"
@@ -4362,7 +4416,16 @@ ipcMain.on("command", (event, input) => {
   // “Stop” typed in the bar stops here, like the Stop button. No model sees it.
   if (stopCommand(input, config.language)) return personStop();
   // “Watch how I do this” starts a recording (Phase 8A). Only from here.
-  if (recordCommand(input) === "start") return void startRecording();
+  if (recordCommand(input) === "start") {
+    book(() => learnedStore?.discard());
+    return void startRecording();
+  }
+  // “Save this as …” or “discard this” while a learned preview waits (8C).
+  // Only typed here: no voice, model reply or screen text reaches this.
+  if (!recording.active() && learnedStore?.preview()) {
+    const words = learnCommand(input);
+    if (words) return learnedWords(words);
+  }
   // While one is on, nothing else is asked.
   if (recording.active()) return;
   // “Tasks” opens the task list (Phase 7A), here too. No model sees it.
@@ -4403,6 +4466,9 @@ const scheduleActs = [
   "sched-delete",
   "sched-run",
 ];
+// A learned preview's Discard and a saved procedure's Delete (8C). Neither
+// saves or runs anything.
+const learnActs = ["learn-discard", "proc-delete"];
 const taskActs = [
   "list",
   "stop",
@@ -4412,6 +4478,7 @@ const taskActs = [
   "up",
   "down",
   ...scheduleActs,
+  ...learnActs,
 ];
 ipcMain.on("task", (event, act, id) => {
   if (!fromBar(event) || !taskActs.includes(act)) return;
@@ -4874,13 +4941,24 @@ function showTasks(open = false) {
   for (const list of Object.values(view))
     for (const row of list)
       if (typeof row.reason === "string") row.reason = tr(row.reason);
-  ui("tasks", { open, ...view, ...scheduleView() });
+  const shown = learnedView(open);
+  ui("tasks", { open, ...view, ...scheduleView(), ...shown });
+  // The preview counts as seen only when this opens the list (LEARN-16).
+  if (open && shown.learned) book(() => learnedStore.shown(shown.learned.id));
 }
 // The sheet's buttons (the bar's "task" message). Each names one task; none
 // approves anything. Resume of a paused task is the person's Carry on.
 function taskAction(act, id) {
   if (act === "list") return showTasks(true);
   if (scheduleActs.includes(act)) return scheduleAction(act, id);
+  if (act === "learn-discard") {
+    if (learnedStore?.preview()?.id === id) book(() => learnedStore.discard());
+    return showTasks();
+  }
+  if (act === "proc-delete") {
+    book(() => learned().remove(id));
+    return showTasks();
+  }
   const task = book(() => tasks.find(id));
   if (!task) return showTasks();
   // At work: the request runs, a batch sends input for it, or the record
@@ -5174,6 +5252,47 @@ function scheduleLast(row) {
       return "";
   }
 }
+// The learned preview and the saved procedures, in the person's language
+// (8C). Control names are shown as names only.
+const tierWords = {
+  read: "Only reads",
+  1: "Tier 1: clicks and types",
+  2: "Tier 2: asks first",
+  3: "Tier 3: Windows asks too",
+};
+// The store is opened only when the person opens the list; a refresh uses
+// what is already open, so ordinary requests never touch the store here.
+function learnedView(open) {
+  if (waylandOnly || process.platform !== "win32")
+    return { learned: null, procedures: [] };
+  const it = open ? book(() => learned()) : learnedStore;
+  if (!it) return { learned: null, procedures: [] };
+  const preview = book(() => it.preview());
+  const learnedRow = preview && {
+    id: preview.id,
+    objective: tr("Learned in {app} · {count} steps", {
+      app: preview.app,
+      count: preview.steps.length,
+    }),
+    tier: tr(tierWords[preview.tier] ?? tierWords[1]),
+    steps: preview.steps.map(
+      (step, i) =>
+        `${i + 1}. ${tr(step.key, step.vars)}` +
+        (step.then ? " " + tr(step.then) : "") +
+        (step.ask && !step.last ? " " + tr("It always asks first.") : ""),
+    ),
+    reason: tr("Type “save this as” and a name to keep it."),
+  };
+  const procedures = (book(() => it.list()) ?? []).map((p) => ({
+    id: p.id,
+    objective: p.name,
+    reason: [
+      tr("{count} steps in {app}", { count: p.steps, app: p.app }),
+      tr(tierWords[p.tier] ?? tierWords[1]),
+    ].join(" · "),
+  }));
+  return { learned: learnedRow || null, procedures };
+}
 function scheduleView() {
   if (waylandOnly || !scheduler) return { schedules: [], proposal: null };
   const rows = book(() => scheduler.rows()) ?? [];
@@ -5448,6 +5567,7 @@ function emergencyStop() {
   deviceChanges.close();
   // A recording ends and keeps nothing (LEARN-6).
   recording.cancel("emergency");
+  book(() => learnedStore?.discard());
   stop();
   done();
   end("note", tr("Stopped."));

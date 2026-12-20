@@ -500,3 +500,26 @@ test("main.js starts a recording only from the bar's typed command, and ends it 
   // SkyFall's own input never runs while it is recording the person.
   assert.match(inBody("runBatch"), /recording\.active\(\)/);
 });
+
+test("Stop and the time limit hand the draft to onDraft; the other endings hand nothing", async () => {
+  for (const ending of ["stop", "limit"]) {
+    const drafts = [];
+    const r = recorder({ onDraft: (d) => drafts.push(d) });
+    await r.begin();
+    r.desk.send(press("Save"));
+    await turn();
+    if (ending === "stop") r.recording.stop();
+    else r.timers.pending.find((t) => t.ms === 600_000).fn();
+    assert.equal(drafts.length, 1, ending);
+    assert.equal(drafts[0].events[0].name, "Save");
+  }
+  for (const cause of ["emergency", "quit", "hidden"]) {
+    const drafts = [];
+    const r = recorder({ onDraft: (d) => drafts.push(d) });
+    await r.begin();
+    r.desk.send(press("Save"));
+    await turn();
+    r.recording.cancel(cause);
+    assert.deepEqual(drafts, [], cause);
+  }
+});

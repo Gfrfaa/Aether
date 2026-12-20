@@ -120,8 +120,9 @@ In build order. O = Opus, S = Sonnet. Owner questions Q5 to Q24 are in docs/over
 - [ ] LV3 · OCR and image matching, audit of the local-model code, the model behind three calls, opt-in download (O)
 - [ ] LV4 · Laptop proof: candidates on real screenshots, five tasks three ways, wrong clicks counted (O)
 - [x] 8A · Recording (O). `app/record/watch.js` (third helper, filtered in the helper), `app/record/session.js` (memory only, owner start, auto-pause, wipe on every ending), `recording`/`recordingPaused` in ui-state, pill `watch` message, `pill-watching` screens; laptop row 31 open; not yet: a Pause button on the pill, the one-recording pictures switch, files opened or saved and shortcuts used
-- [ ] 8B · Events to procedure (S and O)
-- [ ] 8C · Review, edit, dry run, versions (S)
+- [x] 8B · Events to procedure (S and O). `app/record/compile.js` (pure; noise removal, blanks from typing only, expected outcomes and waits, last-resort marking, registry `check()` on every step); not built: the Claude name-and-tidy role (deferred per the plan)
+- [x] 8C · Review and save, first part (S). `app/record/procedures.js` (preview in memory, typed `save this as <name>` only, store `procedures` allow-list, list and Delete in the task list), `pill-learned` screens; laptop row 33 open
+- [ ] 8C · Second part: step editor (rename, reorder, delete, always ask), dry run on the overlay with no input, versions with restore (S)
 - [ ] 8D · Running a learned procedure (O)
 - [ ] 9 · Proactive suggestions, off by default (O and S)
 - [ ] Section 10: quick actions; reminders, timers and alarms; find anything; window layouts; what changed; file organiser; morning summary
