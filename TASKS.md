@@ -124,7 +124,8 @@ In build order. O = Opus, S = Sonnet. Owner questions Q5 to Q24 are in docs/over
 - [x] 8C · Review and save, first part (S). `app/record/procedures.js` (preview in memory, typed `save this as <name>` only, store `procedures` allow-list, list and Delete in the task list), `pill-learned` screens; laptop row 33 open
 - [ ] 8C · Second part: step editor (rename, reorder, delete, always ask), dry run on the overlay with no input, versions with restore (S)
 - [ ] 8D · Running a learned procedure (O)
-- [ ] 9 · Proactive suggestions, off by default (O and S)
+- [x] 9 · Proactive suggestions, first part (O and S). `app/suggest.js` (pure rules over the store: repeated steps, paused tasks, usual times, a simpler way; holds; ignored twice; Not now and Never), `app/suggest-wiring.js` (task-list words and buttons, reg.exe microphone and camera sign, generic toast), store `suggestions` schema (`kind` enum, `about` hash, `never`), `suggestKinds` and `suggestDaily` settings, `pill-suggestion` screens; laptop row 34 open
+- [ ] 9 · Second part: device alerts (disk nearly full, battery health, new start-up app, driver error, restart waiting, high CPU, running hot) through the device helper on events and at most hourly; usual times and a simpler way once 8D can run a learned procedure (it must mark its runs with `parent`); Gaming and Presentation mode holds once DM7 exists; Settings rows for `suggestDaily` and quiet hours
 - [ ] Section 10: quick actions; reminders, timers and alarms; find anything; window layouts; what changed; file organiser; morning summary
 - [ ] Design: draw the task sheet, Device page, recording indicator, suggestion chip and Stored data list in design/prototype.html and show the owner before any of them is built
 - [ ] Deferred if the budget runs out, first to go first: section 10 items 7 to 3; LV3's model route and LV4's model runs; DM5; 7C researcher and verifier; 8B's Claude tidy; DM3 winget; Hindi and Hinglish phrases

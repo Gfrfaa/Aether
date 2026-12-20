@@ -216,14 +216,23 @@ const collections = {
       undoable: { t: "bool" },
     },
   },
+  // Phase 9 (app/suggest.js, PRODUCT PROACT-1 to PROACT-12): which kind,
+  // a 16-hex code for what it was about (a hash, never the steps or a
+  // name), and what happened: shown, or the person's choice ("snoozed" is
+  // Not now, "never" is Never suggest this again). Never words.
   suggestions: {
     cap: 1000,
     full: "drop",
     fields: {
-      kind: { ...key, required: true },
+      kind: {
+        t: "enum",
+        values: ["repeat", "resume", "usual", "simpler"],
+        required: true,
+      },
+      about: { t: "str", max: 16, re: /^[0-9a-f]{16}$/, required: true },
       outcome: {
         t: "enum",
-        values: ["shown", "accepted", "dismissed", "snoozed"],
+        values: ["shown", "accepted", "dismissed", "snoozed", "never"],
         required: true,
       },
     },

@@ -445,8 +445,13 @@ function taskSheet(view) {
   // Labels can repeat and rows can move between groups. Only restore the
   // same action for the same task, never the button at the old position.
   let match;
-  const action = (label, name, id) => {
-    const button = btn("sec", label, () => sky.send("task", name, id));
+  // `trusted`: only a real click or key press sends it, never a script's
+  // synthetic event (the suggestion buttons, Phase 9).
+  const action = (label, name, id, trusted = false) => {
+    const button = btn("sec", label, (event) => {
+      if (trusted && event?.isTrusted !== true) return;
+      sky.send("task", name, id);
+    });
     button.dataset.taskId = id;
     button.dataset.taskAction = name;
     if (focused?.dataset.taskId === id && focused?.dataset.taskAction === name)
@@ -466,6 +471,24 @@ function taskSheet(view) {
     );
   };
   const sections = [];
+  // Suggestions (Phase 9): SkyFall's own sentences, why each appeared, and
+  // the person's choice. "Do it" names a suggestion only; main starts it as
+  // the person's own request, with every review it always has.
+  const suggest =
+    view.suggest && typeof view.suggest === "object" ? view.suggest : null;
+  const offered = Array.isArray(suggest?.pending) ? suggest.pending : [];
+  if (offered.length) sections.push(h("p.sp2", null, tr("Suggestions")));
+  for (const item of offered) {
+    if (typeof item?.id !== "string") continue;
+    sections.push(row(String(item.text || ""), String(item.why || ""), null));
+    sections.push(
+      two(
+        action(String(item.accept || tr("Do it")), "sug-do", item.id, true),
+        action(tr("Not now"), "sug-later", item.id, true),
+        action(tr("Never"), "sug-never", item.id, true),
+      ),
+    );
+  }
   // A schedule the person typed, shown back for their Schedule button
   // (Phase 7D). Main sends the words; the buttons only name the proposal.
   const proposal = view.proposal;
@@ -556,6 +579,64 @@ function taskSheet(view) {
     );
   }
   if (!sections.length) sections.push(h("p.sp2", null, tr("No tasks.")));
+  // The suggestion switches, off by default, and the choices made. Only
+  // these buttons turn a kind on (Phase 9).
+  if (suggest) {
+    const count = Number.isInteger(suggest.on) ? suggest.on : 0;
+    sections.push(
+      row(
+        tr("Suggestions"),
+        count ? tr("{count} kinds on", { count }) : tr("Off"),
+        h(
+          "span",
+          null,
+          action(
+            suggest.choosing ? tr("Done") : tr("Choose"),
+            "sug-choose",
+            "all",
+            true,
+          ),
+        ),
+      ),
+    );
+    if (suggest.choosing) {
+      const kinds = Array.isArray(suggest.kinds) ? suggest.kinds : [];
+      for (const kind of kinds) {
+        if (typeof kind?.kind !== "string") continue;
+        sections.push(
+          row(
+            String(kind.label || ""),
+            String(kind.detail || ""),
+            h(
+              "span",
+              null,
+              kind.available &&
+                (kind.on
+                  ? action(tr("Turn off"), "sug-off", kind.kind, true)
+                  : action(tr("Turn on"), "sug-on", kind.kind, true)),
+            ),
+          ),
+        );
+      }
+      sections.push(
+        h(
+          "p.sp2",
+          null,
+          tr(
+            "Suggestions use only SkyFall’s own task history and procedures, never your screen or files. At most {count} a day.",
+            { count: Number.isInteger(suggest.daily) ? suggest.daily : 3 },
+          ),
+        ),
+      );
+      const history = Array.isArray(suggest.history) ? suggest.history : [];
+      if (history.length)
+        sections.push(h("p.sp2", null, tr("Suggestion history")));
+      for (const item of history.slice(0, 20))
+        sections.push(
+          row(String(item?.label || ""), String(item?.detail || ""), null),
+        );
+    }
+  }
   const close = h(
     "button.rnd",
     { type: "button", "aria-label": tr("Close"), onclick: closeSheet },

@@ -1,4 +1,53 @@
 const korean = {
+  // Proactive suggestions (Phase 9).
+  Suggestions: "제안",
+  "Do it": "실행",
+  Never: "다시 안 함",
+  "{count} kinds on": "{count}가지 켜짐",
+  Off: "끔",
+  On: "켬",
+  Done: "완료",
+  Choose: "선택",
+  "Suggestions use only SkyFall’s own task history and procedures, never your screen or files. At most {count} a day.":
+    "제안은 SkyFall 자체의 작업 기록과 절차만 사용하며, 화면이나 파일은 절대 사용하지 않습니다. 하루에 최대 {count}개입니다.",
+  "Suggestion history": "제안 기록",
+  "SkyFall has a suggestion. Open Tasks to see it.":
+    "SkyFall에 제안이 있습니다. 작업을 열어 확인하세요.",
+  "Comes when SkyFall can run learned procedures":
+    "SkyFall이 학습한 절차를 실행할 수 있게 되면 제공됩니다",
+  "That task can no longer be carried on. Nothing ran.":
+    "그 작업은 더 이상 이어서 할 수 없습니다. 아무것도 실행하지 않았습니다.",
+  "Next time, ask SkyFall to run {name}.":
+    "다음에는 SkyFall에 {name} 실행을 요청하세요.",
+  "SkyFall can’t run learned procedures yet. Nothing ran.":
+    "SkyFall은 아직 학습한 절차를 실행할 수 없습니다. 아무것도 실행하지 않았습니다.",
+  "Type “watch how I do this” in the bar, then do it once. SkyFall shows the steps before anything is kept.":
+    "막대에 “내가 하는 걸 봐”를 입력한 다음 한 번 해 보세요. SkyFall은 저장하기 전에 단계를 보여 줍니다.",
+  "You’ve done the same {steps} steps {count} times. Show SkyFall once and keep them as a procedure?":
+    "같은 {steps}단계를 {count}번 했습니다. SkyFall에 한 번 보여 주고 절차로 저장할까요?",
+  "Why: your task history has them {count} times in the last 30 days.":
+    "이유: 최근 30일 작업 기록에 {count}번 있습니다.",
+  "Show how": "방법 보기",
+  "Carry on the task you paused?": "일시 중지한 작업을 이어서 할까요?",
+  "Why: it has been paused for {hours} h and can still be carried on.":
+    "이유: {hours}시간 동안 일시 중지되어 있었고 아직 이어서 할 수 있습니다.",
+  "You usually run {name} about now. Run it?":
+    "보통 이맘때 {name}을(를) 실행합니다. 실행할까요?",
+  "Why: it ran around this time on {days} different days.":
+    "이유: 서로 다른 {days}일 동안 이 시간쯤 실행했습니다.",
+  "Run it": "실행",
+  "{name} does these same steps. Use it next time?":
+    "{name}이(가) 같은 단계를 수행합니다. 다음에는 그것을 사용할까요?",
+  "Why: your last task did the same {steps} steps as {name}.":
+    "이유: 마지막 작업이 {name}과(와) 같은 {steps}단계를 했습니다.",
+  "Got it": "알겠습니다",
+  "Repeated steps": "반복된 단계",
+  "Paused tasks": "일시 중지된 작업",
+  "Usual times": "평소 시간",
+  "A simpler way": "더 간단한 방법",
+  "You chose it": "선택함",
+  "Never again": "다시 안 함",
+  Dismissed: "닫음",
   Tasks: "작업",
   Running: "실행 중",
   Waiting: "대기 중",
@@ -1198,6 +1247,54 @@ const korean = {
 };
 
 const simplifiedChinese = {
+  // Proactive suggestions (Phase 9).
+  Suggestions: "建议",
+  "Do it": "执行",
+  Never: "不再提示",
+  "{count} kinds on": "已开启 {count} 种",
+  Off: "关",
+  On: "开",
+  Done: "完成",
+  Choose: "选择",
+  "Suggestions use only SkyFall’s own task history and procedures, never your screen or files. At most {count} a day.":
+    "建议只使用 SkyFall 自己的任务记录和流程，绝不使用你的屏幕或文件。每天最多 {count} 条。",
+  "Suggestion history": "建议记录",
+  "SkyFall has a suggestion. Open Tasks to see it.":
+    "SkyFall 有一条建议。打开任务查看。",
+  "Comes when SkyFall can run learned procedures":
+    "SkyFall 能运行学会的流程后提供",
+  "That task can no longer be carried on. Nothing ran.":
+    "该任务已无法继续。没有运行任何内容。",
+  "Next time, ask SkyFall to run {name}.": "下次请让 SkyFall 运行 {name}。",
+  "SkyFall can’t run learned procedures yet. Nothing ran.":
+    "SkyFall 还不能运行学会的流程。没有运行任何内容。",
+  "Type “watch how I do this” in the bar, then do it once. SkyFall shows the steps before anything is kept.":
+    "在栏中输入“看我怎么做”，然后做一遍。保存任何内容之前，SkyFall 会先显示步骤。",
+  "You’ve done the same {steps} steps {count} times. Show SkyFall once and keep them as a procedure?":
+    "你已经把同样的 {steps} 个步骤做了 {count} 次。给 SkyFall 演示一次并保存为流程？",
+  "Why: your task history has them {count} times in the last 30 days.":
+    "原因：最近 30 天的任务记录中出现了 {count} 次。",
+  "Show how": "查看方法",
+  "Carry on the task you paused?": "继续你暂停的任务？",
+  "Why: it has been paused for {hours} h and can still be carried on.":
+    "原因：它已暂停 {hours} 小时，仍可继续。",
+  "You usually run {name} about now. Run it?":
+    "你通常在这个时间运行 {name}。现在运行？",
+  "Why: it ran around this time on {days} different days.":
+    "原因：它在 {days} 个不同的日子里这个时间左右运行过。",
+  "Run it": "运行",
+  "{name} does these same steps. Use it next time?":
+    "{name} 做的就是这些步骤。下次用它？",
+  "Why: your last task did the same {steps} steps as {name}.":
+    "原因：你上一个任务做了与 {name} 相同的 {steps} 个步骤。",
+  "Got it": "知道了",
+  "Repeated steps": "重复的步骤",
+  "Paused tasks": "暂停的任务",
+  "Usual times": "常用时间",
+  "A simpler way": "更简单的方法",
+  "You chose it": "你选择了它",
+  "Never again": "不再提示",
+  Dismissed: "已关闭",
   Tasks: "任务",
   Running: "正在运行",
   Waiting: "等待中",
@@ -2372,6 +2469,54 @@ const simplifiedChinese = {
 };
 
 const traditionalChinese = {
+  // Proactive suggestions (Phase 9).
+  Suggestions: "建議",
+  "Do it": "執行",
+  Never: "不再提示",
+  "{count} kinds on": "已開啟 {count} 種",
+  Off: "關",
+  On: "開",
+  Done: "完成",
+  Choose: "選擇",
+  "Suggestions use only SkyFall’s own task history and procedures, never your screen or files. At most {count} a day.":
+    "建議只使用 SkyFall 自己的任務記錄和流程，絕不使用你的螢幕或檔案。每天最多 {count} 則。",
+  "Suggestion history": "建議記錄",
+  "SkyFall has a suggestion. Open Tasks to see it.":
+    "SkyFall 有一則建議。開啟工作查看。",
+  "Comes when SkyFall can run learned procedures":
+    "SkyFall 能執行學會的流程後提供",
+  "That task can no longer be carried on. Nothing ran.":
+    "該工作已無法繼續。沒有執行任何內容。",
+  "Next time, ask SkyFall to run {name}.": "下次請讓 SkyFall 執行 {name}。",
+  "SkyFall can’t run learned procedures yet. Nothing ran.":
+    "SkyFall 還不能執行學會的流程。沒有執行任何內容。",
+  "Type “watch how I do this” in the bar, then do it once. SkyFall shows the steps before anything is kept.":
+    "在列中輸入「看我怎麼做」，然後做一遍。儲存任何內容之前，SkyFall 會先顯示步驟。",
+  "You’ve done the same {steps} steps {count} times. Show SkyFall once and keep them as a procedure?":
+    "你已經把同樣的 {steps} 個步驟做了 {count} 次。給 SkyFall 示範一次並儲存為流程？",
+  "Why: your task history has them {count} times in the last 30 days.":
+    "原因：最近 30 天的工作記錄中出現了 {count} 次。",
+  "Show how": "查看方法",
+  "Carry on the task you paused?": "繼續你暫停的工作？",
+  "Why: it has been paused for {hours} h and can still be carried on.":
+    "原因：它已暫停 {hours} 小時，仍可繼續。",
+  "You usually run {name} about now. Run it?":
+    "你通常在這個時間執行 {name}。現在執行？",
+  "Why: it ran around this time on {days} different days.":
+    "原因：它在 {days} 個不同的日子裡這個時間左右執行過。",
+  "Run it": "執行",
+  "{name} does these same steps. Use it next time?":
+    "{name} 做的就是這些步驟。下次用它？",
+  "Why: your last task did the same {steps} steps as {name}.":
+    "原因：你上一個工作做了與 {name} 相同的 {steps} 個步驟。",
+  "Got it": "知道了",
+  "Repeated steps": "重複的步驟",
+  "Paused tasks": "暫停的工作",
+  "Usual times": "常用時間",
+  "A simpler way": "更簡單的方法",
+  "You chose it": "你選擇了它",
+  "Never again": "不再提示",
+  Dismissed: "已關閉",
   Tasks: "任務",
   Running: "正在執行",
   Waiting: "等待中",

@@ -2,14 +2,14 @@
 
 # Every screen
 
-137 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+139 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
 - [Permissions](#permissions) (5)
 - [Practice](#practice) (5)
 - [The bar](#the-bar) (11)
-- [The Windows pill](#the-windows-pill) (31)
+- [The Windows pill](#the-windows-pill) (33)
 - [Asking first](#asking-first) (8)
 - [On screen marks](#on-screen-marks) (4)
 - [Settings](#settings) (18)
@@ -389,6 +389,18 @@
 `pill-learned-nothing` · Windows · A recording with only focus moves, or one stopped by the emergency stop, keeps nothing and says so.
 
 <img src="screens/pill-learned-nothing.jpg" width="500" alt="Nothing to repeat" />
+
+### A suggestion
+
+`pill-suggestion` · Windows · Off until the person turns a kind on. A suggestion is SkyFall’s own sentence and why it appeared, from its own task history only; the toast says only that there is one, and clicking it opens this list. Do it starts the person’s own request with every review; Not now waits a day; Never is kept. On failure (the task can’t be carried on any more) the bar says nothing ran.
+
+<img src="screens/pill-suggestion.jpg" width="500" alt="A suggestion" />
+
+### Choosing suggestions
+
+`pill-suggestion-kinds` · Windows · Each kind has its own switch, all off at first. The two that run a learned procedure wait until SkyFall can run one. The history lists every suggestion answered and the choice. Nothing here is a setting a model, a screen or a file can change.
+
+<img src="screens/pill-suggestion-kinds.jpg" width="500" alt="Choosing suggestions" />
 
 ### Reply
 
