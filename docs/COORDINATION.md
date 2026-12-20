@@ -41,7 +41,7 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 
 ## UI ownership (owner, 2026-12-20: "Give ui to codex")
 
-**Codex owns everything a person sees**: DESIGN.md, `design/*`, the pill renderer, `app/bar.*`, `app/ui*`, tokens, Settings window, and Phase 2B to 2D. Claude no longer edits those; Claude keeps main-process wiring, IPC and tests that Codex's UI needs, and merges. Claude left a half-done 2B prototype as a WIP commit (`design/prototype.html`, pill-*.jpg screens): Codex may use or discard it.
+**Codex owns everything a person sees**: DESIGN.md, `design/*`, the pill renderer, `app/bar.*`, `app/ui*`, tokens, Settings window, and Phase 2B to 2D. Claude no longer edits those; Claude keeps main-process wiring, IPC and tests that Codex's UI needs, and merges. Claude's unfinished 2B prototype is in git history only, commit `1b95599` (`design/prototype.html`, pill-*.jpg screens). It was removed from the tree because it failed `test/design.test.js`: use it or discard it.
 
 ## Next work (pick from here and claim it)
 
