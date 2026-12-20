@@ -2,14 +2,14 @@
 
 # Every screen
 
-205 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+212 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
 - [Permissions](#permissions) (5)
 - [Practice](#practice) (5)
 - [The bar](#the-bar) (11)
-- [The Windows pill](#the-windows-pill) (58)
+- [The Windows pill](#the-windows-pill) (65)
 - [Asking first](#asking-first) (26)
 - [On screen marks](#on-screen-marks) (4)
 - [Settings](#settings) (41)
@@ -575,6 +575,48 @@
 `pill-readback-cancelled` · Windows · After Cancel, Stop or hiding the bar. Nothing was sent, and the bar says so.
 
 <img src="screens/pill-readback-cancelled.jpg" width="500" alt="Read it back: cancelled" />
+
+### Built-in commands only
+
+`pill-route-ask` · Windows · A sentence made only of built-in commands could be several local commands or one task for Claude. Aether asks once and sends nothing. The words stay in the field; sent alone, each runs here, and “use Claude for this:” sends all of it to Claude. A command that is only part of a bigger request goes to Claude as that request.
+
+<img src="screens/pill-route-ask.jpg" width="500" alt="Built-in commands only" />
+
+### Half an instruction
+
+`pill-sort-wait` · Windows · Words that end open (“and”, “and then”, a trailing comma) never start anything. The words stay in the field to finish.
+
+<img src="screens/pill-sort-wait.jpg" width="500" alt="Half an instruction" />
+
+### Add to it, or a new task?
+
+`pill-sort-ask` · Windows · Words that point back (“and make it red”) while the last task was in another app. Aether asks instead of guessing. Starting with “also” adds it; “new task:” keeps it separate, and that answer is remembered for this kind of phrase.
+
+<img src="screens/pill-sort-ask.jpg" width="500" alt="Add to it, or a new task?" />
+
+### Two tasks fit
+
+`pill-sort-two` · Windows · “Do it” while two of the person’s own tasks are live. Aether never picks one.
+
+<img src="screens/pill-sort-two.jpg" width="500" alt="Two tasks fit" />
+
+### Adding to a task
+
+`pill-sort-joined` · Windows · A follow-up (“and make it bold”) joins the person’s own task it points back to. The pill first says “Adding to: Make the heading blue · type “new task” to undo”, then every status line starts with that task’s name while it is in front, and “new task” undoes the join before anything was done. Control words (stop, never mind, pause the task) act at once on the person’s own task and approve nothing.
+
+<img src="screens/pill-sort-joined.jpg" width="500" alt="Adding to a task" />
+
+### Kept separate
+
+`pill-sort-separated` · Windows · After “new task”: a waiting task forgets the join; a request in flight that hasn’t acted is asked again as its own task.
+
+<img src="screens/pill-sort-separated.jpg" width="500" alt="Kept separate" />
+
+### Too late to separate
+
+`pill-sort-too-late` · Windows · On failure: once Aether acted on the joined request, nothing is stopped or repeated by itself. The person stops it and asks again.
+
+<img src="screens/pill-sort-too-late.jpg" width="500" alt="Too late to separate" />
 
 ### Stopped
 

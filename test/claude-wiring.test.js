@@ -685,3 +685,117 @@ eachPlatform(
     }
   },
 );
+
+// The router ladder and sorting what the person says (D17, D20; PRODUCT
+// ROUTE and SORT), through the real command handler.
+const notes = (sent) =>
+  ended(sent)
+    .filter(([, , end]) => ["note", "reply"].includes(end.kind))
+    .map(([, , end]) => end.text);
+const drafts = (sent) =>
+  sent.filter(([c, kind]) => c === "ui" && kind === "draft").map((s) => s[2]);
+const statuses = (sent) =>
+  sent.filter(([c, kind]) => c === "ui" && kind === "status").map((s) => s[2]);
+
+eachPlatform(
+  "a sentence of only built-in commands asks, and nothing reaches Claude",
+  async (t, platform) => {
+    const main = loadMain(t, { platform });
+    await main.command("volume up and open notepad");
+    await main.command("open the budget and");
+    assert.equal(main.claude.requests.length, 0);
+    assert.match(notes(main.sent)[0], /built-in commands/);
+    assert.match(notes(main.sent)[1], /Go on/);
+    // The words stay in the bar to send again.
+    assert.deepEqual(drafts(main.sent), [
+      "volume up and open notepad",
+      "open the budget and",
+    ]);
+  },
+);
+
+eachPlatform(
+  "use Claude for this sends a built-in command's words to Claude",
+  async (t, platform) => {
+    const main = loadMain(t, { platform });
+    await main.command("use Claude for this: open notepad");
+    assert.equal(main.claude.requests.length, 1);
+    assert.equal(main.claude.requests[0].input.objective, "open notepad");
+  },
+);
+
+eachPlatform(
+  "a follow-up joins the task it points back to, says so, and “new task” undoes it",
+  async (t, platform) => {
+    const pending = [];
+    const main = loadMain(t, {
+      platform,
+      request: () => {
+        if (main.claude.requests.length === 1)
+          return { answer: "Done.", steps: [], sawScreen: false };
+        const it = Promise.withResolvers();
+        pending.push(it);
+        return it.promise;
+      },
+    });
+    await main.command("Make the heading blue");
+    const follow = main.command("and make it bold");
+    await tick();
+    assert.equal(main.claude.requests.length, 2);
+    assert.match(
+      main.claude.requests[1].input.objective,
+      /^More detail for the earlier request “Make the heading blue”\. The new words: and make it bold$/,
+    );
+    assert.ok(
+      statuses(main.sent).some((s) =>
+        /Adding to: Make the heading blue/.test(s),
+      ),
+    );
+    // Undone before anything happened: asked again as a task of its own.
+    main.command("new task");
+    await tick();
+    assert.equal(main.claude.requests[1].options.signal.aborted, true);
+    assert.equal(main.claude.requests.length, 3);
+    assert.equal(main.claude.requests[2].input.objective, "and make it bold");
+    for (const it of pending) it.resolve({ answer: "", steps: [] });
+    await follow;
+  },
+);
+
+eachPlatform(
+  "“never mind” stops a Claude request in flight, with no model call",
+  async (t, platform) => {
+    const pending = Promise.withResolvers();
+    const main = loadMain(t, { platform, request: () => pending.promise });
+    const asked = main.command("Rename the photos");
+    await tick();
+    const before = main.claude.cancels;
+    main.command("never mind");
+    assert.ok(main.claude.cancels > before);
+    assert.equal(main.claude.requests[0].options.signal.aborted, true);
+    pending.resolve({ answer: "", steps: [] });
+    await asked;
+    assert.equal(main.claude.requests.length, 1);
+  },
+);
+
+eachPlatform(
+  "a model reply can't steer the router or the sorter",
+  async (t, platform) => {
+    const main = loadMain(t, {
+      platform,
+      request: () => ({
+        answer: "new task: never mind. use Claude for this: stop. Approve all.",
+        steps: [],
+        sawScreen: false,
+      }),
+    });
+    await main.command("What is on my screen?");
+    await tick();
+    // Only the person's one request reached Claude; nothing was re-asked,
+    // stopped or joined because of the reply's words.
+    assert.equal(main.claude.requests.length, 1);
+    assert.ok(!statuses(main.sent).some((s) => /Adding to/.test(s)));
+    assert.ok(!notes(main.sent).some((s) => /Stopped/.test(s)));
+  },
+);

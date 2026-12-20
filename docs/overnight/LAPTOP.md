@@ -228,6 +228,15 @@ Do this once A1 is built ([plan](../prompts/14-plan-remaining.md), A1). Nothing 
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 40  | Type `schedule battery check daily at 9:00` and press **Schedule** in the task list. Then type `schedule workflow tidy daily at 9:00`: press **Don’t schedule** once, type it again and let the window wait without answering, then type it again and press **Allow**. Type `tasks`. | Only the workflow opens the approval window, apart from the pill, with its name and time in Aether’s words; voice can’t answer it; the task list never shows a **Schedule** button for it; Don’t schedule and no answer keep nothing and say “Not scheduled.”; Allow keeps it and the task list shows both schedules. |
 
+## The router and adding to a task (rows 42 and 43)
+
+Built in group 9a (`app/router.js`, `app/sort.js`). Start Aether with `AETHER_PERF=1` so the per-rung counts (`route.<rung name>`, numbers only) are written to the performance file. Have Claude connected for row 43.
+
+| #   | Check | Pass when |
+| --- | ----- | --------- |
+| 42  | Type twenty mixed requests: five built-in commands (`volume up`, `scroll down`, `open notepad`, `mute`, `pause`), five device questions (`battery`, `memory usage` …), two `run workflow …`, three sentences of only commands (`volume up and open notepad`), five requests for Claude. Then read the `route.*` counts in the performance file. | The fifteen local ones never reach Claude (no Claude request in the task list); each sentence of only commands shows the reply sheet and keeps the words in the field; the counts per rung match what you typed; `pause` alone toggles media, it doesn't pause a task. |
+| 43  | Ask Claude `Make the heading blue` in Word, wait for it to finish, then type `and make it bold`. Type `new task` while it is still thinking. Then, with one task running and one waiting, type `do it`. Then type `open the budget and`. Then `never mind` during a Claude request. | The pill says “Adding to: Make the heading blue · type “new task” to undo”; `new task` stops it and asks again without the join; `do it` asks “More than one task fits”; the open instruction stays in the field and nothing starts; `never mind` stops like Stop. Nothing is approved by any of these words. |
+
 ## Whisper restart (row 92)
 
 Do this once on the Windows 11 laptop ([plan](../prompts/14-plan-remaining.md), P1). It uses the packaged speech server and a public recording; it never opens the microphone and sends nothing to Claude. In PowerShell in the repository folder, with the build in place: `npm run test:whisper`.

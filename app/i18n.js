@@ -1,4 +1,21 @@
 const korean = {
+  // Routing and sorting what you say (ROUTE, SORT).
+  "These are built-in commands. Send them one at a time to run them here, or start with “use Claude for this:” to ask Claude for all of it.":
+    "내장 명령입니다. 여기서 실행하려면 하나씩 보내고, Claude에게 모두 맡기려면 “Claude로:”로 시작하세요.",
+  "Go on. Send it when the instruction is finished.":
+    "계속 말씀하세요. 지시가 끝나면 보내세요.",
+  "More than one task fits. Start with “new task:” to keep it separate, or stop the other task first.":
+    "맞는 작업이 둘 이상입니다. 따로 하려면 “새 작업:”으로 시작하거나 다른 작업을 먼저 중지하세요.",
+  "Add this to the last task, or start a new one? Start with “also” to add it, or “new task:” for a new one.":
+    "마지막 작업에 추가할까요, 새로 시작할까요? 추가하려면 “그리고”, 새 작업은 “새 작업:”으로 시작하세요.",
+  "Adding to: {task} · type “new task” to undo":
+    "추가 중: {task} · 되돌리려면 “새 작업” 입력",
+  "Adding to: {task}": "추가 중: {task}",
+  "Nothing to separate.": "따로 할 작업이 없습니다.",
+  "Kept as a new task.": "새 작업으로 두었습니다.",
+  "Aether has already acted on it. Stop it, then ask again.":
+    "Aether가 이미 작업을 시작했습니다. 중지한 다음 다시 요청하세요.",
+  "Nothing of yours is running.": "실행 중인 내 작업이 없습니다.",
   // The working indicator (WORK-1 to WORK-8).
   "{keys} stops": "{keys}로 중지",
   // Autonomous mode (AUTO-1 to AUTO-9).
@@ -2004,6 +2021,23 @@ const korean = {
 };
 
 const simplifiedChinese = {
+  // Routing and sorting what you say (ROUTE, SORT).
+  "These are built-in commands. Send them one at a time to run them here, or start with “use Claude for this:” to ask Claude for all of it.":
+    "这些是内置命令。逐条发送即可在这里运行，或以“用Claude：”开头，让 Claude 处理全部。",
+  "Go on. Send it when the instruction is finished.":
+    "请继续。说完整后再发送。",
+  "More than one task fits. Start with “new task:” to keep it separate, or stop the other task first.":
+    "有不止一个任务符合。以“新任务：”开头可单独进行，或先停止另一个任务。",
+  "Add this to the last task, or start a new one? Start with “also” to add it, or “new task:” for a new one.":
+    "加到上一个任务，还是新建一个？以“还有”开头即可加入，以“新任务：”开头则新建。",
+  "Adding to: {task} · type “new task” to undo":
+    "加入：{task} · 输入“新任务”可撤销",
+  "Adding to: {task}": "加入：{task}",
+  "Nothing to separate.": "没有可分开的任务。",
+  "Kept as a new task.": "已作为新任务。",
+  "Aether has already acted on it. Stop it, then ask again.":
+    "Aether 已经开始操作。请先停止，再重新提出。",
+  "Nothing of yours is running.": "没有你的任务在运行。",
   // The working indicator (WORK-1 to WORK-8).
   "{keys} stops": "按 {keys} 停止",
   // Autonomous mode (AUTO-1 to AUTO-9).
@@ -3937,6 +3971,23 @@ const simplifiedChinese = {
 };
 
 const traditionalChinese = {
+  // Routing and sorting what you say (ROUTE, SORT).
+  "These are built-in commands. Send them one at a time to run them here, or start with “use Claude for this:” to ask Claude for all of it.":
+    "這些是內建指令。逐條傳送即可在這裡執行，或以「用Claude：」開頭，讓 Claude 處理全部。",
+  "Go on. Send it when the instruction is finished.":
+    "請繼續。說完整後再傳送。",
+  "More than one task fits. Start with “new task:” to keep it separate, or stop the other task first.":
+    "有不只一個任務符合。以「新任務：」開頭可單獨進行，或先停止另一個任務。",
+  "Add this to the last task, or start a new one? Start with “also” to add it, or “new task:” for a new one.":
+    "加到上一個任務，還是新建一個？以「還有」開頭即可加入，以「新任務：」開頭則新建。",
+  "Adding to: {task} · type “new task” to undo":
+    "加入：{task} · 輸入「新任務」可復原",
+  "Adding to: {task}": "加入：{task}",
+  "Nothing to separate.": "沒有可分開的任務。",
+  "Kept as a new task.": "已作為新任務。",
+  "Aether has already acted on it. Stop it, then ask again.":
+    "Aether 已經開始操作。請先停止，再重新提出。",
+  "Nothing of yours is running.": "沒有你的任務在執行。",
   // The working indicator (WORK-1 to WORK-8).
   "{keys} stops": "按 {keys} 停止",
   // Autonomous mode (AUTO-1 to AUTO-9).
