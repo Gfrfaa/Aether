@@ -221,6 +221,8 @@ Open [the Windows pill](prototype.html#pill-idle) or pick any state in the catal
 | A playbook to run | Each time the person presses Run or types or says “run playbook <name>”. Not by voice: a click or the keys | The whole list in Aether’s own words | `ask-playbook` |
 | A new resolution, refresh rate or screen layout | After it’s made: keep it or it’s put back | The new and the old setting, and the countdown | `ask-keep-display` |
 | Delete stored data | Always. Not by voice | The collection and how many, never what’s in an entry | `ask-data-delete`, `ask-data-delete-all` |
+| Add, update or remove a skill, or turn on one whose file changed | Always, from typed “add skill …” or the Skills page. Not by voice | The whole skill: description, version, every tool with the registry’s own tier, what changed since the version kept, its words for Claude and its steps | `ask-skill`, `ask-skill-update`, `ask-skill-changed`, `ask-skill-remove` |
+| Run a skill’s steps | Each typed “run skill <name> with …”. Typed only | Every step with the values filled in; then each step still asks as usual | `ask-skill-run` |
 | Make a schedule that isn’t read-only | Always, here and never on the task sheet’s button. Not by voice | The name, when, and what it may do with nobody there | `ask-schedule` |
 
 | Answer | Then | Screen |
@@ -325,6 +327,10 @@ flowchart LR
   settings-data --> settings-data-journal
   settings-data --> ask-data-delete-all
   settings-data --> settings-data-export
+  win-settings --> settings-skills --> settings-skill --> ask-skill-remove
+  settings-skills --> ask-skill --> settings-skill-cancelled
+  settings-skills --> settings-skill-refused
+  settings-skill --> ask-skill-changed
 ```
 
 Settings opens inside the bar, one page at a time. The × on every page closes it, and so does a click anywhere else. Changes apply at once, so there’s no Save, except for instructions.
@@ -346,6 +352,15 @@ Settings opens inside the bar, one page at a time. The × on every page closes i
 | Set up | Windows Settings window only. Every setup item, each marked **Done**, missing, optional or **Not available yet**: Claude Code, ChatGPT sign-in (OpenAI’s own page), microphone, speech to text, the local eyes model, the backup brain, the runner, Ollama, Windows text reading and speech voices, word hints and what the laptop still needs. Links open fixed pages only | `settings-setup` |
 | Stored data | Windows Settings window only. Each collection Aether keeps with its count, **Export everything** and **Delete everything**. With nothing kept, every count says so | `settings-data`, `settings-data-empty` |
 | One collection | Its newest 100 entries in Aether’s own words, **Delete** on each row, **Export** and **Delete all**. Device changes have no **Delete** per row: they go all together | `settings-data-list`, `settings-data-journal` |
+| Skills | Windows Settings window only. Each skill the person added, with its version, on or off and how many tools, and **Add a skill…**, which opens Windows’s folder picker. With none, one line says what a skill is | `settings-skills`, `settings-skills-empty` |
+| One skill | **On**, what it can do (each tool with its tier), the apps and MCP servers it names, its words for Claude, its steps and **Remove**. A skill whose file changed since it was approved is off and says so | `settings-skill`, `settings-skill-changed` |
+
+| Answer on Skills | Then | Screen |
+| --- | --- | --- |
+| A folder whose SKILL.md is refused (code, an unknown key or tool, a tier, a secret, a link, too big) | Says why. Nothing is asked or kept | `settings-skill-refused` |
+| **Add**, **Update** or **Turn on** in the approval window | Keeps Aether’s own copy and turns it on | `ask-skill`, `ask-skill-update`, `ask-skill-changed` |
+| **Cancel** in the picker or the approval window, Stop, nothing for 24 seconds, or another question already open | Keeps nothing; an update keeps the old version exactly as it was | `settings-skill-cancelled` |
+| Aether is working | Asks nothing and says to finish or stop the task first | |
 
 | Answer on Set up | Then | Screen |
 | --- | --- | --- |

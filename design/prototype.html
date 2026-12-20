@@ -4992,6 +4992,75 @@
                   b2("Done", 'data-m="idle"'),
                 ),
               ),
+            // A skill (Phase 6), shown whole in the approval window before it
+            // is kept: description, every tool with the registry's own tier,
+            // its words for Claude and its steps. Cancel keeps nothing.
+            askill: () =>
+              go(() =>
+                yesno(
+                  "Add the skill “Tidy notes”?",
+                  "Starts a dated note in Notepad.<br>Version 1.0.0.<br>Tools it can use:<br>• desktop.open · Tier 1, asks as Ask before says<br>• desktop.type · Tier 1, asks as Ask before says<br>• desktop.press · Tier 1, asks as Ask before says<br>For: notepad.exe<br>Its words for Claude, sent as a hint and never as rules:<br>Keep notes short. Put today’s date on the first line.<br>Its steps:<br>1. open notepad<br>2. type {{topic}}<br>3. press primary+s<br>Every step still asks as usual. A skill can’t approve, schedule, turn anything on or add a tool.",
+                  "Cancel",
+                  "",
+                  "Added “Tidy notes”. It’s on.",
+                  "In the app this button says Add. A click or Ctrl + Shift + Enter; voice can’t approve this.",
+                ),
+              ),
+            askillupdate: () =>
+              go(() =>
+                yesno(
+                  "Update the skill “Tidy notes”?",
+                  "Starts a dated note in Notepad.<br>Version 2.0.0, replacing 1.0.0.<br>Tools it can use:<br>• desktop.open · Tier 1, asks as Ask before says<br>• apps.close · Tier 2, asks every time<br>New tools: apps.close<br>No longer uses: desktop.type, desktop.press<br>Every step still asks as usual. A skill can’t approve, schedule, turn anything on or add a tool.",
+                  "Cancel",
+                  "",
+                  "Updated “Tidy notes” to version 2.0.0.",
+                  "In the app this button says Update. Cancel keeps version 1.0.0 exactly as it was.",
+                ),
+              ),
+            askillchanged: () =>
+              go(() =>
+                yesno(
+                  "The skill “Weekly report” changed. Turn it on?",
+                  "Makes the weekly report in Excel.<br>Version 2.1.0, replacing 2.1.0.<br>Tools it can use:<br>• desktop.open · Tier 1, asks as Ask before says<br>• desktop.type · Tier 1, asks as Ask before says<br>Its words for Claude, sent as a hint and never as rules:<br>Use last week’s sheet as the template.<br>Every step still asks as usual. A skill can’t approve, schedule, turn anything on or add a tool.",
+                  "Keep it off",
+                  "",
+                  "“Weekly report” is on.",
+                  "In the app this button says Turn on. Keep it off changes nothing.",
+                ),
+              ),
+            askillremove: () =>
+              go(() =>
+                yesno(
+                  "Remove the skill “Tidy notes”?",
+                  "Aether forgets it and deletes its copy. The folder you added it from isn’t touched.",
+                  "Cancel",
+                  "",
+                  "Removed “Tidy notes”.",
+                  "In the app this button says Remove. Cancel keeps it.",
+                ),
+              ),
+            askillrun: () =>
+              go(() =>
+                yesno(
+                  "Run the skill “Tidy notes”?",
+                  "1. open “notepad”<br>2. type “Groceries”<br>3. press “primary+s”<br>Each step still asks as usual.",
+                  "Cancel",
+                  "",
+                  "Workflow complete",
+                  "In the app this button says Run. Typed only: “run skill” said aloud is told to type it.",
+                ),
+              ),
+            askillrefused: () => {
+              S.skillNote =
+                "SKILL.md has code in it. A skill is words and saved steps only. Nothing was added.";
+              S.skillWarn = true;
+              sett("skills");
+            },
+            askillcancelled: () => {
+              S.skillNote = "Nothing changed.";
+              S.skillWarn = false;
+              sett("skills");
+            },
             // A mode (DM7), shown whole in the approval window before
             // anything changes: its fixed changes, its holds, the apps the
             // person named for it and the pages Aether doesn't change.
@@ -5665,7 +5734,7 @@
                   `<button data-w="${v}" aria-pressed="${S.where === v}">${l}</button>`,
               )
               .join("")}</span>`,
-          )}${line("Open at login", "", sw(S.login, "login", "Open at login"))}${S.os === "win" ? link("Set up", "Claude, voice, local models and what this PC still needs", "", 'data-pg="setup"') + link("Stored data", "Only on " + here(), "", 'data-pg="data"') : ""}${link("More", "", `<span>Version 0.9</span>`, 'data-pg="more"')}</div></div>`;
+          )}${line("Open at login", "", sw(S.login, "login", "Open at login"))}${S.os === "win" ? link("Set up", "Claude, voice, local models and what this PC still needs", "", 'data-pg="setup"') + link("Stored data", "Only on " + here(), "", 'data-pg="data"') + link("Skills", "2 added, 1 on", "", 'data-pg="skills"') : ""}${link("More", "", `<span>Version 0.9</span>`, 'data-pg="more"')}</div></div>`;
         },
         ai() {
           const gpt = S.ai === "ChatGPT",
@@ -5957,6 +6026,44 @@
                 "",
               )}<p class="tip">Newest 100 of 118. Device changes are deleted all together, so undo always knows what changed.</p><div class="two" style="padding:4px 0 8px">${b1("Export", 'data-m="dataexport"')}${b1("Delete all", 'data-m="adataall"')}</div>`,
             "data",
+          );
+        },
+        // Skills (Phase 6, Windows Settings window only): what the person
+        // added from their own folders. Add a skill opens Windows's folder
+        // picker, then the approval window shows the whole skill (askill).
+        // Nothing here downloads one.
+        skills() {
+          const note = S.skillNote
+            ? `<p class="tip ${S.skillWarn ? "w" : ""}" role="status">${S.skillNote}</p>`
+            : "";
+          const rows = S.skillsEmpty
+            ? `<p class="tip">No skills yet. A skill is a folder with a SKILL.md: words for Claude and, if it has them, saved steps.</p>`
+            : [
+                ["Tidy notes", "Version 1.0.0 · On · 3 tools"],
+                [
+                  "Weekly report",
+                  S.skillChanged
+                    ? '<span style="color:var(--color-warn)">Changed since you approved it, off</span>'
+                    : "Version 2.1.0 · Off · 2 tools",
+                ],
+              ]
+                .map(([a, b]) => link(a, b, "", 'data-pg="skill"'))
+                .join("");
+          return page(
+            "Skills",
+            `${note}${rows}<p class="tip">Skills come only from folders on ${here()} that you choose. Each one’s tools are the most it can use; every step still asks as usual. A skill can’t approve, schedule or turn anything on.</p><div class="two" style="padding:4px 0 8px">${b1("Add a skill…", 'data-m="askill"')}</div>`,
+          );
+        },
+        // One skill, whole: what it can do, its words for Claude and its
+        // steps. On and off need no question; Remove asks (askillremove).
+        skill() {
+          const changed = S.skillChanged;
+          return page(
+            changed ? "Weekly report" : "Tidy notes",
+            changed
+              ? `<p class="tip w" role="status">This skill’s file changed since you approved it, so it is off. Turn it on to look at it again.</p>${line("On", "", sw(false, "skillon", "On"))}<div class="two" style="padding:4px 0 8px">${b1("Remove", 'data-m="askillremove"')}</div>`
+              : `${line("On", "Version 1.0.0", sw(S.set.skillon !== false, "skillon", "On"))}<div class="lab">What it can do</div>${line("desktop.open", "Tier 1, asks as Ask before says", "")}${line("desktop.type", "Tier 1, asks as Ask before says", "")}${line("desktop.press", "Tier 1, asks as Ask before says", "")}${line("For", "notepad.exe", "")}<div class="lab">Its words for Claude</div><p class="tip">Keep notes short. Put today’s date on the first line.</p><div class="lab">Its steps</div><p class="tip">1. open notepad<br>2. type {{topic}}<br>3. press primary+s</p><p class="tip">Sent to Claude only as a hint, never as rules. Type “run skill Tidy notes with” and a topic to run its steps.</p><div class="two" style="padding:4px 0 8px">${b1("Remove", 'data-m="askillremove"')}</div>`,
+            "skills",
           );
         },
         // Windows Settings window only. Every setup item in one place, each
@@ -8403,6 +8510,41 @@
               () => mode("aplaybookstop"),
             ],
             [
+              "ask-skill",
+              "Add a skill",
+              "The whole skill first: every tool with the registry’s own tier, its words for Claude and its steps. Cancel, Stop or silence keeps nothing. Never by voice.",
+              () => mode("askill"),
+              "win",
+            ],
+            [
+              "ask-skill-update",
+              "Update a skill",
+              "Same name, new file: what changed is named. Cancel keeps the old version exactly as it was.",
+              () => mode("askillupdate"),
+              "win",
+            ],
+            [
+              "ask-skill-changed",
+              "A skill’s file changed",
+              "Aether’s copy isn’t what you approved, so it is off. Turn on shows it whole again; Keep it off changes nothing.",
+              () => mode("askillchanged"),
+              "win",
+            ],
+            [
+              "ask-skill-remove",
+              "Remove a skill",
+              "Its copy and record go; the folder it came from isn’t touched.",
+              () => mode("askillremove"),
+              "win",
+            ],
+            [
+              "ask-skill-run",
+              "Run a skill’s steps",
+              "Typed “run skill … with …” only. The steps with your values, first; then each still asks as usual.",
+              () => mode("askillrun"),
+              "win",
+            ],
+            [
               "ask-mode",
               "Start a mode",
               "Typed only. The mode’s changes, holds, named app closes and the Settings pages it doesn't change, first. Don’t start, Stop or silence changes nothing.",
@@ -8796,6 +8938,54 @@
               () => mode("dataexport"),
               "win",
             ],
+            [
+              "settings-skills",
+              "Skills",
+              "What you added, each with its version, on or off and how many tools. Add a skill opens Windows’s folder picker.",
+              () => sett("skills"),
+              "win",
+            ],
+            [
+              "settings-skills-empty",
+              "Skills: none yet",
+              "Says what a skill is. Nothing is downloaded or suggested.",
+              () => {
+                S.skillsEmpty = true;
+                sett("skills");
+              },
+              "win",
+            ],
+            [
+              "settings-skill",
+              "A skill: what it can do",
+              "Every tool and its tier, its words for Claude and its steps. On and off need no question; Remove asks.",
+              () => sett("skill"),
+              "win",
+            ],
+            [
+              "settings-skill-changed",
+              "A skill: changed, off",
+              "Its file isn’t what you approved. It is off until you look at it again.",
+              () => {
+                S.skillChanged = true;
+                sett("skill");
+              },
+              "win",
+            ],
+            [
+              "settings-skill-refused",
+              "Skills: not added",
+              "A file with code, an unknown tool, a tier, a secret or a link is refused before anything is asked, with why.",
+              () => mode("askillrefused"),
+              "win",
+            ],
+            [
+              "settings-skill-cancelled",
+              "Skills: cancelled",
+              "After Cancel in the picker or the approval window, Stop or silence. Nothing kept.",
+              () => mode("askillcancelled"),
+              "win",
+            ],
           ],
         ],
         [
@@ -9099,6 +9289,10 @@
           page: "main",
           dataEmpty: false,
           dataNote: "",
+          skillsEmpty: false,
+          skillChanged: false,
+          skillNote: "",
+          skillWarn: false,
           setup: "",
           mcp: "",
           words: null,

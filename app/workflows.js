@@ -17,8 +17,13 @@ const { createHash } = require("node:crypto");
 const request = (text) => withoutCommandPrefix(text.trim());
 const managesWorkflows = (text) =>
   /^(?:(?:save|delete)\s+workflow|list\s+workflows)\b/i.test(request(text));
+// "run skill <name>" runs a skill's procedure (Phase 6, K4, SKILL-12) the
+// same way, once the person has seen its steps.
+const skillWords =
+  /^run\s+(?:the\s+)?skill\s+(.+?)(?: (?:with (.+)|([[{].*)))?$/i;
 const isWorkflow = (text) =>
-  managesWorkflows(text) || /^run\s+workflow\b/i.test(request(text));
+  managesWorkflows(text) ||
+  /^run\s+(?:workflow|(?:the\s+)?skill)\b/i.test(request(text));
 
 function json(text) {
   try {
@@ -252,6 +257,34 @@ function savedPlan(directory, name) {
   }
 }
 
+// A skill's procedure (K4): its lines come from the skill library, already
+// limited to the skill's own tools, and are compiled and bound here again
+// against them. Only typed words run one, and only after the approval window
+// has shown every step with the values filled in. Then each step goes
+// through replay() like any saved workflow's: the lease, the locator, the
+// checks before input and the usual questions.
+async function skillRun(match, options) {
+  const [, words, single, argument] = match;
+  if (options.voice) throw Error("Type “run skill …” in the bar.");
+  const found =
+    typeof options.skill === "function"
+      ? await options.skill(words.trim())
+      : null;
+  if (!found?.ok) throw Error(found?.text || "Skill not found.");
+  const steps = bind(compile(found.lines, found.tools), argument, single);
+  const shown = steps.map((step, i) => {
+    const text = typeof step.text === "string" ? " “" + step.text + "”" : "";
+    return `${i + 1}. ${step.action}${text}`;
+  });
+  if (
+    typeof options.confirm !== "function" ||
+    (await options.confirm({ name: found.name, steps: shown })) !== true
+  )
+    return "Nothing ran.";
+  options.guard.signal.throwIfAborted();
+  return replay(steps, options);
+}
+
 async function workflow(text, options) {
   const { directory, voice } = options;
   const line = voice
@@ -259,6 +292,8 @@ async function workflow(text, options) {
         .replace(/[.?!。]+$/u, "")
         .trimEnd()
     : request(text);
+  const skill = skillWords.exec(line.replace(/[.!]+$/, ""));
+  if (skill) return skillRun(skill, options);
   const file = path.join(directory, "workflows.json");
   const workflows = fs.existsSync(file)
     ? json(fs.readFileSync(file, "utf8"))

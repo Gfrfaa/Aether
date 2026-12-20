@@ -6,7 +6,7 @@ const test = require("node:test");
 
 // Load the Settings document with a narrow synthetic bridge. There is no bar,
 // microphone, command, approval, warm-up, or desktop in this context.
-async function load(initial, shortcut, store) {
+async function load(initial, shortcut, store, skills) {
   const calls = [],
     events = new Map();
   const saved = {
@@ -34,6 +34,9 @@ async function load(initial, shortcut, store) {
     addEventListener() {},
     setAttribute(key, value) {
       this[key] = value;
+    },
+    getAttribute(key) {
+      return this[key] ?? null;
     },
     append(...nodes) {
       this.children.push(...nodes);
@@ -77,6 +80,12 @@ async function load(initial, shortcut, store) {
         async store(...args) {
           calls.push(["store", ...args]);
           return store(...args);
+        },
+      }),
+      ...(skills && {
+        async skills(...args) {
+          calls.push(["skills", ...args]);
+          return skills(...args);
         },
       }),
       send(name) {
@@ -359,4 +368,114 @@ test("Stored data says so when a delete was kept or failed", async () => {
 test("Without the store bridge, Settings has no Stored data row", async () => {
   const { root } = await load("main");
   assert.doesNotMatch(text(root), /Stored data/);
+});
+
+// Phase 6: the Skills pages, with a fake library in main.
+test("Skills lists, opens what a skill can do, turns it off and removes it through main", async () => {
+  const id = "11111111-2222-4333-8444-555555555555";
+  let on = true;
+  let removed = false;
+  const skills = (act) => {
+    if (act === "list")
+      return {
+        ok: true,
+        rows: removed
+          ? []
+          : [
+              {
+                id,
+                name: "Tidy notes",
+                version: "1.0.0",
+                state: on ? "on" : "off",
+                tools: [{ name: "desktop.open", tier: "1", words: "Tier 1" }],
+              },
+            ],
+      };
+    if (act === "view")
+      return {
+        ok: true,
+        id,
+        name: "Tidy notes",
+        version: "1.0.0",
+        state: on ? "on" : "off",
+        description: "Starts a note.",
+        apps: ["notepad.exe"],
+        mcp: [],
+        tools: [
+          {
+            name: "desktop.open",
+            tier: "1",
+            words: "Tier 1, asks as Ask before says",
+          },
+        ],
+        instructions: "Keep notes short.\nDate them.",
+        procedure: ["open notepad"],
+        parameters: [],
+      };
+    if (act === "disable") {
+      on = false;
+      return { ok: true, text: "“Tidy notes” is off." };
+    }
+    if (act === "remove") {
+      removed = true;
+      return { ok: true, text: "Removed “Tidy notes”." };
+    }
+    return { ok: false, reason: "cancelled", text: "Nothing changed." };
+  };
+  const { run, root, calls } = await load("main", undefined, undefined, skills);
+  assert.match(text(root), /Skills/);
+  run("go('skills')");
+  await tick();
+  assert.match(text(root), /Tidy notes/);
+  assert.match(text(root), /Version 1\.0\.0 · On · 1 tool/);
+  find(root, (n) => n["data-skill"] === id).onclick();
+  await tick();
+  await tick();
+  assert.equal(run("page"), "skill");
+  for (const part of [
+    "Starts a note.",
+    "desktop.open",
+    "Tier 1, asks as Ask before says",
+    "notepad.exe",
+    "Keep notes short.",
+    "Date them.",
+    "1. open notepad",
+    "Sent to Claude only as a hint, never as rules.",
+  ])
+    assert.ok(text(root).includes(part), part);
+  find(root, (n) => n.role === "switch").onclick();
+  await tick();
+  await tick();
+  assert.match(text(root), /“Tidy notes” is off\./);
+  find(root, (n) => n.tag === "button" && text(n) === "Remove").onclick();
+  await tick();
+  await tick();
+  assert.equal(run("page"), "skills");
+  assert.doesNotMatch(text(root), /Version 1\.0\.0/);
+  // Add asks main, which opens the picker: the page sends no path.
+  find(root, (n) => n.tag === "button" && text(n) === "Add a skill…").onclick();
+  await tick();
+  await tick();
+  assert.match(text(root), /Nothing changed\./);
+  const sent = calls.filter(([name]) => name === "skills");
+  assert.deepEqual(
+    sent.map(([, act]) => act),
+    [
+      "list",
+      "list",
+      "view",
+      "disable",
+      "list",
+      "view",
+      "remove",
+      "list",
+      "add",
+      "list",
+    ],
+  );
+  assert.ok(sent.every((call) => call.length <= 3));
+  assert.deepEqual(
+    sent.find(([, act]) => act === "add"),
+    ["skills", "add", undefined],
+  );
 });

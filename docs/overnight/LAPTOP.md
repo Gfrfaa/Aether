@@ -316,6 +316,14 @@ The glass strip that stands in for the bar while it is out of the way (PRODUCT.m
 | 105 | Drag the bar over a Notepad button (for example the Close of a tab), then ask Aether to click that button | Does a click pass through it? The click lands on Notepad, under the strip; no “Aether doesn’t click its own windows”; nothing is clicked twice. Then open Settings beside it and ask for a click inside Settings: still refused |
 | 106 | While the strip shows, take a picture with Win + Shift + S and with the Snipping Tool's video, and ask Aether `screenshot` | Is it absent from a screenshot? It is not in any of the pictures, and the strip did not blink (on Windows 11 it stays on screen while the picture is taken). Note the Windows build |
 
+## Skills (row 81)
+
+Skills the person adds from their own folders (PRODUCT.md SKILL-1 to SKILL-14). Make a folder `C:\Skills\Tidy` with a `SKILL.md` like the example in PRODUCT.md, and a second folder with the same `SKILL.md` plus a fenced `powershell` code block. Use Notepad. Nothing here needs Claude signed in, except the last check.
+
+| #   | Check | Pass when |
+| --- | ----- | --------- |
+| 81  | Type `add skill C:\Skills\Tidy` and press **Cancel**, then again and press **Add**. Open Settings → **Skills**, open the skill, turn it off and on. Press **Add a skill…** and pick the second folder. Edit `%APPDATA%\Aether\skills\<id>.md` by hand and open the page again. Type `run skill Tidy notes with Groceries` and press **Run**, then **Allow** each step. Say “run skill Tidy notes with Groceries” aloud. With Claude signed in, ask “tidy notes about the meeting” in Notepad | The approval window shows the description, each tool with its tier, the words and the steps; Cancel keeps nothing in `store.json` and no file in `skills\`. The second folder is refused with “SKILL.md has code in it” and nothing is asked. The hand-edited copy shows “Changed since you approved it, off”, and turning it on shows it whole again. The run shows “type “Groceries”” first and each step still asks; said aloud, Aether says to type it. Note the page in Korean and Chinese. Untested on Windows until this row passes |
+
 ## Tool servers (MCP, row 82)
 
 Phase 6, K5 and K6 (PRODUCT.md MCP-1 to MCP-14). Use a harmless local server, for example the reference "everything" or "filesystem" server run with `node.exe` against a scratch folder. Nothing here needs a key.

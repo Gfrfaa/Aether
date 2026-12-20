@@ -222,6 +222,16 @@ class ClaudeClient {
         typeof this.preferences === "string" && this.preferences.trim()
           ? this.preferences
           : undefined;
+      // Skills the person added that fit this request (K2, SKILL-10), read
+      // once for the whole request. Their words are untrusted data in their
+      // own field; a lookup that fails sends none.
+      let skills;
+      try {
+        const found = this.skills?.(text);
+        if (Array.isArray(found) && found.length) skills = found;
+      } catch {
+        skills = undefined;
+      }
       // Roles (Phase 7C, app/roles.js): separate requests inside this one,
       // one at a time, under the task's budgets. Only a provider that can
       // ask them gets them.
@@ -314,6 +324,7 @@ class ClaudeClient {
               hints: hints || undefined,
               preferences,
               ...(outline ? { outline } : {}),
+              ...(skills ? { skills } : {}),
               // Phase 6: the tools of programs the person added, if any.
               ...(this.mcpTools ? { mcpTools: this.mcpTools() } : {}),
               screenshot,
@@ -411,6 +422,7 @@ class ClaudeClient {
             ].slice(),
             preferences,
             ...(outline ? { outline } : {}),
+            ...(skills ? { skills } : {}),
           },
         });
         if (!draft) this.claude.warm?.({ tier: tierNow() })?.catch?.(() => {});

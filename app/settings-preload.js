@@ -25,6 +25,9 @@ const calls = [
   "setupItems",
 ];
 const storeActs = ["summary", "list", "delete", "clear", "export"];
+// The Skills page (Phase 6, app/skills/wiring.js): six acts and one id on
+// one channel. Adding opens the folder picker in main, so no path is sent.
+const skillActs = ["list", "view", "add", "enable", "disable", "remove"];
 const mcpActs = ["list", "on", "off", "remove"];
 contextBridge.exposeInMainWorld("sky", {
   on: (name, fn) => {
@@ -42,6 +45,10 @@ contextBridge.exposeInMainWorld("sky", {
   store: (act, collection, id) => {
     if (storeActs.includes(act))
       return ipc.invoke("store", act, collection, id);
+  },
+  skills: (act, id) => {
+    if (skillActs.includes(act) && (id === undefined || typeof id === "string"))
+      return ipc.invoke("skills", act, id);
   },
   // The Set up page's tool servers (Phase 6, K6): list, turn on or off and
   // remove one by its name. Nothing here can add a server or mark a tool.

@@ -674,6 +674,74 @@ async function storedAct(act, name, id) {
   await loadStored();
 }
 
+// The Skills pages (Phase 6, app/skills/wiring.js) ask main each time they
+// open and after every act. Adding opens Windows's folder picker in main, so
+// the page never names or learns a path; add, update, a changed skill turned
+// on and remove ask in the approval window.
+const skillView = { rows: null, open: null, note: "", warn: false };
+const skillsAvailable = () =>
+  separateSettings && typeof sky.skills === "function";
+const skillNote = () =>
+  skillView.note && tip(skillView.note, skillView.warn ? "warn" : "");
+const skillStates = {
+  on: "On",
+  off: "Off",
+  changed: "Changed since you approved it, off",
+  gone: "Aether’s copy is missing",
+  unusable: "Needs a tool Aether doesn’t have",
+};
+function redrawSkills() {
+  if (page !== "skills" && page !== "skill") return;
+  const [title, back] = titles[page];
+  draw1(title, back, pages[page]());
+}
+async function loadSkills() {
+  try {
+    const list = await sky.skills("list");
+    skillView.rows = list?.ok ? list.rows : null;
+    if (page === "skill" && skillView.open) {
+      const view = await sky.skills("view", skillView.open.id);
+      skillView.open = view?.ok ? view : null;
+    }
+  } catch {
+    skillView.rows = null;
+  }
+  if (!skillView.rows)
+    Object.assign(skillView, {
+      note: tr("Couldn’t read your skills."),
+      warn: true,
+    });
+  redrawSkills();
+}
+async function openSkill(id) {
+  Object.assign(skillView, { open: { id }, note: "", warn: false });
+  go("skill");
+}
+let skillBusy = false;
+async function skillAct(act, id) {
+  if (skillBusy) return;
+  skillBusy = true;
+  try {
+    const result = await sky.skills(act, id);
+    Object.assign(skillView, {
+      note: result?.text || "",
+      warn:
+        !result?.ok &&
+        !["kept", "cancelled", undefined].includes(result?.reason),
+    });
+    if (act === "remove" && result?.ok) {
+      skillView.open = null;
+      skillBusy = false;
+      return go("skills");
+    }
+  } catch {
+    Object.assign(skillView, { note: tr("Nothing changed."), warn: true });
+  } finally {
+    skillBusy = false;
+  }
+  await loadSkills();
+}
+
 const pages = {
   main() {
     const off = accessRows().some((r) => r.off);
@@ -748,9 +816,89 @@ const pages = {
           tr("Stored data"),
           tr("Only on {computer}", { computer: here() }),
         ),
+      skillsAvailable() &&
+        section(
+          "skills",
+          tr("Skills"),
+          tr("Only from folders on {computer} you choose", {
+            computer: here(),
+          }),
+        ),
       section("more", tr("More"), "", {
         value: tr("Version {version}", { version: prefs.version }),
       }),
+    ];
+  },
+  // Skills (Phase 6, PRODUCT SKILL-1 to SKILL-14): each with its version,
+  // on or off and how many tools. Each opens what it can do.
+  skills() {
+    const rows = skillView.rows;
+    if (!rows) return [skillNote() || tip(tr("Looking…"))];
+    return [
+      skillNote(),
+      ...rows.map((row) =>
+        opens(
+          row.name,
+          [
+            tr("Version {version}", { version: row.version }),
+            tr(skillStates[row.state] ?? "Off"),
+            row.tools.length === 1
+              ? tr("1 tool")
+              : tr("{count} tools", { count: row.tools.length }),
+          ].join(" · "),
+          () => openSkill(row.id),
+          { "data-skill": row.id, warn: !["on", "off"].includes(row.state) },
+        ),
+      ),
+      !rows.length &&
+        tip(
+          tr(
+            "No skills yet. A skill is a folder with a SKILL.md: words for Claude and, if it has them, saved steps.",
+          ),
+        ),
+      tip(
+        tr(
+          "Skills come only from folders on {computer} that you choose. Each one’s tools are the most it can use; every step still asks as usual. A skill can’t approve, schedule or turn anything on.",
+          { computer: here() },
+        ),
+      ),
+      two(btn("sec", tr("Add a skill…"), () => skillAct("add"))),
+    ];
+  },
+  // One skill, whole: its tools with their tiers, its words for Claude and
+  // its steps. On and off ask nothing; Remove asks in the approval window.
+  skill() {
+    const view = skillView.open;
+    if (!view?.name) return [skillNote() || tip(tr("Looking…"))];
+    const usable = view.state === "on" || view.state === "off";
+    return [
+      skillNote(),
+      !usable && tip(view.text || tr(skillStates[view.state]), "warn"),
+      toggles(
+        tr("On"),
+        tr("Version {version}", { version: view.version }),
+        view.state === "on",
+        attempt((on) => skillAct(on ? "enable" : "disable", view.id)),
+        { disabled: view.state === "gone" || view.state === "unusable" },
+      ),
+      view.description && tip(view.description),
+      view.tools && h(".lab", null, tr("What it can do")),
+      ...(view.tools ?? []).map((tool) => row(tool.name, tool.words)),
+      view.tools &&
+        !view.tools.length &&
+        tip(tr("It uses no tools: words for Claude only.")),
+      view.apps?.length > 0 && row(tr("For"), view.apps.join(", ")),
+      view.mcp?.length > 0 &&
+        row(tr("MCP servers it names"), view.mcp.join(", ")),
+      view.instructions && h(".lab", null, tr("Its words for Claude")),
+      ...(view.instructions ?? "")
+        .split(/\n+/)
+        .filter((line) => line.trim())
+        .map((line) => tip(line)),
+      view.procedure && h(".lab", null, tr("Its steps")),
+      ...(view.procedure ?? []).map((step, i) => row(`${i + 1}. ${step}`)),
+      tip(tr("Sent to Claude only as a hint, never as rules.")),
+      two(btn("sec", tr("Remove"), () => skillAct("remove", view.id))),
     ];
   },
   ai() {
@@ -1455,6 +1603,11 @@ const pages = {
 const titles = {
   setup: ["Set up", "main"],
   data: ["Stored data", "main"],
+  skills: ["Skills", "main"],
+  // The skill that is open, by its own name.
+  get skill() {
+    return [skillView.open?.name || "Skills", "skills"];
+  },
   // The collection that is open, by its own name.
   get datalist() {
     return [storedView.list?.label || "Stored data", "data"];
@@ -1654,6 +1807,12 @@ function go(next) {
   if (next === "setup") {
     setupView.rows = null;
     loadSetup();
+  }
+  // Skills read what is kept each time their pages open.
+  if (next === "skills" || next === "skill") {
+    if (next === "skills" && from !== "skill")
+      Object.assign(skillView, { rows: null, note: "", warn: false });
+    loadSkills();
   }
   // Stored data reads what is kept each time its page opens.
   if (next === "data") {

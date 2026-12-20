@@ -348,6 +348,26 @@ test("the Settings page reaches the store only with its five acts", () => {
   ]);
 });
 
+// The Skills page (Phase 6): six acts and an id on one channel, no path.
+test("the Settings page reaches skills only with its six acts and an id", () => {
+  const { sky, calls: sent } = preload();
+  assert.equal(typeof sky.skills, "function");
+  for (const act of ["install", "run", "approve", "update", "", 1, null])
+    sky.skills(act, "x");
+  sky.skills("add", { path: "C:\\evil" });
+  sky.skills("view", 5);
+  sky.invoke("skills", "list");
+  assert.deepEqual(sent, []);
+  sky.skills("list");
+  sky.skills("add", undefined, "C:\\extra");
+  sky.skills("enable", "id");
+  assert.deepEqual(sent, [
+    ["invoke", "skills", "list", undefined],
+    ["invoke", "skills", "add", undefined],
+    ["invoke", "skills", "enable", "id"],
+  ]);
+});
+
 // The Set up page's tool servers (Phase 6, K6): four acts and a plain
 // server name, nothing that adds a server or marks a tool.
 test("the Settings page reaches the tool servers only with its four acts", () => {
