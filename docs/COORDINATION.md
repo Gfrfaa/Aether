@@ -39,6 +39,7 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 | Agent | Files or area                               | Since      | Task                                                                        |
 | ----- | ------------------------------------------- | ---------- | --------------------------------------------------------------------------- |
 | Codex | Windows x64 personal build and verification | 2026-12-20 | Package the combined branch. Keep signing checks and updates policy intact. |
+| Claude | 7D schedules: `app/schedule.js`, `app/scheduler.js`, `app/notify.js`, schedule wiring in `app/main.js`, task sheet schedules in `app/bar.js`, `app/store.js` schedules schema | 2026-12-20 | Phase 7D (Q9 default) |
 
 ## UI ownership (owner, 2026-12-20: "Give ui to codex")
 
