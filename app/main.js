@@ -3877,8 +3877,9 @@ function connect() {
     model: modelSettings(config, providerEnv)[mode],
     ...(mode === "custom" ? { baseUrl: config.customBaseUrl } : {}),
     ...(mode === "here" ? { server: () => onDevice.start() } : {}),
-    // Claude reports its own state; it has no key.
-    ...(mode === "claude" ? { claude } : {}),
+    // Claude reports its own state; it has no key. Which of its roles is
+    // working (Phase 7C) shows in the task sheet; it decides nothing.
+    ...(mode === "claude" ? { claude, roleWorking } : {}),
     speed: config.speed,
     selected: (model) => {
       chosen = model;
@@ -4824,6 +4825,12 @@ async function runBackground(task) {
   else work.done?.(false);
   showTasks();
   setImmediate(drain);
+}
+// The role whose Claude request is in flight for the task in front (7C).
+function roleWorking(role) {
+  const task = tasks.current;
+  if (task && !task.done) book(() => task.working(role));
+  showTasks();
 }
 // The task sheet's rows, to the bar. `open` opens the sheet; otherwise the
 // bar only refreshes it when it is already showing.

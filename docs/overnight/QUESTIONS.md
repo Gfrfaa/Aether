@@ -298,3 +298,31 @@ From [08-plan-7-8-9-device.md](../prompts/08-plan-7-8-9-device.md), 2026-12-20. 
 **Recommendation.** When 7A adds holders that wait, release the lease while a question is open and acquire it again, with the same checks, after you answer.
 
 **Taken meanwhile.** Nothing changes until 7A.
+
+## Q27 · More roles: researcher, coding agent, memory manager
+
+**Background.** 7C built three roles inside one task's request (PRODUCT.md ROLE-1 to ROLE-8): a planner that writes an outline in words, the existing Claude round (the doer, the only one that proposes steps) and a checker that gives an opinion as a note. Your prompt asks for the coding-agent and memory-manager options to be written here, not built; the plan also names a researcher. Nothing is measured yet (LAPTOP row 32).
+
+**Options.**
+
+- Researcher: (a) none; (b) a background request that reads and summarises only a file or page you point it at, in words with no step field, shown to you and never passed to the doer; (c) as (b), and the summary is passed to the doer as untrusted data.
+- Coding agent: (a) none; (b) Claude Code in a separate, disposable folder with its own file tools, started only by you for one task, never with the desktop lease, and its changes shown as a diff you accept; (c) Claude Code on your real folders.
+- Memory manager: (a) none (today: saved preferences you write yourself); (b) a request that proposes a short note to keep after a task, kept only when you press Save in Settings; (c) notes kept automatically.
+
+**Recommendation.** Researcher (b) once row 31 shows the planner is worth its request; coding agent (a) for now, (b) at most, since it gives a model tools of its own, which every rule so far refuses; memory manager (b), never (c).
+
+**Taken meanwhile.** (a) for all three.
+
+## Q28 · Schedule approval in the task sheet
+
+**Background.** 7D's **Schedule** button is in the bar's task sheet. AGENTS.md says to keep approval separate from the bar, and the review window is where every other approval happens. Today that is acceptable only because a schedule can run unattended no more than read-only checks and the Tier 2 tools you name, and no Tier 2 tool exists yet.
+
+**Options.**
+
+- (a) Keep the task-sheet button for everything.
+- (b) Keep it for read-only checks; move the approval of any schedule that names a Tier 2 tool, or runs a saved procedure with Tier 2 background steps, to the review window, with the same hash, before such a procedure can be scheduled.
+- (c) Move every schedule approval to the review window.
+
+**Recommendation.** (b). It must be built before the first Tier 2 background tool is registered, since the parser already accepts `allowing <tool>`.
+
+**Taken meanwhile.** (a), with SECURITY.md noting that (b) is a precondition for Tier 2 schedules.
