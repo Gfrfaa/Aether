@@ -293,7 +293,11 @@ app
         workArea: { ...display.workArea, height: 320 },
       });
       await open("main");
-      await run('$("settings").style.maxHeight = "296px"; fit()');
+      await run('$("settings").style.maxHeight = "296px"');
+      // With reduced motion every style change is a 0.01 ms transition, so the
+      // limit only applies once a frame has passed. Wait for it, then measure.
+      await check('getComputedStyle($("settings")).maxHeight === "296px"');
+      await run("fit()");
       await check("innerWidth === 352 && innerHeight <= 297");
       await run('$("settings").scrollTop = $("settings").scrollHeight');
       if (!(await run('$("settings").scrollTop > 0')))
