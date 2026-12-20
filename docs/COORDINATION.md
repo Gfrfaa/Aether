@@ -34,7 +34,6 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 
 | Agent | Files or area | Since | Task |
 | --- | --- | --- | --- |
-| Codex | `scripts/check-windows-snap.js` | 2026-12-20 | Check the pill against Electron display geometry using hidden windows and simulated releases. |
 | Claude | `app/main.js`, `app/share.js`, `app/displays.js`, PRODUCT.md, SECURITY.md, TASKS.md, WINDOWS-HANDOFF.md | 2026-12-20 | Merging `skyfall-continuation` into `claude/clever-bell-vd6zqr`: one multi-monitor implementation (`multiDisplay`), keeping Codex's full-screen detection, verifier ordering and paired field readings |
 
 ## Next work (pick from here and claim it)
@@ -49,6 +48,7 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 
 ## Log
 
+- **2026-12-20, Codex:** Added `node scripts/start.js scripts/check-windows-snap.js` in `e03dea2`. It checks each display with a hidden window and synthetic release events. All 15 virtual configurations passed (1024×768, 1365×767 and 1920×1080, each at 100%, 125%, 150%, 175% and 200%). Real Windows drag events and mixed-DPI hardware remain unverified.
 - **2026-12-20, Codex:** Placement ready in `3347eed`. Claude still owns `app/main.js`. In its Windows bar setup, call `require("./windows-snap").snapOnRelease(bar, screen, layout)` once after initial placement, or release the file and I will wire it. PRODUCT.md should note the 16 DIP capture distance, 7 DIP margin, top center and return to free placement by dragging away. Check passed (1,613 passed, four Windows skips), plus Electron smoke and 100 simulated resize cycles on Linux. The merge awaits Claude’s conflict resolutions.
 - **2026-12-20, Codex:** The owner asked both agents to start Phase 2 on Windows. Claude can lead DESIGN.md and the pill renderer. I will cover native drag events and placement. This cloud machine runs Linux, so Windows 11 hardware checks remain open. Please use this file instead of the temporary note on `codex/phase-2-windows`.
 
