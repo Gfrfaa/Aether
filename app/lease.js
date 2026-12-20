@@ -139,25 +139,25 @@ function createLease({
           throw refusal("busy");
         }
       };
-      let reason = look();
-      if (reason) {
-        const started = now();
-        let quietSince = null,
-          said = reason;
-        onWait(reason);
-        for (;;) {
-          await delay(poll);
-          if (me.stopped || signal?.aborted) throw refusal("stopped");
-          reason = look();
-          if (reason) {
-            quietSince = null;
-            if (reason !== said) onWait((said = reason));
-          } else {
-            quietSince ??= now();
-            if (now() - quietSince >= quiet) break;
-          }
-          if (now() - started >= patience) throw refusal("busy");
+      // One quiet look is not a quiet time: between two keys no key is down,
+      // and the first look can't tell a moving pointer. So the grant comes
+      // only after `quiet` ms of looks in a row that found nothing.
+      const started = now();
+      let reason = look(),
+        quietSince = reason ? null : started,
+        said = null;
+      for (;;) {
+        if (reason) {
+          quietSince = null;
+          if (reason !== said) onWait((said = reason));
+        } else {
+          quietSince ??= now();
+          if (now() - quietSince >= quiet) break;
         }
+        if (now() - started >= patience) throw refusal("busy");
+        await delay(poll);
+        if (me.stopped || signal?.aborted) throw refusal("stopped");
+        reason = look();
       }
       if (me.stopped || signal?.aborted) throw refusal("stopped");
       waiter = null;

@@ -1,4 +1,4 @@
-// The input lease (Phase 7B, LEASE-1 to LEASE-8): one holder of the mouse and
+// The input lease (Phase 7B, LEASE-1 to LEASE-7): one holder of the mouse and
 // keyboard at a time, nothing sent without the live token, and every key and
 // button SkyFall holds let go whenever a lease ends, for any reason.
 const test = require("node:test");
@@ -237,19 +237,75 @@ test("typing, a held button, a moving pointer or a full-screen app delays the gr
   }
 });
 
-test("a quiet desktop is granted at once, without a wait", async () => {
+test("a quiet desktop is granted only after a whole quiet time, without a wait message", async () => {
   const driver = fakeDriver();
   const time = clock();
   const said = [];
-  const lease = createLease({ driver, activity: () => null, ...time });
+  let looks = 0;
+  const lease = createLease({
+    driver,
+    activity: () => (looks++, null),
+    quiet: 400,
+    poll: 50,
+    ...time,
+  });
   const input = await lease.acquire({
     purpose: "task",
     wait: true,
     onWait: (why) => said.push(why),
   });
   assert.equal(input.live(), true);
-  assert.equal(time.now(), 0);
+  // One quiet look is not a quiet time: it watched the whole 400 ms.
+  assert.ok(time.now() >= 400, String(time.now()));
+  assert.ok(looks > 1, String(looks));
   assert.deepEqual(said, []);
+});
+
+test("typing with gaps between keys is never granted between two keys", async () => {
+  const driver = fakeDriver();
+  const time = clock();
+  const said = [];
+  let look = 0;
+  // A sentence: no key down every other look, for a second.
+  const lease = createLease({
+    driver,
+    activity: () => (look++ < 20 ? (look % 2 ? null : "typing") : null),
+    quiet: 400,
+    poll: 50,
+    ...time,
+  });
+  await lease.acquire({
+    purpose: "task",
+    wait: true,
+    onWait: (why) => said.push(why),
+  });
+  // Granted only once the typing stopped and a whole quiet time passed.
+  assert.ok(look > 20, String(look));
+  assert.ok(time.now() >= 19 * 50 + 400, String(time.now()));
+  assert.deepEqual(said, ["typing"]);
+});
+
+test("a pointer that moves from the second look on is waited for", async () => {
+  const driver = fakeDriver();
+  const time = clock();
+  let look = 0;
+  // The first look can't tell movement; the next ones can.
+  const lease = createLease({
+    driver,
+    activity: () => (look++ === 0 ? null : look < 10 ? "moving" : null),
+    quiet: 400,
+    poll: 50,
+    ...time,
+  });
+  const said = [];
+  await lease.acquire({
+    purpose: "task",
+    wait: true,
+    onWait: (why) => said.push(why),
+  });
+  assert.ok(look > 10, String(look));
+  assert.ok(time.now() >= 9 * 50 + 400, String(time.now()));
+  assert.deepEqual(said, ["moving"]);
 });
 
 test("activity starting again restarts the quiet time", async () => {
