@@ -258,6 +258,7 @@ const {
 const { createModes, modeCommand } = require("./device/modes");
 const { registry } = require("./tools/registry");
 const { pointTarget } = require("./controls/map");
+const { createRouting } = require("./route-wiring");
 const { closeLabelWorker } = require("./pointing");
 const {
   isWorkflow,
@@ -623,6 +624,8 @@ const status = (text) => {
 // this one, in the status text it already shows. Nothing takes focus.
 function withQueue(text) {
   const count = book(() => tasks.waiting().length) ?? 0;
+  // Which task this request joined (SORT-6), while it is in front.
+  if (text) text = routing.label(text);
   if (!count || typeof text !== "string" || !text) return text;
   return text + " · " + tr("{count} queued", { count });
 }
@@ -1659,6 +1662,39 @@ const numbers = new Numbers({
     if (!busy) end("note", tr("Numbers hidden."));
   },
 });
+// The router ladder and sorting what the person says (D17, D20,
+// app/route-wiring.js): main.js's recognizers, in ladder order.
+const routing = createRouting({
+  config: () => config,
+  tr,
+  ui: (...args) => ui(...args),
+  end: (...args) => end(...args),
+  perf,
+  tasks: () => tasks,
+  recognize: (lang) => ({
+    stop: (text) => stopCommand(text, lang),
+    numbers: (text) => numberCommand(text, numbers.active, lang),
+    command: (text) => shortcuts.match(text, lang),
+    peek: (text) => shortcuts.peek(text, lang),
+    device: (text) =>
+      deviceQuestion(text, lang) ||
+      deviceChange(text, lang) ||
+      tier2Words(text, lang) ||
+      (!waylandOnly && playbookCall(text)),
+    procedure: isWorkflow,
+    kept: () => null,
+    point: (text) => pointTarget(text, lang),
+  }),
+  personStop: () => personStop(),
+  pause: (id) => taskAction("pause", id),
+  showTasks: () => showTasks(),
+  rerun: (words, said) => {
+    request = said;
+    void run(words);
+  },
+  state: () => ({ acted, runs }),
+});
+
 let numberedEpoch;
 async function navigate(command) {
   shortcuts.reset();
@@ -4473,6 +4509,7 @@ function connect() {
         end("note", tr("Stopped."));
         return Promise.resolve("");
       }
+      if (routing.control(text)) return Promise.resolve("");
       request = text;
       acted = false;
       // Every request that was heard is a task of its own.
@@ -4985,6 +5022,9 @@ ipcMain.on("command", (event, input) => {
   if (!input.trim() || input.length > 4000) return;
   // “Stop” typed in the bar stops here, like the Stop button. No model sees it.
   if (stopCommand(input, config.language)) return personStop();
+  // Control words and "new task" (SORT-3, SORT-6): local, at once.
+  if (routing.control(input)) return;
+  if (routing.isSeparate(input)) return routing.separate();
   // “Autonomous 45m” (Q29, AUTO-1): only typed here. No voice, model
   // reply, schedule, suggestion or screen text reaches this.
   const auto = autoCommand(input);
@@ -5322,33 +5362,37 @@ async function run(
   // `call` is a Device sheet button's own request (DM4): its words are only
   // a label, never matched as a command. A learned run's words are a label
   // too (8D).
-  const command =
-    call || learnedRun
-      ? undefined
-      : numberCommand(input, numbers.active, config.language);
+  // The router ladder picks the rung (D17, ROUTE-1 to ROUTE-8).
+  const rung = learnedRun ? null : routing.ladder(input, call);
+  if (rung?.why === "ask" || rung?.why === "not-yours")
+    return void routing.sayBack(input, rung);
+  if (rung?.rung === 0) return void personStop();
+  if (rung?.why === "forced") input = rung.text;
+  const command = rung?.why === "numbers" ? rung.hit.numbers : undefined;
   if (command === undefined) numbers.clear();
   const step =
-    call || learnedRun
-      ? null
-      : command === undefined
-        ? shortcuts.match(input, config.language)
-        : { action: "numbers", command };
-  const device =
-    !learnedRun &&
-    (call ||
-      (command === undefined &&
-        !step &&
-        (deviceQuestion(input, config.language) ||
-          deviceChange(input, config.language) ||
-          tier2Words(input, config.language) ||
-          (!waylandOnly && playbookCall(input)))));
-  const target =
-    !learnedRun && !step && !device && pointTarget(input, config.language);
-  const saved = !device && (!!learnedRun || isWorkflow(input));
+    command !== undefined
+      ? { action: "numbers", command }
+      : rung?.why === "command"
+        ? rung.hit
+        : null;
+  const device = !learnedRun && (call || (rung?.rung === 2 && rung.hit));
+  const target = rung?.name === "point";
+  const saved = !!learnedRun || rung?.rung === 3;
   // Only a request a model serves carries on from a checkpoint.
   const resumed =
     resume && !step && !device && !saved && !target ? resume : null;
   if (resumed) input = carryWords(input, resumed);
+  // Sorting what the person said (D20, SORT-1 to SORT-8): a model request
+  // may join one of their own tasks. Shown, and "new task" undoes it.
+  const join = queued
+    ? routing.joinOf(queued)
+    : !resumed && !call && rung?.rung === 6
+      ? routing.sortWords(input)
+      : null;
+  if (join?.kind === "wait" || join?.kind === "unclear")
+    return void routing.sayBack(input, join);
+  if (join?.cue === "new-task") input = join.text;
   // File operations stay local on GNOME. Replay still requests sharing.
   const localWorkflow =
     driver.gnome && saved && !learnedRun && managesWorkflows(input);
@@ -5378,7 +5422,7 @@ async function run(
     if (device?.playbook !== undefined)
       return void end("note", tr("Finish or stop the current task first."));
     if (device) return void alongside(input, device);
-    return void queueBehind(input);
+    return void queueBehind(input, routing.joins.has(join?.kind) && join);
   }
   if (live) live.interrupt();
   else cancel();
@@ -5494,7 +5538,8 @@ async function run(
           : () => {};
       if (!slot) throw Error(trace(claudeLimit));
       try {
-        const request = client.ask(input);
+        routing.shown(join, input, runId, tasks.current);
+        const request = client.ask(routing.joinWords(join, input));
         // Some clients interrupt themselves as they start, which cancels the
         // request's task. It is the same request.
         if (!tasks.current || tasks.current.done) newTask(input, resumed);
@@ -5534,11 +5579,11 @@ function alongside(input, device) {
   drain();
 }
 // Anything else waits behind the foreground task (QUEUE-1).
-function queueBehind(input) {
+function queueBehind(input, join = null) {
   let full = false;
   const task = book(() => {
     try {
-      return tasks.enqueue({ objective: input });
+      return tasks.enqueue({ objective: input, parent: join?.task });
     } catch (error) {
       full = error?.code === "full";
       throw error;
@@ -5554,6 +5599,7 @@ function queueBehind(input) {
     return;
   }
   quietly(() => marks().queued(task));
+  if (join) routing.shown(join, input, null, task);
   if (doingNow) status(doingNow);
   showTasks();
 }
@@ -6400,6 +6446,8 @@ function emergencyStop() {
   recording.cancel("emergency");
   book(() => learnedStore?.discard());
   book(() => replayWire?.cancel());
+  // What the person said before the stop is never joined (SORT-7).
+  routing.clear();
   stop();
   done();
   end("note", tr("Stopped."));

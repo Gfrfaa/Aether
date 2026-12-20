@@ -8016,6 +8016,105 @@
               "win",
             ],
             [
+              "pill-route-ask",
+              "Built-in commands only",
+              "A sentence made only of built-in commands could be several local commands or one task for Claude. Aether asks once and sends nothing. The words stay in the field; sent alone, each runs here, and “use Claude for this:” sends all of it to Claude. A command that is only part of a bigger request goes to Claude as that request.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("type", "volume up and open notepad"),
+                    psheet(
+                      "Reply",
+                      '<p class="sp2">These are built-in commands. Send them one at a time to run them here, or start with “use Claude for this:” to ask Claude for all of it.</p><p class="cap">Your words are still in the field. Nothing was sent.</p>',
+                    ),
+                  ),
+                ),
+              "win",
+            ],
+            [
+              "pill-sort-wait",
+              "Half an instruction",
+              "Words that end open (“and”, “and then”, a trailing comma) never start anything. The words stay in the field to finish.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("type", "Rename the photos and then"),
+                    psheet(
+                      "Reply",
+                      '<p class="sp2">Go on. Send it when the instruction is finished.</p><p class="cap">Your words are still in the field. Nothing was sent.</p>',
+                    ),
+                  ),
+                ),
+              "win",
+            ],
+            [
+              "pill-sort-ask",
+              "Add to it, or a new task?",
+              "Words that point back (“and make it red”) while the last task was in another app. Aether asks instead of guessing. Starting with “also” adds it; “new task:” keeps it separate, and that answer is remembered for this kind of phrase.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("type", "and make it red"),
+                    psheet(
+                      "Reply",
+                      '<p class="sp2">Add this to the last task, or start a new one? Start with “also” to add it, or “new task:” for a new one.</p><p class="cap">Your words are still in the field. Nothing was sent.</p>',
+                    ),
+                  ),
+                ),
+              "win",
+            ],
+            [
+              "pill-sort-two",
+              "Two tasks fit",
+              "“Do it” while two of the person’s own tasks are live. Aether never picks one.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("type", "do it"),
+                    psheet(
+                      "Reply",
+                      '<p class="sp2">More than one task fits. Start with “new task:” to keep it separate, or stop the other task first.</p><p class="cap">Your words are still in the field. Nothing was sent.</p>',
+                    ),
+                  ),
+                ),
+              "win",
+            ],
+            [
+              "pill-sort-joined",
+              "Adding to a task",
+              "A follow-up (“and make it bold”) joins the person’s own task it points back to. The pill first says “Adding to: Make the heading blue · type “new task” to undo”, then every status line starts with that task’s name while it is in front, and “new task” undoes the join before anything was done. Control words (stop, never mind, pause the task) act at once on the person’s own task and approve nothing.",
+              () =>
+                pillScene(
+                  pill(
+                    "think",
+                    "Adding to: Make the heading blue · Thinking…",
+                    { w: 400 },
+                  ),
+                ),
+              "win",
+            ],
+            [
+              "pill-sort-separated",
+              "Kept separate",
+              "After “new task”: a waiting task forgets the join; a request in flight that hasn’t acted is asked again as its own task.",
+              () => pillScene(pill("idle", "Kept as a new task.")),
+              "win",
+            ],
+            [
+              "pill-sort-too-late",
+              "Too late to separate",
+              "On failure: once Aether acted on the joined request, nothing is stopped or repeated by itself. The person stops it and asks again.",
+              () =>
+                pillScene(
+                  pill(
+                    "idle",
+                    "Aether has already acted on it. Stop it, then ask again.",
+                    { w: 400 },
+                  ),
+                ),
+              "win",
+            ],
+            [
               "pill-failure",
               "Stopped",
               "The window changed, so it stopped. It says why and does not try again by itself.",
