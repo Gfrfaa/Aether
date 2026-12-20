@@ -499,3 +499,63 @@ test("quitting closes the Settings window", (t) => {
   main.appEvents.emit("before-quit");
   assert.equal(fake.made[0].destroyed, true);
 });
+
+// The gear in the pill asks main to open the window (settings:open).
+test("the bar's gear asks for the Settings window, and only the bar can", (t) => {
+  const { main, fake, settings } = withSettings(t);
+  const before = main.sent.length;
+  main.ipcMain.emit("settings:open", main.fromBar, "voice");
+  assert.equal(fake.made.length, 1);
+  assert.equal(settings.page, "voice");
+  // The bar stays as it is: nothing opens in it.
+  assert.deepEqual(on(main.sent.slice(before), "ui"), []);
+  // Another window, a frame inside the bar or the Settings window itself
+  // cannot ask.
+  main.ipcMain.emit("settings:close", fromWin(fake.made[0]));
+  assert.equal(settings.active, false);
+  const other = fromWin(fake.made[0], { name: "inner" });
+  main.ipcMain.emit("settings:open", other, "main");
+  main.ipcMain.emit("settings:open", { sender: {}, senderFrame: {} }, "main");
+  assert.equal(fake.made.length, 1);
+});
+
+test("the gear's request takes a page name and nothing else", (t) => {
+  const { main, fake, settings } = withSettings(t);
+  main.ipcMain.emit("settings:open", main.fromBar, { page: "ai" });
+  main.ipcMain.emit("settings:open", main.fromBar, "x".repeat(100));
+  main.ipcMain.emit("settings:open", main.fromBar, "not-a-page");
+  assert.equal(fake.made.length, 1);
+  assert.equal(settings.page, "main");
+});
+
+test("if the window cannot open, the gear opens Settings in the bar", (t) => {
+  const { main, fake } = withSettings(t);
+  main.inside.settingsWindow.create = () => {
+    throw Error("no window");
+  };
+  const before = main.sent.length;
+  main.ipcMain.emit("settings:open", main.fromBar, "ai");
+  assert.equal(fake.made.length, 0);
+  assert.deepEqual(on(main.sent.slice(before), "ui").at(-1), ["open", "ai"]);
+});
+
+test("off Windows the gear's request does nothing", (t) => {
+  const main = loadMain(t, { platform: "linux", driver: desk() });
+  const fake = windows();
+  main.inside.settingsWindow.create = fake.create;
+  const before = main.sent.length;
+  main.ipcMain.emit("settings:open", main.fromBar, "main");
+  assert.equal(fake.made.length, 0);
+  assert.deepEqual(main.sent.slice(before), []);
+});
+
+test("the gear on Windows sends the request; elsewhere it opens in the bar", () => {
+  const source = fs.readFileSync(
+    path.join(__dirname, "..", "app", "settings.js"),
+    "utf8",
+  );
+  assert.match(
+    source,
+    /\$\("gear"\)\.onclick = \(\) =>[\s\S]{0,300}sky\.send\("settings:open"/,
+  );
+});

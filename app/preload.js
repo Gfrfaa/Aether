@@ -149,6 +149,13 @@ contextBridge.exposeInMainWorld("sky", {
         ipc.send("task", act, id);
       return;
     }
+    // The gear asks for the Settings window: a page name, nothing else.
+    if (name === "settings:open") {
+      const [page = "main"] = args;
+      if (args.length <= 1 && typeof page === "string" && page.length <= 32)
+        ipc.send("settings:open", page);
+      return;
+    }
     // Push-to-talk's release (app/talk.js): the word alone, nothing with it.
     if (name === "talk") {
       ipc.send("talk");

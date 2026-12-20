@@ -1150,8 +1150,14 @@ function applyPrefs(next) {
 }
 
 if (!separateSettings) {
-  $("gear").onclick = () =>
-    $("settings").hidden ? openSettings() : closeSettings();
+  // On Windows the gear asks main for the Settings window, which opens it in
+  // the bar if it can't (main.js "settings:open").
+  $("gear").onclick = () => {
+    if (!$("settings").hidden) closeSettings();
+    else if (prefs?.platform === "win32" && !prefs.wayland)
+      sky.send("settings:open", "main");
+    else openSettings();
+  };
   // Clicking anywhere else closes Settings, in the bar or in another app. Not
   // while that would lose something: text that isn't saved, keys being recorded
   // or a permission people are turning on in the system's own settings.
