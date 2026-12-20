@@ -2,7 +2,7 @@
 
 # Every screen
 
-194 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+205 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
@@ -10,9 +10,9 @@
 - [Practice](#practice) (5)
 - [The bar](#the-bar) (11)
 - [The Windows pill](#the-windows-pill) (58)
-- [Asking first](#asking-first) (21)
+- [Asking first](#asking-first) (30)
 - [On screen marks](#on-screen-marks) (4)
-- [Settings](#settings) (35)
+- [Settings](#settings) (37)
 - [Menus](#menus) (6)
 - [When something is off](#when-something-is-off) (14)
 - [Updates](#updates) (5)
@@ -776,6 +776,60 @@
 
 <img src="screens/ask-mode-crash.jpg" width="500" alt="Mode still on at start" />
 
+### Start a tool server to list its tools
+
+`ask-mcp-start` · Typed only: add mcp server, a name, the program. The exact program, arguments and folder first. Don’t start, Stop or silence starts nothing.
+
+<img src="screens/ask-mcp-start.jpg" width="500" alt="Start a tool server to list its tools" />
+
+### Add a tool server
+
+`ask-mcp-add` · The tools it offers and the ones Aether refused. Don’t add keeps nothing.
+
+<img src="screens/ask-mcp-add.jpg" width="500" alt="Add a tool server" />
+
+### Tool server added
+
+`ask-mcp-added` · Each of its tools asks before it runs.
+
+<img src="screens/ask-mcp-added.jpg" width="500" alt="Tool server added" />
+
+### Tool server not added
+
+`ask-mcp-no` · After a no to either question, Stop or silence.
+
+<img src="screens/ask-mcp-no.jpg" width="500" alt="Tool server not added" />
+
+### Tool server failed
+
+`ask-mcp-failed` · It didn’t start, didn’t speak MCP, sent too much or offered no tool Aether can check. Aether ended it.
+
+<img src="screens/ask-mcp-failed.jpg" width="500" alt="Tool server failed" />
+
+### Run a server tool
+
+`ask-mcp-call` · Your AI proposed it. The values first; Don’t run, Stop or silence runs nothing.
+
+<img src="screens/ask-mcp-call.jpg" width="500" alt="Run a server tool" />
+
+### Server tool not run
+
+`ask-mcp-not-run` · Nothing started and nothing was sent.
+
+<img src="screens/ask-mcp-not-run.jpg" width="500" alt="Server tool not run" />
+
+### A server tool answered
+
+`ask-mcp-result` · Aether’s words first, then the answer as text. It is only shown.
+
+<img src="screens/ask-mcp-result.jpg" width="500" alt="A server tool answered" />
+
+### Server tool didn’t answer
+
+`ask-mcp-timeout` · Ended after the time limit, never tried again.
+
+<img src="screens/ask-mcp-timeout.jpg" width="500" alt="Server tool didn’t answer" />
+
 ## On screen marks
 
 ### Pointer
@@ -971,6 +1025,18 @@
 `settings-setup-failed` · Windows · A file that fails its check is thrown away. Nothing is installed.
 
 <img src="screens/settings-setup-failed.jpg" width="500" alt="Set up: download failed" />
+
+### Set up: tool servers
+
+`settings-setup-servers` · Windows · Each server the person added: on or off, Remove asks first. Nothing here adds one.
+
+<img src="screens/settings-setup-servers.jpg" width="500" alt="Set up: tool servers" />
+
+### Set up: tool servers unreadable
+
+`settings-setup-servers-error` · Windows · The list couldn’t be read. Nothing starts.
+
+<img src="screens/settings-setup-servers-error.jpg" width="500" alt="Set up: tool servers unreadable" />
 
 ### Stored data
 

@@ -138,3 +138,10 @@ In build order. O = Opus, S = Sonnet. Owner questions Q5 to Q24 are in docs/over
 - [x] WORK · Working indicator: the bar no longer seems to vanish while Aether works (owner request, 2026-12-20). `app/working.js` (one click-through, always-on-top, content-protected, focus-less window at the bar's place, shown only while the bar is parked for a task), page `app/working.html`, `working-page.js`, `working-preload.js`, `working.css`; thin wiring in `app/main.js`; screens `pill-working`, `pill-working-waiting`, `pill-working-paused`, `pill-working-still`; strings in ko, zh-Hans, zh-Hant. PRODUCT WORK-1 to 8; laptop rows 104 to 106. Left: measure on Windows 11 hardware.
 - [ ] Design: draw the task sheet, Device page, recording indicator, suggestion chip and Stored data list in design/prototype.html and show the owner before any of them is built
 - [ ] Deferred if the budget runs out, first to go first: section 10 items 7 to 3; LV3's model route and LV4's model runs; DM5; 7C researcher and verifier; 8B's Claude tidy; DM3 winget; Hindi and Hinglish phrases
+
+## Phase 6 · MCP client (K5, K6, S-MCP; PRODUCT.md MCP-1 to MCP-14)
+
+- [x] K5 · MCP client over stdio, no new dependency (`app/mcp/`): owner-added servers only, from the bar's typed words with two approval questions; exact executable, argument list, fixed folder, allow-list environment; tools capped and schema-checked at registration and at every call; `mcp.<server>.<tool>` in the one registry at Tier 2; results are capped text shown to the person only; one call at a time; ended on every path (Claude, 2026-12-20; untested on Windows)
+- [x] K6 · Tool servers on Settings › Set up: list, Turn off or on, Remove (asks first); read-only mark typed in the bar (Claude, 2026-12-20; untested on Windows)
+- [ ] Laptop row 82: one harmless local server added, a call allowed and one refused, Stop during a call
+- [ ] Extra, deferred: tools with list or nested inputs, server resources and prompts, the HTTP transport, Korean and Chinese typed words, a per-tool read-only switch on the Set up page

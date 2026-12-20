@@ -306,3 +306,12 @@ The glass strip that stands in for the bar while it is out of the way (PRODUCT.m
 | 104 | Start a full-screen video (F11 in Edge) or a borderless game, then press the shortcut and ask Aether to type a line into Notepad, and again to scroll the page. Watch the top of the screen while it works | Is it visible over the full-screen app? The strip shows **Working** with the turning circle and the stop keys the whole time the bar is away, never steals the keyboard (the game or video keeps it) and goes when the task ends, on Stop and on the emergency keys. With Windows animations off, nothing moves but the slow circle |
 | 105 | Drag the bar over a Notepad button (for example the Close of a tab), then ask Aether to click that button | Does a click pass through it? The click lands on Notepad, under the strip; no “Aether doesn’t click its own windows”; nothing is clicked twice. Then open Settings beside it and ask for a click inside Settings: still refused |
 | 106 | While the strip shows, take a picture with Win + Shift + S and with the Snipping Tool's video, and ask Aether `screenshot` | Is it absent from a screenshot? It is not in any of the pictures, and the strip did not blink (on Windows 11 it stays on screen while the picture is taken). Note the Windows build |
+
+## Tool servers (MCP, row 82)
+
+Phase 6, K5 and K6 (PRODUCT.md MCP-1 to MCP-14). Use a harmless local server, for example the reference "everything" or "filesystem" server run with `node.exe` against a scratch folder. Nothing here needs a key.
+
+| #   | Check | Pass when |
+| --- | ----- | --------- |
+| 82  | Type `add mcp server scratch "C:\Program Files\nodejs\node.exe" <path to the server's .js file> <scratch folder>`, press **Start it**, then **Add server**. Ask Claude to use one of its tools; press **Run** once and **Don’t run** once. Ask again and press Stop while it runs. Open Settings › Set up, press **Turn off**, ask again; then **Remove** and **Keep it**, then **Remove** again. Try `add mcp server bad C:\Windows\System32\cmd.exe`. Check Task Manager after each step | The two questions show the exact program, arguments, folder and tools. Run shows “scratch answered:” and the tool’s words; Don’t run runs nothing. Stop ends at once and no `node.exe` stays in Task Manager after any step. Turned off, Claude isn’t offered its tools. Keep it keeps it; Remove removes it. `cmd.exe` is refused with “Aether never starts a command shell…” |
+

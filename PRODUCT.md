@@ -91,6 +91,7 @@ Some topics have their own document, and this guide links to it instead of repea
 | [Workflows](#workflows)                                   | ✅  |   ✅    |  🟡   | Steps that look for a button by name need X11. Not on niri or Sway                                                    |
 | [Schedules](#schedules)                                   | ➖  |   🟡    |  ➖   | Device checks run by themselves; workflows wait for Run now. Not yet tried on a real laptop (wake, charger, toasts)   |
 | [Suggestions](#suggestions)                               | ➖  |   🟡    |  ➖   | Off by default. Repeated steps and paused tasks only. Not yet tried on a real laptop (toasts, microphone sign)        |
+| [Tool servers (MCP)](#tool-servers-mcp)                   | ➖  |   🟡    |  ➖   | Added only from typed words; each tool asks before it runs. Not yet tried on Windows                                 |
 | [Screenshots and recordings](#screenshots-and-recordings) | ✅  |   ✅    |  🟡   | No recording on niri or Sway                                                                                          |
 | [Menus, shortcut and login](#menus-shortcut-and-login)    | ✅  |   🟡    |  🟡   | On GNOME with Wayland, people add the shortcut in the system settings                                                 |
 | [Automatic updates](#updates)                             | ➖  |   ➖    |  ➖   | Off in Aether until it has its own releases and certificate                                                           |
@@ -1344,6 +1345,69 @@ Type `autonomous` in the bar and Aether works without asking for 30 minutes, exc
 - **AUTO-9 · A cap on sends.** At most 20 sends per run; the 21st asks.
 
 Not yet: the record is kept for the run only (not in the device journal), and a recipient's name is recorded only when a local source gives one; none does yet, so sends show the time without a name.
+
+## Tool servers (MCP)
+
+Give Claude more tools by adding an MCP server: a program on this PC that offers tools over the Model Context Protocol, such as a notes or files server. Type it in the bar, with the program and its arguments exactly as it should start:
+
+```text
+add mcp server notes "C:\Program Files\nodejs\node.exe" C:\Tools\notes-server.js
+remove mcp server notes
+turn off mcp server notes
+turn on mcp server notes
+mark mcp tool mcp.notes.search read-only
+mark mcp tool mcp.notes.search ask
+mcp servers
+```
+
+Aether asks twice in its approval window. First whether to start the program to see its tools, showing the exact program, its arguments and its folder. Then, after it has listed them and been ended, whether to add it, showing each tool it offers and the ones Aether refused. From then on Claude may propose one of its tools (as `mcp.notes.search`), and Aether asks before each run, showing the values it would send. What the tool answers is shown to you after Aether’s own words and goes nowhere else. **Settings › Set up** lists the servers with **Turn off** or **Turn on** and **Remove**. English words only for now.
+
+### Rules
+
+| Rule | What must stay true |
+| --- | --- |
+| **MCP-1** | Only you add a server, by typing `add mcp server` in the bar. Heard words are told to type it. A model reply, a tool’s answer, a skill, a schedule, a suggestion, a page, a file and the screen can’t add, change, turn on or mark one; the Set up page can only list, turn off or on and remove. |
+| **MCP-2** | Adding asks twice in the approval window: to start the program (the exact program, arguments and folder), then to add it (the tools it offers and those refused). A no, Stop, a closed window or silence at either question adds nothing; at the first nothing starts. |
+| **MCP-3** | The program is one executable named by its full path or found on PATH by its exact name; on Windows only an `.exe`. A command shell, PowerShell, WSL or a script host is refused, and so are an interpreter’s flags for code written on the line (`node -e`, `python -c`). It starts with an argument list, never a shell or a command line built from text, in its own folder under Aether’s data folder. |
+| **MCP-4** | Its environment is built from a short list of what Windows programs need (`PATH`, `SystemRoot`, `TEMP` and the like). No `ANTHROPIC_*`, `*_API_KEY`, `*_API_TOKEN`, proxy, Aether, Electron or Node setting, and nothing that looks like a key, token, secret or password. |
+| **MCP-5** | Aether adds no network destination. What the program does on the internet is its own; the first question says so. |
+| **MCP-6** | A server may list at most 32 tools. A tool is offered only when its input is a flat object of strings with a length (or a list of choices), numbers and whole numbers with a range, and true or false: any other JSON Schema keyword, a nested object or list, an open shape, a description over 4000 characters or a schema over 8 KB refuses it. Each tool is checked again against the schema you approved at every call: unknown keys, wrong types and values out of range or over 16 KB in all refuse the call before anything starts. |
+| **MCP-7** | Each tool joins Aether’s one registry as `mcp.<server>.<tool>`, with the built-in tools, at Tier 2. A name can never be one of Aether’s own; two server tools that would share a name both go. Only your typed `mark … read-only`, after a question, lets a tool run without asking; `mark … ask` puts the question back. |
+| **MCP-8** | Each call asks first in the approval window with its values, unless you marked the tool read-only. Only **Run** there runs it; **Don’t run**, Stop, a closed window or silence runs nothing. There is no “allow without asking” for a server tool. |
+| **MCP-9** | A call starts the program, checks that its tool list is exactly the one you approved, makes the one call and ends the program. A server whose list changed is turned off until you add it again. One call at a time, and nothing is ever retried. |
+| **MCP-10** | What a tool answers is untrusted data: text only, control characters removed, at most 4000 characters, with Aether’s words first. It is shown to you and nothing else: never run, never read as a command, never sent to Claude, and never able to make a schedule, a procedure, a note, a server, an approval or a mode. |
+| **MCP-11** | Set up lists each server with its program’s name, how many tools and whether it is on. **Remove** asks first; the program and its folder stay on the PC. The list lives in `mcp-servers.json` in Aether’s data folder, checked again whenever it is read: a record that names a shell, a changed tool list or an unknown key is left out. At most 8 servers. |
+| **MCP-12** | Every program ends with its call or its listing, and at once on Stop, the emergency stop, quit and a crash. A message over 1 MB, more than 200 messages Aether didn’t ask for, anything that isn’t JSON-RPC, or no answer within 15 seconds (starting, listing) or 60 seconds (a call) ends it. Its stderr is read and thrown away. A request from the program (sampling, roots, elicitation) is answered “not supported”. On Windows its own child programs end with it (`taskkill /T`). |
+| **MCP-13** | The device journal records the tool’s name, its tier and the outcome (done, failed, refused), never a value or an answer. |
+| **MCP-14** | Claude gets the tools’ names, inputs and the server’s short descriptions as untrusted data, and may propose one call, never together with steps or a device change. Claude Code’s own MCP tools stay off (D3). |
+
+### Screens
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="design/screens/ask-mcp-start.jpg" width="280" alt="Start a tool server to list its tools"><br>Start a tool server to list its tools<br><code>ask-mcp-start</code></td>
+<td align="center" width="33%"><img src="design/screens/ask-mcp-add.jpg" width="280" alt="Add a tool server"><br>Add a tool server<br><code>ask-mcp-add</code></td>
+<td align="center" width="33%"><img src="design/screens/ask-mcp-added.jpg" width="280" alt="Tool server added"><br>Tool server added<br><code>ask-mcp-added</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/ask-mcp-no.jpg" width="280" alt="Tool server not added"><br>Tool server not added<br><code>ask-mcp-no</code></td>
+<td align="center" width="33%"><img src="design/screens/ask-mcp-failed.jpg" width="280" alt="Tool server failed"><br>Tool server failed<br><code>ask-mcp-failed</code></td>
+<td align="center" width="33%"><img src="design/screens/ask-mcp-call.jpg" width="280" alt="Run a server tool"><br>Run a server tool<br><code>ask-mcp-call</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/ask-mcp-not-run.jpg" width="280" alt="Server tool not run"><br>Server tool not run<br><code>ask-mcp-not-run</code></td>
+<td align="center" width="33%"><img src="design/screens/ask-mcp-result.jpg" width="280" alt="A server tool answered"><br>A server tool answered<br><code>ask-mcp-result</code></td>
+<td align="center" width="33%"><img src="design/screens/ask-mcp-timeout.jpg" width="280" alt="Server tool didn’t answer"><br>Server tool didn’t answer<br><code>ask-mcp-timeout</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/settings-setup-servers.jpg" width="280" alt="Set up: tool servers"><br>Set up: tool servers<br><code>settings-setup-servers</code></td>
+<td align="center" width="33%"><img src="design/screens/settings-setup-servers-error.jpg" width="280" alt="Set up: tool servers unreadable"><br>Set up: tool servers unreadable<br><code>settings-setup-servers-error</code></td>
+</tr>
+</table>
+
+Not built yet: tools that take lists or nested values, resources and prompts from a server, the HTTP transport, Korean and Chinese words for the typed commands, and a per-tool read-only switch on the Set up page (it is typed for now). Untested on Windows: everything here ran on Linux with a Node.js fake server only.
+
+**Code and tests.** [tools.js](app/mcp/tools.js) (pure: schema checks and registry definitions), [client.js](app/mcp/client.js) (stdio JSON-RPC), [env.js](app/mcp/env.js), [servers.js](app/mcp/servers.js) (typed words, program checks, the list file), [wiring.js](app/mcp/wiring.js) (adding, calling, Set up, stop), [local.js](app/mcp/local.js) (files, PATH, `taskkill`), [main.js](app/main.js) (`mcp`, `mcpWords`, the `mcp` channel, the stop paths), [claude-code.js](app/intelligence/claude-code.js) (`mcp` in the reply, `serverTools`), [settings.js](app/settings.js) (`serverRows`). Tests: [mcp](test/mcp.test.js) with the fake server [mcp-server.js](test/fixtures/mcp-server.js), [mcp wiring](test/mcp-wiring.test.js).
 
 ## Screenshots and recordings
 

@@ -199,6 +199,8 @@ const {
   tools: tier2Tools,
 } = require("./device/tier2");
 const { createScheduler } = require("./scheduler");
+const { createLocalMcp } = require("./mcp/local");
+const { command: mcpCommand } = require("./mcp/servers");
 const {
   parse: scheduleWords,
   quietNow,
@@ -1158,6 +1160,33 @@ const deviceTier2 = createTier2({
   tr,
 });
 resources.own("device-tier2", () => deviceTier2.close());
+// Phase 6 (K5, K6, PRODUCT.md MCP-1 to MCP-14): the person's own MCP
+// servers (app/mcp). Made when first needed; nothing starts until a typed
+// add or a call the person allows, and every program ends with its call.
+let mcpServers = null;
+function mcp() {
+  mcpServers ??= createLocalMcp({
+    dir: app.getPath("userData"),
+    review: (words, signal) => deviceReview(words, signal),
+    journal: {
+      intend: (entry) => journalled().intend(entry),
+      finish: (intent, result) => journalled().finish(intent, result),
+    },
+    tr,
+  });
+  return mcpServers;
+}
+resources.own("mcp", () => mcpServers?.close());
+// The bar's typed words about servers, one at a time (MCP-2).
+async function mcpWords(words) {
+  if (words.act === "show") return void openSettingsWindow("setup");
+  if (busy || executing !== undefined || reviewing())
+    return end("note", tr("Finish or stop the current task first."));
+  const said = await mcp()
+    .words(words)
+    .catch(() => tr("Aether couldn’t do that."));
+  end("note", said ?? tr("Aether couldn’t do that."));
+}
 // The Device sheet and playbooks (DM4, DM6, PRODUCT.md DEVICE-21 to
 // DEVICE-31): app/device/screen.js and app/device/playbooks.js. The sheet's
 // buttons come on the bar's "task" message; facts are read only while it
@@ -1962,6 +1991,15 @@ handle("set", change);
 // exports; it can't add or change a record. Delete asks in the approval
 // window, and nothing is deleted while a task runs. Export goes to the file
 // the person picks in the save dialog; the page never names or learns a path.
+// The Set up page's tool servers (Phase 6, K6, MCP-11): the Settings
+// window's own top frame only. It lists, turns on or off and removes, which
+// asks first; nothing here can add a server or mark a tool.
+const mcpActs = ["list", "on", "off", "remove"];
+ipcMain.handle("mcp", async (event, act, name) => {
+  if (!settingsWindow.owns(event)) throw Error("Unknown window.");
+  if (!mcpActs.includes(act)) throw Error("Unknown act.");
+  return act === "list" ? mcp().view() : mcp().act(act, name);
+});
 let storedData = null;
 ipcMain.handle("store", async (event, act, collection, id) => {
   if (!settingsWindow.owns(event)) throw Error("Unknown window.");
@@ -2711,6 +2749,7 @@ function holdQueue() {
 // Disconnect and quit also end a Claude sign-in that is still waiting.
 function personStop() {
   autonomy.stop("stop");
+  mcpServers?.stop();
   claude.cancelLogin();
   stop();
   holdQueue();
@@ -4494,6 +4533,10 @@ function connect() {
               { source: "model", tainted: tainted === false ? false : true },
               guard.signal,
             ),
+          // Phase 6 (MCP-6 to MCP-10): the tools of the person's servers,
+          // and one call, which asks first unless the person marked it.
+          mcpTools: () => book(() => mcp().offered()) ?? [],
+          mcp: (call) => mcp().call(call, guard.signal),
         }
       : {}),
     screenshotSent: () => {
@@ -4980,6 +5023,13 @@ ipcMain.on("command", (event, input) => {
     const words = playbookCommand(input);
     if (words) return playbookWords(words);
   }
+  // “Add mcp server …”, “remove mcp server …” and the rest (Phase 6,
+  // MCP-2). Only typed here: no voice, model reply, tool answer, schedule
+  // or screen text reaches this.
+  if (!waylandOnly) {
+    const words = mcpCommand(input);
+    if (words) return void mcpWords(words);
+  }
   // “Gaming mode”, “leave mode”, “gaming mode closes …” (DM7). Typed only.
   if (!waylandOnly) {
     const words = modeCommand(input)?.mode;
@@ -5256,6 +5306,12 @@ async function run(
     return void end(
       "note",
       tr("To make or change a playbook, type it in the bar."),
+    );
+  // And a server (MCP-2).
+  if (!call && !learnedRun && mcpCommand(input))
+    return void end(
+      "note",
+      tr("To add or change a tool server, type it in the bar."),
     );
   acted = false;
   const runId = ++runs;
@@ -6318,6 +6374,7 @@ function emergencyStop() {
   // That includes freeing the pointer, whatever pinned it.
   inputLease.revoke("emergency");
   autonomy.stop("stop");
+  mcpServers?.stop();
   // Then the whole queue (Phase 7A, QUEUE-6): every running, waiting and
   // background task is cancelled, and nothing begins again in this tick.
   // Rows from before a restart lose their checkpoints too.
@@ -6465,6 +6522,11 @@ else
       quietly(() => inputLease.revoke("crash")),
     );
     process.on("exit", () => quietly(() => inputLease.revoke("exit")));
+    // Every MCP server the person added ends too (Phase 6, MCP-12).
+    process.on("uncaughtExceptionMonitor", () =>
+      quietly(() => mcpServers?.stop()),
+    );
+    process.on("exit", () => quietly(() => mcpServers?.stop()));
     // A task that was running when Aether stopped is now paused with
     // "Aether restarted" (P4b). Nothing is carried on: the bar offers it.
     quietly(() => {
