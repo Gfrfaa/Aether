@@ -1704,6 +1704,81 @@ const korean = {
     "SkyFall 자체 폴더 밖의 파일을 고르세요.",
   "Couldn’t export. Nothing was saved.":
     "내보낼 수 없습니다. 아무것도 저장하지 않았습니다.",
+  // Set up page (S-SETUP).
+  "Set up": "설정 마법사",
+  "Claude, voice, local models and what this PC still needs":
+    "Claude, 음성, 로컬 모델, 이 PC에 아직 필요한 것",
+  "Not available yet": "아직 사용할 수 없음",
+  Optional: "선택 사항",
+  Open: "열기",
+  "Open page": "페이지 열기",
+  "Download {size}": "{size} 다운로드",
+  "Downloading {done} of {size}": "{size} 중 {done} 다운로드 중",
+  "Claude and ChatGPT": "Claude와 ChatGPT",
+  "On this PC": "이 PC에서",
+  Windows: "Windows",
+  "On the laptop": "노트북에서",
+  "Couldn’t read the setup items.": "설정 항목을 읽지 못했습니다.",
+  "Download cancelled. What arrived is kept, so Carry on continues from there.":
+    "다운로드를 취소했습니다. 받은 부분은 보관되므로 계속하기를 누르면 이어서 받습니다.",
+  "Claude Code": "Claude Code",
+  "Found on this PC": "이 PC에서 찾았습니다",
+  "Not found. SkyFall uses it for Claude, with your Claude plan":
+    "찾지 못했습니다. SkyFall은 Claude 요금제로 Claude를 쓸 때 이것을 사용합니다",
+  "Found, but not signed in yet. Open it in Settings, Your AI":
+    "찾았지만 아직 로그인하지 않았습니다. 설정의 내 AI에서 여세요",
+  "ChatGPT sign-in": "ChatGPT 로그인",
+  "Opens OpenAI’s own page. SkyFall never sees your password":
+    "OpenAI의 공식 페이지가 열립니다. SkyFall은 비밀번호를 보지 않습니다",
+  Allowed: "허용됨",
+  "Turned off for SkyFall in Windows":
+    "Windows에서 SkyFall용으로 꺼져 있습니다",
+  "Windows says only when you try. Open the privacy page to check":
+    "Windows는 사용해 볼 때만 알려 줍니다. 개인 정보 페이지를 열어 확인하세요",
+  "Speech to text": "음성 텍스트 변환",
+  "The built-in base model is in use": "내장 base 모델을 사용 중입니다",
+  "Better speech, small or medium": "더 나은 음성 인식, small 또는 medium",
+  "SkyFall can’t check these files yet. Not available yet":
+    "SkyFall이 아직 이 파일을 확인할 수 없습니다. 아직 사용할 수 없음",
+  "Eyes model, 2B": "눈 모델, 2B",
+  "Not part of this version yet": "이 버전에는 아직 없습니다",
+  "Here and checked": "받아서 확인했습니다",
+  "Checking the file": "파일을 확인하는 중",
+  "This PC doesn’t have enough memory for this model":
+    "이 PC는 이 모델에 필요한 메모리가 부족합니다",
+  "There isn’t enough free space": "여유 공간이 부족합니다",
+  "Download stopped. What arrived is kept":
+    "다운로드가 중단되었습니다. 받은 부분은 보관됩니다",
+  "Finds buttons and checks a click worked, only when Windows can’t say":
+    "Windows가 알려 주지 못할 때만 버튼을 찾고 클릭이 됐는지 확인합니다",
+  "Eyes model, 4B": "눈 모델, 4B",
+  "SkyFall can’t check this file yet. Not available yet":
+    "SkyFall이 아직 이 파일을 확인할 수 없습니다. 아직 사용할 수 없음",
+  "Backup brain, Qwen 35B-A3B": "백업 두뇌, Qwen 35B-A3B",
+  "Large. Listed only: SkyFall never starts it unless both clouds are away and you choose local only":
+    "용량이 큽니다. 목록에만 있습니다. 두 클라우드를 모두 쓸 수 없고 로컬 전용을 선택한 경우가 아니면 SkyFall이 시작하지 않습니다",
+  "Local runner": "로컬 실행기",
+  "llama-server comes with SkyFall. Magnitude isn’t checked and isn’t used":
+    "llama-server는 SkyFall에 포함되어 있습니다. Magnitude는 확인되지 않았고 사용하지 않습니다",
+  Ollama: "Ollama",
+  "Another way to run local models": "로컬 모델을 실행하는 다른 방법",
+  "Reading text on screen": "화면의 글자 읽기",
+  "Add a language in Windows settings if one is missing":
+    "언어가 없으면 Windows 설정에서 추가하세요",
+  "Speech voices": "음성 목소리",
+  "One per language, in Windows settings": "언어마다 하나씩, Windows 설정에서",
+  "Word hints": "단어 힌트",
+  "Names and words SkyFall should know": "SkyFall이 알아야 할 이름과 단어",
+  "Laptop checks": "노트북 점검",
+  "Plug in and set best performance. Point the eyes model at a Settings screenshot: the right spot in under half a second is good":
+    "전원을 연결하고 최고 성능으로 설정하세요. 눈 모델에 설정 화면 캡처를 보여 주고, 0.5초 안에 정확한 위치를 가리키면 좋습니다",
+  "The download failed. Check your internet connection.":
+    "다운로드에 실패했습니다. 인터넷 연결을 확인하세요.",
+  "The download stopped. Check your internet connection.":
+    "다운로드가 중단되었습니다. 인터넷 연결을 확인하세요.",
+  "There isn’t enough free space.": "여유 공간이 부족합니다.",
+  "The file didn’t arrive intact, so SkyFall threw it away. Nothing was installed.":
+    "파일이 온전히 도착하지 않아 SkyFall이 버렸습니다. 아무것도 설치되지 않았습니다.",
 };
 
 const simplifiedChinese = {
@@ -3358,6 +3433,79 @@ const simplifiedChinese = {
   "Pick a file outside SkyFall’s own folder.":
     "请选择 SkyFall 自己文件夹以外的文件。",
   "Couldn’t export. Nothing was saved.": "无法导出。没有保存任何内容。",
+  // Set up page (S-SETUP).
+  "Set up": "设置",
+  "Claude, voice, local models and what this PC still needs":
+    "Claude、语音、本地模型以及这台电脑还需要的东西",
+  "Not available yet": "暂不可用",
+  Optional: "可选",
+  Open: "打开",
+  "Open page": "打开页面",
+  "Download {size}": "下载 {size}",
+  "Downloading {done} of {size}": "正在下载 {done} / {size}",
+  "Claude and ChatGPT": "Claude 和 ChatGPT",
+  "On this PC": "在这台电脑上",
+  Windows: "Windows",
+  "On the laptop": "在笔记本电脑上",
+  "Couldn’t read the setup items.": "无法读取设置项。",
+  "Download cancelled. What arrived is kept, so Carry on continues from there.":
+    "下载已取消。已收到的部分会保留，点“继续”即可接着下载。",
+  "Claude Code": "Claude Code",
+  "Found on this PC": "已在这台电脑上找到",
+  "Not found. SkyFall uses it for Claude, with your Claude plan":
+    "未找到。SkyFall 通过它使用你的 Claude 套餐",
+  "Found, but not signed in yet. Open it in Settings, Your AI":
+    "已找到，但尚未登录。请在“设置”的“你的 AI”中打开",
+  "ChatGPT sign-in": "ChatGPT 登录",
+  "Opens OpenAI’s own page. SkyFall never sees your password":
+    "打开 OpenAI 自己的页面。SkyFall 永远看不到你的密码",
+  Allowed: "已允许",
+  "Turned off for SkyFall in Windows": "在 Windows 中已对 SkyFall 关闭",
+  "Windows says only when you try. Open the privacy page to check":
+    "Windows 只有在你尝试时才会告知。请打开隐私页面查看",
+  "Speech to text": "语音转文字",
+  "The built-in base model is in use": "正在使用内置的 base 模型",
+  "Better speech, small or medium": "更好的语音识别，small 或 medium",
+  "SkyFall can’t check these files yet. Not available yet":
+    "SkyFall 还无法校验这些文件。暂不可用",
+  "Eyes model, 2B": "视觉模型，2B",
+  "Not part of this version yet": "这个版本中还没有",
+  "Here and checked": "已下载并校验",
+  "Checking the file": "正在校验文件",
+  "This PC doesn’t have enough memory for this model":
+    "这台电脑的内存不足以运行这个模型",
+  "There isn’t enough free space": "可用空间不足",
+  "Download stopped. What arrived is kept": "下载已停止。已收到的部分会保留",
+  "Finds buttons and checks a click worked, only when Windows can’t say":
+    "仅在 Windows 无法告知时，查找按钮并确认点击是否生效",
+  "Eyes model, 4B": "视觉模型，4B",
+  "SkyFall can’t check this file yet. Not available yet":
+    "SkyFall 还无法校验这个文件。暂不可用",
+  "Backup brain, Qwen 35B-A3B": "备用大脑，Qwen 35B-A3B",
+  "Large. Listed only: SkyFall never starts it unless both clouds are away and you choose local only":
+    "体积很大。仅作列出：除非两个云端都不可用且你选择仅本地，否则 SkyFall 不会启动它",
+  "Local runner": "本地运行程序",
+  "llama-server comes with SkyFall. Magnitude isn’t checked and isn’t used":
+    "llama-server 随 SkyFall 一起提供。Magnitude 未经检验，也不会被使用",
+  Ollama: "Ollama",
+  "Another way to run local models": "运行本地模型的另一种方式",
+  "Reading text on screen": "读取屏幕文字",
+  "Add a language in Windows settings if one is missing":
+    "如果缺少语言，请在 Windows 设置中添加",
+  "Speech voices": "语音",
+  "One per language, in Windows settings": "每种语言一个，在 Windows 设置中",
+  "Word hints": "词语提示",
+  "Names and words SkyFall should know": "SkyFall 应该认识的名字和词语",
+  "Laptop checks": "笔记本电脑检查",
+  "Plug in and set best performance. Point the eyes model at a Settings screenshot: the right spot in under half a second is good":
+    "接上电源并设为最佳性能。让视觉模型看一张“设置”截图：半秒内指对位置就算好",
+  "The download failed. Check your internet connection.":
+    "下载失败。请检查网络连接。",
+  "The download stopped. Check your internet connection.":
+    "下载已中断。请检查网络连接。",
+  "There isn’t enough free space.": "可用空间不足。",
+  "The file didn’t arrive intact, so SkyFall threw it away. Nothing was installed.":
+    "文件没有完整到达，SkyFall 已将其丢弃。没有安装任何内容。",
 };
 
 const traditionalChinese = {
@@ -5014,6 +5162,79 @@ const traditionalChinese = {
   "Pick a file outside SkyFall’s own folder.":
     "請選擇 SkyFall 自己資料夾以外的檔案。",
   "Couldn’t export. Nothing was saved.": "無法匯出。沒有儲存任何內容。",
+  // Set up page (S-SETUP).
+  "Set up": "設定",
+  "Claude, voice, local models and what this PC still needs":
+    "Claude、語音、本機模型，以及這台電腦還需要的東西",
+  "Not available yet": "暫不可用",
+  Optional: "選用",
+  Open: "開啟",
+  "Open page": "開啟頁面",
+  "Download {size}": "下載 {size}",
+  "Downloading {done} of {size}": "正在下載 {done} / {size}",
+  "Claude and ChatGPT": "Claude 和 ChatGPT",
+  "On this PC": "在這台電腦上",
+  Windows: "Windows",
+  "On the laptop": "在筆記型電腦上",
+  "Couldn’t read the setup items.": "無法讀取設定項目。",
+  "Download cancelled. What arrived is kept, so Carry on continues from there.":
+    "下載已取消。已收到的部分會保留，按「繼續」即可接著下載。",
+  "Claude Code": "Claude Code",
+  "Found on this PC": "已在這台電腦上找到",
+  "Not found. SkyFall uses it for Claude, with your Claude plan":
+    "找不到。SkyFall 透過它使用你的 Claude 方案",
+  "Found, but not signed in yet. Open it in Settings, Your AI":
+    "已找到，但尚未登入。請在「設定」的「你的 AI」中開啟",
+  "ChatGPT sign-in": "ChatGPT 登入",
+  "Opens OpenAI’s own page. SkyFall never sees your password":
+    "開啟 OpenAI 自己的頁面。SkyFall 永遠看不到你的密碼",
+  Allowed: "已允許",
+  "Turned off for SkyFall in Windows": "在 Windows 中已對 SkyFall 關閉",
+  "Windows says only when you try. Open the privacy page to check":
+    "Windows 只有在你嘗試時才會告知。請開啟隱私頁面查看",
+  "Speech to text": "語音轉文字",
+  "The built-in base model is in use": "正在使用內建的 base 模型",
+  "Better speech, small or medium": "更好的語音辨識，small 或 medium",
+  "SkyFall can’t check these files yet. Not available yet":
+    "SkyFall 還無法驗證這些檔案。暫不可用",
+  "Eyes model, 2B": "視覺模型，2B",
+  "Not part of this version yet": "這個版本中還沒有",
+  "Here and checked": "已下載並驗證",
+  "Checking the file": "正在驗證檔案",
+  "This PC doesn’t have enough memory for this model":
+    "這台電腦的記憶體不足以執行這個模型",
+  "There isn’t enough free space": "可用空間不足",
+  "Download stopped. What arrived is kept": "下載已停止。已收到的部分會保留",
+  "Finds buttons and checks a click worked, only when Windows can’t say":
+    "僅在 Windows 無法告知時，尋找按鈕並確認點擊是否生效",
+  "Eyes model, 4B": "視覺模型，4B",
+  "SkyFall can’t check this file yet. Not available yet":
+    "SkyFall 還無法驗證這個檔案。暫不可用",
+  "Backup brain, Qwen 35B-A3B": "備用大腦，Qwen 35B-A3B",
+  "Large. Listed only: SkyFall never starts it unless both clouds are away and you choose local only":
+    "體積很大。僅作列出：除非兩個雲端都無法使用且你選擇僅限本機，否則 SkyFall 不會啟動它",
+  "Local runner": "本機執行程式",
+  "llama-server comes with SkyFall. Magnitude isn’t checked and isn’t used":
+    "llama-server 隨 SkyFall 一起提供。Magnitude 未經檢驗，也不會被使用",
+  Ollama: "Ollama",
+  "Another way to run local models": "執行本機模型的另一種方式",
+  "Reading text on screen": "讀取螢幕文字",
+  "Add a language in Windows settings if one is missing":
+    "如果缺少語言，請在 Windows 設定中新增",
+  "Speech voices": "語音",
+  "One per language, in Windows settings": "每種語言一個，在 Windows 設定中",
+  "Word hints": "詞語提示",
+  "Names and words SkyFall should know": "SkyFall 應該認識的名字和詞語",
+  "Laptop checks": "筆記型電腦檢查",
+  "Plug in and set best performance. Point the eyes model at a Settings screenshot: the right spot in under half a second is good":
+    "接上電源並設為最佳效能。讓視覺模型看一張「設定」截圖：半秒內指對位置就算好",
+  "The download failed. Check your internet connection.":
+    "下載失敗。請檢查網路連線。",
+  "The download stopped. Check your internet connection.":
+    "下載已中斷。請檢查網路連線。",
+  "There isn’t enough free space.": "可用空間不足。",
+  "The file didn’t arrive intact, so SkyFall threw it away. Nothing was installed.":
+    "檔案沒有完整抵達，SkyFall 已將其丟棄。沒有安裝任何內容。",
 };
 
 const translations = {

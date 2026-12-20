@@ -2,7 +2,7 @@
 
 # Every screen
 
-171 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+175 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
@@ -12,7 +12,7 @@
 - [The Windows pill](#the-windows-pill) (45)
 - [Asking first](#asking-first) (21)
 - [On screen marks](#on-screen-marks) (4)
-- [Settings](#settings) (25)
+- [Settings](#settings) (29)
 - [Menus](#menus) (6)
 - [When something is off](#when-something-is-off) (14)
 - [Updates](#updates) (5)
@@ -833,6 +833,30 @@
 `settings-updates` · The version, when it last checked, one button.
 
 <img src="screens/settings-updates.jpg" width="500" alt="Updates" />
+
+### Set up
+
+`settings-setup` · Windows · Every setup item, each done, missing, optional or not available yet. Links open fixed pages.
+
+<img src="screens/settings-setup.jpg" width="500" alt="Set up" />
+
+### Set up: downloading
+
+`settings-setup-getting` · Windows · Size shown, Cancel on the row. Nothing is used until the file is checked.
+
+<img src="screens/settings-setup-getting.jpg" width="500" alt="Set up: downloading" />
+
+### Set up: download cancelled
+
+`settings-setup-cancelled` · Windows · What arrived is kept; Carry on continues from there.
+
+<img src="screens/settings-setup-cancelled.jpg" width="500" alt="Set up: download cancelled" />
+
+### Set up: download failed
+
+`settings-setup-failed` · Windows · A file that fails its check is thrown away. Nothing is installed.
+
+<img src="screens/settings-setup-failed.jpg" width="500" alt="Set up: download failed" />
 
 ### Stored data
 

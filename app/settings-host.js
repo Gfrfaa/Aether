@@ -28,6 +28,7 @@ const pages = Object.freeze([
   "instructions",
   "updates",
   "data",
+  "setup",
 ]);
 // The calls the Settings pages make. The bar's "voice" is not one of them:
 // Settings never starts listening.
@@ -47,6 +48,7 @@ const calls = Object.freeze([
   "connectClaude",
   "disconnectClaude",
   "cancelClaudeLogin",
+  "setupItems",
 ]);
 const size = Object.freeze({ width: 440, height: 640 });
 // How much of the window must stay on a display to count as reachable: its

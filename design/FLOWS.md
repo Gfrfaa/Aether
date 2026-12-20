@@ -269,6 +269,9 @@ flowchart LR
   settings --> settings-more --> settings-commands
   settings-more --> settings-instructions
   settings-more --> settings-updates
+  win-settings --> settings-setup --> settings-setup-getting
+  settings-setup --> settings-setup-cancelled
+  settings-setup --> settings-setup-failed
   win-settings --> settings-data --> settings-data-list --> ask-data-delete
   settings-data --> settings-data-journal
   settings-data --> ask-data-delete-all
@@ -291,8 +294,16 @@ Settings opens inside the bar, one page at a time. The × on every page closes i
 | What you can say | Commands that skip the AI | `settings-commands` |
 | Instructions | Text sent with every request | `settings-instructions` |
 | Updates | Version and last check | `settings-updates` |
+| Set up | Windows Settings window only. Every setup item, each marked **Done**, missing, optional or **Not available yet**: Claude Code, ChatGPT sign-in (OpenAI’s own page), microphone, speech to text, the local eyes model, the backup brain, the runner, Ollama, Windows text reading and speech voices, word hints and what the laptop still needs. Links open fixed pages only | `settings-setup` |
 | Stored data | Windows Settings window only. Each collection SkyFall keeps with its count, **Export everything** and **Delete everything**. With nothing kept, every count says so | `settings-data`, `settings-data-empty` |
 | One collection | Its newest 100 entries in SkyFall’s own words, **Delete** on each row, **Export** and **Delete all**. Device changes have no **Delete** per row: they go all together | `settings-data-list`, `settings-data-journal` |
+
+| Answer on Set up | Then | Screen |
+| --- | --- | --- |
+| **Download**, with the size on the button | Downloads one file at a time, shows the progress and **Cancel**, checks the file and uses it only if it matches | `settings-setup-getting` |
+| **Cancel** | Stops. What arrived is kept, and the button says **Carry on** | `settings-setup-cancelled` |
+| The file fails its check, the disk is full or the line stops | Says so. A file that fails its check is thrown away. Nothing is installed | `settings-setup-failed` |
+| A model SkyFall can’t check yet | No Download button. The row says **Not available yet** | `settings-setup` |
 
 Deleting from Stored data asks in the approval window, with Delete instead of Allow. Export opens Windows’s own save dialog; SkyFall writes only what was picked.
 

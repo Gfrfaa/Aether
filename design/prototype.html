@@ -5558,7 +5558,7 @@
                   `<button data-w="${v}" aria-pressed="${S.where === v}">${l}</button>`,
               )
               .join("")}</span>`,
-          )}${line("Open at login", "", sw(S.login, "login", "Open at login"))}${S.os === "win" ? link("Stored data", "Only on " + here(), "", 'data-pg="data"') : ""}${link("More", "", `<span>Version 0.9</span>`, 'data-pg="more"')}</div></div>`;
+          )}${line("Open at login", "", sw(S.login, "login", "Open at login"))}${S.os === "win" ? link("Set up", "Claude, voice, local models and what this PC still needs", "", 'data-pg="setup"') + link("Stored data", "Only on " + here(), "", 'data-pg="data"') : ""}${link("More", "", `<span>Version 0.9</span>`, 'data-pg="more"')}</div></div>`;
         },
         ai() {
           const gpt = S.ai === "ChatGPT",
@@ -5798,6 +5798,35 @@
                 "",
               )}<p class="tip">Newest 100 of 118. Device changes are deleted all together, so undo always knows what changed.</p><div class="two" style="padding:4px 0 8px">${b1("Export", 'data-m="dataexport"')}${b1("Delete all", 'data-m="adataall"')}</div>`,
             "data",
+          );
+        },
+        // Windows Settings window only. Every setup item in one place, each
+        // done, missing, optional or not available yet. Links open fixed pages.
+        // A download needs a click and shows its size; a file SkyFall can't
+        // check yet has no Download at all.
+        setup() {
+          const st = S.setup || "";
+          const tag = (t, c) =>
+            `<span style="color:var(--color-${c || "ok"})">${t}</span>`;
+          const open = (t) =>
+            `<button class="btn sec sm" data-a="setuplink">${t}</button>`;
+          const note =
+            st === "cancelled"
+              ? `<p class="tip" role="status">Download cancelled. What arrived is kept, so Download carries on from there.</p>`
+              : st === "failed"
+                ? `<p class="tip w" role="status">The file didn’t arrive intact, so SkyFall threw it away. Nothing was installed. Try again.</p>`
+                : "";
+          const eyes =
+            st === "getting"
+              ? `${line("Eyes model, 2B", "Downloading 0.6 of 1.9 GB", `<button class="btn sec sm" data-a="setupcancel">Cancel</button>`)}<div class="prog"><i style="width:31%"></i></div>`
+              : line(
+                  "Eyes model, 2B",
+                  "Finds buttons and checks a click worked, only when Windows can’t say. 1.9 GB, needs 8 GB of memory",
+                  `<button class="btn sec sm" data-a="setupget">${st === "failed" ? "Try again" : st === "cancelled" ? "Carry on" : "Download 1.9 GB"}</button>`,
+                );
+          return page(
+            "Set up",
+            `${note}<p class="tip">Claude and ChatGPT</p>${line("Claude Code", "Found on this PC", tag("Done"))}${line("ChatGPT sign-in", "Opens OpenAI’s own page. SkyFall never sees your password", open("Sign in"))}<p class="tip">Voice</p>${line("Microphone", "Allowed", tag("Done"))}${line("Speech to text", "The built-in base model is in use", tag("Done"))}${line("Better speech, small or medium", "Not available yet: SkyFall can’t check these files", tag("Not available yet", "warn"))}<p class="tip">On this PC</p>${eyes}${line("Eyes model, 4B", "Not available yet: SkyFall can’t check this file", tag("Not available yet", "warn"))}${line("Backup brain, Qwen 35B-A3B", "Large. Never started unless both clouds are away or you pick local only", open("Open page"))}${line("Local runner", "llama-server comes with SkyFall. Magnitude isn’t checked and isn’t used", tag("Done"))}${line("Ollama", "Another way to run local models", open("Open page"))}<p class="tip">Windows</p>${line("Reading text on screen", "Add a language in Windows settings if one is missing", open("Open"))}${line("Speech voices", "One per language, in Windows settings", open("Open"))}${link("Word hints", "Names and words SkyFall should know", "", 'data-pg="instructions"')}<p class="tip">On the laptop: plug in, set best performance, point the eyes model at a Settings screenshot and expect the right spot in under half a second.</p>`,
           );
         },
         upd() {
@@ -6495,6 +6524,15 @@
             await sleep(1600);
             if (S.mode === "idle" && S.step === "daily") V.daily("idle");
           });
+        },
+        setuplink() {},
+        setupget() {
+          S.setup = "getting";
+          sett("setup");
+        },
+        setupcancel() {
+          S.setup = "cancelled";
+          sett("setup");
         },
         login() {
           S.login = !S.login;
@@ -8056,6 +8094,43 @@
               () => sett("upd"),
             ],
             [
+              "settings-setup",
+              "Set up",
+              "Every setup item, each done, missing, optional or not available yet. Links open fixed pages.",
+              () => sett("setup"),
+              "win",
+            ],
+            [
+              "settings-setup-getting",
+              "Set up: downloading",
+              "Size shown, Cancel on the row. Nothing is used until the file is checked.",
+              () => {
+                S.setup = "getting";
+                sett("setup");
+              },
+              "win",
+            ],
+            [
+              "settings-setup-cancelled",
+              "Set up: download cancelled",
+              "What arrived is kept; Carry on continues from there.",
+              () => {
+                S.setup = "cancelled";
+                sett("setup");
+              },
+              "win",
+            ],
+            [
+              "settings-setup-failed",
+              "Set up: download failed",
+              "A file that fails its check is thrown away. Nothing is installed.",
+              () => {
+                S.setup = "failed";
+                sett("setup");
+              },
+              "win",
+            ],
+            [
               "settings-data",
               "Stored data",
               "What SkyFall keeps, counted. Nothing here leaves the PC.",
@@ -8413,6 +8488,7 @@
           page: "main",
           dataEmpty: false,
           dataNote: "",
+          setup: "",
         });
         $("#over").innerHTML = "";
         clearPill();

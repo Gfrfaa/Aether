@@ -139,7 +139,7 @@ function claudeRows({ choosing = false } = {}) {
   if (state === "notSignedIn" || state === "disconnected") {
     // Shown only while the sign-in waits. It ends `claude auth login`.
     const cancel = btn(
-      "sec",
+      "sec.sm",
       tr("Cancel"),
       quietly(() => sky.invoke("cancelClaudeLogin")),
       { hidden: true },
@@ -364,6 +364,118 @@ globalThis.speechSynthesis?.addEventListener?.("voiceschanged", () => {
   $("settings").scrollTop = top;
 });
 
+// The Set up page asks main for its rows each time it opens (app/setup-items.js)
+// and again while a download runs. Every word and link comes from main's fixed
+// list; the page only draws them and reports which button was pressed.
+const setupView = { rows: null, note: "", timer: 0 };
+const setupGroups = {
+  accounts: "Claude and ChatGPT",
+  voice: "Voice",
+  local: "On this PC",
+  windows: "Windows",
+  laptop: "On the laptop",
+};
+const setupStates = {
+  done: "Done",
+  unavailable: "Not available yet",
+  optional: "Optional",
+};
+const setupGb = (bytes) => (bytes / 1e9).toFixed(1) + " GB";
+function redrawSetup() {
+  if (page !== "setup") return;
+  const top = $("settings").scrollTop;
+  const [title, back] = titles.setup;
+  draw1(title, back, pages.setup());
+  $("settings").scrollTop = top;
+}
+async function loadSetup() {
+  clearTimeout(setupView.timer);
+  try {
+    setupView.rows = await sky.invoke("setupItems", "list");
+    setupView.note = "";
+  } catch {
+    setupView.rows = null;
+    setupView.note = tr("Couldn’t read the setup items.");
+  }
+  redrawSetup();
+  if (setupView.rows?.some((r) => ["getting", "checking"].includes(r.state)))
+    setupView.timer = setTimeout(() => page === "setup" && loadSetup(), 1000);
+}
+async function setupAct(act, id) {
+  try {
+    setupView.rows = await sky.invoke("setupItems", act, id);
+    setupView.note = "";
+  } catch (error) {
+    setupView.note = tr(reason(error));
+  }
+  redrawSetup();
+  if (setupView.rows?.some((r) => ["getting", "checking"].includes(r.state)))
+    setupView.timer = setTimeout(() => page === "setup" && loadSetup(), 1000);
+}
+function setupButton(item) {
+  const press = (fn) => () => fn().catch(fail);
+  if (item.action === "download")
+    return btn(
+      "sec.sm",
+      item.state === "failed"
+        ? tr("Try again")
+        : item.state === "cancelled"
+          ? tr("Carry on")
+          : tr("Download {size}", { size: setupGb(item.size) }),
+      () => setupAct("download", item.id),
+    );
+  if (item.action === "cancel")
+    return btn("sec.sm", tr("Cancel"), () => setupAct("cancel", item.id));
+  if (item.link)
+    return btn("sec.sm", tr("Open page"), () => setupAct("open", item.link));
+  const run = {
+    claudeInstall: () =>
+      prefs.claudeInstall && sky.invoke("openLink", prefs.claudeInstall),
+    chatgptSetup: () => sky.invoke("openSetup", "chatgpt"),
+    microphone: () => sky.invoke("permissions", "mic"),
+    page: async () => go(item.id === "hints" ? "instructions" : "claude"),
+  }[item.action];
+  if (!run || (item.action === "claudeInstall" && !prefs.claudeInstall)) return;
+  return btn(
+    "sec.sm",
+    tr(item.action === "chatgptSetup" ? "Sign in" : "Open"),
+    press(async () => run()),
+  );
+}
+function setupRow(item) {
+  const label =
+    item.state === "getting"
+      ? tr("Downloading {done} of {size}", {
+          done: setupGb(item.done || 0),
+          size: setupGb(item.size),
+        })
+      : tr(item.detail);
+  const right = setupButton(item) || tr(setupStates[item.state] || "");
+  return [
+    row(
+      tr(item.title),
+      label,
+      right,
+      item.state === "done"
+        ? "ok"
+        : item.state === "missing" || item.state === "failed"
+          ? "no"
+          : "",
+    ),
+    item.state === "getting" &&
+      h(
+        ".prog",
+        {
+          role: "progressbar",
+          "aria-valuenow": Math.round(((item.done || 0) / item.size) * 100),
+        },
+        h("i", {
+          style: `width:${Math.round(((item.done || 0) / item.size) * 100)}%`,
+        }),
+      ),
+  ];
+}
+
 // The Stored data pages ask main for what is kept each time they open, and
 // again after a delete or an export. They never hold a stored value of their
 // own and can't write one (app/stored-data.js).
@@ -467,6 +579,13 @@ const pages = {
           tr("Push to talk"),
           prefs.talkKeysLabels?.join(" ") || tr("Not set"),
           { warn: prefs.talkKeysState === "taken" },
+        ),
+      separateSettings &&
+        prefs.platform === "win32" &&
+        section(
+          "setup",
+          tr("Set up"),
+          tr("Claude, voice, local models and what this PC still needs"),
         ),
       prefs.platform !== "linux" &&
         row(
@@ -950,6 +1069,29 @@ const pages = {
   },
   // Stored data (P5-screen, PRODUCT STORE-8 to STORE-12): what the local
   // store keeps, counted per collection. Each opens its list.
+  setup() {
+    const rows = setupView.rows;
+    if (!rows)
+      return [
+        setupView.note ? tip(setupView.note, "warn") : tip(tr("Looking…")),
+      ];
+    const out = [setupView.note && tip(setupView.note, "warn")];
+    let group = "";
+    for (const item of rows) {
+      if (item.group !== group)
+        out.push(tip(tr(setupGroups[(group = item.group)])));
+      out.push(...setupRow(item));
+    }
+    if (rows.some((r) => r.state === "cancelled"))
+      out.push(
+        tip(
+          tr(
+            "Download cancelled. What arrived is kept, so Carry on continues from there.",
+          ),
+        ),
+      );
+    return out;
+  },
   data() {
     const summary = storedView.summary;
     if (!summary) return [storedNote() || tip(tr("Looking…"))];
@@ -1053,6 +1195,7 @@ const pages = {
   },
 };
 const titles = {
+  setup: ["Set up", "main"],
   data: ["Stored data", "main"],
   // The collection that is open, by its own name.
   get datalist() {
@@ -1202,7 +1345,7 @@ async function recordShortcut(page = "shortcut") {
           : "Use Ctrl or Alt with another key.",
       ),
     ),
-    two(btn("sec", tr("Cancel"), cancelRecording)),
+    two(btn("sec.sm", tr("Cancel"), cancelRecording)),
   );
   window.addEventListener("keydown", onShortcutKey, true);
 }
@@ -1247,6 +1390,10 @@ function go(next) {
   // Ask Claude Code again when its page opens. The answer redraws it.
   if ((next === "ai" && prefs.provider === "claude") || next === "claude")
     checkClaude();
+  if (next === "setup") {
+    setupView.rows = null;
+    loadSetup();
+  }
   // Stored data reads what is kept each time its page opens.
   if (next === "data") {
     Object.assign(storedView, { note: "", warn: false });

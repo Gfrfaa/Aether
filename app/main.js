@@ -2076,6 +2076,21 @@ handle("connector", async () => {
     });
   }
 });
+// The Setup page (app/setup-items.js): its rows, a download of the one pinned
+// model, a cancel, and fixed links. The sender is checked by handle().
+const setupItems = require("./setup-items");
+handle("setupItems", async (action, id) => {
+  if (action !== "list")
+    await setupItems.act(action, id, {
+      device: onDevice,
+      open: (target) => shell.openExternal(target),
+    });
+  return setupItems.build({
+    claude: claudeState(),
+    microphone: permissionState().mic,
+    device: onDevice?.state(),
+  });
+});
 handle("onDevice", (action) => {
   if (action === "download") onDevice.download();
   else if (action === "cancel") onDevice.cancel();
