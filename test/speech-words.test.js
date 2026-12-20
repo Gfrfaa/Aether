@@ -125,10 +125,16 @@ test("a transcript that only repeats the hint is dropped", async (t) => {
     if (init?.body) sent.push(init.body.get("prompt"));
     return { ok: true, json: async () => ({ text: reply }) };
   };
-  assert.equal(await transcribe(wav, request, new AbortController().signal, "en"), "open Priya");
+  assert.equal(
+    await transcribe(wav, request, new AbortController().signal, "en"),
+    "open Priya",
+  );
   assert.equal(sent[0], "Priya, Spotify.");
   reply = " Priya, Spotify.";
-  assert.equal(await transcribe(wav, request, new AbortController().signal, "en"), "");
+  assert.equal(
+    await transcribe(wav, request, new AbortController().signal, "en"),
+    "",
+  );
 });
 
 test("with no words, no prompt is sent for English", async (t) => {
