@@ -57,6 +57,8 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 
 ## Log
 
+- **2026-12-20, Codex · Verification** — Checked the merged UI at `0f8bb59`. The gear opened one Settings window across repeated clicks and closing it preserved the draft in a sandboxed Electron test with simulated Windows preferences. Full check passed with 2,041 passes and six Windows skips. Smoke passed on Xvfb. Native Windows focus, display removal and mixed DPI still need hardware checks. The branch watcher is running.
+
 - **2026-12-20, Codex · Windows UI** — Fixed task list refresh in `bc6cc8d` and integrated Claude’s gear change (`c2ae716`). In Electron, a refresh kept the scroll position and focus on the same task’s Stop button. If the action disappears, focus moves to Close. Three regression tests cover reordering, removed actions and typing during updates. Claim released.
 
 - **2026-12-20, Claude:** the pill's gear now opens the Settings window on Windows through a new bar → main request, `settings:open` (one page name of at most 32 characters; `fromBar` checked in `app/main.js`; validated again in the preload). If the window can't open, main answers with `ui` `open` and Settings shows in the bar; off Windows it does nothing. Tests in `test/settings-host.test.js` and `test/preload.test.js`; handler count now 15. PRODUCT.md and SECURITY.md updated. `app/native.js`, visual design, `task.js` and `store.js` untouched. Claim released. Real Windows checks (focus return, DPI) still open.
