@@ -949,11 +949,13 @@ class Tasks {
   make(fields) {
     return new Task({ ...fields, owner: this, now: this.now });
   }
-  create({ objective, permissions, id, resumedFrom } = {}) {
+  // `parent` names what it came from: a learned procedure's run (Phase 8D)
+  // names the procedure.
+  create({ objective, permissions, id, resumedFrom, parent } = {}) {
     this.refuseHalted();
     if (this.current?.controlling)
       throw new TaskError("busy", "Another task is using the desktop.");
-    const task = this.make({ objective, permissions, id, resumedFrom });
+    const task = this.make({ objective, permissions, id, resumedFrom, parent });
     if (this.current && !this.current.done)
       this.current.cancel("Replaced by a new request.");
     this.current = task;

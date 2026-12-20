@@ -4,8 +4,12 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { createLearned } = require("../app/record/procedures");
-const { createReplayWiring, procActs, stepActs } = require("../app/record/replay-wiring");
-const { createStore } = require("../app/store");
+const {
+  createReplayWiring,
+  procActs,
+  stepActs,
+} = require("../app/record/replay-wiring");
+const { createStore, migrations } = require("../app/store");
 const { Tasks } = require("../app/task");
 const { placement } = require("../app/checkpoint");
 const { candidates } = require("../app/suggest");
@@ -53,12 +57,12 @@ function setup({ draft = notes, name = "Save notes" } = {}) {
 
 test("a run starts only after the person typed every blank and pressed Run", () => {
   const s = setup();
-  assert.equal(s.wire.typed("run Save notes"), true);
+  assert.equal(s.wire.words("run Save notes"), true);
   assert.equal(s.log.started.length, 0);
   const { blanks } = s.wire.view(() => "");
   assert.equal(blanks.ready, false);
   // The next typed words are the blank's value, exactly as typed.
-  assert.equal(s.wire.typed("  Dear team, see you at 9  "), true);
+  assert.equal(s.wire.words("  Dear team, see you at 9  "), true);
   assert.equal(s.log.started.length, 0);
   assert.equal(s.wire.view(() => "").blanks.ready, true);
   // Run names the waiting run; anything else is ignored.
@@ -84,13 +88,13 @@ test("a run starts only after the person typed every blank and pressed Run", () 
 
 test("cancel, an unknown name, the emergency stop and the time limit start nothing", () => {
   const s = setup();
-  assert.equal(s.wire.typed("run Something else"), false);
-  assert.equal(s.wire.typed("open notepad"), false);
-  s.wire.typed("run save notes");
-  assert.equal(s.wire.typed("cancel"), true);
+  assert.equal(s.wire.words("run Something else"), false);
+  assert.equal(s.wire.words("open notepad"), false);
+  s.wire.words("run save notes");
+  assert.equal(s.wire.words("cancel"), true);
   assert.equal(s.wire.waiting(), false);
-  s.wire.typed("run save notes");
-  s.wire.typed("text");
+  s.wire.words("run save notes");
+  s.wire.words("text");
   s.wire.cancel();
   assert.equal(s.wire.waiting(), false);
   assert.equal(s.log.started.length, 0);
@@ -101,8 +105,8 @@ test("cancel, an unknown name, the emergency stop and the time limit start nothi
     now: () => clock,
     start: () => s.log.started.push("late"),
   });
-  timed.typed("run Save notes");
-  timed.typed("text");
+  timed.words("run Save notes");
+  timed.words("text");
   clock = 6 * 60_000;
   assert.equal(timed.waiting(), false);
   timed.act("proc-go", "run-1");
@@ -120,7 +124,7 @@ test("a procedure with no blanks runs from the typed words; a last-resort step r
     },
     name: "Quick save",
   });
-  s.wire.typed("run quick save");
+  s.wire.words("run quick save");
   assert.equal(s.log.started.length, 1);
   assert.deepEqual(s.log.started[0].steps, [
     { action: "click", target: { name: "File", role: "menuitem" } },
@@ -161,7 +165,7 @@ test("the dry run calls tryOut only, and the editor's buttons change memory only
   s.wire.step("step-remove", 2);
   s.wire.step("step-nope", 0);
   s.wire.step("step-up", 1.5);
-  assert.equal(s.wire.typed("rename to Notes saved"), true);
+  assert.equal(s.wire.words("rename to Notes saved"), true);
   assert.equal(JSON.stringify(s.store.list("procedures")), before);
   s.wire.act("edit-save", editing.id);
   const after = s.store.get("procedures", s.id);
@@ -180,8 +184,8 @@ test("main.js: only the typed command and the task list's buttons reach the wiri
   const main = source("main.js");
   const handler = main.slice(main.indexOf('ipcMain.on("command"'));
   const body = handler.slice(0, handler.indexOf("\n});"));
-  assert.match(body, /procedureRuns\(\)\.typed\(input\)/);
-  assert.equal([...main.matchAll(/\.typed\(input\)/g)].length, 1);
+  assert.match(body, /procedureRuns\(\)\.words\(input\)/);
+  assert.equal([...main.matchAll(/\.words\(input\)/g)].length, 1);
   // The editor's channel: the bar, one known act and a step's place.
   const at = main.indexOf('ipcMain.on("procedure"');
   assert.ok(at > 0);
@@ -196,15 +200,26 @@ test("main.js: only the typed command and the task list's buttons reach the wiri
   // (Q12, option a), and names the procedure as the task's parent.
   const runner = main.slice(main.indexOf("function runLearned("));
   const fn = runner.slice(0, runner.indexOf("\n}\n"));
-  assert.match(fn, /runBatch\(steps, false, resolveStep, \{ own: true, task \}\)/);
-  assert.match(main, /newTask\(input, resumed, learnedRun\?\.plan\.id \?\? null\)/);
+  assert.match(
+    fn,
+    /runBatch\(steps, false, resolveStep, \{ own: true, task \}\)/,
+  );
+  assert.match(
+    main,
+    /newTask\(input, resumed, learnedRun\?\.plan\.id \?\? null\)/,
+  );
   // A dry run never takes the lease and never calls runBatch().
   const trying = main.slice(main.indexOf("async function tryLearned("));
   const tryBody = trying.slice(0, trying.indexOf("\n}\n"));
   assert.doesNotMatch(tryBody, /inputLease|runBatch|execute\(|act\(|release\(/);
   // Suggestions may offer a run but never start one.
   assert.match(main, /canRun: \(\) => process\.platform === "win32"/);
-  for (const name of ["suggest.js", "suggest-wiring.js", "scheduler.js", "schedule.js"]) {
+  for (const name of [
+    "suggest.js",
+    "suggest-wiring.js",
+    "scheduler.js",
+    "schedule.js",
+  ]) {
     const text = source(name);
     assert.doesNotMatch(text, /replay|runLearned|procedureRuns|proc-go/, name);
   }
@@ -268,20 +283,31 @@ test("usual times counts the procedure's own runs; a click by name is a click", 
   );
 });
 
-test("a store file written before `versions` existed loads, and gains it empty", () => {
+test("a version 1 store file is migrated: its records stay and `versions` starts empty", () => {
   const dir = tempDir();
   const first = createStore({ dir });
   assert.equal(first.add("tasks", { status: "done", startedAt: 1 }).ok, true);
   const file = path.join(dir, "store.json");
   const data = JSON.parse(fs.readFileSync(file, "utf8"));
+  assert.equal(data.version, 2);
   delete data.collections.versions;
+  data.version = 1;
   fs.writeFileSync(file, JSON.stringify(data));
-  const again = createStore({ dir });
+  const again = createStore({ dir, migrations });
   assert.equal(again.list("tasks").length, 1);
   assert.deepEqual(again.list("versions"), []);
-  // A collection this version doesn't know is still refused.
-  data.collections.other = { records: [], dropped: 0 };
+  assert.equal(JSON.parse(fs.readFileSync(file, "utf8")).version, 2);
+  // Without the step, or with a collection missing at version 2, the file is
+  // kept aside as before.
   fs.writeFileSync(file, JSON.stringify(data));
-  const odd = createStore({ dir });
-  assert.equal(odd.list("tasks").length, 0);
+  assert.equal(createStore({ dir }).list("tasks").length, 0);
+  const two = folderWith({ ...data, version: 2 });
+  assert.equal(createStore({ dir: two, migrations }).list("tasks").length, 0);
+  // main.js passes the steps.
+  assert.match(source("main.js"), /migrations: storeMigrations/);
 });
+function folderWith(data) {
+  const dir = tempDir();
+  fs.writeFileSync(path.join(dir, "store.json"), JSON.stringify(data));
+  return dir;
+}

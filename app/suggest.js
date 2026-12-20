@@ -77,9 +77,14 @@ function digest(kind, key) {
 }
 
 // Step codes as history keeps them ("click") and as a learned procedure
-// names them ("desktop.click").
+// names them ("desktop.click"; a click by name, "workflow.click_named", runs
+// as a click, Phase 8D).
 const bare = (tool) =>
-  typeof tool === "string" ? tool.replace(/^desktop\./, "") : "";
+  typeof tool !== "string"
+    ? ""
+    : tool === "workflow.click_named"
+      ? "click"
+      : tool.replace(/^desktop\./, "");
 function sequence(tools) {
   return Array.isArray(tools) ? tools.map(bare).filter(Boolean) : [];
 }
@@ -166,9 +171,12 @@ function candidates({
     const today = startOfDay(now);
     const minute = minuteOfDay(now);
     for (const p of learned) {
+      // A run of the procedure itself (8D names it as the task's parent),
+      // or the same steps done by hand.
       const runs = finished.filter(
         (task) =>
-          keyOf(sequence(task.tools)) === keyOf(p.steps) &&
+          (task.parent === p.id ||
+            keyOf(sequence(task.tools)) === keyOf(p.steps)) &&
           now - task.startedAt <= USUAL_DAYS * DAY,
       );
       if (runs.some((task) => task.startedAt >= today)) continue;

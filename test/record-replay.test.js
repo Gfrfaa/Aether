@@ -108,9 +108,10 @@ test("the whole procedure is checked before the first step", () => {
   // typing a blank twice, a bad kind.
   for (const bad of [
     record([{ tool: "device.restart", role: "button", name: "x" }]),
-    record([{ tool: "workflow.click_named", role: "button", name: "x" }], [
-      { key: "input1", role: "edit" },
-    ]),
+    record(
+      [{ tool: "workflow.click_named", role: "button", name: "x" }],
+      [{ key: "input1", role: "edit" }],
+    ),
     record(
       [
         { tool: "desktop.type", role: "edit", field: "input1" },
@@ -237,7 +238,11 @@ test("a changed program, a password field or a window that never came stops befo
   // A step that isn't the planned one.
   d = desk({ field: { kind: "document", password: false, enabled: true } });
   await stopped(
-    () => resolver(plan, d.deps)({ action: "click", target: { name: "x" } }, d.check),
+    () =>
+      resolver(plan, d.deps)(
+        { action: "click", target: { name: "x" } },
+        d.check,
+      ),
     "changed",
   );
 });
@@ -270,7 +275,8 @@ test("a dry run makes zero input calls and asks for no lease", async () => {
   const rows = await dryRun(plan, {
     locate: async (target, { report }) => {
       located.push(target.name);
-      if (target.name === "File") return { point: { x: 40, y: 20 }, confidence: 1 };
+      if (target.name === "File")
+        return { point: { x: 40, y: 20 }, confidence: 1 };
       if (target.name === "Save as") {
         report("missing");
         return null;
@@ -325,7 +331,10 @@ const draft = {
   ],
 };
 function saved(store) {
-  const learned = createLearned({ store, timers: { setTimeout() {}, clearTimeout() {} } });
+  const learned = createLearned({
+    store,
+    timers: { setTimeout() {}, clearTimeout() {} },
+  });
   const { id } = learned.offer(draft);
   learned.shown(id);
   const done = learned.save({ name: "Save notes", origin: "typed" });
@@ -393,7 +402,10 @@ test("Save keeps the old version; restore brings one back as a new version", () 
     learned.restore(id, versions[0].id, { origin: "model" }).ok,
     false,
   );
-  assert.equal(learned.restore(id, versions[0].id, { origin: "owner" }).ok, true);
+  assert.equal(
+    learned.restore(id, versions[0].id, { origin: "owner" }).ok,
+    true,
+  );
   const back = store.get("procedures", id);
   assert.equal(back.rev, 3);
   assert.equal(back.steps, 5);
@@ -415,7 +427,10 @@ test("Save keeps the old version; restore brings one back as a new version", () 
 
 test("a consequential or last-resort step can't stop asking; an empty procedure can't be saved", () => {
   const store = tempStore();
-  const learned = createLearned({ store, timers: { setTimeout() {}, clearTimeout() {} } });
+  const learned = createLearned({
+    store,
+    timers: { setTimeout() {}, clearTimeout() {} },
+  });
   const { id: preview } = learned.offer({
     app: "outlook.exe",
     events: [

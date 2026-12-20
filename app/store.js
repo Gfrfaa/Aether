@@ -13,7 +13,8 @@ const { writeAtomic, readJson } = require("./atomic-file");
 // requires this module: no window can write to it. It makes no network
 // call and starts no program; nothing in it is ever sent anywhere.
 
-const VERSION = 1;
+// Version 2 added the `versions` collection (Phase 8C, LEARN-23).
+const VERSION = 2;
 const FILE = "store.json";
 const MAX_FILE_BYTES = 8 * 1024 * 1024;
 const KEEP_ASIDE = 3;
@@ -46,6 +47,38 @@ const controlRoles = [
   "toolbar",
   "other",
 ];
+
+// A learned procedure's steps and blanks (Phase 8C, LEARN-17): per step only
+// its tool, the control's kind, short name and developer id, the input it
+// fills ("input1"), its expected outcome and whether it asks or is a last
+// resort. Never typed text, a title, a path or a time.
+const learnedPlan = {
+  t: "rows",
+  max: 40,
+  of: {
+    tool: { ...tool, required: true },
+    role: { t: "enum", values: controlRoles, required: true },
+    name: { t: "str", max: 96 },
+    auto: { t: "str", max: 64, re: /^[A-Za-z0-9_.-]{1,64}$/ },
+    field: { t: "str", max: 6, re: /^input[1-9]$/ },
+    expect: { t: "enum", values: ["dialog", "window", "closed"] },
+    ask: { t: "bool" },
+    last: { t: "bool" },
+  },
+};
+const learnedInputs = {
+  t: "rows",
+  max: 9,
+  of: {
+    key: { t: "str", max: 6, re: /^input[1-9]$/, required: true },
+    role: {
+      t: "enum",
+      values: ["edit", "document", "combobox"],
+      required: true,
+    },
+    name: { t: "str", max: 96 },
+  },
+};
 
 // `cap` is the most records kept. `full` says what happens at the cap: the
 // oldest are dropped and counted, or the new record is refused (for what the
@@ -173,33 +206,27 @@ const collections = {
       v: { t: "int", min: 1, max: 2 },
       app: { t: "str", max: 64, re: /^[a-z0-9][a-z0-9_.-]{0,63}$/ },
       tier: { t: "enum", values: ["read", "1", "2", "3"] },
-      plan: {
-        t: "rows",
-        max: 40,
-        of: {
-          tool: { ...tool, required: true },
-          role: { t: "enum", values: controlRoles, required: true },
-          name: { t: "str", max: 96 },
-          auto: { t: "str", max: 64, re: /^[A-Za-z0-9_.-]{1,64}$/ },
-          field: { t: "str", max: 6, re: /^input[1-9]$/ },
-          expect: { t: "enum", values: ["dialog", "window", "closed"] },
-          ask: { t: "bool" },
-          last: { t: "bool" },
-        },
-      },
-      inputs: {
-        t: "rows",
-        max: 9,
-        of: {
-          key: { t: "str", max: 6, re: /^input[1-9]$/, required: true },
-          role: {
-            t: "enum",
-            values: ["edit", "document", "combobox"],
-            required: true,
-          },
-          name: { t: "str", max: 96 },
-        },
-      },
+      plan: learnedPlan,
+      inputs: learnedInputs,
+      // Its version number, from the second on (8C editor, LEARN-23). A
+      // run started on an older one stops before its next step.
+      rev: { t: "int", min: 1, max: 100000 },
+    },
+  },
+  // Earlier versions of a learned procedure (8C, LEARN-23): what it was
+  // before an edit or a restore, at most ten per procedure. The same allow-
+  // list as the procedure itself; deleted with it.
+  versions: {
+    cap: 2000,
+    full: "drop",
+    fields: {
+      procedure: { ...key, required: true },
+      rev: { t: "int", min: 1, max: 100000, required: true },
+      name: { t: "str", max: 80, plain: true, required: true },
+      tier: { t: "enum", values: ["read", "1", "2", "3"] },
+      steps: count,
+      plan: { ...learnedPlan, required: true },
+      inputs: learnedInputs,
     },
   },
   // The device journal (app/device/journal.js): which tool, its tier, what
@@ -440,6 +467,20 @@ function checkData(data) {
   }
   return null;
 }
+
+// The steps from each older file version. main.js passes these; a test
+// passes its own.
+const migrations = Object.freeze({
+  // Version 1 had no `versions`: it starts empty.
+  1(data) {
+    const group = data?.collections;
+    if (!group || typeof group !== "object" || Array.isArray(group))
+      throw new Error("no collections");
+    if (!Object.hasOwn(group, "versions"))
+      group.versions = { records: [], dropped: 0 };
+    return data;
+  },
+});
 
 // `migrations[n]` turns a version-n file into a version n+1 file. A file from
 // a newer SkyFall is never rewritten: it is kept aside and the store starts
@@ -701,6 +742,7 @@ module.exports = {
   collections,
   names,
   VERSION,
+  migrations,
   FILE,
   MAX_FILE_BYTES,
 };

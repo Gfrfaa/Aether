@@ -7099,6 +7099,118 @@
               "win",
             ],
             [
+              "pill-procedures",
+              "Saved procedures",
+              "Each learned procedure is listed with what it needs: its steps, its program and its tier. Run is the only way to start one besides typing “run” and its name; a suggestion, a schedule, a model or text on the screen can’t. Edit, Try and Versions change nothing on the desktop.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("idle"),
+                    psheet(
+                      "Tasks",
+                      '<p class="sp2">Procedures</p><div class="ln"><div>Save notes<small>5 steps in notepad · Tier 1: clicks and types</small></div><span class="r"><button class="btn sec" data-pill="pill-procedure-blanks">Run</button></span></div><div class="two"><button class="btn sec" data-pill="pill-procedure-edit">Edit</button><button class="btn sec" data-pill="pill-procedure-try">Try</button></div><div class="two"><button class="btn sec" data-pill="pill-procedure-versions">Versions</button><button class="btn sec" data-pill="idle">Delete</button></div>',
+                    ),
+                  ),
+                ),
+              "win",
+            ],
+            [
+              "pill-procedure-blanks",
+              "Filling in the blanks",
+              "A procedure that types something asks for each blank before it starts. The person types each one in the bar; it is used for this run only and never kept. Run appears only once every blank is filled, and each step still asks first. On “no”: Cancel, “cancel”, the emergency stop or five minutes drop the values and nothing runs.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("type", "Dear team, notes attached"),
+                    psheet(
+                      "Tasks",
+                      '<p class="sp2">Run a procedure</p><div class="ln"><div>Run Save notes<small>Blank 2 of 2: what goes in “File name:”. Type it in the bar.</small></div><span class="r"><button class="btn sec" data-pill="idle">Cancel</button></span></div>',
+                    ),
+                  ),
+                ),
+              "win",
+            ],
+            [
+              "pill-procedure-ready",
+              "Ready to run",
+              "Every blank is filled. Run starts the procedure as the person’s own request: the input lease, the approval window for every input step, each target found and checked again just before input, and verification. Nothing is retried.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("idle"),
+                    psheet(
+                      "Tasks",
+                      '<p class="sp2">Run a procedure</p><div class="ln"><div>Run Save notes<small>Every blank is filled. Each step still asks you first.</small></div><span class="r"><button class="btn sec" data-pill="pill-executing">Run</button><button class="btn sec" data-pill="idle">Cancel</button></span></div>',
+                    ),
+                  ),
+                ),
+              "win",
+            ],
+            [
+              "pill-procedure-stopped",
+              "A run that stopped",
+              "A target that isn’t there, more than one that fits, another program in front, a password field with the keyboard or a window that never came stops the run before that step, and says so. Carry on is not offered: the person runs it again. A step saved as a last resort refuses the whole run before any input.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("idle"),
+                    psheet(
+                      "SkyFall",
+                      '<p class="sp2">Paused · The window this procedure waits for didn’t appear. Nothing more was done.</p>',
+                    ),
+                  ),
+                ),
+              "win",
+            ],
+            [
+              "pill-procedure-edit",
+              "Editing a procedure",
+              "A copy in memory: move a step up or down, delete it, or make it always ask first. A consequential or last-resort step always asks and has no switch. Typing “rename to” and a name renames it. Nothing is stored until Save, which keeps the earlier version. On “no”: Cancel keeps the procedure as it was.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("type", "rename to Save my notes"),
+                    psheet(
+                      "Tasks",
+                      '<p class="sp2">Edit procedure</p><div class="ln"><div>Editing Save notes<small>Type “rename to” and a name to rename it.</small></div><span class="r"><button class="btn sec" data-pill="pill-procedures">Save</button><button class="btn sec" data-pill="pill-procedures">Cancel</button></span></div><div class="ln"><div>1. Type into a field: you fill this in each time.</div></div><div class="two"><button class="btn sec" data-pill="idle">Down</button></div><div class="two"><button class="btn sec" data-pill="idle">Always ask</button><button class="btn sec" data-pill="idle">Delete</button></div><div class="ln"><div>2. Click “File”.</div></div><div class="two"><button class="btn sec" data-pill="idle">Up</button><button class="btn sec" data-pill="idle">Down</button></div><div class="two"><button class="btn sec" data-pill="idle">Always ask</button><button class="btn sec" data-pill="idle">Delete</button></div><div class="ln"><div>3. Click “Send”.<small>Always asks first</small></div></div><div class="two"><button class="btn sec" data-pill="idle">Up</button><button class="btn sec" data-pill="idle">Delete</button></div>',
+                    ),
+                  ),
+                ),
+              "win",
+            ],
+            [
+              "pill-procedure-try",
+              "A dry run",
+              "Try looks for each click’s target in the procedure’s program and outlines the ones it finds, numbered. Nothing is clicked or typed and the mouse and keyboard are never taken. Targets of later steps may only appear once earlier ones are done. On failure (the program isn’t in front) the bar says to bring it to the front.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("idle"),
+                    psheet(
+                      "Tasks",
+                      '<p class="sp2">Dry run</p><div class="ln"><div>Dry run of Save notes<small>Nothing was clicked or typed.</small></div><span class="r"><button class="btn sec" data-pill="pill-procedures">Close</button></span></div><p class="sp2">1. Types the blank into the field that has the keyboard.</p><p class="sp2">2. Found here and outlined.</p><p class="sp2">3. Not in this window now. It may appear after an earlier step.</p><p class="sp2">4. Types the blank into the field that has the keyboard.</p><p class="sp2">5. More than one control fits. A run would stop here.</p>',
+                    ),
+                  ),
+                ),
+              "win",
+            ],
+            [
+              "pill-procedure-versions",
+              "Versions",
+              "Every Save and every Restore keeps the procedure as it was, up to ten versions. Restore brings one back as the newest version; the one it replaced is kept too. A run started before an edit stops at its next step.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("idle"),
+                    psheet(
+                      "Tasks",
+                      '<p class="sp2">Versions of Save notes</p><div class="ln"><div>Version 2 · 4 steps</div><span class="r"><button class="btn sec" data-pill="pill-procedures">Restore</button></span></div><div class="ln"><div>Version 1 · 5 steps</div><span class="r"><button class="btn sec" data-pill="pill-procedures">Restore</button></span></div>',
+                    ),
+                  ),
+                ),
+              "win",
+            ],
+            [
               "pill-suggestion",
               "A suggestion",
               "Off until the person turns a kind on. A suggestion is SkyFall’s own sentence and why it appeared, from its own task history only; the toast says only that there is one, and clicking it opens this list. Do it starts the person’s own request with every review; Not now waits a day; Never is kept. On failure (the task can’t be carried on any more) the bar says nothing ran.",
@@ -7117,14 +7229,14 @@
             [
               "pill-suggestion-kinds",
               "Choosing suggestions",
-              "Each kind has its own switch, all off at first. The two that run a learned procedure wait until SkyFall can run one. The history lists every suggestion answered and the choice. Nothing here is a setting a model, a screen or a file can change.",
+              "Each kind has its own switch, all off at first. The two about learned procedures only say how to run one: “run” and its name, or Run beside it. The history lists every suggestion answered and the choice. Nothing here is a setting a model, a screen or a file can change.",
               () =>
                 pillScene(
                   pstack(
                     pill("idle"),
                     psheet(
                       "Tasks",
-                      '<div class="ln"><div>Suggestions<small>2 kinds on</small></div><span class="r"><button class="btn sec" data-pill="pill-suggestion">Done</button></span></div><div class="ln"><div>Repeated steps<small>On</small></div><span class="r"><button class="btn sec" data-pill="idle">Turn off</button></span></div><div class="ln"><div>Paused tasks<small>On</small></div><span class="r"><button class="btn sec" data-pill="idle">Turn off</button></span></div><div class="ln"><div>Usual times<small>Comes when SkyFall can run learned procedures</small></div></div><div class="ln"><div>A simpler way<small>Comes when SkyFall can run learned procedures</small></div></div><p class="sp2">Suggestions use only SkyFall’s own task history and procedures, never your screen or files. At most 3 a day.</p><p class="sp2">Suggestion history</p><div class="ln"><div>Repeated steps<small>Not now</small></div></div><div class="ln"><div>Paused tasks<small>You chose it</small></div></div>',
+                      '<div class="ln"><div>Suggestions<small>2 kinds on</small></div><span class="r"><button class="btn sec" data-pill="pill-suggestion">Done</button></span></div><div class="ln"><div>Repeated steps<small>On</small></div><span class="r"><button class="btn sec" data-pill="idle">Turn off</button></span></div><div class="ln"><div>Paused tasks<small>On</small></div><span class="r"><button class="btn sec" data-pill="idle">Turn off</button></span></div><div class="ln"><div>Usual times<small>Off</small></div><span class="r"><button class="btn sec" data-pill="idle">Turn on</button></span></div><div class="ln"><div>A simpler way<small>Off</small></div><span class="r"><button class="btn sec" data-pill="idle">Turn on</button></span></div><p class="sp2">Suggestions use only SkyFall’s own task history and procedures, never your screen or files. At most 3 a day.</p><p class="sp2">Suggestion history</p><div class="ln"><div>Repeated steps<small>Not now</small></div></div><div class="ln"><div>Paused tasks<small>You chose it</small></div></div>',
                     ),
                   ),
                 ),

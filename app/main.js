@@ -156,7 +156,7 @@ const {
 } = require("./task");
 const recovery = require("./recovery");
 const checkpoint = require("./checkpoint");
-const { createStore } = require("./store");
+const { createStore, migrations: storeMigrations } = require("./store");
 const { createJournal } = require("./device/journal");
 const { createTier2Helper } = require("./controls/device-tier2");
 const {
@@ -186,6 +186,16 @@ const { createDevice } = require("./controls/device");
 const { createWatch } = require("./record/watch");
 const { createRecording, recordCommand } = require("./record/session");
 const { createLearned, learnCommand } = require("./record/procedures");
+const {
+  runWords,
+  resolver: replayResolver,
+  dryRun,
+} = require("./record/replay");
+const {
+  createReplayWiring,
+  procActs,
+  stepActs,
+} = require("./record/replay-wiring");
 const { say: sayFacts } = require("./device/facts");
 const { createChanger } = require("./controls/device-change");
 const {
@@ -638,7 +648,10 @@ function checkpointHours() {
 // moved the user data folder. Checkpoints and the device journal share it.
 let localStore = null;
 function stored() {
-  localStore ??= createStore({ dir: app.getPath("userData") });
+  localStore ??= createStore({
+    dir: app.getPath("userData"),
+    migrations: storeMigrations,
+  });
   return localStore;
 }
 function marks() {
@@ -1146,6 +1159,25 @@ function learnedWords(words) {
     );
   end("note", tr("Saved “{name}”.", { name: saved.name }));
   showTasks();
+}
+// Running a learned procedure, its blanks, the step editor, the dry run and
+// versions (8C second part, 8D, LEARN-21 to LEARN-30). Made when the person
+// first asks for one; a run starts only from their typed "run <name>" or
+// their click on Run, through runLearned() below.
+let replayWire = null;
+function procedureRuns() {
+  replayWire ??= createReplayWiring({
+    learned: learned(),
+    tr,
+    refresh: (open) => showTasks(open),
+    note: (text) => end("note", text),
+    start: (prepared) =>
+      void run(tr("Run {name}", { name: prepared.plan.name }), {
+        learned: prepared,
+      }),
+    tryOut: (plan) => tryLearned(plan),
+  });
+  return replayWire;
 }
 let watchShown = null;
 function recordingChanged(view) {
@@ -2360,6 +2392,8 @@ function personStop() {
   stop();
   holdQueue();
   recording.stop();
+  // A learned run waiting for its blanks drops what was typed (LEARN-27).
+  replayWire?.cancel();
 }
 // SkyFall started again: from the taskbar's jump list (--stop, --settings) or
 // by the person. The jump list's Stop is the person's own.
@@ -2812,7 +2846,7 @@ function endTask(message) {
 // carries on its record and its D5 lock. Without, any paused checkpoint is
 // forgotten: only the last paused task can be carried on.
 let adopting = null;
-function newTask(text, resume = null) {
+function newTask(text, resume = null, procedure = null) {
   if (typeof text === "string" && text.trim()) objective = text;
   const parent = tasks.current;
   // Within this run of SkyFall, the parent's step prints come along too.
@@ -2834,6 +2868,8 @@ function newTask(text, resume = null) {
       : tasks.create({
           objective: objective || "Spoken request",
           resumedFrom: resume ? { ...resume, prints: inherited } : null,
+          // A learned procedure's run names it (8D).
+          ...(procedure ? { parent: procedure } : {}),
         }),
   );
   if (task && resume) {
@@ -4388,6 +4424,74 @@ function runWorkflow(input, voice, failed) {
     return error.message;
   });
 }
+// A learned procedure's run (8D): the checked steps go through runBatch()
+// with a resolver, so each input step takes the lease, asks in the approval
+// window (Q12, option a), is found by the locator and checked again just
+// before input, and is verified; an unverified step stops the rest (D5).
+// The resolver stops a step whose program, field or awaited window isn't
+// what the procedure expects. No step is retried.
+function runLearned({ plan, steps, same }) {
+  shortcuts.reset();
+  numbers.clear();
+  const task = taskFor(true);
+  let windows = null;
+  try {
+    windows = require("./controls/windows");
+  } catch {}
+  const resolveStep = replayResolver(plan, {
+    front: () => checkpoint.appKey(frontApp()?.id ?? null),
+    window: () => frontNow(),
+    field: async () =>
+      (await windows?.field?.({ signal: guard.signal }))?.field ?? null,
+    pause: (ms) => delay(ms),
+    same,
+  });
+  return runBatch(steps, false, resolveStep, { own: true, task })
+    .then(() =>
+      guard.unverified
+        ? "Paused · No visible change. Procedure paused."
+        : "Procedure complete",
+    )
+    .catch((error) => error.message);
+}
+// A dry run (8C): each click's target looked for in the procedure's program
+// and outlined on the overlay. No lease, no input, no approval: the bar
+// hides itself so the program is in front, and nothing else moves.
+async function tryLearned(plan) {
+  if (process.platform !== "win32" || waylandOnly) return [];
+  if (busy || executing !== undefined || recording.active()) {
+    end("note", tr("SkyFall is busy. Try again when it has finished."));
+    return null;
+  }
+  const finder = makeLocator();
+  if (!finder) return [];
+  bar?.hide();
+  try {
+    let waited = 0;
+    while (checkpoint.appKey(frontApp()?.id ?? null) !== plan.app) {
+      if (waited >= 2000) {
+        end(
+          "note",
+          tr("Bring {app} to the front, then press Try.", {
+            app: plan.app.replace(/\.exe$/, ""),
+          }),
+        );
+        return null;
+      }
+      await delay(100);
+      waited += 100;
+    }
+    return await dryRun(plan, {
+      locate: (target, options) => finder.locate(target, options),
+      outline: ({ step, x, y }) =>
+        mark({ action: "label", x, y, text: String(step) }),
+      signal: guard.signal,
+    });
+  } finally {
+    // The list comes back with what was found; the outlines stay a moment.
+    void show({ listen: false });
+  }
+}
 // Only direct bar submissions can run these commands. Never fall through
 // to model requests, numbered controls or the normal desktop driver.
 async function waylandCommand(event, input) {
@@ -4465,6 +4569,16 @@ ipcMain.on("command", (event, input) => {
   }
   // While one is on, nothing else is asked.
   if (recording.active()) return;
+  // “Run <name>” for a learned procedure, a blank for the run waiting, or
+  // “rename to …” in the editor (8C, 8D). Only typed here: no voice, model
+  // reply, schedule, suggestion or screen text reaches this.
+  if (
+    !waylandOnly &&
+    process.platform === "win32" &&
+    (replayWire || runWords(input)) &&
+    procedureRuns().words(input)
+  )
+    return;
   // “Tasks” opens the task list (Phase 7A), here too. No model sees it.
   if (tasksCommand(input)) return showTasks(true);
   // “Schedule … daily at 9:00” typed in the bar (Phase 7D, SCHED-2): shown
@@ -4516,6 +4630,7 @@ const taskActs = [
   "down",
   ...scheduleActs,
   ...learnActs,
+  ...procActs,
   ...suggestActs,
 ];
 ipcMain.on("task", (event, act, id) => {
@@ -4523,6 +4638,15 @@ ipcMain.on("task", (event, act, id) => {
   if (typeof id !== "string" || id.length > 64) return;
   if (waylandOnly) return;
   taskAction(act, id);
+});
+// The procedure editor's step buttons (8C): one act and a step's place,
+// nothing else. They change the copy being edited, in memory; only the
+// editor's Save (a "task" act) writes it.
+ipcMain.on("procedure", (event, act, index) => {
+  if (!fromBar(event) || !stepActs.includes(act)) return;
+  if (!Number.isInteger(index) || index < 0 || index >= 40) return;
+  if (waylandOnly || process.platform !== "win32") return;
+  procedureRuns().step(act, index);
 });
 // The bar says whether it has begun or finished saying the reply, or that
 // the person spoke over it and the bar has already silenced it (barge-in,
@@ -4680,7 +4804,15 @@ function carryWords(text, from) {
     text
   );
 }
-async function run(input, { queued = null } = {}) {
+// `learned` is a learned procedure's checked run (8D), from the person's own
+// typed words or click only (app/record/replay-wiring.js).
+async function run(input, { queued = null, learned: learnedRun = null } = {}) {
+  // A learned run never waits in the queue: queued, it would be words.
+  if (learnedRun && (busy || executing !== undefined || recording.active()))
+    return void end(
+      "note",
+      tr("SkyFall is busy. Try again when it has finished."),
+    );
   // Only typed words make a schedule (SCHED-2). Heard ones are told so, and
   // no model is asked.
   if (!queued && !waylandOnly && scheduleWords(input, Date.now()))
@@ -4691,26 +4823,32 @@ async function run(input, { queued = null } = {}) {
   // queue never takes a Carry on meant for what they type next.
   const resume = queued ? null : resuming;
   if (!queued) resuming = null;
-  const command = numberCommand(input, numbers.active, config.language);
+  const command = learnedRun
+    ? undefined
+    : numberCommand(input, numbers.active, config.language);
   if (command === undefined) numbers.clear();
-  const step =
-    command === undefined
+  const step = learnedRun
+    ? null
+    : command === undefined
       ? shortcuts.match(input, config.language)
       : { action: "numbers", command };
   const device =
+    !learnedRun &&
     command === undefined &&
     !step &&
     (deviceQuestion(input, config.language) ||
       deviceChange(input, config.language) ||
       tier2Words(input, config.language));
-  const target = !step && !device && pointTarget(input, config.language);
-  const saved = !device && isWorkflow(input);
+  const target =
+    !learnedRun && !step && !device && pointTarget(input, config.language);
+  const saved = !device && (!!learnedRun || isWorkflow(input));
   // Only a request a model serves carries on from a checkpoint.
   const resumed =
     resume && !step && !device && !saved && !target ? resume : null;
   if (resumed) input = carryWords(input, resumed);
   // File operations stay local on GNOME. Replay still requests sharing.
-  const localWorkflow = driver.gnome && saved && managesWorkflows(input);
+  const localWorkflow =
+    driver.gnome && saved && !learnedRun && managesWorkflows(input);
   if (!saved && !step && !device && !configured() && !target) {
     // A task from the queue fails here; setup never opens by itself.
     if (queued) {
@@ -4747,7 +4885,7 @@ async function run(input, { queued = null } = {}) {
   if (!numbered) dropAim();
   // A new task for every request, after the old one was cancelled, so only
   // one is ever in control.
-  newTask(input, resumed);
+  newTask(input, resumed, learnedRun?.plan.id ?? null);
   // A queued task that couldn't begin ends; no second task is made for it.
   if (queued && tasks.current !== queued) {
     adopting = null;
@@ -4793,7 +4931,9 @@ async function run(input, { queued = null } = {}) {
       if (token !== epoch) return;
       const { signal } = guard;
       let kind = "done";
-      const result = await runWorkflow(input, false, () => (kind = "reply"));
+      const result = learnedRun
+        ? await runLearned(learnedRun)
+        : await runWorkflow(input, false, () => (kind = "reply"));
       if (token !== epoch || signal.aborted) return;
       // Taking over pauses a workflow like any other request.
       if (result.startsWith("Paused · ")) stop(result);
@@ -4988,7 +5128,15 @@ function showTasks(open = false) {
       (open || suggestWire) &&
       book(() => suggestions().view())) ||
     {};
-  ui("tasks", { open, ...view, ...scheduleView(), ...shown, ...offered });
+  const runs = (replayWire && book(() => replayWire.view(editLine))) || {};
+  ui("tasks", {
+    open,
+    ...view,
+    ...scheduleView(),
+    ...shown,
+    ...runs,
+    ...offered,
+  });
   // The preview counts as seen only when this opens the list (LEARN-16).
   if (open && shown.learned) book(() => learnedStore.shown(shown.learned.id));
   // A suggestion can be accepted only once the opened list showed it.
@@ -5011,6 +5159,10 @@ function taskAction(act, id) {
   if (act === "proc-delete") {
     book(() => learned().remove(id));
     return showTasks();
+  }
+  if (procActs.includes(act)) {
+    if (waylandOnly || process.platform !== "win32") return;
+    return book(() => procedureRuns().act(act, id));
   }
   const task = book(() => tasks.find(id));
   if (!task) return showTasks();
@@ -5184,9 +5336,10 @@ function suggestions() {
         // Left as it was.
       }
     },
-    // Learned procedures can't run yet (Phase 8D): "usual" and "simpler"
-    // stay off until they can.
-    canRun: () => false,
+    // Learned procedures can run (Phase 8D), from the person's own typed
+    // words or Run only: "usual" and "simpler" may be switched on, and
+    // their "do it" says how to run one instead of running it.
+    canRun: () => process.platform === "win32" && !waylandOnly,
     facts: suggestFacts,
     execFile,
     toast: (body) => notifications().show({ title: "SkyFall", body }),
@@ -5418,6 +5571,13 @@ function learnedView(open) {
     ].join(" · "),
   }));
   return { learned: learnedRow || null, procedures };
+}
+// One line of the step editor, numbered, in the person's language.
+function editLine(step, i) {
+  return (
+    `${i + 1}. ${tr(step.key, step.vars)}` +
+    (step.then ? " " + tr(step.then) : "")
+  );
 }
 function scheduleView() {
   if (waylandOnly || !scheduler) return { schedules: [], proposal: null };
@@ -5695,6 +5855,7 @@ function emergencyStop() {
   // A recording ends and keeps nothing (LEARN-6).
   recording.cancel("emergency");
   book(() => learnedStore?.discard());
+  book(() => replayWire?.cancel());
   stop();
   done();
   end("note", tr("Stopped."));

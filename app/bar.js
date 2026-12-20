@@ -526,6 +526,110 @@ function taskSheet(view) {
       sections.push(h("p.sp2", { dir: "auto" }, String(line)));
     sections.push(h("p.sp2", null, String(learned.reason || "")));
   }
+  // Learned procedures (8C second part, 8D): a run waiting for its blanks,
+  // the step editor, a dry run's findings and versions. Main sends the
+  // words; the buttons name a run, an edit, a procedure, a version or a
+  // step's place, and Run, Save and Restore answer only a real click.
+  const stepButton = (label, name, index) =>
+    btn("sec", label, (event) => {
+      if (event?.isTrusted !== true) return;
+      sky.send("procedure", name, index);
+    });
+  const blanks = view.blanks;
+  if (blanks && typeof blanks.id === "string") {
+    sections.push(h("p.sp2", null, tr("Run a procedure")));
+    sections.push(
+      row(
+        String(blanks.objective || ""),
+        String(blanks.reason || ""),
+        h(
+          "span",
+          null,
+          blanks.ready === true &&
+            action(tr("Run"), "proc-go", blanks.id, true),
+          action(tr("Cancel"), "run-cancel", blanks.id),
+        ),
+      ),
+    );
+  }
+  const editing = view.editing;
+  if (editing && typeof editing.id === "string") {
+    sections.push(h("p.sp2", null, tr("Edit procedure")));
+    sections.push(
+      row(
+        String(editing.objective || ""),
+        String(editing.reason || ""),
+        h(
+          "span",
+          null,
+          action(tr("Save"), "edit-save", editing.id, true),
+          action(tr("Cancel"), "edit-cancel", editing.id),
+        ),
+      ),
+    );
+    const lines = Array.isArray(editing.steps) ? editing.steps : [];
+    for (const [i, line] of lines.slice(0, 40).entries()) {
+      sections.push(
+        row(
+          String(line?.text || ""),
+          line?.ask ? tr("Always asks first") : "",
+          null,
+        ),
+      );
+      // Two buttons a line, so each label fits.
+      if (line?.up || line?.down)
+        sections.push(
+          two(
+            line?.up && stepButton(tr("Up"), "step-up", i),
+            line?.down && stepButton(tr("Down"), "step-down", i),
+          ),
+        );
+      sections.push(
+        two(
+          !line?.fixed &&
+            stepButton(
+              line?.ask ? tr("Ask as usual") : tr("Always ask"),
+              "step-ask",
+              i,
+            ),
+          stepButton(tr("Delete"), "step-remove", i),
+        ),
+      );
+    }
+  }
+  const tried = view.tried;
+  if (tried && typeof tried.id === "string") {
+    sections.push(h("p.sp2", null, tr("Dry run")));
+    sections.push(
+      row(
+        String(tried.objective || ""),
+        String(tried.reason || ""),
+        h("span", null, action(tr("Close"), "try-close", tried.id)),
+      ),
+    );
+    for (const line of (Array.isArray(tried.rows) ? tried.rows : []).slice(
+      0,
+      40,
+    ))
+      sections.push(h("p.sp2", { dir: "auto" }, String(line)));
+  }
+  const versions = view.versions;
+  if (versions && typeof versions.id === "string") {
+    sections.push(h("p.sp2", null, String(versions.objective || "")));
+    const kept = Array.isArray(versions.rows) ? versions.rows : [];
+    if (!kept.length)
+      sections.push(h("p.sp2", null, tr("No earlier versions.")));
+    for (const item of kept.slice(0, 10)) {
+      if (typeof item?.id !== "string") continue;
+      sections.push(
+        row(
+          String(item.text || ""),
+          "",
+          h("span", null, action(tr("Restore"), "proc-restore", item.id, true)),
+        ),
+      );
+    }
+  }
   for (const [key, title] of taskGroups) {
     const list = Array.isArray(view[key]) ? view[key] : [];
     if (!list.length) continue;
@@ -565,7 +669,8 @@ function taskSheet(view) {
       ),
     );
   }
-  // Saved procedures (Phase 8C): name, steps, tier and Delete.
+  // Saved procedures (Phase 8C, 8D): name, steps, tier, Run, and Edit, Try
+  // (a dry run), Versions and Delete.
   const procedures = Array.isArray(view.procedures) ? view.procedures : [];
   if (procedures.length) sections.push(h("p.sp2", null, tr("Procedures")));
   for (const item of procedures) {
@@ -574,7 +679,17 @@ function taskSheet(view) {
       row(
         String(item.objective || ""),
         String(item.reason || ""),
-        h("span", null, action(tr("Delete"), "proc-delete", item.id)),
+        h("span", null, action(tr("Run"), "proc-run", item.id, true)),
+      ),
+    );
+    sections.push(
+      two(
+        action(tr("Edit"), "proc-edit", item.id),
+        action(tr("Try"), "proc-try", item.id),
+      ),
+      two(
+        action(tr("Versions"), "proc-versions", item.id),
+        action(tr("Delete"), "proc-delete", item.id),
       ),
     );
   }

@@ -1,4 +1,90 @@
 const korean = {
+  // Learned procedures: run, blanks, editor, dry run, versions (8C, 8D).
+  "Run a procedure": "절차 실행",
+  Run: "실행",
+  "Edit procedure": "절차 편집",
+  "Always asks first": "항상 먼저 묻습니다",
+  "Ask as usual": "평소처럼 묻기",
+  "Always ask": "항상 묻기",
+  "Dry run": "시험 실행",
+  "No earlier versions.": "이전 버전이 없습니다.",
+  Restore: "복원",
+  Edit: "편집",
+  Try: "시험",
+  Versions: "버전",
+  "Run {name}": "{name} 실행",
+  "SkyFall is busy. Try again when it has finished.":
+    "SkyFall이 작업 중입니다. 끝나면 다시 시도하세요.",
+  "Bring {app} to the front, then press Try.":
+    "{app}을(를) 앞으로 가져온 다음 시험을 누르세요.",
+  "Type “run {name}” in the bar, or press Run beside it. Nothing ran.":
+    "막대에 “{name} 실행”을 입력하거나 옆의 실행을 누르세요. 아무것도 실행하지 않았습니다.",
+  "That procedure no longer exists. Nothing ran.":
+    "그 절차는 더 이상 없습니다. 아무것도 실행하지 않았습니다.",
+  "The procedure changed. Nothing ran.":
+    "절차가 바뀌었습니다. 아무것도 실행하지 않았습니다.",
+  "Cancelled. Nothing ran.": "취소했습니다. 아무것도 실행하지 않았습니다.",
+  "Type blank {n} of {count} in the bar.":
+    "막대에 빈칸 {n}/{count}을(를) 입력하세요.",
+  "Every blank is filled. Press Run in Tasks.":
+    "모든 빈칸을 채웠습니다. 작업에서 실행을 누르세요.",
+  "Renamed. Press Save to keep it.":
+    "이름을 바꿨습니다. 유지하려면 저장을 누르세요.",
+  "Saved. The earlier version is kept.":
+    "저장했습니다. 이전 버전도 보관됩니다.",
+  "Restored. The version it replaced is kept.":
+    "복원했습니다. 대체된 버전도 보관됩니다.",
+  "SkyFall couldn’t restore that version.":
+    "SkyFall이 그 버전을 복원하지 못했습니다.",
+  "Blank {n} of {count}: what goes in “{field}”. Type it in the bar.":
+    "빈칸 {n}/{count}: “{field}”에 들어갈 내용입니다. 막대에 입력하세요.",
+  "Blank {n} of {count}. Type it in the bar.":
+    "빈칸 {n}/{count}. 막대에 입력하세요.",
+  "Every blank is filled. Each step still asks you first.":
+    "모든 빈칸을 채웠습니다. 단계마다 여전히 먼저 묻습니다.",
+  "Editing {name}": "{name} 편집 중",
+  "Type “rename to” and a name to rename it.":
+    "이름을 바꾸려면 “이름을 … 로 바꾸기”를 입력하세요.",
+  "Dry run of {name}": "{name} 시험 실행",
+  "Nothing was clicked or typed.": "아무것도 클릭하거나 입력하지 않았습니다.",
+  "Looking for each step’s target…": "각 단계의 대상을 찾는 중…",
+  "Versions of {name}": "{name}의 버전",
+  "Version {rev} · {count} steps": "버전 {rev} · {count}단계",
+  "Step {step} can only be found by where it was, and SkyFall never guesses a position. Delete it in Edit, then run again. Nothing ran.":
+    "{step}단계는 있던 위치로만 찾을 수 있고, SkyFall은 위치를 추측하지 않습니다. 편집에서 삭제한 다음 다시 실행하세요. 아무것도 실행하지 않았습니다.",
+  "Step {step} has no name SkyFall can find it by. Delete it in Edit, then run again. Nothing ran.":
+    "{step}단계에는 SkyFall이 찾을 수 있는 이름이 없습니다. 편집에서 삭제한 다음 다시 실행하세요. 아무것도 실행하지 않았습니다.",
+  "This procedure is too long to run. Nothing ran.":
+    "이 절차는 너무 길어 실행할 수 없습니다. 아무것도 실행하지 않았습니다.",
+  "SkyFall can’t run a step of this procedure. Nothing ran.":
+    "SkyFall이 이 절차의 단계를 실행할 수 없습니다. 아무것도 실행하지 않았습니다.",
+  "This procedure can’t be run. Nothing ran.":
+    "이 절차는 실행할 수 없습니다. 아무것도 실행하지 않았습니다.",
+  "Found here and outlined.": "여기서 찾아 표시했습니다.",
+  "Not in this window now. It may appear after an earlier step.":
+    "지금 이 창에는 없습니다. 앞 단계 후에 나타날 수 있습니다.",
+  "More than one control fits. A run would stop here.":
+    "맞는 컨트롤이 둘 이상입니다. 실행하면 여기서 멈춥니다.",
+  "Found, but it can’t be used now.": "찾았지만 지금은 사용할 수 없습니다.",
+  "Not sure enough to use it. A run would stop here.":
+    "사용할 만큼 확실하지 않습니다. 실행하면 여기서 멈춥니다.",
+  "Types the blank into the field that has the keyboard.":
+    "키보드가 있는 필드에 빈칸 내용을 입력합니다.",
+  "Paused · The program in front isn’t the one this procedure runs in. Nothing more was done.":
+    "일시 중지 · 앞에 있는 프로그램이 이 절차가 실행되는 프로그램이 아닙니다. 더 이상 아무것도 하지 않았습니다.",
+  "Paused · The field that has the keyboard isn’t the kind this procedure types into. Nothing more was done.":
+    "일시 중지 · 키보드가 있는 필드가 이 절차가 입력하는 종류가 아닙니다. 더 이상 아무것도 하지 않았습니다.",
+  "Paused · The window this procedure waits for didn’t appear. Nothing more was done.":
+    "일시 중지 · 이 절차가 기다리는 창이 나타나지 않았습니다. 더 이상 아무것도 하지 않았습니다.",
+  "Paused · The procedure changed. Nothing more was done.":
+    "일시 중지 · 절차가 바뀌었습니다. 더 이상 아무것도 하지 않았습니다.",
+  "A procedure needs at least one step.":
+    "절차에는 단계가 하나 이상 있어야 합니다.",
+  "The procedure changed. Open it again.": "절차가 바뀌었습니다. 다시 여세요.",
+  "This step always asks first.": "이 단계는 항상 먼저 묻습니다.",
+  "Procedure complete": "절차 완료",
+  "Paused · No visible change. Procedure paused.":
+    "일시 중지 · 눈에 띄는 변화가 없습니다. 절차를 일시 중지했습니다.",
   // Proactive suggestions (Phase 9).
   Suggestions: "제안",
   "Do it": "실행",
@@ -19,8 +105,6 @@ const korean = {
     "그 작업은 더 이상 이어서 할 수 없습니다. 아무것도 실행하지 않았습니다.",
   "Next time, ask SkyFall to run {name}.":
     "다음에는 SkyFall에 {name} 실행을 요청하세요.",
-  "SkyFall can’t run learned procedures yet. Nothing ran.":
-    "SkyFall은 아직 학습한 절차를 실행할 수 없습니다. 아무것도 실행하지 않았습니다.",
   "Type “watch how I do this” in the bar, then do it once. SkyFall shows the steps before anything is kept.":
     "막대에 “내가 하는 걸 봐”를 입력한 다음 한 번 해 보세요. SkyFall은 저장하기 전에 단계를 보여 줍니다.",
   "You’ve done the same {steps} steps {count} times. Show SkyFall once and keep them as a procedure?":
@@ -1391,6 +1475,86 @@ const korean = {
 };
 
 const simplifiedChinese = {
+  // Learned procedures: run, blanks, editor, dry run, versions (8C, 8D).
+  "Run a procedure": "运行流程",
+  Run: "运行",
+  "Edit procedure": "编辑流程",
+  "Always asks first": "总是先询问",
+  "Ask as usual": "照常询问",
+  "Always ask": "总是询问",
+  "Dry run": "试运行",
+  "No earlier versions.": "没有更早的版本。",
+  Restore: "恢复",
+  Edit: "编辑",
+  Try: "试一试",
+  Versions: "版本",
+  "Run {name}": "运行 {name}",
+  "SkyFall is busy. Try again when it has finished.":
+    "SkyFall 正在忙。完成后再试。",
+  "Bring {app} to the front, then press Try.":
+    "把 {app} 放到最前面，然后按“试一试”。",
+  "Type “run {name}” in the bar, or press Run beside it. Nothing ran.":
+    "在栏中输入“运行 {name}”，或按旁边的“运行”。什么都没有运行。",
+  "That procedure no longer exists. Nothing ran.":
+    "该流程已不存在。什么都没有运行。",
+  "The procedure changed. Nothing ran.": "流程已更改。什么都没有运行。",
+  "Cancelled. Nothing ran.": "已取消。什么都没有运行。",
+  "Type blank {n} of {count} in the bar.":
+    "在栏中输入第 {n} 个空白（共 {count} 个）。",
+  "Every blank is filled. Press Run in Tasks.":
+    "所有空白都已填好。在任务中按“运行”。",
+  "Renamed. Press Save to keep it.": "已重命名。按“保存”来保留。",
+  "Saved. The earlier version is kept.": "已保存。较早的版本也会保留。",
+  "Restored. The version it replaced is kept.":
+    "已恢复。被替换的版本也会保留。",
+  "SkyFall couldn’t restore that version.": "SkyFall 无法恢复该版本。",
+  "Blank {n} of {count}: what goes in “{field}”. Type it in the bar.":
+    "第 {n} 个空白（共 {count} 个）：填入“{field}”的内容。在栏中输入。",
+  "Blank {n} of {count}. Type it in the bar.":
+    "第 {n} 个空白（共 {count} 个）。在栏中输入。",
+  "Every blank is filled. Each step still asks you first.":
+    "所有空白都已填好。每一步仍会先询问你。",
+  "Editing {name}": "正在编辑 {name}",
+  "Type “rename to” and a name to rename it.": "输入“重命名为”和名称来重命名。",
+  "Dry run of {name}": "{name} 的试运行",
+  "Nothing was clicked or typed.": "没有点击或输入任何内容。",
+  "Looking for each step’s target…": "正在查找每一步的目标…",
+  "Versions of {name}": "{name} 的版本",
+  "Version {rev} · {count} steps": "版本 {rev} · {count} 步",
+  "Step {step} can only be found by where it was, and SkyFall never guesses a position. Delete it in Edit, then run again. Nothing ran.":
+    "第 {step} 步只能按原来的位置找到，而 SkyFall 从不猜测位置。在“编辑”中删除它，然后再运行。什么都没有运行。",
+  "Step {step} has no name SkyFall can find it by. Delete it in Edit, then run again. Nothing ran.":
+    "第 {step} 步没有 SkyFall 能用来查找的名称。在“编辑”中删除它，然后再运行。什么都没有运行。",
+  "This procedure is too long to run. Nothing ran.":
+    "这个流程太长，无法运行。什么都没有运行。",
+  "SkyFall can’t run a step of this procedure. Nothing ran.":
+    "SkyFall 无法运行这个流程中的某一步。什么都没有运行。",
+  "This procedure can’t be run. Nothing ran.":
+    "这个流程无法运行。什么都没有运行。",
+  "Found here and outlined.": "已在这里找到并标出。",
+  "Not in this window now. It may appear after an earlier step.":
+    "现在不在这个窗口中。它可能会在前一步之后出现。",
+  "More than one control fits. A run would stop here.":
+    "有多个控件符合。运行时会在这里停下。",
+  "Found, but it can’t be used now.": "找到了，但现在无法使用。",
+  "Not sure enough to use it. A run would stop here.":
+    "不够确定，无法使用。运行时会在这里停下。",
+  "Types the blank into the field that has the keyboard.":
+    "把空白内容输入到有键盘焦点的字段中。",
+  "Paused · The program in front isn’t the one this procedure runs in. Nothing more was done.":
+    "已暂停 · 最前面的程序不是这个流程运行的程序。没有再做任何事。",
+  "Paused · The field that has the keyboard isn’t the kind this procedure types into. Nothing more was done.":
+    "已暂停 · 有键盘焦点的字段不是这个流程要输入的那种。没有再做任何事。",
+  "Paused · The window this procedure waits for didn’t appear. Nothing more was done.":
+    "已暂停 · 这个流程等待的窗口没有出现。没有再做任何事。",
+  "Paused · The procedure changed. Nothing more was done.":
+    "已暂停 · 流程已更改。没有再做任何事。",
+  "A procedure needs at least one step.": "流程至少需要一步。",
+  "The procedure changed. Open it again.": "流程已更改。请重新打开。",
+  "This step always asks first.": "这一步总是先询问。",
+  "Procedure complete": "流程已完成",
+  "Paused · No visible change. Procedure paused.":
+    "已暂停 · 没有可见的变化。流程已暂停。",
   // Proactive suggestions (Phase 9).
   Suggestions: "建议",
   "Do it": "执行",
@@ -1410,8 +1574,6 @@ const simplifiedChinese = {
   "That task can no longer be carried on. Nothing ran.":
     "该任务已无法继续。没有运行任何内容。",
   "Next time, ask SkyFall to run {name}.": "下次请让 SkyFall 运行 {name}。",
-  "SkyFall can’t run learned procedures yet. Nothing ran.":
-    "SkyFall 还不能运行学会的流程。没有运行任何内容。",
   "Type “watch how I do this” in the bar, then do it once. SkyFall shows the steps before anything is kept.":
     "在栏中输入“看我怎么做”，然后做一遍。保存任何内容之前，SkyFall 会先显示步骤。",
   "You’ve done the same {steps} steps {count} times. Show SkyFall once and keep them as a procedure?":
@@ -2749,6 +2911,87 @@ const simplifiedChinese = {
 };
 
 const traditionalChinese = {
+  // Learned procedures: run, blanks, editor, dry run, versions (8C, 8D).
+  "Run a procedure": "執行流程",
+  Run: "執行",
+  "Edit procedure": "編輯流程",
+  "Always asks first": "總是先詢問",
+  "Ask as usual": "照常詢問",
+  "Always ask": "總是詢問",
+  "Dry run": "試執行",
+  "No earlier versions.": "沒有更早的版本。",
+  Restore: "還原",
+  Edit: "編輯",
+  Try: "試試",
+  Versions: "版本",
+  "Run {name}": "執行 {name}",
+  "SkyFall is busy. Try again when it has finished.":
+    "SkyFall 正在忙。完成後再試。",
+  "Bring {app} to the front, then press Try.":
+    "把 {app} 放到最前面，然後按「試試」。",
+  "Type “run {name}” in the bar, or press Run beside it. Nothing ran.":
+    "在列中輸入「執行 {name}」，或按旁邊的「執行」。什麼都沒有執行。",
+  "That procedure no longer exists. Nothing ran.":
+    "該流程已不存在。什麼都沒有執行。",
+  "The procedure changed. Nothing ran.": "流程已變更。什麼都沒有執行。",
+  "Cancelled. Nothing ran.": "已取消。什麼都沒有執行。",
+  "Type blank {n} of {count} in the bar.":
+    "在列中輸入第 {n} 個空白（共 {count} 個）。",
+  "Every blank is filled. Press Run in Tasks.":
+    "所有空白都已填好。在工作中按「執行」。",
+  "Renamed. Press Save to keep it.": "已重新命名。按「儲存」來保留。",
+  "Saved. The earlier version is kept.": "已儲存。較早的版本也會保留。",
+  "Restored. The version it replaced is kept.":
+    "已還原。被取代的版本也會保留。",
+  "SkyFall couldn’t restore that version.": "SkyFall 無法還原該版本。",
+  "Blank {n} of {count}: what goes in “{field}”. Type it in the bar.":
+    "第 {n} 個空白（共 {count} 個）：填入「{field}」的內容。在列中輸入。",
+  "Blank {n} of {count}. Type it in the bar.":
+    "第 {n} 個空白（共 {count} 個）。在列中輸入。",
+  "Every blank is filled. Each step still asks you first.":
+    "所有空白都已填好。每一步仍會先詢問你。",
+  "Editing {name}": "正在編輯 {name}",
+  "Type “rename to” and a name to rename it.":
+    "輸入「重新命名為」和名稱來重新命名。",
+  "Dry run of {name}": "{name} 的試執行",
+  "Nothing was clicked or typed.": "沒有點按或輸入任何內容。",
+  "Looking for each step’s target…": "正在尋找每一步的目標…",
+  "Versions of {name}": "{name} 的版本",
+  "Version {rev} · {count} steps": "版本 {rev} · {count} 步",
+  "Step {step} can only be found by where it was, and SkyFall never guesses a position. Delete it in Edit, then run again. Nothing ran.":
+    "第 {step} 步只能按原來的位置找到，而 SkyFall 從不猜測位置。在「編輯」中刪除它，然後再執行。什麼都沒有執行。",
+  "Step {step} has no name SkyFall can find it by. Delete it in Edit, then run again. Nothing ran.":
+    "第 {step} 步沒有 SkyFall 能用來尋找的名稱。在「編輯」中刪除它，然後再執行。什麼都沒有執行。",
+  "This procedure is too long to run. Nothing ran.":
+    "這個流程太長，無法執行。什麼都沒有執行。",
+  "SkyFall can’t run a step of this procedure. Nothing ran.":
+    "SkyFall 無法執行這個流程中的某一步。什麼都沒有執行。",
+  "This procedure can’t be run. Nothing ran.":
+    "這個流程無法執行。什麼都沒有執行。",
+  "Found here and outlined.": "已在這裡找到並標出。",
+  "Not in this window now. It may appear after an earlier step.":
+    "現在不在這個視窗中。它可能會在前一步之後出現。",
+  "More than one control fits. A run would stop here.":
+    "有多個控制項符合。執行時會在這裡停下。",
+  "Found, but it can’t be used now.": "找到了，但現在無法使用。",
+  "Not sure enough to use it. A run would stop here.":
+    "不夠確定，無法使用。執行時會在這裡停下。",
+  "Types the blank into the field that has the keyboard.":
+    "把空白內容輸入到有鍵盤焦點的欄位中。",
+  "Paused · The program in front isn’t the one this procedure runs in. Nothing more was done.":
+    "已暫停 · 最前面的程式不是這個流程執行的程式。沒有再做任何事。",
+  "Paused · The field that has the keyboard isn’t the kind this procedure types into. Nothing more was done.":
+    "已暫停 · 有鍵盤焦點的欄位不是這個流程要輸入的那種。沒有再做任何事。",
+  "Paused · The window this procedure waits for didn’t appear. Nothing more was done.":
+    "已暫停 · 這個流程等待的視窗沒有出現。沒有再做任何事。",
+  "Paused · The procedure changed. Nothing more was done.":
+    "已暫停 · 流程已變更。沒有再做任何事。",
+  "A procedure needs at least one step.": "流程至少需要一步。",
+  "The procedure changed. Open it again.": "流程已變更。請重新開啟。",
+  "This step always asks first.": "這一步總是先詢問。",
+  "Procedure complete": "流程已完成",
+  "Paused · No visible change. Procedure paused.":
+    "已暫停 · 沒有可見的變化。流程已暫停。",
   // Proactive suggestions (Phase 9).
   Suggestions: "建議",
   "Do it": "執行",
@@ -2768,8 +3011,6 @@ const traditionalChinese = {
   "That task can no longer be carried on. Nothing ran.":
     "該工作已無法繼續。沒有執行任何內容。",
   "Next time, ask SkyFall to run {name}.": "下次請讓 SkyFall 執行 {name}。",
-  "SkyFall can’t run learned procedures yet. Nothing ran.":
-    "SkyFall 還不能執行學會的流程。沒有執行任何內容。",
   "Type “watch how I do this” in the bar, then do it once. SkyFall shows the steps before anything is kept.":
     "在列中輸入「看我怎麼做」，然後做一遍。儲存任何內容之前，SkyFall 會先顯示步驟。",
   "You’ve done the same {steps} steps {count} times. Show SkyFall once and keep them as a procedure?":

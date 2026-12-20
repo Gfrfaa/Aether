@@ -21,12 +21,13 @@ const journal = { tool: "volume.set", tier: 1, outcome: "done" };
 const task = { status: "done", startedAt: 5, tools: ["volume.set"], steps: 1 };
 const file = (dir) => path.join(dir, "store.json");
 
-test("the five collections exist and start empty", () => {
+test("the six collections exist and start empty", () => {
   const store = open(folder());
   assert.deepEqual(store.names, [
     "tasks",
     "schedules",
     "procedures",
+    "versions",
     "journal",
     "suggestions",
   ]);

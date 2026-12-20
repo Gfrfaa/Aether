@@ -192,8 +192,13 @@ function createSuggestWiring({
       return note(
         tr("Next time, ask SkyFall to run {name}.", { name: handoff.name }),
       );
-    // "usual": only on once a learned procedure can run (Phase 8D).
-    note(tr("SkyFall can’t run learned procedures yet. Nothing ran."));
+    // "usual": a learned procedure runs only from the person's own typed
+    // "run <name>" or their click on Run (Phase 8D), never from here.
+    note(
+      tr("Type “run {name}” in the bar, or press Run beside it. Nothing ran.", {
+        name: handoff.name,
+      }),
+    );
   }
 
   // One button of the task list. `id` is a kind for the switches and a

@@ -137,6 +137,18 @@ const taskActs = [
   "sched-run",
   "learn-discard",
   "proc-delete",
+  // Learned procedures (8C second part, 8D): run, blanks, editor, dry run,
+  // versions. Each names a procedure, a run, an edit or a version.
+  "proc-run",
+  "proc-go",
+  "run-cancel",
+  "proc-edit",
+  "edit-save",
+  "edit-cancel",
+  "proc-try",
+  "try-close",
+  "proc-versions",
+  "proc-restore",
   // Suggestions (Phase 9): a suggestion's id, or a kind for the switches.
   "sug-do",
   "sug-later",
@@ -177,6 +189,19 @@ contextBridge.exposeInMainWorld("sky", {
         id.length <= 64
       )
         ipc.send("task", act, id);
+      return;
+    }
+    // The procedure editor's step buttons (8C): one act and a step's place.
+    if (name === "procedure") {
+      const [act, index] = args;
+      if (
+        args.length === 2 &&
+        ["step-up", "step-down", "step-remove", "step-ask"].includes(act) &&
+        Number.isInteger(index) &&
+        index >= 0 &&
+        index < 40
+      )
+        ipc.send("procedure", act, index);
       return;
     }
     // The gear asks for the Settings window: a page name, nothing else.

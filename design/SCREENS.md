@@ -2,14 +2,14 @@
 
 # Every screen
 
-143 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+150 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
 - [Permissions](#permissions) (5)
 - [Practice](#practice) (5)
 - [The bar](#the-bar) (11)
-- [The Windows pill](#the-windows-pill) (33)
+- [The Windows pill](#the-windows-pill) (40)
 - [Asking first](#asking-first) (12)
 - [On screen marks](#on-screen-marks) (4)
 - [Settings](#settings) (18)
@@ -390,6 +390,48 @@
 
 <img src="screens/pill-learned-nothing.jpg" width="500" alt="Nothing to repeat" />
 
+### Saved procedures
+
+`pill-procedures` · Windows · Each learned procedure is listed with what it needs: its steps, its program and its tier. Run is the only way to start one besides typing “run” and its name; a suggestion, a schedule, a model or text on the screen can’t. Edit, Try and Versions change nothing on the desktop.
+
+<img src="screens/pill-procedures.jpg" width="500" alt="Saved procedures" />
+
+### Filling in the blanks
+
+`pill-procedure-blanks` · Windows · A procedure that types something asks for each blank before it starts. The person types each one in the bar; it is used for this run only and never kept. Run appears only once every blank is filled, and each step still asks first. On “no”: Cancel, “cancel”, the emergency stop or five minutes drop the values and nothing runs.
+
+<img src="screens/pill-procedure-blanks.jpg" width="500" alt="Filling in the blanks" />
+
+### Ready to run
+
+`pill-procedure-ready` · Windows · Every blank is filled. Run starts the procedure as the person’s own request: the input lease, the approval window for every input step, each target found and checked again just before input, and verification. Nothing is retried.
+
+<img src="screens/pill-procedure-ready.jpg" width="500" alt="Ready to run" />
+
+### A run that stopped
+
+`pill-procedure-stopped` · Windows · A target that isn’t there, more than one that fits, another program in front, a password field with the keyboard or a window that never came stops the run before that step, and says so. Carry on is not offered: the person runs it again. A step saved as a last resort refuses the whole run before any input.
+
+<img src="screens/pill-procedure-stopped.jpg" width="500" alt="A run that stopped" />
+
+### Editing a procedure
+
+`pill-procedure-edit` · Windows · A copy in memory: move a step up or down, delete it, or make it always ask first. A consequential or last-resort step always asks and has no switch. Typing “rename to” and a name renames it. Nothing is stored until Save, which keeps the earlier version. On “no”: Cancel keeps the procedure as it was.
+
+<img src="screens/pill-procedure-edit.jpg" width="500" alt="Editing a procedure" />
+
+### A dry run
+
+`pill-procedure-try` · Windows · Try looks for each click’s target in the procedure’s program and outlines the ones it finds, numbered. Nothing is clicked or typed and the mouse and keyboard are never taken. Targets of later steps may only appear once earlier ones are done. On failure (the program isn’t in front) the bar says to bring it to the front.
+
+<img src="screens/pill-procedure-try.jpg" width="500" alt="A dry run" />
+
+### Versions
+
+`pill-procedure-versions` · Windows · Every Save and every Restore keeps the procedure as it was, up to ten versions. Restore brings one back as the newest version; the one it replaced is kept too. A run started before an edit stops at its next step.
+
+<img src="screens/pill-procedure-versions.jpg" width="500" alt="Versions" />
+
 ### A suggestion
 
 `pill-suggestion` · Windows · Off until the person turns a kind on. A suggestion is SkyFall’s own sentence and why it appeared, from its own task history only; the toast says only that there is one, and clicking it opens this list. Do it starts the person’s own request with every review; Not now waits a day; Never is kept. On failure (the task can’t be carried on any more) the bar says nothing ran.
@@ -398,7 +440,7 @@
 
 ### Choosing suggestions
 
-`pill-suggestion-kinds` · Windows · Each kind has its own switch, all off at first. The two that run a learned procedure wait until SkyFall can run one. The history lists every suggestion answered and the choice. Nothing here is a setting a model, a screen or a file can change.
+`pill-suggestion-kinds` · Windows · Each kind has its own switch, all off at first. The two about learned procedures only say how to run one: “run” and its name, or Run beside it. The history lists every suggestion answered and the choice. Nothing here is a setting a model, a screen or a file can change.
 
 <img src="screens/pill-suggestion-kinds.jpg" width="500" alt="Choosing suggestions" />
 
