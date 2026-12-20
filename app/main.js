@@ -3941,6 +3941,16 @@ ipcMain.on("command", (event, input) => {
 // The task sheet's buttons (Phase 7A): one act and the id of the task it is
 // for, nothing else. It can stop, pause, reorder or ask to carry on; it
 // can't approve a step or start one of its own.
+// The gear in the pill (Windows): a page name, nothing else. The Settings
+// window opens beside the bar; if it can't, Settings opens in the bar as
+// before. Only the bar can ask, and it can't make the window do anything but
+// show a page.
+ipcMain.on("settings:open", (event, page) => {
+  if (!fromBar(event) || waylandOnly || process.platform !== "win32") return;
+  if (typeof page !== "string" || page.length > 32) return;
+  if (voice) stop();
+  if (!openSettingsWindow(page)) ui("open", page);
+});
 const taskActs = ["list", "stop", "cancel", "pause", "resume", "up", "down"];
 ipcMain.on("task", (event, act, id) => {
   if (!fromBar(event) || !taskActs.includes(act)) return;

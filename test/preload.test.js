@@ -256,3 +256,16 @@ test("the task sheet sends one act and a task id, and nothing that approves", ()
     ["send", "task", "up", "a1"],
   ]);
 });
+
+test("the bar can ask to open Settings with a page name, nothing else", () => {
+  const { sky, calls } = bar();
+  sky.send("settings:open", "voice");
+  sky.send("settings:open");
+  sky.send("settings:open", { page: "ai" });
+  sky.send("settings:open", "x".repeat(65));
+  sky.send("settings:open", "main", "extra");
+  assert.deepEqual(calls, [
+    ["send", "settings:open", "voice"],
+    ["send", "settings:open", "main"],
+  ]);
+});
