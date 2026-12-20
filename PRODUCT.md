@@ -1266,6 +1266,22 @@ Not built yet: device alerts (disk nearly full, battery health, a new start-up a
 
 **Code and tests.** [suggest.js](app/suggest.js) (pure: `candidates`, `stateOf`, `hold`, `inUse`, `callFact`, `createSuggester`), [suggest-wiring.js](app/suggest-wiring.js) (the task list’s words and buttons, reg.exe), `main.js` (`suggestions()`, `suggestFacts()`), [test/suggest.test.js](test/suggest.test.js), [test/suggest-wiring.test.js](test/suggest-wiring.test.js).
 
+## Autonomous mode
+
+Type `autonomous` in the bar and Aether works without asking for 30 minutes, except where asking is absolutely necessary. `autonomous 45m`, `autonomous for 2 hours` or `autonomous for this task` choose the time (1 minute to 4 hours); `autonomous off` or Stop end it. Korean `자율 모드` and Chinese `自主模式` work too.
+
+- **AUTO-1 · Only you turn it on, by typing.** Only the bar's typed command starts it (`app/autonomy.js` `start()` needs the origin `typed`, passed in one place). Voice, a model reply, text on the screen, a file, a web page, a schedule, a suggestion or a timer can't start it or make it last longer.
+- **AUTO-2 · It never outlives what you chose.** It ends at its limit (default 30 minutes, at most 4 hours), on Stop, on the emergency stop, when you take over, when the computer sleeps, locks or shuts down, and on the first step that fails. It lives in memory only, so after a restart it is off.
+- **AUTO-3 · What goes without a question.** Opening and using apps, reading, typing and drafting, saving, downloading to the Downloads folder without running anything, Tier 1 changes, your own procedures and playbooks, other changes that stay on this computer and can be undone, and sending to other people (email, messages, posts, forms).
+- **AUTO-4 · You can always see it and stop it.** While it is on, the pill shows `Autonomous · 28 min · Stop`. One click stops it, and the task with it.
+- **AUTO-5 · What always asks, and can't be turned off.** Paying or buying; deleting or overwriting what can't be recovered; restart, shut down, sign out and sleep; installs and running downloaded installers; Tier 2 and Tier 3 operations; passwords and secret codes; a control Aether can't name or a target it isn't sure of; a numbered choice; password, bank and Windows Security apps; recording; accepting terms; and anything the policy doesn't know (unknown means ask). UAC, Windows Security, sign-in prompts and excluded apps get no input at all, as before. Aether uses apps you are already signed in to and may open a sign-in page, but never types a password.
+- **AUTO-6 · Every step is still checked.** The registry check, the whole-batch check before the first input, the input lease, the locator and the recheck just before input all still run. The first failure stops the run and says why.
+- **AUTO-7 · No repeats.** It may look again, find a control again, ask Claude for a new plan and repeat read-only steps. It never repeats a click, a key or a send by itself (D5).
+- **AUTO-8 · A record of every step.** Each step's tool, tier and outcome is kept for the run. A send also records the time and the recipient's name when Aether knows it, never the message, an address or a number. At the end the bar says how many steps ran and how many were sent.
+- **AUTO-9 · A cap on sends.** At most 20 sends per run; the 21st asks.
+
+Not yet: the record is kept for the run only (not in the device journal), and a recipient's name is recorded only when a local source gives one; none does yet, so sends show the time without a name.
+
 ## Screenshots and recordings
 
 `screenshot` copies your main screen to the clipboard. `record 5` records it for 5 seconds and saves a video in Movies, or in Videos on Windows and Linux.

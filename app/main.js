@@ -157,6 +157,32 @@ const {
   unconfirmed: unconfirmedEnding,
 } = require("./task");
 const recovery = require("./recovery");
+// Autonomous mode (Q29, AUTO-1 to AUTO-9): the policy decides; this file
+// only asks it, shows the pill's indicator and ends it.
+const {
+  createAutonomy,
+  parseCommand: autoCommand,
+  lowersConsent,
+} = require("./autonomy");
+let autoTimer;
+const autonomy = createAutonomy({
+  onEnd: ({ reason, steps, sends }) => {
+    clearTimeout(autoTimer);
+    ui("auto", null);
+    const why = {
+      limit: "Autonomous mode ended: time is up.",
+      stop: "Autonomous mode ended: you stopped it.",
+      takeover: "Autonomous mode ended: you took over.",
+      sleep: "Autonomous mode ended: the computer slept.",
+      error: "Autonomous mode ended: a step failed.",
+    }[reason];
+    if (why)
+      end(
+        "note",
+        tr(why) + " " + tr("{steps} steps, {sends} sent.", { steps, sends }),
+      );
+  },
+});
 const checkpoint = require("./checkpoint");
 const { createStore } = require("./store");
 const { createStoredData } = require("./stored-data");
@@ -1005,6 +1031,14 @@ const guard = new Guard({
   read: () => media("frame"),
   front: frontApp,
   approve: async (proposal) => {
+    // Autonomous mode: only the policy's own decision, while it is live,
+    // skips this question (AUTO-3). Anything else asks as before.
+    const decided = autonomy.decide(proposal);
+    if (autonomy.allows(decided)) return "autonomous";
+    autonomy.note({
+      tool: "desktop." + proposal?.step?.action,
+      outcome: "asked",
+    });
     let keyboard = false,
       clicked = false,
       touched = false;
@@ -1739,6 +1773,14 @@ function write(next) {
 }
 // The text of a setting's window never decides more than that setting.
 function change(name, value) {
+  // No setting that lowers consent changes while a task runs or autonomous
+  // mode is on: a click from a batch can't turn reviews off (final review
+  // 2, high 1).
+  if (
+    (busy || executing !== undefined || autonomy.active()) &&
+    lowersConsent(name, config[name], value)
+  )
+    throw Error("Not while Aether is working. Stop first.");
   const next = setOption(config, name, value);
   if (name === "autoListen" && value && config.voice === false)
     throw Error("Turn on Voice first.");
@@ -2653,6 +2695,7 @@ function holdQueue() {
 // and "stop" or "cancel" typed or said. Only these, the emergency stop,
 // Disconnect and quit also end a Claude sign-in that is still waiting.
 function personStop() {
+  autonomy.stop("stop");
   claude.cancelLogin();
   stop();
   holdQueue();
@@ -3563,6 +3606,11 @@ async function runBatch(steps, localOnly, resolveStep, options = {}) {
       task,
       input,
     });
+  } catch (error) {
+    // The first failure, takeover included, ends autonomous mode and says
+    // why (AUTO-6).
+    autonomy.failed(error);
+    throw error;
   } finally {
     // Finished, failed, stopped or taken over: held keys are let go (LEASE-5).
     input?.release("finished");
@@ -3637,6 +3685,23 @@ function pointerGrid(area, point) {
   const x = ((point.x - b.x) * 1000) / b.width,
     y = ((point.y - b.y) * 1000) / b.height;
   return x >= 0 && y >= 0 && x < 1000 && y < 1000 ? { x, y } : null;
+}
+// No input goes to a point inside one of Aether's own visible windows
+// (Settings, the question, setup): the bar is parked, the rest refuse.
+function overOwnWindow(point) {
+  if (!point) return;
+  for (const win of BrowserWindow?.getAllWindows?.() ?? []) {
+    if (win === bar || win === overlay) continue;
+    if (win.isDestroyed() || !win.isVisible()) continue;
+    const b = win.getBounds();
+    if (
+      point.x >= b.x &&
+      point.y >= b.y &&
+      point.x < b.x + b.width &&
+      point.y < b.y + b.height
+    )
+      throw Error(tr("Aether doesn’t click its own windows."));
+  }
 }
 async function execute(steps, localOnly, resolveStep, options = {}) {
   const { task, judged = false, enforce = false, input } = options;
@@ -4126,8 +4191,10 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       // The located control, checked again before the step counts as sent;
       // borrow() checks takeover once more just before the click.
       await confirmTarget();
+      overOwnWindow(at);
       begin();
       const send = (place) => {
+        overOwnWindow(at);
         if (a === "scroll") {
           checkHands?.();
           if (scrollWindow && scrollWindow !== frontNow())
@@ -4160,6 +4227,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
           await guard.recheck(before, s);
         await check();
         if (pointerInput) begin();
+        if (i === frames) overOwnWindow(p);
         last = {
           x: Math.round(start.x + ((p.x - start.x) * i) / frames),
           y: Math.round(start.y + ((p.y - start.y) * i) / frames),
@@ -4835,6 +4903,10 @@ ipcMain.on("command", (event, input) => {
   if (!input.trim() || input.length > 4000) return;
   // “Stop” typed in the bar stops here, like the Stop button. No model sees it.
   if (stopCommand(input, config.language)) return personStop();
+  // “Autonomous 45m” (Q29, AUTO-1): only typed here. No voice, model
+  // reply, schedule, suggestion or screen text reaches this.
+  const auto = autoCommand(input);
+  if (auto) return void autoWords(auto);
   // “Watch how I do this” starts a recording (Phase 8A). Only from here.
   if (recordCommand(input) === "start") {
     book(() => learnedStore?.discard());
@@ -4886,6 +4958,25 @@ ipcMain.on("command", (event, input) => {
   spokenRequest = false;
   return run(input);
 });
+function autoWords({ act, minutes, task }) {
+  if (act === "end") return void autonomy.stop("stop");
+  if (act !== "start")
+    return void end("note", tr("Autonomous mode lasts 1 minute to 4 hours."));
+  const view = autonomy.start({ origin: "typed", minutes, task });
+  clearTimeout(autoTimer);
+  autoTimer = setTimeout(
+    () => autonomy.active(),
+    view.endsAt - Date.now() + 50,
+  );
+  autoTimer.unref?.();
+  ui("auto", view);
+  end(
+    "note",
+    tr("Autonomous for {minutes} min. Risky steps still ask.", {
+      minutes: view.left,
+    }),
+  );
+}
 // The task sheet's buttons (Phase 7A): one act and the id of the task it is
 // for, nothing else. It can stop, pause, reorder or ask to carry on; it
 // can't approve a step or start one of its own.
@@ -5732,6 +5823,8 @@ function startSchedules() {
           .catch(() => {});
       }),
     );
+    for (const why of ["suspend", "lock-screen", "shutdown"])
+      powerMonitor?.on?.(why, () => autonomy.stop("sleep"));
     powerMonitor?.on?.("on-ac", () =>
       quietly(() => {
         void schedules()
@@ -6181,6 +6274,7 @@ function emergencyStop() {
   // every key and button Aether held is let go (LEASE-6).
   // That includes freeing the pointer, whatever pinned it.
   inputLease.revoke("emergency");
+  autonomy.stop("stop");
   // Then the whole queue (Phase 7A, QUEUE-6): every running, waiting and
   // background task is cancelled, and nothing begins again in this tick.
   // Rows from before a restart lose their checkpoints too.

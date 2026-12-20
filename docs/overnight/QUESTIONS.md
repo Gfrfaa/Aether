@@ -367,3 +367,5 @@ Applied to the autonomous-mode design:
 ### Q29 decided, 2026-12-20
 
 The owner confirmed both open points ("Yes"): (1) sign-in stays as proposed: the app uses what the person is already signed in to and may open a sign-in page, but never types or stores passwords and never clicks UAC, Windows Security or sign-in prompts; (2) retry stays as proposed: it may re-read the screen, locate again, re-plan with Claude and retry read-only steps, but never repeats a click, keystroke or send by itself. Q29 is decided. Build slot: first new feature after the laptop results, with its own prompt, review and laptop row.
+
+**Built 2026-12-20:** `app/autonomy.js` and its wiring, PRODUCT.md AUTO-1 to AUTO-9, LAPTOP.md rows 98 to 101. Untested on Windows.

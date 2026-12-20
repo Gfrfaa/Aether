@@ -2,14 +2,14 @@
 
 # Every screen
 
-175 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+180 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
 - [Permissions](#permissions) (5)
 - [Practice](#practice) (5)
 - [The bar](#the-bar) (11)
-- [The Windows pill](#the-windows-pill) (45)
+- [The Windows pill](#the-windows-pill) (50)
 - [Asking first](#asking-first) (21)
 - [On screen marks](#on-screen-marks) (4)
 - [Settings](#settings) (29)
@@ -365,6 +365,36 @@
 `pill-recording` · Windows · The only red. The elapsed time and Stop stay visible.
 
 <img src="screens/pill-recording.jpg" width="500" alt="Recording" />
+
+### Autonomous mode on
+
+`pill-autonomous-on` · Windows · Typed only. Says how long, and what it still asks about.
+
+<img src="screens/pill-autonomous-on.jpg" width="500" alt="Autonomous mode on" />
+
+### Autonomous mode working
+
+`pill-autonomous` · Windows · The time left and Stop stay on the pill the whole time.
+
+<img src="screens/pill-autonomous.jpg" width="500" alt="Autonomous mode working" />
+
+### A step that still asks
+
+`pill-autonomous-asks` · Windows · Paying, deleting, installing, passwords and shutting down always ask.
+
+<img src="screens/pill-autonomous-asks.jpg" width="500" alt="A step that still asks" />
+
+### Autonomous mode ended by its limit
+
+`pill-autonomous-limit` · Windows · Says why it ended and what it did.
+
+<img src="screens/pill-autonomous-limit.jpg" width="500" alt="Autonomous mode ended by its limit" />
+
+### Autonomous mode ended by Stop
+
+`pill-autonomous-stopped` · Windows · Stop ends it at once; nothing more is sent.
+
+<img src="screens/pill-autonomous-stopped.jpg" width="500" alt="Autonomous mode ended by Stop" />
 
 ### Watching how you do it
 

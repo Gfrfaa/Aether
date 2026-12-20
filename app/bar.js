@@ -153,17 +153,21 @@ function wantedWidth() {
     if (state === "completed" && mode === "done") return 260;
     if (state === "error" && presentation?.text) return 352;
   }
+  // The autonomous-mode indicator takes its own room in every state.
+  const auto = $("auto").hidden ? 0 : $("auto").offsetWidth + 8;
   if (mode === "idle" && (!hint || input.value))
-    return over || input.value ? 320 : 240;
+    return (over || input.value ? 320 : 240) + auto;
   if (mode === "listening" && !said) return 190;
   const style = getComputedStyle(input);
   measure.font = style.font || style.fontSize + " sans-serif";
   const extra = { listening: 180, paused: 88 + $("carry").offsetWidth };
   return Math.min(
-    400,
+    400 + auto,
     Math.max(
       220,
-      Math.ceil(measure.measureText(said || hint).width) + (extra[mode] || 118),
+      Math.ceil(measure.measureText(said || hint).width) +
+        (extra[mode] || 118) +
+        auto,
     ),
   );
 }
@@ -1307,6 +1311,38 @@ $("stop").onclick = () => {
   sky.send("stop");
 };
 $("carry").onclick = () => sky.send("next", "carry");
+// Autonomous mode (AUTO-4): always on the pill while it is on. One real
+// click stops it, and the task with it. It can't turn anything on.
+let autoView = null,
+  autoTick;
+$("auto").onclick = (event) => {
+  if (event?.isTrusted !== true) return;
+  sky.send("stop");
+};
+function autoShown(view) {
+  clearInterval(autoTick);
+  const button = $("auto");
+  autoView =
+    view && typeof view === "object" && Number.isFinite(view.endsAt)
+      ? view
+      : null;
+  if (!autoView) {
+    button.hidden = true;
+    return refresh();
+  }
+  const paint = () => {
+    const left = Math.max(1, Math.ceil((autoView.endsAt - Date.now()) / 60000));
+    button.textContent = autoView.task
+      ? tr("Autonomous · this task · Stop")
+      : tr("Autonomous · {minutes} min · Stop", { minutes: left });
+    button.setAttribute("aria-label", tr("Stop autonomous mode"));
+  };
+  button.hidden = false;
+  paint();
+  announce(button.textContent);
+  autoTick = setInterval(paint, 30000);
+  refresh();
+}
 document.onkeyup = (e) => {
   if (e.key === " ") holdEnd();
 };
@@ -1490,6 +1526,9 @@ function record(seconds) {
 }
 sky.on("ui", async (name, data) => {
   switch (name) {
+    case "auto":
+      autoShown(data);
+      break;
     case "prefs":
       applyPrefs(data);
       break;

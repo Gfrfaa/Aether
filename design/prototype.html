@@ -5147,6 +5147,7 @@
         ok: 260,
         rec: 360,
         err: 352,
+        auto: 400,
       };
       // Compact and expanded fixtures for the presentation states in app/ui-state.js.
       function pill(kind, text = "", o = {}) {
@@ -5172,6 +5173,9 @@
             `<span class="t">${text}</span><span class="st ok" style="margin-right:6px"></span>`,
           rec: () =>
             `<span class="rdot"></span><span class="t">${text}</span>${pstop("Stop recording")}`,
+          /* autonomous mode (AUTO-4): the indicator stays on the pill, one click stops it */
+          auto: () =>
+            `<span class="t">${text}</span><button class="btn sec sm" data-a="stop" aria-label="Stop autonomous mode">${o.chip || "Autonomous · 28 min · Stop"}</button>${pstop()}`,
           err: () =>
             `<span class="warn">${PI.alert}</span><input class="t" aria-label="Ask Aether. Your request is kept" value="${text}" autocomplete="off" spellcheck="false"><button class="rnd snd" data-a="send" aria-label="Send">${I.send}</button>`,
         }[kind]();
@@ -7299,6 +7303,68 @@
               "Recording",
               "The only red. The elapsed time and Stop stay visible.",
               () => pillScene(pill("rec", "Recording 0:04 of 0:10")),
+              "win",
+            ],
+            [
+              "pill-autonomous-on",
+              "Autonomous mode on",
+              "Typed only. Says how long, and what it still asks about.",
+              () =>
+                pillScene(
+                  pill("ok", "Autonomous for 30 min. Risky steps still ask.", {
+                    w: 400,
+                  }),
+                ),
+              "win",
+            ],
+            [
+              "pill-autonomous",
+              "Autonomous mode working",
+              "The time left and Stop stay on the pill the whole time.",
+              () => pillScene(pill("auto", "Writing the email to Sam")),
+              "win",
+            ],
+            [
+              "pill-autonomous-asks",
+              "A step that still asks",
+              "Paying, deleting, installing, passwords and shutting down always ask.",
+              () =>
+                pillScene(pill("auto", "Waiting for you"), {
+                  over: preview(
+                    "Pay for this order?",
+                    "In Edge, on the checkout page",
+                    "“Place order · $42.10”",
+                    "Don’t pay",
+                  ),
+                }),
+              "win",
+            ],
+            [
+              "pill-autonomous-limit",
+              "Autonomous mode ended by its limit",
+              "Says why it ended and what it did.",
+              () =>
+                pillScene(
+                  pill(
+                    "ok",
+                    "Autonomous mode ended: time is up. 12 steps, 3 sent.",
+                    { w: 400 },
+                  ),
+                ),
+              "win",
+            ],
+            [
+              "pill-autonomous-stopped",
+              "Autonomous mode ended by Stop",
+              "Stop ends it at once; nothing more is sent.",
+              () =>
+                pillScene(
+                  pill(
+                    "ok",
+                    "Autonomous mode ended: you stopped it. 4 steps, 1 sent.",
+                    { w: 400 },
+                  ),
+                ),
               "win",
             ],
             [
