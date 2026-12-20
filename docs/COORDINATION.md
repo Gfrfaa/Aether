@@ -36,8 +36,9 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 
 ## Claims
 
-| Agent | Files or area | Since | Task |
-| ----- | ------------- | ----- | ---- |
+| Agent         | Files or area                                                                                                                                                            | Since      | Task                                          |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- | --------------------------------------------- |
+| Claude (Opus) | `app/locate.js` (new), `app/verify.js`, `app/options.js`, `test/locate.test.js`, `scripts/check-locate.js`; docs PRODUCT, SECURITY, ARCHITECTURE, ROADMAP, TASKS, LAPTOP | 2026-12-20 | LV1 locator (routes 1 and 2, confidence gate) |
 
 ## UI ownership (owner, 2026-12-20: "Give ui to codex")
 
