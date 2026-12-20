@@ -1542,6 +1542,48 @@ const korean = {
   History: "기록",
   "{count} older changes": "이전 변경 {count}개",
   Playbooks: "플레이북",
+  "A mode closes at most 8 apps.": "모드는 앱을 최대 8개까지 닫습니다.",
+  "Ask {app} to close": "{app}에 닫기 요청",
+  "Don’t start": "시작 안 함",
+  "Keep it on": "켜 두기",
+  "Leave mode": "모드 끝내기",
+  "No mode is on. Nothing changed.":
+    "켜진 모드가 없습니다. 바뀐 것은 없습니다.",
+  "Not changed by SkyFall: {place}": "SkyFall이 바꾸지 않음: {place}",
+  "Only you can leave a mode, in your own words.":
+    "모드는 직접 입력해야만 끝낼 수 있습니다.",
+  "Only you can start a mode, in your own words.":
+    "모드는 직접 입력해야만 시작할 수 있습니다.",
+  "SkyFall couldn’t note the mode, so it changed nothing.":
+    "SkyFall이 모드를 기록하지 못해 아무것도 바꾸지 않았습니다.",
+  "SkyFall uses less of the laptop": "SkyFall이 노트북 자원을 덜 사용합니다",
+  Start: "시작",
+  "Start {mode} mode?": "{mode} 모드를 시작할까요?",
+  "Suggestions and SkyFall’s notifications wait":
+    "제안과 SkyFall 알림은 기다립니다",
+  "That isn’t an app name SkyFall can keep.":
+    "SkyFall이 저장할 수 있는 앱 이름이 아닙니다.",
+  "There’s no such mode.": "그런 모드는 없습니다.",
+  "To set up a mode, type it in the bar.": "모드를 설정하려면 바에 입력하세요.",
+  "{count} setting changed since stayed as you left it.":
+    "그 뒤 바뀐 설정 {count}개는 그대로 두었습니다.",
+  "{mode} mode closes no apps.": "{mode} 모드는 앱을 닫지 않습니다.",
+  "{mode} mode didn’t start. Nothing changed.":
+    "{mode} 모드를 시작하지 않았습니다. 바뀐 것은 없습니다.",
+  "{mode} mode is off.": "{mode} 모드가 꺼졌습니다.",
+  "{mode} mode is on.": "{mode} 모드가 켜졌습니다.",
+  "{mode} mode is on. Leave it first.":
+    "{mode} 모드가 켜져 있습니다. 먼저 끝내세요.",
+  "{mode} mode was on when SkyFall stopped. Leave it now?":
+    "SkyFall이 멈췄을 때 {mode} 모드가 켜져 있었습니다. 지금 끝낼까요?",
+  "{mode} mode will close {apps}.": "{mode} 모드가 {apps}을(를) 닫습니다.",
+  "“Leave mode” puts back what SkyFall changed.":
+    "“모드 끝내기”는 SkyFall이 바꾼 것을 되돌립니다.",
+  Gaming: "게임",
+  Presentation: "발표",
+  Quiet: "조용히",
+  Modes: "모드",
+  "Mode on": "켜진 모드",
   Show: "보기",
   Run: "실행",
   Device: "기기",
@@ -3175,6 +3217,45 @@ const simplifiedChinese = {
   History: "历史记录",
   "{count} older changes": "{count} 项更早的更改",
   Playbooks: "操作手册",
+  "A mode closes at most 8 apps.": "一个模式最多关闭 8 个应用。",
+  "Ask {app} to close": "请 {app} 关闭",
+  "Don’t start": "不开始",
+  "Keep it on": "保持开启",
+  "Leave mode": "退出模式",
+  "No mode is on. Nothing changed.": "没有开启的模式。没有任何更改。",
+  "Not changed by SkyFall: {place}": "SkyFall 不更改：{place}",
+  "Only you can leave a mode, in your own words.":
+    "只有你本人用自己的话才能退出模式。",
+  "Only you can start a mode, in your own words.":
+    "只有你本人用自己的话才能开始模式。",
+  "SkyFall couldn’t note the mode, so it changed nothing.":
+    "SkyFall 无法记下该模式，因此没有做任何更改。",
+  "SkyFall uses less of the laptop": "SkyFall 少占用电脑资源",
+  Start: "开始",
+  "Start {mode} mode?": "开始{mode}模式？",
+  "Suggestions and SkyFall’s notifications wait": "建议和 SkyFall 的通知会暂缓",
+  "That isn’t an app name SkyFall can keep.":
+    "这不是 SkyFall 可以保存的应用名称。",
+  "There’s no such mode.": "没有这个模式。",
+  "To set up a mode, type it in the bar.": "要设置模式，请在栏中输入。",
+  "{count} setting changed since stayed as you left it.":
+    "之后更改过的 {count} 项设置保持原样。",
+  "{mode} mode closes no apps.": "{mode}模式不关闭任何应用。",
+  "{mode} mode didn’t start. Nothing changed.":
+    "{mode}模式没有开始。没有任何更改。",
+  "{mode} mode is off.": "{mode}模式已关闭。",
+  "{mode} mode is on.": "{mode}模式已开启。",
+  "{mode} mode is on. Leave it first.": "{mode}模式已开启。请先退出。",
+  "{mode} mode was on when SkyFall stopped. Leave it now?":
+    "SkyFall 停止时{mode}模式是开启的。现在退出吗？",
+  "{mode} mode will close {apps}.": "{mode}模式将关闭 {apps}。",
+  "“Leave mode” puts back what SkyFall changed.":
+    "“退出模式”会恢复 SkyFall 更改的内容。",
+  Gaming: "游戏",
+  Presentation: "演示",
+  Quiet: "安静",
+  Modes: "模式",
+  "Mode on": "开启的模式",
   Show: "显示",
   Run: "运行",
   Device: "设备",
@@ -4800,6 +4881,45 @@ const traditionalChinese = {
   History: "歷史記錄",
   "{count} older changes": "{count} 項更早的變更",
   Playbooks: "操作手冊",
+  "A mode closes at most 8 apps.": "一個模式最多關閉 8 個應用程式。",
+  "Ask {app} to close": "請 {app} 關閉",
+  "Don’t start": "不開始",
+  "Keep it on": "保持開啟",
+  "Leave mode": "離開模式",
+  "No mode is on. Nothing changed.": "沒有開啟的模式。沒有任何變更。",
+  "Not changed by SkyFall: {place}": "SkyFall 不變更：{place}",
+  "Only you can leave a mode, in your own words.":
+    "只有你本人用自己的話才能離開模式。",
+  "Only you can start a mode, in your own words.":
+    "只有你本人用自己的話才能開始模式。",
+  "SkyFall couldn’t note the mode, so it changed nothing.":
+    "SkyFall 無法記下該模式，因此沒有做任何變更。",
+  "SkyFall uses less of the laptop": "SkyFall 少佔用電腦資源",
+  Start: "開始",
+  "Start {mode} mode?": "開始{mode}模式？",
+  "Suggestions and SkyFall’s notifications wait": "建議和 SkyFall 的通知會暫緩",
+  "That isn’t an app name SkyFall can keep.":
+    "這不是 SkyFall 可以儲存的應用程式名稱。",
+  "There’s no such mode.": "沒有這個模式。",
+  "To set up a mode, type it in the bar.": "要設定模式，請在列中輸入。",
+  "{count} setting changed since stayed as you left it.":
+    "之後變更過的 {count} 項設定保持原樣。",
+  "{mode} mode closes no apps.": "{mode}模式不關閉任何應用程式。",
+  "{mode} mode didn’t start. Nothing changed.":
+    "{mode}模式沒有開始。沒有任何變更。",
+  "{mode} mode is off.": "{mode}模式已關閉。",
+  "{mode} mode is on.": "{mode}模式已開啟。",
+  "{mode} mode is on. Leave it first.": "{mode}模式已開啟。請先離開。",
+  "{mode} mode was on when SkyFall stopped. Leave it now?":
+    "SkyFall 停止時{mode}模式是開啟的。現在離開嗎？",
+  "{mode} mode will close {apps}.": "{mode}模式將關閉 {apps}。",
+  "“Leave mode” puts back what SkyFall changed.":
+    "「離開模式」會還原 SkyFall 變更的內容。",
+  Gaming: "遊戲",
+  Presentation: "簡報",
+  Quiet: "安靜",
+  Modes: "模式",
+  "Mode on": "開啟的模式",
   Show: "顯示",
   Run: "執行",
   Device: "裝置",

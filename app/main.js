@@ -220,7 +220,9 @@ const {
   createChanges,
   deviceChange,
   tools: changeTools,
+  preview: changePreview,
 } = require("./device/changes");
+const { createModes, modeCommand } = require("./device/modes");
 const { registry } = require("./tools/registry");
 const { pointTarget } = require("./controls/map");
 const { closeLabelWorker } = require("./pointing");
@@ -1138,6 +1140,62 @@ const deviceScreen = createDeviceScreen({
   send: (view) => ui("device", view),
   tr,
 });
+// Modes (DM7, PRODUCT.md DEVICE-32 to DEVICE-38): app/device/modes.js.
+// Started, left and set up only from the bar's typed words, shown first in
+// the approval window; each change runs as the person's own Tier 1 words.
+// A close is only for an app the person named for that mode at set-up, and
+// still goes through the Tier 2 plan, which checks the app again.
+let modeStore = null;
+function modes() {
+  modeStore ??= createModes({
+    store: stored(),
+    read: (tool) => deviceChanges.current(tool),
+    change: (call) => changeOutcome(call, { source: "owner" }),
+    confirm: (words) => deviceReview(words),
+    describe: (call) => changePreview(call.tool, call.args, tr),
+    close: (app, signal) => modeClose(app, signal),
+    tr,
+  });
+  return modeStore;
+}
+// What a mode on now holds; nothing when the store can't be read.
+function modeHolds() {
+  return (
+    book(() => modes().holds()) ?? {
+      mode: null,
+      lowResource: false,
+      quiet: false,
+    }
+  );
+}
+async function modeClose(app, signal) {
+  const on = modes().active();
+  if (!on || !modes().mayClose(on, app))
+    return { text: null, outcome: "refused" };
+  const prepared = await deviceTier2.prepare(
+    { tool: "apps.close", args: { app } },
+    { source: "owner", signal },
+  );
+  if (!prepared.plan || !deviceTier2.approve(prepared.plan))
+    return { text: prepared.text ?? null, outcome: "refused" };
+  return deviceTier2.perform(prepared.plan, { signal });
+}
+async function modeWords(words) {
+  if (process.platform !== "win32")
+    return end("note", tr("SkyFall changes device settings on Windows only."));
+  const done =
+    words.act === "closes"
+      ? book(() =>
+          modes().setCloses(words.name, words.apps, { origin: "typed" }),
+        )
+      : await (
+          words.act === "enter"
+            ? modes().enter(words.name, { origin: "owner" })
+            : modes().leave({ origin: "owner" })
+        ).catch(() => null);
+  deviceScreen.refresh();
+  end("note", done?.text ?? tr("SkyFall couldn’t save that."));
+}
 // One playbook, as the person's own request. Reads go through
 // deviceAnswer(); Tier 1 steps run as the person's own words (the approval
 // window has just shown the whole list); Tier 2 steps show their own plan
@@ -4799,6 +4857,11 @@ ipcMain.on("command", (event, input) => {
     const words = playbookCommand(input);
     if (words) return playbookWords(words);
   }
+  // “Gaming mode”, “leave mode”, “gaming mode closes …” (DM7). Typed only.
+  if (!waylandOnly) {
+    const words = modeCommand(input)?.mode;
+    if (words) return void modeWords(words);
+  }
   // “Schedule … daily at 9:00” typed in the bar (Phase 7D, SCHED-2): shown
   // back in the task list for the person to approve. No model sees it.
   if (!waylandOnly) {
@@ -5532,7 +5595,9 @@ function notifications() {
   notifier ??= createNotifier({
     create: (options) => new Notification(options),
     supported: () => !!Notification?.isSupported?.(),
-    quiet: () => quietNow(Date.now(), config.quietFrom, config.quietTo),
+    quiet: () =>
+      quietNow(Date.now(), config.quietFrom, config.quietTo) ||
+      modeHolds().quiet,
     fullScreen: () => gameInFront(),
     // Opens the task list. It approves, starts and stops nothing.
     onClick: () => {
@@ -5624,9 +5689,8 @@ async function suggestFacts() {
     front: front.excluded ? "yes" : front.unknown ? "unknown" : "no",
     quiet: quietNow(Date.now(), config.quietFrom, config.quietTo),
     fullScreen: gameInFront(),
-    // Gaming and Presentation modes (DM7) aren't built; lowResource, which
-    // Gaming turns on, holds suggestions.
-    mode: null,
+    // A mode on (DM7) holds suggestions; so does lowResource.
+    mode: modeHolds().mode,
     lowResource: config.lowResource === true,
     power: await schedulePower().catch(() => null),
     level: config.scheduleBattery,
@@ -6153,7 +6217,8 @@ function resourceState(fullScreen = gameInFront()) {
     voice,
     barVisible: visible,
     fullScreen: fullScreen || (fullScreenAtOpen && visible && bar.isFocused()),
-    lowResource: config.lowResource === true,
+    // Gaming mode (DM7) counts as the low-resource setting while it's on.
+    lowResource: config.lowResource === true || modeHolds().lowResource,
   });
 }
 // What the app is doing, for resource samples, and the resource mode after a
@@ -6260,6 +6325,16 @@ else
       perf.startSampling(() => readMetrics(app), { label: perfState });
     startedAtLogin = login.launchedAtLogin();
     startSchedules();
+    // A mode still on from before SkyFall stopped is offered for leaving.
+    if (process.platform === "win32")
+      setTimeout(
+        () =>
+          void modes()
+            .offerLeave()
+            .then((left) => left?.text && end("note", left.text))
+            .catch(() => {}),
+        5000,
+      );
     locale = language(app.getPreferredSystemLanguages()[0] || app.getLocale());
     configPath = path.join(app.getPath("userData"), "preferences.json");
     if (driver.gnome) {

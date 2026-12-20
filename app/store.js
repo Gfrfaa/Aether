@@ -311,6 +311,63 @@ const collections = {
       },
     },
   },
+  // DM7 (app/device/modes.js, PRODUCT DEVICE-32 to DEVICE-38): the apps a
+  // mode closes, as the person typed them at set-up (plain app names, never
+  // a path), and the mode on now with the values Windows reported before
+  // and the mode's own value for each change it made, so "leave mode" and a
+  // start after a crash can put them back. Never a model's or a screen's
+  // words.
+  modes: {
+    cap: 10,
+    full: "refuse",
+    fields: {
+      mode: {
+        t: "enum",
+        values: ["gaming", "presentation", "quiet"],
+        required: true,
+      },
+      apps: {
+        t: "list",
+        max: 8,
+        of: { t: "str", max: 40, re: /^[\p{L}\p{N}][\p{L}\p{N} ._+-]{0,39}$/u },
+      },
+    },
+  },
+  modeOn: {
+    cap: 1,
+    full: "refuse",
+    fields: {
+      mode: {
+        t: "enum",
+        values: ["gaming", "presentation", "quiet"],
+        required: true,
+      },
+      changes: {
+        t: "rows",
+        max: 8,
+        of: {
+          tool: {
+            t: "str",
+            max: 64,
+            re: /^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$/,
+            required: true,
+          },
+          before: {
+            t: "str",
+            max: 12,
+            re: /^(?:\d{1,3}|true|false|balanced|performance|saver)$/,
+            required: true,
+          },
+          after: {
+            t: "str",
+            max: 12,
+            re: /^(?:\d{1,3}|true|false|balanced|performance|saver)$/,
+            required: true,
+          },
+        },
+      },
+    },
+  },
   // Phase 5 memory (app/memory.js, PRODUCT MEMORY-4 to MEMORY-9): a short note
   // the person chose to keep, as a preference or a fact, for one app or for
   // all. Words the person typed themselves, like a procedure's name; written
@@ -331,7 +388,13 @@ const names = Object.freeze(Object.keys(collections));
 // Collections added after stores were first written. A file from before one
 // of them gains it empty, with every other record kept; any other missing
 // collection is still a damaged file.
-const addedLater = Object.freeze(["versions", "playbooks", "notes"]);
+const addedLater = Object.freeze([
+  "versions",
+  "playbooks",
+  "notes",
+  "modes",
+  "modeOn",
+]);
 
 // Names that must never be a field, whatever a schema says, compared with
 // case and punctuation removed.

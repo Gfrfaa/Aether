@@ -642,6 +642,17 @@ function createChanges({
     // Which tool the last change used, while it can still be undone; never
     // its values (the Device sheet's Undo button, DM4).
     lastTool: () => (last ? last.tool : null),
+    // What Windows reports now for one Tier 1 tool's setting, or null: the
+    // before and leave checks of a mode (DM7, ./modes.js). Reads only.
+    async current(name, { signal } = {}) {
+      const tool = Object.hasOwn(tools, name) ? tools[name] : null;
+      if (!tool?.now) return null;
+      try {
+        return tool.now(await helper.read(tool.read, { signal }));
+      } catch {
+        return null;
+      }
+    },
     // Forgets the last change (emergency stop, quit) and ends the helper.
     close() {
       last = null;
