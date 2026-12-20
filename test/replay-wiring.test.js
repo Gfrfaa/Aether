@@ -9,7 +9,7 @@ const {
   procActs,
   stepActs,
 } = require("../app/record/replay-wiring");
-const { createStore, migrations } = require("../app/store");
+const { createStore } = require("../app/store");
 const { Tasks } = require("../app/task");
 const { placement } = require("../app/checkpoint");
 const { candidates } = require("../app/suggest");
@@ -283,31 +283,34 @@ test("usual times counts the procedure's own runs; a click by name is a click", 
   );
 });
 
-test("a version 1 store file is migrated: its records stay and `versions` starts empty", () => {
+test("a store file written before `versions` existed loads, and gains it empty", () => {
   const dir = tempDir();
   const first = createStore({ dir });
   assert.equal(first.add("tasks", { status: "done", startedAt: 1 }).ok, true);
   const file = path.join(dir, "store.json");
   const data = JSON.parse(fs.readFileSync(file, "utf8"));
-  assert.equal(data.version, 2);
   delete data.collections.versions;
-  data.version = 1;
   fs.writeFileSync(file, JSON.stringify(data));
-  const again = createStore({ dir, migrations });
+  const again = createStore({ dir });
   assert.equal(again.list("tasks").length, 1);
   assert.deepEqual(again.list("versions"), []);
-  assert.equal(JSON.parse(fs.readFileSync(file, "utf8")).version, 2);
-  // Without the step, or with a collection missing at version 2, the file is
-  // kept aside as before.
-  fs.writeFileSync(file, JSON.stringify(data));
-  assert.equal(createStore({ dir }).list("tasks").length, 0);
-  const two = folderWith({ ...data, version: 2 });
-  assert.equal(createStore({ dir: two, migrations }).list("tasks").length, 0);
-  // main.js passes the steps.
-  assert.match(source("main.js"), /migrations: storeMigrations/);
 });
-function folderWith(data) {
-  const dir = tempDir();
-  fs.writeFileSync(path.join(dir, "store.json"), JSON.stringify(data));
-  return dir;
-}
+
+test("an edit that the registry refuses can't be saved", () => {
+  const s = setup();
+  s.learned.edit(s.id, { origin: "owner" });
+  s.learned.editStep("ask", 1);
+  // A step made unrunnable behind the editor's back (a hand-edited copy).
+  const view = s.learned.editView();
+  assert.equal(view.steps.length, 3);
+  const record = s.store.get("procedures", s.id);
+  record.plan[1].tool = "device.restart";
+  s.store.update("procedures", s.id, { plan: record.plan });
+  s.learned.edit(s.id, { origin: "owner" });
+  s.learned.editStep("ask", 2);
+  assert.deepEqual(s.learned.saveEdit({ origin: "owner" }), {
+    ok: false,
+    reason: "refused",
+  });
+  assert.equal(s.store.get("procedures", s.id).rev, undefined);
+});

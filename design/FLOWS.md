@@ -187,6 +187,8 @@ Open [the Windows pill](prototype.html#pill-idle) or pick any state in the catal
 | Run a learned procedure | Only the person’s typed “run” and its name, or Run beside it, starts one; a suggestion, a schedule, a model reply or screen text can’t. A step saved as a last resort refuses the whole run before any input and names the step. Blanks are typed one by one in the bar, then Run starts it as the person’s own request: every input step asks in the approval window, each target is found and checked again just before input, and nothing is retried. On “no”: Cancel, “cancel”, the emergency stop or five minutes drop the values; declining a step stops the run. On failure (a target missing or ambiguous, another program in front, a password field, a window that never came, an edit made meanwhile) it stops before that step and says so. | `pill-procedure-blanks`, `pill-procedure-ready`, `pill-procedure-stopped` |
 | Edit, try and restore a procedure | Edit opens a copy in memory: Up, Down, Delete, and Always ask (a consequential or last-resort step has no switch); typing “rename to” and a name renames it. Save keeps the earlier version; on “no”, Cancel keeps it as it was; an empty procedure can’t be saved. Try hides the pill, looks for each click’s target in the procedure’s program and outlines the ones it finds, with no input and no lease; on failure (the program isn’t in front) the bar says to bring it to the front. Versions lists up to ten; Restore brings one back as the newest. | `pill-procedure-edit`, `pill-procedure-try`, `pill-procedure-versions` |
 | Suggest | Off until the person presses Choose and turns a kind on in the task list. A suggestion comes from SkyFall’s own task history only, at most three a day and never in quiet hours, on low battery, with a full-screen or excluded app, while a microphone or camera is in use, while typing or while busy. The toast only says there is one; clicking it opens the list. Do it starts the person’s own request with every review, or says what to type; on “no”: Not now waits a day, Never is kept, ignored twice stops it. On failure (the task can’t be carried on) the bar says nothing ran. | `pill-suggestion`, `pill-suggestion-kinds` |
+| Device | Type “device” or “playbooks” in the bar. The six facts are read when it opens and every 10 seconds only while it is showing; closing it, hiding the bar or the emergency stop stops the reading. What SkyFall changed since it started has Undo on the last change, which runs as the person’s own “undo that change”; History lists earlier journal entries, never values. On failure a fact says SkyFall couldn’t read it, and a journal that can’t be read says so; nothing is guessed. | `pill-device`, `pill-device-failed` |
+| Playbooks | Type “new playbook Quiet mode: mute, mic off, volume 20” to save one (typed only; heard words are told to type it), “edit playbook <name>: …” to replace its steps, Show to see it whole, Delete to remove your own. Run (or “run playbook <name>”) shows the whole list in the approval window; on “no”, silence, Stop or a closed window nothing runs. Each step goes through the registry; a step that shows things first asks again. A step Windows doesn’t make, a no or Stop ends the run, says which step and runs nothing after it. A step SkyFall can’t use, a taken name or too many steps saves nothing. | `pill-playbook`, `pill-playbook-saved`, `pill-playbook-refused`, `ask-playbook`, `ask-playbook-no`, `ask-playbook-stopped` |
 | Review | The pill waits while a separate sample question opens on the safe choice. Decline, Escape or Stop keeps the draft. Silence cancels after 24 seconds. Review again opens a new question. | `pill-waiting`, `pill-refusal`, `pill-timeout` |
 | Recover | Type instead keeps the field. A changed window stops the task until an explicit retry. | `pill-error`, `pill-failure` |
 | Finish | A brief result clears after two seconds. A reply stays until dismissed. | `pill-completed` |
@@ -209,7 +211,9 @@ Open [the Windows pill](prototype.html#pill-idle) or pick any state in the catal
 | Record the screen | Yes | How long, and that there’s no sound | `ask-record` |
 | Type words for someone else to read | Yes, or always with “Every click and keystroke” | The exact words and where | `ask-type` |
 | A device change your AI asked for | When the task read anything from outside, or always for a network connect. Not by voice | The change in SkyFall’s own words, never the AI’s | `ask-device` |
+| A playbook to run | Each time the person presses Run or types or says “run playbook <name>”. Not by voice: a click or the keys | The whole list in SkyFall’s own words | `ask-playbook` |
 | A new resolution, refresh rate or screen layout | After it’s made: keep it or it’s put back | The new and the old setting, and the countdown | `ask-keep-display` |
+| Delete stored data | Always. Not by voice | The collection and how many, never what’s in an entry | `ask-data-delete`, `ask-data-delete-all` |
 
 | Answer | Then | Screen |
 | --- | --- | --- |
@@ -262,13 +266,17 @@ flowchart LR
   settings --> settings-more --> settings-commands
   settings-more --> settings-instructions
   settings-more --> settings-updates
+  win-settings --> settings-data --> settings-data-list --> ask-data-delete
+  settings-data --> settings-data-journal
+  settings-data --> ask-data-delete-all
+  settings-data --> settings-data-export
 ```
 
 Settings opens inside the bar, one page at a time. The × on every page closes it, and so does a click anywhere else. Changes apply at once, so there’s no Save, except for instructions.
 
 | Page | Contains | Screen |
 | --- | --- | --- |
-| Settings | Eight rows, each with its current value | `settings`, `win-settings` |
+| Settings | Eight rows, each with its current value. The Windows Settings window adds Stored data | `settings`, `win-settings` |
 | Your AI | The account, the model, speed on ChatGPT plans, live conversation where it exists | `settings-ai`, `settings-ai-google` |
 | Switch AI | The same four ways as setup. The old one stays until the new one works | `settings-switch` |
 | Voice | On or off, language, listen when opened. With ChatGPT, whether speech becomes text on this computer. With any other AI, one line says who hears you | `settings-voice`, `settings-voice-chatgpt`, `settings-voice-google` |
@@ -280,6 +288,18 @@ Settings opens inside the bar, one page at a time. The × on every page closes i
 | What you can say | Commands that skip the AI | `settings-commands` |
 | Instructions | Text sent with every request | `settings-instructions` |
 | Updates | Version and last check | `settings-updates` |
+| Stored data | Windows Settings window only. Each collection SkyFall keeps with its count, **Export everything** and **Delete everything**. With nothing kept, every count says so | `settings-data`, `settings-data-empty` |
+| One collection | Its newest 100 entries in SkyFall’s own words, **Delete** on each row, **Export** and **Delete all**. Device changes have no **Delete** per row: they go all together | `settings-data-list`, `settings-data-journal` |
+
+Deleting from Stored data asks in the approval window, with Delete instead of Allow. Export opens Windows’s own save dialog; SkyFall writes only what was picked.
+
+| Answer | Then | Screen |
+| --- | --- | --- |
+| **Delete**, by click or key | Deletes it, says so and counts again | `settings-data-list` |
+| **Keep it**, Stop, Escape, nothing for 24 seconds, or another question already open | Deletes nothing and says so | `settings-data-kept` |
+| The file can’t be written | Says so. Nothing changed | `settings-data-failed` |
+| SkyFall is working | Asks nothing and says to try again when it’s done | |
+| **Save** in the save dialog, or **Cancel** | Writes the file, or nothing | `settings-data-export` |
 
 ## When something is off
 

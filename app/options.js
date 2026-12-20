@@ -2,7 +2,7 @@ const { languageCode } = require("./languages");
 const { pointerMode } = require("./input-guard");
 const { parse } = require("./hotkey");
 const exclusions = require("./exclusions");
-const { modelFor } = require("./whisper");
+const { modelFor, validWords } = require("./whisper");
 const { allowable } = require("./device/tier2");
 const { validKinds } = require("./suggest");
 
@@ -65,6 +65,9 @@ const options = {
       return false;
     }
   },
+  // Words the person added to help Whisper hear names and terms (up to 50,
+  // each short and plain). The only source of a hint besides app names.
+  speechWords: validWords,
   speechVoice: (value) => typeof value === "string" && value.length <= 200,
   reviewMode: (value) => ["matters", "all", "never"].includes(value),
   speed: (value) => ["", "priority", "ultrafast"].includes(value),

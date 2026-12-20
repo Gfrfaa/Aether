@@ -364,6 +364,72 @@ globalThis.speechSynthesis?.addEventListener?.("voiceschanged", () => {
   $("settings").scrollTop = top;
 });
 
+// The Stored data pages ask main for what is kept each time they open, and
+// again after a delete or an export. They never hold a stored value of their
+// own and can't write one (app/stored-data.js).
+const storedView = { summary: null, list: null, note: "", warn: false };
+const storedAvailable = () =>
+  separateSettings && typeof sky.store === "function";
+const unreadable = () =>
+  Object.assign(storedView, {
+    note: tr("Couldn’t read what SkyFall keeps."),
+    warn: true,
+  });
+const storedNote = () =>
+  storedView.note && tip(storedView.note, storedView.warn ? "warn" : "");
+function redrawStored() {
+  if (page !== "data" && page !== "datalist") return;
+  const [title, back] = titles[page];
+  draw1(title, back, pages[page]());
+}
+async function loadStored() {
+  try {
+    const summary = await sky.store("summary");
+    storedView.summary = summary?.ok ? summary : null;
+    if (page === "datalist" && storedView.list) {
+      const list = await sky.store("list", storedView.list.name);
+      storedView.list = list?.ok ? list : null;
+    }
+    if (!storedView.summary) unreadable();
+  } catch {
+    storedView.summary = null;
+    unreadable();
+  }
+  redrawStored();
+}
+async function openStored(name) {
+  Object.assign(storedView, { list: null, note: "", warn: false });
+  go("datalist");
+  try {
+    const list = await sky.store("list", name);
+    storedView.list = list?.ok ? list : null;
+    if (!storedView.list) unreadable();
+  } catch {
+    unreadable();
+  }
+  redrawStored();
+}
+// Delete, delete all or export. Main asks in the approval window and says
+// what happened; the page shows that and reads the counts again.
+let storedBusy = false;
+async function storedAct(act, name, id) {
+  if (storedBusy) return;
+  storedBusy = true;
+  try {
+    const result = await sky.store(act, name, id);
+    Object.assign(storedView, {
+      note: result?.text || tr("Nothing changed."),
+      warn:
+        !result?.ok && !["kept", "cancelled", "empty"].includes(result?.reason),
+    });
+  } catch {
+    Object.assign(storedView, { note: tr("Nothing changed."), warn: true });
+  } finally {
+    storedBusy = false;
+  }
+  await loadStored();
+}
+
 const pages = {
   main() {
     const off = accessRows().some((r) => r.off);
@@ -423,6 +489,13 @@ const pages = {
           "",
           prefs.startAtLogin,
           attempt((on) => sky.invoke("startAtLogin", on).then(applyPrefs)),
+        ),
+      // Only the Settings window has a way to the store (settings-preload.js).
+      storedAvailable() &&
+        section(
+          "data",
+          tr("Stored data"),
+          tr("Only on {computer}", { computer: here() }),
         ),
       section("more", tr("More"), "", {
         value: tr("Version {version}", { version: prefs.version }),
@@ -875,6 +948,90 @@ const pages = {
       ),
     ];
   },
+  // Stored data (P5-screen, PRODUCT STORE-8 to STORE-12): what the local
+  // store keeps, counted per collection. Each opens its list.
+  data() {
+    const summary = storedView.summary;
+    if (!summary) return [storedNote() || tip(tr("Looking…"))];
+    return [
+      storedNote(),
+      ...summary.collections.map(({ name, label, records }) =>
+        opens(
+          label,
+          !records
+            ? tr("Nothing stored")
+            : records === 1
+              ? tr("1 entry")
+              : tr("{count} entries", { count: records }),
+          () => openStored(name),
+          { "data-stored": name },
+        ),
+      ),
+      tip(
+        tr(
+          "Kept only on {computer}, never sent anywhere. No passwords, typed text, pictures, window titles or file paths.",
+          { computer: here() },
+        ),
+      ),
+      two(
+        btn("sec", tr("Export everything"), () => storedAct("export", "all")),
+        btn("sec", tr("Delete everything"), () => storedAct("clear", "all"), {
+          disabled: !summary.total,
+        }),
+      ),
+    ];
+  },
+  // One collection, newest first, in SkyFall's own words. Delete on each row
+  // asks first in the approval window; the device journal goes all together.
+  datalist() {
+    const list = storedView.list;
+    if (!list) return [storedNote() || tip(tr("Looking…"))];
+    const when = (at) =>
+      new Date(at).toLocaleString(prefs.locale || undefined, {
+        dateStyle: "medium",
+        timeStyle: "short",
+      });
+    return [
+      storedNote(),
+      ...list.rows.map((entry) =>
+        row(
+          entry.title,
+          [entry.detail, when(entry.at)].filter(Boolean).join(" · "),
+          list.oneByOne &&
+            btn(
+              "sec.sm",
+              tr("Delete"),
+              () => storedAct("delete", list.name, entry.id),
+              {
+                "aria-label": tr("Delete {name}", { name: entry.title }),
+              },
+            ),
+        ),
+      ),
+      tip(
+        !list.total
+          ? tr("Nothing stored")
+          : list.rows.length < list.total
+            ? tr("Newest {shown} of {count}.", {
+                shown: list.rows.length,
+                count: list.total,
+              })
+            : tr("Newest first."),
+      ),
+      !list.oneByOne &&
+        tip(
+          tr(
+            "Device changes are deleted all together, so undo always knows what changed.",
+          ),
+        ),
+      two(
+        btn("sec", tr("Export"), () => storedAct("export", list.name)),
+        btn("sec", tr("Delete all"), () => storedAct("clear", list.name), {
+          disabled: !list.total,
+        }),
+      ),
+    ];
+  },
   updates() {
     return [
       row("SkyFall " + prefs.version, prefs.updateProgress, ""),
@@ -896,6 +1053,11 @@ const pages = {
   },
 };
 const titles = {
+  data: ["Stored data", "main"],
+  // The collection that is open, by its own name.
+  get datalist() {
+    return [storedView.list?.label || "Stored data", "data"];
+  },
   ai: ["Your AI", "main"],
   models: ["More models", "ai"],
   switch: ["Switch AI", "ai"],
@@ -1085,6 +1247,12 @@ function go(next) {
   // Ask Claude Code again when its page opens. The answer redraws it.
   if ((next === "ai" && prefs.provider === "claude") || next === "claude")
     checkClaude();
+  // Stored data reads what is kept each time its page opens.
+  if (next === "data") {
+    Object.assign(storedView, { note: "", warn: false });
+    if (from !== "datalist") storedView.summary = null;
+    loadStored();
+  }
   const opener = settings.querySelector(`[data-page="${from}"]`);
   settings.scrollTop = opener ? (positions.get(next) ?? 0) : 0;
   if (!separateSettings) refresh();

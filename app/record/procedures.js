@@ -125,6 +125,21 @@ function tierOf(plan) {
   }
   return tier === "never" ? "3" : tier;
 }
+// A stored step as compile() checked it: a click by name with the control's
+// name or id, typing with its blank's placeholder, a last-resort click.
+function registered(row) {
+  let args, context;
+  if (row.tool === "workflow.click_named")
+    args = { text: row.name || row.auto };
+  else if (row.tool === "desktop.type") {
+    args = { effect: "none", text: "{{" + row.field + "}}" };
+    context = { action: "type", text: args.text };
+  } else if (row.tool === "desktop.click") {
+    args = { effect: "none" };
+    context = { action: "click" };
+  } else return false;
+  return registry.check(row.tool, args, context).ok === true;
+}
 // What a procedure's plan and blanks make of the rest of its record.
 function bodyOf(name, plan, inputs) {
   const fields = new Set(plan.map((row) => row.field).filter(Boolean));
@@ -351,6 +366,9 @@ function createLearned({
         editing = null;
         return { ok: true, unchanged: true };
       }
+      // Every step goes through the registry again before anything is kept.
+      if (!editing.plan.every(registered))
+        return { ok: false, reason: "refused" };
       const result = keep(
         found,
         bodyOf(editing.name, editing.plan, editing.inputs),

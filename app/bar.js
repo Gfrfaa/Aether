@@ -314,11 +314,13 @@ function show(next, text = "") {
   refresh();
 }
 function closeSheet() {
+  leaveDevice();
   $("sheet").hidden = true;
   $("sheet").dataset.kind = "";
   $("sheet").replaceChildren();
 }
 function openSheet(kind, ...nodes) {
+  if (kind !== "device") leaveDevice();
   if (!$("settings").hidden) closeSettings();
   if (onWindows()) setRoom();
   $("sheet").replaceChildren(...nodes.filter(Boolean));
@@ -770,6 +772,153 @@ function taskSheet(view) {
   sheet.scrollTop = top;
   if (match) match.focus({ preventScroll: true });
   else if (focused) close.focus();
+}
+// The Device sheet (DM4) and playbooks (DM6): the six facts, what SkyFall
+// changed with Undo on the last change, history, and the playbooks with
+// Show, Run and Delete. Main sends SkyFall's own words; the buttons only
+// name an act and "last" or a playbook's id, and only a real click or key
+// sends them. Run and Undo become the person's own request in main, which
+// asks in the approval window as it always does. While this sheet shows and
+// the page is visible the bar says so ("dev-live"), and main reads the facts
+// only then.
+let deviceLive = false;
+const deviceShowing = () =>
+  !$("sheet").hidden && $("sheet").dataset.kind === "device";
+function setDeviceLive(on) {
+  if (on === deviceLive) return;
+  deviceLive = on;
+  sky.send("task", "dev-live", on ? "on" : "off");
+}
+function leaveDevice() {
+  if ($("sheet").dataset.kind !== "device") return;
+  deviceLive = false;
+  sky.send("task", "dev-close", "all");
+}
+document.addEventListener?.("visibilitychange", () =>
+  setDeviceLive(deviceShowing() && document.visibilityState !== "hidden"),
+);
+function deviceSheet(view) {
+  if (!view || typeof view !== "object") return;
+  const sheet = $("sheet");
+  const showing = deviceShowing();
+  if (!view.open && !showing) return;
+  const top = showing ? sheet.scrollTop : 0;
+  const focused =
+    showing && sheet.contains(document.activeElement)
+      ? document.activeElement
+      : null;
+  let match;
+  const action = (label, name, id) => {
+    const button = btn("sec", label, (event) => {
+      if (event?.isTrusted !== true) return;
+      sky.send("task", name, id);
+    });
+    button.dataset.deviceId = id;
+    button.dataset.deviceAction = name;
+    if (
+      focused?.dataset.deviceId === id &&
+      focused?.dataset.deviceAction === name
+    )
+      match = button;
+    return button;
+  };
+  const list = (value) => (Array.isArray(value) ? value : []);
+  const text = (value) => (typeof value === "string" ? value : "");
+  const sections = [];
+  const facts = list(view.facts);
+  if (facts.length) sections.push(h("p.sp2", null, tr("Overview")));
+  for (const fact of facts)
+    sections.push(row(text(fact?.label), text(fact?.words) || "…", null));
+  if (text(view.hint)) sections.push(h("p.sp2", null, text(view.hint)));
+  sections.push(h("p.sp2", null, tr("What SkyFall changed")));
+  const changed = list(view.changed);
+  if (!changed.length) sections.push(h("p.sp2", null, tr("Nothing yet.")));
+  for (const item of changed)
+    sections.push(
+      row(
+        text(item?.label),
+        text(item?.detail),
+        item?.undo === true
+          ? h("span", null, action(tr("Undo"), "dev-undo", "last"))
+          : null,
+      ),
+    );
+  const history = list(view.history);
+  if (history.length) sections.push(h("p.sp2", null, tr("History")));
+  for (const item of history)
+    sections.push(row(text(item?.label), text(item?.detail), null));
+  if (Number.isInteger(view.older) && view.older > 0)
+    sections.push(
+      h("p.sp2", null, tr("{count} older changes", { count: view.older })),
+    );
+  const books = list(view.playbooks);
+  if (books.length) sections.push(h("p.sp2", null, tr("Playbooks")));
+  for (const book of books) {
+    if (typeof book?.id !== "string") continue;
+    const can = book.can || {};
+    const steps = list(book.steps);
+    sections.push(
+      row(
+        text(book.name),
+        text(book.detail),
+        steps.length
+          ? null
+          : h(
+              "span",
+              null,
+              action(tr("Show"), "play-show", book.id),
+              can.run && action(tr("Run"), "play-run", book.id),
+            ),
+      ),
+    );
+    if (!steps.length) continue;
+    for (const line of steps.slice(0, 12))
+      sections.push(h("p.sp2", { dir: "auto" }, text(line)));
+    sections.push(
+      two(
+        can.run && action(tr("Run"), "play-run", book.id),
+        can.remove && action(tr("Delete"), "play-delete", book.id),
+        action(tr("Close"), "play-hide", book.id),
+      ),
+    );
+  }
+  sections.push(
+    h(
+      "p.sp2",
+      null,
+      tr(
+        "To make your own, type “new playbook”, a name, a colon and its steps, such as “new playbook Quiet time: mute, mic off, volume 20”.",
+      ),
+    ),
+  );
+  sections.push(
+    h(
+      "p.sp2",
+      null,
+      tr(
+        "Numbers update while this is open. The journal keeps which change, when and what came of it, never its values.",
+      ),
+    ),
+  );
+  const close = h(
+    "button.rnd",
+    { type: "button", "aria-label": tr("Close"), onclick: closeSheet },
+    draw("close"),
+  );
+  openSheet(
+    "device",
+    h(
+      ".replyHead",
+      null,
+      h("b.sh", { role: "heading", "aria-level": "1" }, tr("Device")),
+      close,
+    ),
+    ...sections,
+  );
+  sheet.scrollTop = top;
+  if (match) match.focus({ preventScroll: true });
+  else if (focused) close.focus();
+  setDeviceLive(document.visibilityState !== "hidden");
 }
 // A problem or a decision. The main process sends the words and names the
 // action behind each button. Nothing here can approve anything.
@@ -1440,6 +1589,9 @@ sky.on("ui", async (name, data) => {
       break;
     case "tasks":
       taskSheet(data);
+      break;
+    case "device":
+      deviceSheet(data);
       break;
     case "reset":
       reset();

@@ -13,8 +13,7 @@ const { writeAtomic, readJson } = require("./atomic-file");
 // requires this module: no window can write to it. It makes no network
 // call and starts no program; nothing in it is ever sent anywhere.
 
-// Version 2 added the `versions` collection (Phase 8C, LEARN-23).
-const VERSION = 2;
+const VERSION = 1;
 const FILE = "store.json";
 const MAX_FILE_BYTES = 8 * 1024 * 1024;
 const KEEP_ASIDE = 3;
@@ -279,8 +278,60 @@ const collections = {
       },
     },
   },
+  // DM6 (app/device/playbooks.js, PRODUCT DEVICE-21 to DEVICE-26): the
+  // person's own playbooks, made only from their typed words. A plain name
+  // and up to 12 steps, each a registry tool name and at most one typed
+  // value: a whole number, on or off, or a power plan. Never a network or
+  // app name, a path, a page or anything a model, a screen or a file wrote.
+  playbooks: {
+    cap: 50,
+    full: "refuse",
+    fields: {
+      name: {
+        t: "str",
+        max: 40,
+        re: /^[\p{L}\p{N}][\p{L}\p{N} '-]{0,39}$/u,
+        required: true,
+      },
+      steps: {
+        t: "rows",
+        max: 12,
+        of: {
+          tool: {
+            t: "str",
+            max: 64,
+            re: /^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$/,
+            required: true,
+          },
+          level: { t: "int", min: 0, max: 100 },
+          on: { t: "bool" },
+          plan: { t: "enum", values: ["balanced", "performance", "saver"] },
+        },
+        required: true,
+      },
+    },
+  },
+  // Phase 5 memory (app/memory.js, PRODUCT MEMORY-4 to MEMORY-9): a short note
+  // the person chose to keep, as a preference or a fact, for one app or for
+  // all. Words the person typed themselves, like a procedure's name; written
+  // only through memory.add() on their own action. A full list refuses a new
+  // note rather than dropping one. `private` notes are never given to a model.
+  notes: {
+    cap: 200,
+    full: "refuse",
+    fields: {
+      note: { t: "str", max: 200, re: /^[^\n\r]+$/, required: true },
+      kind: { t: "enum", values: ["preference", "fact"], required: true },
+      app: { t: "str", max: 40, re: /^[a-z0-9][a-z0-9._-]{0,39}$/ },
+      private: { t: "bool" },
+    },
+  },
 };
 const names = Object.freeze(Object.keys(collections));
+// Collections added after stores were first written. A file from before one
+// of them gains it empty, with every other record kept; any other missing
+// collection is still a damaged file.
+const addedLater = Object.freeze(["versions", "playbooks", "notes"]);
 
 // Names that must never be a field, whatever a schema says, compared with
 // case and punctuation removed.
@@ -468,20 +519,6 @@ function checkData(data) {
   return null;
 }
 
-// The steps from each older file version. main.js passes these; a test
-// passes its own.
-const migrations = Object.freeze({
-  // Version 1 had no `versions`: it starts empty.
-  1(data) {
-    const group = data?.collections;
-    if (!group || typeof group !== "object" || Array.isArray(group))
-      throw new Error("no collections");
-    if (!Object.hasOwn(group, "versions"))
-      group.versions = { records: [], dropped: 0 };
-    return data;
-  },
-});
-
 // `migrations[n]` turns a version-n file into a version n+1 file. A file from
 // a newer SkyFall is never rewritten: it is kept aside and the store starts
 // empty, so going back to an older build can't damage it.
@@ -581,6 +618,11 @@ function createStore({
       keepAside("migration");
       return;
     }
+    const group = parsed?.collections;
+    if (group && typeof group === "object" && !Array.isArray(group))
+      for (const name of addedLater)
+        if (!Object.hasOwn(group, name))
+          group[name] = { records: [], dropped: 0 };
     const problem = checkData(parsed);
     if (problem) {
       keepAside("invalid:" + problem);
@@ -741,8 +783,8 @@ module.exports = {
   validate,
   collections,
   names,
+  secretValue,
   VERSION,
-  migrations,
   FILE,
   MAX_FILE_BYTES,
 };

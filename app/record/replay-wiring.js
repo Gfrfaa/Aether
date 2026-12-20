@@ -54,6 +54,7 @@ const editProblems = {
   name: "Use a short name with letters, numbers, spaces or hyphens.",
   taken: "A procedure with that name already exists.",
   asks: "This step always asks first.",
+  refused: "SkyFall can’t run a step of this procedure. Nothing ran.",
 };
 const tryWords = {
   found: "Found here and outlined.",

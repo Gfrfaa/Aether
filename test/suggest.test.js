@@ -269,10 +269,13 @@ test("a task paused at least an hour ago suggests carrying it on", async (t) => 
 });
 
 test("usual: a learned procedure run around this time on three days", async (t) => {
+  // Only the procedure's own runs count: 8D names it as the task's parent.
   const s = setup(t, { kinds: ["usual"] });
-  s.procedure("Weekly report", ["desktop.open", "desktop.click"]);
+  const made = s.procedure("Weekly report", ["desktop.open", "desktop.click"]);
   for (const days of [7, 5, 2])
-    s.done(["open", "click"], s.clock.now - days * DAY + 20 * 60e3);
+    s.done(["open", "click"], s.clock.now - days * DAY + 20 * 60e3, {
+      parent: made.id,
+    });
   await s.suggester.poke("start");
   const [pending] = s.suggester.view().pending;
   assert.equal(pending.kind, "usual");
@@ -280,19 +283,34 @@ test("usual: a learned procedure run around this time on three days", async (t) 
   assert.equal(pending.values.days, 3);
   // Already run today: nothing.
   const s2 = setup(t, { kinds: ["usual"] });
-  s2.procedure("Weekly report", ["desktop.open", "desktop.click"]);
+  const made2 = s2.procedure("Weekly report", [
+    "desktop.open",
+    "desktop.click",
+  ]);
   for (const days of [7, 5, 2])
-    s2.done(["open", "click"], s2.clock.now - days * DAY);
-  s2.done(["open", "click"], s2.clock.now - HOUR);
+    s2.done(["open", "click"], s2.clock.now - days * DAY, { parent: made2.id });
+  s2.done(["open", "click"], s2.clock.now - HOUR, { parent: made2.id });
   await s2.suggester.poke("start");
   assert.equal(s2.suggester.view().pending.length, 0);
   // Far from this time of day: nothing.
   const s3 = setup(t, { kinds: ["usual"] });
-  s3.procedure("Weekly report", ["desktop.open", "desktop.click"]);
+  const made3 = s3.procedure("Weekly report", [
+    "desktop.open",
+    "desktop.click",
+  ]);
   for (const days of [7, 5, 2])
-    s3.done(["open", "click"], s3.clock.now - days * DAY + 4 * HOUR);
+    s3.done(["open", "click"], s3.clock.now - days * DAY + 4 * HOUR, {
+      parent: made3.id,
+    });
   await s3.suggester.poke("start");
   assert.equal(s3.suggester.view().pending.length, 0);
+  // The same steps without a parent are never counted.
+  const s4 = setup(t, { kinds: ["usual"] });
+  s4.procedure("Weekly report", ["desktop.open", "desktop.click"]);
+  for (const days of [7, 5, 2])
+    s4.done(["open", "click"], s4.clock.now - days * DAY + 20 * 60e3);
+  await s4.suggester.poke("start");
+  assert.equal(s4.suggester.view().pending.length, 0);
 });
 
 test("simpler: the last task did what a learned procedure does", async (t) => {

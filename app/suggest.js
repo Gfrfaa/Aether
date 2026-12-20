@@ -171,13 +171,11 @@ function candidates({
     const today = startOfDay(now);
     const minute = minuteOfDay(now);
     for (const p of learned) {
-      // A run of the procedure itself (8D names it as the task's parent),
-      // or the same steps done by hand.
+      // Only runs of the procedure itself: 8D names it as the task's
+      // parent. A task without one is never counted.
       const runs = finished.filter(
         (task) =>
-          (task.parent === p.id ||
-            keyOf(sequence(task.tools)) === keyOf(p.steps)) &&
-          now - task.startedAt <= USUAL_DAYS * DAY,
+          task.parent === p.id && now - task.startedAt <= USUAL_DAYS * DAY,
       );
       if (runs.some((task) => task.startedAt >= today)) continue;
       const days = new Set(

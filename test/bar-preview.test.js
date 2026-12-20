@@ -1211,3 +1211,66 @@ test("A task row says which role is working, before its reason, and sends nothin
   assert.doesNotMatch(sheet, /approver/);
   assert.deepEqual(sent, []);
 });
+
+// DM4 and DM6: the Device sheet.
+test("The Device sheet says when it shows, sends only real clicks, and says when it closes", async () => {
+  const { get, ui, sent, text } = loadBar({ windows: true });
+  const view = {
+    open: true,
+    facts: [{ kind: "cpu", label: "Processor", words: "It is 12% busy." }],
+    changed: [{ label: "Volume", detail: "Done · 14:02", undo: true }],
+    history: [{ label: "Restart", detail: "Unknown · 17 Dec" }],
+    older: 3,
+    playbooks: [
+      {
+        id: "builtin-quiet-mode",
+        name: "Quiet mode",
+        detail: "Built in · 2 steps",
+        can: { run: true, remove: false },
+      },
+    ],
+    hint: "",
+  };
+  await ui("device", view);
+  assert.deepEqual(sent, [["task", "dev-live", "on"]]);
+  const sheet = get("sheet");
+  assert.match(text("sheet"), /It is 12% busy\./);
+  assert.match(text("sheet"), /3 older changes/);
+  const find = (name, node = sheet) => {
+    if (node?.dataset?.deviceAction === name) return node;
+    for (const child of node?.children ?? []) {
+      const found = find(name, child);
+      if (found) return found;
+    }
+    return null;
+  };
+  // A script's click sends nothing.
+  find("dev-undo").onclick();
+  assert.equal(sent.length, 1);
+  find("dev-undo").onclick({ isTrusted: true });
+  assert.deepEqual(sent.at(-1), ["task", "dev-undo", "last"]);
+  find("play-show").onclick({ isTrusted: true });
+  assert.deepEqual(sent.at(-1), ["task", "play-show", "builtin-quiet-mode"]);
+  // Shown whole: the steps, Run and Close; a built-in has no Delete.
+  await ui("device", {
+    ...view,
+    open: false,
+    playbooks: [
+      {
+        ...view.playbooks[0],
+        steps: ["1. Turn sound mute on", "2. Turn microphone mute on"],
+      },
+    ],
+  });
+  assert.match(text("sheet"), /2\. Turn microphone mute on/);
+  assert.equal(find("play-delete"), null);
+  assert.ok(find("play-run"));
+  // A refresh doesn't say it is showing again.
+  assert.equal(sent.filter(([, act]) => act === "dev-live").length, 1);
+  sheet.firstChild.children.at(-1).onclick();
+  assert.deepEqual(sent.at(-1), ["task", "dev-close", "all"]);
+  assert.equal(sheet.hidden, true);
+  // Closed, an update doesn't open it again.
+  await ui("device", { ...view, open: false });
+  assert.equal(sheet.hidden, true);
+});

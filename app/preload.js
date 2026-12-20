@@ -156,6 +156,16 @@ const taskActs = [
   "sug-on",
   "sug-off",
   "sug-choose",
+  // The Device sheet (DM4) and playbooks (DM6): "all", "on", "off", "last"
+  // or a playbook's id.
+  "dev-open",
+  "dev-live",
+  "dev-close",
+  "dev-undo",
+  "play-show",
+  "play-hide",
+  "play-run",
+  "play-delete",
 ];
 
 contextBridge.exposeInMainWorld("sky", {
