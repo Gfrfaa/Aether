@@ -861,6 +861,22 @@ test("the bar's barge-in ends speech in main, and the words after it go on as a 
   assert.equal(saidTo(main).length, 1);
 });
 
+test("an interruption records how long it took to notice as the speech.cancel span", async (t) => {
+  const { perf } = require("../app/perf");
+  const count = () => perf.stats("speech.cancel").count ?? 0;
+  const { main, say } = await speaking(t);
+  const before = count();
+  // A stale reply, or a number out of range, records nothing.
+  main.send("spoke", say.id + 1, "interrupted", 80);
+  main.send("spoke", say.id, "interrupted", -5);
+  assert.equal(count(), before);
+  assert.equal(shown(main).at(-1), "speaking");
+  main.send("spoke", say.id, "interrupted", 80);
+  assert.equal(count(), before + 1);
+  assert.equal(perf.series.get("speech.cancel").at(-1), 80);
+  await silenced(main, say, "interrupted");
+});
+
 test("an interruption from another window, or for an old reply, changes nothing", async (t) => {
   const { main, say } = await speaking(t);
   main.ipcMain.emit(

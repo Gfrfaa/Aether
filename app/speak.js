@@ -241,11 +241,13 @@ const speakModule = (() => {
         if (id) report(id, "ended");
       },
       // The person spoke over the reply: silenced like cancel, and reported
-      // once as "interrupted". False when nothing was being said.
-      interrupt() {
+      // once as "interrupted", with `after` (how many milliseconds it took to
+      // notice, for the trace) when given. False when nothing was being said.
+      interrupt(after) {
         const id = silent();
         if (!id) return false;
-        report(id, "interrupted");
+        if (Number.isFinite(after)) report(id, "interrupted", after);
+        else report(id, "interrupted");
         return true;
       },
     };

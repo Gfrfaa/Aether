@@ -3596,18 +3596,32 @@ ipcMain.on("command", (event, input) => {
 // the person spoke over it and the bar has already silenced it (barge-in,
 // Phase 3B). It carries a request number and one of three words, nothing
 // else: it cannot change a task, a setting or an approval. A number that is
-// not the current one is ignored.
-ipcMain.on("spoke", (event, id, what) => {
+// not the current one is ignored. "interrupted" may add how many
+// milliseconds the bar took to notice, recorded only as the local trace span
+// speech.cancel.
+ipcMain.on("spoke", (event, id, what, ...more) => {
   if (
     !fromBar(event) ||
     !isRequestId(id) ||
     !["started", "ended", "interrupted"].includes(what)
   )
     return;
+  const [after] = more;
+  if (
+    more.length > 1 ||
+    (more.length === 1 &&
+      (what !== "interrupted" ||
+        typeof after !== "number" ||
+        !(after >= 0 && after <= 10000)))
+  )
+    return;
   if (!saying || id !== saying) return;
   // Ends it for good: the number moves on, so nothing of it counts again.
   // The words that follow reach the AI as a new request, the usual way.
-  if (what === "interrupted") return silence();
+  if (what === "interrupted") {
+    if (more.length) perf.record("speech.cancel", after);
+    return silence();
+  }
   const now = what === "started" ? id : 0;
   if (now === speakingNow) return;
   speakingNow = now;

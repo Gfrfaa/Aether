@@ -543,9 +543,9 @@ let heardSpeaking = false;
 const speaker = speak.createSpeaker({
   synth: globalThis.speechSynthesis,
   utterance: (text) => new SpeechSynthesisUtterance(text),
-  report: (id, what) => {
+  report: (id, what, ...after) => {
     if (what === "started") bargeIn.reset();
-    sky.send("spoke", id, what);
+    sky.send("spoke", id, what, ...after);
   },
   choose: () => ({
     name: prefs?.speechVoice || "",
@@ -629,8 +629,8 @@ async function startVoice(automatic) {
     if (speaker.speaking) {
       heardSpeaking = true;
       // Only once its voice can be heard, and the bar cancels it itself.
-      if (speaker.started && bargeIn.push(data, performance.now()))
-        speaker.interrupt();
+      const fired = speaker.started && bargeIn.push(data, performance.now());
+      if (fired) speaker.interrupt(fired.after);
       else if (watchdog.push({ id: speaker.id, started: speaker.started }))
         speaker.cancel();
       return;

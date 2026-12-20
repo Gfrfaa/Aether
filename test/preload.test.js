@@ -193,10 +193,13 @@ test("say reaches the bar only in its shape, and spoke carries one of three word
   sky.send("spoke", 3, "started");
   sky.send("spoke", 3, "ended");
   sky.send("spoke", 3, "interrupted");
+  // An interruption may carry how long it took to notice, for the trace.
+  sky.send("spoke", 3, "interrupted", 80);
   assert.deepEqual(calls, [
     ["send", "spoke", 3, "started"],
     ["send", "spoke", 3, "ended"],
     ["send", "spoke", 3, "interrupted"],
+    ["send", "spoke", 3, "interrupted", 80],
   ]);
   calls.length = 0;
   for (const args of [
@@ -210,6 +213,14 @@ test("say reaches the bar only in its shape, and spoke carries one of three word
     ["3", "ended"],
     [1.2, "ended"],
     [3, { toString: () => "ended" }],
+    [3, "ended", 80],
+    [3, "started", 80],
+    [3, "interrupted", -1],
+    [3, "interrupted", NaN],
+    [3, "interrupted", Infinity],
+    [3, "interrupted", 10001],
+    [3, "interrupted", "80"],
+    [3, "interrupted", 80, 1],
   ])
     sky.send("spoke", ...args);
   assert.deepEqual(calls, []);

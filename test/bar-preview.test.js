@@ -860,11 +860,12 @@ test("speaking over a reply silences it in the bar within 150 ms and tells main"
   assert.ok(cancelledAt !== undefined, "speech was cancelled");
   assert.ok(cancelledAt - first <= 150, `${cancelledAt - first} ms`);
   assert.equal(bar.synth.spoken.length, 0, "nothing more is queued");
-  assert.deepEqual(bar.sent.filter(([name]) => name === "spoke").at(-1), [
-    "spoke",
-    6,
-    "interrupted",
-  ]);
+  const [, id, what, after] = bar.sent
+    .filter(([name]) => name === "spoke")
+    .at(-1);
+  assert.deepEqual([id, what], [6, "interrupted"]);
+  // How long it took to notice goes to the trace (speech.cancel).
+  assert.equal(after, cancelledAt - first);
   // The words that interrupted were said over SkyFall's own voice: they are
   // not passed on. The person going on is, as a new request.
   assert.equal(bar.audio(), before);

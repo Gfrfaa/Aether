@@ -95,12 +95,23 @@ function sayShape(value) {
 }
 // The bar's report that speech began, ended or was interrupted by the person
 // speaking over it, on "spoke": only a request number and one of three words.
-// No text, no setting, no approval.
+// "interrupted" may add how many milliseconds it took to notice (0 to 10,000),
+// for the local trace. No text, no setting, no approval.
 const spokeWords = ["started", "ended", "interrupted"];
 function spokeShape(args) {
-  if (args.length !== 2) return false;
-  const [id, what] = args;
+  if (args.length !== 2 && args.length !== 3) return false;
+  const [id, what, after] = args;
+  if (args.length === 3 && (what !== "interrupted" || !noticeTime(after)))
+    return false;
   return Number.isSafeInteger(id) && id > 0 && spokeWords.includes(what);
+}
+function noticeTime(value) {
+  return (
+    typeof value === "number" &&
+    Number.isFinite(value) &&
+    value >= 0 &&
+    value <= 10000
+  );
 }
 
 contextBridge.exposeInMainWorld("sky", {
@@ -120,7 +131,7 @@ contextBridge.exposeInMainWorld("sky", {
   },
   send: (name, ...args) => {
     if (name === "spoke") {
-      if (spokeShape(args)) ipc.send("spoke", args[0], args[1]);
+      if (spokeShape(args)) ipc.send("spoke", ...args);
       return;
     }
     if (
