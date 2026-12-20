@@ -2,7 +2,7 @@
 
 # Every screen
 
-190 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+201 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
@@ -10,9 +10,9 @@
 - [Practice](#practice) (5)
 - [The bar](#the-bar) (11)
 - [The Windows pill](#the-windows-pill) (54)
-- [Asking first](#asking-first) (21)
+- [Asking first](#asking-first) (26)
 - [On screen marks](#on-screen-marks) (4)
-- [Settings](#settings) (35)
+- [Settings](#settings) (41)
 - [Menus](#menus) (6)
 - [When something is off](#when-something-is-off) (14)
 - [Updates](#updates) (5)
@@ -734,6 +734,36 @@
 
 <img src="screens/ask-playbook-stopped.jpg" width="500" alt="Playbook stopped" />
 
+### Add a skill
+
+`ask-skill` · Windows · The whole skill first: every tool with the registry’s own tier, its words for Claude and its steps. Cancel, Stop or silence keeps nothing. Never by voice.
+
+<img src="screens/ask-skill.jpg" width="500" alt="Add a skill" />
+
+### Update a skill
+
+`ask-skill-update` · Windows · Same name, new file: what changed is named. Cancel keeps the old version exactly as it was.
+
+<img src="screens/ask-skill-update.jpg" width="500" alt="Update a skill" />
+
+### A skill’s file changed
+
+`ask-skill-changed` · Windows · Aether’s copy isn’t what you approved, so it is off. Turn on shows it whole again; Keep it off changes nothing.
+
+<img src="screens/ask-skill-changed.jpg" width="500" alt="A skill’s file changed" />
+
+### Remove a skill
+
+`ask-skill-remove` · Windows · Its copy and record go; the folder it came from isn’t touched.
+
+<img src="screens/ask-skill-remove.jpg" width="500" alt="Remove a skill" />
+
+### Run a skill’s steps
+
+`ask-skill-run` · Windows · Typed “run skill … with …” only. The steps with your values, first; then each still asks as usual.
+
+<img src="screens/ask-skill-run.jpg" width="500" alt="Run a skill’s steps" />
+
 ### Start a mode
 
 `ask-mode` · Typed only. The mode’s changes, holds, named app closes and the Settings pages it doesn't change, first. Don’t start, Stop or silence changes nothing.
@@ -989,6 +1019,42 @@
 `settings-data-export` · Windows · Windows’s own save dialog picks the file.
 
 <img src="screens/settings-data-export.jpg" width="500" alt="Stored data: export" />
+
+### Skills
+
+`settings-skills` · Windows · What you added, each with its version, on or off and how many tools. Add a skill opens Windows’s folder picker.
+
+<img src="screens/settings-skills.jpg" width="500" alt="Skills" />
+
+### Skills: none yet
+
+`settings-skills-empty` · Windows · Says what a skill is. Nothing is downloaded or suggested.
+
+<img src="screens/settings-skills-empty.jpg" width="500" alt="Skills: none yet" />
+
+### A skill: what it can do
+
+`settings-skill` · Windows · Every tool and its tier, its words for Claude and its steps. On and off need no question; Remove asks.
+
+<img src="screens/settings-skill.jpg" width="500" alt="A skill: what it can do" />
+
+### A skill: changed, off
+
+`settings-skill-changed` · Windows · Its file isn’t what you approved. It is off until you look at it again.
+
+<img src="screens/settings-skill-changed.jpg" width="500" alt="A skill: changed, off" />
+
+### Skills: not added
+
+`settings-skill-refused` · Windows · A file with code, an unknown tool, a tier, a secret or a link is refused before anything is asked, with why.
+
+<img src="screens/settings-skill-refused.jpg" width="500" alt="Skills: not added" />
+
+### Skills: cancelled
+
+`settings-skill-cancelled` · Windows · After Cancel in the picker or the approval window, Stop or silence. Nothing kept.
+
+<img src="screens/settings-skill-cancelled.jpg" width="500" alt="Skills: cancelled" />
 
 ## Menus
 

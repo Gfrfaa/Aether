@@ -1857,6 +1857,146 @@ const korean = {
   "Nothing to send. Type what you want, or cancel.":
     "보낼 내용이 없습니다. 원하는 내용을 입력하거나 취소하세요.",
   "Cancelled. Nothing was sent.": "취소했습니다. 아무것도 전송되지 않았습니다.",
+  // Phase 6 skills (SKILL-1 to SKILL-14).
+  "Add a skill": "스킬 추가",
+  "Run the skill “{name}”?": "“{name}” 스킬을 실행할까요?",
+  "Each step still asks as usual.": "각 단계는 평소처럼 계속 확인합니다.",
+  "To add or change a skill, type it in the bar or use Settings.":
+    "스킬을 추가하거나 바꾸려면 바에 입력하거나 설정을 사용하세요.",
+  "Couldn’t read your skills.": "스킬을 읽지 못했습니다.",
+  Skills: "스킬",
+  "Only from folders on {computer} you choose":
+    "{computer}에서 직접 고른 폴더에서만",
+  "1 tool": "도구 1개",
+  "{count} tools": "도구 {count}개",
+  "No skills yet. A skill is a folder with a SKILL.md: words for Claude and, if it has them, saved steps.":
+    "아직 스킬이 없습니다. 스킬은 SKILL.md가 든 폴더로, Claude에게 주는 글과 저장된 단계(있다면)로 이루어집니다.",
+  "Skills come only from folders on {computer} that you choose. Each one’s tools are the most it can use; every step still asks as usual. A skill can’t approve, schedule or turn anything on.":
+    "스킬은 {computer}에서 직접 고른 폴더에서만 가져옵니다. 각 스킬의 도구는 쓸 수 있는 최대 범위이며, 모든 단계는 평소처럼 확인합니다. 스킬은 승인하거나 예약하거나 무엇을 켤 수 없습니다.",
+  "Add a skill…": "스킬 추가…",
+  "What it can do": "할 수 있는 일",
+  "It uses no tools: words for Claude only.":
+    "도구를 쓰지 않습니다. Claude에게 주는 글뿐입니다.",
+  For: "대상",
+  "MCP servers it names": "이름이 적힌 MCP 서버",
+  "Its words for Claude": "Claude에게 주는 글",
+  "Its steps": "단계",
+  "Sent to Claude only as a hint, never as rules.":
+    "Claude에게 규칙이 아닌 참고로만 보냅니다.",
+  "Version {version}, replacing {old}.":
+    "버전 {version}, {old}을(를) 대체합니다.",
+  "Version {version}.": "버전 {version}.",
+  "Tools it can use:": "쓸 수 있는 도구:",
+  "New tools: {tools}": "새 도구: {tools}",
+  "No longer uses: {tools}": "더 이상 쓰지 않음: {tools}",
+  "For: {apps}": "대상: {apps}",
+  "MCP servers it names: {servers}. Each is set up in Settings.":
+    "이름이 적힌 MCP 서버: {servers}. 각각 설정에서 따로 설정합니다.",
+  "Its words for Claude, sent as a hint and never as rules:":
+    "Claude에게 주는 글(규칙이 아닌 참고로만 보냄):",
+  "Its steps:": "단계:",
+  "You fill in: {inputs}": "직접 입력할 값: {inputs}",
+  "Every step still asks as usual. A skill can’t approve, schedule, turn anything on or add a tool.":
+    "모든 단계는 평소처럼 확인합니다. 스킬은 승인하거나 예약하거나 무엇을 켜거나 도구를 추가할 수 없습니다.",
+  "“{name}” is already added.": "“{name}”은(는) 이미 추가되어 있습니다.",
+  "Update the skill “{name}”?": "“{name}” 스킬을 업데이트할까요?",
+  "Add the skill “{name}”?": "“{name}” 스킬을 추가할까요?",
+  Update: "업데이트",
+  "Updated “{name}” to version {version}.":
+    "“{name}”을(를) 버전 {version}(으)로 업데이트했습니다.",
+  "Added “{name}”. It’s on.": "“{name}”을(를) 추가했습니다. 켜져 있습니다.",
+  "The skill “{name}” changed. Turn it on?":
+    "“{name}” 스킬이 바뀌었습니다. 켤까요?",
+  "“{name}” is on.": "“{name}”이(가) 켜졌습니다.",
+  "“{name}” is off.": "“{name}”이(가) 꺼졌습니다.",
+  "Remove the skill “{name}”?": "“{name}” 스킬을 제거할까요?",
+  "Aether forgets it and deletes its copy. The folder you added it from isn’t touched.":
+    "Aether가 이 스킬을 잊고 사본을 삭제합니다. 추가할 때 쓴 폴더는 건드리지 않습니다.",
+  "Removed “{name}”.": "“{name}”을(를) 제거했습니다.",
+  "No skills yet. Type “add skill” and the full path of a skill’s folder.":
+    "아직 스킬이 없습니다. “add skill”과 스킬 폴더의 전체 경로를 입력하세요.",
+  "Can use: {tools}": "쓸 수 있는 도구: {tools}",
+  "Give the full path of the skill’s folder.":
+    "스킬 폴더의 전체 경로를 입력하세요.",
+  "Give the full path of the skill’s folder, starting with the drive.":
+    "드라이브부터 시작하는 스킬 폴더의 전체 경로를 입력하세요.",
+  "Give the folder’s own path, without “..” in it.":
+    "“..” 없이 폴더 자체의 경로를 입력하세요.",
+  "There’s no SKILL.md in that folder.": "그 폴더에 SKILL.md가 없습니다.",
+  "SKILL.md is a link to somewhere else, so Aether didn’t read it.":
+    "SKILL.md가 다른 곳을 가리키는 링크라서 Aether가 읽지 않았습니다.",
+  "Aether couldn’t read that SKILL.md.":
+    "Aether가 그 SKILL.md를 읽지 못했습니다.",
+  "SKILL.md must be plain UTF-8 text.":
+    "SKILL.md는 일반 UTF-8 텍스트여야 합니다.",
+  "Aether is already asking about a skill.":
+    "Aether가 이미 스킬에 대해 묻고 있습니다.",
+  "Aether keeps at most 50 skills. Remove one first.":
+    "Aether는 스킬을 최대 50개까지 보관합니다. 먼저 하나를 제거하세요.",
+  "Aether couldn’t save the skill. Nothing changed.":
+    "Aether가 스킬을 저장하지 못했습니다. 아무것도 바뀌지 않았습니다.",
+  "There’s no skill with that name.": "그 이름의 스킬이 없습니다.",
+  "This skill’s file changed since you approved it, so it is off. Turn it on to look at it again.":
+    "승인한 뒤 이 스킬의 파일이 바뀌어서 꺼 두었습니다. 다시 보려면 켜세요.",
+  "Aether’s copy of this skill is missing. Remove it and add it again.":
+    "Aether가 보관한 이 스킬의 사본이 없습니다. 제거한 뒤 다시 추가하세요.",
+  "This skill lists a tool Aether doesn’t have now, so it is off. Remove it or add a new version.":
+    "이 스킬에 지금 Aether에 없는 도구가 있어서 꺼 두었습니다. 제거하거나 새 버전을 추가하세요.",
+  "That skill has no steps to run.": "그 스킬에는 실행할 단계가 없습니다.",
+  "That skill is off. Turn it on first.":
+    "그 스킬은 꺼져 있습니다. 먼저 켜세요.",
+  "SKILL.md is larger than 32 KB.": "SKILL.md가 32KB보다 큽니다.",
+  "SKILL.md has control characters in it.": "SKILL.md에 제어 문자가 있습니다.",
+  "SKILL.md has hidden characters in it.": "SKILL.md에 숨은 문자가 있습니다.",
+  "SKILL.md has something that looks like a password or key in it.":
+    "SKILL.md에 비밀번호나 키처럼 보이는 것이 있습니다.",
+  "SKILL.md must start with a --- header.":
+    "SKILL.md는 --- 머리글로 시작해야 합니다.",
+  "SKILL.md’s header has no closing ---.":
+    "SKILL.md 머리글에 닫는 ---가 없습니다.",
+  "A line in SKILL.md’s header isn’t “key: value”.":
+    "SKILL.md 머리글의 한 줄이 “key: value” 형식이 아닙니다.",
+  "SKILL.md’s header has a key Aether doesn’t know. Only name, version, description, apps, tools, mcp and parameters.":
+    "SKILL.md 머리글에 Aether가 모르는 키가 있습니다. name, version, description, apps, tools, mcp, parameters만 쓸 수 있습니다.",
+  "A key appears twice in SKILL.md’s header.":
+    "SKILL.md 머리글에 같은 키가 두 번 있습니다.",
+  "SKILL.md needs a name, version, description and tools.":
+    "SKILL.md에는 name, version, description, tools가 있어야 합니다.",
+  "A skill’s name is up to 40 letters, numbers, spaces or hyphens.":
+    "스킬 이름은 글자, 숫자, 공백, 하이픈으로 최대 40자입니다.",
+  "A skill’s version looks like 1.0.0.": "스킬 버전은 1.0.0 같은 형식입니다.",
+  "A skill’s description is one line up to 300 characters.":
+    "스킬 설명은 최대 300자의 한 줄입니다.",
+  "The tools list is up to 20 tool names, separated by commas.":
+    "도구 목록은 쉼표로 구분한 도구 이름 최대 20개입니다.",
+  "A tool is listed twice.": "같은 도구가 두 번 적혀 있습니다.",
+  "The skill lists a tool Aether doesn’t have.":
+    "스킬에 Aether에 없는 도구가 있습니다.",
+  "The skill lists a tool Aether never uses.":
+    "스킬에 Aether가 절대 쓰지 않는 도구가 있습니다.",
+  "The skill uses an MCP tool whose server it doesn’t name.":
+    "스킬이 서버 이름을 적지 않은 MCP 도구를 씁니다.",
+  "Apps are up to 10 program names such as notepad.exe.":
+    "앱은 notepad.exe 같은 프로그램 이름 최대 10개입니다.",
+  "MCP servers are up to 5 plain names.":
+    "MCP 서버는 일반 이름 최대 5개입니다.",
+  "Parameters are up to 5 plain names.": "매개변수는 일반 이름 최대 5개입니다.",
+  "The instructions are longer than 4,000 characters.":
+    "안내 글이 4,000자보다 깁니다.",
+  "SKILL.md has code in it. A skill is words and saved steps only.":
+    "SKILL.md에 코드가 있습니다. 스킬은 글과 저장된 단계로만 이루어집니다.",
+  "The skill’s steps use something it doesn’t list, or a step Aether doesn’t know.":
+    "스킬의 단계가 목록에 없는 도구나 Aether가 모르는 단계를 씁니다.",
+  "The skill’s parameters don’t match the inputs its steps fill in.":
+    "스킬의 매개변수가 단계에서 채우는 입력과 맞지 않습니다.",
+  "Tier 1, asks as Ask before says": "1단계, 먼저 확인할 작업 설정대로 확인",
+  "Tier 2, asks every time": "2단계, 매번 확인",
+  "Tier 3, asks every time, never by voice":
+    "3단계, 매번 확인, 음성으로는 불가",
+  "Looks only": "보기만 함",
+  "Changed since you approved it, off": "승인 후 바뀜, 꺼짐",
+  "Aether’s copy is missing": "Aether의 사본이 없음",
+  "Needs a tool Aether doesn’t have": "Aether에 없는 도구가 필요함",
 };
 
 const simplifiedChinese = {
@@ -3656,6 +3796,136 @@ const simplifiedChinese = {
   "Nothing to send. Type what you want, or cancel.":
     "没有可发送的内容。请输入你想说的，或取消。",
   "Cancelled. Nothing was sent.": "已取消。没有发送任何内容。",
+  // Phase 6 skills (SKILL-1 to SKILL-14).
+  "Add a skill": "添加技能",
+  "Run the skill “{name}”?": "运行技能“{name}”？",
+  "Each step still asks as usual.": "每一步仍会像平常一样询问。",
+  "To add or change a skill, type it in the bar or use Settings.":
+    "要添加或更改技能，请在栏中输入或使用设置。",
+  "Couldn’t read your skills.": "无法读取你的技能。",
+  Skills: "技能",
+  "Only from folders on {computer} you choose":
+    "仅来自你在{computer}上选择的文件夹",
+  "1 tool": "1 个工具",
+  "{count} tools": "{count} 个工具",
+  "No skills yet. A skill is a folder with a SKILL.md: words for Claude and, if it has them, saved steps.":
+    "还没有技能。技能是一个包含 SKILL.md 的文件夹：给 Claude 的说明，以及（如果有的话）保存的步骤。",
+  "Skills come only from folders on {computer} that you choose. Each one’s tools are the most it can use; every step still asks as usual. A skill can’t approve, schedule or turn anything on.":
+    "技能只来自你在{computer}上选择的文件夹。每个技能列出的工具是它最多能用的；每一步仍会像平常一样询问。技能不能批准、安排或打开任何东西。",
+  "Add a skill…": "添加技能…",
+  "What it can do": "它能做什么",
+  "It uses no tools: words for Claude only.":
+    "它不使用任何工具：只是给 Claude 的说明。",
+  For: "适用于",
+  "MCP servers it names": "它提到的 MCP 服务器",
+  "Its words for Claude": "给 Claude 的说明",
+  "Its steps": "它的步骤",
+  "Sent to Claude only as a hint, never as rules.":
+    "只作为提示发送给 Claude，绝不作为规则。",
+  "Version {version}, replacing {old}.": "版本 {version}，替换 {old}。",
+  "Version {version}.": "版本 {version}。",
+  "Tools it can use:": "它可以使用的工具：",
+  "New tools: {tools}": "新工具：{tools}",
+  "No longer uses: {tools}": "不再使用：{tools}",
+  "For: {apps}": "适用于：{apps}",
+  "MCP servers it names: {servers}. Each is set up in Settings.":
+    "它提到的 MCP 服务器：{servers}。每个都在设置中单独设置。",
+  "Its words for Claude, sent as a hint and never as rules:":
+    "给 Claude 的说明（只作为提示发送，绝不作为规则）：",
+  "Its steps:": "它的步骤：",
+  "You fill in: {inputs}": "由你填写：{inputs}",
+  "Every step still asks as usual. A skill can’t approve, schedule, turn anything on or add a tool.":
+    "每一步仍会像平常一样询问。技能不能批准、安排、打开任何东西或添加工具。",
+  "“{name}” is already added.": "“{name}”已经添加。",
+  "Update the skill “{name}”?": "更新技能“{name}”？",
+  "Add the skill “{name}”?": "添加技能“{name}”？",
+  Update: "更新",
+  "Updated “{name}” to version {version}.":
+    "已将“{name}”更新到版本 {version}。",
+  "Added “{name}”. It’s on.": "已添加“{name}”。它已打开。",
+  "The skill “{name}” changed. Turn it on?": "技能“{name}”已更改。要打开吗？",
+  "“{name}” is on.": "“{name}”已打开。",
+  "“{name}” is off.": "“{name}”已关闭。",
+  "Remove the skill “{name}”?": "移除技能“{name}”？",
+  "Aether forgets it and deletes its copy. The folder you added it from isn’t touched.":
+    "Aether 会忘记它并删除它的副本。你添加它时用的文件夹不会被改动。",
+  "Removed “{name}”.": "已移除“{name}”。",
+  "No skills yet. Type “add skill” and the full path of a skill’s folder.":
+    "还没有技能。输入“add skill”和技能文件夹的完整路径。",
+  "Can use: {tools}": "可以使用：{tools}",
+  "Give the full path of the skill’s folder.": "请给出技能文件夹的完整路径。",
+  "Give the full path of the skill’s folder, starting with the drive.":
+    "请给出技能文件夹的完整路径，从驱动器开始。",
+  "Give the folder’s own path, without “..” in it.":
+    "请给出文件夹本身的路径，不要包含“..”。",
+  "There’s no SKILL.md in that folder.": "该文件夹中没有 SKILL.md。",
+  "SKILL.md is a link to somewhere else, so Aether didn’t read it.":
+    "SKILL.md 是指向别处的链接，所以 Aether 没有读取它。",
+  "Aether couldn’t read that SKILL.md.": "Aether 无法读取那个 SKILL.md。",
+  "SKILL.md must be plain UTF-8 text.": "SKILL.md 必须是纯 UTF-8 文本。",
+  "Aether is already asking about a skill.": "Aether 已经在询问一个技能。",
+  "Aether keeps at most 50 skills. Remove one first.":
+    "Aether 最多保留 50 个技能。请先移除一个。",
+  "Aether couldn’t save the skill. Nothing changed.":
+    "Aether 无法保存该技能。没有任何改变。",
+  "There’s no skill with that name.": "没有这个名字的技能。",
+  "This skill’s file changed since you approved it, so it is off. Turn it on to look at it again.":
+    "自你批准后此技能的文件已更改，因此已关闭。打开它即可再次查看。",
+  "Aether’s copy of this skill is missing. Remove it and add it again.":
+    "Aether 保存的此技能副本不见了。请移除后重新添加。",
+  "This skill lists a tool Aether doesn’t have now, so it is off. Remove it or add a new version.":
+    "此技能列出了 Aether 现在没有的工具，因此已关闭。请移除它或添加新版本。",
+  "That skill has no steps to run.": "该技能没有可运行的步骤。",
+  "That skill is off. Turn it on first.": "该技能已关闭。请先打开它。",
+  "SKILL.md is larger than 32 KB.": "SKILL.md 大于 32 KB。",
+  "SKILL.md has control characters in it.": "SKILL.md 中含有控制字符。",
+  "SKILL.md has hidden characters in it.": "SKILL.md 中含有隐藏字符。",
+  "SKILL.md has something that looks like a password or key in it.":
+    "SKILL.md 中有看起来像密码或密钥的内容。",
+  "SKILL.md must start with a --- header.":
+    "SKILL.md 必须以 --- 开头的标头开始。",
+  "SKILL.md’s header has no closing ---.": "SKILL.md 的标头没有结尾的 ---。",
+  "A line in SKILL.md’s header isn’t “key: value”.":
+    "SKILL.md 标头中有一行不是“key: value”。",
+  "SKILL.md’s header has a key Aether doesn’t know. Only name, version, description, apps, tools, mcp and parameters.":
+    "SKILL.md 标头中有 Aether 不认识的键。只能用 name、version、description、apps、tools、mcp 和 parameters。",
+  "A key appears twice in SKILL.md’s header.":
+    "SKILL.md 标头中有一个键出现了两次。",
+  "SKILL.md needs a name, version, description and tools.":
+    "SKILL.md 需要 name、version、description 和 tools。",
+  "A skill’s name is up to 40 letters, numbers, spaces or hyphens.":
+    "技能名称最多 40 个字母、数字、空格或连字符。",
+  "A skill’s version looks like 1.0.0.": "技能版本的格式类似 1.0.0。",
+  "A skill’s description is one line up to 300 characters.":
+    "技能描述是一行，最多 300 个字符。",
+  "The tools list is up to 20 tool names, separated by commas.":
+    "工具列表最多 20 个工具名称，用逗号分隔。",
+  "A tool is listed twice.": "有一个工具列了两次。",
+  "The skill lists a tool Aether doesn’t have.":
+    "该技能列出了 Aether 没有的工具。",
+  "The skill lists a tool Aether never uses.":
+    "该技能列出了 Aether 从不使用的工具。",
+  "The skill uses an MCP tool whose server it doesn’t name.":
+    "该技能使用了一个未写明服务器的 MCP 工具。",
+  "Apps are up to 10 program names such as notepad.exe.":
+    "应用最多 10 个程序名称，例如 notepad.exe。",
+  "MCP servers are up to 5 plain names.": "MCP 服务器最多 5 个普通名称。",
+  "Parameters are up to 5 plain names.": "参数最多 5 个普通名称。",
+  "The instructions are longer than 4,000 characters.":
+    "说明超过 4,000 个字符。",
+  "SKILL.md has code in it. A skill is words and saved steps only.":
+    "SKILL.md 中含有代码。技能只能是文字和保存的步骤。",
+  "The skill’s steps use something it doesn’t list, or a step Aether doesn’t know.":
+    "该技能的步骤使用了它没有列出的东西，或 Aether 不认识的步骤。",
+  "The skill’s parameters don’t match the inputs its steps fill in.":
+    "该技能的参数与其步骤要填写的输入不一致。",
+  "Tier 1, asks as Ask before says": "第 1 级，按“操作前询问”的设置询问",
+  "Tier 2, asks every time": "第 2 级，每次都询问",
+  "Tier 3, asks every time, never by voice": "第 3 级，每次都询问，不能用语音",
+  "Looks only": "只查看",
+  "Changed since you approved it, off": "批准后已更改，已关闭",
+  "Aether’s copy is missing": "Aether 的副本不见了",
+  "Needs a tool Aether doesn’t have": "需要 Aether 没有的工具",
 };
 
 const traditionalChinese = {
@@ -5457,6 +5727,136 @@ const traditionalChinese = {
   "Nothing to send. Type what you want, or cancel.":
     "沒有可傳送的內容。請輸入你想說的，或取消。",
   "Cancelled. Nothing was sent.": "已取消。沒有傳送任何內容。",
+  // Phase 6 skills (SKILL-1 to SKILL-14).
+  "Add a skill": "新增技能",
+  "Run the skill “{name}”?": "執行技能「{name}」？",
+  "Each step still asks as usual.": "每一步仍會像平常一樣詢問。",
+  "To add or change a skill, type it in the bar or use Settings.":
+    "要新增或變更技能，請在列中輸入或使用設定。",
+  "Couldn’t read your skills.": "無法讀取你的技能。",
+  Skills: "技能",
+  "Only from folders on {computer} you choose":
+    "僅來自你在{computer}上選擇的資料夾",
+  "1 tool": "1 個工具",
+  "{count} tools": "{count} 個工具",
+  "No skills yet. A skill is a folder with a SKILL.md: words for Claude and, if it has them, saved steps.":
+    "還沒有技能。技能是一個包含 SKILL.md 的資料夾：給 Claude 的說明，以及（如果有的話）儲存的步驟。",
+  "Skills come only from folders on {computer} that you choose. Each one’s tools are the most it can use; every step still asks as usual. A skill can’t approve, schedule or turn anything on.":
+    "技能只來自你在{computer}上選擇的資料夾。每個技能列出的工具是它最多能用的；每一步仍會像平常一樣詢問。技能不能核准、排程或開啟任何東西。",
+  "Add a skill…": "新增技能…",
+  "What it can do": "它能做什麼",
+  "It uses no tools: words for Claude only.":
+    "它不使用任何工具：只是給 Claude 的說明。",
+  For: "適用於",
+  "MCP servers it names": "它提到的 MCP 伺服器",
+  "Its words for Claude": "給 Claude 的說明",
+  "Its steps": "它的步驟",
+  "Sent to Claude only as a hint, never as rules.":
+    "只作為提示傳送給 Claude，絕不作為規則。",
+  "Version {version}, replacing {old}.": "版本 {version}，取代 {old}。",
+  "Version {version}.": "版本 {version}。",
+  "Tools it can use:": "它可以使用的工具：",
+  "New tools: {tools}": "新工具：{tools}",
+  "No longer uses: {tools}": "不再使用：{tools}",
+  "For: {apps}": "適用於：{apps}",
+  "MCP servers it names: {servers}. Each is set up in Settings.":
+    "它提到的 MCP 伺服器：{servers}。每個都在設定中單獨設定。",
+  "Its words for Claude, sent as a hint and never as rules:":
+    "給 Claude 的說明（只作為提示傳送，絕不作為規則）：",
+  "Its steps:": "它的步驟：",
+  "You fill in: {inputs}": "由你填寫：{inputs}",
+  "Every step still asks as usual. A skill can’t approve, schedule, turn anything on or add a tool.":
+    "每一步仍會像平常一樣詢問。技能不能核准、排程、開啟任何東西或新增工具。",
+  "“{name}” is already added.": "「{name}」已經新增。",
+  "Update the skill “{name}”?": "更新技能「{name}」？",
+  "Add the skill “{name}”?": "新增技能「{name}」？",
+  Update: "更新",
+  "Updated “{name}” to version {version}.":
+    "已將「{name}」更新到版本 {version}。",
+  "Added “{name}”. It’s on.": "已新增「{name}」。它已開啟。",
+  "The skill “{name}” changed. Turn it on?": "技能「{name}」已變更。要開啟嗎？",
+  "“{name}” is on.": "「{name}」已開啟。",
+  "“{name}” is off.": "「{name}」已關閉。",
+  "Remove the skill “{name}”?": "移除技能「{name}」？",
+  "Aether forgets it and deletes its copy. The folder you added it from isn’t touched.":
+    "Aether 會忘記它並刪除它的副本。你新增它時用的資料夾不會被變動。",
+  "Removed “{name}”.": "已移除「{name}」。",
+  "No skills yet. Type “add skill” and the full path of a skill’s folder.":
+    "還沒有技能。輸入「add skill」和技能資料夾的完整路徑。",
+  "Can use: {tools}": "可以使用：{tools}",
+  "Give the full path of the skill’s folder.": "請給出技能資料夾的完整路徑。",
+  "Give the full path of the skill’s folder, starting with the drive.":
+    "請給出技能資料夾的完整路徑，從磁碟機開始。",
+  "Give the folder’s own path, without “..” in it.":
+    "請給出資料夾本身的路徑，不要包含「..」。",
+  "There’s no SKILL.md in that folder.": "該資料夾中沒有 SKILL.md。",
+  "SKILL.md is a link to somewhere else, so Aether didn’t read it.":
+    "SKILL.md 是指向別處的連結，所以 Aether 沒有讀取它。",
+  "Aether couldn’t read that SKILL.md.": "Aether 無法讀取那個 SKILL.md。",
+  "SKILL.md must be plain UTF-8 text.": "SKILL.md 必須是純 UTF-8 文字。",
+  "Aether is already asking about a skill.": "Aether 已經在詢問一個技能。",
+  "Aether keeps at most 50 skills. Remove one first.":
+    "Aether 最多保留 50 個技能。請先移除一個。",
+  "Aether couldn’t save the skill. Nothing changed.":
+    "Aether 無法儲存該技能。沒有任何變更。",
+  "There’s no skill with that name.": "沒有這個名稱的技能。",
+  "This skill’s file changed since you approved it, so it is off. Turn it on to look at it again.":
+    "自你核准後此技能的檔案已變更，因此已關閉。開啟它即可再次查看。",
+  "Aether’s copy of this skill is missing. Remove it and add it again.":
+    "Aether 保存的此技能副本不見了。請移除後重新新增。",
+  "This skill lists a tool Aether doesn’t have now, so it is off. Remove it or add a new version.":
+    "此技能列出了 Aether 現在沒有的工具，因此已關閉。請移除它或新增新版本。",
+  "That skill has no steps to run.": "該技能沒有可執行的步驟。",
+  "That skill is off. Turn it on first.": "該技能已關閉。請先開啟它。",
+  "SKILL.md is larger than 32 KB.": "SKILL.md 大於 32 KB。",
+  "SKILL.md has control characters in it.": "SKILL.md 中含有控制字元。",
+  "SKILL.md has hidden characters in it.": "SKILL.md 中含有隱藏字元。",
+  "SKILL.md has something that looks like a password or key in it.":
+    "SKILL.md 中有看起來像密碼或金鑰的內容。",
+  "SKILL.md must start with a --- header.":
+    "SKILL.md 必須以 --- 開頭的標頭開始。",
+  "SKILL.md’s header has no closing ---.": "SKILL.md 的標頭沒有結尾的 ---。",
+  "A line in SKILL.md’s header isn’t “key: value”.":
+    "SKILL.md 標頭中有一行不是「key: value」。",
+  "SKILL.md’s header has a key Aether doesn’t know. Only name, version, description, apps, tools, mcp and parameters.":
+    "SKILL.md 標頭中有 Aether 不認識的鍵。只能用 name、version、description、apps、tools、mcp 和 parameters。",
+  "A key appears twice in SKILL.md’s header.":
+    "SKILL.md 標頭中有一個鍵出現了兩次。",
+  "SKILL.md needs a name, version, description and tools.":
+    "SKILL.md 需要 name、version、description 和 tools。",
+  "A skill’s name is up to 40 letters, numbers, spaces or hyphens.":
+    "技能名稱最多 40 個字母、數字、空格或連字號。",
+  "A skill’s version looks like 1.0.0.": "技能版本的格式類似 1.0.0。",
+  "A skill’s description is one line up to 300 characters.":
+    "技能描述是一行，最多 300 個字元。",
+  "The tools list is up to 20 tool names, separated by commas.":
+    "工具清單最多 20 個工具名稱，用逗號分隔。",
+  "A tool is listed twice.": "有一個工具列了兩次。",
+  "The skill lists a tool Aether doesn’t have.":
+    "該技能列出了 Aether 沒有的工具。",
+  "The skill lists a tool Aether never uses.":
+    "該技能列出了 Aether 從不使用的工具。",
+  "The skill uses an MCP tool whose server it doesn’t name.":
+    "該技能使用了一個未寫明伺服器的 MCP 工具。",
+  "Apps are up to 10 program names such as notepad.exe.":
+    "應用程式最多 10 個程式名稱，例如 notepad.exe。",
+  "MCP servers are up to 5 plain names.": "MCP 伺服器最多 5 個一般名稱。",
+  "Parameters are up to 5 plain names.": "參數最多 5 個一般名稱。",
+  "The instructions are longer than 4,000 characters.":
+    "說明超過 4,000 個字元。",
+  "SKILL.md has code in it. A skill is words and saved steps only.":
+    "SKILL.md 中含有程式碼。技能只能是文字和儲存的步驟。",
+  "The skill’s steps use something it doesn’t list, or a step Aether doesn’t know.":
+    "該技能的步驟使用了它沒有列出的東西，或 Aether 不認識的步驟。",
+  "The skill’s parameters don’t match the inputs its steps fill in.":
+    "該技能的參數與其步驟要填寫的輸入不一致。",
+  "Tier 1, asks as Ask before says": "第 1 級，按「操作前詢問」的設定詢問",
+  "Tier 2, asks every time": "第 2 級，每次都詢問",
+  "Tier 3, asks every time, never by voice": "第 3 級，每次都詢問，不能用語音",
+  "Looks only": "只查看",
+  "Changed since you approved it, off": "核准後已變更，已關閉",
+  "Aether’s copy is missing": "Aether 的副本不見了",
+  "Needs a tool Aether doesn’t have": "需要 Aether 沒有的工具",
 };
 
 const translations = {

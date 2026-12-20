@@ -253,6 +253,8 @@ const {
   preview: changePreview,
 } = require("./device/changes");
 const { createModes, modeCommand } = require("./device/modes");
+const { createSkills, skillCommand } = require("./skills/library");
+const { createSkillWiring } = require("./skills/wiring");
 const { registry } = require("./tools/registry");
 const { pointTarget } = require("./controls/map");
 const { closeLabelWorker } = require("./pointing");
@@ -1234,6 +1236,37 @@ async function modeWords(words) {
   deviceScreen.refresh();
   end("note", done?.text ?? tr("Aether couldn’t save that."));
 }
+// Skills (Phase 6, app/skills/*, PRODUCT.md SKILL-1 to SKILL-14): added,
+// changed and removed only by the person's typed words or the Settings
+// window's Skills page, each shown whole in the approval window first. Their
+// words reach Claude only as untrusted data; "run skill" is a workflow run.
+let skillLibrary = null;
+const skillsLibrary = () =>
+  (skillLibrary ??= createSkills({
+    store: stored(),
+    dir: app.getPath("userData"),
+    review: (words) => deviceReview(words),
+    tr,
+  }));
+let skillWire = null;
+const skillsWired = () =>
+  (skillWire ??= createSkillWiring({
+    skills: skillsLibrary(),
+    note: (text) => end("note", text),
+    pick: async () => {
+      const picked = await dialog.showOpenDialog(settingsWindow.window, {
+        title: tr("Add a skill"),
+        properties: ["openDirectory"],
+      });
+      return picked.canceled ? null : (picked.filePaths[0] ?? null);
+    },
+    busy: () => busy || !!executing,
+    tr,
+  }));
+const skillsFor = (text) =>
+  book(() =>
+    skillsLibrary().forRequest(text, checkpoint.appKey(frontApp()?.id ?? null)),
+  ) ?? [];
 // One playbook, as the person's own request. Reads go through
 // deviceAnswer(); Tier 1 steps run as the person's own words (the approval
 // window has just shown the whole list); Tier 2 steps show their own plan
@@ -1978,6 +2011,14 @@ ipcMain.handle("store", async (event, act, collection, id) => {
     tr,
   });
   return storedData.call(act, collection, id);
+});
+// The Skills page (Phase 6, app/skills/wiring.js): the Settings window's own
+// top frame only. Adding opens Windows's folder picker here, so the page
+// never names a path; every add, update and remove asks in the approval
+// window.
+ipcMain.handle("skills", async (event, act, id) => {
+  if (!settingsWindow.owns(event)) throw Error("Unknown window.");
+  return skillsWired().call(act, id);
 });
 // Level 3: Claude through the Claude Code installation on this computer.
 // Checking runs `claude --version` and `claude auth status` only. Local
@@ -4396,7 +4437,8 @@ function connect() {
     ...(mode === "here" ? { server: () => onDevice.start() } : {}),
     // Claude reports its own state; it has no key. Which of its roles is
     // working (Phase 7C) shows in the task sheet; it decides nothing.
-    ...(mode === "claude" ? { claude, roleWorking } : {}),
+    // Skills that fit a request go with it as untrusted data (K2).
+    ...(mode === "claude" ? { claude, roleWorking, skills: skillsFor } : {}),
     speed: config.speed,
     selected: (model) => {
       chosen = model;
@@ -4774,6 +4816,19 @@ function runWorkflow(input, voice, failed) {
     directory: app.getPath("userData"),
     voice,
     guard,
+    // A skill's procedure (K4): its own tools, its steps shown first.
+    skill: (name) => skillsLibrary().procedure(name, { origin: "typed" }),
+    confirm: ({ name, steps }) =>
+      deviceReview(
+        {
+          title: tr("Run the skill “{name}”?", { name }),
+          details:
+            steps.join("\n") + "\n\n" + tr("Each step still asks as usual."),
+          yes: tr("Run"),
+          no: tr("Cancel"),
+        },
+        guard.signal,
+      ),
     run: (steps, resolveStep) => {
       // The bar can retain focus on Windows when no other window is open.
       // Pure labels use the same validated path as a direct overlay command.
@@ -4971,6 +5026,11 @@ ipcMain.on("command", (event, input) => {
     const words = playbookCommand(input);
     if (words) return playbookWords(words);
   }
+  // Skills (Phase 6): “add skill …”, “enable”, “disable”, “remove” or “show
+  // skill …” and “skills”. Typed only; “run skill …” is a workflow run.
+  const skillWords = skillCommand(input);
+  if (skillWords && skillWords.act !== "run")
+    return void skillsWired().words(skillWords);
   // “Gaming mode”, “leave mode”, “gaming mode closes …” (DM7). Typed only.
   if (!waylandOnly) {
     const words = modeCommand(input)?.mode;
@@ -5247,6 +5307,13 @@ async function run(
     return void end(
       "note",
       tr("To make or change a playbook, type it in the bar."),
+    );
+  // The same for a skill (Phase 6): only typed words or Settings change one.
+  const skillAct = call || learnedRun ? undefined : skillCommand(input)?.act;
+  if (skillAct && skillAct !== "run")
+    return void end(
+      "note",
+      tr("To add or change a skill, type it in the bar or use Settings."),
     );
   acted = false;
   const runId = ++runs;

@@ -89,6 +89,7 @@ Some topics have their own document, and this guide links to it instead of repea
 | [Pointing things out](#pointing-things-out)               | ✅  |   ✅    |  ✅   |                                                                                                                       |
 | [Numbers](#numbers)                                       | ✅  |   ✅    |  🟡   | X11 at normal display scaling only                                                                                    |
 | [Workflows](#workflows)                                   | ✅  |   ✅    |  🟡   | Steps that look for a button by name need X11. Not on niri or Sway                                                    |
+| [Skills](#skills)                                         | ➖  |   🟡    |  ➖   | Added only from your own folders, shown whole first. Not yet tried on a real laptop                                   |
 | [Schedules](#schedules)                                   | ➖  |   🟡    |  ➖   | Device checks run by themselves; workflows wait for Run now. Not yet tried on a real laptop (wake, charger, toasts)   |
 | [Suggestions](#suggestions)                               | ➖  |   🟡    |  ➖   | Off by default. Repeated steps and paused tasks only. Not yet tried on a real laptop (toasts, microphone sign)        |
 | [Screenshots and recordings](#screenshots-and-recordings) | ✅  |   ✅    |  🟡   | No recording on niri or Sway                                                                                          |
@@ -1205,6 +1206,77 @@ To run one, type `run` and its name (`run Save notes`, `Save notes 실행`, `运
 
 **Code and tests.** [record/session.js](app/record/session.js) (the session), [record/watch.js](app/record/watch.js) (the Windows helper), [record/compile.js](app/record/compile.js) (recording to steps), [record/procedures.js](app/record/procedures.js) (preview, save, list, delete, the step editor and versions), [record/replay.js](app/record/replay.js) (checking and running a procedure, the dry run), [record/replay-wiring.js](app/record/replay-wiring.js) (Run, blanks and the task list's buttons), the `procedures` and `versions` collections in [store.js](app/store.js), the task list in [bar.js](app/bar.js), the `watch` message in [bar.js](app/bar.js), `recording` and `recordingPaused` in [ui-state.js](app/ui-state.js), wiring in [main.js](app/main.js). Tests: [record](test/record.test.js), [record-compile](test/record-compile.test.js), [record-procedures](test/record-procedures.test.js), [record-replay](test/record-replay.test.js), [replay-wiring](test/replay-wiring.test.js), [record-windows](test/record-windows.test.js) (the real helper, Windows CI only), [ui-state](test/ui-state.test.js). Not yet on the pill: a Pause button (the session can pause; the button isn’t drawn).
 
+## Skills
+
+A skill teaches Aether how you like something done: a folder with one text file, `SKILL.md`, that you or someone you trust wrote. It has a short header (name, version, description, the apps it is for, the tools it may use, the MCP servers it names and its inputs), words for Claude and, if you like, a few saved steps in the same form as a [workflow](#workflows):
+
+````text
+---
+name: Tidy notes
+version: 1.0.0
+description: Starts a dated note in Notepad.
+apps: notepad.exe
+tools: desktop.open, desktop.type, desktop.press
+parameters: topic
+---
+Keep notes short. Put today’s date on the first line.
+
+```procedure
+open notepad
+type {{topic}}
+press primary+s
+```
+````
+
+Type `add skill` and the folder’s full path in the bar, or press **Add a skill…** on the Skills page of the Windows Settings window and pick the folder. Aether shows the whole skill in its approval window first: what it is, every tool with Aether’s own tier for it, its words and its steps. **Add** keeps a copy and turns it on. From then on, when you ask Claude for something that names the skill or happens in one of its apps, its words go with the request as a hint. `run skill Tidy notes with Groceries` shows its steps with your value filled in and runs them like a workflow. `skills` lists them; `show skill`, `disable skill`, `enable skill` and `remove skill` with a name do what they say, and so do the Skills page’s rows.
+
+### Rules
+
+| Rule         | What must stay true                                                                                                                                                                                                                                                                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **SKILL-1**  | Only you add, update, turn on, turn off or remove a skill: your typed words in the bar, or the Skills page’s own buttons. Words heard by voice, a model’s reply, screen, file, web or tool text, a schedule, a suggestion and another skill’s words can’t. There is no registry tool for any of it.                                                |
+| **SKILL-2**  | A skill comes only from a folder on your own computer that you named or picked. Aether never downloads one, never adds a network destination for one, and reads only that folder’s `SKILL.md`: no other file in it is listed, read or run. A relative path, a path with `..`, a link and a file bigger than 32 KB are refused.                 |
+| **SKILL-3**  | A skill is words and saved steps only. Fenced code other than its one `procedure` block, scripts, markup that runs and any header key but name, version, description, apps, tools, mcp and parameters refuse the whole file, before anything is asked.                                                                                          |
+| **SKILL-4**  | Every tool a skill lists must be one Aether’s registry has and isn’t `never`. The tier shown and used is always the registry’s own: a skill can’t name a tier or lane, add a tool, grant an allow switch or raise anything.                                                                                                                     |
+| **SKILL-5**  | A skill’s tools are an upper bound. Its steps are compiled against only those tools, when it is added and again before each run, and each step still goes through the registry’s `check()`, the questions Ask before sets, the locator and the input lease, as any workflow’s do.                                                              |
+| **SKILL-6**  | Fields have limits (a name up to 40 characters, a version like 1.0.0, a description up to 300, words up to 4,000, up to 20 tools, 10 apps, 5 MCP servers, 5 inputs, 8 steps). Over a limit refuses the file; nothing is cut. Hidden or control characters and anything shaped like a password, key or picture refuse it too.                   |
+| **SKILL-7**  | Adding shows the whole skill in the approval window, by click or key, never by voice. Only **Add** keeps it; Cancel, Stop, silence, a closed window or another question already open keeps nothing. Nothing that asks starts while a task runs.                                                                                                |
+| **SKILL-8**  | A skill with the same name as one you have is an update: the window names the old and new version and the tools added or dropped. Cancel keeps the old version exactly as it was.                                                                                                                                                                |
+| **SKILL-9**  | Aether keeps its own copy and the SHA-256 of what you approved. Each time a skill is used its copy is read and checked again; a copy that changed is turned off and says so, and turning it on shows the changed file whole again. A copy that is missing, or lists a tool Aether no longer has, is never used.                                 |
+| **SKILL-10** | With a request to Claude go at most 3 skills that are on and unchanged, chosen by the app in front and the words of your request in the same order every time, and at most 6,000 characters of their words, each skill whole or not at all. They go in their own field, marked as untrusted data written by someone else, never as Aether’s rules. |
+| **SKILL-11** | A skill’s words can’t approve, schedule, switch on a mode or proposal, add a skill or change a tier or a question: Claude is told they are only a hint, and whatever Claude replies is checked and asked about exactly as it would be without them.                                                                                              |
+| **SKILL-12** | `run skill <name>` is typed only. It shows every step with your values filled in, in the approval window, before the first one; then each step still asks as usual. Said aloud, Aether says to type it.                                                                                                                                        |
+| **SKILL-13** | An MCP server is only named by a skill. It is set up in Settings on its own; a skill can’t start, add or configure one, and its `mcp.<server>.<tool>` tools count only once the MCP client has registered them.                                                                                                                                 |
+| **SKILL-14** | The store keeps, per skill, its name, version, whether it is on, its tool names, its apps and the hash; its words stay in Aether’s copy (`skills/<id>.md`). At most 50 skills. Remove asks, then deletes both; the folder you added it from is never touched. A copy with no record is deleted.                                                 |
+
+### Screens
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="design/screens/settings-skills.jpg" width="280" alt="Skills"><br>Skills<br><code>settings-skills</code></td>
+<td align="center" width="33%"><img src="design/screens/settings-skills-empty.jpg" width="280" alt="Skills: none yet"><br>Skills: none yet<br><code>settings-skills-empty</code></td>
+<td align="center" width="33%"><img src="design/screens/settings-skill.jpg" width="280" alt="A skill: what it can do"><br>A skill: what it can do<br><code>settings-skill</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/settings-skill-changed.jpg" width="280" alt="A skill: changed, off"><br>A skill: changed, off<br><code>settings-skill-changed</code></td>
+<td align="center" width="33%"><img src="design/screens/settings-skill-refused.jpg" width="280" alt="Skills: not added"><br>Skills: not added<br><code>settings-skill-refused</code></td>
+<td align="center" width="33%"><img src="design/screens/settings-skill-cancelled.jpg" width="280" alt="Skills: cancelled"><br>Skills: cancelled<br><code>settings-skill-cancelled</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/ask-skill.jpg" width="280" alt="Add a skill"><br>Add a skill<br><code>ask-skill</code></td>
+<td align="center" width="33%"><img src="design/screens/ask-skill-update.jpg" width="280" alt="Update a skill"><br>Update a skill<br><code>ask-skill-update</code></td>
+<td align="center" width="33%"><img src="design/screens/ask-skill-changed.jpg" width="280" alt="A skill’s file changed"><br>A skill’s file changed<br><code>ask-skill-changed</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/ask-skill-remove.jpg" width="280" alt="Remove a skill"><br>Remove a skill<br><code>ask-skill-remove</code></td>
+<td align="center" width="33%"><img src="design/screens/ask-skill-run.jpg" width="280" alt="Run a skill’s steps"><br>Run a skill’s steps<br><code>ask-skill-run</code></td>
+</tr>
+</table>
+
+Not built yet: choosing skills by anything but the app in front and words in their name, a skill’s steps showing in the procedure list (K4’s procedure editor), and limiting Claude’s own plan to a skill’s tools while its words are in use (today the skill only bounds its own steps; Claude’s steps go through the usual checks).
+
+**Code and tests.** [skills/parse.js](app/skills/parse.js) (the format, pure), [skills/library.js](app/skills/library.js) (add, update, enable, disable, remove, `forRequest`, `procedure`), [skills/wiring.js](app/skills/wiring.js) (typed words and the Settings page), [workflows.js](app/workflows.js) (`run skill`), [claude-code.js](app/intelligence/claude-code.js) (`skills` in `roundText()`), [settings.js](app/settings.js) (the Skills pages). Tests: [skills parse](test/skills-parse.test.js), [skills library](test/skills-library.test.js), [skills request](test/skills-request.test.js), [skills wiring](test/skills-wiring.test.js).
+
 ## Schedules
 
 Have Aether check something for you at a set time, or remind you to run a workflow. Type it in the bar:
@@ -1580,6 +1652,7 @@ Aether keeps these in its own folder.
 | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `preferences.json` | Your settings and instructions as plain text, and your keys, encrypted                                                                                                                            |
 | `workflows.json`   | Your workflows, as plain text                                                                                                                                                                     |
+| `skills/`          | A copy of each skill you added, exactly as you approved it. Its folder is never read again                                                                                                        |
 | `store.json`       | What Aether remembers about its own work: task history, schedules, saved procedures, the device journal and suggestion history. Fixed fields only, never a password, token, typed text or picture |
 | `models/`          | The private AI, if you downloaded it                                                                                                                                                              |
 | `connector/`       | OpenAI’s program for ChatGPT, if you needed it                                                                                                                                                    |

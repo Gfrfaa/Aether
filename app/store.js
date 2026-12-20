@@ -383,6 +383,38 @@ const collections = {
       private: { t: "bool" },
     },
   },
+  // Phase 6 skills (app/skills/library.js, PRODUCT SKILL-1 to SKILL-14): one
+  // record per skill the person added and approved: its plain name, version,
+  // whether it is on, the registry tools it lists, the apps it is for and the
+  // SHA-256 of the exact file approved. Its words stay in Aether's own copy
+  // under the user data folder (skills/<id>.md), never in this store. A full
+  // list refuses a new one.
+  skills: {
+    cap: 50,
+    full: "refuse",
+    fields: {
+      name: {
+        t: "str",
+        max: 40,
+        re: /^[\p{L}\p{N}][\p{L}\p{N} '-]{0,39}$/u,
+        required: true,
+      },
+      version: {
+        t: "str",
+        max: 20,
+        re: /^\d{1,4}\.\d{1,4}\.\d{1,4}$/,
+        required: true,
+      },
+      enabled: { t: "bool", required: true },
+      tools: { t: "list", max: 20, of: tool },
+      apps: {
+        t: "list",
+        max: 10,
+        of: { t: "str", max: 40, re: /^[a-z0-9][a-z0-9._-]{0,39}$/ },
+      },
+      hash: { t: "str", max: 64, re: /^[0-9a-f]{64}$/, required: true },
+    },
+  },
 };
 const names = Object.freeze(Object.keys(collections));
 // Collections added after stores were first written. A file from before one
@@ -394,6 +426,7 @@ const addedLater = Object.freeze([
   "notes",
   "modes",
   "modeOn",
+  "skills",
 ]);
 
 // Names that must never be a field, whatever a schema says, compared with

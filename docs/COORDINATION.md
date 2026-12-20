@@ -38,6 +38,7 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 
 | Agent | Files or area | Since | Task |
 | ----- | ------------- | ----- | ---- |
+| Claude (Opus, skills K1 to K4) | new `app/skills/*`, `store` `skills` collection, `skills` field in `app/intelligence/claude-code.js` `roundText()`, Settings Skills page, `design/prototype.html` skills screens | 2026-12-20 | Phase 6 skills (person-added, approval-shown, untrusted text) |
 
 ## UI ownership (owner, 2026-12-20: "Give ui to codex")
 

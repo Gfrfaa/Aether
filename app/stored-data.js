@@ -36,6 +36,8 @@ const labels = {
   modes: "Modes",
   modeOn: "Mode on",
   notes: "Notes",
+  // Phase 6: skills the person added.
+  skills: "Skills",
 };
 // The fields a list reads, per collection. Each is a code or a count, except
 // a procedure's name, which the person typed themselves (LEARN-12), and a
@@ -54,6 +56,8 @@ const shown = Object.freeze({
   // A note's own words are shown by the Memory screen (M2); this list shows
   // only what kind it is.
   notes: ["kind"],
+  // A skill's plain name, its version and whether it is on.
+  skills: ["name", "version", "enabled"],
 });
 const modeWords = {
   gaming: "Gaming",
@@ -192,6 +196,14 @@ function createStoredData({
       case "modes":
       case "modeOn":
         out.title = tr(modeWords[record.mode] ?? "Modes");
+        break;
+      // The skill's own plain name, its version and whether it is on.
+      case "skills":
+        out.title = record.name;
+        out.detail = [
+          tr("Version {version}", { version: record.version }),
+          tr(record.enabled ? "On" : "Off"),
+        ].join(" · ");
         break;
     }
     return out;
