@@ -392,3 +392,53 @@ test("the speaker says which reply it is on", () => {
   it.cancel();
   assert.equal(it.id, 0);
 });
+
+test("after a cut, 300 ms is dropped and only a voice louder than SkyFall's own is passed", () => {
+  assert.equal(speak.bargeIn.cutGuard, 15);
+  const gate = speak.createHandover();
+  const passed = (levels) =>
+    levels.flatMap((level) => gate.push(block(level))).length;
+  // SkyFall's own voice lingers at its learnt level for 400 ms after a cut:
+  // more than the old 100 ms guard and long enough to pass the old confirm.
+  gate.begin({ cut: true, echo: 1500 });
+  assert.equal(passed(Array(20).fill(1500)), 0);
+  // Its echo at twice its level does not confirm either.
+  assert.equal(passed(Array(10).fill(1500 * speak.bargeIn.margin)), 0);
+  // A person clearly louder than it does.
+  gate.begin({ cut: true, echo: 1500 });
+  assert.equal(passed(Array(speak.bargeIn.cutGuard).fill(6000)), 0);
+  assert.equal(passed(Array(speak.bargeIn.confirm - 1).fill(6000)), 0);
+  assert.equal(passed([6000]), speak.bargeIn.confirm);
+  // With nothing learnt, the ordinary speech level still applies.
+  gate.begin({ cut: true });
+  passed(Array(speak.bargeIn.cutGuard).fill(0));
+  assert.equal(
+    passed(Array(speak.bargeIn.confirm).fill(500)),
+    speak.bargeIn.confirm,
+  );
+});
+
+test("the speaker says whether the last reply was cut or ended by itself", () => {
+  const { made, it } = speaker();
+  it.say({ id: 1, text: "One." });
+  made[0].onstart();
+  made[0].onend();
+  assert.equal(it.cut, false);
+  it.say({ id: 2, text: "Two." });
+  it.cancel();
+  assert.equal(it.cut, true);
+  it.say({ id: 3, text: "Three." });
+  made[2].onstart();
+  it.interrupt();
+  assert.equal(it.cut, true);
+});
+
+test("barge-in remembers SkyFall's own level after it fires, until the next reply", () => {
+  const detector = speak.createBargeIn();
+  learnt(detector, 1500);
+  assert.equal(detector.echo, 1500);
+  assert.ok(feed(detector, Array(20).fill(9000), 1000));
+  assert.equal(detector.echo, 1500);
+  detector.reset();
+  assert.equal(detector.echo, 0);
+});

@@ -127,17 +127,21 @@ const speakModule = (() => {
   // Nothing here can approve anything or start a request.
   function createSpeaker({ synth, utterance, report, choose = () => ({}) }) {
     let current = 0,
-      started = false;
-    const done = (id) => {
+      started = false,
+      // Whether the last reply was cut off rather than finished.
+      cut = false;
+    const done = (id, failed = false) => {
       if (current !== id) return;
       current = 0;
       started = false;
+      cut = failed;
       report(id, "ended");
     };
     // Silences everything and forgets the reply; returns its number, or 0.
     const silent = () => {
       const id = current;
       if (!id && !synth?.speaking && !synth?.pending) return 0;
+      if (id) cut = true;
       current = 0;
       started = false;
       synth?.cancel?.();
@@ -151,6 +155,11 @@ const speakModule = (() => {
       // Whether a reply is being said (or about to be).
       get speaking() {
         return current !== 0;
+      },
+      // Whether the last reply was cut off (cancelled, interrupted or failed)
+      // rather than said to the end: its voice may still be in the room.
+      get cut() {
+        return cut;
       },
       // Whether its first sentence has begun, so its voice can be heard.
       get started() {
@@ -180,7 +189,7 @@ const speakModule = (() => {
           next.onerror = () => {
             if (current !== id) return;
             synth.cancel?.();
-            done(id);
+            done(id, true);
           };
           synth.speak(next);
         });
@@ -225,11 +234,15 @@ const speakModule = (() => {
     run: 5,
     // How fast the remembered loudest level fades, per block (halves in 1.4 s).
     decay: 0.99,
-    // After speech ends, blocks never passed on, for the echo still in the
-    // room and the sound card (100 ms).
+    // After speech ends by itself, blocks never passed on, for the echo
+    // still in the room and the sound card (100 ms).
     guard: 5,
-    // After that, loud blocks in a row (at speech.js's level) that show the
-    // person goes on; only then is what was held passed on.
+    // The same after speech was cut off, when Windows may still be playing
+    // what it had already buffered (300 ms; those words are lost anyway).
+    cutGuard: 15,
+    // After that, loud blocks in a row that show the person goes on; only
+    // then is what was held passed on. Loud means speech.js's level, or after
+    // a cut, the barge-in level learnt from SkyFall's own voice.
     confirm: 4,
     // How long after the guard to wait for that before letting go (500 ms).
     window: 25,
@@ -290,11 +303,16 @@ const speakModule = (() => {
     let blocks = 0,
       peak = 0,
       run = 0,
-      first = 0;
-    const learn = (value) => (peak = Math.max(peak * c.decay, value));
+      first = 0,
+      // SkyFall's own loudest level this reply, kept after firing.
+      echo = 0;
+    const learn = (value) => (echo = peak = Math.max(peak * c.decay, value));
     return {
+      get echo() {
+        return echo;
+      },
       reset() {
-        blocks = peak = run = 0;
+        blocks = peak = run = echo = 0;
       },
       push(block, at) {
         const value = level(block);
@@ -315,26 +333,35 @@ const speakModule = (() => {
     };
   }
 
+  const rms = level;
+
   // What the bar passes on once speech has ended, for whatever reason. The
-  // first `guard` blocks are dropped. Then blocks are held until the person
+  // first `guard` blocks (`cutGuard` after a cut) are dropped. Then blocks are held until the person
   // shows they are talking (`confirm` loud blocks in a row), and passed on
-  // together; or dropped after `window` blocks of nothing. So SkyFall's own
-  // voice, or its echo, never becomes a request on its own. Words said over
-  // SkyFall while it spoke are dropped too: their first moment is lost.
+  // together; or dropped after `window` blocks of nothing. After a cut,
+  // "loud" must also be `margin` above SkyFall's own learnt level (`echo`).
+  // This makes its voice or echo unlikely to become a request, but it cannot
+  // tell a tail that is long and loud from a person. Words said over SkyFall
+  // while it spoke are dropped too: their first moment is lost.
   function createHandover(options = {}) {
     const c = { ...bargeIn, ...options };
     let holding = false,
       seen = 0,
       loud = 0,
+      guard = c.guard,
+      level = c.quiet,
       held = [];
     return {
       get holding() {
         return holding;
       },
-      begin() {
+      // `cut`: the reply was cut off. `echo`: SkyFall's own learnt level.
+      begin({ cut = false, echo = 0 } = {}) {
         holding = true;
         seen = loud = 0;
         held = [];
+        guard = cut ? c.cutGuard : c.guard;
+        level = cut ? Math.max(c.quiet, echo * c.margin) : c.quiet;
       },
       reset() {
         holding = false;
@@ -343,15 +370,15 @@ const speakModule = (() => {
       // The blocks to pass on now, in order: often none.
       push(block) {
         if (!holding) return [block];
-        if (++seen <= c.guard) return [];
+        if (++seen <= guard) return [];
         held.push(block);
-        loud = level(block) > c.quiet ? loud + 1 : 0;
+        loud = rms(block) > level ? loud + 1 : 0;
         if (loud >= c.confirm) {
           const out = held;
           this.reset();
           return out;
         }
-        if (seen >= c.guard + c.window) this.reset();
+        if (seen >= guard + c.window) this.reset();
         return [];
       },
     };

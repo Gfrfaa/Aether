@@ -85,17 +85,18 @@ Send back, for each step, what you saw, each display's resolution, scale and pos
 
 Voice sessions, GNOME (which keeps the display picked in its own dialog) and other Wayland compositors stay on the primary display whatever the setting says.
 
-## Phase 3 voice (rows 11 to 16)
+## Phase 3 voice (rows 11 to 17)
 
 Do these once Phase 3 is built ([plan](../prompts/05-phase-3.md)). Use a short, harmless request such as "What time is it?". Nothing here needs a new account or key. Send back what you saw and heard for each row.
 
-| #   | Check                                                                                                 | Pass when                                                                                          |
-| --- | ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------- |
-| 11  | Ask by voice and listen                                                                               | The reply is spoken by a Windows voice and the pill shows Speaking. Typed requests stay silent     |
-| 12  | Speak over the reply, on the laptop speakers and again with headphones                                | Speech stops at once and your new words are heard. Note if SkyFall interrupts itself on speakers   |
-| 13  | Press Stop, then the emergency shortcut, mid-sentence                                                 | Silence each time, and speech does not start again                                                 |
-| 14  | Push-to-talk: press the key, speak, press again. Then hold the pill's microphone button               | It sends once on the second press or on release. The microphone indicator goes off afterwards      |
-| 15  | One request each in English, Hindi and Hinglish, with the language set to Hindi and then to automatic | Write down what SkyFall heard, word for word, and which voice spoke. Wrong text is a useful result |
-| 16  | Settings → Voice                                                                                      | It names Windows as the speaker and lists your voices. Note whether a Hindi voice is listed        |
+| #   | Check                                                                                                         | Pass when                                                                                                                  |
+| --- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| 11  | Ask by voice and listen                                                                                       | The reply is spoken by a Windows voice and the pill shows Speaking. Typed requests stay silent                             |
+| 12  | Speak over the reply, on the laptop speakers and again with headphones                                        | Speech stops at once and your new words are heard. Note if SkyFall interrupts itself on speakers                           |
+| 13  | Press Stop, then the emergency shortcut, mid-sentence                                                         | Silence each time, and speech does not start again                                                                         |
+| 14  | Push-to-talk: press the key, speak, press again. Then hold the pill's microphone button                       | It sends once on the second press or on release. The microphone indicator goes off afterwards                              |
+| 15  | One request each in English, Hindi and Hinglish, with the language set to Hindi and then to automatic         | Write down what SkyFall heard, word for word, and which voice spoke. Wrong text is a useful result                         |
+| 16  | Settings → Voice                                                                                              | It names Windows as the speaker and lists your voices. Note whether a Hindi voice is listed                                |
+| 17  | On the laptop speakers, type one letter mid-sentence and delete it, say nothing for 5 seconds, then ask again | Speech stops, the pill leaves Speaking, none of SkyFall's own words show up as a transcript, and your new request is heard |
 
 The microphone indicator must be visible whenever the microphone is open, in every row. Say so if it ever is not.

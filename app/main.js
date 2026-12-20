@@ -3340,7 +3340,7 @@ ipcMain.on("audio", (event, bytes) => {
   if (!fromBar(event) || !isAudio(bytes)) return;
   if (setup?.trial) return setup.audio(bytes);
   if (!voice) return;
-  // While SkyFall speaks, its own voice is never taken for a request. The bar
+  // While SkyFall speaks, its own voice is not passed on as a request. The bar
   // holds the audio back too, and says "interrupted" before passing any more.
   if (speakingNow) return;
   // While a question is open, nothing said reaches the AI.

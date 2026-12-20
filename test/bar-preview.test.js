@@ -868,7 +868,8 @@ test("speaking over a reply silences it in the bar within 150 ms and tells main"
   // The words that interrupted were said over SkyFall's own voice: they are
   // not passed on. The person going on is, as a new request.
   assert.equal(bar.audio(), before);
-  for (let i = 0; i < speak.bargeIn.guard; i++) bar.heard(6000);
+  // It was cut, so the longer guard applies.
+  for (let i = 0; i < speak.bargeIn.cutGuard; i++) bar.heard(6000);
   assert.equal(bar.audio(), before);
   for (let i = 0; i < speak.bargeIn.confirm; i++) bar.heard(6000);
   assert.equal(bar.audio(), before + speak.bargeIn.confirm);
@@ -960,4 +961,12 @@ test("a reply that never ends is cancelled at the whole-reply cap", async (t) =>
     6,
     "ended",
   ]);
+});
+
+test("after a cut, SkyFall's own voice lingering at its level is never passed on", async (t) => {
+  const bar = await speakingBar(t);
+  // speakingBar taught it its own level of 800; Stop-like cut by typing.
+  bar.get("prompt").oninput();
+  for (let i = 0; i < 20; i++) bar.heard(1500);
+  assert.equal(bar.audio(), 0);
 });

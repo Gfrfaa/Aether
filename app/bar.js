@@ -529,7 +529,7 @@ function releaseDisplay() {
 // sentence after another. The main process sends the text on "say" and hears
 // only "started" and "ended" back. Anything that takes the bar over silences
 // it, and it never restarts by itself. While it speaks, microphone audio is
-// not sent on, so SkyFall's own voice is never taken for a request.
+// not sent on, so SkyFall's own voice is not taken for a request.
 // Barge-in (Phase 3B): meanwhile the bar watches the level itself. When the
 // person speaks over the reply, it silences it here, with no round trip, and
 // then tells main "interrupted". After speech ends for any reason, the echo is
@@ -637,7 +637,7 @@ async function startVoice(automatic) {
     }
     if (heardSpeaking) {
       heardSpeaking = false;
-      handover.begin();
+      handover.begin({ cut: speaker.cut, echo: bargeIn.echo });
     }
     for (const block of handover.push(data)) sky.send("audio", block);
   };
