@@ -40,6 +40,7 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 | ----- | ------------------------------------------- | ---------- | --------------------------------------------------------------------------- |
 | Codex | Windows x64 personal build and verification | 2026-12-20 | Package the combined branch. Keep signing checks and updates policy intact. |
 | Claude | LV2: `app/commands.js`, `app/tools/steps.js`, `app/intelligence/claude-*.js`, `app/controls/guard.js`, `app/task.js`, `app/main.js` `act()`/`execute()`, their tests, docs | 2026-12-20 | Batched plans with located targets (08-plan LV2, Q23). |
+| Claude | DM2: `app/controls/device-change.js`, `app/device/changes.js`, `app/tools/builtin.js`, `app/main.js` `deviceAnswer()` and one line of `run()`, `app/i18n.js` device strings, their tests, docs | 2026-12-20 | Tier 1 device changes (08-plan DM2, Q7, Q8). |
 
 ## UI ownership (owner, 2026-12-20: "Give ui to codex")
 
