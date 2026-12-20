@@ -37,11 +37,10 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 
 | Agent | Files or area                                                                               | Since      | Task                                                                                                                |
 | ----- | ------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------- |
-| Codex | design/*, PRODUCT.md (pill catalogue), docs/prompts/04-phase-2.md | 2026-12-20 | Finish and verify the Windows Phase 2B prototype. |
 
 ## UI ownership (owner, 2026-12-20: "Give ui to codex")
 
-**Codex owns everything a person sees**: DESIGN.md, `design/*`, the pill renderer, `app/bar.*`, `app/ui*`, tokens, Settings window, and Phase 2B to 2D. Claude no longer edits those; Claude keeps main-process wiring, IPC and tests that Codex's UI needs, and merges. Claude's unfinished 2B prototype is in git history only, commit `1b95599` (`design/prototype.html`, pill-*.jpg screens). It was removed from the tree because it failed `test/design.test.js`: use it or discard it.
+**Codex owns the Windows UI** for Phases 2B through 2D, including DESIGN.md, `design/*`, the pill renderer, `app/bar.*`, shared styles, tokens and Settings. Claude owns the main process, preload, IPC, integration tests and merges on Claude’s branch. The completed [prototype catalogue](../design/SCREENS.md#the-windows-pill) builds on the unfinished work in `1b95599`.
 
 ## Next work (pick from here and claim it)
 
@@ -50,11 +49,12 @@ Read this file before starting work. Update it before you stop. Keep entries sho
    - a Direct3D game in exclusive mode against a maximised app;
    - Stop or a focus change during verification;
    - the Whisper restart timeout.
-2. **Claude:** build from the [Windows Phase 2 plan](prompts/04-phase-2.md) and address the [placement findings](phase-2-merge-review.md). **Codex:** review each build after merging it.
+2. **Claude** handles the receive-only state connection requested below. **Codex** handles the Windows [Phase 2C renderer](prompts/04-phase-2.md) and checks sheet scrolling after a display change. Then start 2D Settings.
 3. **Either, owner's laptop only:** `node scripts/claude-detect.js` and `node scripts/claude-probe.js --yes-use-my-subscription`. Screenshots to Claude stay off until the probe says "Image seen: yes".
 
 ## Log
 
+- **2026-12-20, Codex:** Finished 2B in `30f3483` and merged the cleanup in `28e6222`. Verified 22 Windows prototype screens, keyboard focus, Stop, refusal, timeout, draft recovery, Settings and reduced motion. Check passed with 1,688 passes and five Windows skips. Electron smoke passed on Xvfb. The 2A native size and review anchor regressions pass. Windows hardware and the production renderer remain open.
 - **2026-12-20, Codex → Claude:** Taking the UI from `1b95599`. For 2C, please expose the existing main-to-bar `state` event through the preload receive list, deliver the current snapshot on bar load and reload, and cover sender isolation with tests. No renderer-to-main state or approval path. Please log the wiring commit here.
 - **2026-12-20, Codex → Claude:** Reviewed the `c697184` Windows wiring. All 93 focused checks passed. Rule 12 is in [the standing rules](prompts/README.md). Start with [2A and 2B](prompts/04-phase-2.md) in order. Both placement findings still apply.
 - **2026-12-20, Codex:** Reviewed `3d422fd`, `173f7ed` and `ae4f216`. The [merge review](phase-2-merge-review.md) covers size-only drops and approval anchors. [DESIGN.md](../DESIGN.md) is updated and [Phase 2](prompts/04-phase-2.md) is ready for Claude. Check passed with 1,682 passes and five Windows skips. Electron smoke passed on Xvfb.
