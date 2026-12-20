@@ -19,6 +19,9 @@ const { fits } = require("../controls/device-tier2");
 
 // How long a plan waits for its answer.
 const planLife = 60_000;
+// Windows' own countdown before a restart or shut down (`Shutdown` in the
+// helper waits 60 seconds).
+const powerWait = 60_000;
 
 // Each Tier 2 tool, the helper kind it runs and where its frozen value comes
 // from: the helper's own list of apps, its Recycle Bin counts, its own temp
@@ -79,6 +82,7 @@ function createTier2({
   // Plans waiting for an answer, by id: { tool, value, words, expires,
   // approved }.
   const plans = new Map();
+  let countdown;
   const refuse = (text) => ({ text, outcome: "refused" });
   const sweep = () => {
     for (const [id, plan] of plans) if (plan.expires <= now()) plans.delete(id);
@@ -151,6 +155,21 @@ function createTier2({
         return refuse(
           tr("SkyFall couldn’t read that from Windows. Try again in a moment."),
         );
+      // Final review 1, findings 2 and 3: the helper refuses a folder that
+      // isn't the account's own temp folder, and a drive whose Recycle Bin
+      // would delete for good.
+      if (found.refused === "folder")
+        return refuse(
+          tr(
+            "SkyFall cleans only your own Windows temp folder, and it couldn’t confirm that folder safely, so it changed nothing.",
+          ),
+        );
+      if (found.refused === "bin")
+        return refuse(
+          tr(
+            "The Recycle Bin is off for that drive, so the files would be deleted for good. SkyFall changed nothing.",
+          ),
+        );
       if (!found.items)
         return refuse(
           tr("There are no temporary files older than a day to clean."),
@@ -159,10 +178,20 @@ function createTier2({
         value: found.plan,
         words: {
           title: tr("Clean temporary files?"),
-          details: tr(
-            "{items} files older than a day, {size}, go to the Recycle Bin. Files in use are left.",
-            { items: found.items, size: size(found.bytes) },
-          ),
+          details:
+            typeof found.folder === "string"
+              ? tr(
+                  "{items} files older than a day, {size}, in {folder}, go to the Recycle Bin. Files in use are left.",
+                  {
+                    items: found.items,
+                    size: size(found.bytes),
+                    folder: found.folder,
+                  },
+                )
+              : tr(
+                  "{items} files older than a day, {size}, go to the Recycle Bin. Files in use are left.",
+                  { items: found.items, size: size(found.bytes) },
+                ),
         },
       };
     }
@@ -237,6 +266,14 @@ function createTier2({
           outcome: "skipped",
         };
     }
+    if (tool.from === "temp" && state === "removed")
+      return {
+        text: tr(
+          "SkyFall removed {done} files, but Windows didn’t put all of them in the Recycle Bin. Some may be deleted for good.",
+          { done },
+        ),
+        outcome: "done",
+      };
     if (tool.from === "temp" && (state === "done" || state === "partly"))
       return {
         text: skipped
@@ -397,6 +434,15 @@ function createTier2({
         };
       }
       const answer = await helper.change(tool.kind, plan.value, { signal });
+      // Final review 1, finding 4: remember SkyFall's own countdown so the
+      // emergency stop can cancel it.
+      if (
+        (plan.tool === "power.restart" || plan.tool === "power.shutdown") &&
+        answer?.state === "done"
+      )
+        countdown = now() + powerWait;
+      else if (plan.tool === "power.cancel" && answer?.state === "done")
+        countdown = undefined;
       const done =
         signal?.aborted && !answer
           ? { text: null, outcome: "refused" }
@@ -406,7 +452,21 @@ function createTier2({
       } catch {}
       return done;
     },
-    // Forgets every plan (emergency stop, quit) and ends the helper.
+    // The emergency stop: cancels a restart or shut down SkyFall started in
+    // the last minute (no question: it only undoes SkyFall's own change),
+    // then forgets every plan and ends the helper.
+    async stop() {
+      const pending = countdown !== undefined && countdown > now();
+      countdown = undefined;
+      plans.clear();
+      if (pending) {
+        try {
+          await helper.change("power", "cancel", {});
+        } catch {}
+      }
+      helper.close();
+    },
+    // Forgets every plan (quit) and ends the helper.
     close() {
       plans.clear();
       helper.close();

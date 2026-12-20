@@ -6,6 +6,8 @@ Reviewer: Claude/Fable, 2026-12-20. Review only: no app code was changed. Head r
 
 Counts: 0 critical, 2 high, 4 medium, 6 low.
 
+**Fixes (2026-12-20):** high 1 and 2, medium 3 to 5, low 7 and 10 fixed; medium 6 partly (see each finding). Low 8, 9, 11 and 12 are open.
+
 ## How far this review went
 
 Read closely: `app/controls/device-tier2.js` (whole helper script), `app/device/tier2.js`, `app/device/changes.js` (`run`, `undo`, `keepOrRevert`), `app/record/replay.js`, `app/record/replay-wiring.js`, `app/scheduler.js`, `app/memory.js`, `app/stored-data.js`, `app/suggest-wiring.js`, the `app/store.js` diff, and in `app/main.js`: every `ipcMain` handler, `emergencyStop()`, `run()`, `runBatch()`, `execute()`, `deviceAnswer()`, `changeOutcome()`, `secondOutcome()`, `deviceReview()`, `runLearned()`, `tryLearned()`, `taskAction()`, `scheduleAction()`, the schedule and suggestion wiring.
@@ -32,6 +34,8 @@ Checked by running, at `a499324` on Linux: `node --test` on `device-tier2-helper
 
 ### 1. A device question can be open while a model's batch is still sending clicks
 
+**Fixed** (final review 1 fixes): `deviceReview()` answers no while `executing !== undefined`; `runBatch()` already refuses while a question is open, and `pending` is set synchronously in `approve()`, so they never overlap. Test: `test/device-tier2-wiring.test.js` "a device question never opens while a batch is executing". The panel-bounds click refusal was not added.
+
 `app/main.js:1454-1457` (`deviceReview`), `app/main.js:3454` (`runBatch`), `app/main.js:5099-5102` (`alongside`), `app/controls/review.js:153, 209`.
 
 `runBatch()` refuses to start while a question is open (`reviewing()`), but `deviceReview()` only checks `signal.aborted || reviewing()`; it doesn't look at `executing`. Since 7A a device request typed while a foreground task is at work runs beside it (`alongside()`), and since DM3 that request can open the approval window (`secondOutcome()` → `deviceReview()`), as can a Tier 1 display change ("Keep this display setting?") and a typed schedule that isn't read-only (`scheduleReview()`).
@@ -43,6 +47,8 @@ Before 7A and DM3 this couldn't happen: every question was asked inside the batc
 Fix: in `deviceReview()` (and any other caller of `approve()` outside a batch) answer no, or wait, while `executing !== undefined`; in `execute()`'s `check()` pause when a question the batch didn't open is showing; and as a second line, refuse a click whose point is inside the review panel's bounds. Add a main-harness test: a batch in progress, a Tier 2 request alongside, assert no panel opens until the batch has ended.
 
 ### 2. "Clean temporary files" trusts `%TEMP%` as SkyFall inherited it
+
+**Fixed:** the helper's root is the known `LocalAppData\Temp` (`Get-TempRoot`), never `GetTempPath()`; refused when missing, a link (the root and each folder above it), a network path, or the profile or a parent of it; the folder is named in the question. Tests: `test/device-tier2.test.js`, `test/device-tier2-helper.test.js` (including a Windows CI run with `TEMP` and `TMP` planted elsewhere).
 
 `app/controls/device-tier2.js:266-270` (`Get-TempPlan`), `app/controls/windows.js:765-780` (`openHelper` passes `TEMP`, `TMP`, `USERPROFILE` from `process.env`), `app/device/tier2.js:148-166` (the question).
 
@@ -56,6 +62,8 @@ Fix: in the helper, take the root from `[Environment]::GetFolderPath('LocalAppli
 
 ### 3. Files "go to the Recycle Bin" can be deleted for good
 
+**Fixed, in part by reading only:** `FOF_WANTNUKEWARNING` (0x4000) is added so Windows warns instead of deleting silently; a drive with no readable bin (`SHQueryRecycleBin` on its root) is refused before asking; after recycling the drive's bin must have grown by as many items as left, or the answer is `removed` ("Some may be deleted for good"). The `NukeOnDelete` registry read was not added: the helper's rule is no registry access. Windows behaviour of the warning flag is untested (LAPTOP row 95).
+
 `app/controls/device-tier2.js:67-73` (`Recycle`), `:310-314`, `app/device/tier2.js:240-249`.
 
 `SHFileOperation` runs with `FOF_ALLOWUNDO | FOF_NOCONFIRMATION | FOF_SILENT | FOF_NOERRORUI` and without `FOF_WANTNUKEWARNING`. When the drive's Recycle Bin is switched off ("Don't move files to the Recycle Bin"), is full, or a file is larger than its limit, Windows deletes the file permanently and, with these flags, silently. `Invoke-CleanTemp` then counts every file that no longer exists as done, and the answer says "{done} files went to the Recycle Bin." With finding 2 this is permanent loss of personal files. DEVICE-18: "Files go to the Recycle Bin."
@@ -63,6 +71,8 @@ Fix: in the helper, take the root from `[Environment]::GetFolderPath('LocalAppli
 Fix: before recycling, read the bin's state for the root's drive (`SHQueryRecycleBin` on that root succeeds and the `NukeOnDelete` policy is off) and refuse the plan otherwise; or move to `IFileOperation` with `FOFX_RECYCLEONDELETE`, which fails instead of deleting. Don't claim more than "removed" unless it is checked.
 
 ### 4. Emergency stop leaves a restart or shut down counting down
+
+**Fixed:** `tier2.stop()` sends `power` `cancel` when SkyFall's own restart or shut down is in its minute, then ends the helper; `emergencyStop()` calls it. Tests: `test/device-tier2.test.js`, `test/device-tier2-wiring.test.js`.
 
 `app/main.js:6087-6118` (`emergencyStop`), `app/controls/device-tier2.js:121` (`Shutdown`, 60 seconds).
 
@@ -72,6 +82,8 @@ Fix: remember in `app/device/tier2.js` that a restart or shut down of SkyFall's 
 
 ### 5. A learned run checks the field before the question, not after it
 
+**Fixed:** the resolver has `beforeTyping()`, passed to `guard.before()` for a learned run's typing step, which re-reads program, window and field after the question and throws `ReplayStop`. Tests: `test/record-replay.test.js`, `test/replay-wiring.test.js`.
+
 `app/record/replay.js:295-308` (`resolver`, type step), `app/main.js:3651-3656` and `:3882-3891` (`execute`).
 
 For a typing step the resolver reads the focused field (not a password, enabled, the recorded kind) at the top of the loop. Then `guard.before()` asks in the approval window for up to 24 seconds. After Allow, `checkKeys()` confirms only that the same window has the keyboard. `beforeTyping` (the last-moment read) is set only for a model's steps (`windowsRead` needs `fromModel`), and a learned run is `own`. So if focus moves inside the window while the question is open (a page that advances focus, a dialog field, the person tabbing), the blank's text is typed into a field that was never checked, possibly a password field or a different form. AGENTS.md: "Recheck cancellation, focus and target after waits and just before input."
@@ -79,6 +91,8 @@ For a typing step the resolver reads the focused field (not a password, enabled,
 Fix: give `runLearned()` a `beforeTyping` (or have the resolver hand `execute()` a `confirm` for type steps) that reads `windows.field()` again after the question and throws `ReplayStop("field")` on any difference. Add a `record-replay` test where `field()` answers differently on its second call.
 
 ### 6. The helper scripts' own logic is not exercised by any test
+
+**Partly fixed:** a Windows-only CI test compiles the Tier 2 helper and runs its read-only paths (`self`, `apps`, `bin`, `temp` with a planted `TEMP`). No `pwsh` on the Linux builder, so nothing is parsed here. The changing paths are listed as LAPTOP rows 93 to 97, and PRODUCT.md DEVICE-18 now says which parts are proven by tests and which by reading. The device-change and recorder helpers still have no execution test beyond what existed.
 
 `test/device-tier2-helper.test.js`, `test/device-change.test.js`, `test/record-windows.test.js`; `test/verify-windows.ps1` (62 lines, no device, Tier 2 or recording helper in it).
 
@@ -89,6 +103,8 @@ Fix: before relying on Tier 2, run a manual Windows 11 checklist (add it to `doc
 ## Low
 
 ### 7. The never-touch list for closing and ending apps is short
+
+**Fixed:** the thirteen names are added and tested. The "refuse anything under `%SystemRoot%`" idea was not done.
 
 `app/controls/device-tier2.js:175`. Missing among programs with a window in the person's session: `ShellExperienceHost`, `StartMenuExperienceHost`, `SearchHost`, `TextInputHost`, `ApplicationFrameHost`, `SystemSettings`, `LockApp`, `RuntimeBroker`, `smartscreen`, `SecurityHealthHost`, `WindowsTerminal`, `cmd`, `pwsh`. Each still needs the person to name it and press Allow, and the name shown is the file's description, which any program can set. Fix: add them, and prefer refusing anything whose path is under `%SystemRoot%`.
 
@@ -101,6 +117,8 @@ Fix: before relying on Tier 2, run a manual Windows 11 checklist (add it to `doc
 `app/record/replay-wiring.js:137-160`, `app/main.js:4768-4774`. For five minutes after "run <name>" on a procedure with blanks, any typed line except "cancel" and "stop" is taken as the next value: a new request, or something private typed by habit. It is typed into the app only after Run and each step's question, and it is wiped after the run. Fix: show the pending blank in the bar's placeholder, shorten the wait, and treat a line that matches a built-in command as a cancel.
 
 ### 10. "Delete everything" doesn't say all it deletes
+
+**Sentence fixed** (names versions, playbooks and notes; tested). The `busy()` and edit-copy notes are not done.
 
 `app/stored-data.js:257-263`. The question lists "task history, schedules, saved procedures, device changes and suggestions". `clearAll()` also removes playbooks, procedure versions and notes. Fix the sentence. Related: `busy()` (`main.js:1865`) doesn't count an active recording, a learned preview or a run waiting for blanks, and deletion goes to the store directly, so `app/record/procedures.js`' edit copy and the scheduler learn of it only on their next read. I saw no input path from that; add a test that deleting a procedure during an edit makes Save answer `changed`.
 

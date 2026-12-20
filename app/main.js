@@ -1508,10 +1508,13 @@ async function secondOutcome(call, signal) {
 // One device question in the approval window, with no picture and no voice
 // answer: an AI's change (Q8) or a display setting to keep (DEVICE-15). The
 // words are SkyFall's own. A timeout, Stop, a closed window or a question
-// already open is a no.
+// already open is a no. So is a batch still sending input (final review 1,
+// finding 1): none of its clicks may land on Allow. runBatch() refuses to
+// start while this question is open, and `pending` is set before approve()
+// returns, so the two never overlap.
 async function deviceReview(words, signal, { wait } = {}) {
   signal ??= new AbortController().signal;
-  if (signal.aborted || reviewing()) return false;
+  if (signal.aborted || reviewing() || executing !== undefined) return false;
   const allowed = await approve(
     {
       step: {
@@ -3952,8 +3955,21 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       }
     };
     // No verifier wait may separate the final typing check from the input.
-    const beforeTyping =
+    const factsFirst =
       windowsRead && a === "type" && !localOnly ? captureFacts : undefined;
+    // A learned run reads its field again after the question (final review
+    // 1, finding 5): the resolver's own last-moment check.
+    const recheckField =
+      a === "type" && typeof resolveStep?.beforeTyping === "function"
+        ? resolveStep.beforeTyping
+        : undefined;
+    const beforeTyping =
+      factsFirst && recheckField
+        ? async () => {
+            await recheckField();
+            await factsFirst();
+          }
+        : (factsFirst ?? recheckField);
     const before = localOnly
       ? {}
       : await guard.before(s, check, {
@@ -3965,7 +3981,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
         });
     if (token !== epoch) throw Error("Cancelled");
     if (tracked) advance(task, taskStates.EXECUTING);
-    if (measure && !beforeTyping) await captureFacts();
+    if (measure && !factsFirst) await captureFacts();
     if (token !== epoch) throw Error("Cancelled");
     let arrived = false;
     // What the person does from here on isn't part of this step. `own` is what
@@ -6186,7 +6202,9 @@ function emergencyStop() {
   deviceScreen.stop();
   deviceHelper.close();
   deviceChanges.close();
-  deviceTier2.close();
+  // A restart or shut down SkyFall started is cancelled first (final review
+  // 1, finding 4), then the helper ends and its plans are forgotten.
+  deviceTier2.stop().catch(() => {});
   // A recording ends and keeps nothing (LEARN-6).
   recording.cancel("emergency");
   book(() => learnedStore?.discard());
