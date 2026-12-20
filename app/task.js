@@ -77,9 +77,13 @@ const transitions = Object.freeze({
     S.FAILED,
     S.CANCELLED,
   ],
+  // PLANNING: a step that went unrecorded (another AI's, D5 scope) still
+  // moved the task here, and nothing would ever verify it. A step that was
+  // running is recorded as interrupted on the way out, like any other exit.
   [S.EXECUTING]: [
     S.VERIFYING,
     S.WAITING_FOR_APPROVAL,
+    S.PLANNING,
     S.PAUSED,
     S.FAILED,
     S.CANCELLED,
@@ -116,6 +120,9 @@ const inputs = new Set([
   "type",
   "press",
 ]);
+// Steps that change something on the desktop. A resumed task (P4b) runs none
+// of them before it has looked at the screen again.
+const changes = new Set([...inputs, "scroll", "open"]);
 
 class TaskError extends Error {
   constructor(code, message) {
@@ -321,8 +328,44 @@ function ending(value, next) {
   return endings[next];
 }
 
+// What a resumed task (P4b, app/checkpoint.js) takes from its checkpoint:
+// whether an uncertain input step or open locks input or opens (the coarse
+// D5 rule, since fingerprints don't outlive the process), the rounds spent,
+// the program it was working in, and, only within one run of SkyFall, the
+// parent's step prints. Nothing else, so nothing can lift a lock.
+function inherit(from) {
+  if (!from || typeof from !== "object") return null;
+  const used = Number.isSafeInteger(from.roundsUsed) ? from.roundsUsed : 0;
+  const prints = Array.isArray(from.prints) ? from.prints : [];
+  return Object.freeze({
+    id: typeof from.id === "string" ? from.id : null,
+    locked: from.lock?.input !== false,
+    opens: from.lock?.open !== false,
+    roundsUsed: Math.min(limits.rounds, Math.max(0, used)),
+    app: typeof from.app === "string" ? from.app : null,
+    prints: Object.freeze(
+      prints.map((print) =>
+        Object.freeze({
+          family: print.family,
+          bare: print.bare,
+          fingerprint: print.fingerprint,
+          near: Object.freeze([...(print.near || [])]),
+          uncertain: print.uncertain === true,
+        }),
+      ),
+    ),
+  });
+}
+
 class Task {
-  constructor({ objective, permissions = [], id, owner = null, now } = {}) {
+  constructor({
+    objective,
+    permissions = [],
+    id,
+    owner = null,
+    now,
+    resumedFrom = null,
+  } = {}) {
     if (typeof objective !== "string" || !objective.trim())
       throw new TaskError("type", "A task needs an objective.");
     this.id = id || randomUUID();
@@ -344,6 +387,25 @@ class Task {
     // so replanning a replan doesn't reset the budget.
     this.replans = new Map();
     this.prints = new Map();
+    // A task resumed from a checkpoint (P4b). Budgets carry over, so a
+    // resume is no way around 20 rounds, and it must look first.
+    this.resumed = inherit(resumedFrom);
+    if (this.resumed) this.rounds = limits.rounds - this.resumed.roundsUsed;
+    this.seen = !this.resumed;
+  }
+  // A fresh observation was made for this task: a screenshot taken for its
+  // next round. Only then may a resumed task change anything.
+  look() {
+    this.seen = true;
+  }
+  // Tells the owner (app/checkpoint.js through Tasks) that the record moved.
+  // Whatever the listener does, the record isn't affected.
+  notify() {
+    try {
+      this.owner?.moved?.(this);
+    } catch {
+      // A checkpoint that couldn't be written changes nothing here.
+    }
   }
   get signal() {
     return this.controller.signal;
@@ -379,6 +441,7 @@ class Task {
     this.updated = this.now();
     if (terminal.has(next) && !this.signal.aborted)
       this.controller.abort(new TaskError(next.toLowerCase(), next));
+    this.notify();
     return this;
   }
   // Stop, from any live state. Says whether anything was cancelled. The
@@ -397,16 +460,29 @@ class Task {
   // chain. Nothing is handed out once the rounds are spent.
   // `own` marks a step the person chose (a quick command, a number, a saved
   // workflow) rather than one a model proposed; evidence() leaves it out.
-  propose(step, { consequence, expected, own = false } = {}) {
+  // `app` is the program in front (a bare file name) for a resumed task: input
+  // goes only to the one it was paused in.
+  propose(step, { consequence, expected, own = false, app } = {}) {
     if (this.done) throw new TaskError("terminal", "This task has ended.");
     const bad = malformed(step);
     if (bad) throw new TaskError("type", bad);
+    const unseen = this.unseen(step);
+    if (unseen) throw new TaskError("observe", unseen);
     if (this.step && this.step.started)
       throw new TaskError("busy", "Another step is still running.");
     if (step.id && (this.prints.has(step.id) || this.known(step.id)))
       throw new TaskError("repeat", "This step has already run.");
     const refused = this.blocked(step);
     if (refused) throw new TaskError("repeat", refused);
+    if (
+      this.resumed?.app &&
+      inputs.has(step.action) &&
+      (typeof app !== "string" || app.toLowerCase() !== this.resumed.app)
+    )
+      throw new TaskError(
+        "changed",
+        "The app in front isn’t the one this task was paused in, so SkyFall won’t carry on. Ask again.",
+      );
     if (this.rounds <= 0)
       throw new TaskError("budget", "No reasoning rounds are left.");
     let root = null;
@@ -451,27 +527,45 @@ class Task {
   // True when a finished step with an uncertain outcome would send the same
   // input as `step`.
   matchesUncertain(step) {
-    return this.steps.some((done) => done.uncertain && matches(done, step));
+    return (
+      this.steps.some((done) => done.uncertain && matches(done, step)) ||
+      !!this.resumed?.prints.some(
+        (print) => print.uncertain && matches(print, step),
+      )
+    );
   }
   // True once an input step's outcome is uncertain: from then on no input
-  // step runs in this task. Read from the records, so it can't be reset.
+  // step runs in this task. Read from the records, so it can't be reset. A
+  // resumed task keeps its checkpoint's lock.
   get locked() {
-    return this.steps.some((done) => done.uncertain && inputs.has(done.action));
+    return (
+      this.resumed?.locked === true ||
+      this.steps.some((done) => done.uncertain && inputs.has(done.action))
+    );
+  }
+  // Why a resumed task may not run `step` yet, or null: it changes something
+  // and SkyFall hasn't looked at the screen since the task was resumed.
+  unseen(step) {
+    if (this.seen || !changes.has(step?.action)) return null;
+    return "SkyFall looks at the screen again before it carries on.";
+  }
+  // After an uncertain open, another open (by name in this task; any open
+  // after a resume, since names aren't kept).
+  openLocked(target) {
+    return (
+      (this.resumed?.opens ?? false) ||
+      this.steps.some(
+        (done) =>
+          done.uncertain && done.action === "open" && done.target === target,
+      )
+    );
   }
   // Why `step` may not run because of an earlier uncertain step (D5), in
   // plain words, or null. Used by propose(), start() and recovery.allow().
   blocked(step) {
     if (inputs.has(step?.action) && this.locked)
       return "An earlier step may already have happened, so SkyFall won't send more input in this task. Check the screen and ask again.";
-    if (
-      step?.action === "open" &&
-      this.steps.some(
-        (done) =>
-          done.uncertain &&
-          done.action === "open" &&
-          done.target === target(step.text),
-      )
-    )
+    if (step?.action === "open" && this.openLocked(target(step.text)))
       return "That may already have opened, so SkyFall won't open it again.";
     if (this.matchesUncertain(step))
       return "This step may already have happened, so it won't run again.";
@@ -514,25 +608,23 @@ class Task {
     if (this.step.started)
       throw new TaskError("repeat", "This step has already run.");
     const { step } = this;
+    if (this.unseen(step)) throw new TaskError("observe", this.unseen(step));
     if (inputs.has(step.action) && this.locked)
       throw new TaskError(
         "repeat",
         "An earlier step may already have happened, so SkyFall won't send more input in this task.",
       );
-    if (
-      step.action === "open" &&
-      this.steps.some(
-        (done) =>
-          done.uncertain &&
-          done.action === "open" &&
-          done.target === step.target,
-      )
-    )
+    if (step.action === "open" && this.openLocked(step.target))
       throw new TaskError(
         "repeat",
         "That may already have opened, so SkyFall won't open it again.",
       );
-    if (this.steps.some((done) => done.uncertain && overlaps(done, step)))
+    if (
+      this.steps.some((done) => done.uncertain && overlaps(done, step)) ||
+      this.resumed?.prints.some(
+        (print) => print.uncertain && overlaps(print, step),
+      )
+    )
       throw new TaskError(
         "repeat",
         "This step may already have happened, so it won't run again.",
@@ -548,6 +640,8 @@ class Task {
       }),
     );
     this.updated = this.now();
+    // Written ahead (app/checkpoint.js): from here it may have happened.
+    this.notify();
   }
   // What the verifier found. `outcome` is a verdict.
   finish(id, outcome, observed = null) {
@@ -569,13 +663,14 @@ class Task {
     this.observed = record.observed;
     this.step = null;
     this.updated = this.now();
+    this.notify();
     return record;
   }
   // True when a step that would send the same input has already run here.
   ran(step) {
     for (const print of this.prints.values())
       if (matches(print, step)) return true;
-    return false;
+    return !!this.resumed?.prints.some((print) => matches(print, step));
   }
   // A step whose outcome is uncertain can never run again (D5).
   uncertain(id) {
@@ -687,11 +782,14 @@ class Task {
 // waiting (for planning, approval or the person), but never one that is
 // moving the pointer or typing.
 class Tasks {
-  constructor({ now } = {}) {
+  // `moved(task)`, if given, hears every move, step start and verdict of
+  // every task (app/checkpoint.js writes checkpoints from it).
+  constructor({ now, moved } = {}) {
     this.now = now;
     this.current = null;
+    if (typeof moved === "function") this.moved = moved;
   }
-  create({ objective, permissions, id } = {}) {
+  create({ objective, permissions, id, resumedFrom } = {}) {
     if (this.current?.controlling)
       throw new TaskError("busy", "Another task is using the desktop.");
     const task = new Task({
@@ -700,6 +798,7 @@ class Tasks {
       id,
       owner: this,
       now: this.now,
+      resumedFrom,
     });
     if (this.current && !this.current.done)
       this.current.cancel("Replaced by a new request.");
