@@ -30,7 +30,7 @@ test("the compact-bar smoke expects the Settings window on Windows", () => {
   );
   const start = smoke.indexOf("Compact bar, long reply");
   const win = smoke.lastIndexOf('process.platform === "win32"', start);
-  const title = smoke.indexOf('"SkyFall Settings"', win);
+  const title = smoke.indexOf('"/settings.html"', win);
   const other = smoke.indexOf("innerWidth === 352 && page ===", win);
   assert(win > 0 && title > win && title < start, "no Windows branch");
   assert(other > title && other < start, "the in-bar path is still checked");

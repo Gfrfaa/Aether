@@ -856,7 +856,9 @@ app
       // stays as it is. Closing that window leaves the bar compact.
       const settingsWindow = () =>
         BrowserWindow.getAllWindows().find(
-          (w) => !w.isDestroyed() && w.getTitle() === "SkyFall Settings",
+          (w) =>
+            !w.isDestroyed() &&
+            w.webContents.getURL().endsWith("/settings.html"),
         );
       await run('$("gear").click()');
       await until(
