@@ -2,20 +2,46 @@ const childProcess = require("node:child_process");
 const { randomBytes } = require("node:crypto");
 const { existsSync } = require("node:fs");
 const { createServer } = require("node:net");
-const { join } = require("node:path");
+const { basename, join } = require("node:path");
 const { setTimeout: delay } = require("node:timers/promises");
 const { wave } = require("./speech");
 
+// Models SkyFall may load, each pinned by the SHA-256 of its file. Only the
+// base model is verified. A `null` digest is a place held for a larger model
+// (DECISIONS D22): it refuses to load until the owner's own numbers from
+// scripts/voice-measure.js show it is better and the real digest is added here.
+// Never fill one in from memory; hash the file that was downloaded.
+const models = {
+  base: {
+    file: "ggml-base-q5_1.bin",
+    digest: "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898",
+  },
+  small: { file: "ggml-small-q5_1.bin", digest: null },
+  medium: { file: "ggml-medium-q5_0.bin", digest: null },
+};
+const defaultModel = "base";
+// The choice by name, or the default when there is none. Refuses an unknown
+// name and a model whose digest isn't pinned yet.
+function modelFor(name = defaultModel) {
+  if (typeof name !== "string" || !Object.hasOwn(models, name))
+    throw Error("Unknown speech model.");
+  const { file, digest } = models[name];
+  if (!digest)
+    throw Error("The " + name + " speech model has not been verified.");
+  return { name, file, digest };
+}
 // scripts/whisper.js builds these files for the installer.
-const model = "ggml-base-q5_1.bin";
-const modelDigest =
-  "422f1ae452ade6f30a004d7e5c6a43195e4433bc370bf23fac9cc591f01a8898";
+const { file: model, digest: modelDigest } = models[defaultModel];
 function programs(platform) {
   return platform === "win32"
     ? ["whisper-server.exe", "whisper-server-compat.exe"]
     : ["whisper-server"];
 }
-const files = (platform) => [...programs(platform), model, "LICENSE"];
+const files = (platform, file = model) => [
+  ...programs(platform),
+  file,
+  "LICENSE",
+];
 const illegalInstruction = 0xc000001d;
 
 function freePort() {
@@ -148,8 +174,22 @@ class PackagedServer {
 }
 
 class WhisperServer extends PackagedServer {
+  constructor(dir, { speechModel, file, ...options } = {}) {
+    super(dir, options);
+    // `file` is for scripts/voice-measure.js only: a plain name in this folder
+    // that isn't pinned. SkyFall itself passes `speechModel`.
+    if (file !== undefined) {
+      if (
+        typeof file !== "string" ||
+        file !== basename(file) ||
+        /[\\/:]/.test(file)
+      )
+        throw Error("The model must be a plain file name.");
+      this.model = file;
+    } else this.model = modelFor(speechModel).file;
+  }
   available() {
-    return files(this.platform).every((name) =>
+    return files(this.platform, this.model).every((name) =>
       existsSync(join(this.dir, name)),
     );
   }
@@ -158,7 +198,7 @@ class WhisperServer extends PackagedServer {
     // characters outside the Windows code page, like some account names.
     return [
       ["--host", "127.0.0.1", "--port", String(port)],
-      ["--request-path", path, "--model", model],
+      ["--request-path", path, "--model", this.model],
     ].flat();
   }
   async warm(url, options) {
@@ -188,4 +228,7 @@ module.exports = {
   programs,
   model,
   modelDigest,
+  models,
+  defaultModel,
+  modelFor,
 };

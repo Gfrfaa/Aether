@@ -2,6 +2,7 @@ const { languageCode } = require("./languages");
 const { pointerMode } = require("./input-guard");
 const { parse } = require("./hotkey");
 const exclusions = require("./exclusions");
+const { modelFor } = require("./whisper");
 
 // Settings apply one at a time, as soon as someone changes them. Each has its
 // own check, so a window can't store anything else.
@@ -39,6 +40,15 @@ const options = {
   // Whether replies are said aloud (app/speak.js): never, when the request
   // was spoken, or always. And which Windows voice says them ("" picks one).
   speak: (value) => ["off", "voice", "always"].includes(value),
+  // Which pinned local Whisper model hears you (app/whisper.js). Only a model
+  // whose digest is pinned is accepted; "base" is used when unset.
+  speechModel: (value) => {
+    try {
+      return modelFor(value).name === value;
+    } catch {
+      return false;
+    }
+  },
   speechVoice: (value) => typeof value === "string" && value.length <= 200,
   reviewMode: (value) => ["matters", "all", "never"].includes(value),
   speed: (value) => ["", "priority", "ultrafast"].includes(value),
