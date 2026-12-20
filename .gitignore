@@ -14,3 +14,6 @@ vendor/
 *.key
 coverage/
 preferences.json
+
+# Local voice recordings for scripts/voice-measure.js (never committed)
+voice-samples/

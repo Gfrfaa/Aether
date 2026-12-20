@@ -79,7 +79,7 @@ const {
   usePackagedWhisper,
   WhisperUnavailable,
 } = require("./local-services");
-const { WhisperServer } = require("./whisper");
+const { WhisperServer, modelFor } = require("./whisper");
 const { Subscription, Server } = require("./codex");
 const { OpenRouter, OpenRouterText, catalog } = require("./openrouter");
 const { OpenAI, Google } = require("./openai");
@@ -303,7 +303,16 @@ const packagedPrograms = (name) =>
       );
 function packagedWhisper() {
   if (linux || process.env.OPENSKY_WHISPER_PORT) return;
-  const server = new WhisperServer(packagedPrograms("whisper"));
+  let speechModel;
+  try {
+    // A hand-edited file can't pick an unverified model: use the default.
+    speechModel = modelFor(config.speechModel).name;
+  } catch {
+    console.warn("Unknown speech model in preferences. Using the default.");
+  }
+  const server = new WhisperServer(packagedPrograms("whisper"), {
+    speechModel,
+  });
   server.incomplete = !server.available();
   // From source, people may not have built it. An installed app always has it.
   if (server.incomplete && !app.isPackaged) return;
