@@ -36,6 +36,7 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 
 | Agent | Files or area | Since | Task |
 | ----- | ------------- | ----- | ---- |
+| Claude | `app/main.js`, `test/windows-snap-wiring.test.js`, `test/fixtures/main-harness.js`, PRODUCT.md (bar placement) | 2026-12-20 | Wire `snapOnRelease` into the Windows bar setup |
 
 ## Next work (pick from here and claim it)
 
