@@ -57,6 +57,14 @@ const {
 } = require("./commands");
 const { windowsApps, openWindowsApp } = require("./windows-apps");
 const { checkSteps } = require("./tools/steps");
+const {
+  createLocator,
+  createTargetCache,
+  uiaRoute,
+  cacheRoute,
+  windowsLook,
+  targetConfidence,
+} = require("./locate");
 const Live = require("./realtime");
 const { Gemini } = require("./gemini");
 const LocalVision = require("./local-vision");
@@ -2650,14 +2658,70 @@ const observations = [
   "fieldId",
   "fileStat",
   "scrollPosition",
+  "controls",
 ];
+// LV2: the locator (app/locate.js, D16) for the clicks of Claude's plan that
+// name their target by meaning, and the controls an expected outcome looks
+// for. Windows only, through the UI Automation helper, in the grid of the
+// display the guard reads. The cache of targets found before lives in
+// memory for this run only. It returns data: a point, a confidence and a
+// route, never a step. Tests replace makeLocator.
+const targetCache = createTargetCache();
+function windowsLocator() {
+  if (process.platform !== "win32") return null;
+  let windows;
+  try {
+    windows = require("./controls/windows");
+  } catch {
+    return null;
+  }
+  if (typeof windows?.snapshot !== "function") return null;
+  const look = windowsLook({ adapter: windows, bounds: () => guard.bounds() });
+  const found = createLocator({
+    routes: [
+      uiaRoute({ adapter: windows }),
+      cacheRoute({ adapter: windows, cache: targetCache }),
+    ],
+    look,
+    frontApp,
+    keepOut,
+    confidence: () => targetConfidence(config),
+  });
+  return { ...found, controls: async () => (await look())?.items ?? null };
+}
+let makeLocator = windowsLocator;
+// A fact that hasn't answered after `factWait` ms reads as unavailable.
+function inTime(fact) {
+  return () =>
+    new Promise((resolve) => {
+      const timer = setTimeout(() => resolve(null), factWait);
+      timer.unref?.();
+      const answer = (value) => {
+        clearTimeout(timer);
+        resolve(value ?? null);
+      };
+      Promise.resolve()
+        .then(() => fact())
+        .then(answer, () => answer(null));
+    });
+}
 // Only one of the four verdict words is recorded, with plain words or none,
 // so task.finish() can't refuse it and leave the step running. `observed`
 // says whether any fact answered.
-async function checkStep(step, { startedAt, changed, captured, fromModel }) {
+async function checkStep(
+  step,
+  { startedAt, changed, captured, fromModel, expect, controls },
+) {
   let observed = false;
   try {
     const facts = readFacts(changed, fromModel);
+    // The control a step of Claude's plan should bring up (LV2), read from
+    // UI Automation after the exclusions, never from pixels.
+    if (facts && expect?.target && typeof controls === "function")
+      facts.controls = inTime(() => {
+        keepOut("capture");
+        return controls();
+      });
     const watched = facts && typeof facts === "object" ? { ...facts } : facts;
     if (watched)
       for (const name of observations)
@@ -2671,6 +2735,7 @@ async function checkStep(step, { startedAt, changed, captured, fromModel }) {
       startedAt,
       before: captured,
       facts: watched,
+      ...(expect ? { expect } : {}),
     });
     if (verdict && verdicts.includes(verdict.verdict))
       return {
@@ -2743,13 +2808,46 @@ const ranWords = {
   failed: "ran, but the expected result didn't happen.",
   interrupted: "was interrupted, so it may or may not have happened.",
 };
+// A click Claude described that couldn't be used (LV2): to the person, in
+// SkyFall's own words. Never a name read from the screen.
+const lostWords = {
+  missing:
+    "Paused · SkyFall couldn’t find the control that step names, so nothing was clicked. Ask again.",
+  ambiguous:
+    "Paused · More than one control fits that step, so nothing was clicked. Say which one and ask again.",
+  unsure:
+    "Paused · SkyFall wasn’t sure enough which control that step means, so nothing was clicked. Ask again.",
+  disabled:
+    "Paused · The control that step names can’t be used right now, so nothing was clicked.",
+  stale:
+    "Paused · The control that step names has changed, so nothing was clicked. Ask again.",
+};
+const lostOther =
+  "Paused · SkyFall couldn’t use the control that step names, so nothing was clicked. Ask again.";
+const notConfirmed =
+  "Paused · SkyFall couldn’t confirm the control just before clicking, so it didn’t click. Ask again.";
+// These go back to Claude once per task, in SkyFall's words; the next one,
+// and every other miss, is the person's (Q23: low confidence asks the
+// person directly).
+const missReport = {
+  missing: "SkyFall couldn't find its target on the screen.",
+  disabled: "its target is there, but it can't be used now.",
+  stale: "its target had changed since SkyFall last found it.",
+};
+const missedOnce = new WeakSet();
 function batchReport(batch) {
   if (!batch || !Array.isArray(batch.actions)) return "";
+  const surprise = batch.surprise;
   return batch.actions
     .map((action, index) => {
       const name = /^[a-z_]{1,20}$/.test(action) ? ` (${action})` : "";
       const head = `Step ${index + 1}${name}`;
-      if (index > batch.reached) return `${head} did not run.`;
+      if (surprise?.index === index && missReport[surprise.code])
+        return `${head} did not run: ${missReport[surprise.code]}`;
+      if (surprise?.index === index && surprise.code === "unseen")
+        return `${head} ${ranWords[batch.outcomes[index]] ?? ranWords.unverified} SkyFall didn't see the control it expected afterwards, so it stopped the plan there.`;
+      if (index > batch.reached || (surprise && index > surprise.index))
+        return `${head} did not run.`;
       if (!batch.tracked[index]) return `${head} ran.`;
       return `${head} ${ranWords[batch.outcomes[index]] ?? ranWords.unverified}`;
     })
@@ -2789,8 +2887,22 @@ function judge() {
   // without one come first.
   if (action === "replan") pendingReplan = { task, id };
   const report = batchReport(batch);
+  // Every step of Claude's plan ran and SkyFall confirmed each one itself
+  // (LV2): Claude's answer can stand without another round.
+  const verified =
+    action === "done" &&
+    !!batch &&
+    !batch.surprise &&
+    batch.reached === batch.actions.length - 1 &&
+    batch.actions.every((name, index) =>
+      batch.tracked[index]
+        ? batch.outcomes[index] === "verified"
+        : ["wait", "label", "box", "line"].includes(name),
+    ) &&
+    batch.tracked.some(Boolean);
   return {
     action,
+    ...(verified ? { verified: true } : {}),
     ...(action === "replan" ? { replanOf: id } : {}),
     // Plain words about the step, for Claude's next round. Never typed text.
     ...(typeof decision.reason === "string" ? { reason: decision.reason } : {}),
@@ -2824,7 +2936,10 @@ function countInput() {
 async function act(steps, localOnly = false, options = {}) {
   // validate()'s rules, then the registry's: an unknown tool, key, type or
   // range refuses the whole batch before any input (REG-1, REG-2).
-  checkSteps(steps);
+  // Claude's plan may hold up to 20 described steps (LV2, Q23).
+  checkSteps(steps, undefined, {
+    plan: options.plan === true && options.enforce === true,
+  });
   if (!steps.every((s) => ["label", "line", "box", "wait"].includes(s.action)))
     acted = true;
   return runBatch(steps, localOnly, undefined, {
@@ -2976,6 +3091,10 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
   // Set when recovery says a step of Claude's batch wasn't done: nothing
   // after it runs.
   let halt = false;
+  // The locator, for a plan's clicks described by meaning (LV2).
+  const finder = steps.some((step) => step?.target !== undefined)
+    ? makeLocator()
+    : null;
   if (task?.status === taskStates.CREATED) advance(task, taskStates.PLANNING);
   disarm();
   if (!localOnly) shortcuts.reset();
@@ -3043,6 +3162,43 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       perf.record(timing.kind + ".firstAction", perf.now() - timing.began);
     }
     status(doing(s));
+    // LV2: a click Claude described by meaning is found on this computer, as
+    // a point in the grid. None, two that fit, or less confidence than the
+    // owner's setting: no input. Its words are only compared with names.
+    let located = null;
+    if (s.target !== undefined) {
+      let code = "missing";
+      located = finder
+        ? await finder.locate(s.target, {
+            signal,
+            report: (why) => (code = why),
+          })
+        : null;
+      await check();
+      if (!located) {
+        if (
+          batch &&
+          enforce &&
+          task &&
+          missReport[code] &&
+          !missedOnce.has(task)
+        ) {
+          missedOnce.add(task);
+          batch.surprise = { index, code };
+          break;
+        }
+        throw Error(lostWords[code] ?? lostOther);
+      }
+      s = { ...s, x: located.point.x, y: located.point.y };
+    }
+    // Just before input: the same control, in the same window, from a fresh
+    // read, once per result. A no sends nothing.
+    const confirmTarget = async () => {
+      if (!located) return;
+      const ok = await finder.recheck(located, { signal });
+      if (!ok) throw Error(notConfirmed);
+      await check();
+    };
     // Approval may move the pointer. Preserve the original destination for
     // model clicks that omitted a position. Explicit built-in commands keep
     // their existing behavior, including the local scroll shortcut.
@@ -3078,7 +3234,15 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
     if (tracked && task.resumed && !needsReview(s) && s.action !== "scroll")
       throw Error(cantAsk);
     if (tracked) {
-      const { id: _id, replanOf: _replanOf, ...plain } = s;
+      // The plan's description and expected outcome aren't input: the record
+      // keeps the located point.
+      const {
+        id: _id,
+        replanOf: _replanOf,
+        target: _target,
+        expect: _expect,
+        ...plain
+      } = s;
       if (replacing != null) {
         plain.replanOf = replacing;
         replacing = null;
@@ -3221,6 +3385,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
           requireReview: !!resolveStep || !!task?.resumed,
           onInput,
           beforeTyping,
+          ...(located ? { confirm: confirmTarget } : {}),
         });
     if (token !== epoch) throw Error("Cancelled");
     if (tracked) advance(task, taskStates.EXECUTING);
@@ -3273,8 +3438,14 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
         changed,
         captured,
         fromModel,
+        // What Claude's plan expects to see after the step (LV2).
+        ...(fromModel && s.expect ? { expect: s.expect } : {}),
+        controls: finder?.controls,
       });
       book(() => task.finish(stepId, verdict, reason));
+      // A target that worked may be found faster next time.
+      if (located && verdict === "verified")
+        quietly(() => finder.remember(located));
       if (!batch || lastJudged !== batch) return;
       batch.id = stepId;
       batch.outcomes[index] = verdict;
@@ -3285,6 +3456,12 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       // Every step of Claude's batch is judged, not only the last.
       batch.decision = decideStep(task, stepId, batch.checkable);
       if (!["done", "continue"].includes(batch.decision.action)) halt = true;
+      // The outcome the plan expected wasn't seen: the plan stops there and
+      // goes back to Claude, unless recovery already stopped it (LV2).
+      else if (s.expect !== undefined && verdict !== "verified") {
+        batch.surprise = { index, code: "unseen" };
+        halt = true;
+      }
     };
     if (before.pressed) {
       // The guard pressed it natively, after the question.
@@ -3357,6 +3534,9 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       await check();
       if (pointerInput && visibility.park(at)) await delay(35);
       if (a.includes("click") && !localOnly) await guard.recheck(before, s);
+      // The located control, checked again before the step counts as sent;
+      // borrow() checks takeover once more just before the click.
+      await confirmTarget();
       begin();
       const send = (place) => {
         if (a === "scroll") {
@@ -3411,6 +3591,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
           await guard.recheck(before, s);
           await check();
         }
+        await confirmTarget();
         begin();
         await clicking(last);
       }
@@ -3609,13 +3790,23 @@ function connect() {
     // `replanOf` (Claude only) names the step the batch's first step
     // replaces: the record and recovery.allow() hold it to a different
     // approach and to the replan budget.
-    act: (steps, localOnly, { replanOf } = {}) =>
+    act: (steps, localOnly, { replanOf, plan } = {}) =>
       act(steps, !!localOnly && !steps.some((s) => needsReview(s)), {
         own: !!localOnly,
         ...(mode === "claude" && !localOnly
-          ? { judged: true, enforce: true, replanOf: replanOf ?? null }
+          ? {
+              judged: true,
+              enforce: true,
+              replanOf: replanOf ?? null,
+              plan: plan === true,
+            }
           : {}),
       }),
+    // A screenshot went to Claude for the task (LV2): counted on it.
+    screenshotSent: () => {
+      const task = tasks.current;
+      if (task && !task.done) book(() => task.screenshot());
+    },
     // What to do after Claude's batch (app/recovery.js), and one reasoning
     // round spent. Both only ever read the task the batch belonged to.
     judge,

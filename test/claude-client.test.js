@@ -464,8 +464,8 @@ test("a replan tells Claude to take a different approach and names the step it r
   });
   await client.ask("Open my notes");
   assert.deepEqual(options, [
-    [false, undefined],
-    [false, { replanOf: "task:1" }],
+    [false, { plan: true }],
+    [false, { plan: true, replanOf: "task:1" }],
   ]);
   const { history } = log.requests[1].input;
   assert.match(history[0].observed, /The app isn't in front\./);
@@ -552,4 +552,88 @@ test("what each step did, in SkyFall's words, replaces “saw no problem”", as
     both.log.requests[1].input.history[0].observed,
     /^The screen changed\. Step 1 \(open\) ran, but the expected result didn't happen\. The last step did not do what was expected\./,
   );
+});
+
+// LV2: a whole plan in one round, and the screenshots counted per task.
+test("a plan whose every step SkyFall confirmed ends with Claude's answer, in one round", async () => {
+  const steps = Array.from({ length: 10 }, (_, i) => ({
+    action: "click",
+    effect: "none",
+    target: { role: "button", name: "Step " + i },
+    expect: { target: { name: "After " + i } },
+  }));
+  const { client, log } = setup({
+    imageVerified: true,
+    replies: [{ answer: "All ten are done.", steps }],
+    act: async (batch, _local, options) => {
+      log.acted.push({ batch, options });
+      return "";
+    },
+    judge: () => ({ action: "done", verified: true }),
+  });
+  await client.ask("Do the ten things");
+  assert.equal(log.requests.length, 1);
+  assert.equal(log.acted.length, 1);
+  assert.equal(log.acted[0].batch.length, 10);
+  // act() is told it is Claude's plan, so the 20-step cap applies there.
+  assert.equal(log.acted[0].options?.plan, true);
+  assert.deepEqual(log.done, ["All ten are done."]);
+  // Anything short of every step confirmed asks Claude again, as before.
+  const again = setup({
+    imageVerified: true,
+    replies: [
+      { answer: "Done.", steps: steps.slice(0, 2) },
+      { answer: "Now done.", steps: [] },
+    ],
+    judge: () => ({ action: "continue" }),
+  });
+  await again.client.ask("Do two things");
+  assert.equal(again.log.requests.length, 2);
+  assert.deepEqual(again.log.done, ["Now done."]);
+  // A plan without words for the person also goes back to Claude.
+  const quiet = setup({
+    imageVerified: true,
+    replies: [
+      { answer: "", steps: steps.slice(0, 2) },
+      { answer: "Finished.", steps: [] },
+    ],
+    judge: () => ({ action: "done", verified: true }),
+  });
+  await quiet.client.ask("Do two things");
+  assert.equal(quiet.log.requests.length, 2);
+});
+
+test("every screenshot sent to Claude is counted, exactly, and none when blind", async () => {
+  let shots = 0;
+  const { client, log } = setup({
+    imageVerified: true,
+    replies: [
+      { answer: "", steps: [{ action: "wait", effect: "none" }] },
+      { answer: "", steps: [{ action: "wait", effect: "none" }] },
+      { answer: "Done.", steps: [] },
+    ],
+    screenshotSent: () => shots++,
+    judge: () => ({ action: "continue" }),
+  });
+  await client.ask("Look three times");
+  assert.equal(log.requests.length, 3);
+  assert.equal(log.requests.filter((r) => r.input.screenshot).length, 3);
+  assert.equal(shots, 3);
+  let blind = 0;
+  const words = setup({
+    replies: [{ answer: "Hi.", steps: [] }],
+    screenshotSent: () => blind++,
+  });
+  await words.client.ask("Hello");
+  assert.equal(blind, 0);
+  // A missing frame sends nothing and counts nothing.
+  let none = 0;
+  const missing = setup({
+    imageVerified: true,
+    frame: async () => "",
+    screenshotSent: () => none++,
+  });
+  await missing.client.ask("Look");
+  assert.equal(missing.log.requests.length, 0);
+  assert.equal(none, 0);
 });

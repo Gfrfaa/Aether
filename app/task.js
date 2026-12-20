@@ -468,6 +468,13 @@ class Task {
     this.resumed = inherit(resumedFrom);
     if (this.resumed) this.rounds = limits.rounds - this.resumed.roundsUsed;
     this.seen = !this.resumed;
+    // Screenshots sent to Claude for this task (LV2): counted, never kept.
+    this.screenshots = 0;
+  }
+  // One screenshot went to Claude for this task.
+  screenshot() {
+    this.screenshots++;
+    this.updated = this.now();
   }
   // A fresh observation was made for this task: a screenshot taken for its
   // next round. Only then may a resumed task change anything.
@@ -857,6 +864,7 @@ class Task {
       expected: this.expected,
       observed: this.observed,
       budget: this.budget,
+      screenshots: this.screenshots,
       evidence: this.evidence(),
       permissions: [...this.permissions],
       cancelled: this.signal.aborted && this.status === S.CANCELLED,

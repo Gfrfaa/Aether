@@ -354,11 +354,13 @@ class Guard {
   }
   // `onInput`, if given, is called synchronously just before the guard sends
   // a native button press itself, so the caller can count the step as sent.
-  // If it throws, nothing is pressed.
+  // If it throws, nothing is pressed. `confirm`, if given, is awaited just
+  // before that press (and before onInput): the locator's last check of a
+  // target Claude described (LV2). If it throws, nothing is pressed.
   async before(
     step,
     check,
-    { requireReview = false, onInput, beforeTyping } = {},
+    { requireReview = false, onInput, beforeTyping, confirm } = {},
   ) {
     const { signal, observation } = this;
     this.cached = null;
@@ -479,6 +481,11 @@ class Guard {
     await check();
     if (!item) return { frame };
     if (centerButton(step, item)) {
+      if (confirm) {
+        await confirm();
+        signal.throwIfAborted();
+        await check();
+      }
       // Native activation can await a slow app. Preserve takeover while it runs.
       let paused;
       const poll = setInterval(

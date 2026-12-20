@@ -203,6 +203,8 @@ class ClaudeClient {
           this.status(i ? "Thinking…" : this.tr(blindNote));
         }
         if (sees) this.status("Thinking…");
+        // Counted on the task as it goes (LV2), whatever Claude answers.
+        if (screenshot) this.screenshotSent?.();
         let streamed = "";
         const reply = await this.claude.request(
           {
@@ -251,15 +253,15 @@ class ClaudeClient {
         // only checked steps ever reach act().
         let checked;
         try {
-          checked = validate(steps);
+          // A plan of up to 20 described steps (LV2, Q23).
+          checked = validate(steps, { plan: true });
         } catch {
           throw new ProviderError(errors.badReply, "Steps failed validate()");
         }
-        const result = await this.act(
-          checked,
-          false,
-          replanOf != null ? { replanOf } : undefined,
-        );
+        const result = await this.act(checked, false, {
+          plan: true,
+          ...(replanOf != null ? { replanOf } : {}),
+        });
         if (signal.aborted) return;
         // What recovery (app/recovery.js) says about the batch's last step.
         // Without a judge, every batch goes on to the next round.
@@ -279,6 +281,17 @@ class ClaudeClient {
           : said
             ? result
             : "Performed. SkyFall saw no problem.";
+        // Every step of the plan ran and SkyFall itself confirmed each one
+        // (main.js judge()): Claude's answer stands, with no second round.
+        if (
+          decision.verified === true &&
+          decision.action === "done" &&
+          typeof answer === "string" &&
+          answer.trim()
+        ) {
+          this.done(answer.trim());
+          return;
+        }
         switch (decision.action) {
           // A step that may have had consequences, or input nobody could
           // confirm: Claude isn't asked for another round on a screen nobody

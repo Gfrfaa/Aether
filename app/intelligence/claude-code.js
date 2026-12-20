@@ -4,7 +4,8 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { states, errors, ProviderError } = require("./provider");
-const { validate, tool, maxSteps } = require("../commands");
+const { tool, planSteps } = require("../commands");
+const { checkSteps } = require("../tools/steps");
 const { effects } = require("../controls/cost");
 const { claudePrompt, blindActions } = require("./claude-prompt");
 const { perf: sharedPerf } = require("../perf");
@@ -256,17 +257,76 @@ const statusMaxAgeMs = 60 * 1000;
 // One process per model round, started without a shell, in a new empty
 // folder, and ended with the round, on cancel or on close.
 
-// The reply Claude must give: an answer for the person and up to 8 steps in
-// the `desktop` vocabulary, the same shape the local vision providers use.
+// The reply Claude must give: an answer for the person and a plan of up to
+// 20 steps in the `desktop` vocabulary, the shape the local vision providers
+// use, plus (LV2) a target described by meaning and an expected outcome. Over
+// 8 steps, every step must be described (commands.js validate()).
+// A click's target is one of the kinds UI Automation can confirm just
+// before input; an expected control may also be a field or a list.
+const clickable = [
+  "button",
+  "link",
+  "tab",
+  "radio",
+  "checkbox",
+  "menuitem",
+  "switch",
+];
+const described = (roles) => ({
+  type: "object",
+  properties: {
+    name: { type: "string", description: "The control's visible name." },
+    role: { type: "string", enum: roles },
+    near: {
+      type: "string",
+      description:
+        "The name of a control it sits next to, when two share a name.",
+    },
+  },
+  required: ["name"],
+  additionalProperties: false,
+});
+const desktopSteps = tool.parameters.properties.steps;
 const replySchema = Object.freeze({
   type: "object",
   properties: {
     answer: {
       type: "string",
       description:
-        "Brief answer for the person. Empty while steps are still needed.",
+        "Brief answer for the person. Empty while steps are still needed. With steps, what to tell the person once every step is confirmed.",
     },
-    steps: { ...tool.parameters.properties.steps, minItems: 0 },
+    steps: {
+      ...desktopSteps,
+      minItems: 0,
+      maxItems: planSteps,
+      items: {
+        ...desktopSteps.items,
+        properties: {
+          ...desktopSteps.items.properties,
+          target: {
+            ...described(clickable),
+            description:
+              "For a click instead of x,y: the control to click, by meaning. SkyFall finds it.",
+          },
+          expect: {
+            type: "object",
+            description: "What should be on the screen after this step.",
+            properties: {
+              target: described([
+                ...clickable,
+                "edit",
+                "combobox",
+                "list",
+                "listitem",
+                "scroll",
+              ]),
+            },
+            required: ["target"],
+            additionalProperties: false,
+          },
+        },
+      },
+    },
   },
   required: ["answer", "steps"],
   additionalProperties: false,
@@ -331,7 +391,7 @@ const limits = Object.freeze({
   stepText: 200,
   stepField: 40,
   // Steps per history entry: the reply schema's own limit.
-  steps: 8,
+  steps: planSteps,
   // Claude Code caps piped stdin at 10 MB.
   stdin: 9 * 1024 * 1024,
   line: 2 * 1024 * 1024,
@@ -366,6 +426,20 @@ function compactStep(step) {
     else if (Number.isFinite(step[key])) out[key] = step[key];
   if (typeof step.text === "string")
     out.text = clip(step.text, limits.stepText);
+  // A plan's own description of a target, clipped like text.
+  const words = (target) => {
+    if (!target || typeof target !== "object") return undefined;
+    const kept = {};
+    for (const key of ["role", "name", "near"])
+      if (typeof target[key] === "string")
+        kept[key] = clip(
+          target[key],
+          key === "role" ? limits.stepField : limits.stepText,
+        );
+    return kept;
+  };
+  if (step.target) out.target = words(step.target);
+  if (step.expect?.target) out.expect = { target: words(step.expect.target) };
   return out;
 }
 
@@ -487,6 +561,8 @@ const stepKeys = Object.freeze([
   "dy",
   "seconds",
   "effect",
+  "target",
+  "expect",
 ]);
 // The type and range of each step key, as the `desktop` tool schema in
 // app/commands.js states them (positions and sizes 0 to 1000, dy an integer,
@@ -508,6 +584,9 @@ const keyChecks = Object.freeze({
   dy: (value) => Number.isInteger(value) && Math.abs(value) <= 3000,
   seconds: (value) => Number.isInteger(value) && value >= 1 && value <= 15,
   effect: (value) => typeof value === "string" && effects.includes(value),
+  // Shapes only here; checkSteps() checks their words.
+  target: isObject,
+  expect: isObject,
 });
 
 // One proposed step, rebuilt from checked values only. A key that is not a
@@ -528,6 +607,10 @@ function checkStep(step) {
   for (const key of actionKeys[step.action])
     if (Object.hasOwn(step, key)) out[key] = step[key];
   out.effect = step.effect;
+  // Kept whatever the action, so checkSteps() refuses a target where it
+  // doesn't belong instead of it being dropped.
+  for (const key of ["target", "expect"])
+    if (Object.hasOwn(step, key)) out[key] = step[key];
   return out;
 }
 
@@ -543,7 +626,7 @@ function checkReply(output, { sawScreen }) {
     );
   const answer = output.answer.slice(0, limits.answer);
   const raw = output.steps;
-  if (!Array.isArray(raw) || raw.length > maxSteps)
+  if (!Array.isArray(raw) || raw.length > planSteps)
     throw bad(
       "Claude’s answer wasn’t in the agreed form, so SkyFall ignored it. Nothing was done.",
     );
@@ -555,7 +638,7 @@ function checkReply(output, { sawScreen }) {
   let steps;
   try {
     steps = raw.map(checkStep);
-    validate(steps);
+    checkSteps(steps, undefined, { plan: true });
   } catch (error) {
     throw bad(
       "Claude proposed steps that fail SkyFall’s checks, so none of them were run.",

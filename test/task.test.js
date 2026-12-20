@@ -1407,3 +1407,14 @@ test("a task can't complete as Done on steps that weren't verified", () => {
   stopped.cancel();
   assert.equal(stopped.reason, "Stopped.");
 });
+
+// LV2: screenshots sent to Claude, counted on the task and shown with it.
+test("a task counts the screenshots sent for it, and shows the count", () => {
+  const { Task } = require("../app/task");
+  const task = new Task({ objective: "Count" });
+  assert.equal(task.snapshot().screenshots, 0);
+  task.screenshot();
+  task.screenshot();
+  assert.equal(task.screenshots, 2);
+  assert.equal(task.snapshot().screenshots, 2);
+});

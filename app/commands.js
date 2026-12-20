@@ -535,12 +535,39 @@ const tool = {
     },
   },
 };
-function validate(steps) {
-  if (!Array.isArray(steps) || !steps.length || steps.length > maxSteps)
-    throw Error(`Expected 1–${maxSteps} actions`);
+// A plan from Claude (LV2, Q23) may hold up to 20 steps when every step is
+// described: no step has a position, each click names its target by meaning,
+// and every step has an expected outcome, its own (`expect`) or the one its
+// action carries (open: the app in front; type: the text in the field). A
+// wait has none, so it isn't described. Up to 8, a plan is checked as any
+// batch.
+const planSteps = 20;
+const targetActions = Object.freeze(["click", "double_click", "right_click"]);
+const described = (s) =>
+  s.x == null &&
+  s.y == null &&
+  (s.action === "type" || s.action === "open" || s.expect !== undefined) &&
+  (!targetActions.includes(s.action) || s.target !== undefined) &&
+  ["type", "open", "press", "scroll", ...targetActions].includes(s.action);
+function validate(steps, { plan = false } = {}) {
+  const most = plan ? planSteps : maxSteps;
+  if (!Array.isArray(steps) || !steps.length || steps.length > most)
+    throw Error(`Expected 1–${most} actions`);
+  if (steps.length > maxSteps && !steps.every((s) => s && described(s)))
+    throw Error(
+      `A plan over ${maxSteps} steps must be described: targets by meaning and expected outcomes`,
+    );
   for (const s of steps) {
     if (!s || !actions.includes(s.action)) throw Error("Unsupported action");
     const { action: a, x, y, w, h } = s;
+    // A target is a description of what to click, found on the laptop
+    // (app/locate.js). Never with a position, never for anything else.
+    if (s.target !== undefined) {
+      if (!targetActions.includes(a))
+        throw Error("Only a click takes a target");
+      if (x != null || y != null)
+        throw Error("A step has a position or a target, not both");
+    }
     if (
       ["open", "type", "press", "label"].includes(a) &&
       (typeof s.text !== "string" || !s.text || s.text.length > 5000)
@@ -604,4 +631,6 @@ module.exports = {
   validateCopy,
   tool,
   maxSteps,
+  planSteps,
+  targetActions,
 };

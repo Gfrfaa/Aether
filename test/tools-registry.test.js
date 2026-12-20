@@ -436,7 +436,8 @@ test("the act() path and the command line check steps through the registry", () 
       path.join(__dirname, "../app", file),
       "utf8",
     );
-    assert.match(source, /checkSteps\(steps\)/, file);
+    // main.js passes the plan option for Claude's batches (LV2).
+    assert.match(source, /checkSteps\(steps[,)]/, file);
   }
 });
 

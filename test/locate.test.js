@@ -298,9 +298,10 @@ test("every route off or missing: the locator finds nothing and throws nothing",
   // No look, no app: still nothing, still no throw.
   const bare = createLocator({ routes: [uiaRoute({ adapter: null })] });
   assert.equal(await bare.locate({ name: "Save" }), null);
-  // Today's step paths don't depend on it: LV2 wires it in.
+  // Saved workflows, the guard and the record don't depend on it. LV2 wires
+  // it into main.js for Claude's plans only.
   const fs = require("node:fs");
-  for (const file of ["workflows", "controls/guard", "task", "main"])
+  for (const file of ["workflows", "controls/guard", "task"])
     assert.ok(
       !fs
         .readFileSync(require.resolve(`../app/${file}`), "utf8")

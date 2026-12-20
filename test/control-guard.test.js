@@ -725,3 +725,28 @@ test("open aliases resolve to listed programs and still run without review", () 
     assert.equal(needsReview(step), false, text);
   }
 });
+
+// LV2: a target Claude described is checked again just before the guard's
+// own native press, after the question, and a no means nothing is pressed.
+test("a located target is confirmed after approval and just before a native press", async () => {
+  const { guard, events } = setup({ screen: ["before", "after"] });
+  await guard.observe("before");
+  const pressed = await guard.before(click, noop, {
+    confirm: async () => events.push("confirm"),
+    onInput: () => events.push("input"),
+  });
+  assert.equal(pressed.pressed, true);
+  assert.deepEqual(events, ["ask", "confirm", "input", "press"]);
+  const refused = setup({ screen: ["before", "after"] });
+  await refused.guard.observe("before");
+  await assert.rejects(
+    refused.guard.before(click, noop, {
+      confirm: async () => {
+        throw Error("Paused · not confirmed");
+      },
+      onInput: () => refused.events.push("input"),
+    }),
+    /not confirmed/,
+  );
+  assert.deepEqual(refused.events, ["ask"]);
+});

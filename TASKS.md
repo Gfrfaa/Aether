@@ -103,7 +103,7 @@ In build order. O = Opus, S = Sonnet. Owner questions Q5 to Q24 are in docs/over
 - [x] P4b · Checkpoints: pause, resume and restart from the last verified step (4D, O)
 - [x] 7A · Task queue, two lanes, background runner, task sheet (O and S). `app/task.js` `Tasks`; the queued task is the lease's first `wait` caller; the D20 CONTINUE/AMEND sorting, 7C roles and 7D schedules remain; laptop row 24 open
 - [x] LV1 · Locator: UI Automation, verified cache, confidence setting (O). `app/locate.js`, `expect.target` in `app/verify.js`, `targetConfidence` in `app/options.js`; no caller until LV2; laptop row 25 open; text fields can't pass a recheck until the helper's `matches` takes them
-- [ ] LV2 · Batched plans: target by meaning and expected outcome per step (O)
+- [x] LV2 · Batched plans: target by meaning and expected outcome per step (O). `checkSteps(…, { plan: true })`, Claude's reply schema (20 described steps), `execute()` with the locator, `judge()` `verified`, `Task#screenshots`; laptop row 26 open; the task list doesn't show the screenshot count yet (Codex UI); text fields still can't be clicked by target
 - [ ] DM1 · The rest of the read-only facts (O and S)
 - [ ] DM2 · Tier 1 changes with journal and undo (O)
 - [ ] DM3 · Journal, previews and Tier 2: processes, files, winget, power, networks (O)
