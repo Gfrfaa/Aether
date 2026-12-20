@@ -19,13 +19,9 @@ One script, about 30 minutes, the riskiest things first. It writes one results f
 
    The first `npm start` downloads Electron once. The pill appears. Quit the app from its tray icon before you run the kit.
 
-### From the CI-built package (once it exists)
+### From the CI-built package
 
-Step 7 of [prompt 15](prompts/15-prove-then-finish.md) builds an unsigned Windows package in CI. Until its report names the run and the commit, use the clone.
-
-1. On GitHub, open **Actions**, then the run for the commit the report names, and download its Windows package artifact.
-2. Unzip it into a folder of your own, for example `Downloads\app`.
-3. Double-click the app's `.exe`. Windows SmartScreen says the app is unrecognised because it isn't signed: click **More info**, then **Run anyway**.
+Follow [INSTALL-WINDOWS.md](INSTALL-WINDOWS.md): download the **aether-windows-x64-unsigned** artifact from the green CI run for the commit you were given, check its SHA-256, then run the Setup file (SmartScreen: **More info**, then **Run anyway**) or unzip the portable copy.
 
 The kit always tests the app in the clone, even if you also have the package. Quit the package before you run the kit.
 
