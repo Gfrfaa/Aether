@@ -28,7 +28,7 @@ function snapshot(...moves) {
   return task.snapshot();
 }
 
-test("the model has exactly the nine presentation states", () => {
+test("the model has exactly the eleven presentation states", () => {
   assert.deepEqual(
     [...presentation].sort(),
     [
@@ -39,6 +39,8 @@ test("the model has exactly the nine presentation states", () => {
       "idle",
       "listening",
       "paused",
+      "recording",
+      "recordingPaused",
       "speaking",
       "thinking",
     ].sort(),
@@ -528,6 +530,12 @@ const flows = {
     ["record", 10, { busy: true, recording: true }, "recording"],
     ["end", { kind: "done" }, { result: { kind: "done" } }, "done"],
   ],
+  "showing SkyFall how": [
+    ["watch", { state: "choosing" }, { watch: "choosing" }, "recording"],
+    ["watch", { state: "recording" }, { watch: "recording" }, "recording"],
+    ["watch", { state: "paused" }, { watch: "paused" }, "recording"],
+    ["watch", null, {}, "idle"],
+  ],
   "a note": [
     [
       "end",
@@ -589,4 +597,31 @@ test("an approval waiting beats speaking, and speaking beats completed", () => {
   assert.equal(state(speaking), "speaking");
   assert.equal(state({ result: speaking.result }), "completed");
   assert.equal(present(speaking).canStop, true);
+});
+
+test("a recording of the person shows as recording or recording paused, and can always be stopped", () => {
+  assert.equal(state({ watch: "recording" }), "recording");
+  assert.equal(state({ watch: "paused" }), "recordingPaused");
+  // Only a review is shown over it; a stale result or voice is not.
+  assert.equal(
+    state({ watch: "recording", approval: true }),
+    "awaitingApproval",
+  );
+  assert.equal(
+    state({
+      watch: "paused",
+      voice: true,
+      result: { kind: "notice" },
+      error: true,
+    }),
+    "recordingPaused",
+  );
+  assert.equal(state({ watch: "idle" }), "idle");
+  // Waiting for the person to pick the window already shows the indicator.
+  assert.equal(state({ watch: "choosing" }), "recording");
+  const shown = present({ watch: "paused", text: "Recording paused" });
+  assert.equal(shown.text, "Recording paused");
+  assert.equal(shown.canStop, true);
+  assert.equal(shown.progress, null);
+  assert.equal(present({ watch: "recording" }).canStop, true);
 });

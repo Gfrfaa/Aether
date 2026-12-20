@@ -116,10 +116,10 @@ In build order. O = Opus, S = Sonnet. Owner questions Q5 to Q24 are in docs/over
 - [ ] DM8 · Health check and comparison (S)
 - [ ] DM9 · Device answers in English, Hindi and Hinglish through the local router (S)
 - [ ] DM5 · Tier 3: fixed operations behind Windows' own prompt (O)
-- [x] 7C · Roles: planner, doer (the existing round) and checker inside the queue's request (O). `app/roles.js`; researcher, coding agent and memory manager left to the owner (QUESTIONS Q27); laptop row 31 (measurement and the checker on a real screen) open
+- [x] 7C · Roles: planner, doer (the existing round) and checker inside the queue's request (O). `app/roles.js`; researcher, coding agent and memory manager left to the owner (QUESTIONS Q27); laptop row 32 (measurement and the checker on a real screen) open
 - [ ] LV3 · OCR and image matching, audit of the local-model code, the model behind three calls, opt-in download (O)
 - [ ] LV4 · Laptop proof: candidates on real screenshots, five tasks three ways, wrong clicks counted (O)
-- [ ] 8A · Recording (O)
+- [x] 8A · Recording (O). `app/record/watch.js` (third helper, filtered in the helper), `app/record/session.js` (memory only, owner start, auto-pause, wipe on every ending), `recording`/`recordingPaused` in ui-state, pill `watch` message, `pill-watching` screens; laptop row 31 open; not yet: a Pause button on the pill, the one-recording pictures switch, files opened or saved and shortcuts used
 - [ ] 8B · Events to procedure (S and O)
 - [ ] 8C · Review, edit, dry run, versions (S)
 - [ ] 8D · Running a learned procedure (O)

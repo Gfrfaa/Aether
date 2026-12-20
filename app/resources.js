@@ -145,6 +145,9 @@ const kinds = Object.freeze([
   // The Windows Tier 1 change helper (app/controls/device-change.js), on
   // demand only.
   "device-changer",
+  // The Windows recording helper (app/record/watch.js), for one recording
+  // the person started (Phase 8A).
+  "recording",
   "desktop-helper",
   "claude",
   "model-client",

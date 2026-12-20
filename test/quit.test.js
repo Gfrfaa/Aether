@@ -31,6 +31,7 @@ const owned = {
   "device-helper": "the Windows device facts helper (app/controls/device.js)",
   "device-changer":
     "the Windows Tier 1 change helper (app/controls/device-change.js)",
+  recording: "the Windows recording helper (app/record/watch.js)",
 };
 
 test("quitting ends every helper SkyFall owns, all in the first tick", async (t) => {
@@ -150,6 +151,7 @@ const starts = {
   "controls/platform.js": { owned: "windows-helper" },
   "controls/device.js": { owned: "device-helper" },
   "controls/device-change.js": { owned: "device-changer" },
+  "record/watch.js": { owned: "recording" },
   "intelligence/claude-code.js": {
     owned: "claude",
     // `claude --version` and `claude auth status` run with a time limit.

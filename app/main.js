@@ -175,6 +175,8 @@ const {
 const { Numbers, numberCommand } = require("./controls/numbers");
 const { platformAccess } = require("./controls/platform");
 const { createDevice } = require("./controls/device");
+const { createWatch } = require("./record/watch");
+const { createRecording, recordCommand } = require("./record/session");
 const { say: sayFacts } = require("./device/facts");
 const { createChanger } = require("./controls/device-change");
 const {
@@ -472,6 +474,7 @@ function interfaceState() {
     busy,
     executing: executing !== undefined,
     recording: recordingShown,
+    watch: watchShown?.state,
     result: result && {
       kind: result.kind,
       ...(result.kind === "notice"
@@ -1040,6 +1043,46 @@ const deviceChanges = createChanges({
   tr,
 });
 resources.own("device-changer", () => deviceChanges.close());
+// Showing SkyFall how to do something (Phase 8A, PRODUCT.md LEARN-1 to
+// LEARN-9). Only the bar's typed command starts it; Stop, the emergency stop,
+// closing the bar and quitting end it. Events live in app/record/session.js,
+// in memory, and nothing is saved from them yet (8C).
+const recording = createRecording({
+  watch: createWatch(),
+  excludedList: () => excludedList(),
+  platform: process.platform,
+  onChange: (view) => recordingChanged(view),
+});
+resources.own("recording", () => recording.cancel("quit"));
+let watchShown = null;
+function recordingChanged(view) {
+  const { ended, steps, ...shown } = view;
+  watchShown = ended || shown.state === "idle" ? null : shown;
+  ui("watch", watchShown);
+  if (ended === "stop" || ended === "limit")
+    end(
+      "note",
+      ended === "limit"
+        ? tr("Recording stopped at the time limit. Nothing was saved.")
+        : tr("Recording stopped. Nothing was saved."),
+    );
+  else if (ended === "lost" || ended === "protocol")
+    end("note", tr("Recording stopped. Nothing was saved."));
+}
+async function startRecording() {
+  if (process.platform !== "win32" || waylandOnly)
+    return end("note", tr("Recording what you do works on Windows only."));
+  if (busy || executing !== undefined || reviewing())
+    return end("note", tr("Finish or stop the current task first."));
+  const result = await recording.start({ origin: "owner" });
+  if (result.ok || result.reason === "busy" || result.reason === "stopped")
+    return;
+  if (result.reason === "excluded")
+    return end("note", tr("SkyFall doesn’t record {name}.", result));
+  if (result.reason === "none")
+    return end("note", tr("No window was chosen. Nothing was recorded."));
+  end("note", tr("Recording isn’t available right now."));
+}
 // A device question, answered here in plain words (DEVICE-2). No AI request,
 // no screen capture and no input: the named tool is checked by the registry,
 // the helper reads one fixed kind, and the words come from app/device/facts.js.
@@ -2139,6 +2182,7 @@ function personStop() {
   claude.cancelLogin();
   stop();
   holdQueue();
+  recording.stop();
 }
 // SkyFall started again: from the taskbar's jump list (--stop, --settings) or
 // by the person. The jump list's Stop is the person's own.
@@ -3005,6 +3049,8 @@ async function act(steps, localOnly = false, options = {}) {
 async function runBatch(steps, localOnly, resolveStep, options = {}) {
   if (executing === epoch || reviewing())
     throw Error("Paused · Another action is pending.");
+  // SkyFall's own input is never sent while it records the person.
+  if (recording.active()) throw Error("Paused · Stop the recording first.");
   const token = (executing = epoch);
   countInput();
   let plan = null,
@@ -3951,6 +3997,8 @@ ipcMain.on("quit", (event) => {
 ipcMain.on("hide", (event) => {
   if (!fromBar(event)) return;
   stop();
+  // Its indicator would be hidden, so a recording ends too.
+  recording.cancel("hidden");
   if (!bar.isDestroyed()) bar.hide();
 });
 ipcMain.on("audio", (event, bytes) => {
@@ -4214,6 +4262,10 @@ ipcMain.on("command", (event, input) => {
   if (!input.trim() || input.length > 4000) return;
   // “Stop” typed in the bar stops here, like the Stop button. No model sees it.
   if (stopCommand(input, config.language)) return personStop();
+  // “Watch how I do this” starts a recording (Phase 8A). Only from here.
+  if (recordCommand(input) === "start") return void startRecording();
+  // While one is on, nothing else is asked.
+  if (recording.active()) return;
   // “Tasks” opens the task list (Phase 7A), here too. No model sees it.
   if (tasksCommand(input)) return showTasks(true);
   // “Schedule … daily at 9:00” typed in the bar (Phase 7D, SCHED-2): shown
@@ -5294,6 +5346,8 @@ function emergencyStop() {
   // the change helper; the last change is forgotten for undo.
   deviceHelper.close();
   deviceChanges.close();
+  // A recording ends and keeps nothing (LEARN-6).
+  recording.cancel("emergency");
   stop();
   done();
   end("note", tr("Stopped."));

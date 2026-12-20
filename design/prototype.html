@@ -6992,6 +6992,21 @@
               "win",
             ],
             [
+              "pill-watching",
+              "Watching how you do it",
+              "Learning by demonstration. The program, the elapsed time of ten minutes and Stop stay visible the whole time.",
+              () => pillScene(pill("rec", "Recording notepad, 0:42 of 10:00")),
+              "win",
+            ],
+            [
+              "pill-watching-paused",
+              "Watching, paused",
+              "Paused by itself for a password field, an excluded app or a Windows prompt, and says which. Stop stays.",
+              () =>
+                pillScene(pill("rec", "Recording paused in a password field")),
+              "win",
+            ],
+            [
               "pill-reply",
               "Reply",
               "A reply sheet keeps its title and exit visible while the body scrolls.",
