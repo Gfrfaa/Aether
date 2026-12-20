@@ -4,7 +4,7 @@
 //   node scripts/roles-bench.js --yes-use-my-subscription
 //
 // For five example requests it asks Claude, through the same ClaudeCode
-// provider and flags SkyFall uses, the first round twice: once as the doer
+// provider and flags Aether uses, the first round twice: once as the doer
 // alone, once with the planner first and its outline given to the doer. It
 // prints, per request and in total, the time and the number of Claude
 // requests for each way, and how many steps each first round proposed. It
