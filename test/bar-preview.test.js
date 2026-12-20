@@ -47,7 +47,15 @@ function loadBar(options = {}) {
           ?.children[0];
       },
       getContext: () => ({ measureText: (t) => ({ width: t.length * 7 }) }),
-      focus() {},
+      contains(node) {
+        return (
+          this === node ||
+          this.children.some((child) => child?.contains?.(node))
+        );
+      },
+      focus() {
+        sandbox.document.activeElement = this;
+      },
     };
   }
   const get = (id) => {
@@ -118,6 +126,7 @@ function loadBar(options = {}) {
     }),
     draw: (name) => element(name),
     h,
+    row: (title, detail, controls) => h(".ln", null, title, detail, controls),
     btn: (kind, label, onclick) => h("button." + kind, { onclick }, label),
     two: (...buttons) => h(".two", null, ...buttons),
     reason: (error) => error.message,
@@ -154,6 +163,7 @@ function loadBar(options = {}) {
     get,
     sent,
     processors,
+    focused: () => sandbox.document.activeElement,
     text: (id) => text(get(id)),
     // The two buttons under a message.
     buttons: () => get("sheet").children.at(-1).children,
@@ -1123,4 +1133,58 @@ test("when main says the utterance was sent, the microphone track is stopped", a
   // Anything else on that channel is ignored.
   await bar.ui("talk", "whatever");
   assert.equal(tracks.stopped, 1);
+});
+
+test("Task sheet refresh preserves scroll and the focused action across reordering", async () => {
+  const { get, ui, sent, focused } = loadBar({ windows: true });
+  const first = { id: "first", objective: "Same name", can: { stop: true } };
+  const second = {
+    id: "second",
+    objective: "Same name",
+    can: { pause: true, stop: true },
+  };
+  await ui("tasks", { open: true, waiting: [first, second] });
+  const sheet = get("sheet");
+  const action = (rowIndex) =>
+    sheet.children[rowIndex].children.at(-1).children.at(-1);
+  action(3).focus();
+  sheet.scrollTop = 140;
+  await ui("tasks", { running: [second], waiting: [first] });
+  assert.equal(sheet.scrollTop, 140);
+  assert.equal(focused(), action(2));
+  assert.deepEqual(sent, []);
+  focused().onclick();
+  assert.deepEqual(sent, [["task", "stop", "second"]]);
+});
+
+test("Removing a task action returns focus to Close without acting on another task", async () => {
+  const { get, ui, sent, focused } = loadBar({ windows: true });
+  const sheet = get("sheet");
+  const item = { id: "a", objective: "A", can: { pause: true, stop: true } };
+  await ui("tasks", { open: true, waiting: [item] });
+  sheet.children.at(-1).children.at(-1).children[0].focus();
+  await ui("tasks", {
+    waiting: [
+      { ...item, id: "b" },
+      { ...item, can: { resume: true, stop: true } },
+    ],
+  });
+  assert.equal(focused(), sheet.firstChild.children.at(-1));
+  assert.equal(focused()["aria-label"], "Close");
+  focused().onclick();
+  await ui("tasks", { waiting: [item] });
+  assert.equal(sheet.hidden, true);
+  assert.deepEqual(sent, []);
+});
+
+test("A task update leaves focus in the draft when the list has no focused control", async () => {
+  const { get, ui, focused } = loadBar({ windows: true });
+  await ui("tasks", { open: true });
+  get("prompt").focus();
+  get("sheet").scrollTop = 72;
+  await ui("tasks", {
+    waiting: [{ id: "a", objective: "Example", can: { stop: true } }],
+  });
+  assert.equal(focused(), get("prompt"));
+  assert.equal(get("sheet").scrollTop, 72);
 });

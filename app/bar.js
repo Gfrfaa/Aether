@@ -425,19 +425,35 @@ const taskGroups = [
 ];
 function taskSheet(view) {
   if (!view || typeof view !== "object") return;
-  const showing = !$("sheet").hidden && $("sheet").dataset.kind === "tasks";
+  const sheet = $("sheet");
+  const showing = !sheet.hidden && sheet.dataset.kind === "tasks";
   if (!view.open && !showing) return;
-  const act = (name, id) => () => sky.send("task", name, id);
+  const top = showing ? sheet.scrollTop : 0;
+  const focused =
+    showing && sheet.contains(document.activeElement)
+      ? document.activeElement
+      : null;
+  // Labels can repeat and rows can move between groups. Only restore the
+  // same action for the same task, never the button at the old position.
+  let match;
+  const action = (label, name, id) => {
+    const button = btn("sec", label, () => sky.send("task", name, id));
+    button.dataset.taskId = id;
+    button.dataset.taskAction = name;
+    if (focused?.dataset.taskId === id && focused?.dataset.taskAction === name)
+      match = button;
+    return button;
+  };
   const controls = (task) => {
     const can = task.can || {};
     return h(
       "span",
       null,
-      can.up && btn("sec", tr("Up"), act("up", task.id)),
-      can.down && btn("sec", tr("Down"), act("down", task.id)),
-      can.pause && btn("sec", tr("Pause"), act("pause", task.id)),
-      can.resume && btn("sec", tr("Resume"), act("resume", task.id)),
-      can.stop && btn("sec", tr("Stop"), act("stop", task.id)),
+      can.up && action(tr("Up"), "up", task.id),
+      can.down && action(tr("Down"), "down", task.id),
+      can.pause && action(tr("Pause"), "pause", task.id),
+      can.resume && action(tr("Resume"), "resume", task.id),
+      can.stop && action(tr("Stop"), "stop", task.id),
     );
   };
   const sections = [];
@@ -455,20 +471,24 @@ function taskSheet(view) {
       );
   }
   if (!sections.length) sections.push(h("p.sp2", null, tr("No tasks.")));
+  const close = h(
+    "button.rnd",
+    { type: "button", "aria-label": tr("Close"), onclick: closeSheet },
+    draw("close"),
+  );
   openSheet(
     "tasks",
     h(
       ".replyHead",
       null,
       h("b.sh", { role: "heading", "aria-level": "1" }, tr("Tasks")),
-      h(
-        "button.rnd",
-        { type: "button", "aria-label": tr("Close"), onclick: closeSheet },
-        draw("close"),
-      ),
+      close,
     ),
     ...sections,
   );
+  sheet.scrollTop = top;
+  if (match) match.focus({ preventScroll: true });
+  else if (focused) close.focus();
 }
 // A problem or a decision. The main process sends the words and names the
 // action behind each button. Nothing here can approve anything.
