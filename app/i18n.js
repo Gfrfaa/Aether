@@ -1,4 +1,6 @@
 const korean = {
+  "Save or discard your changes first.":
+    "먼저 변경 사항을 저장하거나 취소하세요.",
   "Waiting until you stop typing…": "입력을 멈출 때까지 기다리는 중…",
   "Waiting until you let go of the mouse…":
     "마우스 버튼을 놓을 때까지 기다리는 중…",
@@ -979,6 +981,7 @@ const korean = {
 };
 
 const simplifiedChinese = {
+  "Save or discard your changes first.": "请先保存或放弃更改。",
   "Waiting until you stop typing…": "正在等你停止打字…",
   "Waiting until you let go of the mouse…": "正在等你松开鼠标…",
   "Waiting until you stop moving the mouse…": "正在等你停止移动鼠标…",
@@ -1951,6 +1954,7 @@ const simplifiedChinese = {
 };
 
 const traditionalChinese = {
+  "Save or discard your changes first.": "請先儲存或捨棄變更。",
   "Waiting until you stop typing…": "正在等你停止打字…",
   "Waiting until you let go of the mouse…": "正在等你放開滑鼠…",
   "Waiting until you stop moving the mouse…": "正在等你停止移動滑鼠…",

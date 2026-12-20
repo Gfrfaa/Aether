@@ -13,11 +13,8 @@
     <link rel="stylesheet" href="bar.css" />
   </head>
   <body class="settings-window">
-    <!-- A minimal host for the Settings pages in their own window, until the
-         Windows renderer replaces it. The pages are app/settings.js. -->
-    <main id="bar" class="surface">
-      <button id="gear" type="button" hidden></button>
-      <section id="settings"></section>
+    <main id="bar" class="surface windows">
+      <section id="settings" aria-label="Settings"></section>
     </main>
     <script src="i18n.js"></script>
     <script src="speak.js"></script>

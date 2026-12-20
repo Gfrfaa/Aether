@@ -1,5 +1,5 @@
-// Settings, one page at a time inside the bar. Changes apply at once. If one
-// can't be saved, the control goes back and the page says why.
+// Both settings hosts use the same controls, validation and save behavior.
+const separateSettings = document.body.classList.contains("settings-window");
 let page = "";
 const here = () =>
   tr(
@@ -258,6 +258,18 @@ const windowsVoices = () =>
   (globalThis.speechSynthesis?.getVoices?.() || []).filter(
     (voice) => voice.localService === true,
   );
+// Only cancel the test sentence owned by this page. A spoken answer in
+// the bar has its own lifetime and its own Stop handling.
+let voiceTest;
+function stopVoiceTest() {
+  if (!voiceTest) return;
+  voiceTest = undefined;
+  if (typeof speaker === "undefined" || !speaker.speaking)
+    globalThis.speechSynthesis?.cancel();
+}
+window.addEventListener("pagehide", stopVoiceTest);
+window.addEventListener("blur", stopVoiceTest);
+
 // The Windows voice that speaks (Phase 3D): the choice, a Test button that says
 // one fixed sentence, and which languages have no voice on this computer.
 function speakingVoice() {
@@ -272,7 +284,8 @@ function speakingVoice() {
       setting: prefs.language,
       lang: prefs.locale || navigator.language,
     });
-    globalThis.speechSynthesis?.cancel();
+    stopVoiceTest();
+    if (typeof speaker !== "undefined" && speaker.speaking) return;
     note.hidden = !!pick;
     note.className = "tip warn";
     if (!pick) {
@@ -284,6 +297,10 @@ function speakingVoice() {
     const said = new SpeechSynthesisUtterance(text);
     said.voice = pick;
     said.lang = pick.lang;
+    voiceTest = said;
+    said.onend = said.onerror = () => {
+      if (voiceTest === said) voiceTest = undefined;
+    };
     globalThis.speechSynthesis.speak(said);
   });
   const missing = speak.missingVoices(voices, ["hi", "en", "ko", "zh"]);
@@ -842,6 +859,11 @@ const pages = {
         }),
       ),
       two(
+        separateSettings &&
+          btn("sec", tr("Discard"), () => {
+            area.value = prefs.preferences;
+            go("more");
+          }),
         btn(
           "pri",
           tr("Save"),
@@ -891,8 +913,14 @@ const titles = {
 };
 
 let recording = false,
+  shortcutPending,
   // Which keys are being recorded: the open shortcut or push-to-talk.
   recordingFor = "shortcut";
+function cancelShortcut() {
+  shortcutPending = undefined;
+  stopRecording();
+  sky.invoke("shortcut", "cancel").catch(fail);
+}
 function stopRecording() {
   if (!recording) return;
   recording = false;
@@ -975,18 +1003,29 @@ async function onShortcutKey(event) {
   );
 }
 function cancelRecording() {
-  stopRecording();
-  sky.invoke("shortcut", "cancel");
+  cancelShortcut();
   go(recordingFor);
 }
 async function recordShortcut(page = "shortcut") {
+  if (recording || shortcutPending) return;
+  const token = (shortcutPending = {});
+  try {
+    await sky.invoke(
+      "shortcut",
+      "record",
+      "",
+      page === "talk" ? "talk" : undefined,
+    );
+  } catch (error) {
+    if (shortcutPending === token) {
+      shortcutPending = undefined;
+      fail(error);
+    }
+    return;
+  }
+  if (shortcutPending !== token) return;
+  shortcutPending = undefined;
   recordingFor = page;
-  await sky.invoke(
-    "shortcut",
-    "record",
-    "",
-    page === "talk" ? "talk" : undefined,
-  );
   recording = true;
   const box = caps([], "rec");
   box.append(tr("Press the keys you want"));
@@ -1009,22 +1048,24 @@ async function recordShortcut(page = "shortcut") {
 // Draw a page under its title. The main page keeps the bar on top instead.
 function draw1(title, back, ...nodes) {
   const main = !title;
-  panel.classList.toggle("paged", !main);
-  if (onWindows()) setRoom();
+  if (!separateSettings) {
+    panel.classList.toggle("paged", !main);
+    if (onWindows()) setRoom();
+  }
   $("settings").replaceChildren(
-    ...(main
+    ...(main && !separateSettings
       ? []
       : [
           h(
             ".head",
             null,
-            round("", tr("Back"), "back", () => go(back)),
+            !main && round("", tr("Back"), "back", () => go(back)),
             h(
               "span",
               { role: "heading", "aria-level": "1", tabindex: "-1" },
-              tr(title),
+              main ? tr("Settings") : tr(title),
             ),
-            round("", tr("Close"), "close", closeSettings),
+            !separateSettings && round("", tr("Close"), "close", closeSettings),
           ),
         ]),
     ...nodes.flat().filter(Boolean),
@@ -1032,7 +1073,9 @@ function draw1(title, back, ...nodes) {
 }
 const positions = new Map();
 function go(next) {
-  stopRecording();
+  stopVoiceTest();
+  if (separateSettings && keepEditing()) return;
+  if (recording || shortcutPending) cancelShortcut();
   const settings = $("settings");
   const from = page;
   const [title, back] = titles[next] || [];
@@ -1044,23 +1087,27 @@ function go(next) {
     checkClaude();
   const opener = settings.querySelector(`[data-page="${from}"]`);
   settings.scrollTop = opener ? (positions.get(next) ?? 0) : 0;
-  refresh();
+  if (!separateSettings) refresh();
   if (opener) return opener.focus();
   // Start at the search field or the title, so Tab reaches the controls next.
-  if (next !== "main")
+  if (separateSettings || next !== "main")
     settings.querySelector("input.find, [role=heading]").focus();
 }
 function openSettings(next = "main") {
   if (prefs?.wayland) return;
-  closeSheet();
+  if (separateSettings) {
+    if (recording || shortcutPending || next === page || keepEditing()) return;
+    if (typeof next !== "string") next = "main";
+  } else closeSheet();
   positions.clear();
   page = "";
   $("settings").hidden = false;
   go(Object.hasOwn(pages, next) ? next : "main");
 }
 function closeSettings() {
-  if (recording) sky.invoke("shortcut", "cancel");
-  stopRecording();
+  stopVoiceTest();
+  if (separateSettings) return sky.send("close");
+  if (recording || shortcutPending) cancelShortcut();
   $("settings").hidden = true;
   $("settings").replaceChildren();
   panel.classList.remove("paged");
@@ -1080,16 +1127,21 @@ function applyPrefs(next) {
   prefs = next;
   // The in-bar page has the speaker; the Settings window has none.
   if (prefs.speak === "off" && typeof speaker !== "undefined") speaker.cancel();
-  input.lang = prefs.language === "auto" ? "" : prefs.language;
-  refresh();
+  if (!separateSettings) {
+    input.lang = prefs.language === "auto" ? "" : prefs.language;
+    refresh();
+  }
   if (
     !page ||
     recording ||
+    shortcutPending ||
     ["instructions", "models", "language"].includes(page)
   )
     return;
   const top = $("settings").scrollTop;
-  const list = () => [...$("settings").querySelectorAll("button, input")];
+  const list = () => [
+    ...$("settings").querySelectorAll("[role=heading], button, input"),
+  ];
   const at = list().indexOf(document.activeElement);
   const [title, back] = titles[page] || [];
   draw1(title, back, pages[page]());
@@ -1097,41 +1149,43 @@ function applyPrefs(next) {
   list()[at]?.focus({ preventScroll: true });
 }
 
-$("gear").onclick = () =>
-  $("settings").hidden ? openSettings() : closeSettings();
-// Clicking anywhere else closes Settings, in the bar or in another app. Not
-// while that would lose something: text that isn't saved, keys being recorded
-// or a permission people are turning on in the system's own settings.
-function leaveSettings() {
-  if ($("settings").hidden || recording) return;
-  const area = $("settings").querySelector("textarea");
-  if (area && area.value !== prefs.preferences) return;
-  if (page === "access" && accessRows().some((r) => r.off)) return;
-  closeSettings();
+if (!separateSettings) {
+  $("gear").onclick = () =>
+    $("settings").hidden ? openSettings() : closeSettings();
+  // Clicking anywhere else closes Settings, in the bar or in another app. Not
+  // while that would lose something: text that isn't saved, keys being recorded
+  // or a permission people are turning on in the system's own settings.
+  function leaveSettings() {
+    if ($("settings").hidden || recording) return;
+    const area = $("settings").querySelector("textarea");
+    if (area && area.value !== prefs.preferences) return;
+    if (page === "access" && accessRows().some((r) => r.off)) return;
+    closeSettings();
+  }
+  window.addEventListener("blur", leaveSettings);
+  panel.addEventListener("pointerdown", ({ target }) => {
+    if (!$("settings").contains(target) && !$("gear").contains(target))
+      leaveSettings();
+  });
+  sky
+    .invoke("settings")
+    .then(async (saved) => {
+      setPlatform(saved.platform);
+      setUiLanguage(saved.locale);
+      applyPrefs(saved);
+      // A login launch stays quiet: no microphone, screen or ChatGPT process
+      // until the bar is opened and the person asks.
+      if (
+        !saved.wayland &&
+        !saved.startedAtLogin &&
+        saved.onboarded &&
+        !saved.autoListen &&
+        saved.provider === "chatgpt"
+      )
+        sky.send("warm");
+      settled = true;
+      offer();
+      await listenOnOpen();
+    })
+    .catch(fail);
 }
-window.addEventListener("blur", leaveSettings);
-panel.addEventListener("pointerdown", ({ target }) => {
-  if (!$("settings").contains(target) && !$("gear").contains(target))
-    leaveSettings();
-});
-sky
-  .invoke("settings")
-  .then(async (saved) => {
-    setPlatform(saved.platform);
-    setUiLanguage(saved.locale);
-    applyPrefs(saved);
-    // A login launch stays quiet: no microphone, screen or ChatGPT process
-    // until the bar is opened and the person asks.
-    if (
-      !saved.wayland &&
-      !saved.startedAtLogin &&
-      saved.onboarded &&
-      !saved.autoListen &&
-      saved.provider === "chatgpt"
-    )
-      sky.send("warm");
-    settled = true;
-    offer();
-    await listenOnOpen();
-  })
-  .catch(fail);
