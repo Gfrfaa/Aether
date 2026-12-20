@@ -99,6 +99,28 @@ test("SkyFall's folder is copied to Aether's once, and the old one is kept", () 
   assert.deepEqual(again.copied, []);
 });
 
+test("a folder Electron made before the copy, with only its crash folder, still gets everything", () => {
+  // Electron makes Crashpad (and on some systems a GPU cache) in the new
+  // folder before the app's code runs, so the folder is already there.
+  const { app, appData, target } = fakeApp();
+  const old = skyfall(appData);
+  write(path.join(target, "Crashpad", "client_id"), "electron's");
+  write(path.join(target, "GPUPersistentCache", "GPUCache", "x"), "gpu");
+  const result = migrateUserData({ app });
+  assert.equal(result.from, "SkyFall");
+  assert.equal(result.use, undefined);
+  const now = tree(target);
+  assert.equal(now["Local State"], '{"os_crypt":{"encrypted_key":"k"}}');
+  assert.equal(now["store.json"], '{"version":3}');
+  assert.equal(now["connector/1.0/connector.tgz"], "bits");
+  assert.equal(now["models/small.gguf"], "weights");
+  // Electron's own files stay as they were.
+  assert.equal(now["Crashpad/client_id"], "electron's");
+  assert.ok(now[MARKER]);
+  assert.equal(fs.existsSync(path.join(old, "store.json")), true);
+  assert.deepEqual(fs.readdirSync(appData).sort(), ["Aether", "SkyFall"]);
+});
+
 test("copied files and folders are private to the person", (t) => {
   if (process.platform === "win32") return t.skip("POSIX modes only");
   const { app, appData, target } = fakeApp();

@@ -13,7 +13,9 @@ const path = require("node:path");
 //   move, by a rename in the same folder, because they can be gigabytes;
 //   if that rename fails they stay where they were.
 // - The copy is made in a staging folder and renamed into place only when
-//   every file arrived. If anything fails, the staging copy (ours) is
+//   every file arrived. If Electron already made the new folder (it makes
+//   Crashpad there before this code runs), each copied entry is renamed in
+//   beside Electron's own. If anything fails, the staging copy (ours) is
 //   removed and this run uses the SkyFall folder itself, so the next start
 //   tries again and nothing is missing meanwhile.
 // - Links are never followed. Folders are made private (0700) and files
@@ -57,6 +59,9 @@ const skipped = new Set([
 ]);
 // Moved, not copied, once the copy is in place.
 const moved = ["models"];
+// Electron makes the new folder (Crashpad, a GPU cache) before the app's
+// code runs. A folder without any of these is not yet the app's own.
+const ownMarks = [...own, "Local State", MARKER];
 
 const exists = (io, file) => {
   try {
@@ -162,7 +167,9 @@ function migrateUserData({
   const source = path.join(appData, BEFORE);
   if (path.resolve(source) === path.resolve(target) || !isFolder(io, source))
     return fromOpensky(io, path.join(appData, OPENSKY), target);
-  if (exists(io, target)) return intoExisting(io, source, target, now);
+  const made = exists(io, target);
+  if (made && ownMarks.some((name) => exists(io, path.join(target, name))))
+    return intoExisting(io, source, target, now);
 
   // A staging copy left by a crash is ours, a copy; clear it first. One
   // younger than ten minutes may be another start's copy in progress.
@@ -179,13 +186,25 @@ function migrateUserData({
   }
   const staging = path.join(appData, prefix + pid);
   let copied;
-  try {
-    copied = copyTree(io, source, staging);
-    io.writeFileSync(path.join(staging, MARKER), note(BEFORE, now), {
+  const mark = (dir) =>
+    io.writeFileSync(path.join(dir, MARKER), note(BEFORE, now), {
       flag: "wx",
       mode: 0o600,
     });
-    io.renameSync(staging, target);
+  try {
+    copied = copyTree(io, source, staging);
+    if (!made) {
+      mark(staging);
+      io.renameSync(staging, target);
+    } else {
+      // Electron's own entries stay; each copied one moves in beside them,
+      // and the note is written last.
+      for (const name of copied)
+        if (!exists(io, path.join(target, name)))
+          io.renameSync(path.join(staging, name), path.join(target, name));
+      io.rmSync(staging, { recursive: true, force: true });
+      mark(target);
+    }
   } catch {
     try {
       io.rmSync(staging, { recursive: true, force: true });
