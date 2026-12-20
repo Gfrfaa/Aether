@@ -382,3 +382,11 @@ test("stopping the private model while it sorts prevents everything after it", a
   assert.deepEqual(setupResult.done, []);
   assert.deepEqual(setupResult.errors, []);
 });
+
+test("a submitted utterance tells the main process before it is sent", async () => {
+  const order = [];
+  const { client } = setup({ ended: () => order.push("ended") });
+  client.ask = async () => order.push("ask");
+  await client.speech.submit(Buffer.alloc(0));
+  assert.deepEqual(order, ["ended", "ask"]);
+});

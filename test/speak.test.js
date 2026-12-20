@@ -656,3 +656,54 @@ test("which languages have no voice on this computer", () => {
     ["hi"],
   );
 });
+
+test("Arabic, Cyrillic and Tamil text need a voice of their own script", () => {
+  const arabic = "الساعة الثالثة الآن.";
+  const russian = "Сейчас три часа.";
+  const tamil = "இப்போது மணி மூன்று.";
+  assert.equal(speak.scriptOf(arabic), "arabic");
+  assert.equal(speak.scriptOf(russian), "cyrillic");
+  assert.equal(speak.scriptOf(tamil), "tamil");
+  const hoda = voice("Hoda", "ar-EG");
+  const irina = voice("Irina", "ru-RU");
+  const valluvar = voice("Valluvar", "ta-IN");
+  // Never the English voice, nor the chosen one when it can't read them.
+  for (const text of [arabic, russian, tamil]) {
+    assert.equal(speak.voiceFor([zira, heera], { text }), null);
+    assert.equal(speak.voiceFor([zira, swara], { text, name: "Swara" }), null);
+  }
+  assert.equal(speak.voiceFor([zira, hoda], { text: arabic }), hoda);
+  assert.equal(speak.voiceFor([zira, irina], { text: russian }), irina);
+  assert.equal(speak.voiceFor([zira, valluvar], { text: tamil }), valluvar);
+  // A Russian voice doesn't read Arabic.
+  assert.equal(speak.voiceFor([irina], { text: arabic }), null);
+  // A script with no table entry is left unsaid.
+  assert.equal(speak.scriptOf("ᏣᎳᎩ ᎦᏬᏂᎯᏍᏗ"), "other");
+  assert.equal(
+    speak.voiceFor([zira, hoda, irina], { text: "ᏣᎳᎩ ᎦᏬᏂᎯᏍᏗ" }),
+    null,
+  );
+});
+
+test("a chosen voice for another script doesn't read Latin text", () => {
+  const text = "Opening the calculator.";
+  assert.equal(speak.voiceFor([zira, swara], { text, name: "Swara" }), zira);
+  const irina = voice("Irina", "ru-RU");
+  assert.equal(speak.voiceFor([zira, irina], { text, name: "Irina" }), zira);
+  // An Arabic interface still says English words with an English voice.
+  const hoda = voice("Hoda", "ar-EG");
+  assert.equal(
+    speak.voiceFor([zira, hoda], { text, setting: "en", lang: "ar" }),
+    zira,
+  );
+});
+
+test("an Arabic sentence with no Arabic voice is skipped, never read in English", () => {
+  const { synth, it } = speaker([zira]);
+  it.say({ id: 11, text: "Done. الساعة الثالثة الآن." });
+  assert.deepEqual(
+    synth.spoken.map((u) => u.text),
+    ["Done."],
+  );
+  assert.deepEqual(it.skipped, ["arabic"]);
+});

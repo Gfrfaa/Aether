@@ -70,7 +70,11 @@ class ChatCompletions {
         this.interrupt();
         this.status("Listening…");
       },
-      (audio, pending) => this.ask(null, audio, pending),
+      (audio, pending) => {
+        // The utterance is over: push-to-talk closes the microphone now.
+        this.ended?.();
+        return this.ask(null, audio, pending);
+      },
       this.prepare,
       this.rate,
     );

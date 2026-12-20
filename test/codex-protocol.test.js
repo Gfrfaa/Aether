@@ -180,3 +180,33 @@ test("closed Subscription ignores late ask and audio calls", async () => {
   assert.equal(frames, 0);
   assert.deepEqual(statuses, []);
 });
+
+test("a submitted utterance tells the main process before it is sent", async () => {
+  const { Subscription } = require("../app/codex");
+  class Mock {
+    async start() {}
+    async request() {}
+    send() {}
+    close() {}
+  }
+  const order = [];
+  const bot = new Subscription(
+    null,
+    {
+      arm() {},
+      cancel() {},
+      status() {},
+      preferences: "",
+      frame: async () => "",
+      act: async () => {},
+      done() {},
+      error() {},
+      ended: () => order.push("ended"),
+    },
+    Mock,
+  );
+  bot.ask = async () => order.push("ask");
+  bot.speech.submit("data:audio/wav;base64,");
+  await tick();
+  assert.deepEqual(order, ["ended", "ask"]);
+});

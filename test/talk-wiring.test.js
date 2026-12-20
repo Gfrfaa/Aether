@@ -15,10 +15,13 @@ function speech(state = {}) {
     {
       active: false,
       finished: 0,
+      // The way app/speech.js ends an utterance: the client's submit tells
+      // the main process at once (its `ended` callback).
       finish() {
         if (!this.active) return false;
         this.active = false;
         this.finished++;
+        this.ended?.();
         return true;
       },
       reset() {},
@@ -46,7 +49,7 @@ async function listening({ main, record, press }) {
   await settle();
   assert.equal(uis(main, "listen").length >= 1, true, "the bar was asked");
   await main.invoke("voice");
-  record.instance.speech = speech();
+  record.instance.speech = speech({ ended: () => record.instance.ended?.() });
   assert.equal(main.inside.now().voice, true);
 }
 
@@ -263,4 +266,84 @@ test("a press while a reply is spoken silences it, then listens", async (t) => {
     uis(s.main, "cancel").length + uis(s.main, "reset").length >= 1,
     true,
   );
+});
+
+test("a push-to-talk request is answered aloud with the default speak setting", async (t) => {
+  const s = setup(t);
+  assert.equal(s.main.inside.settings().speak ?? "voice", "voice");
+  await listening(s);
+  s.record.instance.speech.active = true;
+  s.press();
+  assert.equal(s.main.inside.now().voice, false);
+  // The transcript arrives and the model answers, with the microphone closed.
+  s.record.instance.workflow?.("What time is it?");
+  s.record.instance.done("It is three.");
+  await settle();
+  assert.equal(on(s.main.sent, "say").length, 1);
+  // A typed request afterwards is not said.
+  s.main.command("And the date?");
+  await settle();
+  s.record.instance.done("It is the 20th.");
+  await settle();
+  assert.equal(on(s.main.sent, "say").length, 1);
+});
+
+test("an utterance that ends on a pause closes the microphone too", async (t) => {
+  const s = setup(t);
+  await listening(s);
+  // app/speech.js ended the utterance after the pause: no second press.
+  s.record.instance.ended();
+  assert.equal(s.main.inside.now().voice, false);
+  assert.deepEqual(uis(s.main, "talk").at(-1).slice(1), ["talk", "done"]);
+});
+
+test("without push-to-talk an utterance leaves the microphone open", async (t) => {
+  const s = setup(t);
+  await listening(s);
+  s.main.inside.setConfig({ talkKeys: "" });
+  s.record.instance.ended();
+  assert.equal(s.main.inside.now().voice, true);
+});
+
+test("a press that closes the microphone leaves a paused task paused", async (t) => {
+  const s = setup(t, { script: () => new Promise(() => {}) });
+  const { main, press } = s;
+  main.command("Look further down the page");
+  await settle();
+  const task = main.tasks.current;
+  main.inside.stop("Paused · You took control");
+  assert.equal(task.status, "PAUSED");
+  await listening(s);
+  press();
+  await settle();
+  assert.equal(main.inside.now().voice, false);
+  assert.equal(task.status, "PAUSED");
+});
+
+test("letting go of the pill with nothing heard closes the microphone", async (t) => {
+  const s = setup(t);
+  await listening(s);
+  s.main.send("talk");
+  await settle();
+  assert.equal(s.main.inside.now().voice, false);
+  assert.equal(s.record.instance.speech.finished, 0);
+});
+
+test("the bar's release works from the saved keys even if another app took the key", async (t) => {
+  const record = {};
+  const main = loadMain(t, {
+    platform: "win32",
+    driver: desk(),
+    client: fakeClient(async () => "Done", record),
+  });
+  main.shortcuts.taken.push(KEYS);
+  main.inside.setConfig({ talkKeys: KEYS });
+  main.inside.startTalk();
+  assert.equal(main.inside.settings().talkKeysState, "taken");
+  const s = { main, record };
+  await main.invoke("voice");
+  record.instance.speech = speech({ active: true });
+  s.main.send("talk");
+  assert.equal(s.record.instance.speech.finished, 1);
+  assert.equal(s.main.inside.now().voice, false);
 });

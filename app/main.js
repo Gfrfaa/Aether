@@ -343,7 +343,10 @@ let speechId = 0,
   saying = 0,
   speakingNow = 0,
   // The request in progress was typed, not said.
-  typedRequest = false;
+  typedRequest = false,
+  // The request in progress was said: an utterance was submitted. Apart from
+  // `voice`, because push-to-talk closes the microphone before the reply.
+  spokenRequest = false;
 // Ends speech: the number moves on, so whatever the bar reports for the old
 // reply is ignored. The bar silences itself on the same messages.
 function silence() {
@@ -364,7 +367,7 @@ function speakMode() {
 function sayReply() {
   const mode = speakMode();
   if (mode === "off" || approvalShown || reviewing()) return false;
-  return mode === "always" || (voice && !typedRequest);
+  return mode === "always" || ((voice || spokenRequest) && !typedRequest);
 }
 function noteShown(name, data) {
   if (name === "end") {
@@ -1885,6 +1888,7 @@ function stop(message = "") {
   // Release the OCR pool with the session; a new one is built on demand.
   closeLabelWorker();
   voice = busy = holding = false;
+  spokenRequest = false;
   visibility?.restore();
   presence?.setToolTip("SkyFall");
   globalShortcut.unregister("Escape");
@@ -1942,15 +1946,18 @@ function finish(message, kind = "done") {
   busy = false;
   end(kind, message);
   ui("busy", false);
-  if (!voice) {
-    if (!numbers.active) globalShortcut.unregister("Escape");
-    ui("release");
-    clearTimeout(idleTimer);
-    idleTimer = setTimeout(() => {
-      live?.close();
-      live = null;
-    }, 90000);
-  }
+  if (!voice) idle();
+}
+// Nothing is listening and nothing runs: the bar lets go of the screen
+// stream and the connection closes if nothing new starts soon.
+function idle() {
+  if (!numbers.active) globalShortcut.unregister("Escape");
+  ui("release");
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => {
+    live?.close();
+    live = null;
+  }, 90000);
 }
 // Only monitor physical input while a model is deciding what to do.
 const cursor = () =>
@@ -3223,6 +3230,13 @@ function connect() {
       .join("\n"),
     cancel,
     shortcuts,
+    // app/speech.js submitted an utterance, after a pause or a second press.
+    // It is a spoken request. With push-to-talk the microphone closes now,
+    // whichever way it ended (VOICE-12).
+    ended: () => {
+      spokenRequest = true;
+      if (voice && savedTalk()) closeMic();
+    },
     workflow: (text) => {
       // “Stop” said aloud stops here, like the Stop button. No model hears it.
       // Every client that sends what was heard to a model asks this first.
@@ -3374,7 +3388,9 @@ ipcMain.on("audio", (event, bytes) => {
 // the bar says it, only with push-to-talk chosen, and only as a press does.
 ipcMain.on("talk", (event) => {
   if (!fromBar(event) || !savedTalk()) return;
-  if (talkDecision() === "send") talkSend();
+  const decision = talkDecision(true);
+  if (decision === "send") talkSend();
+  else if (decision === "close") talkClose();
 });
 ipcMain.handle("voice", async (event, automatic = false) => {
   if (!fromBar(event)) return;
@@ -3621,6 +3637,7 @@ ipcMain.on("command", (event, input) => {
   if (waylandOnly) return waylandCommand(event, input);
   request = input;
   typedRequest = true;
+  spokenRequest = false;
   return run(input);
 });
 // The bar says whether it has begun or finished saying the reply, or that
@@ -3941,7 +3958,6 @@ async function changeTalk(value) {
   talk.resume();
   if (result.error) return { ...result, keys: labels(value) };
   write({ ...config, talkKeys: result.value });
-  // The stop steps aside if it held these keys, so some stop keys always work.
   if (emergency) startStop();
   refreshSettings();
   return result;
@@ -3956,11 +3972,13 @@ function talkSettings() {
 }
 // What a press may do right now. A press never answers a question, approves
 // anything or cancels a task: while one is open or running it does nothing.
-function talkDecision() {
+// The bar's release needs only the saved keys, not the global key: another
+// app may hold that.
+function talkDecision(fromBar = false) {
   const speech = live?.speech;
   return pressed({
     allowed:
-      !!talk?.current &&
+      (fromBar ? !!savedTalk() : !!talk?.current) &&
       !waylandOnly &&
       config.voice !== false &&
       !!bar &&
@@ -3981,14 +3999,28 @@ function talkPress() {
     show({ listen: false });
     ui("listen");
   } else if (decision === "send") talkSend();
-  else if (decision === "close") stop();
+  else if (decision === "close") talkClose();
 }
 // The utterance so far is the request. The microphone closes now, the way it
 // does for a typed request; the task runs on without it (VOICE-12).
 function talkSend() {
   if (!live?.speech?.finish()) return stop();
+  spokenRequest = true;
+  if (voice) closeMic();
+}
+function closeMic() {
   voice = false;
   ui("talk", "done");
+}
+// A press or release with nothing heard ends the listening, and only that.
+// A task paused waiting for the person keeps waiting (VOICE-13).
+function talkClose() {
+  if (tasks.current?.status !== taskStates.PAUSED) return stop();
+  voice = false;
+  live?.speech?.reset?.();
+  ui("talk", "done");
+  presence?.setToolTip("SkyFall");
+  idle();
 }
 // When the bar gets new keys, the stop is started again beside them. If it
 // holds those keys, it steps aside first, so some stop keys always work.

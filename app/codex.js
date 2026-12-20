@@ -180,6 +180,8 @@ class Subscription {
         this.status("Listening…");
       },
       (url, pending) => {
+        // The utterance is over: push-to-talk closes the microphone now.
+        this.ended?.();
         const g = this.generation;
         this.ask(null, url, pending).catch((e) => {
           if (g === this.generation) this.fail(e.message);

@@ -335,3 +335,12 @@ test("a stream that outlasts the request deadline reports a timeout", async () =
   await client.ask("What is on screen?");
   assert.deepEqual(errors, ["Custom gateway 响应超时。请重试。"]);
 });
+
+test("a submitted utterance tells the main process before it is sent", async () => {
+  const order = [];
+  const client = makeClient(async () => Response.json({ text: "ok" }), []);
+  client.ended = () => order.push("ended");
+  client.ask = async () => order.push("ask");
+  await client.speech.submit(Buffer.alloc(0));
+  assert.deepEqual(order, ["ended", "ask"]);
+});
