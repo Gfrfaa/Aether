@@ -50,54 +50,69 @@ run workflow select-view {"section":"Reports","heading":"Overview"}
 
 Opensky stores names and step templates as plain text in `workflows.json` in its app data directory. Keep private text out of names and literal labels. The file excludes runtime inputs, audio and screen images. Opensky handles recognized typed and local Whisper workflow commands on your computer, including requests for missing workflows. Other voice connections may already be sharing audio and video, so stop live sharing before entering private information.
 
+## Schedule a check or a workflow (Windows)
+
+Type the line in the bar; SkyFall shows it back in the task list and keeps it only when you press **Schedule**. Spoken schedule words are not taken.
+
+```text
+schedule battery check daily at 9:00
+schedule disk check every friday at 18:00, if missed run once
+schedule memory check when the laptop wakes
+schedule cpu check when plugged in
+schedule uptime check when I sign in
+schedule workflow find-text at 14:30 tomorrow
+```
+
+A check (battery, cpu, memory, gpu, disk or uptime) runs by itself and only reads. A workflow waits for you to press **Run now** in the task list, then runs and asks as it always does; a workflow that needs inputs can't be scheduled. Editing a scheduled workflow makes its schedule wait for you. A run missed while the laptop was off is skipped unless you added `if missed run once`, and a workflow's missed run is only shown. Type `tasks` to see, run, pause or delete your schedules. See [Schedules](../PRODUCT.md#schedules) for the rules.
+
 ## Open an app or a folder
 
-| Type | Result |
-| --- | --- |
-| `open browser` · `open chrome` · `open files` | Launch the configured browser, Chrome or the file manager. Linux uses Chromium for `open chrome`. |
-| `open calculator` · `open calendar` · `open notes` | Open the corresponding app if installed. See the [Mac and Windows list](../app/commands.js) or [Linux list](../app/linux.js). |
+| Type                                                         | Result                                                                                                                                                       |
+| ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `open browser` · `open chrome` · `open files`                | Launch the configured browser, Chrome or the file manager. Linux uses Chromium for `open chrome`.                                                            |
+| `open calculator` · `open calendar` · `open notes`           | Open the corresponding app if installed. See the [Mac and Windows list](../app/commands.js) or [Linux list](../app/linux.js).                                |
 | `open safari` · `open finder` · `open up the calculator app` | Common names such as Safari, Finder, File Explorer, Google Chrome and System Settings map to the entries above. `open up` and a trailing `app` are optional. |
-| `open edge` · `open word` · `open excel` · `open vs code` | On Windows, Opensky looks in the standard install folders for Edge, Office 16 or Microsoft 365, and VS Code. |
-| `open whatsapp` · `open teams` | On Windows, Opensky opens the packaged version registered for your account. |
-| `open downloads` · `open my pictures folder` | Open a standard folder in the system file manager. Desktop, Documents and Videos also work. The command accepts only these five folder names. |
+| `open edge` · `open word` · `open excel` · `open vs code`    | On Windows, Opensky looks in the standard install folders for Edge, Office 16 or Microsoft 365, and VS Code.                                                 |
+| `open whatsapp` · `open teams`                               | On Windows, Opensky opens the packaged version registered for your account.                                                                                  |
+| `open downloads` · `open my pictures folder`                 | Open a standard folder in the system file manager. Desktop, Documents and Videos also work. The command accepts only these five folder names.                |
 
 ## Move around
 
-| Type | What happens |
-| --- | --- |
-| `scroll down` · `scroll up 400` | Scroll under the pointer. The default amount is 600. Accepts integers up to 3000. Actual distance depends on the system. |
-| `scroll down a bit` · `scroll up a little` | A smaller scroll of 200. |
-| `a little more` · `a bit more` | Scroll another 200 in the same direction within 15 seconds of a successful local scroll. An intervening command or **Stop** clears the direction. |
-| `再滚动一点` · `再滾動一點` · `再捲動一點` | The same follow-up works with **Language** set to Automatic or Chinese. Try `向下滚动`, then `再滚动一点`. |
-| `scroll to the top` · `scroll to the bottom` | Jump to the beginning or end in the focused app. |
-| `page up` · `page down` · `press the left arrow key` | Send a page key or any of the four arrows. ChatGPT with local Whisper can send a single arrow key without taking a screenshot. |
-| `按向左键` · `按下向右鍵` | Set **Language** to Automatic or Chinese to send one arrow key. Use 左, 右, 上 or 下 in either script. |
-| `click` · `double click` · `right click` | Click at the current pointer. Place the pointer first, then submit with Enter. |
-| `switch apps` | Send Command+Tab on Mac or Alt+Tab on Windows and Linux. |
+| Type                                                 | What happens                                                                                                                                      |
+| ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `scroll down` · `scroll up 400`                      | Scroll under the pointer. The default amount is 600. Accepts integers up to 3000. Actual distance depends on the system.                          |
+| `scroll down a bit` · `scroll up a little`           | A smaller scroll of 200.                                                                                                                          |
+| `a little more` · `a bit more`                       | Scroll another 200 in the same direction within 15 seconds of a successful local scroll. An intervening command or **Stop** clears the direction. |
+| `再滚动一点` · `再滾動一點` · `再捲動一點`           | The same follow-up works with **Language** set to Automatic or Chinese. Try `向下滚动`, then `再滚动一点`.                                        |
+| `scroll to the top` · `scroll to the bottom`         | Jump to the beginning or end in the focused app.                                                                                                  |
+| `page up` · `page down` · `press the left arrow key` | Send a page key or any of the four arrows. ChatGPT with local Whisper can send a single arrow key without taking a screenshot.                    |
+| `按向左键` · `按下向右鍵`                            | Set **Language** to Automatic or Chinese to send one arrow key. Use 左, 右, 上 or 下 in either script.                                            |
+| `click` · `double click` · `right click`             | Click at the current pointer. Place the pointer first, then submit with Enter.                                                                    |
+| `switch apps`                                        | Send Command+Tab on Mac or Alt+Tab on Windows and Linux.                                                                                          |
 
 ## Work in a browser
 
-| Type | What happens |
-| --- | --- |
-| `new tab` · `reopen closed tab` | Open a tab or restore the most recently closed one. |
+| Type                                                         | What happens                                                                      |
+| ------------------------------------------------------------ | --------------------------------------------------------------------------------- |
+| `new tab` · `reopen closed tab`                              | Open a tab or restore the most recently closed one.                               |
 | `next tab` · `previous tab` · `switch to tab 3` · `last tab` | Change tabs. Numbers 1–8 select a position. Most browsers use 9 for the last tab. |
-| `go back` · `go forward` | Use the browser history. |
-| `address bar` · `find on page` | Focus the location field or search within the page. |
-| `zoom in` · `zoom out` · `reset zoom` | Change the page scale or return to the default. |
+| `go back` · `go forward`                                     | Use the browser history.                                                          |
+| `address bar` · `find on page`                               | Focus the location field or search within the page.                               |
+| `zoom in` · `zoom out` · `reset zoom`                        | Change the page scale or return to the default.                                   |
 
 ## Work with text
 
 Focus a scratch document before testing. Commands use the active application's keyboard shortcuts, so a browser can interpret `underline the selection` differently from a word processor.
 
-| Type | What happens |
-| --- | --- |
-| `start of line` · `end of line` | Move the caret. |
-| `select previous word` · `select next word` | Extend the selection by a word. |
-| `select to the start of the line` · `select to the end of the line` | Select from the cursor to the chosen end. |
-| `select all` · `copy selection` | Select everything or copy the selection to the clipboard. |
-| `bold the selection` · `italicize the selection` · `underline the selection` | Toggle formatting in a compatible editor. |
-| `type Hello, world!` | Type the text after the first space. Start the command with `type` to preserve its content. |
-| `press primary+a` | Send Command+A on Mac or Ctrl+A on Windows and Linux. Other modifiers include `ctrl`, `alt`, `shift` and `meta`. |
+| Type                                                                         | What happens                                                                                                     |
+| ---------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `start of line` · `end of line`                                              | Move the caret.                                                                                                  |
+| `select previous word` · `select next word`                                  | Extend the selection by a word.                                                                                  |
+| `select to the start of the line` · `select to the end of the line`          | Select from the cursor to the chosen end.                                                                        |
+| `select all` · `copy selection`                                              | Select everything or copy the selection to the clipboard.                                                        |
+| `bold the selection` · `italicize the selection` · `underline the selection` | Toggle formatting in a compatible editor.                                                                        |
+| `type Hello, world!`                                                         | Type the text after the first space. Start the command with `type` to preserve its content.                      |
+| `press primary+a`                                                            | Send Command+A on Mac or Ctrl+A on Windows and Linux. Other modifiers include `ctrl`, `alt`, `shift` and `meta`. |
 
 ## Your mouse and Opensky
 
@@ -114,19 +129,19 @@ To stop, press or say **Stop**, or press <kbd>Esc</kbd>.
 
 On Linux, Opensky drives your real pointer, so moving the mouse pauses it. If it says “Paused. You took over.” while your hands are off the mouse or stick, open **Settings → More → Pause when I move the mouse**. Changes apply right away.
 
-| Setting | When to use it |
-| --- | --- |
-| Easily | The default. Pauses beyond 5 logical pixels during actions or 6 while waiting for a model. |
-| Normal | Allows up to 10 logical pixels of movement. |
-| Less | Allows up to 16 logical pixels during an action. While waiting for a model, it also follows slow drift up to 25 pixels per second, with a hard stop beyond 64 pixels from the starting point. |
+| Setting | When to use it                                                                                                                                                                                |
+| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Easily  | The default. Pauses beyond 5 logical pixels during actions or 6 while waiting for a model.                                                                                                    |
+| Normal  | Allows up to 10 logical pixels of movement.                                                                                                                                                   |
+| Less    | Allows up to 16 logical pixels during an action. While waiting for a model, it also follows slow drift up to 25 pixels per second, with a hard stop beyond 64 pixels from the starting point. |
 
 ## Capture the screen
 
-| Type | Result |
-| --- | --- |
-| `label Look here` | Show a temporary overlay. The text after `label` is literal. |
+| Type                               | Result                                                                         |
+| ---------------------------------- | ------------------------------------------------------------------------------ |
+| `label Look here`                  | Show a temporary overlay. The text after `label` is literal.                   |
 | `screenshot` · `take a screenshot` | Copy a primary-screen image to the clipboard, replacing the previous contents. |
-| `record 3` | Save a silent WebM to Movies or Videos. Choose 1–15 seconds. |
+| `record 3`                         | Save a silent WebM to Movies or Videos. Choose 1–15 seconds.                   |
 
 If input goes to the wrong window, use **Stop**, refocus the app and try a single shortcut. Open **Settings → Access** and press **Test everything**. On Windows, keep the target at normal privileges. On Linux, check [desktop tools and Hyprland bindings](linux.md).
 

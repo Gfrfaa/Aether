@@ -76,6 +76,7 @@ Some topics have their own document, and this guide links to it instead of repea
 | [Private AI on this computer](#your-ai)                   | ✅  |   🟡    |  ➖   | Not measured yet on a PC without a graphics card. Linux can use [its own server](docs/local.md)                       |
 | [API keys and your own server](#your-ai)                  | ✅  |   ✅    |  ✅   |                                                                                                                       |
 | [Claude through Claude Code](#claude-through-claude-code) | 🟡  |   🟡    |  🟡   | Text only until a picture of the screen is confirmed to reach Claude. Not yet tried with a real signed-in Claude Code |
+| [Claude’s helpers](#claudes-helpers-roles)                | ➖  |   🟡    |  ➖   | A planner for long requests; a checker once a picture of the screen reaches Claude. Not measured on a laptop yet      |
 | [Live conversation](#your-ai)                             | ✅  |   ✅    |  ✅   | Google, OpenAI and OpenRouter keys                                                                                    |
 | [Speech included in the app](#voice)                      | ✅  |   🟡    |  ➖   | On Linux, [add Whisper](docs/local.md#add-voice-with-whisper) or let the AI hear you                                  |
 | [Built-in commands](#built-in-commands)                   | ✅  |   ✅    |  ✅   | niri and Sway only have four                                                                                          |
@@ -88,6 +89,7 @@ Some topics have their own document, and this guide links to it instead of repea
 | [Pointing things out](#pointing-things-out)               | ✅  |   ✅    |  ✅   |                                                                                                                       |
 | [Numbers](#numbers)                                       | ✅  |   ✅    |  🟡   | X11 at normal display scaling only                                                                                    |
 | [Workflows](#workflows)                                   | ✅  |   ✅    |  🟡   | Steps that look for a button by name need X11. Not on niri or Sway                                                    |
+| [Schedules](#schedules)                                   | ➖  |   🟡    |  ➖   | Device checks run by themselves; workflows wait for Run now. Not yet tried on a real laptop (wake, charger, toasts)   |
 | [Screenshots and recordings](#screenshots-and-recordings) | ✅  |   ✅    |  🟡   | No recording on niri or Sway                                                                                          |
 | [Menus, shortcut and login](#menus-shortcut-and-login)    | ✅  |   🟡    |  🟡   | On GNOME with Wayland, people add the shortcut in the system settings                                                 |
 | [Automatic updates](#updates)                             | ➖  |   ➖    |  ➖   | Off in SkyFall until it has its own releases and certificate                                                          |
@@ -333,6 +335,23 @@ SkyFall reaches Claude through the official Claude Code program on your own comp
 | **AI-12** | Claude is used only with the Claude subscription sign-in. Any other sign-in, or an answer SkyFall doesn’t recognise, stops the request, and keys in the environment never reach Claude Code. There is no fallback to API billing. |
 | **AI-13** | Claude gets no tools and can’t act. Its steps go through the same checks and questions as any other AI’s.                                                                                                                         |
 | **AI-14** | Without a confirmed picture of the screen, Claude may only answer, open something from SkyFall’s list and wait.                                                                                                                   |
+
+### Claude’s helpers (roles)
+
+A long request with several parts (“open Settings, then Bluetooth, then turn it off”) first goes to a **planner**: one more Claude request that writes a short outline of the order of work, in words. Claude’s usual request, the **doer**, gets that outline as a hint and proposes the steps as before. When the doer says it has finished but SkyFall’s own checks couldn’t confirm every step, a **checker** looks at a fresh picture of the screen and says whether it seems done; you see its opinion under the answer, after SkyFall’s own “couldn’t confirm” sentence. The task list shows which of them is working (“Planner at work”, “Doer at work”, “Checker looking”). A short request such as “Open Notepad” uses neither helper. The checker needs a confirmed picture of the screen ([AI-14](#rules-2)), so until then only the planner can run.
+
+| Rule       | What must stay true                                                                                                                                                                                                                                                                                                          |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **ROLE-1** | A role is one more Claude request, asked by SkyFall’s own code inside the request already running for a task in the list. There is no second engine and no second queue. Only three roles exist: planner, doer and checker.                                                                                                  |
+| **ROLE-2** | Only the doer can propose steps, and its steps go through every check, question and the input lease as before ([AI-13](#rules-2)). The planner’s and checker’s answers have no step field; an answer with steps, a tier, a lane, an approval or any other field is refused whole, and text that looks like steps stays text. |
+| **ROLE-3** | The checker can only say yes, no or can’t tell, as a note for you. It never makes a step verified, never answers a question for you and never approves anything (QUESTIONS.md Q11 b). What says Done stays SkyFall’s own checks ([TASK-1](#saying-its-done)).                                                                |
+| **ROLE-4** | No role can start another role, take the input lease, raise a tool’s tier or lane, or approve. Roles run one at a time inside the one Claude slot the task already holds, so they never add a request in flight beyond `queueClaude`.                                                                                        |
+| **ROLE-5** | Each task has budgets: 24 requests to Claude across all roles, 15 minutes of waiting for Claude in all (time you spend reading a question doesn’t count), and its 20 rounds, of which each planner or checker request spends one. When one runs out the task pauses with words that say which, and nothing more is sent.     |
+| **ROLE-6** | The same planner or checker question (the same words, steps and picture) is sent once; the answer is kept in memory, by a hash of its content, while Claude is your AI. The doer is never answered from memory.                                                                                                              |
+| **ROLE-7** | “Open Notepad” and other requests with fewer than three parts and under 200 characters use no planner. The planner gets only your words and preferences, never the screen, history or screen controls. Its outline reaches the doer as untrusted data, like screen text.                                                     |
+| **ROLE-8** | Stop, takeover and the emergency stop end a role’s request like any other. A planner answer that can’t be used is dropped and the doer works without it; a checker answer that can’t be used adds no note.                                                                                                                   |
+
+**Code and tests.** [roles.js](app/roles.js) (`Roles`, `needsPlanner`, `checkRoleReply`), [claude-code.js](app/intelligence/claude-code.js) (`roleSchemas`, `claudeArgs({ role })`), [claude-prompt.js](app/intelligence/claude-prompt.js) (`rolePrompt`), [claude-client.js](app/intelligence/claude-client.js) (`ask`, `checkerNote`), [task.js](app/task.js) (`working`, `view`), [bar.js](app/bar.js) (`taskSheet`). Tests: [roles](test/roles.test.js), [roles in the client](test/roles-client.test.js), [role requests](test/claude-roles.test.js). The measurement, on the owner’s laptop only: `node scripts/roles-bench.js --yes-use-my-subscription` ([LAPTOP](docs/overnight/LAPTOP.md) row 32).
 
 ### Screens
 
@@ -1039,6 +1058,68 @@ Besides the built-in commands, a workflow can `wait`, `wait for` a button to app
 
 **Code and tests.** [workflows.js](app/workflows.js). Tests: [workflows](test/workflows.test.js), and a [smoke test](scripts/smoke-workflows.js) in a real window. [How to write one](docs/commands.md#save-and-replay-a-workflow)
 
+## Showing SkyFall how
+
+Windows only. Type `watch how I do this` (or `watch me`, `learn this`, `내가 하는 걸 봐`, `看我怎么做`) in the pill, then click the window of the program you want to show. The pill turns red and says what it records and for how long; do the task as usual and press Stop when you’re done. SkyFall writes down what you did in meaning, not pixels: which button, menu item or field, in which kind of window. This is Phase 8A: nothing is saved yet. Stop says how it ended and the recording is gone. Turning a recording into a procedure (8B), reviewing and saving it (8C) and running it (8D) come next.
+
+### Rules
+
+| Rule        | What must stay true                                                                                                                                                                                                                                                                                                                                      |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **LEARN-1** | A recording starts only from your own typed words in the pill. It isn’t a tool, so an AI, a screen, a file, a workflow or a saved procedure can’t start one. SkyFall sends no input of its own while it records.                                                                                                                                         |
+| **LEARN-2** | You choose what is watched: the first window you bring to the front, and the programs it starts. Never SkyFall, never the whole desktop. An app SkyFall leaves alone, UAC and Windows sign-in are refused before anything is watched.                                                                                                                    |
+| **LEARN-3** | The pill shows the red recording indicator, the program, the time and Stop for as long as it lasts, paused or not. Hiding the pill ends the recording.                                                                                                                                                                                                   |
+| **LEARN-4** | It pauses by itself, and says why, while an app SkyFall leaves alone, a UAC or sign-in prompt, or nothing nameable is in front, and while a password field has focus. Nothing is recorded while paused. Coming back carries on, unless you paused it yourself.                                                                                           |
+| **LEARN-5** | No characters are ever recorded. Typing is one “typed into” entry naming the kind of field and its label. A field’s, list’s, list item’s, tab’s or window’s own name (often a file name or a title) is never kept, and no name that looks like a file, a folder or an address. Window titles, paths, addresses and process ids are never in a recording. |
+| **LEARN-6** | Stop, the emergency stop, quitting, hiding the pill, a broken helper and the 10 minute limit end it. The raw events are wiped at once. Stop and the limit hand a short list of what you did to the next step; the emergency stop, quitting and hiding keep nothing.                                                                                      |
+| **LEARN-7** | Recordings live in memory only. Nothing is written to disk, logged, or sent to an AI. A recording can never save a procedure by itself: only your own Save after you have seen the preview will (8C).                                                                                                                                                    |
+| **LEARN-8** | No picture is ever taken unless you switch pictures on for that one recording, and then they live and die with it. (There is no switch yet.)                                                                                                                                                                                                             |
+| **LEARN-9** | A procedure learned this way never runs by itself. Running it goes through the registry check, the locator, the input lease and the usual approvals, with no automatic retries (8D).                                                                                                                                                                     |
+
+### Screens
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="design/screens/pill-watching.jpg" width="280" alt="Watching how you do it"><br>Watching how you do it<br><code>pill-watching</code></td>
+<td align="center" width="33%"><img src="design/screens/pill-watching-paused.jpg" width="280" alt="Watching, paused"><br>Watching, paused<br><code>pill-watching-paused</code></td>
+</tr>
+</table>
+
+**Code and tests.** [record/session.js](app/record/session.js) (the session), [record/watch.js](app/record/watch.js) (the Windows helper), the `watch` message in [bar.js](app/bar.js), `recording` and `recordingPaused` in [ui-state.js](app/ui-state.js), wiring in [main.js](app/main.js). Tests: [record](test/record.test.js), [ui-state](test/ui-state.test.js). Not yet on the pill: a Pause button (the session can pause; the button isn’t drawn).
+
+## Schedules
+
+Have SkyFall check something for you at a set time, or remind you to run a workflow. Type it in the bar:
+
+```text
+schedule battery check daily at 9:00
+schedule disk check every friday at 18:00, if missed run once
+schedule memory check when the laptop wakes
+schedule workflow tidy-desk weekly on monday at 8:30
+```
+
+SkyFall shows it back in the task list (type `tasks`), with what it will do on its own. Press **Schedule** to keep it, or **Cancel**. A check (battery, processor, memory, graphics, disk or uptime) then runs by itself and tells you with a Windows notification. A workflow uses the mouse and keyboard, so at its time SkyFall only tells you it is waiting: press **Run now** when you are ready. Each schedule in the list shows when it runs next and how it went last time, with **Run now**, **Pause** or **Resume**, and **Delete**.
+
+Times: `at 9:00` (once, today or `tomorrow`), `daily at`, `every day at`, `weekly on <day> at`, `every <day> at`. Events: `when I sign in` (SkyFall starting at sign-in), `when the laptop wakes`, `when plugged in`.
+
+### Rules
+
+| Rule        | What must stay true                                                                                                                                                                                                                                                                                                                                                                                            |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **SCHED-1** | Only you make, change or switch on a schedule, in SkyFall’s own windows: your typed words, shown back, then your **Schedule** button. Words heard by voice, a model’s reply, screen, file, web or tool text, a toast and a timer can’t. There is no tool for it in the registry. A proposal you don’t approve within a minute is forgotten.                                                                    |
+| **SCHED-2** | With nobody there, a schedule runs only read-only and Tier 1 tools that don’t need the mouse or keyboard, plus the Tier 2 tools you named when you made it (owner’s choice Q9 b). Anything that needs the mouse or keyboard, Tier 3, a tool that can never be allowed for good, and anything unknown waits for your **Run now**. Run now runs a workflow as your own request, with every review it always has. |
+| **SCHED-3** | What you approve is a hash of the procedure’s version, its inputs, its tools with their tiers, and the Tier 2 tools you named. If any of it changes (you edit the workflow, a later SkyFall changes a tool’s tier) the schedule waits for you instead of running, and says why. A workflow that needs inputs can’t be scheduled.                                                                               |
+| **SCHED-4** | A run missed while the laptop slept or was off (more than 10 minutes late): a check you allowed to `run once` runs once, however many times it was missed; otherwise it is skipped. Anything that needs you is shown as missed and never runs late. Runs missed while a schedule was paused don’t count.                                                                                                       |
+| **SCHED-5** | A schedule never wakes the laptop and never runs on battery below `scheduleBattery` (20% unless you change it, 5 to 100). The battery level is read only when a check would run on battery; if Windows can’t say, it counts as too low and the run is skipped.                                                                                                                                                 |
+| **SCHED-6** | One timer waits for the next due time, at most six hours, then looks again. Wake and charger come from Windows’ own power events; sign-in is SkyFall’s own start at sign-in. An event schedule runs at most once every 30 minutes. Nothing polls.                                                                                                                                                              |
+| **SCHED-7** | A scheduled check is a background task in the queue ([QUEUE-3](#more-than-one-task-the-queue)): no input, no screen capture, no AI request. The emergency stop ends it as failed; nothing is retried.                                                                                                                                                                                                          |
+| **SCHED-8** | Notifications say finished, failed, missed or waiting for you, in SkyFall’s own words with the schedule’s name, never a check’s numbers. They have no buttons; clicking one only opens the task list. Quiet hours (`quietFrom` and `quietTo`, minutes after midnight) and a full-screen app hold them back; Windows’ Do Not Disturb holds back the rest.                                                       |
+| **SCHED-9** | The store keeps, per schedule, what runs (`device.battery` or `workflow:<name>`), when, what a missed run does, the approval hash, the Tier 2 tools named, and the last result as a code. A check’s answer is shown in the list from memory only. At most 100 schedules; a full list refuses a new one rather than dropping one.                                                                               |
+
+Not built yet: schedules for saved procedures with Tier 2 steps (none exist yet), app-open and app-close triggers (they need a UI Automation event from the Windows helper), Settings rows for the battery level and quiet hours (set them in `preferences.json` for now), and the health check (DM8).
+
+**Code and tests.** [schedule.js](app/schedule.js) (pure: `nextRun`, `latestDue`, `classify`, `approvalOf`, `decide`, `powerOk`, `quietNow`, `parse`), [scheduler.js](app/scheduler.js) (the timer, events, proposals, Run now), [notify.js](app/notify.js), [workflows.js](app/workflows.js) (`savedPlan`), [main.js](app/main.js) (`schedules`, `startSchedules`, `scheduledCheck`, `schedulePower`, `scheduleAction`, `scheduleView`), [bar.js](app/bar.js) (`taskSheet`). Tests: [schedule](test/schedule.test.js), [scheduler](test/scheduler.test.js), [notify](test/notify.test.js), [schedule wiring](test/schedule-wiring.test.js).
+
 ## Screenshots and recordings
 
 `screenshot` copies your main screen to the clipboard. `record 5` records it for 5 seconds and saves a video in Movies, or in Videos on Windows and Linux.
@@ -1423,6 +1504,7 @@ flowchart LR
 | Looks                               | [tokens.css](app/tokens.css), [ui.css](app/ui.css), [ui.js](app/ui.js), [wave.js](app/wave.js), [glass.js](app/glass.js), [glass.css](app/glass.css), [examples.js](app/examples.js)                                                                                                                                                  |
 | Living on your computer             | [presence.js](app/presence.js), [hotkey.js](app/hotkey.js), [login.js](app/login.js), [permissions.js](app/permissions.js), [updates.js](app/updates.js), [visibility.js](app/visibility.js), [bar-bounds.js](app/bar-bounds.js), [options.js](app/options.js), [trouble.js](app/trouble.js), [i18n.js](app/i18n.js)                  |
 | Command line                        | Everything in [app/headless](app/headless)                                                                                                                                                                                                                                                                                            |
+| Showing SkyFall how                 | Everything in [app/record](app/record)                                                                                                                                                                                                                                                                                                |
 
 ## Testing and releasing
 

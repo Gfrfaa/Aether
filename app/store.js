@@ -106,6 +106,10 @@ const collections = {
       },
     },
   },
+  // Phase 7D (app/scheduler.js, PRODUCT SCHED-1 to SCHED-9): what runs
+  // ("device.battery" or "workflow:<name>"), when, what a missed run does,
+  // the hash of what the person approved, the Tier 2 tools they named, and
+  // the last result as a code. Never a result's words or numbers.
   schedules: {
     cap: 100,
     full: "refuse",
@@ -113,13 +117,22 @@ const collections = {
       procedure: { ...key, required: true },
       repeat: {
         t: "enum",
-        values: ["once", "daily", "weekly"],
+        values: ["once", "daily", "weekly", "sign-in", "wake", "charger"],
         required: true,
       },
       at: { ...time, required: true },
       enabled: { t: "bool", required: true },
+      late: { t: "enum", values: ["once", "skip"] },
+      approval: { t: "str", max: 64, re: /^[0-9a-f]{64}$/ },
+      allow: { t: "list", max: 10, of: tool },
+      // When it last ran or was dealt with, and the latest due time dealt
+      // with (nothing at or before it runs again).
       lastRunAt: time,
-      lastOutcome: { t: "enum", values: ["done", "failed", "skipped"] },
+      lastDueAt: time,
+      lastOutcome: {
+        t: "enum",
+        values: ["done", "failed", "skipped", "missed", "waiting", "ran"],
+      },
     },
   },
   procedures: {

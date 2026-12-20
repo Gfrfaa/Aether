@@ -39,6 +39,8 @@ const activeStates = [
   "awaitingApproval",
   "listening",
   "speaking",
+  "recording",
+  "recordingPaused",
 ];
 const recoveryIds = [
   "retry",
@@ -417,6 +419,13 @@ function showReply(text) {
 // buttons only name a task and an act; nothing here can approve a step. It
 // opens only when the person asked for it ("tasks"), and refreshes while it
 // is showing. Built from the sheet, rows and buttons the bar already has.
+// Which role's Claude request is in flight (Phase 7C), in words. It
+// decides nothing; it only says who is working.
+const roleLabels = {
+  planner: "Planner at work",
+  doer: "Doer at work",
+  checker: "Checker looking",
+};
 const taskGroups = [
   ["running", "Running"],
   ["waiting", "Waiting"],
@@ -457,6 +466,24 @@ function taskSheet(view) {
     );
   };
   const sections = [];
+  // A schedule the person typed, shown back for their Schedule button
+  // (Phase 7D). Main sends the words; the buttons only name the proposal.
+  const proposal = view.proposal;
+  if (proposal && typeof proposal.id === "string") {
+    sections.push(h("p.sp2", null, tr("New schedule")));
+    sections.push(
+      row(
+        String(proposal.objective || ""),
+        String(proposal.reason || ""),
+        h(
+          "span",
+          null,
+          action(tr("Schedule"), "schedule", proposal.id),
+          action(tr("Cancel"), "decline", proposal.id),
+        ),
+      ),
+    );
+  }
   for (const [key, title] of taskGroups) {
     const list = Array.isArray(view[key]) ? view[key] : [];
     if (!list.length) continue;
@@ -465,10 +492,36 @@ function taskSheet(view) {
       sections.push(
         row(
           task.objective || tr("A task from before SkyFall restarted"),
-          typeof task.reason === "string" ? task.reason : "",
+          [
+            Object.hasOwn(roleLabels, task.role) && tr(roleLabels[task.role]),
+            typeof task.reason === "string" && task.reason,
+          ]
+            .filter(Boolean)
+            .join(" · "),
           controls(task),
         ),
       );
+  }
+  // Schedules: next run, last result, Run now, pause and delete.
+  const schedules = Array.isArray(view.schedules) ? view.schedules : [];
+  if (schedules.length) sections.push(h("p.sp2", null, tr("Schedules")));
+  for (const item of schedules) {
+    if (typeof item?.id !== "string") continue;
+    const can = item.can || {};
+    sections.push(
+      row(
+        String(item.objective || ""),
+        String(item.reason || ""),
+        h(
+          "span",
+          null,
+          can.run && action(tr("Run now"), "sched-run", item.id),
+          can.pause && action(tr("Pause"), "sched-pause", item.id),
+          can.resume && action(tr("Resume"), "sched-resume", item.id),
+          can.remove && action(tr("Delete"), "sched-delete", item.id),
+        ),
+      ),
+    );
   }
   if (!sections.length) sections.push(h("p.sp2", null, tr("No tasks.")));
   const close = h(
@@ -993,6 +1046,53 @@ async function media(kind, arg, fresh = false, frame) {
     ? c.toDataURL()
     : c.toDataURL("image/jpeg", jpeg(frame));
 }
+// A recording of the person (Phase 8A, LEARN-3): main says what it is doing
+// and the pill shows it, with the elapsed time and Stop, until main says it
+// is over (null). Nothing here can start, pause or keep one.
+let watching = null;
+function watchLabel(data, seconds) {
+  const clock = (s) =>
+    Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  if (data.state === "choosing") return tr("Click the window to watch");
+  if (data.state === "paused")
+    return data.reason === "excluded"
+      ? tr("Recording paused while {name} is in front", { name: data.name })
+      : data.reason === "secure"
+        ? tr("Recording paused for a Windows prompt")
+        : data.reason === "password"
+          ? tr("Recording paused in a password field")
+          : tr("Recording paused");
+  return tr("Recording {app}, {now} of {total}", {
+    app: data.app,
+    now: clock(Math.min(data.limit, seconds)),
+    total: clock(data.limit),
+  });
+}
+function watchShown(data) {
+  if (!data || typeof data !== "object") {
+    const was = watching;
+    watching = null;
+    if (was && mode === "recording") show(voice ? "listening" : "idle");
+    return;
+  }
+  // Shown again after a reset: the clock carries on from when it began.
+  const again = data === watching;
+  const started = again ? watching.at : performance.now();
+  const seconds = Number.isSafeInteger(data.seconds) ? data.seconds : 0;
+  const limit = Number.isSafeInteger(data.limit) ? data.limit : 600;
+  watching = { ...data, seconds, limit, at: started };
+  const tick = () => {
+    said = watchLabel(
+      watching,
+      seconds + Math.floor((performance.now() - started) / 1000),
+    );
+    refresh();
+  };
+  show("recording");
+  tick();
+  if (!again) announce(said);
+  if (data.state === "recording") recordTimer = setInterval(tick, 1000);
+}
 function record(seconds) {
   const started = performance.now();
   const clock = (s) =>
@@ -1073,8 +1173,13 @@ sky.on("ui", async (name, data) => {
     case "record":
       record(data);
       break;
+    case "watch":
+      watchShown(data);
+      break;
     case "end":
       finish(data);
+      // A recording's indicator stays up whatever else ends (LEARN-3).
+      if (watching) watchShown(watching);
       break;
     case "busy":
       if (data) speaker.cancel();
@@ -1083,7 +1188,11 @@ sky.on("ui", async (name, data) => {
       presentation = undefined;
       if (busy && onWindows() && ["idle", "done"].includes(mode))
         show("working", tr("Thinking"));
-      if (!busy && ["working", "recording", "waiting"].includes(mode))
+      if (
+        !busy &&
+        !watching &&
+        ["working", "recording", "waiting"].includes(mode)
+      )
         show(voice ? "listening" : "idle");
       refresh();
       break;
@@ -1106,6 +1215,7 @@ sky.on("ui", async (name, data) => {
       break;
     case "reset":
       reset();
+      if (watching) watchShown(watching);
       break;
     case "release":
       release();

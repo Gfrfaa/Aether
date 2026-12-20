@@ -405,6 +405,27 @@ const korean = {
   "That didn’t work": "잘되지 않았습니다",
   OK: "확인",
   "Recording, {now} of {total}": "녹화 중, {now} / {total}",
+  "Click the window to watch": "볼 창을 클릭하세요",
+  "Recording {app}, {now} of {total}": "{app} 녹화 중, {now} / {total}",
+  "Recording paused": "녹화 일시 중지됨",
+  "Recording paused while {name} is in front":
+    "{name}이(가) 앞에 있는 동안 녹화를 일시 중지했습니다",
+  "Recording paused for a Windows prompt":
+    "Windows 확인 창 때문에 녹화를 일시 중지했습니다",
+  "Recording paused in a password field":
+    "암호 입력란에서는 녹화를 일시 중지합니다",
+  "Recording stopped. Nothing was saved.":
+    "녹화를 멈췄습니다. 아무것도 저장하지 않았습니다.",
+  "Recording stopped at the time limit. Nothing was saved.":
+    "시간 제한에 도달해 녹화를 멈췄습니다. 아무것도 저장하지 않았습니다.",
+  "Recording what you do works on Windows only.":
+    "작업 녹화는 Windows에서만 됩니다.",
+  "Finish or stop the current task first.":
+    "먼저 현재 작업을 끝내거나 멈추세요.",
+  "SkyFall doesn’t record {name}.": "SkyFall은 {name}을(를) 녹화하지 않습니다.",
+  "No window was chosen. Nothing was recorded.":
+    "창을 고르지 않았습니다. 아무것도 녹화하지 않았습니다.",
+  "Recording isn’t available right now.": "지금은 녹화할 수 없습니다.",
   Answering: "답변 중",
   "Press + below the list, then choose SkyFall. Finder shows where it is.":
     "목록 아래의 +를 누르고 SkyFall를 선택하세요. Finder에서 위치를 보여 줍니다.",
@@ -1059,6 +1080,83 @@ const korean = {
   "Lock your computer?": "컴퓨터를 잠글까요?",
   "Undo SkyFall’s last change?": "SkyFall의 마지막 변경을 되돌릴까요?",
   "Open {place}?": "{place}을(를) 열까요?",
+  // Schedules (Phase 7D).
+  "New schedule": "새 예약",
+  Schedule: "예약",
+  Schedules: "예약",
+  "Run now": "지금 실행",
+  "Planning…": "계획 중…",
+  "Planner at work": "계획 담당이 작업 중",
+  "Doer at work": "실행 담당이 작업 중",
+  "Checker looking": "확인 담당이 보는 중",
+  "Claude’s checker looked at the screen and thinks it’s done.":
+    "Claude 확인 담당이 화면을 보고 끝난 것 같다고 합니다.",
+  "Claude’s checker looked at the screen and thinks it isn’t done.":
+    "Claude 확인 담당이 화면을 보고 아직 끝나지 않은 것 같다고 합니다.",
+  "Claude’s checker looked at the screen and can’t tell.":
+    "Claude 확인 담당이 화면을 봤지만 판단할 수 없다고 합니다.",
+  "Paused · This task made as many requests to Claude as it may. Ask to carry on.":
+    "일시 중지 · 이 작업은 Claude에 보낼 수 있는 요청을 모두 사용했습니다. 계속하려면 요청하세요.",
+  "Paused · This task took as long as it may. Ask to carry on.":
+    "일시 중지 · 이 작업은 허용된 시간을 모두 사용했습니다. 계속하려면 요청하세요.",
+  Delete: "삭제",
+  "To make a schedule, type it in the bar.": "예약을 만들려면 바에 입력하세요.",
+  "Workflow {name}": "워크플로 {name}",
+  "{name} finished.": "{name}을(를) 마쳤습니다.",
+  "{name} failed.": "{name}에 실패했습니다.",
+  "{name} is waiting for you.": "{name}이(가) 사용자를 기다리고 있습니다.",
+  "{name} was missed while the laptop was off.":
+    "노트북이 꺼져 있는 동안 {name}을(를) 놓쳤습니다.",
+  "SkyFall couldn’t read that schedule. Try: schedule battery check daily at 9:00.":
+    "SkyFall이 그 예약을 읽지 못했습니다. 예: schedule battery check daily at 9:00",
+  "That schedule wasn’t approved in time. Type it again.":
+    "그 예약은 제때 승인되지 않았습니다. 다시 입력하세요.",
+  "It changed before you approved it. Type it again.":
+    "승인하기 전에 바뀌었습니다. 다시 입력하세요.",
+  "SkyFall keeps at most 100 schedules. Delete one first.":
+    "SkyFall은 예약을 최대 100개까지 보관합니다. 먼저 하나를 삭제하세요.",
+  "There is no saved workflow with that name.":
+    "그 이름의 저장된 워크플로가 없습니다.",
+  "A workflow that needs inputs can’t be scheduled.":
+    "입력이 필요한 워크플로는 예약할 수 없습니다.",
+  "Only the procedure’s own Tier 2 steps can be named.":
+    "그 절차 안의 2단계 단계만 지정할 수 있습니다.",
+  "SkyFall can’t schedule that.": "SkyFall은 그것을 예약할 수 없습니다.",
+  "Battery check": "배터리 확인",
+  "Processor check": "프로세서 확인",
+  "Memory check": "메모리 확인",
+  "Graphics check": "그래픽 확인",
+  "Disk check": "디스크 확인",
+  "Uptime check": "가동 시간 확인",
+  "Once, {time}": "한 번, {time}",
+  "Every day at {time}": "매일 {time}",
+  "Every {day} at {time}": "매주 {day} {time}",
+  "When you sign in": "로그인할 때",
+  "When the laptop wakes": "노트북이 깨어날 때",
+  "When it is plugged in": "전원에 연결될 때",
+  "Failed.": "실패했습니다.",
+  "Skipped: the battery was low.": "건너뜀: 배터리가 부족했습니다.",
+  "Skipped.": "건너뛰었습니다.",
+  "Missed while the laptop was off.": "노트북이 꺼져 있는 동안 놓쳤습니다.",
+  "Waiting for you.": "사용자를 기다리는 중입니다.",
+  "Waiting for you: it needs the mouse and keyboard.":
+    "사용자를 기다리는 중: 마우스와 키보드가 필요합니다.",
+  "Waiting for you: it changed since you approved it.":
+    "사용자를 기다리는 중: 승인한 뒤 바뀌었습니다.",
+  "Waiting for you: the workflow is gone.":
+    "사용자를 기다리는 중: 워크플로가 없어졌습니다.",
+  "Waiting for you: it changes something you didn’t name.":
+    "사용자를 기다리는 중: 지정하지 않은 것을 바꿉니다.",
+  "Waiting for you: this asks every time.":
+    "사용자를 기다리는 중: 매번 묻는 작업입니다.",
+  "You ran it.": "직접 실행했습니다.",
+  "Next: {time}": "다음: {time}",
+  "It runs by itself and only reads. If the laptop is off then, it runs once later.":
+    "혼자 실행되며 읽기만 합니다. 그때 노트북이 꺼져 있으면 나중에 한 번 실행됩니다.",
+  "It runs by itself and only reads. If the laptop is off then, it is skipped.":
+    "혼자 실행되며 읽기만 합니다. 그때 노트북이 꺼져 있으면 건너뜁니다.",
+  "It will wait for you to press Run now.":
+    "‘지금 실행’을 누를 때까지 기다립니다.",
 };
 
 const simplifiedChinese = {
@@ -1429,6 +1527,22 @@ const simplifiedChinese = {
   Send: "发送",
   "That didn’t work": "没有成功",
   "Recording, {now} of {total}": "正在录制，{now} / {total}",
+  "Click the window to watch": "点击要观察的窗口",
+  "Recording {app}, {now} of {total}": "正在录制 {app}，{now} / {total}",
+  "Recording paused": "录制已暂停",
+  "Recording paused while {name} is in front": "{name} 在前台时暂停录制",
+  "Recording paused for a Windows prompt": "因 Windows 提示而暂停录制",
+  "Recording paused in a password field": "在密码框中暂停录制",
+  "Recording stopped. Nothing was saved.": "录制已停止。没有保存任何内容。",
+  "Recording stopped at the time limit. Nothing was saved.":
+    "已到时间上限，录制已停止。没有保存任何内容。",
+  "Recording what you do works on Windows only.":
+    "录制你的操作只适用于 Windows。",
+  "Finish or stop the current task first.": "请先完成或停止当前任务。",
+  "SkyFall doesn’t record {name}.": "SkyFall 不会录制 {name}。",
+  "No window was chosen. Nothing was recorded.":
+    "没有选择窗口。没有录制任何内容。",
+  "Recording isn’t available right now.": "现在无法录制。",
   Answering: "正在回答",
   "Press + below the list, then choose SkyFall. Finder shows where it is.":
     "点按列表下方的 +，然后选择 SkyFall。访达会显示它的位置。",
@@ -2108,6 +2222,79 @@ const simplifiedChinese = {
   "Lock your computer?": "锁定电脑？",
   "Undo SkyFall’s last change?": "撤销 SkyFall 的上一次更改？",
   "Open {place}?": "打开 {place}？",
+  // Schedules (Phase 7D).
+  "New schedule": "新计划",
+  Schedule: "计划",
+  Schedules: "计划",
+  "Run now": "立即运行",
+  "Planning…": "正在规划…",
+  "Planner at work": "规划者正在工作",
+  "Doer at work": "执行者正在工作",
+  "Checker looking": "检查者正在查看",
+  "Claude’s checker looked at the screen and thinks it’s done.":
+    "Claude 的检查者看了屏幕，认为已经完成。",
+  "Claude’s checker looked at the screen and thinks it isn’t done.":
+    "Claude 的检查者看了屏幕，认为还没有完成。",
+  "Claude’s checker looked at the screen and can’t tell.":
+    "Claude 的检查者看了屏幕，但无法判断。",
+  "Paused · This task made as many requests to Claude as it may. Ask to carry on.":
+    "已暂停 · 此任务已用完可发给 Claude 的请求次数。如需继续，请再次发出指令。",
+  "Paused · This task took as long as it may. Ask to carry on.":
+    "已暂停 · 此任务已用完允许的时间。如需继续，请再次发出指令。",
+  Delete: "删除",
+  "To make a schedule, type it in the bar.": "要创建计划，请在栏中输入。",
+  "Workflow {name}": "工作流 {name}",
+  "{name} finished.": "{name} 已完成。",
+  "{name} failed.": "{name} 失败了。",
+  "{name} is waiting for you.": "{name} 正在等你。",
+  "{name} was missed while the laptop was off.":
+    "笔记本电脑关闭期间错过了 {name}。",
+  "SkyFall couldn’t read that schedule. Try: schedule battery check daily at 9:00.":
+    "SkyFall 无法读懂这个计划。试试：schedule battery check daily at 9:00",
+  "That schedule wasn’t approved in time. Type it again.":
+    "这个计划没有及时批准。请重新输入。",
+  "It changed before you approved it. Type it again.":
+    "在你批准之前它已更改。请重新输入。",
+  "SkyFall keeps at most 100 schedules. Delete one first.":
+    "SkyFall 最多保留 100 个计划。请先删除一个。",
+  "There is no saved workflow with that name.": "没有这个名称的已保存工作流。",
+  "A workflow that needs inputs can’t be scheduled.":
+    "需要输入的工作流无法加入计划。",
+  "Only the procedure’s own Tier 2 steps can be named.":
+    "只能指定该流程自己的第 2 级步骤。",
+  "SkyFall can’t schedule that.": "SkyFall 无法为此创建计划。",
+  "Battery check": "电池检查",
+  "Processor check": "处理器检查",
+  "Memory check": "内存检查",
+  "Graphics check": "显卡检查",
+  "Disk check": "磁盘检查",
+  "Uptime check": "运行时间检查",
+  "Once, {time}": "一次，{time}",
+  "Every day at {time}": "每天 {time}",
+  "Every {day} at {time}": "每{day} {time}",
+  "When you sign in": "登录时",
+  "When the laptop wakes": "笔记本电脑唤醒时",
+  "When it is plugged in": "接通电源时",
+  "Failed.": "失败。",
+  "Skipped: the battery was low.": "已跳过：电池电量低。",
+  "Skipped.": "已跳过。",
+  "Missed while the laptop was off.": "笔记本电脑关闭期间错过了。",
+  "Waiting for you.": "正在等你。",
+  "Waiting for you: it needs the mouse and keyboard.":
+    "正在等你：它需要鼠标和键盘。",
+  "Waiting for you: it changed since you approved it.":
+    "正在等你：批准后它已更改。",
+  "Waiting for you: the workflow is gone.": "正在等你：工作流已不存在。",
+  "Waiting for you: it changes something you didn’t name.":
+    "正在等你：它会更改你未指定的内容。",
+  "Waiting for you: this asks every time.": "正在等你：这每次都要询问。",
+  "You ran it.": "你已运行它。",
+  "Next: {time}": "下次：{time}",
+  "It runs by itself and only reads. If the laptop is off then, it runs once later.":
+    "它会自动运行，只读取信息。如果那时笔记本电脑关闭，之后会运行一次。",
+  "It runs by itself and only reads. If the laptop is off then, it is skipped.":
+    "它会自动运行，只读取信息。如果那时笔记本电脑关闭，就会跳过。",
+  "It will wait for you to press Run now.": "它会等你按“立即运行”。",
 };
 
 const traditionalChinese = {
@@ -2478,6 +2665,22 @@ const traditionalChinese = {
   Send: "傳送",
   "That didn’t work": "沒有成功",
   "Recording, {now} of {total}": "正在錄製，{now} / {total}",
+  "Click the window to watch": "點選要觀察的視窗",
+  "Recording {app}, {now} of {total}": "正在錄製 {app}，{now} / {total}",
+  "Recording paused": "錄製已暫停",
+  "Recording paused while {name} is in front": "{name} 在前景時暫停錄製",
+  "Recording paused for a Windows prompt": "因 Windows 提示而暫停錄製",
+  "Recording paused in a password field": "在密碼欄位中暫停錄製",
+  "Recording stopped. Nothing was saved.": "錄製已停止。沒有儲存任何內容。",
+  "Recording stopped at the time limit. Nothing was saved.":
+    "已達時間上限，錄製已停止。沒有儲存任何內容。",
+  "Recording what you do works on Windows only.":
+    "錄製你的操作只適用於 Windows。",
+  "Finish or stop the current task first.": "請先完成或停止目前的工作。",
+  "SkyFall doesn’t record {name}.": "SkyFall 不會錄製 {name}。",
+  "No window was chosen. Nothing was recorded.":
+    "沒有選擇視窗。沒有錄製任何內容。",
+  "Recording isn’t available right now.": "現在無法錄製。",
   Answering: "正在回答",
   "Press + below the list, then choose SkyFall. Finder shows where it is.":
     "按一下列表下方的 +，然後選擇 SkyFall。Finder 會顯示它的位置。",
@@ -3158,6 +3361,79 @@ const traditionalChinese = {
   "Lock your computer?": "鎖定電腦？",
   "Undo SkyFall’s last change?": "復原 SkyFall 的上一次變更？",
   "Open {place}?": "開啟 {place}？",
+  // Schedules (Phase 7D).
+  "New schedule": "新排程",
+  Schedule: "排程",
+  Schedules: "排程",
+  "Run now": "立即執行",
+  "Planning…": "正在規劃…",
+  "Planner at work": "規劃者正在工作",
+  "Doer at work": "執行者正在工作",
+  "Checker looking": "檢查者正在查看",
+  "Claude’s checker looked at the screen and thinks it’s done.":
+    "Claude 的檢查者看了螢幕，認為已經完成。",
+  "Claude’s checker looked at the screen and thinks it isn’t done.":
+    "Claude 的檢查者看了螢幕，認為還沒有完成。",
+  "Claude’s checker looked at the screen and can’t tell.":
+    "Claude 的檢查者看了螢幕，但無法判斷。",
+  "Paused · This task made as many requests to Claude as it may. Ask to carry on.":
+    "已暫停 · 此任務已用完可傳給 Claude 的請求次數。如需繼續，請再次發出指令。",
+  "Paused · This task took as long as it may. Ask to carry on.":
+    "已暫停 · 此任務已用完允許的時間。如需繼續，請再次發出指令。",
+  Delete: "刪除",
+  "To make a schedule, type it in the bar.": "要建立排程，請在列中輸入。",
+  "Workflow {name}": "工作流程 {name}",
+  "{name} finished.": "{name} 已完成。",
+  "{name} failed.": "{name} 失敗了。",
+  "{name} is waiting for you.": "{name} 正在等你。",
+  "{name} was missed while the laptop was off.": "筆電關機期間錯過了 {name}。",
+  "SkyFall couldn’t read that schedule. Try: schedule battery check daily at 9:00.":
+    "SkyFall 無法讀懂這個排程。試試：schedule battery check daily at 9:00",
+  "That schedule wasn’t approved in time. Type it again.":
+    "這個排程沒有及時核准。請重新輸入。",
+  "It changed before you approved it. Type it again.":
+    "在你核准之前它已變更。請重新輸入。",
+  "SkyFall keeps at most 100 schedules. Delete one first.":
+    "SkyFall 最多保留 100 個排程。請先刪除一個。",
+  "There is no saved workflow with that name.":
+    "沒有這個名稱的已儲存工作流程。",
+  "A workflow that needs inputs can’t be scheduled.":
+    "需要輸入的工作流程無法排程。",
+  "Only the procedure’s own Tier 2 steps can be named.":
+    "只能指定該流程自己的第 2 級步驟。",
+  "SkyFall can’t schedule that.": "SkyFall 無法為此建立排程。",
+  "Battery check": "電池檢查",
+  "Processor check": "處理器檢查",
+  "Memory check": "記憶體檢查",
+  "Graphics check": "顯示卡檢查",
+  "Disk check": "磁碟檢查",
+  "Uptime check": "執行時間檢查",
+  "Once, {time}": "一次，{time}",
+  "Every day at {time}": "每天 {time}",
+  "Every {day} at {time}": "每{day} {time}",
+  "When you sign in": "登入時",
+  "When the laptop wakes": "筆電喚醒時",
+  "When it is plugged in": "接上電源時",
+  "Failed.": "失敗。",
+  "Skipped: the battery was low.": "已略過：電池電量低。",
+  "Skipped.": "已略過。",
+  "Missed while the laptop was off.": "筆電關機期間錯過了。",
+  "Waiting for you.": "正在等你。",
+  "Waiting for you: it needs the mouse and keyboard.":
+    "正在等你：它需要滑鼠和鍵盤。",
+  "Waiting for you: it changed since you approved it.":
+    "正在等你：核准後它已變更。",
+  "Waiting for you: the workflow is gone.": "正在等你：工作流程已不存在。",
+  "Waiting for you: it changes something you didn’t name.":
+    "正在等你：它會變更你未指定的內容。",
+  "Waiting for you: this asks every time.": "正在等你：這每次都要詢問。",
+  "You ran it.": "你已執行它。",
+  "Next: {time}": "下次：{time}",
+  "It runs by itself and only reads. If the laptop is off then, it runs once later.":
+    "它會自動執行，只讀取資訊。如果那時筆電關機，之後會執行一次。",
+  "It runs by itself and only reads. If the laptop is off then, it is skipped.":
+    "它會自動執行，只讀取資訊。如果那時筆電關機，就會略過。",
+  "It will wait for you to press Run now.": "它會等你按「立即執行」。",
 };
 
 const translations = {

@@ -12,10 +12,20 @@ const { Speech, noTranscript } = require("../speech");
 const { ready, transcribe } = require("../local-services");
 const { errors, ProviderError } = require("./provider");
 const { blindActions } = require("./claude-prompt");
+const { Roles, RoleError, needsPlanner } = require("../roles");
 
 // What Claude can do while it can't see the screen, in the person's words.
 const blindNote =
   "Claude can’t see your screen yet. It can answer and open apps or folders, nothing else.";
+
+// What the checker role said (Phase 7C), in SkyFall's words, before its
+// own sentence. An opinion for the person (QUESTIONS.md Q11 b), never a
+// verdict.
+const checkerWords = Object.freeze({
+  yes: "Claude’s checker looked at the screen and thinks it’s done.",
+  no: "Claude’s checker looked at the screen and thinks it isn’t done.",
+  unclear: "Claude’s checker looked at the screen and can’t tell.",
+});
 
 // The cap on reasoning rounds for one request (DECISIONS.md D5).
 const maxRounds = 20;
@@ -183,6 +193,47 @@ class ClaudeClient {
       // is a screenshot taken at all. Until then nothing is captured.
       const sees = this.claude.imageVerified === true;
       const history = [];
+      // The person's language and saved instructions, the same text the
+      // other providers put in their system prompt.
+      const preferences =
+        typeof this.preferences === "string" && this.preferences.trim()
+          ? this.preferences
+          : undefined;
+      // Roles (Phase 7C, app/roles.js): separate requests inside this one,
+      // one at a time, under the task's budgets. Only a provider that can
+      // ask them gets them.
+      const roles =
+        this.claude.roles === true
+          ? new Roles({
+              provider: this.claude,
+              charge: () => (this.charge ? this.charge() : true),
+              onRole: (name) => this.roleWorking?.(name),
+              cache: (this.roleCache ??= new Map()),
+            })
+          : null;
+      let outline = null;
+      if (roles && needsPlanner(text)) {
+        this.status(this.tr("Planning…"));
+        try {
+          outline = await roles.plan(
+            { objective: text, preferences },
+            { signal },
+          );
+        } catch (error) {
+          if (signal.aborted) return;
+          // An outline is only a help: one that can't be used is dropped.
+          const unusable =
+            (error instanceof ProviderError &&
+              error.code === errors.badReply) ||
+            (error instanceof RoleError && error.code === "reply");
+          if (!unusable) throw error;
+        }
+        if (signal.aborted) return;
+      }
+      const ask = (input, options) =>
+        roles
+          ? roles.ask("doer", input, options)
+          : this.claude.request(input, options);
       // The step Claude's next batch replaces, after recovery asked for a
       // different approach (DECISIONS.md D5).
       let replanOf = null;
@@ -206,18 +257,14 @@ class ClaudeClient {
         // Counted on the task as it goes (LV2), whatever Claude answers.
         if (screenshot) this.screenshotSent?.();
         let streamed = "";
-        const reply = await this.claude.request(
+        const reply = await ask(
           {
             objective: text,
             // Only steps and what came of them. Never an earlier screenshot.
             history: history.slice(),
             hints: hints || undefined,
-            // The person's language and saved instructions, the same text
-            // the other providers put in their system prompt.
-            preferences:
-              typeof this.preferences === "string" && this.preferences.trim()
-                ? this.preferences
-                : undefined,
+            preferences,
+            ...(outline ? { outline } : {}),
             screenshot,
           },
           {
@@ -256,7 +303,16 @@ class ClaudeClient {
           if (blind && !this.toldBlind) {
             this.toldBlind = true;
             this.done(answer.trim() + "\n\n" + this.tr(blindNote));
-          } else this.done(answer.trim());
+            return;
+          }
+          // Steps ran and SkyFall couldn't confirm them all, yet Claude says
+          // it has finished: the checker looks, and its opinion is a note.
+          const note =
+            roles && sees && history.length
+              ? await this.checkerNote(roles, text, history, signal)
+              : "";
+          if (signal.aborted) return;
+          this.done(answer.trim() + (note ? "\n\n" + note : ""));
           return;
         }
         // Checked again here: without the screen only open and wait.
@@ -343,6 +399,8 @@ class ClaudeClient {
       );
     } catch (error) {
       if (signal.aborted) return;
+      // A role budget ran out: the task stops with SkyFall's own words.
+      if (error instanceof RoleError) return this.fail(this.tr(error.message));
       if (error instanceof ProviderError) {
         if (error.code === errors.cancelled) return;
         return this.fail(message(error, this.tr));
@@ -350,6 +408,24 @@ class ClaudeClient {
       this.fail(error?.message || message(null, this.tr));
     } finally {
       if (this.round === round) this.round = null;
+    }
+  }
+  // The checker's opinion in words, or "" when it couldn't give one. A
+  // fresh screenshot only; it never acts, approves or verifies (Q11 b).
+  async checkerNote(roles, objective, history, signal) {
+    try {
+      this.status(this.tr("Checking…"));
+      const frame = await this.frame();
+      if (signal.aborted || !image(frame)) return "";
+      this.screenshotSent?.();
+      const { verdict, why } = await roles.check(
+        { objective, history: history.slice(), screenshot: frame },
+        { signal },
+      );
+      const words = this.tr(checkerWords[verdict]);
+      return why ? words + " " + why : words;
+    } catch {
+      return "";
     }
   }
   interrupt() {
@@ -371,4 +447,10 @@ class ClaudeClient {
   }
 }
 
-module.exports = { ClaudeClient, message, maxRounds, resetTime };
+module.exports = {
+  ClaudeClient,
+  checkerWords,
+  message,
+  maxRounds,
+  resetTime,
+};

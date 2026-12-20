@@ -12,6 +12,9 @@ const {
   ClipboardItem,
   nativeImage,
   shell,
+  // Phase 7D: wake and charger events, and schedule toasts. Absent in tests.
+  powerMonitor,
+  Notification,
 } = require("electron");
 // The request must survive failed session detection. Exit before registering
 // provider handlers or loading saved auto-listen preferences on any fallback.
@@ -154,6 +157,9 @@ const {
 const recovery = require("./recovery");
 const checkpoint = require("./checkpoint");
 const { createStore } = require("./store");
+const { createScheduler } = require("./scheduler");
+const { parse: scheduleWords, quietNow } = require("./schedule");
+const { createNotifier } = require("./notify");
 const {
   verify: verifyOutcome,
   capture: captureBefore,
@@ -169,6 +175,8 @@ const {
 const { Numbers, numberCommand } = require("./controls/numbers");
 const { platformAccess } = require("./controls/platform");
 const { createDevice } = require("./controls/device");
+const { createWatch } = require("./record/watch");
+const { createRecording, recordCommand } = require("./record/session");
 const { say: sayFacts } = require("./device/facts");
 const { createChanger } = require("./controls/device-change");
 const {
@@ -179,7 +187,12 @@ const {
 const { registry } = require("./tools/registry");
 const { pointTarget } = require("./controls/map");
 const { closeLabelWorker } = require("./pointing");
-const { isWorkflow, managesWorkflows, workflow } = require("./workflows");
+const {
+  isWorkflow,
+  managesWorkflows,
+  workflow,
+  savedPlan,
+} = require("./workflows");
 const {
   approve,
   patchMatches,
@@ -461,6 +474,7 @@ function interfaceState() {
     busy,
     executing: executing !== undefined,
     recording: recordingShown,
+    watch: watchShown?.state,
     result: result && {
       kind: result.kind,
       ...(result.kind === "notice"
@@ -1029,6 +1043,46 @@ const deviceChanges = createChanges({
   tr,
 });
 resources.own("device-changer", () => deviceChanges.close());
+// Showing SkyFall how to do something (Phase 8A, PRODUCT.md LEARN-1 to
+// LEARN-9). Only the bar's typed command starts it; Stop, the emergency stop,
+// closing the bar and quitting end it. Events live in app/record/session.js,
+// in memory, and nothing is saved from them yet (8C).
+const recording = createRecording({
+  watch: createWatch(),
+  excludedList: () => excludedList(),
+  platform: process.platform,
+  onChange: (view) => recordingChanged(view),
+});
+resources.own("recording", () => recording.cancel("quit"));
+let watchShown = null;
+function recordingChanged(view) {
+  const { ended, steps, ...shown } = view;
+  watchShown = ended || shown.state === "idle" ? null : shown;
+  ui("watch", watchShown);
+  if (ended === "stop" || ended === "limit")
+    end(
+      "note",
+      ended === "limit"
+        ? tr("Recording stopped at the time limit. Nothing was saved.")
+        : tr("Recording stopped. Nothing was saved."),
+    );
+  else if (ended === "lost" || ended === "protocol")
+    end("note", tr("Recording stopped. Nothing was saved."));
+}
+async function startRecording() {
+  if (process.platform !== "win32" || waylandOnly)
+    return end("note", tr("Recording what you do works on Windows only."));
+  if (busy || executing !== undefined || reviewing())
+    return end("note", tr("Finish or stop the current task first."));
+  const result = await recording.start({ origin: "owner" });
+  if (result.ok || result.reason === "busy" || result.reason === "stopped")
+    return;
+  if (result.reason === "excluded")
+    return end("note", tr("SkyFall doesn’t record {name}.", result));
+  if (result.reason === "none")
+    return end("note", tr("No window was chosen. Nothing was recorded."));
+  end("note", tr("Recording isn’t available right now."));
+}
 // A device question, answered here in plain words (DEVICE-2). No AI request,
 // no screen capture and no input: the named tool is checked by the registry,
 // the helper reads one fixed kind, and the words come from app/device/facts.js.
@@ -2128,6 +2182,7 @@ function personStop() {
   claude.cancelLogin();
   stop();
   holdQueue();
+  recording.stop();
 }
 // SkyFall started again: from the taskbar's jump list (--stop, --settings) or
 // by the person. The jump list's Stop is the person's own.
@@ -2994,6 +3049,8 @@ async function act(steps, localOnly = false, options = {}) {
 async function runBatch(steps, localOnly, resolveStep, options = {}) {
   if (executing === epoch || reviewing())
     throw Error("Paused · Another action is pending.");
+  // SkyFall's own input is never sent while it records the person.
+  if (recording.active()) throw Error("Paused · Stop the recording first.");
   const token = (executing = epoch);
   countInput();
   let plan = null,
@@ -3766,8 +3823,9 @@ function connect() {
     model: modelSettings(config, providerEnv)[mode],
     ...(mode === "custom" ? { baseUrl: config.customBaseUrl } : {}),
     ...(mode === "here" ? { server: () => onDevice.start() } : {}),
-    // Claude reports its own state; it has no key.
-    ...(mode === "claude" ? { claude } : {}),
+    // Claude reports its own state; it has no key. Which of its roles is
+    // working (Phase 7C) shows in the task sheet; it decides nothing.
+    ...(mode === "claude" ? { claude, roleWorking } : {}),
     speed: config.speed,
     selected: (model) => {
       chosen = model;
@@ -3939,6 +3997,8 @@ ipcMain.on("quit", (event) => {
 ipcMain.on("hide", (event) => {
   if (!fromBar(event)) return;
   stop();
+  // Its indicator would be hidden, so a recording ends too.
+  recording.cancel("hidden");
   if (!bar.isDestroyed()) bar.hide();
 });
 ipcMain.on("audio", (event, bytes) => {
@@ -4202,8 +4262,18 @@ ipcMain.on("command", (event, input) => {
   if (!input.trim() || input.length > 4000) return;
   // “Stop” typed in the bar stops here, like the Stop button. No model sees it.
   if (stopCommand(input, config.language)) return personStop();
+  // “Watch how I do this” starts a recording (Phase 8A). Only from here.
+  if (recordCommand(input) === "start") return void startRecording();
+  // While one is on, nothing else is asked.
+  if (recording.active()) return;
   // “Tasks” opens the task list (Phase 7A), here too. No model sees it.
   if (tasksCommand(input)) return showTasks(true);
+  // “Schedule … daily at 9:00” typed in the bar (Phase 7D, SCHED-2): shown
+  // back in the task list for the person to approve. No model sees it.
+  if (!waylandOnly) {
+    const words = scheduleWords(input, Date.now());
+    if (words) return proposeSchedule(words);
+  }
   if (waylandOnly) return waylandCommand(event, input);
   request = input;
   typedRequest = true;
@@ -4223,7 +4293,27 @@ ipcMain.on("settings:open", (event, page) => {
   if (voice) stop();
   if (!openSettingsWindow(page)) ui("open", page);
 });
-const taskActs = ["list", "stop", "cancel", "pause", "resume", "up", "down"];
+// The schedule rows' buttons (Phase 7D) use the same message: an act and a
+// schedule's or a proposal's id. "schedule" is the person's own approval of
+// what their typed words showed back; nothing else can send it.
+const scheduleActs = [
+  "schedule",
+  "decline",
+  "sched-pause",
+  "sched-resume",
+  "sched-delete",
+  "sched-run",
+];
+const taskActs = [
+  "list",
+  "stop",
+  "cancel",
+  "pause",
+  "resume",
+  "up",
+  "down",
+  ...scheduleActs,
+];
 ipcMain.on("task", (event, act, id) => {
   if (!fromBar(event) || !taskActs.includes(act)) return;
   if (typeof id !== "string" || id.length > 64) return;
@@ -4387,6 +4477,10 @@ function carryWords(text, from) {
   );
 }
 async function run(input, { queued = null } = {}) {
+  // Only typed words make a schedule (SCHED-2). Heard ones are told so, and
+  // no model is asked.
+  if (!queued && !waylandOnly && scheduleWords(input, Date.now()))
+    return void end("note", tr("To make a schedule, type it in the bar."));
   acted = false;
   const runId = ++runs;
   // Taken once, by the person's own request only: a task that began from the
@@ -4643,6 +4737,7 @@ async function runBackground(task) {
   backgroundWork.delete(task);
   if (!work || !book(() => tasks.begin(task))) {
     book(() => task.cancel("The task failed."));
+    work?.done?.(false);
     return showTasks();
   }
   // A background task uses only background-lane tools. One that needs the
@@ -4650,13 +4745,25 @@ async function runBackground(task) {
   if (book(() => tasks.useTool(task, registry.check(work.tool, work.args)))?.ok)
     try {
       const answer = await deviceAnswer(work, task.signal);
-      if (!task.done) book(() => task.to(taskStates.COMPLETED, answer));
+      // A scheduled check hears how it went (Phase 7D): a task stopped
+      // meanwhile didn't finish.
+      const finished = !task.done;
+      if (finished) book(() => task.to(taskStates.COMPLETED, answer));
+      work.done?.(finished, answer);
     } catch {
       if (!task.done)
         book(() => task.to(taskStates.FAILED, "The task failed."));
+      work.done?.(false);
     }
+  else work.done?.(false);
   showTasks();
   setImmediate(drain);
+}
+// The role whose Claude request is in flight for the task in front (7C).
+function roleWorking(role) {
+  const task = tasks.current;
+  if (task && !task.done) book(() => task.working(role));
+  showTasks();
 }
 // The task sheet's rows, to the bar. `open` opens the sheet; otherwise the
 // bar only refreshes it when it is already showing.
@@ -4667,12 +4774,13 @@ function showTasks(open = false) {
   for (const list of Object.values(view))
     for (const row of list)
       if (typeof row.reason === "string") row.reason = tr(row.reason);
-  ui("tasks", { open, ...view });
+  ui("tasks", { open, ...view, ...scheduleView() });
 }
 // The sheet's buttons (the bar's "task" message). Each names one task; none
 // approves anything. Resume of a paused task is the person's Carry on.
 function taskAction(act, id) {
   if (act === "list") return showTasks(true);
+  if (scheduleActs.includes(act)) return scheduleAction(act, id);
   const task = book(() => tasks.find(id));
   if (!task) return showTasks();
   // At work: the request runs, a batch sends input for it, or the record
@@ -4683,6 +4791,7 @@ function taskAction(act, id) {
   if (act === "stop" || act === "cancel") {
     if (working) personStop();
     else book(() => tasks.stop(id));
+    backgroundWork.get(task)?.done?.(false);
     backgroundWork.delete(task);
     // A row from before a restart: its checkpoint is no longer offered.
     if (task.restored) quietly(() => marks().stopped(task.id));
@@ -4708,6 +4817,305 @@ function taskAction(act, id) {
   } else if (act === "up" || act === "down")
     book(() => tasks.move(id, act === "up" ? -1 : 1));
   showTasks();
+}
+// Schedules (Phase 7D, app/scheduler.js, PRODUCT SCHED-1 to SCHED-9). Only
+// the person's typed words propose one, shown back in the task list; only
+// their Schedule button there stores it. With nobody there a schedule runs
+// read-only and Tier 1 background tools and the Tier 2 tools they named
+// (Q9); anything else waits for their Run now, which runs it as their own
+// request with every review it always has.
+let scheduler = null;
+const checkNames = {
+  "device.battery": "Battery check",
+  "device.cpu": "Processor check",
+  "device.memory": "Memory check",
+  "device.gpu": "Graphics check",
+  "device.disks": "Disk check",
+  "device.uptime": "Uptime check",
+};
+function scheduleName(procedure) {
+  if (Object.hasOwn(checkNames, procedure)) return tr(checkNames[procedure]);
+  if (procedure.startsWith("workflow:"))
+    return tr("Workflow {name}", { name: procedure.slice(9) });
+  return procedure;
+}
+// What a stored procedure is now: a device check, or a saved workflow read
+// from its file. Null when it is gone; nothing is run here.
+function schedulePlan(procedure) {
+  if (typeof procedure !== "string") return null;
+  if (Object.hasOwn(checkNames, procedure)) {
+    const tool = registry.get(procedure);
+    if (tool?.tier !== "read" || tool.lane !== "background") return null;
+    return { procedure, version: "1", params: {}, tools: [procedure] };
+  }
+  if (procedure.startsWith("workflow:")) {
+    const saved = savedPlan(app.getPath("userData"), procedure.slice(9));
+    return saved && { procedure, params: {}, ...saved };
+  }
+  return null;
+}
+// A device check from a schedule: a background task in the queue, answered
+// with no input, capture or AI request, like a device question (DEVICE-2).
+function scheduledCheck(schedule, plan) {
+  const procedure = plan?.procedure;
+  if (!Object.hasOwn(checkNames, procedure))
+    return Promise.resolve({ ok: false });
+  return new Promise((resolve) => {
+    let settled = false;
+    const settle = (ok, answer) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(limit);
+      resolve({ ok, answer: ok && typeof answer === "string" ? answer : null });
+    };
+    // A check never takes longer than this; it then counts as failed.
+    const limit = setTimeout(() => settle(false), 120e3);
+    limit.unref?.();
+    const task = book(() =>
+      tasks.enqueue({
+        objective: scheduleName(procedure),
+        lane: "background",
+        scheduled: Date.now(),
+      }),
+    );
+    if (!task) return settle(false);
+    backgroundWork.set(task, { tool: procedure, args: {}, done: settle });
+    drain();
+  });
+}
+// Never on battery below the level (scheduleBattery, 20% when unset). The
+// level is read from the device helper only when a check would run on
+// battery; unknown counts as too low.
+async function schedulePower() {
+  const onBattery = powerMonitor?.isOnBatteryPower?.() === true;
+  if (!onBattery) return { onBattery: false, percent: null };
+  if (process.platform !== "win32") return { onBattery: true, percent: null };
+  const facts = await deviceHelper.read("battery").catch(() => null);
+  return {
+    onBattery: true,
+    percent: Number.isFinite(facts?.percent) ? facts.percent : null,
+  };
+}
+let notifier = null;
+function toast(kind, schedule) {
+  notifier ??= createNotifier({
+    create: (options) => new Notification(options),
+    supported: () => !!Notification?.isSupported?.(),
+    quiet: () => quietNow(Date.now(), config.quietFrom, config.quietTo),
+    fullScreen: () => gameInFront(),
+    // Opens the task list. It approves, starts and stops nothing.
+    onClick: () => {
+      void show({ listen: false });
+      showTasks(true);
+    },
+  });
+  const name = scheduleName(schedule.procedure);
+  const body = {
+    done: tr("{name} finished.", { name }),
+    failed: tr("{name} failed.", { name }),
+    waiting: tr("{name} is waiting for you.", { name }),
+    missed: tr("{name} was missed while the laptop was off.", { name }),
+  }[kind];
+  if (body) notifier.show({ title: "SkyFall", body });
+}
+function schedules() {
+  scheduler ??= createScheduler({
+    store: stored(),
+    registry,
+    resolve: schedulePlan,
+    power: schedulePower,
+    battery: () => config.scheduleBattery,
+    run: scheduledCheck,
+    notify: toast,
+    changed: () => showTasks(),
+  });
+  return scheduler;
+}
+// At start: runs missed while SkyFall was off are dealt with once, then one
+// timer waits for the next. Windows' wake and charger events go to their
+// schedules. A schedule never wakes the laptop: nothing here asks Windows to.
+function startSchedules() {
+  if (waylandOnly) return;
+  quietly(() => {
+    // Windows shows a toast only for an app with this id (the installer's).
+    if (process.platform === "win32" && app.isPackaged)
+      app.setAppUserModelId?.("app.skyfall.desktop");
+    void schedules()
+      .start({ signIn: startedAtLogin })
+      .catch(() => {});
+    powerMonitor?.on?.("resume", () =>
+      quietly(() => {
+        void schedules().tick();
+        void schedules()
+          .event("wake")
+          .catch(() => {});
+      }),
+    );
+    powerMonitor?.on?.("on-ac", () =>
+      quietly(() => {
+        void schedules()
+          .event("charger")
+          .catch(() => {});
+      }),
+    );
+  });
+}
+const proposeProblems = {
+  gone: "There is no saved workflow with that name.",
+  inputs: "A workflow that needs inputs can’t be scheduled.",
+  allow: "Only the procedure’s own Tier 2 steps can be named.",
+  unknown: "SkyFall can’t schedule that.",
+};
+function proposeSchedule(words) {
+  const shown = words.error
+    ? { ok: false, reason: "words" }
+    : (book(() => schedules().propose(words)) ?? { ok: false });
+  if (!shown.ok) {
+    const problem = proposeProblems[shown.reason];
+    return end(
+      "note",
+      problem
+        ? tr(problem)
+        : tr(
+            "SkyFall couldn’t read that schedule. Try: schedule battery check daily at 9:00.",
+          ),
+    );
+  }
+  showTasks(true);
+}
+const approveProblems = {
+  changed: "It changed before you approved it. Type it again.",
+  full: "SkyFall keeps at most 100 schedules. Delete one first.",
+};
+function scheduleAction(act, id) {
+  const it = schedules();
+  if (act === "schedule") {
+    const made = book(() => it.approve(id)) ?? { ok: false };
+    if (!made.ok)
+      end(
+        "note",
+        tr(
+          approveProblems[made.reason] ??
+            "That schedule wasn’t approved in time. Type it again.",
+        ),
+      );
+  } else if (act === "decline") it.decline(id);
+  else if (act === "sched-pause") book(() => it.pause(id));
+  else if (act === "sched-resume") book(() => it.resume(id));
+  else if (act === "sched-delete") book(() => it.remove(id));
+  else if (act === "sched-run") {
+    const now = book(() => it.runNow(id));
+    // A workflow runs as the person's own request: its usual reviews apply.
+    const name = now?.handoff?.procedure?.startsWith("workflow:")
+      ? now.handoff.procedure.slice(9)
+      : null;
+    if (name) {
+      const words = "run workflow " + name;
+      request = words;
+      typedRequest = true;
+      spokenRequest = false;
+      void run(words);
+    }
+  }
+  showTasks();
+}
+// The rows of the task list's schedules part, in the person's language.
+function clockText(time, options) {
+  try {
+    return new Intl.DateTimeFormat(locale, options).format(time);
+  } catch {
+    return new Date(time).toLocaleString();
+  }
+}
+function scheduleWhen({ repeat, at }) {
+  const time = clockText(at, { hour: "2-digit", minute: "2-digit" });
+  if (repeat === "once")
+    return tr("Once, {time}", {
+      time: clockText(at, {
+        weekday: "short",
+        hour: "2-digit",
+        minute: "2-digit",
+      }),
+    });
+  if (repeat === "daily") return tr("Every day at {time}", { time });
+  if (repeat === "weekly")
+    return tr("Every {day} at {time}", {
+      day: clockText(at, { weekday: "long" }),
+      time,
+    });
+  if (repeat === "sign-in") return tr("When you sign in");
+  if (repeat === "wake") return tr("When the laptop wakes");
+  return tr("When it is plugged in");
+}
+const waitingWords = {
+  input: "Waiting for you: it needs the mouse and keyboard.",
+  changed: "Waiting for you: it changed since you approved it.",
+  gone: "Waiting for you: the workflow is gone.",
+  tier: "Waiting for you: it changes something you didn’t name.",
+  each: "Waiting for you: this asks every time.",
+};
+function scheduleLast(row) {
+  switch (row.lastOutcome) {
+    case "done":
+      return row.answer ?? tr("Done.");
+    case "failed":
+      return tr("Failed.");
+    case "skipped":
+      return row.reason === "battery"
+        ? tr("Skipped: the battery was low.")
+        : tr("Skipped.");
+    case "missed":
+      return tr("Missed while the laptop was off.");
+    case "waiting":
+      return tr(waitingWords[row.reason] ?? "Waiting for you.");
+    case "ran":
+      return tr("You ran it.");
+    default:
+      return "";
+  }
+}
+function scheduleView() {
+  if (waylandOnly || !scheduler) return { schedules: [], proposal: null };
+  const rows = book(() => scheduler.rows()) ?? [];
+  const shown = book(() => scheduler.proposal());
+  const list = rows.map((row) => ({
+    id: row.id,
+    objective: scheduleName(row.procedure) + " · " + scheduleWhen(row),
+    reason: [
+      !row.enabled
+        ? tr("Paused")
+        : row.next != null &&
+          tr("Next: {time}", {
+            time: clockText(row.next, {
+              weekday: "short",
+              hour: "2-digit",
+              minute: "2-digit",
+            }),
+          }),
+      scheduleLast(row),
+    ]
+      .filter(Boolean)
+      .join(" · "),
+    can: {
+      run: !row.running,
+      pause: row.enabled,
+      resume: !row.enabled,
+      remove: true,
+    },
+  }));
+  const proposal = shown && {
+    id: shown.id,
+    objective: scheduleName(shown.procedure) + " · " + scheduleWhen(shown),
+    reason:
+      shown.mode === "auto"
+        ? tr(
+            shown.late === "once"
+              ? "It runs by itself and only reads. If the laptop is off then, it runs once later."
+              : "It runs by itself and only reads. If the laptop is off then, it is skipped.",
+          )
+        : tr("It will wait for you to press Run now."),
+  };
+  return { schedules: list, proposal };
 }
 function windowFor(file, options) {
   const win = new BrowserWindow({
@@ -4927,6 +5335,8 @@ function emergencyStop() {
   const rows = book(() => tasks.queue.filter((task) => task.restored)) ?? [];
   book(() => tasks.cancelAll("Stopped."));
   for (const row of rows) quietly(() => marks().stopped(row.id));
+  // A scheduled check that hadn't begun ends as failed; none is retried.
+  for (const work of backgroundWork.values()) quietly(() => work.done?.(false));
   backgroundWork.clear();
   setImmediate(() => tasks.reopen());
   const done = perf.start("stop.emergency");
@@ -4936,6 +5346,8 @@ function emergencyStop() {
   // the change helper; the last change is forgotten for undo.
   deviceHelper.close();
   deviceChanges.close();
+  // A recording ends and keeps nothing (LEARN-6).
+  recording.cancel("emergency");
   stop();
   done();
   end("note", tr("Stopped."));
@@ -5065,6 +5477,7 @@ else
     if (process.env.SKYFALL_PERF === "1")
       perf.startSampling(() => readMetrics(app), { label: perfState });
     startedAtLogin = login.launchedAtLogin();
+    startSchedules();
     locale = language(app.getPreferredSystemLanguages()[0] || app.getLocale());
     configPath = path.join(app.getPath("userData"), "preferences.json");
     if (driver.gnome) {
@@ -5248,6 +5661,7 @@ app.on("will-quit", () => {
   // closeAll() never throws. Each stop after it is on its own, and the
   // global shortcuts are let go of whatever happens.
   quietly(() => inputLease.revoke("quit"));
+  quietly(() => scheduler?.stop());
   resources.closeAll();
   try {
     quietly(() => emergency?.close());

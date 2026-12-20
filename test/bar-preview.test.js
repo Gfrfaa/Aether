@@ -1188,3 +1188,26 @@ test("A task update leaves focus in the draft when the list has no focused contr
   assert.equal(focused(), get("prompt"));
   assert.equal(get("sheet").scrollTop, 72);
 });
+
+test("A task row says which role is working, before its reason, and sends nothing", async () => {
+  const { ui, text, sent } = loadBar({ windows: true });
+  await ui("tasks", {
+    open: true,
+    running: [
+      {
+        id: "a",
+        objective: "Turn off Bluetooth",
+        role: "checker",
+        reason: "Looking",
+        can: { stop: true },
+      },
+      { id: "b", objective: "Plan it", role: "planner", can: {} },
+      { id: "c", objective: "Unknown", role: "approver", can: {} },
+    ],
+  });
+  const sheet = text("sheet");
+  assert.match(sheet, /Checker looking · Looking/);
+  assert.match(sheet, /Planner at work/);
+  assert.doesNotMatch(sheet, /approver/);
+  assert.deepEqual(sent, []);
+});

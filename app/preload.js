@@ -16,6 +16,8 @@ const presentation = [
   "completed",
   "error",
   "paused",
+  "recording",
+  "recordingPaused",
 ];
 const recoveryIds = [
   "retry",
@@ -31,6 +33,8 @@ const stopsAlways = [
   "executing",
   "speaking",
   "awaitingApproval",
+  "recording",
+  "recordingPaused",
 ];
 const keys = ["state", "text", "title", "progress", "canStop", "recovery"];
 // A reply can be long; this only bounds it.
@@ -114,7 +118,23 @@ function noticeTime(value) {
   );
 }
 
-const taskActs = ["list", "stop", "cancel", "pause", "resume", "up", "down"];
+// The task sheet's acts, and its schedule rows' (Phase 7D). main.js keeps
+// the same list and checks again.
+const taskActs = [
+  "list",
+  "stop",
+  "cancel",
+  "pause",
+  "resume",
+  "up",
+  "down",
+  "schedule",
+  "decline",
+  "sched-pause",
+  "sched-resume",
+  "sched-delete",
+  "sched-run",
+];
 
 contextBridge.exposeInMainWorld("sky", {
   on: (name, fn) => {

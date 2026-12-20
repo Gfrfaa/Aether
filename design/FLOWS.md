@@ -182,6 +182,7 @@ Open [the Windows pill](prototype.html#pill-idle) or pick any state in the catal
 | Submit | Send or Enter shows work, then a sample budget reply. Stop cancels the transition. | `pill-thinking`, `pill-reply` |
 | Act | Show the current action and known progress. Carry on resumes the example. Stop returns to idle. | `pill-executing`, `pill-paused` |
 | Hear or record | A speaker marks sample playback. Recording shows elapsed time and a separate Stop action. | `pill-speaking`, `pill-recording` |
+| Show SkyFall how | Type “watch how I do this”: the pill asks for the window to watch, then shows the program, the time out of ten minutes and Stop. It pauses by itself for a password field, an excluded app or a Windows prompt and says which. Stop or the emergency stop ends it; nothing is saved. | `pill-watching`, `pill-watching-paused` |
 | Review | The pill waits while a separate sample question opens on the safe choice. Decline, Escape or Stop keeps the draft. Silence cancels after 24 seconds. Review again opens a new question. | `pill-waiting`, `pill-refusal`, `pill-timeout` |
 | Recover | Type instead keeps the field. A changed window stops the task until an explicit retry. | `pill-error`, `pill-failure` |
 | Finish | A brief result clears after two seconds. A reply stays until dismissed. | `pill-completed` |
