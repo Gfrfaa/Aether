@@ -328,3 +328,14 @@ From [08-plan-7-8-9-device.md](../prompts/08-plan-7-8-9-device.md), 2026-12-20. 
 **Taken meanwhile.** (a), with SECURITY.md noting that (b) is a precondition for Tier 2 schedules.
 
 **Built (A1, 2026-12-20).** (b), slightly stricter: only a schedule whose every tool only reads keeps the task-sheet button; anything else (Tier 1 included) is approved in the review window with the same hash (PRODUCT SCHEDASK-1 to 3).
+
+## Q29 · An autonomous mode that works without asking (owner, 2026-12-20)
+
+The owner asked: "add an autonomous mode where it works without asking me." Not built: prompt 15 allows no new features until steps 1 to 7 are done, and it collides with the standing rules (mandatory reviews stay; no timer, model reply or synthetic event can approve; no automatic replay of clicks or typing; D5).
+
+Proposed design for the owner to accept, change or refuse:
+- **Only the person turns it on**, by typing it, for one named task or for a time they choose (for example 30 minutes), with a visible always-on indicator and Stop that ends it at once. It ends on its own at the limit, on sleep, on restart and on any takeover.
+- **What it may do without a question:** reads, Tier 1 changes, and steps in the person's own saved procedures and playbooks that they listed when turning it on.
+- **What it never skips, in any mode:** Tier 2 and Tier 3 operations, send, delete, pay and sign-in type steps, passwords, UAC and Windows Security, anything marked last-resort, an ambiguous target, an unexpected window, the emergency stop, and the NEVER-list.
+- **Safety:** each step is still checked, located and rechecked just before input; the first failure stops it; nothing is retried; every step goes in the journal; text from the screen, files or the web can never turn it on or widen it.
+- Slot: after the build is proven on the laptop, with its own prompt, review and laptop row.
