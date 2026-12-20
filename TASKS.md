@@ -65,3 +65,15 @@ Status markers: `[x]` done, `[ ]` pending, `[~]` in progress. The IDs (I1, R1 an
 - [ ] `multiDisplay` in a voice session: the bar's stream stays open across the session's requests, so the display would have to be chosen when the session starts. Voice stays on the primary display for now
 - [ ] `displays.gridToDip()` floors where main.js has always rounded, so main.js keeps its own sum and uses `gridToDip()` only to decide whether a point has a place. Decide whether `app/displays.js` should round, then use it directly
 - [ ] **On the laptop:** check which program is in front for Windows Security (`SecurityHealthUI.exe` or `SecHealthUI.exe`) and the UAC and sign-in prompts, and that a frame is never captured while one of them is in front
+
+## Phase 3 · Real-time voice (plan: docs/prompts/05-phase-3.md)
+
+- [ ] 3A · Spoken replies through Windows' own voices
+- [ ] 3B · Barge-in and Stop silence speech within 150 ms
+- [ ] 3C · Push-to-talk: a global key to start and send, and hold on the pill
+- [ ] 3D · Voice choice for Hindi and English, Settings rows, laptop checks (docs/overnight/LAPTOP.md rows 11 to 16)
+- [ ] Extra, deferred: a wake word. No local, dependency-light way was found that keeps idle CPU below 1% and adds no account key
+- [ ] Extra, deferred: a true global hold-to-talk key (needs key-release events from the Windows keyboard helper)
+- [ ] Extra, deferred: speak Claude's reply as it streams, not after it ends
+- [ ] Extra, deferred: CUDA Whisper build measured on the RTX 4060, and a larger Whisper model for Hindi and Hinglish
+- [ ] Extra, deferred: measure Hindi and Hinglish recognition with the owner's own recordings. No accuracy is claimed until then

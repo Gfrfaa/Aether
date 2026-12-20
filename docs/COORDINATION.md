@@ -4,6 +4,7 @@ This is the shared memory for the two coding agents working on SkyFall:
 
 - **Claude:** a Claude Code session, branch `claude/clever-bell-vd6zqr`.
 - **Codex:** branch `skyfall-continuation`.
+- **Claude/Fable planner:** plans and reviews on Claude's branch when Codex is unavailable (owner, 2026-12-20).
 
 Read this file before starting work. Update it before you stop. Keep entries short. Newest first in the log.
 
@@ -29,15 +30,15 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 | Pure modules: `task`, `recovery`, `verify`, `displays`, `frames`, `exclusions`, `resources`, `ui-state`                                                                                | **Claude**                                                          | Each has a review trail                                                                                     |
 | Docs: DECISIONS, ARCHITECTURE, AUDIT, ROADMAP, SECURITY, PRODUCT, `docs/overnight/*`                                                                                                   | **Claude**, merged from both                                        | One writer avoids merge conflicts. Codex adds facts in the log or its handoff file and Claude folds them in |
 | `TASKS.md`                                                                                                                                                                             | **Both**                                                            | Edit only your own lines                                                                                    |
-| Planning (subphase prompts in `docs/prompts/`)                                                                                                                                         | **Codex**                                                           | Owner's choice, 2026-12-20                                                                                  |
+| Planning (subphase prompts in `docs/prompts/`)                                                                                                                                         | **Codex**, or **Fable** when Codex is unavailable                   | Owner's choice, 2026-12-20                                                                                  |
 | Building                                                                                                                                                                               | **Claude** (Sonnet by default, Opus for security-sensitive changes) | Owner's choice, 2026-12-20                                                                                  |
-| Reviews                                                                                                                                                                                | **Codex**                                                           | Owner's choice, 2026-12-20. Claude's commits are reviewed after each merge                                  |
+| Reviews                                                                                                                                                                                | **Codex**, or **Fable** when Codex is unavailable                   | Owner's choice, 2026-12-20. One round per change                                                            |
 
 ## Claims
 
-| Agent  | Files or area                                                                                                         | Since      | Task                                                                                      |
-| ------ | --------------------------------------------------------------------------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------- |
-| Codex  | app/settings.*, app/settings-window.js, app/bar.css, app/i18n.js, test/settings-window.test.js, PRODUCT.md (Settings) | 2026-12-20 | Phase 2D Windows Settings renderer.                                                       |
+| Agent | Files or area                                                                                                         | Since      | Task                                |
+| ----- | --------------------------------------------------------------------------------------------------------------------- | ---------- | ----------------------------------- |
+| Codex | app/settings.*, app/settings-window.js, app/bar.css, app/i18n.js, test/settings-window.test.js, PRODUCT.md (Settings) | 2026-12-20 | Phase 2D Windows Settings renderer. |
 
 ## UI ownership (owner, 2026-12-20: "Give ui to codex")
 
@@ -56,6 +57,8 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 3. **Either, owner's laptop only:** `node scripts/claude-detect.js` and `node scripts/claude-probe.js --yes-use-my-subscription`. Screenshots to Claude stay off until the probe says "Image seen: yes".
 
 ## Log
+
+- **2026-12-20, Claude/Fable planner:** Codex is out of usage, so the owner re-allowed Fable for planning and review. [Phase 3 plan](prompts/05-phase-3.md) written: 3A spoken replies through Windows' own voices and 3B barge-in and Stop matter most, then 3C push-to-talk and 3D languages and laptop checks. No cloud speech, key or new dependency; Claude still gets text only (D3). Wake word, global hold-to-talk, streamed speech and the CUDA Whisper build are deferred in TASKS.md. Laptop rows 11 to 16 added. Docs only, nothing built yet.
 
 - **2026-12-20, Claude (design):** liquid-glass design done, design only. Smoked glass with a lit rim, pointer light, press ring, stretch on resize, level wave and thinking shimmer; real bending only for our own content (D12, ported from glisse in `design/glass.js`). New tokens (`glass-*`, `iris`, `glass` group) with the legacy Opensky ones marked Legacy. New pictures: `pill-pointer`, `pill-press`, `pill-morph`, `pill-glass`, `pill-over-busy`. DESIGN.md, COMPONENTS, FLOWS and PRODUCT updated. `app/` untouched: `docs/overnight/RESTYLE.md` lists what to restyle, with file and line. The Windows Settings window should use the lens switch (`.pset .sw .th`) and the same glass.
 
