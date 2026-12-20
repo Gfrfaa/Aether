@@ -163,3 +163,50 @@ test("the bar can ask about, connect and disconnect Claude, cancel its sign-in, 
     ["invoke", "cancelClaudeLogin"],
   ]);
 });
+
+test("say reaches the bar only in its shape, and spoke carries two words", () => {
+  const { sky, calls } = bar();
+  const heard = [];
+  sky.on("say", (value) => heard.push(value));
+  const handler = calls.find((c) => c[0] === "on" && c[1] === "say")[2];
+  const good = { id: 3, text: "Hello there." };
+  handler({}, good);
+  for (const bad of [
+    null,
+    "Hello",
+    [],
+    { id: 0, text: "x" },
+    { id: 1.5, text: "x" },
+    { id: "1", text: "x" },
+    { id: 1, text: "" },
+    { id: 1, text: "   " },
+    { id: 1, text: 5 },
+    { id: 1, text: "x".repeat(1001) },
+    { id: 1, text: "x", extra: true },
+    { text: "x" },
+  ])
+    handler({}, bad);
+  assert.equal(JSON.stringify(heard), JSON.stringify([good]));
+  assert.notEqual(heard[0], good);
+
+  calls.length = 0;
+  sky.send("spoke", 3, "started");
+  sky.send("spoke", 3, "ended");
+  assert.deepEqual(calls, [
+    ["send", "spoke", 3, "started"],
+    ["send", "spoke", 3, "ended"],
+  ]);
+  calls.length = 0;
+  for (const args of [
+    [],
+    [3],
+    [3, "approved"],
+    [3, "started", "text"],
+    [0, "ended"],
+    ["3", "ended"],
+    [1.2, "ended"],
+    [3, { toString: () => "ended" }],
+  ])
+    sky.send("spoke", ...args);
+  assert.deepEqual(calls, []);
+});

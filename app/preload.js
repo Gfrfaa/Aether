@@ -78,10 +78,40 @@ function presentState(value) {
   };
 }
 
+// What to say aloud (app/speak.js), on "say". Receive only: text up to 1000
+// characters and the request number the bar reports back with. A fresh copy,
+// never the event. Anything else is dropped.
+const maxSay = 1000;
+function sayShape(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const names = Object.keys(value);
+  if (names.length !== 2 || !names.includes("id") || !names.includes("text"))
+    return null;
+  const { id, text } = value;
+  if (!Number.isSafeInteger(id) || id < 1) return null;
+  if (typeof text !== "string" || !text.trim() || text.length > maxSay)
+    return null;
+  return { id, text };
+}
+// The bar's report that speech began or ended, on "spoke": only a request
+// number and one of two words. No text, no setting, no approval.
+function spokeShape(args) {
+  if (args.length !== 2) return false;
+  const [id, what] = args;
+  return (
+    Number.isSafeInteger(id) && id > 0 && ["started", "ended"].includes(what)
+  );
+}
+
 contextBridge.exposeInMainWorld("sky", {
   on: (name, fn) => {
     if (["ui", "mark", "clear"].includes(name))
       ipc.on(name, (_, ...args) => fn(...args));
+    if (name === "say")
+      ipc.on("say", (_, value) => {
+        const checked = sayShape(value);
+        if (checked) fn(checked);
+      });
     if (name === "state")
       ipc.on("state", (_, value) => {
         const checked = presentState(value);
@@ -89,6 +119,10 @@ contextBridge.exposeInMainWorld("sky", {
       });
   },
   send: (name, ...args) => {
+    if (name === "spoke") {
+      if (spokeShape(args)) ipc.send("spoke", args[0], args[1]);
+      return;
+    }
     if (
       [
         "resize",
