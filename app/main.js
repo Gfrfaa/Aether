@@ -374,7 +374,17 @@ function interfaceState() {
     },
     error: result?.kind === "notice" && result.problem,
     text: busy ? shownStatus : "",
+    total: planned && planned.task === tasks.current ? planned.total : null,
   });
+}
+// The length of the plan being run, when it is known: a batch whose steps
+// are all known before the first one runs. Set and cleared by runBatch(); the
+// interface only reads it.
+let planned = null;
+// The bar's page loaded, the first time or again after a reload: it has
+// nothing yet, so it gets the current state.
+function barLoaded() {
+  stateChanged();
 }
 function stateChanged() {
   if (stateQueued) return;
@@ -2437,11 +2447,20 @@ async function runBatch(steps, localOnly, resolveStep, options = {}) {
     throw Error("Paused · Another action is pending.");
   const token = (executing = epoch);
   countInput();
+  let plan = null;
   try {
     const task = options.task ?? taskFor(!!options.own);
+    if (task && !resolveStep && Array.isArray(steps)) {
+      const tracked = steps.filter((step) => step && mutates(step)).length;
+      // The next message to the bar carries it; a state sent now would
+      // run ahead of what the bar shows.
+      if (tracked > 0)
+        plan = planned = { task, total: task.steps.length + tracked };
+    }
     return await execute(steps, localOnly, resolveStep, { ...options, task });
   } finally {
     if (executing === token) executing = undefined;
+    if (plan && planned === plan) planned = null;
   }
 }
 // The same without waiting, or null. Only Windows can tell at once.
@@ -3900,6 +3919,8 @@ else
       perf.record("startup.barLoaded", perf.now()),
     );
     toBar = mail(bar.webContents);
+    // After mail() has sent what waited for the first load.
+    bar.webContents.on("did-finish-load", barLoaded);
     visibility = new Visibility(bar);
     if (waylandOnly)
       bar.on("blur", () => {

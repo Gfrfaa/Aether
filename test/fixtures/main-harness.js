@@ -323,6 +323,8 @@ function loadMain(
     "pointerGrid",
     "placeBar",
     "layout",
+    "barLoaded",
+    "settingsWindow",
   ];
   const inside = names
     .map(

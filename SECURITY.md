@@ -195,6 +195,19 @@ On Mac and Windows, opening the bar turns on the microphone when speech is turne
 
 **Settings → Open at login** is also optional. It registers an XDG autostart entry on Linux, a login item on macOS or a Run entry on Windows, depending on your system. Opensky then starts in the tray without showing the bar. A login start never turns on the microphone or screen sharing, even when **Start listening when Opensky opens** is on; voice only starts after you open the bar. Opensky records no separate copy of this setting, so **Quit Opensky** leaves the OS entry in place until you turn the option off.
 
+## Windows and their channels
+
+Every SkyFall window is sandboxed, keeps context isolation and has its own preload, which lists the only channels the page can use. The main process checks again that each message came from that window’s own top frame (`fromWindow` in [ipc-guard.js](app/ipc-guard.js)), never a frame inside it.
+
+| Window | Preload | Can send or ask | Only receives |
+| --- | --- | --- | --- |
+| Bar | [preload.js](app/preload.js) | Its commands, Stop, audio, capture results and the Settings calls | `ui`, `mark`, `clear` and `state` |
+| Question | [review-preload.js](app/controls/review-preload.js) | Its own answer, from a real key or click | The proposal |
+| Setup | [setup-preload.js](app/setup-preload.js) | Its steps and the setup calls | `setup` |
+| Menu | [menu-preload.js](app/menu-preload.js) | The item chosen and its height | `menu:items` |
+
+**`state` is receive only.** The main process sends the interface state ([ui-state.js](app/ui-state.js)) to the bar’s page and to no other window. The preload passes on only a value of the expected shape: a known state, short text, a step count within its total, known recovery choices and nothing else. The main process has no handler for a `state`, `approve` or `approval` message from any window. See [state channel tests](test/state-channel.test.js).
+
 ## What setup downloads
 
 Both downloads start only when you choose that AI in setup. Opensky checks the size and a digest built into the app before using a file, resumes after a lost connection and deletes anything that doesn’t match.

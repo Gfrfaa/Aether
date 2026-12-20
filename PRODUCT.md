@@ -409,7 +409,9 @@ SkyFall checks the Windows Shell notification state before the bar takes focus. 
 
 In the Windows app, type to switch from listening to a written request. The blue waveform follows microphone volume. Microphone and screen indicators show when their streams are open. Stop remains available while SkyFall works or waits for a decision. Only the separate review window accepts approval. You can close a streaming reply without stopping the request.
 
-The examples below also show planned features. Step counts need a known plan length, speaking uses sample playback, and Settings still opens inside the bar until the dedicated window is connected.
+The examples below also show planned features. A step count such as “2 of 3” appears only while SkyFall runs a set of steps whose length it knew before the first one, speaking uses sample playback, and Settings still opens inside the bar until the dedicated window is connected.
+
+The pill draws from one state the main process works out ([ui-state.js](app/ui-state.js)) and sends on its own `state` channel. The bar can only receive it: its preload drops any value of the wrong shape, and nothing the bar sends can set a state or approve anything ([BAR-5](#rules-4)). When the bar’s page loads or reloads, it gets the current state at once.
 
 <table>
 <tr>

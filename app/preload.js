@@ -1,8 +1,92 @@
 const { contextBridge, ipcRenderer: ipc } = require("electron");
+
+// The interface state (app/ui-state.js `present()`), as the main process sends
+// it on "state". Receive only: the bar has no way to send a state, an approval
+// or anything else back on it. A sandboxed preload can't load app/ui-state.js,
+// so the shape is spelt out here and test/state-channel.test.js keeps the two
+// in step. Anything else is dropped before the page sees it, and the page gets
+// a fresh copy, never the event.
+const presentation = [
+  "idle",
+  "listening",
+  "thinking",
+  "executing",
+  "speaking",
+  "awaitingApproval",
+  "completed",
+  "error",
+  "paused",
+];
+const recoveryIds = [
+  "retry",
+  "carryOn",
+  "listen",
+  "microphone",
+  "dismiss",
+  "openSettings",
+];
+const stopsAlways = [
+  "listening",
+  "thinking",
+  "executing",
+  "speaking",
+  "awaitingApproval",
+];
+const keys = ["state", "text", "title", "progress", "canStop", "recovery"];
+// A reply can be long; this only bounds it.
+const maxText = 64 * 1024;
+const short = (value) => typeof value === "string" && value.length <= maxText;
+function presentState(value) {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const names = Object.keys(value);
+  if (!names.every((name) => keys.includes(name) || name === "heard"))
+    return null;
+  const { state, text, title, progress, canStop, recovery, heard } = value;
+  if (typeof state !== "string" || !presentation.includes(state)) return null;
+  if (!short(text) || (title !== undefined && !short(title))) return null;
+  if (typeof canStop !== "boolean" || typeof heard !== "boolean") return null;
+  if (stopsAlways.includes(state) && !canStop) return null;
+  if (
+    !Array.isArray(recovery) ||
+    recovery.length > recoveryIds.length ||
+    !recovery.every((id) => recoveryIds.includes(id))
+  )
+    return null;
+  let steps = null;
+  if (progress !== null) {
+    if (
+      !["executing", "awaitingApproval"].includes(state) ||
+      !progress ||
+      typeof progress !== "object" ||
+      Array.isArray(progress) ||
+      !Number.isSafeInteger(progress.step) ||
+      !Number.isSafeInteger(progress.of) ||
+      progress.step < 1 ||
+      progress.step > progress.of
+    )
+      return null;
+    steps = { step: progress.step, of: progress.of };
+  }
+  return {
+    state,
+    text,
+    ...(title !== undefined ? { title } : {}),
+    progress: steps,
+    canStop,
+    recovery: [...recovery],
+    heard,
+  };
+}
+
 contextBridge.exposeInMainWorld("sky", {
   on: (name, fn) => {
     if (["ui", "mark", "clear"].includes(name))
       ipc.on(name, (_, ...args) => fn(...args));
+    if (name === "state")
+      ipc.on("state", (_, value) => {
+        const checked = presentState(value);
+        if (checked) fn(checked);
+      });
   },
   send: (name, ...args) => {
     if (
