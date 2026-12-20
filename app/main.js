@@ -3340,6 +3340,9 @@ ipcMain.on("audio", (event, bytes) => {
   if (!fromBar(event) || !isAudio(bytes)) return;
   if (setup?.trial) return setup.audio(bytes);
   if (!voice) return;
+  // While SkyFall speaks, its own voice is never taken for a request. The bar
+  // holds the audio back too, and says "interrupted" before passing any more.
+  if (speakingNow) return;
   // While a question is open, nothing said reaches the AI.
   if (reviewing()) answer?.audio(bytes);
   else live?.audio(bytes);
@@ -3589,18 +3592,22 @@ ipcMain.on("command", (event, input) => {
   typedRequest = true;
   return run(input);
 });
-// The bar says whether it has begun or finished saying the reply. It carries
-// a request number and one of two words, nothing else: it cannot change a
-// task, a setting or an approval. A number that is not the current one is
-// ignored.
+// The bar says whether it has begun or finished saying the reply, or that
+// the person spoke over it and the bar has already silenced it (barge-in,
+// Phase 3B). It carries a request number and one of three words, nothing
+// else: it cannot change a task, a setting or an approval. A number that is
+// not the current one is ignored.
 ipcMain.on("spoke", (event, id, what) => {
   if (
     !fromBar(event) ||
     !isRequestId(id) ||
-    !["started", "ended"].includes(what)
+    !["started", "ended", "interrupted"].includes(what)
   )
     return;
   if (!saying || id !== saying) return;
+  // Ends it for good: the number moves on, so nothing of it counts again.
+  // The words that follow reach the AI as a new request, the usual way.
+  if (what === "interrupted") return silence();
   const now = what === "started" ? id : 0;
   if (now === speakingNow) return;
   speakingNow = now;
@@ -4159,10 +4166,12 @@ function displayChanged(_, display, metrics) {
 function displayAdded(...event) {
   if (waylandOnly || aim) displayChanged(...event);
 }
-// Quitting closes Settings without waiting for its page.
-app.on("before-quit", () =>
-  quietly(() => settingsWindow.close({ quitting: true })),
-);
+// Quitting closes Settings without waiting for its page, and silences
+// speech first (SPEAK-4).
+app.on("before-quit", () => {
+  if (saying || speakingNow) quietly(() => ui("cancel"));
+  quietly(() => settingsWindow.close({ quitting: true }));
+});
 app.on("will-quit", () => {
   // Every helper's stop is called here, in this tick: the process may end
   // before any promise settles.

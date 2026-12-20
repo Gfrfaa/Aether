@@ -93,14 +93,14 @@ function sayShape(value) {
     return null;
   return { id, text };
 }
-// The bar's report that speech began or ended, on "spoke": only a request
-// number and one of two words. No text, no setting, no approval.
+// The bar's report that speech began, ended or was interrupted by the person
+// speaking over it, on "spoke": only a request number and one of three words.
+// No text, no setting, no approval.
+const spokeWords = ["started", "ended", "interrupted"];
 function spokeShape(args) {
   if (args.length !== 2) return false;
   const [id, what] = args;
-  return (
-    Number.isSafeInteger(id) && id > 0 && ["started", "ended"].includes(what)
-  );
+  return Number.isSafeInteger(id) && id > 0 && spokeWords.includes(what);
 }
 
 contextBridge.exposeInMainWorld("sky", {
