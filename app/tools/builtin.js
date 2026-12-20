@@ -1,6 +1,7 @@
 // The tools SkyFall registers today: the 14 `desktop` actions exactly as
 // app/commands.js defines them (same keys, ranges and rules; validate() still
-// does the checking), and the three label steps saved workflows add. Nothing
+// does the checking), the three label steps saved workflows add, and the six
+// read-only device facts. Nothing
 // here performs anything: act() in app/main.js and the workflow replayer still
 // do the work, behind the same guard, cost and approval rules. Add a tool by
 // adding it to this list and nowhere else.
@@ -127,4 +128,20 @@ const workflow = [
   ),
 ];
 
-module.exports = [...desktop, ...workflow];
+// Read-only facts about this computer (DM1), served by the device helper in
+// app/controls/device.js. No inputs at all, so nothing a person, a screen or
+// a model wrote can reach the helper; the tool's name picks one fixed kind.
+// They change nothing and need no input lease. The same six kinds as the
+// helper's allow-list (test/device-router.test.js holds them equal), written
+// out so the registry loads no process module.
+const deviceKinds = ["cpu", "memory", "gpu", "disks", "battery", "uptime"];
+const device = deviceKinds.map((kind) => ({
+  name: "device." + kind,
+  tier: "read",
+  lane: "background",
+  verify: "none: it only reads",
+  undo: { reason: "Reading changes nothing" },
+  schema: {},
+}));
+
+module.exports = [...desktop, ...workflow, ...device];
