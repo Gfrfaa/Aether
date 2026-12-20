@@ -159,9 +159,15 @@ function createRegistry(definitions) {
       for (const key of Object.keys(args)) {
         if (!Object.hasOwn(view.schema, key))
           return refuse("bad-input", `${name}: unknown key.`);
-        if (!checkValue(view.schema[key], args[key]))
+        // A plain data property, read once: a getter could pass the check
+        // and answer something else afterwards.
+        const own = Object.getOwnPropertyDescriptor(args, key);
+        if (!("value" in own))
           return refuse("bad-input", `${name}: invalid ${key}.`);
-        out[key] = args[key];
+        const value = own.value;
+        if (!checkValue(view.schema[key], value))
+          return refuse("bad-input", `${name}: invalid ${key}.`);
+        out[key] = value;
       }
       for (const [key, spec] of Object.entries(view.schema))
         if (spec.required && !Object.hasOwn(out, key))
@@ -173,6 +179,15 @@ function createRegistry(definitions) {
         } catch (error) {
           return refuse("bad-input", `${name}: ${error.message}`);
         }
+        // What the rules hand back is held to the same schema.
+        if (!isPlain(final))
+          return refuse("bad-input", `${name}: input must be an object.`);
+        for (const key of Object.keys(final))
+          if (
+            !Object.hasOwn(view.schema, key) ||
+            !checkValue(view.schema[key], final[key])
+          )
+            return refuse("bad-input", `${name}: invalid ${key}.`);
       }
       return Object.freeze({
         ok: true,

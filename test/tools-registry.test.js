@@ -468,3 +468,20 @@ test("only app/commands.js can mark a step as allowed to press a system key", ()
     assert.match(source, /validateCopy\(\{ action, \.\.\.rest \}, context\)/);
   }
 });
+
+test("check() reads each value once and refuses an accessor", () => {
+  let reads = 0;
+  const tricky = {
+    get text() {
+      return reads++ ? 42 : "hi";
+    },
+  };
+  refused(registry.check("workflow.expect", tricky), "bad-input");
+  // Rules that hand back a value of the wrong shape are refused too.
+  const odd = createRegistry([
+    { ...sample, rules: () => ({ text: 42 }) },
+    { ...sample, name: "demo.extra", rules: (args) => ({ ...args, cmd: "x" }) },
+  ]);
+  refused(odd.check("demo.say", { text: "hi" }), "bad-input");
+  refused(odd.check("demo.extra", { text: "hi" }), "bad-input");
+});
