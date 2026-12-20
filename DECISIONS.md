@@ -141,3 +141,7 @@ So simply removing the name would make a future Windows update install **without
 4. `scripts/verify-windows.ps1` now requires `-Publisher`, with no default. The release workflow `verify-downloads.yml` doesn't pass one yet. It only runs on a published release, and there are none (D9). It needs `-Publisher` when SkyFall has a certificate.
 
 `test/updates.test.js` pins all of this, including a check that the build, the app code and both PowerShell scripts never name the upstream publisher.
+
+## D11 · Windows 11 only · Accepted · 2026-12-20
+
+The owner said "ONLY WINDOWS". From now on every new feature, design and test targets Windows 11. Code for macOS and Linux stays where it is, is not extended, and is not a reason to hold back a Windows change. Linux CI and the Linux container keep running the tests because they are the only place agents can run them. The macOS CI job is not removed, because that would weaken a check; the owner may ask to drop it.

@@ -42,6 +42,8 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 
 **Codex owns everything a person sees**: DESIGN.md, `design/*`, the pill renderer, `app/bar.*`, `app/ui*`, tokens, Settings window, and Phase 2B to 2D. Claude no longer edits those; Claude keeps main-process wiring, IPC and tests that Codex's UI needs, and merges. Claude's unfinished 2B prototype is in git history only, commit `1b95599` (`design/prototype.html`, pill-*.jpg screens). It was removed from the tree because it failed `test/design.test.js`: use it or discard it.
 
+**Platform:** Windows 11 only (DECISIONS D11). Do not add macOS or Linux work.
+
 ## Next work (pick from here and claim it)
 
 1. **Codex:** the Windows 11 checks in `WINDOWS-HANDOFF.md`:
