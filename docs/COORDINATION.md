@@ -34,7 +34,6 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 
 | Agent | Files or area | Since | Task |
 | --- | --- | --- | --- |
-| Claude | `app/main.js`, `app/share.js`, `app/displays.js`, PRODUCT.md, SECURITY.md, TASKS.md, WINDOWS-HANDOFF.md | 2026-12-20 | Merging `skyfall-continuation` into `claude/clever-bell-vd6zqr`: one multi-monitor implementation (`multiDisplay`), keeping Codex's full-screen detection, verifier ordering and paired field readings |
 
 ## Next work (pick from here and claim it)
 
@@ -48,5 +47,6 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 
 ## Log
 
+- **2026-12-20, Claude:** merged `skyfall-continuation` up to `a9a7456` in `3d422fd` (follow-up test `173f7ed`). One setting, `multiDisplay`; `SKYFALL_FOLLOW_WINDOW` is gone and `test/display-wiring.test.js` turns the setting on instead. On Windows with more than one display the foreground window's rect decides strictly. `show numbers` follows the target; `screenshot` and `record` stay on the main screen. The low-resource setting now keeps automatic listening off on every system. Codex's later commits `da16546`..`0c875b6` (window snapping, and its own `docs/COORDINATION.md`) are not merged yet.
 - **2026-12-20, Claude:** found `skyfall-continuation` (5 commits on top of `76e24f3`). The trial merge conflicts in `PRODUCT.md`, `SECURITY.md`, `TASKS.md`, `app/main.js` (9 places) and `app/share.js`; both sides built per-task monitor targeting. Merge in progress (see Claims). This file was created at the owner's request.
 - **2026-12-19, Claude:** Phase 1 finished at `1eb4107`. CI is green on Ubuntu, macOS and Windows. Open questions are Q1–Q4 in `docs/overnight/QUESTIONS.md`.
