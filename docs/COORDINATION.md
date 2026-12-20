@@ -110,3 +110,5 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 - **2026-12-20, Claude:** owner added "think ahead while acting" (`docs/prompts/11-addition-look-ahead.md`, D19). Planner: fold into the D17 plan (batched plans, step 3/5).
 
 - **2026-12-20, Claude:** owner added "one task or a new one" (`docs/prompts/12-addition-one-task-or-new.md`, D20). Planner: fold into 7A (queue) and the D17 router plan. Needs the task context, the five utterance classes, and half-instruction handling.
+
+- **2026-12-20, Claude:** owner added "Codex as a second brain" (`docs/prompts/13-addition-codex-second-brain.md`, D21). First step when built: audit app/codex.js, login.js, connector.js, providers.js for credential-file reads and API-key paths. Planner: fold into the D17 step 5 plan.
