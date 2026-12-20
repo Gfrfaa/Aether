@@ -202,6 +202,8 @@ class Setup {
       undefined,
       (text) => this.isScroll(text),
     );
+    // The first trial shows what was heard on its own page, not in the bar.
+    speech.readBack = false;
     speech.turn = turn;
     this.trial = speech;
   }

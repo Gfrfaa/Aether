@@ -252,6 +252,67 @@ const connect = (connection, model) =>
 const section = (name, title, detail, props) =>
   opens(title, detail, () => go(name), { ...props, "data-page": name });
 
+// Voice, speech to text on this computer (PRODUCT, Voice): word hints, the
+// model, the pause after a sentence and "read it back". They apply only when
+// speech becomes text here, so with a live conversation one line says so.
+const pauseMin = 500,
+  pauseMax = 900,
+  pauseStep = 20;
+const maxWords = 50;
+// The same rule as app/whisper.js; main checks again before anything is saved.
+const wordPattern = /^[\p{L}\p{N}][\p{L}\p{N} .'&+-]{0,39}$/u;
+const secondsText = (ms) =>
+  tr("{seconds} seconds", { seconds: String(ms / 1000) });
+function speechRows() {
+  if (!prefs.voice) return [];
+  if (prefs.hears === "ai")
+    return [
+      tip(
+        tr(
+          "{service} hears you directly, so word hints, the speech model, the pause and reading it back don’t apply.",
+          { service: tr(serviceName(prefs.provider)) },
+        ),
+      ),
+    ];
+  const count = prefs.speechWords.length;
+  return [
+    section(
+      "speechwords",
+      tr("Word hints"),
+      count ? tr("{count} words", { count }) : tr("None"),
+    ),
+    section(
+      "speechmodel",
+      tr("Speech model"),
+      tr(prefs.speechModel === "base" ? "Base" : prefs.speechModel),
+    ),
+    section(
+      "speechpause",
+      tr("Pause before sending"),
+      secondsText(prefs.speechPause),
+    ),
+    toggles(
+      tr("Read it back before sending"),
+      tr(
+        "Shows what Aether heard so you can fix it. Nothing is sent until you press Send.",
+      ),
+      prefs.readBack,
+      attempt((on) => set("readBack", on)),
+    ),
+  ];
+}
+// Draw the open page again after a change on a page that keeps its field.
+function redraw(name) {
+  if (page !== name) return;
+  const top = $("settings").scrollTop;
+  const [title, back] = titles[name];
+  draw1(title, back, pages[name]());
+  $("settings").scrollTop = top;
+}
+const problem = (text) => {
+  $("settings").querySelector(".problem")?.remove();
+  $("settings").append(h("p.problem", { role: "alert" }, text));
+};
 // The voices Windows has on this computer. Only local ones are listed, so
 // nothing said here can reach a cloud voice.
 const windowsVoices = () =>
@@ -433,7 +494,7 @@ function setupButton(item) {
       prefs.claudeInstall && sky.invoke("openLink", prefs.claudeInstall),
     chatgptSetup: () => sky.invoke("openSetup", "chatgpt"),
     microphone: () => sky.invoke("permissions", "mic"),
-    page: async () => go(item.id === "hints" ? "instructions" : "claude"),
+    page: async () => go(item.id === "hints" ? "speechwords" : "claude"),
   }[item.action];
   if (!run || (item.action === "claudeInstall" && !prefs.claudeInstall)) return;
   return btn(
@@ -795,6 +856,7 @@ const pages = {
           attempt((on) => set("autoListen", on)),
         ),
       hearing(),
+      ...speechRows(),
       choices(
         tr("Speak replies"),
         [
@@ -816,6 +878,130 @@ const pages = {
         ),
       ),
       ...speakingVoice(),
+    ];
+  },
+  speechwords() {
+    const list = prefs.speechWords;
+    const full = list.length >= maxWords;
+    const field = h("input.find", {
+      placeholder: tr("Add a name or word"),
+      "aria-label": tr("Add a name or word"),
+      maxlength: 40,
+      dir: "auto",
+      disabled: full,
+    });
+    const change = (next) =>
+      quietly(async () => {
+        await set("speechWords", next);
+        redraw("speechwords");
+        $("settings").querySelector("input.find")?.focus();
+      })();
+    const add = () => {
+      const word = field.value.trim().replace(/ +/g, " ");
+      if (!word) return;
+      if (!wordPattern.test(word))
+        return problem(tr("Use plain words, up to 40 letters. No symbols."));
+      if (list.some((w) => w.toLowerCase() === word.toLowerCase()))
+        return problem(tr("That word is already here."));
+      return change([...list, word]);
+    };
+    field.onkeydown = (event) => {
+      if (event.key !== "Enter" || event.isComposing) return;
+      event.preventDefault();
+      add();
+    };
+    return [
+      tip(
+        tr(
+          "Names and words Whisper should listen for. Up to 50, kept on {computer} and never sent anywhere. Whisper hears a short hint, so the first ones count most.",
+          { computer: here() },
+        ),
+      ),
+      field,
+      two(btn("sec", tr("Add"), add, { disabled: full })),
+      full && tip(tr("You have 50 words. Remove one to add another.")),
+      ...(list.length
+        ? list.map((word) =>
+            row(
+              word,
+              "",
+              btn(
+                "sec.sm",
+                tr("Remove"),
+                () => change(list.filter((w) => w !== word)),
+                { "aria-label": tr("Remove {word}", { word }) },
+              ),
+            ),
+          )
+        : [tip(tr("No words yet. Whisper hears as it did before."))]),
+    ];
+  },
+  speechmodel() {
+    const names = {
+      base: tr("Base"),
+      small: tr("Small"),
+      medium: tr("Medium"),
+    };
+    const details = {
+      base: tr("Built in. Aether checks the file before it is used."),
+      small: tr(
+        "Larger and slower than Base. Not available yet: Aether can’t check this file.",
+      ),
+      medium: tr(
+        "The largest and slowest. Not available yet: Aether can’t check this file.",
+      ),
+    };
+    return [
+      choices(
+        tr("Speech model"),
+        prefs.speechModels.map(({ name, available }) => ({
+          value: name,
+          title: names[name] || name,
+          detail: details[name],
+          disabled: !available,
+          badge: name === prefs.speechModel ? tr("In use") : undefined,
+        })),
+        prefs.speechModel,
+        attempt((name) => set("speechModel", name)),
+      ),
+      tip(
+        tr(
+          "Small and medium stay off until Aether can check their files, so nothing unchecked ever loads. The page below is where they come from.",
+        ),
+      ),
+      two(
+        btn(
+          "sec",
+          tr("Open the download page"),
+          quietly(() => sky.invoke("setupItems", "open", "whisperModels")),
+        ),
+      ),
+    ];
+  },
+  speechpause() {
+    const ms = prefs.speechPause;
+    const move = (by) =>
+      quietly(async () => {
+        await set(
+          "speechPause",
+          Math.min(pauseMax, Math.max(pauseMin, ms + by)),
+        );
+        redraw("speechpause");
+      });
+    return [
+      row(tr("Wait after you stop talking"), secondsText(ms)),
+      two(
+        btn("sec", tr("Shorter"), move(-pauseStep), {
+          disabled: ms <= pauseMin,
+        }),
+        btn("sec", tr("Longer"), move(pauseStep), { disabled: ms >= pauseMax }),
+      ),
+      tip(
+        tr(
+          "After you stop talking, Aether waits this long in case you go on. Shorter is faster, but it may cut you off when you stop to think. A whole command like “scroll down” still runs at once.",
+        ),
+      ),
+      tip(tr("From 0.5 to 0.9 seconds. 0.9 is the usual.")),
     ];
   },
   language() {
@@ -1207,6 +1393,9 @@ const titles = {
   claude: ["Claude", "switch"],
   voice: ["Voice", "main"],
   language: ["Language", "voice"],
+  speechwords: ["Word hints", "voice"],
+  speechmodel: ["Speech model", "voice"],
+  speechpause: ["Pause before sending", "voice"],
   ask: ["Ask before", "main"],
   access: ["Access", "main"],
   shortcut: ["Shortcut", "main"],
@@ -1450,7 +1639,7 @@ function applyPrefs(next) {
     !page ||
     recording ||
     shortcutPending ||
-    ["instructions", "models", "language"].includes(page)
+    ["instructions", "models", "language", "speechwords"].includes(page)
   )
     return;
   const top = $("settings").scrollTop;

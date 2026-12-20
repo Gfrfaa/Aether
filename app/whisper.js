@@ -30,6 +30,13 @@ function modelFor(name = defaultModel) {
     throw Error("The " + name + " speech model has not been verified.");
   return { name, file, digest };
 }
+// What Settings may offer: every model, and whether its digest is pinned.
+// Only a pinned one can be chosen.
+const listModels = () =>
+  Object.entries(models).map(([name, { digest }]) => ({
+    name,
+    available: !!digest,
+  }));
 // scripts/whisper.js builds these files for the installer.
 const { file: model, digest: modelDigest } = models[defaultModel];
 // The hint Whisper hears before a clip (DECISIONS D22 step 3). It is made only
@@ -278,6 +285,7 @@ module.exports = {
   models,
   defaultModel,
   modelFor,
+  listModels,
   hintFor,
   hintLimit,
   validWords,

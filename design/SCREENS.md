@@ -2,17 +2,17 @@
 
 # Every screen
 
-180 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+190 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
 - [Permissions](#permissions) (5)
 - [Practice](#practice) (5)
 - [The bar](#the-bar) (11)
-- [The Windows pill](#the-windows-pill) (50)
+- [The Windows pill](#the-windows-pill) (54)
 - [Asking first](#asking-first) (21)
 - [On screen marks](#on-screen-marks) (4)
-- [Settings](#settings) (29)
+- [Settings](#settings) (35)
 - [Menus](#menus) (6)
 - [When something is off](#when-something-is-off) (14)
 - [Updates](#updates) (5)
@@ -528,6 +528,30 @@
 
 <img src="screens/pill-timeout.jpg" width="500" alt="No answer" />
 
+### Read it back
+
+`pill-readback` · Windows · Off until the person turns it on in Settings, Voice. After speech becomes text, the bar shows what was heard in a field. The person fixes it by typing and presses Send, or Cancel. Heard words approve nothing, and no timer ever sends them. Stop, hiding the bar and the emergency stop cancel it. “Stop” said aloud and whole built-in commands still run at once.
+
+<img src="screens/pill-readback.jpg" width="500" alt="Read it back" />
+
+### Read it back: nothing left
+
+`pill-readback-empty` · Windows · With the field empty Send is off and the bar says so. Cancel still works.
+
+<img src="screens/pill-readback-empty.jpg" width="500" alt="Read it back: nothing left" />
+
+### Read it back: too long
+
+`pill-readback-long` · Windows · Over 4,000 characters, Send is off and the bar says to shorten it. Nothing is sent.
+
+<img src="screens/pill-readback-long.jpg" width="500" alt="Read it back: too long" />
+
+### Read it back: cancelled
+
+`pill-readback-cancelled` · Windows · After Cancel, Stop or hiding the bar. Nothing was sent, and the bar says so.
+
+<img src="screens/pill-readback-cancelled.jpg" width="500" alt="Read it back: cancelled" />
+
 ### Stopped
 
 `pill-failure` · Windows · The window changed, so it stopped. It says why and does not try again by itself.
@@ -797,6 +821,42 @@
 `settings-voice-google` · Any other AI: one line says who hears you.
 
 <img src="screens/settings-voice-google.jpg" width="500" alt="Voice with a live conversation" />
+
+### Voice: word hints
+
+`settings-voice-words` · Names and words Whisper should listen for. Add and Remove save at once.
+
+<img src="screens/settings-voice-words.jpg" width="500" alt="Voice: word hints" />
+
+### Voice: no word hints
+
+`settings-voice-words-empty` · Nothing added: Whisper hears as it did before.
+
+<img src="screens/settings-voice-words-empty.jpg" width="500" alt="Voice: no word hints" />
+
+### Voice: a word that can’t be used
+
+`settings-voice-words-error` · Symbols and long words are refused before anything is saved, and the list stays as it was.
+
+<img src="screens/settings-voice-words-error.jpg" width="500" alt="Voice: a word that can’t be used" />
+
+### Voice: fifty words
+
+`settings-voice-words-full` · At 50 the field is off and says why. Remove one to add another.
+
+<img src="screens/settings-voice-words-full.jpg" width="500" alt="Voice: fifty words" />
+
+### Voice: speech model
+
+`settings-voice-model` · Only a model Aether can check can be chosen. Small and medium say they aren’t available yet and point at the download page.
+
+<img src="screens/settings-voice-model.jpg" width="500" alt="Voice: speech model" />
+
+### Voice: pause before sending
+
+`settings-voice-pause` · Shorter or longer in 20 ms steps from 0.5 to 0.9 seconds. Shorter is faster but may cut you off.
+
+<img src="screens/settings-voice-pause.jpg" width="500" alt="Voice: pause before sending" />
 
 ### Language
 

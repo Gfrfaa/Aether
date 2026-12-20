@@ -253,6 +253,10 @@ const messages = Object.freeze({
   // opens only when the person typed “device”, and never changes what the
   // bar is doing.
   device: null,
+  // "Read it back" (app/readback.js): what was heard, to fix before it is
+  // used. It is a question about words, not a state: it never changes what
+  // the bar is doing and nothing in it approves anything.
+  readback: null,
 });
 
 // The key in `messages` for one message, as main.js's `ui(name, data)`.

@@ -72,6 +72,9 @@ const options = {
   // command, in ms: 500 to 900 in steps of 20 (app/speech.js). 900 when unset.
   speechPause: (value) =>
     Number.isInteger(value) && value >= 500 && value <= 900 && value % 20 === 0,
+  // Show what was heard, and let the person fix it, before it is sent
+  // (app/readback.js). Off when unset.
+  readBack: flag,
   speechVoice: (value) => typeof value === "string" && value.length <= 200,
   reviewMode: (value) => ["matters", "all", "never"].includes(value),
   speed: (value) => ["", "priority", "ultrafast"].includes(value),

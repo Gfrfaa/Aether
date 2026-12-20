@@ -190,6 +190,7 @@ Open [the Windows pill](prototype.html#pill-idle) or pick any state in the catal
 | Device | Type “device” or “playbooks” in the bar. The six facts are read when it opens and every 10 seconds only while it is showing; closing it, hiding the bar or the emergency stop stops the reading. What Aether changed since it started has Undo on the last change, which runs as the person’s own “undo that change”; History lists earlier journal entries, never values. On failure a fact says Aether couldn’t read it, and a journal that can’t be read says so; nothing is guessed. | `pill-device`, `pill-device-failed` |
 | Modes | Type “gaming mode”, “presentation mode” or “quiet mode” (typed only). The approval window shows what changes first; on “no”, silence, Stop or a closed window nothing changes and no mode starts. “Leave mode” puts back each value Windows had before, skips any the person changed since and says how many; leaving when none is on changes nothing. “Gaming mode closes Discord, Spotify” (typed) names the apps a mode asks to close; any other app is never closed by a mode. One mode at a time. A mode on at the next start asks once to leave. | `ask-mode`, `ask-mode-off`, `ask-mode-crash` |
 | Playbooks | Type “new playbook Quiet mode: mute, mic off, volume 20” to save one (typed only; heard words are told to type it), “edit playbook <name>: …” to replace its steps, Show to see it whole, Delete to remove your own. Run (or “run playbook <name>”) shows the whole list in the approval window; on “no”, silence, Stop or a closed window nothing runs. Each step goes through the registry; a step that shows things first asks again. A step Windows doesn’t make, a no or Stop ends the run, says which step and runs nothing after it. A step Aether can’t use, a taken name or too many steps saves nothing. | `pill-playbook`, `pill-playbook-saved`, `pill-playbook-refused`, `ask-playbook`, `ask-playbook-no`, `ask-playbook-stopped` |
+| Read it back | Off until it is turned on in Settings, Voice. After speech becomes text the bar shows what was heard in a field. Send (a real click or Enter) uses what is in the field as heard words; Cancel, Stop, the emergency stop or hiding the bar sends nothing and says so. No timer ever sends it. An empty or over-long field turns Send off | `pill-readback`, `pill-readback-empty`, `pill-readback-long`, `pill-readback-cancelled` |
 | Review | The pill waits while a separate sample question opens on the safe choice. Decline, Escape or Stop keeps the draft. Silence cancels after 24 seconds. Review again opens a new question. | `pill-waiting`, `pill-refusal`, `pill-timeout` |
 | Recover | Type instead keeps the field. A changed window stops the task until an explicit retry. | `pill-error`, `pill-failure` |
 | Finish | A brief result clears after two seconds. A reply stays until dismissed. | `pill-completed` |
@@ -284,6 +285,9 @@ The menu shows only what works now. While Aether is busy, **Stop** is first: `me
 flowchart LR
   settings --> settings-ai --> settings-switch
   settings --> settings-voice --> settings-language
+  settings-voice --> settings-voice-words
+  settings-voice --> settings-voice-model
+  settings-voice --> settings-voice-pause
   settings --> settings-ask
   settings --> settings-access
   settings --> settings-shortcut --> settings-shortcut-record
@@ -306,7 +310,7 @@ Settings opens inside the bar, one page at a time. The × on every page closes i
 | Settings | Eight rows, each with its current value. The Windows Settings window adds Stored data | `settings`, `win-settings` |
 | Your AI | The account, the model, speed on ChatGPT plans, live conversation where it exists | `settings-ai`, `settings-ai-google` |
 | Switch AI | The same four ways as setup. The old one stays until the new one works | `settings-switch` |
-| Voice | On or off, language, listen when opened. With ChatGPT, whether speech becomes text on this computer. With any other AI, one line says who hears you | `settings-voice`, `settings-voice-chatgpt`, `settings-voice-google` |
+| Voice | On or off, language, listen when opened. With ChatGPT, whether speech becomes text on this computer. With any other AI, one line says who hears you. When speech becomes text here: Word hints (add and remove, up to 50), Speech model (only a checked one can be chosen), Pause before sending (0.5 to 0.9 seconds) and Read it back before sending | `settings-voice`, `settings-voice-chatgpt`, `settings-voice-google`, `settings-voice-words`, `settings-voice-words-empty`, `settings-voice-words-error`, `settings-voice-words-full`, `settings-voice-model`, `settings-voice-pause` |
 | Language | Automatic, recent ones, search | `settings-language` |
 | Ask before | Only when it matters, every click and keystroke, never | `settings-ask`, `settings-ask-never` |
 | Access | Each permission, and one test for all of them | `settings-access` |
