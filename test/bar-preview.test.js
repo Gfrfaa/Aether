@@ -76,7 +76,7 @@ function loadBar(options = {}) {
     clearTimeout,
     setInterval,
     clearInterval,
-    performance: { now: () => Date.now() },
+    performance: { now: options.now || (() => Date.now()) },
     ResizeObserver: class {
       observe() {}
     },
@@ -778,4 +778,107 @@ test("with speak off, or no local voice, nothing is queued", async () => {
   other.say({ id: 1, text: "Hello there." });
   assert.equal(none.spoken.length, 0);
   assert.deepEqual(other.sent, []);
+});
+
+// Barge-in (Phase 3B): the bar watches the microphone while it speaks and
+// silences itself, with no round trip to the main process. A fake clock gives
+// each 20 ms block its time.
+function pcm(level) {
+  const data = new Int16Array(480);
+  for (let i = 0; i < data.length; i++) data[i] = i % 2 ? level : -level;
+  return data.buffer;
+}
+async function speakingBar(t) {
+  const synth = fakeSynth();
+  const clock = { now: 0 };
+  const bar = loadBar({ synth, now: () => clock.now });
+  await bar.submit();
+  // Stop listening at the end, or the microphone's deadline keeps waiting.
+  t.after(() => bar.ui("reset"));
+  const heard = (level) => {
+    bar.processors[0].port.onmessage({ data: pcm(level) });
+    clock.now += 20;
+  };
+  bar.say({ id: 6, text: "One. Two. Three." });
+  synth.spoken[0].onstart();
+  // The bar learns how loud its own voice is first.
+  for (let i = 0; i < speak.bargeIn.learn; i++) heard(800);
+  const audio = () => bar.sent.filter(([name]) => name === "audio").length;
+  return { ...bar, synth, clock, heard, audio };
+}
+
+test("speaking over a reply silences it in the bar within 150 ms and tells main", async (t) => {
+  const bar = await speakingBar(t);
+  const before = bar.audio();
+  const first = bar.clock.now;
+  let cancelledAt;
+  const cancel = bar.synth.cancel;
+  bar.synth.cancel = () => {
+    cancelledAt ??= bar.clock.now;
+    cancel();
+  };
+  for (let i = 0; i < 10 && cancelledAt === undefined; i++) bar.heard(6000);
+  assert.ok(cancelledAt !== undefined, "speech was cancelled");
+  assert.ok(cancelledAt - first <= 150, `${cancelledAt - first} ms`);
+  assert.equal(bar.synth.spoken.length, 0, "nothing more is queued");
+  assert.deepEqual(bar.sent.filter(([name]) => name === "spoke").at(-1), [
+    "spoke",
+    6,
+    "interrupted",
+  ]);
+  // The words that interrupted were said over SkyFall's own voice: they are
+  // not passed on. The person going on is, as a new request.
+  assert.equal(bar.audio(), before);
+  for (let i = 0; i < speak.bargeIn.guard; i++) bar.heard(6000);
+  assert.equal(bar.audio(), before);
+  for (let i = 0; i < speak.bargeIn.confirm; i++) bar.heard(6000);
+  assert.equal(bar.audio(), before + speak.bargeIn.confirm);
+  bar.heard(6000);
+  assert.equal(bar.audio(), before + speak.bargeIn.confirm + 1);
+  // The interrupted reply is not resumed.
+  assert.equal(bar.synth.spoken.length, 0);
+});
+
+test("one loud block or SkyFall's own steady level doesn't silence it, and its echo is never passed", async (t) => {
+  const bar = await speakingBar(t);
+  bar.heard(9000);
+  for (let i = 0; i < 200; i++) bar.heard(700 + (i % 5) * 100);
+  assert.equal(bar.synth.cancels, 0);
+  assert.equal(bar.synth.spoken.length, 3);
+  assert.equal(bar.audio(), 0);
+  // It ends by itself; a burst of echo right after is dropped too.
+  bar.synth.spoken.at(-1).onend();
+  for (let i = 0; i < speak.bargeIn.guard; i++) bar.heard(3000);
+  for (let i = 0; i < speak.bargeIn.window; i++) bar.heard(50);
+  assert.equal(bar.audio(), 0);
+  bar.heard(50);
+  assert.equal(bar.audio(), 1);
+  assert.ok(!bar.sent.some(([, , what]) => what === "interrupted"));
+});
+
+test("Stop, Esc and a typed request silence speech in the bar before main answers", async () => {
+  for (const act of [
+    (b) => b.get("stop").onclick(),
+    (b) => b.key({ key: "Escape" }),
+    (b) => {
+      b.get("prompt").value = "next";
+      return b.submit();
+    },
+  ]) {
+    const synth = fakeSynth();
+    const bar = loadBar({ synth });
+    bar.say({ id: 2, text: "Hello there." });
+    synth.spoken[0].onstart();
+    await act(bar);
+    assert.equal(synth.spoken.length, 0, act.toString());
+    assert.ok(synth.cancels >= 1, act.toString());
+  }
+});
+
+test("barge-in only ever sends spoke and audio: it can't answer or approve", async (t) => {
+  const bar = await speakingBar(t);
+  const names = () => new Set(bar.sent.map(([name]) => name));
+  for (let i = 0; i < 40; i++) bar.heard(6000);
+  for (const name of names())
+    assert.ok(["spoke", "audio"].includes(name), name);
 });

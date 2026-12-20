@@ -762,3 +762,122 @@ test("start-up and Settings use the ordered shortcut code", () => {
   assert.equal(source.match(/hotkey\.change\(/g).length, 1);
   assert.equal(source.match(/emergency\.start\(/g).length, 1);
 });
+
+// Phase 3B: every stop path silences a spoken reply at once, in the main
+// process, without waiting for the bar (SPEAK-4). Fake Electron, fake AI.
+const { loadMain, on, desk, fakeClient } = require("./fixtures/main-harness");
+const settle = () => new Promise((resolve) => setImmediate(resolve));
+const saidTo = (main) => on(main.sent, "say").map(([value]) => value);
+const shown = (main) =>
+  main.sent.filter(([c]) => c === "state").map(([, value]) => value.state);
+
+async function speaking(t, options = {}) {
+  const record = {};
+  const main = loadMain(t, {
+    platform: "linux",
+    driver: desk(),
+    client: fakeClient(options.script ?? (async () => "Done"), record),
+    ...options,
+  });
+  await main.invoke("voice");
+  record.instance.partial("What time is it?");
+  record.instance.done("It is three o’clock. The sun is up.");
+  await settle();
+  const [say] = saidTo(main);
+  assert.ok(say, "a reply was sent to be said");
+  main.send("spoke", say.id, "started");
+  await settle();
+  assert.equal(shown(main).at(-1), "speaking");
+  return { main, record, say };
+}
+// After a stop path, the old reply's late reports change nothing.
+async function silenced(main, say, path) {
+  await settle();
+  assert.notEqual(shown(main).at(-1), "speaking", path);
+  const count = shown(main).filter((s) => s === "speaking").length;
+  main.send("spoke", say.id, "started");
+  main.send("spoke", say.id, "ended");
+  await settle();
+  assert.equal(shown(main).filter((s) => s === "speaking").length, count, path);
+}
+
+test("the emergency stop, hide, quit and a typed request each silence speech in main", async (t) => {
+  const paths = {
+    emergency: (main) => main.hooks.emergencyStop(),
+    hide: (main) => main.send("hide"),
+    quit: (main) => main.appEvents.emit("before-quit"),
+    typed: (main) => main.command("What else?"),
+    stop: (main) => main.send("stop"),
+  };
+  for (const [path, act] of Object.entries(paths)) {
+    const { main, say } = await speaking(t);
+    const before = main.sent.length;
+    act(main);
+    // The bar is told to go quiet in the same tick.
+    assert.ok(
+      main.sent
+        .slice(before)
+        .some(([c, name]) => c === "ui" && ["cancel", "reset"].includes(name)),
+      path,
+    );
+    await silenced(main, say, path);
+  }
+});
+
+test("a question appearing silences speech before it is shown", async (t) => {
+  let speakingAtQuestion;
+  const { main, say } = await speaking(t, {
+    script: (client, text) =>
+      text === "Fill in my name"
+        ? client.act([{ action: "type", text: "hello" }])
+        : "Done",
+    approve: async () => {
+      speakingAtQuestion = shown(main).at(-1) === "speaking";
+      return false;
+    },
+  });
+  main.inside.setConfig({ reviewMode: "all" });
+  main.command("Fill in my name");
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.equal(speakingAtQuestion, false);
+  await silenced(main, say, "question");
+});
+
+test("the bar's barge-in ends speech in main, and the words after it go on as a request", async (t) => {
+  const { main, record, say } = await speaking(t);
+  const heard = [];
+  record.instance.audio = (bytes) => heard.push(bytes);
+  const block = new Uint8Array(960).buffer;
+  // While SkyFall speaks, main passes no audio on, whatever the bar sends.
+  main.send("audio", block);
+  assert.equal(heard.length, 0);
+  main.send("spoke", say.id, "interrupted");
+  await silenced(main, say, "interrupted");
+  main.send("audio", block);
+  assert.equal(heard.length, 1);
+  // Nothing was said again.
+  assert.equal(saidTo(main).length, 1);
+});
+
+test("an interruption from another window, or for an old reply, changes nothing", async (t) => {
+  const { main, say } = await speaking(t);
+  main.ipcMain.emit(
+    "spoke",
+    { sender: {}, senderFrame: {} },
+    say.id,
+    "interrupted",
+  );
+  main.send("spoke", say.id + 1, "interrupted");
+  await settle();
+  assert.equal(shown(main).at(-1), "speaking");
+});
+
+test("an interruption only ends speech: it can't approve, answer or start anything", () => {
+  const source = fs.readFileSync(
+    path.join(__dirname, "..", "app", "main.js"),
+    "utf8",
+  );
+  const handler = source.slice(source.indexOf('ipcMain.on("spoke"'));
+  const body = handler.slice(0, handler.indexOf("\n});\n"));
+  assert.doesNotMatch(body, /approve|answer|run\(|command|ask\(|execute/);
+});

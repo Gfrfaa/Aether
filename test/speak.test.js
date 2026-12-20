@@ -227,3 +227,117 @@ test("the speech module has no Electron, network or file access", () => {
     /require\(|\bimport\b|fetch\(|XMLHttpRequest|WebSocket|https?:\/\//,
   );
 });
+
+// Barge-in (Phase 3B). Blocks are 20 ms of mono PCM16 at 24 kHz, as the bar's
+// audio worklet sends them, with a steady level (the root mean square).
+const blockMs = 20;
+function block(level, samples = 480) {
+  const data = new Int16Array(samples);
+  for (let i = 0; i < samples; i++) data[i] = i % 2 ? level : -level;
+  return data.buffer;
+}
+// Feeds `levels` one block at a time on a fake clock. Returns when it fired,
+// measured from the first block of the loud run that fired it.
+function feed(detector, levels, start = 0) {
+  for (let i = 0; i < levels.length; i++) {
+    const fired = detector.push(block(levels[i]), start + i * blockMs);
+    if (fired) return { index: i, ...fired };
+  }
+  return null;
+}
+const learnt = (detector, level = 600) =>
+  feed(detector, Array(speak.bargeIn.learn).fill(level));
+
+test("a loud run over SkyFall's own voice interrupts it within 150 ms", () => {
+  const detector = speak.createBargeIn();
+  assert.equal(learnt(detector), null);
+  const fired = feed(detector, Array(20).fill(6000), 1000);
+  assert.ok(fired, "it fired");
+  assert.ok(fired.after <= 150, `${fired.after} ms`);
+  assert.equal(fired.index, speak.bargeIn.run - 1);
+});
+
+test("one loud block, a short burst and SkyFall's own steady level never interrupt", () => {
+  const detector = speak.createBargeIn();
+  learnt(detector, 1500);
+  // Its own voice through the speakers, rising and falling around one level.
+  const own = Array.from({ length: 400 }, (_, i) => 1200 + (i % 7) * 100);
+  assert.equal(feed(detector, own), null);
+  // One loud block, then its own level again.
+  assert.equal(feed(detector, [9000, 1500, 1500, 1500]), null);
+  // A run one block too short.
+  const short = Array(speak.bargeIn.run - 1).fill(9000);
+  assert.equal(feed(detector, [...short, 1500, ...short, 1500]), null);
+});
+
+test("before it has heard its own voice, and below the floor, nothing interrupts", () => {
+  const detector = speak.createBargeIn();
+  // The first blocks only learn how loud SkyFall itself is.
+  assert.equal(feed(detector, Array(speak.bargeIn.learn).fill(9000)), null);
+  const quiet = speak.createBargeIn();
+  learnt(quiet, 0);
+  // Ordinary speech level is not enough while SkyFall speaks.
+  assert.equal(feed(quiet, Array(50).fill(speak.bargeIn.floor - 1)), null);
+});
+
+test("the barge-in level stays a margin above SkyFall's own loudest moments", () => {
+  const detector = speak.createBargeIn();
+  learnt(detector, 3000);
+  // Twice its own peak is needed; a little under that never interrupts.
+  const under = Math.floor(3000 * speak.bargeIn.margin * 0.95);
+  assert.equal(feed(detector, Array(50).fill(under)), null);
+  // A level under the margin is learnt as SkyFall's own, which raises it.
+  assert.equal(
+    feed(detector, Array(50).fill(3000 * speak.bargeIn.margin * 1.2)),
+    null,
+  );
+  const fresh = speak.createBargeIn();
+  learnt(fresh, 3000);
+  assert.ok(feed(fresh, Array(50).fill(3000 * speak.bargeIn.margin * 1.2)));
+});
+
+test("after speech ends, the echo is held back and only words that go on are passed", () => {
+  const gate = speak.createHandover();
+  const passed = (levels) =>
+    levels.flatMap((level) => gate.push(block(level))).length;
+  // Nothing was said: everything passes at once.
+  assert.equal(passed([500, 500]), 2);
+  // SkyFall's echo right after it stops, then quiet: none of it passes.
+  gate.begin();
+  assert.equal(passed(Array(speak.bargeIn.guard).fill(4000)), 0);
+  assert.equal(passed(Array(speak.bargeIn.window).fill(100)), 0);
+  assert.equal(gate.holding, false);
+  assert.equal(passed([100]), 1);
+  // Somebody goes on talking: their words pass, the echo before them doesn't.
+  gate.begin();
+  assert.equal(passed(Array(speak.bargeIn.guard).fill(4000)), 0);
+  const confirm = speak.bargeIn.confirm;
+  assert.equal(passed(Array(confirm - 1).fill(2000)), 0);
+  assert.equal(passed([2000]), confirm);
+  assert.equal(passed([2000]), 1);
+  // A reset lets everything through again and drops what was held.
+  gate.begin();
+  passed([4000, 4000]);
+  gate.reset();
+  assert.equal(passed([100]), 1);
+});
+
+test("an interrupted reply reports it once, and nothing of it is said again", () => {
+  const { synth, reports, made, it } = speaker();
+  it.say({ id: 9, text: "One. Two. Three." });
+  made[0].onstart();
+  assert.equal(it.started, true);
+  assert.equal(it.interrupt(), true);
+  assert.equal(it.speaking, false);
+  assert.equal(it.started, false);
+  assert.equal(synth.spoken.length, 0);
+  // Late events from Chromium change nothing.
+  made[0].onend();
+  made[1].onerror();
+  made[2].onend();
+  assert.equal(it.interrupt(), false);
+  assert.deepEqual(reports, [
+    [9, "started"],
+    [9, "interrupted"],
+  ]);
+});

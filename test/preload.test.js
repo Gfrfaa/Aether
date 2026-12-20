@@ -164,7 +164,7 @@ test("the bar can ask about, connect and disconnect Claude, cancel its sign-in, 
   ]);
 });
 
-test("say reaches the bar only in its shape, and spoke carries two words", () => {
+test("say reaches the bar only in its shape, and spoke carries one of three words", () => {
   const { sky, calls } = bar();
   const heard = [];
   sky.on("say", (value) => heard.push(value));
@@ -192,15 +192,19 @@ test("say reaches the bar only in its shape, and spoke carries two words", () =>
   calls.length = 0;
   sky.send("spoke", 3, "started");
   sky.send("spoke", 3, "ended");
+  sky.send("spoke", 3, "interrupted");
   assert.deepEqual(calls, [
     ["send", "spoke", 3, "started"],
     ["send", "spoke", 3, "ended"],
+    ["send", "spoke", 3, "interrupted"],
   ]);
   calls.length = 0;
   for (const args of [
     [],
     [3],
     [3, "approved"],
+    [3, "allow"],
+    [3, "interrupted", "allow"],
     [3, "started", "text"],
     [0, "ended"],
     ["3", "ended"],
