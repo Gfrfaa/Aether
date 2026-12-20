@@ -521,3 +521,15 @@ Finish the tested slice in hand, log the next step, pause. First to go, in this 
 3. Q3 (blocks F3), Q12 (learned procedures ask at every step until then), the DEVICE-12 question on update and scan starts (D4), Q24 and the model candidates (blocks L4, B1), Q27 (M5, N1), row 27's voice numbers (V2).
 4. If C1 finds that the official ChatGPT sign-in needs SkyFall to hold a token: a decision before C2.
 5. A signing certificate, if a signed installer is wanted (P7 ships unsigned and personal otherwise).
+
+## Addendum, 2026-12-20: slices added from the Openskydive survey
+
+Source: [docs/overnight/OPENSKYDIVE-SURVEY.md](../overnight/OPENSKYDIVE-SURVEY.md). Ideas only, no copied code. Owner asked for these to be added and run for one hour and one minute.
+
+- **S-OCR (into LV3):** Windows' built-in OCR (`Windows.Media.Ocr`, no model download) in a fixed helper, single-window capture only, exclusions kept, language order and downscale; it only reads text for the locator and never decides.
+- **S-BENCH:** a flow benchmark harness with an independent readback and invariants after each run (focus, pointer, leftover processes) and evidence levels E0 to E4; no number is quoted unless measured on the laptop.
+- **S-MCP (Phase 6 start):** MCP client caps and schema validation at registration and at call time, owner-added servers only, tools at Tier 2 by default, no new dependency.
+- **S-LIC (into P7):** a record of adapted ideas and a generated licence list for packaging.
+- **S-C2 (D21):** strip `*_API_KEY` and `*_API_TOKEN` from any child environment.
+- **S-LAPTOP:** a row that measures whether UI Automation pattern calls move the foreground window, before plan R4 is relied on.
+- **Rejected:** auto-accepting approvals, `--yes`, short reply as approval, model-written code gated by patterns, credentials in plaintext or env, silent cloud escalation, taking the foreground.
