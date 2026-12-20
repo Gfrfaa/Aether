@@ -1,8 +1,10 @@
 // The input lease (Phase 7B): who holds the mouse and keyboard. One holder at
 // a time, and nothing sends input without the token it was granted. The
-// desktop driver goes in once; what comes out is `view`, which reads the
-// desktop but throws on every input method, and a driver bound to one token
-// for each holder. Pure: it keeps no file and starts nothing, so a restart
+// desktop driver goes in once; what comes out is `view`, which passes through
+// only the reads listed below and throws on every input method, and a driver
+// bound to one token for each holder. A driver member on neither list is not
+// there at all, so a new driver method is unreachable until it is classified
+// (test/lease-driver.test.js). Pure: it keeps no file and starts nothing, so a restart
 // begins with no holder.
 const { setTimeout: wait } = require("node:timers/promises");
 
@@ -19,6 +21,46 @@ const inputMethods = Object.freeze([
   "focus",
   "showWindow",
   "pin",
+]);
+
+// What the view passes through: questions about the desktop and the person,
+// which send nothing.
+const readMethods = Object.freeze([
+  "active",
+  "clicks",
+  "enterHeld",
+  "foregroundBounds",
+  "fullScreen",
+  "heldKeys",
+  "leftOut",
+  "passing",
+  "pressing",
+  "primaryScreen",
+  "strokes",
+  "typing",
+  "waitForApprovalRelease",
+  "waitForEnterRelease",
+]);
+// The Linux drivers' session helpers (GNOME's portal, Hyprland, app
+// launching). Some of them act on the desktop without the lease; SkyFall is
+// built for Windows 11 only (D11), so they pass through for the Linux build
+// and smoke test and are not part of LEASE-1.
+const linuxMethods = Object.freeze([
+  "close",
+  "cursor",
+  "gnome",
+  "hypr",
+  "keyboardTarget",
+  "launch",
+  "monitor",
+  "open",
+  "portal",
+  "ready",
+  "release",
+  "reviewed",
+  "screenshot",
+  "typable",
+  "wayland",
 ]);
 
 const messages = {
@@ -81,7 +123,17 @@ function createLease({
   const methods = inputMethods.filter(
     (name) => typeof driver[name] === "function",
   );
-  const view = Object.create(driver);
+  const view = {};
+  for (const name of [...readMethods, ...linuxMethods]) {
+    if (!(name in driver)) continue;
+    if (typeof driver[name] === "function")
+      view[name] = (...args) => driver[name](...args);
+    else
+      Object.defineProperty(view, name, {
+        enumerable: true,
+        get: () => driver[name],
+      });
+  }
   for (const name of methods)
     view[name] = () => {
       throw refusal("no-lease");
@@ -216,4 +268,10 @@ function createLease({
   };
 }
 
-module.exports = { createLease, inputMethods, messages };
+module.exports = {
+  createLease,
+  inputMethods,
+  readMethods,
+  linuxMethods,
+  messages,
+};

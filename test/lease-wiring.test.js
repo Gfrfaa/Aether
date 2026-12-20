@@ -39,7 +39,8 @@ test("only main.js and the CLI load a desktop driver, and each hands it to the l
             .matchAll(/require\(\s*["'](\.[^"']*)["']\s*\)/g),
         ].some(
           ([, name]) =>
-            path.resolve(path.dirname(file), name) === path.join(app, module),
+            path.resolve(path.dirname(file), name).replace(/\.js$/, "") ===
+            path.join(app, module),
         ),
       )
       .map(relative)
@@ -56,6 +57,32 @@ test("only main.js and the CLI load a desktop driver, and each hands it to the l
     "headless/cli.js",
     "main.js",
   ]);
+  // Files that load the native bridge themselves. Only the driver binds a
+  // function that sends input or moves a window; the others only read.
+  const native = mention(/require\(\s*["']koffi["']\s*\)/);
+  assert.deepEqual(native, [
+    "controls/front.js",
+    "controls/mac.js",
+    "headless/capture.js",
+    "native.js",
+    "windows-apps.js",
+  ]);
+  const sends =
+    /\b(?:SendInput|SetCursorPos|SetForegroundWindow|ClipCursor|ShowWindow(?:Async)?|SetWindowPos|BringWindowToTop|SwitchToThisWindow|SetFocus|SetActiveWindow|AllowSetForegroundWindow|keybd_event|mouse_event|PostMessage\w*|SendMessage\w*|CGEventPost\w*|CGWarpMouseCursorPosition|CGEventCreateKeyboardEvent|CGEventCreateMouseEvent|CGEventCreateScrollWheelEvent\w*|AXUIElementPerformAction|AXUIElementSetAttributeValue)\b/;
+  // The macOS controls worker presses a button the way the Windows helper
+  // does, only for the guard's press, which asserts the live lease first.
+  const allowed = {
+    "controls/mac.js": /int AXUIElementPerformAction\(void \*, void \*\)/g,
+  };
+  for (const file of native.filter((name) => name !== "native.js"))
+    assert.doesNotMatch(
+      read(file)
+        // Comments may name a function; code may not.
+        .replace(/^\s*\/\/.*$/gm, "")
+        .replace(allowed[file] ?? /$^/, ""),
+      sends,
+      file,
+    );
   // The keyboard helper only asks where keys would go.
   assert.deepEqual(mention(/\bcreateKeys\b/), [
     "controls/platform.js",
