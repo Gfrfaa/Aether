@@ -6302,6 +6302,14 @@ function cleanup() {
   quietly(() => setup?.close());
   quietly(() => settingsWindow.close({ quitting: true }));
 }
+// Carry the SkyFall folder over to Aether's (D23, app/migrate.js) before
+// Electron opens it. If the copy can't be finished, this run uses the
+// SkyFall folder as it is and the next start tries again.
+if (!relaunch)
+  quietly(() => {
+    const carried = migrateUserData({ app });
+    if (carried.use) app.setPath("userData", carried.use);
+  });
 if (relaunch) {
   app.relaunch({
     // An AppImage unmounts its own executable when it exits.
@@ -6322,8 +6330,6 @@ else
       quietly(() => inputLease.revoke("crash")),
     );
     process.on("exit", () => quietly(() => inputLease.revoke("exit")));
-    // Bring settings over from the folder used before the rename.
-    migrateUserData({ app });
     // A task that was running when SkyFall stopped is now paused with
     // "SkyFall restarted" (P4b). Nothing is carried on: the bar offers it.
     quietly(() => {
