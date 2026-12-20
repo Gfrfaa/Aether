@@ -838,7 +838,9 @@ test("a question appearing silences speech before it is shown", async (t) => {
   });
   main.inside.setConfig({ reviewMode: "all" });
   main.command("Fill in my name");
-  await new Promise((resolve) => setTimeout(resolve, 50));
+  for (let i = 0; i < 200 && speakingAtQuestion === undefined; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
   assert.equal(speakingAtQuestion, false);
   await silenced(main, say, "question");
 });
