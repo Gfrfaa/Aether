@@ -130,7 +130,44 @@ function capture(
   };
   const clean = cleanApp(app);
   if (clean) record.app = clean;
+  Object.assign(record, placement(task));
   return record;
+}
+// Where a task sits in the queue (Phase 7A), as the store keeps it.
+function placement(task) {
+  const out = {};
+  if (task.lane === "foreground" || task.lane === "background")
+    out.lane = task.lane;
+  if (
+    Number.isInteger(task.priority) &&
+    task.priority >= 0 &&
+    task.priority <= 9
+  )
+    out.priority = task.priority;
+  if (Number.isSafeInteger(task.scheduled) && task.scheduled >= 0)
+    out.scheduledAt = task.scheduled;
+  if (
+    typeof task.parent === "string" &&
+    /^[A-Za-z0-9_.:-]{1,64}$/.test(task.parent)
+  )
+    out.parent = task.parent;
+  return out;
+}
+// A history entry (Phase 7A): the outcome, when it started and ended, and per
+// step its tool and outcome codes, from a checkpoint record or a task. Never
+// the request, typed text, positions, a window title or a model's words.
+function history(status, from, endedAt) {
+  const entry = {
+    status,
+    startedAt: from.startedAt,
+    endedAt: Math.max(from.startedAt, endedAt),
+    tools: [...(from.tools ?? [])],
+    steps: from.steps ?? 0,
+    done: (from.done ?? []).map((each) => ({ ...each })),
+  };
+  for (const key of ["lane", "priority", "scheduledAt", "parent"])
+    if (from[key] !== undefined) entry[key] = from[key];
+  return entry;
 }
 
 const flag = (value) => typeof value === "boolean";
@@ -275,6 +312,13 @@ function createCheckpoints({
       entry = { id: null, base: null, app: null };
       bound.set(task, entry);
     }
+    // A queued task that began, or ended before it began: its queued record
+    // goes, and a checkpoint takes over from its first step.
+    if (entry.queued && task.status !== "CREATED") {
+      entry.queued = false;
+      remove(entry.id);
+      entry.id = null;
+    }
     if (entry.released) return;
     // Only a model's steps are kept: Carry on for the person's own command
     // or saved workflow runs it again as they asked (main.js).
@@ -291,17 +335,29 @@ function createCheckpoints({
       if (app) entry.app = app;
     }
     const own = task.steps.length + (task.step?.started ? 1 : 0);
-    if (task.status === "COMPLETED" || task.status === "FAILED") {
+    // Ended: the checkpoint becomes a history entry (Phase 7A). Asked
+    // something else: the same, as stopped. Stopped mid-plan: kept as a
+    // checkpoint to carry on.
+    const ended =
+      task.status === "COMPLETED"
+        ? "done"
+        : task.status === "FAILED"
+          ? "failed"
+          : task.status === "CANCELLED" &&
+              task.reason === "Replaced by a new request."
+            ? "stopped"
+            : null;
+    if (ended) {
+      const record = capture(task, { cause: "paused", now, base: entry.base });
       remove(entry.id);
       entry.id = null;
+      if (!record.done.length) return;
+      const added = store.add("tasks", history(ended, record, now()));
+      if (!added.ok) onProblem("history-write");
       return;
     }
     if (task.status === "CANCELLED") {
-      // Asked something else: forgotten. Stopped mid-plan: kept to carry on.
-      if (task.reason === "Replaced by a new request.") {
-        remove(entry.id);
-        entry.id = null;
-      } else if (own || entry.base) write(task, entry, "paused", "stop");
+      if (own || entry.base) write(task, entry, "paused", "stop");
       return;
     }
     if (task.status === "PAUSED") {
@@ -314,7 +370,12 @@ function createCheckpoints({
   function paused() {
     return store
       .list("tasks")
-      .filter((record) => record.status === "paused")
+      .filter(
+        (record) =>
+          record.status === "paused" &&
+          Array.isArray(record.done) &&
+          record.done.length > 0,
+      )
       .sort((a, b) => (b.pausedAt ?? 0) - (a.pausedAt ?? 0));
   }
   return {
@@ -339,7 +400,23 @@ function createCheckpoints({
     recover() {
       let count = 0;
       for (const record of store.list("tasks"))
-        if (record.status === "running") {
+        if (record.status === "queued") {
+          // A task that never began: paused, with nothing done and no words.
+          if (
+            store.update("tasks", record.id, {
+              status: "paused",
+              cause: "restart",
+              next: 0,
+              steps: 0,
+              done: [],
+              tools: [],
+              roundsUsed: 0,
+              pausedAt: Math.max(record.startedAt ?? 0, now()),
+            }).ok
+          )
+            count++;
+          else remove(record.id);
+        } else if (record.status === "running") {
           if (
             store.update("tasks", record.id, {
               status: "paused",
@@ -369,15 +446,37 @@ function createCheckpoints({
       entry.released = true;
       bound.set(task, entry);
     },
-    // Every paused or running checkpoint not of `keep` is removed.
+    // Every paused or running checkpoint not of `keep` can no longer be
+    // carried on: it becomes a "stopped" history entry (Phase 7A).
     forget(keep = null) {
       const kept = keep ? bound.get(keep)?.id : null;
       for (const record of store.list("tasks"))
         if (
           (record.status === "paused" || record.status === "running") &&
           record.id !== kept
-        )
+        ) {
           remove(record.id);
+          if (Number.isSafeInteger(record.startedAt))
+            store.add(
+              "tasks",
+              history("stopped", record, record.pausedAt ?? now()),
+            );
+        }
+    },
+    // A task waiting its turn (Phase 7A) is kept, so a restart shows it as
+    // paused. Lane, priority and times only; never the request's words.
+    queued(task) {
+      if (!task || task.status !== "CREATED" || bound.has(task)) return;
+      const record = {
+        status: "queued",
+        startedAt: task.created,
+        tools: [],
+        steps: 0,
+        ...placement(task),
+      };
+      const added = store.add("tasks", record);
+      if (!added.ok) return onProblem("queue-write");
+      bound.set(task, { id: added.id, base: null, app: null, queued: true });
     },
     invalidate(id) {
       remove(id);
@@ -393,6 +492,8 @@ function createCheckpoints({
 module.exports = {
   DEFAULT_HOURS,
   capture,
+  history,
+  placement,
   causes,
   createCheckpoints,
   prints,

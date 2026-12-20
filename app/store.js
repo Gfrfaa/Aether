@@ -34,14 +34,31 @@ const collections = {
     cap: 500,
     full: "drop",
     fields: {
-      // "running" is a checkpoint written while the task runs; at start-up
-      // it becomes "paused" (app/checkpoint.js recover()). "refused" also
+      // "running" is a checkpoint written while the task runs and "queued" a
+      // task waiting its turn; at start-up both become "paused"
+      // (app/checkpoint.js recover()). "done", "failed" and "stopped" are
+      // history. "refused" also
       // keeps aside a checkpoint whose parts don't agree.
       status: {
         t: "enum",
-        values: ["done", "failed", "stopped", "refused", "paused", "running"],
+        values: [
+          "done",
+          "failed",
+          "stopped",
+          "refused",
+          "paused",
+          "running",
+          "queued",
+        ],
         required: true,
       },
+      // The queue (Phase 7A): the task's lane, priority 0 to 9, when it may
+      // start, the task it came from and when it ended (a history entry's
+      // duration is endedAt - startedAt). Never the request's words.
+      lane: { t: "enum", values: ["foreground", "background"] },
+      priority: { t: "int", min: 0, max: 9 },
+      scheduledAt: time,
+      parent: key,
       rung: { t: "int", min: 0, max: 7 },
       tools: { t: "list", max: 40, of: tool },
       steps: count,

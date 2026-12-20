@@ -365,10 +365,10 @@ function wired(dir, now, extra) {
   return { ...parts, tasks };
 }
 
-test("each step is written ahead as interrupted and again with its verdict; finishing removes it", () => {
+test("each step is written ahead as interrupted and again with its verdict; finishing turns it into history", () => {
   const dir = folder();
   const now = clock();
-  const { store, tasks } = wired(dir, now);
+  const { marks, store, tasks } = wired(dir, now);
   const task = tasks.create({ objective: "x" });
   task.to("PLANNING");
   const id = task.propose(
@@ -387,7 +387,12 @@ test("each step is written ahead as interrupted and again with its verdict; fini
   assert.equal(record.done[0].outcome, "verified");
   task.to("PLANNING");
   task.to("COMPLETED");
-  assert.deepEqual(store.list("tasks"), []);
+  // The checkpoint is gone; a history entry (Phase 7A) holds codes only.
+  const [kept, ...rest] = store.list("tasks");
+  assert.deepEqual(rest, []);
+  assert.equal(kept.status, "done");
+  assert.notEqual(kept.id, record.id);
+  assert.equal(marks.latest().reason, "none");
 });
 
 test("takeover and Stop each leave a checkpoint the person can resume", () => {
@@ -588,7 +593,13 @@ test("a resumed task carries on the same checkpoint, and asking something else f
   // Still locked: the parent's uncertain typing is in the record.
   assert.equal(marks.latest().checkpoint.lock.input, true);
   marks.forget();
-  assert.deepEqual(store.list("tasks"), []);
+  // Nothing can be carried on any more; the task stays in history as
+  // stopped (Phase 7A).
+  assert.deepEqual(
+    store.list("tasks").map((each) => each.status),
+    ["stopped"],
+  );
+  assert.equal(marks.latest().reason, "none");
 });
 
 test("checkpoint.js reaches no network, program, window or model", () => {

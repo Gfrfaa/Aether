@@ -357,6 +357,67 @@ function inherit(from) {
   });
 }
 
+// The queue (Phase 7A). A task's lane says what it may use: "foreground"
+// needs the mouse, the keyboard or the active window, so only one runs at a
+// time and it takes the input lease (app/lease.js); "background" uses only
+// registry tools whose lane is background and never takes the lease. `needs`
+// names the input a foreground task uses. `priority` 0 to 9 puts a task
+// ahead (higher first), `scheduled` holds it until a time, `parent` names the
+// task it came from.
+const lanes = Object.freeze(["foreground", "background"]);
+const needsKinds = Object.freeze(["pointer", "keyboard", "window"]);
+// The two settings the person can change, with their bounds.
+const queueLimits = Object.freeze({
+  background: Object.freeze({ fallback: 3, min: 1, max: 8 }),
+  claude: Object.freeze({ fallback: 2, min: 1, max: 4 }),
+});
+// A setting's value, or its default when it is missing or out of range.
+function queueSetting(name, value) {
+  const limit = queueLimits[name];
+  if (!limit) throw new TaskError("type", "Unknown queue setting.");
+  return Number.isInteger(value) && value >= limit.min && value <= limit.max
+    ? value
+    : limit.fallback;
+}
+function placement({
+  lane = "foreground",
+  priority = 0,
+  scheduled,
+  parent,
+  needs,
+} = {}) {
+  if (!lanes.includes(lane))
+    throw new TaskError("type", "A task's lane is foreground or background.");
+  if (!Number.isInteger(priority) || priority < 0 || priority > 9)
+    throw new TaskError("type", "A task's priority is a whole number, 0 to 9.");
+  if (scheduled != null && (!Number.isSafeInteger(scheduled) || scheduled < 0))
+    throw new TaskError("type", "A task's scheduled time is a time.");
+  if (parent != null && (typeof parent !== "string" || parent.length > 64))
+    throw new TaskError("type", "A task's parent is a task id.");
+  const wanted =
+    needs === undefined ? (lane === "foreground" ? needsKinds : []) : needs;
+  if (
+    !Array.isArray(wanted) ||
+    wanted.some((kind) => !needsKinds.includes(kind))
+  )
+    throw new TaskError(
+      "type",
+      "A task needs only the pointer, the keyboard or the window.",
+    );
+  if (lane === "background" && wanted.length)
+    throw new TaskError(
+      "type",
+      "A background task never uses the mouse, the keyboard or the window.",
+    );
+  return {
+    lane,
+    priority,
+    scheduled: scheduled ?? null,
+    parent: parent ?? null,
+    needs: Object.freeze([...new Set(wanted)]),
+  };
+}
+
 class Task {
   constructor({
     objective,
@@ -365,9 +426,24 @@ class Task {
     owner = null,
     now,
     resumedFrom = null,
+    lane,
+    priority,
+    scheduled,
+    parent,
+    needs,
   } = {}) {
     if (typeof objective !== "string" || !objective.trim())
       throw new TaskError("type", "A task needs an objective.");
+    Object.assign(
+      this,
+      placement({ lane, priority, scheduled, parent, needs }),
+    );
+    // A queued task the person paused before it began.
+    this.held = false;
+    // A background task that found it needs input: it waits for the person.
+    this.waiting = false;
+    // A task brought back from the store after a restart: no words are kept.
+    this.restored = false;
     this.id = id || randomUUID();
     this.objective = objective;
     this.permissions = Object.freeze([...permissions].map(String));
@@ -781,36 +857,353 @@ class Task {
 // Only one task controls the desktop. A new request replaces a task that is
 // waiting (for planning, approval or the person), but never one that is
 // moving the pointer or typing.
+//
+// The queue (Phase 7A) is this same class: `create()` is the person's own
+// request, as before (the fast path: no wait, no extra step). `enqueue()`
+// adds a task that waits its turn: at most one foreground task is live at a
+// time (`current`), background tasks run together up to the background
+// setting, and Claude requests in flight are held to the claude setting.
+// Nothing here starts work: `startable()` says which tasks may begin and the
+// caller begins them (`begin()`). Resuming a paused task is never done here:
+// `resume()` says the person's Carry on must do it (P4b, a fresh look first).
+const finishedKept = 20;
+const restoredKept = 20;
+const waitingWords = "Waiting for you · This needs the mouse and keyboard.";
 class Tasks {
   // `moved(task)`, if given, hears every move, step start and verdict of
-  // every task (app/checkpoint.js writes checkpoints from it).
-  constructor({ now, moved } = {}) {
+  // every task (app/checkpoint.js writes checkpoints from it). `limits` holds
+  // functions that read the two settings; `clock` is the time for schedules.
+  constructor({ now, moved, limits: settings = {}, clock } = {}) {
     this.now = now;
+    this.clock = clock || now || Date.now;
     this.current = null;
-    if (typeof moved === "function") this.moved = moved;
+    this.listener = typeof moved === "function" ? moved : null;
+    this.settings = settings;
+    // Every task that hasn't ended, in queue order, and the last few that did.
+    this.queue = [];
+    this.finished = [];
+    this.slots = new Map();
+    this.halted = false;
+  }
+  // Every move of every task passes here first: an ended task leaves the
+  // queue and gives back its Claude slots.
+  moved(task) {
+    if (task.done) {
+      const at = this.queue.indexOf(task);
+      if (at >= 0) this.queue.splice(at, 1);
+      this.slots.delete(task);
+      if (!this.finished.includes(task)) {
+        this.finished.unshift(task);
+        this.finished.length = Math.min(this.finished.length, finishedKept);
+      }
+    }
+    this.listener?.(task);
+  }
+  limit(name) {
+    const read = this.settings[name];
+    let value;
+    try {
+      value = typeof read === "function" ? read() : read;
+    } catch {
+      value = undefined;
+    }
+    return queueSetting(name, value);
+  }
+  refuseHalted() {
+    if (this.halted)
+      throw new TaskError("stopped", "Everything was stopped. Ask again.");
+  }
+  make(fields) {
+    return new Task({ ...fields, owner: this, now: this.now });
   }
   create({ objective, permissions, id, resumedFrom } = {}) {
+    this.refuseHalted();
     if (this.current?.controlling)
       throw new TaskError("busy", "Another task is using the desktop.");
-    const task = new Task({
-      objective,
-      permissions,
-      id,
-      owner: this,
-      now: this.now,
-      resumedFrom,
-    });
+    const task = this.make({ objective, permissions, id, resumedFrom });
     if (this.current && !this.current.done)
       this.current.cancel("Replaced by a new request.");
     this.current = task;
+    this.queue.push(task);
     return task;
+  }
+  // A task that waits its turn. Higher priority goes first; equal priority
+  // keeps the order tasks came in.
+  enqueue({
+    objective,
+    permissions,
+    lane,
+    priority,
+    scheduled,
+    parent,
+    needs,
+  } = {}) {
+    this.refuseHalted();
+    const task = this.make({
+      objective,
+      permissions,
+      lane,
+      priority,
+      scheduled,
+      parent,
+      needs,
+    });
+    const at = this.queue.findIndex(
+      (other) => other.status === S.CREATED && other.priority < task.priority,
+    );
+    if (at < 0) this.queue.push(task);
+    else this.queue.splice(at, 0, task);
+    return task;
+  }
+  find(id) {
+    return (
+      this.queue.find((task) => task.id === id) ??
+      this.finished.find((task) => task.id === id) ??
+      null
+    );
+  }
+  // Tasks that haven't begun, in the order they would.
+  waiting() {
+    return this.queue.filter(
+      (task) => task.status === S.CREATED && task !== this.current,
+    );
+  }
+  // Whether a foreground task other than `task` is live and not paused.
+  foregroundLive() {
+    const current = this.current;
+    return !!current && !current.done && current.status !== S.PAUSED;
+  }
+  runningBackground() {
+    return this.queue.filter(
+      (task) =>
+        task.lane === "background" &&
+        task.status !== S.CREATED &&
+        task.status !== S.PAUSED,
+    ).length;
+  }
+  due(task, time) {
+    return !task.held && (task.scheduled == null || task.scheduled <= time);
+  }
+  // Which waiting tasks may begin now: the first due foreground task when no
+  // foreground task is live, and due background tasks up to the limit.
+  startable(time = this.clock()) {
+    if (this.halted) return [];
+    const out = [];
+    let foreground = this.foregroundLive();
+    let room = this.limit("background") - this.runningBackground();
+    for (const task of this.waiting()) {
+      if (!this.due(task, time)) continue;
+      if (task.lane === "foreground") {
+        if (foreground) continue;
+        foreground = true;
+        out.push(task);
+      } else if (room > 0) {
+        room--;
+        out.push(task);
+      }
+    }
+    return out;
+  }
+  // The caller begins a task startable() offered.
+  begin(task) {
+    this.refuseHalted();
+    if (!this.queue.includes(task) || task.status !== S.CREATED)
+      throw new TaskError("illegal", "That task can't begin.");
+    if (task.lane === "foreground") {
+      if (this.foregroundLive())
+        throw new TaskError("busy", "Another task is using the desktop.");
+      this.current = task;
+    } else if (this.runningBackground() >= this.limit("background"))
+      throw new TaskError("busy", "Enough background tasks are running.");
+    task.held = false;
+    task.to(S.PLANNING);
+    return task;
+  }
+  // Whether a live task may use a tool the registry checked
+  // (app/tools/registry.js `check()`). A background task whose tool needs
+  // input never asks for the lease: it waits for the person instead.
+  useTool(task, checked) {
+    if (!checked || checked.ok !== true)
+      return { ok: false, code: checked?.code ?? "unknown-tool" };
+    if (task.lane === "background" && checked.lane !== "background") {
+      this.needsYou(task);
+      return { ok: false, code: "waiting", message: waitingWords };
+    }
+    return { ok: true };
+  }
+  // A background task found it needs the mouse or keyboard.
+  needsYou(task) {
+    if (task.done) return;
+    task.waiting = true;
+    if (task.status === S.CREATED) task.to(S.PLANNING);
+    if (task.status !== S.PAUSED) task.to(S.PAUSED, waitingWords);
+  }
+  // One Claude request in flight for `task`. Returns the function that gives
+  // the slot back (once; a task that ends gives back its own).
+  claude(task) {
+    this.refuseHalted();
+    if (task.done) throw new TaskError("terminal", "This task has ended.");
+    if (this.inFlight() >= this.limit("claude"))
+      throw new TaskError(
+        "claude-limit",
+        "Enough requests to Claude are already in flight.",
+      );
+    const token = Symbol("claude");
+    const held = this.slots.get(task) ?? new Set();
+    held.add(token);
+    this.slots.set(task, held);
+    return () => {
+      this.slots.get(task)?.delete(token);
+    };
+  }
+  inFlight() {
+    let count = 0;
+    for (const held of this.slots.values()) count += held.size;
+    return count;
+  }
+  // The person's Pause. A queued task is held back; a live task that isn't
+  // sending input is paused. One that is sending input is the caller's to
+  // stop first ("running"), the way Stop and a takeover do.
+  pause(id) {
+    const task = this.find(id);
+    if (!task || task.done) return { ok: false, code: "unknown" };
+    if (task.status === S.CREATED) {
+      task.held = true;
+      return { ok: true };
+    }
+    if (task.status === S.PAUSED) return { ok: true };
+    if (task.controlling) return { ok: false, code: "running" };
+    task.to(S.PAUSED, "Paused · You paused this task.");
+    return { ok: true };
+  }
+  // The person's Resume. A held queued task may begin again. A paused task
+  // is never continued here: `carry` tells the caller to run the person's
+  // Carry on, which restores the checkpoint and looks first (P4b).
+  resume(id) {
+    const task = this.find(id);
+    if (!task || task.done) return { ok: false, code: "unknown" };
+    if (task.status === S.CREATED) {
+      task.held = false;
+      return { ok: true };
+    }
+    if (task.status === S.PAUSED) return { ok: true, carry: true, task };
+    return { ok: false, code: "running" };
+  }
+  // The person's Stop for one task. The caller stops a batch that is
+  // sending input for it first.
+  stop(id) {
+    const task = this.find(id);
+    if (!task || task.done) return { ok: false, code: "unknown" };
+    task.cancel("Stopped.");
+    return { ok: true };
+  }
+  // The current task, as before 7A (Stop in the bar).
+  cancel(reason) {
+    return this.current ? this.current.cancel(reason) : false;
+  }
+  // Reorder a waiting task by `delta` places among the waiting tasks.
+  move(id, delta) {
+    const task = this.find(id);
+    if (!task || task.status !== S.CREATED || !Number.isInteger(delta))
+      return { ok: false, code: "unknown" };
+    const list = this.waiting();
+    const from = list.indexOf(task);
+    const to = Math.max(0, Math.min(list.length - 1, from + delta));
+    if (from === to) return { ok: true };
+    const anchor = list[to];
+    this.queue.splice(this.queue.indexOf(task), 1);
+    const at = this.queue.indexOf(anchor);
+    this.queue.splice(to > from ? at + 1 : at, 0, task);
+    return { ok: true };
+  }
+  // The emergency stop: every task, running or queued, foreground or
+  // background, is cancelled, Claude slots are dropped, and nothing begins
+  // until reopen() (the caller does that in a later tick).
+  cancelAll(reason = "Stopped.") {
+    this.halted = true;
+    let count = 0;
+    for (const task of [...this.queue, this.current])
+      if (task && !task.done && task.cancel(reason)) count++;
+    this.queue = [];
+    this.slots.clear();
+    return count;
+  }
+  reopen() {
+    this.halted = false;
+  }
+  // Paused tasks brought back from the store after a restart (records of
+  // app/store.js "tasks" with status "paused"). They hold no words, so they
+  // can't run: the person's Carry on asks what they were doing, and the
+  // checkpoint makes it look first and ask before anything changes.
+  restore(records = []) {
+    const out = [];
+    for (const record of records) {
+      if (out.length >= restoredKept) break;
+      if (
+        !record ||
+        record.status !== "paused" ||
+        typeof record.id !== "string"
+      )
+        continue;
+      if (this.find(record.id)) continue;
+      let task;
+      try {
+        task = this.make({
+          objective: "SkyFall restarted",
+          id: record.id,
+          lane: record.lane === "background" ? "background" : "foreground",
+          priority: Number.isInteger(record.priority) ? record.priority : 0,
+          needs: record.lane === "background" ? [] : undefined,
+        });
+      } catch {
+        continue;
+      }
+      task.restored = true;
+      task.to(S.PLANNING);
+      task.to(S.PAUSED, "Paused · SkyFall restarted.");
+      this.queue.push(task);
+      out.push(task);
+    }
+    return out;
+  }
+  // Which group of the task sheet a task is in.
+  group(task, time = this.clock()) {
+    if (task.done) return "finished";
+    if (task.status === S.PAUSED || task.held) return "waiting";
+    if (task.status === S.CREATED)
+      return task.scheduled != null && task.scheduled > time
+        ? "scheduled"
+        : "waiting";
+    return "running";
+  }
+  // Plain JSON for the task sheet: names, states and the person's words for
+  // the request, held in memory only (never stored).
+  view(time = this.clock()) {
+    const out = { running: [], waiting: [], scheduled: [], finished: [] };
+    const waiting = this.waiting();
+    for (const task of [...this.queue, ...this.finished]) {
+      const group = this.group(task, time);
+      const place = waiting.indexOf(task);
+      out[group].push({
+        id: task.id,
+        objective: task.restored ? null : task.objective.slice(0, 200),
+        lane: task.lane,
+        status: task.status,
+        reason: task.reason,
+        can: {
+          stop: !task.done,
+          pause: !task.done && task.status !== S.PAUSED && !task.held,
+          resume: task.status === S.PAUSED || task.held,
+          up: place > 0,
+          down: place >= 0 && place < waiting.length - 1,
+        },
+      });
+    }
+    return out;
   }
   claim(task) {
     if (this.current !== task)
       throw new TaskError("busy", "Only the current task can use the desktop.");
-  }
-  cancel(reason) {
-    return this.current ? this.current.cancel(reason) : false;
   }
   snapshot() {
     return this.current ? this.current.snapshot() : null;
@@ -821,6 +1214,10 @@ module.exports = {
   Task,
   TaskError,
   Tasks,
+  lanes,
+  needsKinds,
+  queueLimits,
+  queueSetting,
   fingerprint,
   limits,
   matches,

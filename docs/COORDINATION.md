@@ -38,6 +38,7 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 
 | Agent | Files or area                                                                                                         | Since      | Task                                |
 | ----- | --------------------------------------------------------------------------------------------------------------------- | ---------- | ----------------------------------- |
+| Claude | 7A queue: app/task.js, app/checkpoint.js, app/store.js (tasks schema), app/main.js (queue wiring), app/preload.js, app/bar.js (task sheet only), app/ui-state.js, app/options.js, app/i18n.js (queue strings), tests | 2026-12-20 | Phase 7A task queue and background runner |
 | Codex | app/settings.*, app/settings-window.js, app/bar.css, app/i18n.js, test/settings-window.test.js, PRODUCT.md (Settings) | 2026-12-20 | Phase 2D Windows Settings renderer. |
 
 ## UI ownership (owner, 2026-12-20: "Give ui to codex")

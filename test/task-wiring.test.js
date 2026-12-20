@@ -1529,7 +1529,7 @@ test("a resumed task's every reviewable step goes to the person", () => {
 });
 
 eachPlatform(
-  "asking something else forgets the checkpoint, and a finished task leaves none",
+  "asking something else forgets the checkpoint, and a finished task leaves only history",
   async (t, platform) => {
     const driver = desk({ keyboardTarget: async () => "window" });
     let round = 0;
@@ -1548,7 +1548,15 @@ eachPlatform(
     assert.equal(stored(main).length, 1);
     main.command("Look at the part after that");
     await untilEnded(main, 2);
-    assert.deepEqual(stored(main), []);
+    // Nothing is left to carry on: the first task is "stopped" history and
+    // the second "done" (Phase 7A), tool names and codes only.
+    assert.deepEqual(
+      stored(main)
+        .map((each) => each.status)
+        .sort(),
+      ["done", "stopped"],
+    );
+    assert.ok(!JSON.stringify(stored(main)).includes("page"));
   },
 );
 
