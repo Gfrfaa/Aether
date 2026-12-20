@@ -4,7 +4,7 @@ Planned by Claude/Fable on 2026-12-20, standing in for Codex (owner: "use Fable 
 
 It carries out [DECISIONS.md](../../DECISIONS.md) D16 to D22 and the owner's prompts [00](00-project-brief.md), [07](07-phases-7-8-9-device.md), [09](09-addition-local-limbs.md), [10](10-request-flow-routing.md), [11](11-addition-look-ahead.md), [12](12-addition-one-task-or-new.md) and [13](13-addition-codex-second-brain.md). The earlier plans [06](06-phase-4.md) and [08](08-plan-7-8-9-device.md) stay in force; where this file names a slice they already describe, their test lists and the 08 security table (S1 to S13) still bind. Windows 11 only (D11).
 
-**In flight, not replanned here:** DM4 (Device screen) and DM6 (playbooks) are claimed in [COORDINATION.md](../COORDINATION.md). Slices below that need them say so.
+**Landed while this was written:** the Stored data page (P5-screen, `4f64ceb`); M2 below builds on it. **In flight, not replanned here:** DM4 (Device screen) and DM6 (playbooks) are claimed in [COORDINATION.md](../COORDINATION.md). Slices below that need them say so.
 
 **Honest size.** 78 slices, about 130 builder sessions (about 75 Opus, 55 Sonnet, because most of what is left sits on input, consent or a provider), plus the owner's laptop time. At the 60% weekly budget (README rule 12) that is many weeks. Section 9 gives the order to cut in.
 
@@ -78,7 +78,7 @@ Also followed as taken: Q3 (4E not built until answered), Q8 (b), Q11 (b), Q12 (
 Sessions in brackets. `→` means "needs". Slices on one line of a wave may run in parallel when their lanes differ.
 
 - **Wave 1 · unblockers (start now):** G0 design batch (3) · A1 Q28 (1) · R1 task record and trace (2) · L1 local-model audit (1) · C1 Codex audit (1) · K1 skill format (1) · M1 memory module (1) · V1 word hints (1) · P1 Whisper restart (1) · D1 device facts, after the DM4 and DM6 claim is released (4)
-- **Wave 2 · the ladder without models:** R2 router (2) → R1 · F1 4B state (1) → R1 · R3 D20 local sorting (2) → R2 · D2 files (2) · D3 winget (2) · E1 step editor (2) → G0 · M2 Stored data screen (2) → G0 · L2 OCR route (2) → L1 · U1 Settings rows (2) → G0
+- **Wave 2 · the ladder without models:** R2 router (2) → R1 · F1 4B state (1) → R1 · R3 D20 local sorting (2) → R2 · D2 files (2) · D3 winget (2) · E1 step editor (2) → G0 · M2 Memory screen (2) → G0, M1 · L2 OCR route (2) → L1 · U1 Settings rows (2) → G0
 - **Wave 3 · brain and hands:** R4 act ladder (2) · R5 verify ladder (2) · R6 D20 Claude field and AMEND (2) → R3 · R7 model choice and escalation (2) → R2 · R8 warm process D18 (2) → R7 · E2 dry run and versions (2) → E1 · E3 run a learned procedure 8D (2) → E1 · D4 to D8 device (see section 6) · K2 to K4 skills (3) → K1 · M3, M4 memory (3) → M1, M2
 - **Wave 4 · learning and second brain:** R9 look-ahead D19 (2) → R8 · R10 kept plans (3) → R2, E3 · R11 half instructions and plan preview (2) → R6 · C2 to C5 Codex (8) → C1, R7 · L3 model interface and manager (3) → L2 · K5, K6 MCP (4) → K2 · S1, S2 alerts and procedure suggestions (3) → D1, E3 · D9 Tier 3 (3) · X1 to X7 section 10 (9)
 - **Wave 5 · proof and package:** L4 eyes bench (2) → L3 · B1 backup brain (3) → L3, C3 · T1 ten-task measurement (1) → R10 · P2 to P6 performance (6) · P7 final package (2) → everything
@@ -413,9 +413,9 @@ Each slice: **Goal** · **Files** (and **Lanes**) · **Rules** · **Tests first*
 - **Tests first.** A note with a secret-shaped value is refused; disabled returns nothing and writes nothing; retrieval is bounded and deterministic; export returns exactly what is stored.
 - **Model.** Sonnet, 1.
 
-### M2 · Stored data screen (P5-screen) and the Memory screen
+### M2 · The Memory screen, on the Stored data page
 
-- **Needs** G0. **Goal.** View, edit (notes only), delete, export every collection, including kept plans and suggestions history; disable memory. **Files.** `app/settings.js` page, `store` invokes on the Settings preload, save dialog for export. **Lanes** SET.
+- **Already built:** the Stored data page (P5-screen, `4f64ceb`: counts, lists, delete through the approval window, export). This slice only extends it. **Needs** G0, M1. **Goal.** Notes: view, edit, delete, export; the new collections (kept plans, modes, health summaries, skills) listed with delete; a switch to disable memory. **Files.** `app/settings.js` page, `store` invokes on the Settings preload, save dialog for export. **Lanes** SET.
 - **Rules.** Sender checks on every invoke; delete is real (then list shows nothing); export goes only to a path the person picks; no collection leaks into another's export.
 - **Tests first.** As 08 P5-screen, plus edit bounds and the disable switch.
 - **Model.** Sonnet (Opus review of delete and the invoke checks), 2. **Laptop row 79.**
