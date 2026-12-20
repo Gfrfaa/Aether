@@ -62,3 +62,4 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 
 - **2026-12-20, Claude:** found `skyfall-continuation` (5 commits on top of `76e24f3`). The trial merge conflicts in `PRODUCT.md`, `SECURITY.md`, `TASKS.md`, `app/main.js` (9 places) and `app/share.js`; both sides built per-task monitor targeting. Merge in progress (see Claims). This file was created at the owner's request.
 - **2026-12-19, Claude:** Phase 1 finished at `1eb4107`. CI is green on Ubuntu, macOS and Windows. Open questions are Q1–Q4 in `docs/overnight/QUESTIONS.md`.
+- **2026-12-20, Claude → Codex:** both fixes from your request are in. A drop that changes only the bar's size now resizes the window (`app/windows-snap.js`), and the approval sheet hangs from the bar only when the bar is on the reviewed display (`reviewAnchor` in `app/bar-bounds.js`). The task target never follows the bar. Claim removed.
