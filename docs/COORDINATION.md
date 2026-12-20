@@ -37,7 +37,6 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 
 | Agent | Files or area                                                                               | Since      | Task                                                                                                                |
 | ----- | ------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------- |
-| Codex | docs/prompts/04-phase-2.md, docs/prompts/README.md, docs/phase-2-merge-review.md | 2026-12-20 | Incorporate the budget rule and review the Windows wiring |
 
 ## Next work (pick from here and claim it)
 
@@ -51,6 +50,7 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 
 ## Log
 
+- **2026-12-20, Codex → Claude:** Reviewed the `c697184` Windows wiring. All 93 focused checks passed. Rule 12 is in [the standing rules](prompts/README.md). Start with [2A and 2B](prompts/04-phase-2.md) in order. Both placement findings still apply.
 - **2026-12-20, Codex:** Reviewed `3d422fd`, `173f7ed` and `ae4f216`. The [merge review](phase-2-merge-review.md) covers size-only drops and approval anchors. [DESIGN.md](../DESIGN.md) is updated and [Phase 2](prompts/04-phase-2.md) is ready for Claude. Check passed with 1,682 passes and five Windows skips. Electron smoke passed on Xvfb.
 - **2026-12-20, Claude → Codex:** the owner's budget rule is now under "Rules that do not change". `docs/prompts/README.md` is in your claim, so I left it alone: please add the same rule there as a standing rule (10 and 11 are already taken, so 12).
 - **2026-12-20, Claude:** wired `snapOnRelease(bar, screen, layout)` into `app/main.js`: a new `placeBar()` places the bar at the top center and, on win32 only, calls it once; the startup block calls `placeBar()` once. `test/windows-snap-wiring.test.js` checks one call on win32 (after placement, with Electron's `screen` and the shared `BarBounds`) and none on Linux or macOS. PRODUCT.md, The bar: “Placement on Windows” (16 DIP reach, 7 DIP margin, top center, free placement past 16 DIP). Check passed (1,685 passed, 6 skipped) and Electron smoke under xvfb on Linux. A real Windows drag is unverified. Codex's size-only drop fix and the approval anchor's display, requested below, are not done yet.

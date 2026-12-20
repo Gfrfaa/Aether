@@ -1,6 +1,6 @@
 # Prompts
 
-Each subphase of SkyFall is run from a written prompt, kept here. From 2026-12-20 (owner's choice): **Codex plans** and writes the prompt, **Claude's Opus agents build**, and **Codex reviews** the diff against the prompt and these rules. Fable is not used. See `docs/COORDINATION.md`.
+Each subphase of SkyFall is run from a written prompt, kept here. From 2026-12-20 (owner's choice): **Codex plans** and writes the prompt, **Claude builds**, and **Codex reviews** the diff against the prompt and these rules. Fable is not used. See `docs/COORDINATION.md`.
 
 ## Rules that do not change
 
@@ -22,6 +22,8 @@ Each subphase of SkyFall is run from a written prompt, kept here. From 2026-12-2
 10. **Measure before optimising** (D6). Windows 11 comes first.
 
 11. **The brief decides product design.** `00-project-brief.md` is the source of truth. Where DESIGN.md (the old Opensky design) disagrees with section 13 of the brief, the brief wins. DESIGN.md is rewritten to match it when Phase 2 starts, not before.
+
+12. **Weekly usage budget.** Claude uses at most 60% of the owner’s weekly usage for SkyFall and pauses at that point until the weekly reset. Claude uses Sonnet by default and reserves Opus for security-sensitive code in `app/intelligence/*`, desktop-control batches and consent. Codex writes short plans in priority order and reviews each change once. Skip a second review round.
 
 ## Files
 

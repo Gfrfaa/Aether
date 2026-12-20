@@ -18,14 +18,15 @@ The `approve` call in [main.js](../app/main.js) assumes the pill lives on the pr
 
 Use the display containing the pill’s current bounds to decide whether its anchor applies. Keep the review on the task display. Test both displays together and apart, including a left or upper display and an unplugged one. Never retarget a capture, action or approval because someone dragged the pill.
 
-## Integration status at the reviewed commit
+## Integration follow-up
 
-The Windows listener is present and tested independently. `app/main.js` has no registration at `ae4f216`. Claude claimed the wiring in `f8e3ff0`. Cover initialization, repeated manual moves, programmatic resizing and teardown through the main-process harness. The hidden-window script attaches the listener itself and cannot prove app startup installs it.
+The listener shipped separately in `ae4f216`. Reviewed Claude’s `c697184` follow-up. The main process now calls `placeBar()` once during startup. It places the window before registering `snapOnRelease` on Windows only. The [wiring tests](../test/windows-snap-wiring.test.js) use a spy to check order, arguments and platform gating. Actual native drag events remain a hardware check. The two placement findings above remain open.
 
 The merge keeps one opt-in `multiDisplay` setting. Windows uses the foreground rectangle on multi-monitor systems with the native driver. Ambiguous targets are refused, secondary capture needs a unique source ID, and numbered choices retain their original display. The verifier’s field read follows any required review, with cancellation, takeover and target checks before input. The low-resource tests exercise suppressed automatic listening and explicit manual activation separately. No additional blocking issue surfaced in these paths.
 
 ## Evidence
 
+- After merging the wiring through `33acfbd`, all 93 focused tests and the simulated placement script passed. The full suite had 1,686 passes and five skips. A setup frame was disposed during one Electron smoke run alongside the suite. Two isolated reruns passed without code changes. The cause remains unconfirmed.
 - Node.js 24 in the Linux cloud environment. The lockfile check passed. Focused tests had 236 passes and four skips across placement, displays, Windows controls, verification, emergency stop, resources, sharing, preview and UI state.
 - `npm run check` had 1,682 passes, five Windows-only skips and zero failures. Electron smoke passed under Xvfb using simulated services and input.
 - The new smaller-display reproduction is outside that passing suite. Treat both findings as open until the build includes regression coverage.
