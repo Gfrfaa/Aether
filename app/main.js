@@ -126,6 +126,7 @@ const { Updates } = require("./updates");
 const { writeAtomic, readJson } = require("./atomic-file");
 const { perf, readMetrics } = require("./perf");
 const { voiceTiming } = require("./voice-timing");
+const { useSpeechPause } = require("./speech");
 const { EmergencyStop, warning: stopNotice } = require("./emergency");
 const { migrateUserData } = require("./migrate");
 const { ClaudeCode } = require("./intelligence/claude-code");
@@ -6391,6 +6392,8 @@ else
     // Someone chose Disconnect before. Aether keeps not using Claude.
     if (config.claudeDisconnected === true) claude.disconnect();
     packagedWhisper();
+    // The pause after a sentence: the person's `speechPause`, else 0.9 s.
+    useSpeechPause(() => config.speechPause);
     useConnectorFolder(path.join(app.getPath("userData"), "connector"));
     // Voice works with every model here. Keep the choice of anyone who made one.
     if (whisper) config = { localVoice: true, ...config };

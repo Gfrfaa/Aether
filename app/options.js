@@ -68,6 +68,10 @@ const options = {
   // Words the person added to help Whisper hear names and terms (up to 50,
   // each short and plain). The only source of a hint besides app names.
   speechWords: validWords,
+  // How long Aether waits after a sentence that isn't a whole built-in
+  // command, in ms: 500 to 900 in steps of 20 (app/speech.js). 900 when unset.
+  speechPause: (value) =>
+    Number.isInteger(value) && value >= 500 && value <= 900 && value % 20 === 0,
   speechVoice: (value) => typeof value === "string" && value.length <= 200,
   reviewMode: (value) => ["matters", "all", "never"].includes(value),
   speed: (value) => ["", "priority", "ultrafast"].includes(value),

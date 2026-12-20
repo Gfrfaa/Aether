@@ -32,6 +32,17 @@ function noTranscript(client) {
 // Only local speech can wait this long, because it knows the words by then and
 // doesn't keep a finished command waiting.
 const thinkingBlocks = 45;
+// The person may choose a shorter pause in steps of 20 ms, 0.5 to 0.9
+// seconds (`speechPause`, PRODUCT.md, Voice). Anything else keeps 0.9.
+function pauseBlocksFor(ms) {
+  return Number.isInteger(ms) && ms >= 500 && ms <= 900 && ms % 20 === 0
+    ? ms / 20
+    : thinkingBlocks;
+}
+let chosenPause = () => undefined;
+function useSpeechPause(read) {
+  chosenPause = typeof read === "function" ? read : () => undefined;
+}
 class Speech {
   constructor(start, submit, prepare, rate = 24000) {
     this.rate = rate;
@@ -205,11 +216,20 @@ class Speech {
         this.attempts++;
         this.hear(false);
       }
-      const limit = this.recognize ? thinkingBlocks : this.pauseBlocks;
+      const limit = this.recognize
+        ? pauseBlocksFor(chosenPause())
+        : this.pauseBlocks;
       if ((!loud && this.quiet >= limit) || this.parts.length >= 1500)
         this.end();
       else if (this.recognize) this.decide();
     }
   }
 }
-module.exports = { Speech, wave, isLoud, noTranscript };
+module.exports = {
+  Speech,
+  wave,
+  isLoud,
+  noTranscript,
+  useSpeechPause,
+  pauseBlocksFor,
+};
