@@ -38,6 +38,7 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 
 | Agent  | Files or area                                                                                                                                                                                                                                            | Since      | Task                             |
 | ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | -------------------------------- |
+| Claude | DM7 modes (plan 14 D6): new `app/device/modes.js`, `app/device/modes-wiring.js`, store `modes` and `modeOn`, `app/device/changes.js` put-back, Device sheet Modes rows (`app/device/screen.js`, small `app/bar.js` and `app/preload.js` edits), `design/prototype.html` mode screens, short `app/main.js` device-block wiring. Lanes DEV, RUN (phrases), PROTO (mode screens only) | 2026-12-20 | DM7 modes with leave |
 
 ## UI ownership (owner, 2026-12-20: "Give ui to codex")
 
