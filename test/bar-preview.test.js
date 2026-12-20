@@ -164,6 +164,7 @@ function loadBar(options = {}) {
       vm.runInNewContext("prefs = " + JSON.stringify(value), sandbox),
     screen: sandbox.screen,
     key: (event) => sandbox.document.onkeydown(event),
+    keyUp: (event) => sandbox.document.onkeyup?.(event),
     submit: () => get("command").onsubmit({ preventDefault() {} }),
   };
 }
@@ -982,4 +983,144 @@ test("the bar asks Windows for its voices as soon as it loads", () => {
   loadBar({ synth });
   assert.ok(asked >= 1);
   assert.equal(listening, true);
+});
+
+// Phase 3C: push-to-talk on the pill. Holding the microphone button listens
+// until release, release sends, sliding off discards. The microphone is
+// stopped when main says the utterance was sent.
+// Each bar's microphone deadline timer is cleared when all are done.
+const talkBars = [];
+test.after(() => Promise.all(talkBars.map((bar) => bar.ui("reset"))));
+function talkBar(extra = {}) {
+  const tracks = { stopped: 0, opened: 0, closed: 0 };
+  let clock = 1000;
+  const bar = loadBar({
+    now: () => clock,
+    getUserMedia: async () => {
+      tracks.opened++;
+      const track = { stop: () => tracks.stopped++, onended: null };
+      return { getAudioTracks: () => [track], getTracks: () => [track] };
+    },
+    ...extra,
+  });
+  bar.setPrefs({ talkKeys: "Control+Alt+T", voice: true });
+  talkBars.push(bar);
+  return { bar, tracks, wait: (ms) => (clock += ms) };
+}
+const settleBar = () => new Promise((resolve) => setImmediate(resolve));
+
+test("holding the microphone button listens, and letting go sends", async () => {
+  const { bar, wait } = talkBar();
+  const go = bar.get("go");
+  const down = go.onpointerdown({ button: 0, preventDefault() {} });
+  await down;
+  assert.equal(bar.sent.length, 0);
+  wait(900);
+  go.onpointerup({});
+  await settleBar();
+  assert.deepEqual(bar.sent, [["talk"]]);
+});
+
+test("a quick tap keeps listening, and its click doesn't stop it", async () => {
+  const { bar, wait } = talkBar();
+  const go = bar.get("go");
+  await go.onpointerdown({ button: 0, preventDefault() {} });
+  wait(120);
+  go.onpointerup({});
+  // The click that follows is not a second press.
+  await bar.submit();
+  await settleBar();
+  assert.deepEqual(bar.sent, []);
+});
+
+test("sliding off the button while holding discards: Stop, nothing sent", async () => {
+  const { bar, wait } = talkBar();
+  const go = bar.get("go");
+  await go.onpointerdown({ button: 0, preventDefault() {} });
+  wait(900);
+  go.onpointerleave({});
+  go.onpointerup({});
+  await settleBar();
+  assert.deepEqual(bar.sent, [["stop"]]);
+});
+
+test("letting go before the microphone is ready still sends once it is", async () => {
+  const ready = Promise.withResolvers();
+  const { bar, wait } = talkBar({
+    invoke: (name) => (name === "voice" ? ready.promise : Promise.resolve({})),
+  });
+  const go = bar.get("go");
+  const down = go.onpointerdown({ button: 0, preventDefault() {} });
+  wait(900);
+  go.onpointerup({});
+  assert.deepEqual(bar.sent, []);
+  ready.resolve({ rate: 24000, capture: false });
+  await down;
+  await settleBar();
+  assert.deepEqual(bar.sent, [["talk"]]);
+});
+
+test("without push-to-talk the button behaves as before", async () => {
+  const bar = loadBar();
+  talkBars.push(bar);
+  assert.equal(bar.get("go").onpointerdown?.({ button: 0 }), undefined);
+  await bar.submit();
+  assert.deepEqual(bar.sent, []);
+  await bar.submit();
+  assert.deepEqual(bar.sent, [["stop"]]);
+});
+
+test("Space held on an empty text box listens until release", async () => {
+  const { bar, wait } = talkBar();
+  const target = { closest: () => null };
+  let prevented = 0;
+  const event = {
+    key: " ",
+    code: "Space",
+    target,
+    preventDefault: () => prevented++,
+  };
+  await bar.key(event);
+  assert.equal(prevented, 1);
+  // Key repeat is not a new press.
+  await bar.key({ ...event, repeat: true });
+  wait(900);
+  bar.keyUp({ key: " ", code: "Space", target });
+  await settleBar();
+  assert.deepEqual(bar.sent, [["talk"]]);
+});
+
+test("Space does nothing special with text in the box, on a button or without push-to-talk", async () => {
+  const { bar } = talkBar();
+  bar.get("prompt").value = "hello";
+  await bar.key({
+    key: " ",
+    target: { closest: () => null },
+    preventDefault() {},
+  });
+  const button = { closest: () => ({}) };
+  bar.get("prompt").value = "";
+  await bar.key({ key: " ", target: button, preventDefault() {} });
+  const plain = loadBar();
+  await plain.key({
+    key: " ",
+    target: { closest: () => null },
+    preventDefault() {},
+  });
+  await settleBar();
+  assert.deepEqual(bar.sent, []);
+  assert.deepEqual(plain.sent, []);
+});
+
+test("when main says the utterance was sent, the microphone track is stopped", async () => {
+  const { bar, tracks } = talkBar();
+  await bar.submit();
+  assert.equal(tracks.opened, 1);
+  assert.equal(tracks.stopped, 0);
+  await bar.ui("talk", "done");
+  assert.equal(tracks.stopped, 1);
+  assert.equal(bar.get("micActive").hidden, true);
+  // Anything else on that channel is ignored.
+  await bar.ui("talk", "whatever");
+  assert.equal(tracks.stopped, 1);
 });

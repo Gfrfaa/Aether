@@ -556,6 +556,7 @@ sky.on("say", (value) => {
   if (prefs?.speak !== "off") speaker.say(value);
 });
 function reset() {
+  hold = null;
   speaker.cancel();
   heardSpeaking = false;
   handover.reset();
@@ -570,6 +571,24 @@ function reset() {
   stream = null;
   voice = audioReady = busy = waiting = false;
   if (!["idle", "done", "paused"].includes(mode)) show("idle");
+  refresh();
+}
+// Push-to-talk's utterance was sent (app/talk.js): the request goes on without
+// the microphone. Its track is stopped now, not at the end of the request, and
+// the pill stops saying it listens. Nothing else changes.
+function closeMic() {
+  hold = null;
+  handover.reset();
+  watchdog.reset();
+  clearTimeout(audioTimer);
+  context?.close();
+  context = null;
+  stream?.getTracks().forEach((t) => t.stop());
+  stream = null;
+  voice = audioReady = false;
+  if (mode === "listening")
+    busy ? show("working", tr("Thinking")) : show("idle");
+  updateIndicators();
   refresh();
 }
 async function startVoice(automatic) {
@@ -648,8 +667,55 @@ async function startVoice(automatic) {
   await context.resume();
   if (v === version && session.capture) await capture();
 }
+// Push-to-talk on the pill (app/talk.js). With push-to-talk chosen, holding
+// the microphone button, or Space on an empty text box, listens until release.
+// Release sends and sliding off discards. A tap under 0.4 s only starts
+// listening, as the button always did. The global key is press to start and
+// press again to send; here the window sees the release, so a hold works.
+const holdMs = 400;
+let hold = null,
+  holdClick = false;
+function holdStart() {
+  // A release that never arrived (the window lost focus) is not a hold.
+  if (hold && !voice && starting === undefined) hold = null;
+  if (!prefs?.talkKeys || hold || voice || busy || starting) return;
+  if (mode !== "idle" || input.value.trim() || prefs.wayland) return;
+  if (prefs.voice === false || !$("settings").hidden || !$("sheet").hidden)
+    return;
+  const h = (hold = { at: performance.now(), up: false, away: false });
+  return beginVoice().then(() => {
+    if (!h.up || !voice) return;
+    if (h.away) sky.send("stop");
+    else if (h.long) sky.send("talk");
+  });
+}
+function holdEnd(away = false) {
+  const h = hold;
+  if (!h) return;
+  hold = null;
+  h.up = true;
+  h.away = away;
+  h.long = performance.now() - h.at >= holdMs;
+  if (!voice) return;
+  if (away) sky.send("stop");
+  else if (h.long) sky.send("talk");
+}
+$("go").onpointerdown = (e) => {
+  if (!prefs?.talkKeys || e.button !== 0) return;
+  holdClick = true;
+  setTimeout(() => (holdClick = false), 1000);
+  return holdStart();
+};
+$("go").onpointerup = () => holdEnd();
+$("go").onpointerleave = () => holdEnd(true);
+$("go").onpointercancel = () => holdEnd(true);
 $("command").onsubmit = async (e) => {
   e.preventDefault();
+  // The click after a hold or a tap on the button is not a second press.
+  if (holdClick) {
+    holdClick = false;
+    return;
+  }
   if (input.value.trim()) {
     speaker.cancel();
     clearTimeout(startErrorTimer);
@@ -732,8 +798,22 @@ $("stop").onclick = () => {
   sky.send("stop");
 };
 $("carry").onclick = () => sky.send("next", "carry");
+document.onkeyup = (e) => {
+  if (e.key === " ") holdEnd();
+};
 document.onkeydown = (e) => {
   if (e.isComposing) return;
+  // Space on an empty text box holds to talk, when push-to-talk is chosen.
+  if (
+    e.key === " " &&
+    prefs?.talkKeys &&
+    !input.value &&
+    !e.target?.closest?.("button")
+  ) {
+    e.preventDefault();
+    if (!e.repeat) holdStart();
+    return;
+  }
   if (e.key !== "Escape") return typeInstead(e);
   if (!$("settings").hidden) settingsBack();
   else if (!$("sheet").hidden) {
@@ -875,6 +955,9 @@ sky.on("ui", async (name, data) => {
       break;
     case "listen":
       if (!voice) beginVoice();
+      break;
+    case "talk":
+      if (data === "done") closeMic();
       break;
     case "review":
       if (data) speaker.cancel();
