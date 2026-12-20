@@ -16,4 +16,8 @@ module.exports = Object.freeze({
   bluetooth: "Settings › Bluetooth & devices",
   "network-wifi": "Settings › Network & internet › Wi-Fi",
   "network-mobilehotspot": "Settings › Network & internet › Mobile hotspot",
+  // DM3: Tier 2 settings SkyFall doesn't change itself (Q13 a, plan DM3 e).
+  startupapps: "Settings › Apps › Startup",
+  dateandtime: "Settings › Time & language › Date & time",
+  regionformatting: "Settings › Time & language › Language & region",
 });

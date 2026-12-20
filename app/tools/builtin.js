@@ -282,4 +282,84 @@ const changes = [
   ),
 ];
 
-module.exports = [...desktop, ...workflow, ...device, ...changes];
+// Tier 2 (DM3): shown first as a frozen plan in the approval window, then
+// done by the helper in app/controls/device-tier2.js, which checks every
+// item again just before it acts. An app is named as the person said it and
+// matched to the helper's own list; nothing else is free text. "Allow
+// without asking" can never be set for the noAllow tools (deletes, restart,
+// shut down, sign out).
+const appName = { type: "string", max: 64, required: true };
+const tier2 = (name, schema, verify, noAllow = false) => ({
+  name,
+  tier: "2",
+  lane: "background",
+  verify,
+  undo: { reason: "It can’t be undone; the preview says so" },
+  schema,
+  noAllow,
+});
+const tier2Tools = [
+  tier2(
+    "apps.close",
+    { app: appName },
+    "app/controls/device-tier2.js: each window asked to close",
+  ),
+  tier2(
+    "process.end",
+    { app: appName },
+    "app/controls/device-tier2.js: each process ended after its identity check",
+  ),
+  tier2(
+    "recyclebin.empty",
+    {},
+    "app/controls/device-tier2.js: the bin's counts as shown, then emptied",
+    true,
+  ),
+  tier2(
+    "temp.clean",
+    {},
+    "app/controls/device-tier2.js: each file unchanged, then recycled",
+    true,
+  ),
+  tier2(
+    "power.sleep",
+    {},
+    "app/controls/device-tier2.js: Windows says it sleeps",
+  ),
+  tier2(
+    "power.restart",
+    {},
+    "app/controls/device-tier2.js: Windows accepts a restart in a minute",
+    true,
+  ),
+  tier2(
+    "power.shutdown",
+    {},
+    "app/controls/device-tier2.js: Windows accepts a shut down in a minute",
+    true,
+  ),
+  tier2(
+    "power.signout",
+    {},
+    "app/controls/device-tier2.js: Windows accepts the sign out",
+    true,
+  ),
+  tier2(
+    "power.cancel",
+    {},
+    "app/controls/device-tier2.js: Windows cancels the restart or shut down",
+  ),
+  tier2(
+    "network.forget_wifi",
+    { name: { type: "string", max: 32, required: true } },
+    "app/controls/device-tier2.js: Windows forgot the saved network",
+  ),
+];
+
+module.exports = [
+  ...desktop,
+  ...workflow,
+  ...device,
+  ...changes,
+  ...tier2Tools,
+];

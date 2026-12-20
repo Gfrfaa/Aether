@@ -58,6 +58,30 @@ const unsupported = [
     "sound",
     "The default sound device",
   ],
+  // DM3: Tier 2 settings SkyFall opens rather than changes. A start-up
+  // switch is an undocumented value in your registry (Q13 a); the time zone
+  // and region are left to Windows' own page; Windows has no supported way
+  // for an app to unpair a device.
+  [
+    /^(?:change|set) (?:my |the )?time ?zone$/,
+    "dateandtime",
+    "Changing the time zone",
+  ],
+  [
+    /^(?:change|set) (?:my |the )?(?:region|regional format|country or region)$/,
+    "regionformatting",
+    "Changing the region",
+  ],
+  [
+    /^(?:turn off|disable|stop) (?:my )?(?:startup|start-up) apps$|^stop [a-z0-9 .+&'-]{1,40} from (?:starting|opening) (?:with|when) windows(?: starts)?$/,
+    "startupapps",
+    "Switching a start-up app",
+  ],
+  [
+    /^(?:unpair|forget|remove) (?:my |the |a )?(?:bluetooth )?(?:headphones|headset|earbuds|speaker|speakers|mouse|keyboard|bluetooth device|device)$/,
+    "bluetooth",
+    "Removing a Bluetooth device",
+  ],
   // Windows has no supported way for an app to connect a paired Bluetooth
   // device (DM2b): its page has the Connect button.
   [

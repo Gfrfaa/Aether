@@ -31,6 +31,7 @@ const owned = {
   "device-helper": "the Windows device facts helper (app/controls/device.js)",
   "device-changer":
     "the Windows Tier 1 change helper (app/controls/device-change.js)",
+  "device-tier2": "the Windows Tier 2 helper (app/controls/device-tier2.js)",
   recording: "the Windows recording helper (app/record/watch.js)",
 };
 
@@ -151,6 +152,7 @@ const starts = {
   "controls/platform.js": { owned: "windows-helper" },
   "controls/device.js": { owned: "device-helper" },
   "controls/device-change.js": { owned: "device-changer" },
+  "controls/device-tier2.js": { owned: "device-tier2" },
   "record/watch.js": { owned: "recording" },
   "intelligence/claude-code.js": {
     owned: "claude",

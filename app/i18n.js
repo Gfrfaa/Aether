@@ -1060,6 +1060,70 @@ const korean = {
   "Windows didn’t open Settings. SkyFall didn’t try again.":
     "Windows가 설정을 열지 않았습니다. SkyFall은 다시 시도하지 않았습니다.",
   "Settings is open at {place}.": "설정에서 {place}을(를) 열었습니다.",
+  "SkyFall doesn’t see an app called that with a window open.":
+    "SkyFall이 그 이름으로 창이 열린 앱을 찾지 못했습니다.",
+  "That’s more windows than SkyFall closes at once.":
+    "SkyFall이 한 번에 닫는 것보다 창이 많습니다.",
+  "{app} ({count} windows)": "{app}(창 {count}개)",
+  "Close {app}?": "{app}을(를) 닫을까요?",
+  "SkyFall asks it to close, as its close button does. It may ask you to save first.":
+    "닫기 단추처럼 SkyFall이 닫기를 요청합니다. 먼저 저장할지 물을 수 있습니다.",
+  "End {app}?": "{app}을(를) 종료할까요?",
+  "Its unsaved work is lost. This can’t be undone.":
+    "저장하지 않은 작업은 사라집니다. 되돌릴 수 없습니다.",
+  "The Recycle Bin is already empty.": "휴지통이 이미 비어 있습니다.",
+  "Empty the Recycle Bin?": "휴지통을 비울까요?",
+  "{items} items, {size}. They’re deleted for good. This can’t be undone.":
+    "항목 {items}개, {size}. 완전히 삭제되며 되돌릴 수 없습니다.",
+  "There are no temporary files older than a day to clean.":
+    "하루보다 오래된 임시 파일이 없습니다.",
+  "Clean temporary files?": "임시 파일을 정리할까요?",
+  "{items} files older than a day, {size}, go to the Recycle Bin. Files in use are left.":
+    "하루보다 오래된 파일 {items}개({size})가 휴지통으로 갑니다. 사용 중인 파일은 그대로 둡니다.",
+  "Forget the saved Wi-Fi network “{name}”?":
+    "저장된 Wi-Fi 네트워크 “{name}”을(를) 삭제할까요?",
+  "Windows forgets its password too, and you’d need it to connect again. This can’t be undone.":
+    "Windows가 암호도 잊어버리므로 다시 연결하려면 암호가 필요합니다. 되돌릴 수 없습니다.",
+  "Put your computer to sleep?": "컴퓨터를 절전 모드로 전환할까요?",
+  "Your apps stay open.": "앱은 열린 채로 유지됩니다.",
+  "Restart your computer in 1 minute?": "1분 후에 컴퓨터를 다시 시작할까요?",
+  "Save your work first. Say “cancel the restart” to stop it.":
+    "먼저 작업을 저장하세요. 멈추려면 “cancel the restart”라고 말하세요.",
+  "Shut down your computer in 1 minute?": "1분 후에 컴퓨터를 끌까요?",
+  "Save your work first. Say “cancel the shutdown” to stop it.":
+    "먼저 작업을 저장하세요. 멈추려면 “cancel the shutdown”이라고 말하세요.",
+  "Sign out now?": "지금 로그아웃할까요?",
+  "Your apps close and unsaved work may be lost.":
+    "앱이 닫히고 저장하지 않은 작업이 사라질 수 있습니다.",
+  "Cancel the restart or shut down?":
+    "다시 시작 또는 시스템 종료를 취소할까요?",
+  "{app} changed since you saw it, so SkyFall left it.":
+    "확인하신 뒤 {app}이(가) 바뀌어서 SkyFall이 그대로 두었습니다.",
+  "{app} had already closed.": "{app}은(는) 이미 닫혀 있었습니다.",
+  "{done} files went to the Recycle Bin. SkyFall left {skipped} that were in use or had changed.":
+    "파일 {done}개를 휴지통으로 옮겼습니다. 사용 중이거나 바뀐 {skipped}개는 SkyFall이 그대로 두었습니다.",
+  "{done} files went to the Recycle Bin.":
+    "파일 {done}개를 휴지통으로 옮겼습니다.",
+  "That changed since you saw it, so SkyFall left it. Ask again to see it as it is now.":
+    "확인하신 뒤 바뀌어서 SkyFall이 그대로 두었습니다. 지금 상태를 보려면 다시 요청하세요.",
+  "Windows has no saved network with exactly that name.":
+    "Windows에 정확히 그 이름으로 저장된 네트워크가 없습니다.",
+  "Asked {app} to close.": "{app}에 닫기를 요청했습니다.",
+  "{app} ended.": "{app}을(를) 종료했습니다.",
+  "The Recycle Bin is empty.": "휴지통을 비웠습니다.",
+  "Your computer is going to sleep.": "컴퓨터가 절전 모드로 전환됩니다.",
+  "Your computer restarts in 1 minute. Say “cancel the restart” to stop it.":
+    "1분 후에 컴퓨터가 다시 시작됩니다. 멈추려면 “cancel the restart”라고 말하세요.",
+  "Your computer shuts down in 1 minute. Say “cancel the shutdown” to stop it.":
+    "1분 후에 컴퓨터가 꺼집니다. 멈추려면 “cancel the shutdown”이라고 말하세요.",
+  "Signing out.": "로그아웃하는 중입니다.",
+  "Cancelled. Your computer stays on.":
+    "취소했습니다. 컴퓨터가 계속 켜져 있습니다.",
+  "Windows forgot that network.": "Windows가 그 네트워크를 삭제했습니다.",
+  "That question expired, so nothing changed. Ask again.":
+    "질문 시간이 지나 아무것도 바뀌지 않았습니다. 다시 요청하세요.",
+  "Nothing changed: that wasn’t approved.":
+    "허용되지 않아 아무것도 바뀌지 않았습니다.",
   "Your AI asked for this change. Nothing changes unless you allow it.":
     "AI가 이 변경을 요청했습니다. 허용하지 않으면 아무것도 바뀌지 않습니다.",
   "Don’t change": "바꾸지 않기",
@@ -2323,6 +2387,66 @@ const simplifiedChinese = {
   "Windows didn’t open Settings. SkyFall didn’t try again.":
     "Windows 没有打开设置。SkyFall 没有再试。",
   "Settings is open at {place}.": "已在设置中打开 {place}。",
+  "SkyFall doesn’t see an app called that with a window open.":
+    "SkyFall 没有看到打开着窗口、名为这个的应用。",
+  "That’s more windows than SkyFall closes at once.":
+    "窗口太多，SkyFall 不会一次全部关闭。",
+  "{app} ({count} windows)": "{app}（{count} 个窗口）",
+  "Close {app}?": "关闭 {app} 吗？",
+  "SkyFall asks it to close, as its close button does. It may ask you to save first.":
+    "SkyFall 会像点它的关闭按钮一样请求它关闭。它可能会先问你是否保存。",
+  "End {app}?": "结束 {app} 吗？",
+  "Its unsaved work is lost. This can’t be undone.":
+    "未保存的工作会丢失。此操作无法撤销。",
+  "The Recycle Bin is already empty.": "回收站已经是空的。",
+  "Empty the Recycle Bin?": "清空回收站吗？",
+  "{items} items, {size}. They’re deleted for good. This can’t be undone.":
+    "{items} 个项目，{size}。它们会被永久删除。此操作无法撤销。",
+  "There are no temporary files older than a day to clean.":
+    "没有超过一天的临时文件可清理。",
+  "Clean temporary files?": "清理临时文件吗？",
+  "{items} files older than a day, {size}, go to the Recycle Bin. Files in use are left.":
+    "{items} 个超过一天的文件（{size}）会移到回收站。正在使用的文件会保留。",
+  "Forget the saved Wi-Fi network “{name}”?":
+    "忘记已保存的 WLAN 网络“{name}”吗？",
+  "Windows forgets its password too, and you’d need it to connect again. This can’t be undone.":
+    "Windows 也会忘记它的密码，再次连接时需要密码。此操作无法撤销。",
+  "Put your computer to sleep?": "让电脑进入睡眠吗？",
+  "Your apps stay open.": "你的应用会保持打开。",
+  "Restart your computer in 1 minute?": "1 分钟后重启电脑吗？",
+  "Save your work first. Say “cancel the restart” to stop it.":
+    "请先保存工作。要停止，请说“cancel the restart”。",
+  "Shut down your computer in 1 minute?": "1 分钟后关闭电脑吗？",
+  "Save your work first. Say “cancel the shutdown” to stop it.":
+    "请先保存工作。要停止，请说“cancel the shutdown”。",
+  "Sign out now?": "现在注销吗？",
+  "Your apps close and unsaved work may be lost.":
+    "你的应用会关闭，未保存的工作可能会丢失。",
+  "Cancel the restart or shut down?": "取消重启或关机吗？",
+  "{app} changed since you saw it, so SkyFall left it.":
+    "{app} 在你看过之后有变化，所以 SkyFall 没有动它。",
+  "{app} had already closed.": "{app} 已经关闭了。",
+  "{done} files went to the Recycle Bin. SkyFall left {skipped} that were in use or had changed.":
+    "{done} 个文件已移到回收站。SkyFall 保留了 {skipped} 个正在使用或已更改的文件。",
+  "{done} files went to the Recycle Bin.": "{done} 个文件已移到回收站。",
+  "That changed since you saw it, so SkyFall left it. Ask again to see it as it is now.":
+    "它在你看过之后有变化，所以 SkyFall 没有动它。再问一次即可查看现在的情况。",
+  "Windows has no saved network with exactly that name.":
+    "Windows 没有名称完全相同的已保存网络。",
+  "Asked {app} to close.": "已请求 {app} 关闭。",
+  "{app} ended.": "{app} 已结束。",
+  "The Recycle Bin is empty.": "回收站已清空。",
+  "Your computer is going to sleep.": "电脑即将进入睡眠。",
+  "Your computer restarts in 1 minute. Say “cancel the restart” to stop it.":
+    "电脑将在 1 分钟后重启。要停止，请说“cancel the restart”。",
+  "Your computer shuts down in 1 minute. Say “cancel the shutdown” to stop it.":
+    "电脑将在 1 分钟后关机。要停止，请说“cancel the shutdown”。",
+  "Signing out.": "正在注销。",
+  "Cancelled. Your computer stays on.": "已取消。电脑会保持开启。",
+  "Windows forgot that network.": "Windows 已忘记该网络。",
+  "That question expired, so nothing changed. Ask again.":
+    "这个问题已过期，所以没有任何更改。请再问一次。",
+  "Nothing changed: that wasn’t approved.": "没有任何更改：未获批准。",
   "Your AI asked for this change. Nothing changes unless you allow it.":
     "你的 AI 请求了这项更改。除非你允许，否则不会有任何更改。",
   "Don’t change": "不更改",
@@ -3574,6 +3698,66 @@ const traditionalChinese = {
   "Windows didn’t open Settings. SkyFall didn’t try again.":
     "Windows 沒有開啟設定。SkyFall 沒有再試。",
   "Settings is open at {place}.": "已在設定中開啟 {place}。",
+  "SkyFall doesn’t see an app called that with a window open.":
+    "SkyFall 沒有看到開著視窗、名為這個的應用程式。",
+  "That’s more windows than SkyFall closes at once.":
+    "視窗太多，SkyFall 不會一次全部關閉。",
+  "{app} ({count} windows)": "{app}（{count} 個視窗）",
+  "Close {app}?": "關閉 {app} 嗎？",
+  "SkyFall asks it to close, as its close button does. It may ask you to save first.":
+    "SkyFall 會像按它的關閉按鈕一樣要求它關閉。它可能會先問你是否儲存。",
+  "End {app}?": "結束 {app} 嗎？",
+  "Its unsaved work is lost. This can’t be undone.":
+    "未儲存的工作會遺失。此操作無法復原。",
+  "The Recycle Bin is already empty.": "資源回收筒已經是空的。",
+  "Empty the Recycle Bin?": "清空資源回收筒嗎？",
+  "{items} items, {size}. They’re deleted for good. This can’t be undone.":
+    "{items} 個項目，{size}。它們會被永久刪除。此操作無法復原。",
+  "There are no temporary files older than a day to clean.":
+    "沒有超過一天的暫存檔可清理。",
+  "Clean temporary files?": "清理暫存檔嗎？",
+  "{items} files older than a day, {size}, go to the Recycle Bin. Files in use are left.":
+    "{items} 個超過一天的檔案（{size}）會移到資源回收筒。正在使用的檔案會保留。",
+  "Forget the saved Wi-Fi network “{name}”?":
+    "忘記已儲存的 Wi-Fi 網路「{name}」嗎？",
+  "Windows forgets its password too, and you’d need it to connect again. This can’t be undone.":
+    "Windows 也會忘記它的密碼，再次連線時需要密碼。此操作無法復原。",
+  "Put your computer to sleep?": "讓電腦進入睡眠嗎？",
+  "Your apps stay open.": "你的應用程式會保持開啟。",
+  "Restart your computer in 1 minute?": "1 分鐘後重新啟動電腦嗎？",
+  "Save your work first. Say “cancel the restart” to stop it.":
+    "請先儲存工作。要停止，請說「cancel the restart」。",
+  "Shut down your computer in 1 minute?": "1 分鐘後關閉電腦嗎？",
+  "Save your work first. Say “cancel the shutdown” to stop it.":
+    "請先儲存工作。要停止，請說「cancel the shutdown」。",
+  "Sign out now?": "現在登出嗎？",
+  "Your apps close and unsaved work may be lost.":
+    "你的應用程式會關閉，未儲存的工作可能會遺失。",
+  "Cancel the restart or shut down?": "取消重新啟動或關機嗎？",
+  "{app} changed since you saw it, so SkyFall left it.":
+    "{app} 在你看過之後有變化，所以 SkyFall 沒有動它。",
+  "{app} had already closed.": "{app} 已經關閉了。",
+  "{done} files went to the Recycle Bin. SkyFall left {skipped} that were in use or had changed.":
+    "{done} 個檔案已移到資源回收筒。SkyFall 保留了 {skipped} 個正在使用或已變更的檔案。",
+  "{done} files went to the Recycle Bin.": "{done} 個檔案已移到資源回收筒。",
+  "That changed since you saw it, so SkyFall left it. Ask again to see it as it is now.":
+    "它在你看過之後有變化，所以 SkyFall 沒有動它。再問一次即可查看現在的情況。",
+  "Windows has no saved network with exactly that name.":
+    "Windows 沒有名稱完全相同的已儲存網路。",
+  "Asked {app} to close.": "已要求 {app} 關閉。",
+  "{app} ended.": "{app} 已結束。",
+  "The Recycle Bin is empty.": "資源回收筒已清空。",
+  "Your computer is going to sleep.": "電腦即將進入睡眠。",
+  "Your computer restarts in 1 minute. Say “cancel the restart” to stop it.":
+    "電腦將在 1 分鐘後重新啟動。要停止，請說「cancel the restart」。",
+  "Your computer shuts down in 1 minute. Say “cancel the shutdown” to stop it.":
+    "電腦將在 1 分鐘後關機。要停止，請說「cancel the shutdown」。",
+  "Signing out.": "正在登出。",
+  "Cancelled. Your computer stays on.": "已取消。電腦會保持開啟。",
+  "Windows forgot that network.": "Windows 已忘記該網路。",
+  "That question expired, so nothing changed. Ask again.":
+    "這個問題已過期，所以沒有任何變更。請再問一次。",
+  "Nothing changed: that wasn’t approved.": "沒有任何變更：未獲核准。",
   "Your AI asked for this change. Nothing changes unless you allow it.":
     "你的 AI 要求了這項變更。除非你允許，否則不會有任何變更。",
   "Don’t change": "不變更",

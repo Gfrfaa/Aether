@@ -3,6 +3,7 @@ const { pointerMode } = require("./input-guard");
 const { parse } = require("./hotkey");
 const exclusions = require("./exclusions");
 const { modelFor } = require("./whisper");
+const { allowable } = require("./device/tier2");
 
 // Settings apply one at a time, as soon as someone changes them. Each has its
 // own check, so a window can't store anything else.
@@ -73,6 +74,13 @@ const options = {
   // Windows, bundle ids on macOS.
   excludedApps: exclusions.valid,
   excludedAppsRemoved: exclusions.valid,
+  // Tier 2 device operations the person lets run from their own words
+  // without asking (DM3). Off for every tool until set; never for a noAllow
+  // one (deletes, restart, shut down, sign out), here and again when read.
+  deviceAllow: (value) =>
+    Array.isArray(value) &&
+    value.length <= 16 &&
+    value.every((name) => allowable(name)),
 };
 function setOption(config, name, value) {
   if (!Object.hasOwn(options, name) || !options[name](value))
