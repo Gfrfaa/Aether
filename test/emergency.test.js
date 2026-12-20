@@ -506,6 +506,9 @@ function desktopKeys({
     waylandOnly,
     // Declared in main.js, and only set when SkyFall has a stop shortcut.
     emergency: undefined,
+    // Push-to-talk (app/talk.js) has its own tests; here it holds no keys.
+    talk: undefined,
+    startTalk() {},
     presence: { refresh() {} },
     changes: 0,
     written: [],

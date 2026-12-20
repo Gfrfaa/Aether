@@ -223,6 +223,9 @@ const messages = Object.freeze({
   update: null,
   reset: Object.freeze(["idle", "completed", "paused", "error"]),
   release: null,
+  // Push-to-talk sent the request: the microphone closes and the work goes
+  // on. The state is whatever main presents next (thinking, as it is busy).
+  talk: null,
   cancel: null,
   media: null,
 });
