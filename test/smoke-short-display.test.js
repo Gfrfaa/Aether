@@ -20,3 +20,18 @@ test("the short-display smoke waits for the height limit to apply", () => {
   assert(set > 0 && scroll > set, "the short-display step moved");
   assert(wait > set && wait < scroll, "measure only after the limit applied");
 });
+
+// The gear opens the separate Settings window on Windows, so the compact-bar
+// step must expect that window there and in-bar Settings elsewhere.
+test("the compact-bar smoke expects the Settings window on Windows", () => {
+  const smoke = fs.readFileSync(
+    path.join(__dirname, "../scripts/smoke.js"),
+    "utf8",
+  );
+  const start = smoke.indexOf("Compact bar, long reply");
+  const win = smoke.lastIndexOf('process.platform === "win32"', start);
+  const title = smoke.indexOf('"SkyFall Settings"', win);
+  const other = smoke.indexOf("innerWidth === 352 && page ===", win);
+  assert(win > 0 && title > win && title < start, "no Windows branch");
+  assert(other > title && other < start, "the in-bar path is still checked");
+});
