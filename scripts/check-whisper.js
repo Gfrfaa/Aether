@@ -79,11 +79,11 @@ async function main() {
   for (let wait = 0; alive(pid); wait++) {
     if (wait > 100) {
       process.kill(pid);
-      throw Error("The speech server outlived SkyFall.");
+      throw Error("The speech server outlived Aether.");
     }
     await delay(50);
   }
-  console.log("The server exits when SkyFall is force quit");
+  console.log("The server exits when Aether is force quit");
 }
 function alive(pid) {
   try {

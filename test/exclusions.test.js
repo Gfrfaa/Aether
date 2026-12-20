@@ -245,7 +245,7 @@ test("merge keeps the defaults unless the person removed one", () => {
 
 test("the bar message keeps the template and the name apart", () => {
   assert.deepEqual(reason("1Password"), {
-    template: "SkyFall doesn’t look at or control {name}.",
+    template: "Aether doesn’t look at or control {name}.",
     name: "1Password",
   });
   assert.equal(reason(undefined).name, "");

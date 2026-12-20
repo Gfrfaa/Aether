@@ -255,7 +255,7 @@ function refresh() {
     ? tr("Ask a follow-up…")
     : hint ||
       (windows && state === "error" && $("sheet").hidden && label) ||
-      (windows ? tr("Ask SkyFall") : tr("Ask SkyFall…"));
+      (windows ? tr("Ask Aether") : tr("Ask Aether…"));
   $("words").hidden = idle || (!windows && listening && !said);
   $("words").textContent = label;
   $("rec").hidden = !recording;
@@ -473,7 +473,7 @@ function taskSheet(view) {
     );
   };
   const sections = [];
-  // Suggestions (Phase 9): SkyFall's own sentences, why each appeared, and
+  // Suggestions (Phase 9): Aether's own sentences, why each appeared, and
   // the person's choice. "Do it" names a suggestion only; main starts it as
   // the person's own request, with every review it always has.
   const suggest =
@@ -509,7 +509,7 @@ function taskSheet(view) {
       ),
     );
   }
-  // What SkyFall learned from a recording (Phase 8C): the steps in words,
+  // What Aether learned from a recording (Phase 8C): the steps in words,
   // the tier, and Discard. Saving is only the person's own typed "save this
   // as <name>" in the bar; no button here saves.
   const learned = view.learned;
@@ -639,7 +639,7 @@ function taskSheet(view) {
     for (const task of list)
       sections.push(
         row(
-          task.objective || tr("A task from before SkyFall restarted"),
+          task.objective || tr("A task from before Aether restarted"),
           [
             Object.hasOwn(roleLabels, task.role) && tr(roleLabels[task.role]),
             typeof task.reason === "string" && task.reason,
@@ -740,7 +740,7 @@ function taskSheet(view) {
           "p.sp2",
           null,
           tr(
-            "Suggestions use only SkyFall’s own task history and procedures, never your screen or files. At most {count} a day.",
+            "Suggestions use only Aether’s own task history and procedures, never your screen or files. At most {count} a day.",
             { count: Number.isInteger(suggest.daily) ? suggest.daily : 3 },
           ),
         ),
@@ -773,9 +773,9 @@ function taskSheet(view) {
   if (match) match.focus({ preventScroll: true });
   else if (focused) close.focus();
 }
-// The Device sheet (DM4) and playbooks (DM6): the six facts, what SkyFall
+// The Device sheet (DM4) and playbooks (DM6): the six facts, what Aether
 // changed with Undo on the last change, history, and the playbooks with
-// Show, Run and Delete. Main sends SkyFall's own words; the buttons only
+// Show, Run and Delete. Main sends Aether's own words; the buttons only
 // name an act and "last" or a playbook's id, and only a real click or key
 // sends them. Run and Undo become the person's own request in main, which
 // asks in the approval window as it always does. While this sheet shows and
@@ -830,7 +830,7 @@ function deviceSheet(view) {
   for (const fact of facts)
     sections.push(row(text(fact?.label), text(fact?.words) || "…", null));
   if (text(view.hint)) sections.push(h("p.sp2", null, text(view.hint)));
-  sections.push(h("p.sp2", null, tr("What SkyFall changed")));
+  sections.push(h("p.sp2", null, tr("What Aether changed")));
   const changed = list(view.changed);
   if (!changed.length) sections.push(h("p.sp2", null, tr("Nothing yet.")));
   for (const item of changed)
@@ -1037,7 +1037,7 @@ function releaseDisplay() {
 // sentence after another. The main process sends the text on "say" and hears
 // only "started" and "ended" back. Anything that takes the bar over silences
 // it, and it never restarts by itself. While it speaks, microphone audio is
-// not sent on, so SkyFall's own voice is not taken for a request.
+// not sent on, so Aether's own voice is not taken for a request.
 // Barge-in (Phase 3B): meanwhile the bar watches the level itself. When the
 // person speaks over the reply, it silences it here, with no round trip, and
 // then tells main "interrupted". After speech ends for any reason, the echo is
@@ -1345,7 +1345,7 @@ function capture() {
       .getDisplayMedia({ video: { frameRate: 24 }, audio: false })
       .catch((cause) => {
         if (v !== displayVersion) throw Error("Cancelled");
-        throw Error("SkyFall couldn’t see the screen.", { cause });
+        throw Error("Aether couldn’t see the screen.", { cause });
       });
     if (v !== displayVersion) {
       s.getTracks().forEach((t) => t.stop());

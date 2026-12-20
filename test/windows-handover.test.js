@@ -8,7 +8,7 @@ const guard = require("../app/input-guard");
 const visibility = require("../app/visibility");
 
 // Run the real request, review and input code on a simulated Windows desktop.
-// Time only passes while SkyFall waits, so every race here happens every time.
+// Time only passes while Aether waits, so every race here happens every time.
 const [ENTER, SHIFT, CTRL, A, N] = [13, 16, 17, 65, 78];
 function desktop(t, { locale = "en", gap = 8 } = {}) {
   const state = {
@@ -88,7 +88,7 @@ function desktop(t, { locale = "en", gap = 8 } = {}) {
     move() {},
     click: () => {
       state.sent.push(["click"]);
-      state.clicks++; // Windows counts SkyFall's own presses too.
+      state.clicks++; // Windows counts Aether's own presses too.
       state.onClick?.();
     },
   };
@@ -357,7 +357,7 @@ const chord = (desk) => {
   desk.later(140, () => desk.down.clear());
 };
 for (const answer of ["click", "keys"]) {
-  // The gap can open as the question closes, or right before SkyFall looks.
+  // The gap can open as the question closes, or right before Aether looks.
   for (const at of [0, 80, 130, 220])
     test(`allowing with ${answer} isn’t a takeover when no window is named at ${at} ms`, async (t) => {
       for (const step of [type, press, click]) {
@@ -468,7 +468,7 @@ test("a sentence never follows the person into another window or box", async (t)
     desk.front = window;
     desk.frame++;
   };
-  // Nobody touches anything. SkyFall's own click doesn't count.
+  // Nobody touches anything. Aether's own click doesn't count.
   const alone = await go((desk) => {
     desk.onClick = desk.onType = () => void desk.frame++;
   });
@@ -614,7 +614,7 @@ test("clicking the bar between two spoken requests isn’t a takeover", async (t
   assert.equal(desk.front, "bar");
   assert.deepEqual(ends(desk), ["paused"]);
   desk.ended.length = 0;
-  // Opening the bar while SkyFall works still pauses, also between steps.
+  // Opening the bar while Aether works still pauses, also between steps.
   desk.api.busy = true;
   focusBar();
   desk.api.arm();

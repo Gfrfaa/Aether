@@ -1,6 +1,6 @@
 # Every step
 
-What people do, what SkyFall does and what happens when it goes wrong. Names like `mic` match the pictures in [SCREENS.md](SCREENS.md), and open directly in the prototype: `prototype.html#mic`.
+What people do, what Aether does and what happens when it goes wrong. Names like `mic` match the pictures in [SCREENS.md](SCREENS.md), and open directly in the prototype: `prototype.html#mic`.
 
 Every screen must appear here. `npm run check` looks for it.
 
@@ -16,20 +16,20 @@ flowchart LR
   ready -. "something off" .-> off-ready
 ```
 
-Windows has no `access` step. Linux has one system dialog there. Each step can be revisited with the back button, and closing the window keeps what’s done. Opening SkyFall again returns to the same step.
+Windows has no `access` step. Linux has one system dialog there. Each step can be revisited with the back button, and closing the window keeps what’s done. Opening Aether again returns to the same step.
 
 ### 1. Welcome
 
-| Person | SkyFall | Screen |
+| Person | Aether | Screen |
 | --- | --- | --- |
-| Opens SkyFall for the first time | Plays three requests in the bar, so the idea lands without reading | `welcome`, `win-welcome` |
-| Presses **Set up SkyFall** | Goes to the microphone | |
+| Opens Aether for the first time | Plays three requests in the bar, so the idea lands without reading | `welcome`, `win-welcome` |
+| Presses **Set up Aether** | Goes to the microphone | |
 
 Nothing is asked for, installed or sent on this screen.
 
 ### 2. Voice
 
-| Person | SkyFall | Screen |
+| Person | Aether | Screen |
 | --- | --- | --- |
 | Sees the microphone | The large microphone and the main button do the same thing | `mic`, `win-mic` |
 | Presses it | macOS asks. Windows doesn’t, so listening starts at once | `mic-prompt` |
@@ -38,23 +38,23 @@ Nothing is asked for, installed or sent on this screen.
 
 | If | Then | Screen |
 | --- | --- | --- |
-| They press **Don’t Allow** | macOS won’t ask twice. SkyFall says so and opens the exact page | `off-mic`, `off-mic-settings` |
-| They turn it on there | SkyFall notices within a second and continues by itself | `voice-try` |
+| They press **Don’t Allow** | macOS won’t ask twice. Aether says so and opens the exact page | `off-mic`, `off-mic-settings` |
+| They turn it on there | Aether notices within a second and continues by itself | `voice-try` |
 | They choose **Continue without voice** or **Type instead** | Setup carries on, and every later step says “type” instead of “say” | `ai` |
-| They’re on Linux | SkyFall says voice needs a guide for now, and offers typing | `linux-voice` |
+| They’re on Linux | Aether says voice needs a guide for now, and offers typing | `linux-voice` |
 | Nothing is heard for 8 seconds | The sentence under the heading suggests checking the right microphone is selected. **Skip** stays | `voice-try` |
 
 ### 3. Choose your AI
 
 Four ways in. All of them end with a model already chosen. People can press back and pick another at any time without losing the first one.
 
-| Person | SkyFall | Screen |
+| Person | Aether | Screen |
 | --- | --- | --- |
 | Arrives | One large choice and three smaller ones | `ai`, `win-ai` |
 
 **ChatGPT**
 
-| Person | SkyFall | Screen |
+| Person | Aether | Screen |
 | --- | --- | --- |
 | Chooses it | Installs OpenAI’s connector, then opens the browser | `chatgpt` |
 | Approves in the browser | Comes back to the front, picks the best model on their plan | `chatgpt-done` |
@@ -62,7 +62,7 @@ Four ways in. All of them end with a model already chosen. People can press back
 
 **On this computer**
 
-| Person | SkyFall | Screen |
+| Person | Aether | Screen |
 | --- | --- | --- |
 | Chooses it | Checks memory and storage before offering anything | `local` |
 | Presses **Download** | Shows real progress and lets setup continue | `local-getting` |
@@ -71,7 +71,7 @@ Four ways in. All of them end with a model already chosen. People can press back
 
 **API key**
 
-| Person | SkyFall | Screen |
+| Person | Aether | Screen |
 | --- | --- | --- |
 | Chooses it | Names the services it works with, and says where the key is kept | `key` |
 | Pastes a Google key | Recognizes it, selects Gemini 4 Live and says the voice goes to Google | `key-google` |
@@ -80,11 +80,11 @@ Four ways in. All of them end with a model already chosen. People can press back
 | Pastes something else | Lists the services again | `key-unknown` |
 | Presses **Continue** | Encrypts the key, makes one small request to prove it works, then continues | `access` |
 
-If the computer can’t encrypt, SkyFall doesn’t save the key. It says it will ask again next time.
+If the computer can’t encrypt, Aether doesn’t save the key. It says it will ask again next time.
 
 **Your own server**
 
-| Person | SkyFall | Screen |
+| Person | Aether | Screen |
 | --- | --- | --- |
 | Chooses it | Asks for an address, and a key if there is one | `server` |
 | Presses **Connect** | Lists the models, sends each likely one a small test picture, and grays out those that can’t see | `server-done` |
@@ -98,7 +98,7 @@ If the computer can’t encrypt, SkyFall doesn’t save the key. It says it will
 
 macOS and Linux only.
 
-| Person | SkyFall | Screen |
+| Person | Aether | Screen |
 | --- | --- | --- |
 | Arrives | Two rows. The whole row opens the right page | `access` |
 | Presses either row or the main button | Opens System Settings with a tile floating below it | `access-drag` |
@@ -106,11 +106,11 @@ macOS and Linux only.
 | Is on Linux | One “Share your screen” dialog covers both | `linux-share` |
 | Presses **Not now** | Says what won’t work. **Continue for now** | `off-access` |
 
-macOS may need SkyFall to restart after seeing the screen is allowed. SkyFall restarts itself and comes back to this step.
+macOS may need Aether to restart after seeing the screen is allowed. Aether restarts itself and comes back to this step.
 
 ### 5. Shortcut
 
-| Person | SkyFall | Screen |
+| Person | Aether | Screen |
 | --- | --- | --- |
 | Presses both keys | The keys move, and the bar drops in where it will always be | `shortcut`, `shortcut-done`, `win-shortcut` |
 | Can’t, because another app has them | Offers another shortcut, already checked to be free | `settings-shortcut-taken` |
@@ -129,7 +129,7 @@ Each task can be skipped. If there are no screenshots on the desktop, task 3 mak
 
 ### 7. Ready
 
-| Person | SkyFall | Screen |
+| Person | Aether | Screen |
 | --- | --- | --- |
 | Arrives | Daylight. Lists what’s on, and offers to open at login | `ready` |
 | Skipped something | Shows it in amber with **Turn on**. The main button still works | `off-ready` |
@@ -171,7 +171,7 @@ Stop works from every state and goes straight to Idle.
 | Done | It worked and there’s nothing to say | After 2 seconds | `bar-done` |
 | Reply | There’s an answer | They ask again or hide it | `bar-reply`, `bar-long` |
 
-### SkyFall on Windows · prototype
+### Aether on Windows · prototype
 
 Open [the Windows pill](prototype.html#pill-idle) or pick any state in the catalogue. These examples use local sample data. They never use a microphone, capture a screen, send a message or change Windows settings.
 
@@ -182,14 +182,14 @@ Open [the Windows pill](prototype.html#pill-idle) or pick any state in the catal
 | Submit | Send or Enter shows work, then a sample budget reply. Stop cancels the transition. | `pill-thinking`, `pill-reply` |
 | Act | Show the current action and known progress. Carry on resumes the example. Stop returns to idle. | `pill-executing`, `pill-paused` |
 | Hear or record | A speaker marks sample playback. Recording shows elapsed time and a separate Stop action. | `pill-speaking`, `pill-recording` |
-| Show SkyFall how | Type “watch how I do this”: the pill asks for the window to watch, then shows the program, the time out of ten minutes and Stop. It pauses by itself for a password field, an excluded app or a Windows prompt and says which. Stop or the emergency stop ends it; nothing is saved yet. | `pill-watching`, `pill-watching-paused` |
-| Keep what SkyFall learned | After Stop or the time limit, the task list opens with the steps in words, the tier and Discard. Typing “save this as” and a name in the bar keeps it; a name in use or shaped like a file is refused and says why. On “no”: Discard, “discard this”, the emergency stop or ten minutes drop it. On failure (only focus moves, or nothing repeatable) the bar says nothing was saved. Saved procedures list below with Run, Edit, Try, Versions and Delete. | `pill-learned`, `pill-learned-nothing`, `pill-procedures` |
+| Show Aether how | Type “watch how I do this”: the pill asks for the window to watch, then shows the program, the time out of ten minutes and Stop. It pauses by itself for a password field, an excluded app or a Windows prompt and says which. Stop or the emergency stop ends it; nothing is saved yet. | `pill-watching`, `pill-watching-paused` |
+| Keep what Aether learned | After Stop or the time limit, the task list opens with the steps in words, the tier and Discard. Typing “save this as” and a name in the bar keeps it; a name in use or shaped like a file is refused and says why. On “no”: Discard, “discard this”, the emergency stop or ten minutes drop it. On failure (only focus moves, or nothing repeatable) the bar says nothing was saved. Saved procedures list below with Run, Edit, Try, Versions and Delete. | `pill-learned`, `pill-learned-nothing`, `pill-procedures` |
 | Run a learned procedure | Only the person’s typed “run” and its name, or Run beside it, starts one; a suggestion, a schedule, a model reply or screen text can’t. A step saved as a last resort refuses the whole run before any input and names the step. Blanks are typed one by one in the bar, then Run starts it as the person’s own request: every input step asks in the approval window, each target is found and checked again just before input, and nothing is retried. On “no”: Cancel, “cancel”, the emergency stop or five minutes drop the values; declining a step stops the run. On failure (a target missing or ambiguous, another program in front, a password field, a window that never came, an edit made meanwhile) it stops before that step and says so. | `pill-procedure-blanks`, `pill-procedure-ready`, `pill-procedure-stopped` |
 | Edit, try and restore a procedure | Edit opens a copy in memory: Up, Down, Delete, and Always ask (a consequential or last-resort step has no switch); typing “rename to” and a name renames it. Save keeps the earlier version; on “no”, Cancel keeps it as it was; an empty procedure can’t be saved. Try hides the pill, looks for each click’s target in the procedure’s program and outlines the ones it finds, with no input and no lease; on failure (the program isn’t in front) the bar says to bring it to the front. Versions lists up to ten; Restore brings one back as the newest. | `pill-procedure-edit`, `pill-procedure-try`, `pill-procedure-versions` |
-| Suggest | Off until the person presses Choose and turns a kind on in the task list. A suggestion comes from SkyFall’s own task history only, at most three a day and never in quiet hours, on low battery, with a full-screen or excluded app, while a microphone or camera is in use, while typing or while busy. The toast only says there is one; clicking it opens the list. Do it starts the person’s own request with every review, or says what to type; on “no”: Not now waits a day, Never is kept, ignored twice stops it. On failure (the task can’t be carried on) the bar says nothing ran. | `pill-suggestion`, `pill-suggestion-kinds` |
-| Device | Type “device” or “playbooks” in the bar. The six facts are read when it opens and every 10 seconds only while it is showing; closing it, hiding the bar or the emergency stop stops the reading. What SkyFall changed since it started has Undo on the last change, which runs as the person’s own “undo that change”; History lists earlier journal entries, never values. On failure a fact says SkyFall couldn’t read it, and a journal that can’t be read says so; nothing is guessed. | `pill-device`, `pill-device-failed` |
+| Suggest | Off until the person presses Choose and turns a kind on in the task list. A suggestion comes from Aether’s own task history only, at most three a day and never in quiet hours, on low battery, with a full-screen or excluded app, while a microphone or camera is in use, while typing or while busy. The toast only says there is one; clicking it opens the list. Do it starts the person’s own request with every review, or says what to type; on “no”: Not now waits a day, Never is kept, ignored twice stops it. On failure (the task can’t be carried on) the bar says nothing ran. | `pill-suggestion`, `pill-suggestion-kinds` |
+| Device | Type “device” or “playbooks” in the bar. The six facts are read when it opens and every 10 seconds only while it is showing; closing it, hiding the bar or the emergency stop stops the reading. What Aether changed since it started has Undo on the last change, which runs as the person’s own “undo that change”; History lists earlier journal entries, never values. On failure a fact says Aether couldn’t read it, and a journal that can’t be read says so; nothing is guessed. | `pill-device`, `pill-device-failed` |
 | Modes | Type “gaming mode”, “presentation mode” or “quiet mode” (typed only). The approval window shows what changes first; on “no”, silence, Stop or a closed window nothing changes and no mode starts. “Leave mode” puts back each value Windows had before, skips any the person changed since and says how many; leaving when none is on changes nothing. “Gaming mode closes Discord, Spotify” (typed) names the apps a mode asks to close; any other app is never closed by a mode. One mode at a time. A mode on at the next start asks once to leave. | `ask-mode`, `ask-mode-off`, `ask-mode-crash` |
-| Playbooks | Type “new playbook Quiet mode: mute, mic off, volume 20” to save one (typed only; heard words are told to type it), “edit playbook <name>: …” to replace its steps, Show to see it whole, Delete to remove your own. Run (or “run playbook <name>”) shows the whole list in the approval window; on “no”, silence, Stop or a closed window nothing runs. Each step goes through the registry; a step that shows things first asks again. A step Windows doesn’t make, a no or Stop ends the run, says which step and runs nothing after it. A step SkyFall can’t use, a taken name or too many steps saves nothing. | `pill-playbook`, `pill-playbook-saved`, `pill-playbook-refused`, `ask-playbook`, `ask-playbook-no`, `ask-playbook-stopped` |
+| Playbooks | Type “new playbook Quiet mode: mute, mic off, volume 20” to save one (typed only; heard words are told to type it), “edit playbook <name>: …” to replace its steps, Show to see it whole, Delete to remove your own. Run (or “run playbook <name>”) shows the whole list in the approval window; on “no”, silence, Stop or a closed window nothing runs. Each step goes through the registry; a step that shows things first asks again. A step Windows doesn’t make, a no or Stop ends the run, says which step and runs nothing after it. A step Aether can’t use, a taken name or too many steps saves nothing. | `pill-playbook`, `pill-playbook-saved`, `pill-playbook-refused`, `ask-playbook`, `ask-playbook-no`, `ask-playbook-stopped` |
 | Review | The pill waits while a separate sample question opens on the safe choice. Decline, Escape or Stop keeps the draft. Silence cancels after 24 seconds. Review again opens a new question. | `pill-waiting`, `pill-refusal`, `pill-timeout` |
 | Recover | Type instead keeps the field. A changed window stops the task until an explicit retry. | `pill-error`, `pill-failure` |
 | Finish | A brief result clears after two seconds. A reply stays until dismissed. | `pill-completed` |
@@ -211,9 +211,9 @@ Open [the Windows pill](prototype.html#pill-idle) or pick any state in the catal
 | Pay, order or book | Yes, and not by voice | The amount first, then who and from what | `ask-pay` |
 | Record the screen | Yes | How long, and that there’s no sound | `ask-record` |
 | Type words for someone else to read | Yes, or always with “Every click and keystroke” | The exact words and where | `ask-type` |
-| A device change your AI asked for | When the task read anything from outside, or always for a network connect. Not by voice | The change in SkyFall’s own words, never the AI’s | `ask-device` |
-| A mode to start | Each time the person types “gaming mode”, “presentation mode” or “quiet mode”. Typed only; voice, a model, a schedule or a suggestion can’t start one. A mode still on at start (SkyFall stopped mid-mode) asks once to leave it | The mode’s changes, holds, the apps named for it at set-up and the Settings pages it doesn’t change, in SkyFall’s own words | `ask-mode`, `ask-mode-crash` |
-| A playbook to run | Each time the person presses Run or types or says “run playbook <name>”. Not by voice: a click or the keys | The whole list in SkyFall’s own words | `ask-playbook` |
+| A device change your AI asked for | When the task read anything from outside, or always for a network connect. Not by voice | The change in Aether’s own words, never the AI’s | `ask-device` |
+| A mode to start | Each time the person types “gaming mode”, “presentation mode” or “quiet mode”. Typed only; voice, a model, a schedule or a suggestion can’t start one. A mode still on at start (Aether stopped mid-mode) asks once to leave it | The mode’s changes, holds, the apps named for it at set-up and the Settings pages it doesn’t change, in Aether’s own words | `ask-mode`, `ask-mode-crash` |
+| A playbook to run | Each time the person presses Run or types or says “run playbook <name>”. Not by voice: a click or the keys | The whole list in Aether’s own words | `ask-playbook` |
 | A new resolution, refresh rate or screen layout | After it’s made: keep it or it’s put back | The new and the old setting, and the countdown | `ask-keep-display` |
 | Delete stored data | Always. Not by voice | The collection and how many, never what’s in an entry | `ask-data-delete`, `ask-data-delete-all` |
 | Make a schedule that isn’t read-only | Always, here and never on the task sheet’s button. Not by voice | The name, when, and what it may do with nobody there | `ask-schedule` |
@@ -255,7 +255,7 @@ Marks disappear when the window under them moves, when the next request starts o
 | Windows tray | Right-click. A click opens the bar | `menu-tray` |
 | Windows taskbar | Right-click | `menu-taskbar` |
 
-The menu shows only what works now. While SkyFall is busy, **Stop** is first: `menu-working`. If something is off, the fix is first: `menu-mic-off`.
+The menu shows only what works now. While Aether is busy, **Stop** is first: `menu-working`. If something is off, the fix is first: `menu-mic-off`.
 
 ## Settings
 
@@ -295,24 +295,24 @@ Settings opens inside the bar, one page at a time. The × on every page closes i
 | Instructions | Text sent with every request | `settings-instructions` |
 | Updates | Version and last check | `settings-updates` |
 | Set up | Windows Settings window only. Every setup item, each marked **Done**, missing, optional or **Not available yet**: Claude Code, ChatGPT sign-in (OpenAI’s own page), microphone, speech to text, the local eyes model, the backup brain, the runner, Ollama, Windows text reading and speech voices, word hints and what the laptop still needs. Links open fixed pages only | `settings-setup` |
-| Stored data | Windows Settings window only. Each collection SkyFall keeps with its count, **Export everything** and **Delete everything**. With nothing kept, every count says so | `settings-data`, `settings-data-empty` |
-| One collection | Its newest 100 entries in SkyFall’s own words, **Delete** on each row, **Export** and **Delete all**. Device changes have no **Delete** per row: they go all together | `settings-data-list`, `settings-data-journal` |
+| Stored data | Windows Settings window only. Each collection Aether keeps with its count, **Export everything** and **Delete everything**. With nothing kept, every count says so | `settings-data`, `settings-data-empty` |
+| One collection | Its newest 100 entries in Aether’s own words, **Delete** on each row, **Export** and **Delete all**. Device changes have no **Delete** per row: they go all together | `settings-data-list`, `settings-data-journal` |
 
 | Answer on Set up | Then | Screen |
 | --- | --- | --- |
 | **Download**, with the size on the button | Downloads one file at a time, shows the progress and **Cancel**, checks the file and uses it only if it matches | `settings-setup-getting` |
 | **Cancel** | Stops. What arrived is kept, and the button says **Carry on** | `settings-setup-cancelled` |
 | The file fails its check, the disk is full or the line stops | Says so. A file that fails its check is thrown away. Nothing is installed | `settings-setup-failed` |
-| A model SkyFall can’t check yet | No Download button. The row says **Not available yet** | `settings-setup` |
+| A model Aether can’t check yet | No Download button. The row says **Not available yet** | `settings-setup` |
 
-Deleting from Stored data asks in the approval window, with Delete instead of Allow. Export opens Windows’s own save dialog; SkyFall writes only what was picked.
+Deleting from Stored data asks in the approval window, with Delete instead of Allow. Export opens Windows’s own save dialog; Aether writes only what was picked.
 
 | Answer | Then | Screen |
 | --- | --- | --- |
 | **Delete**, by click or key | Deletes it, says so and counts again | `settings-data-list` |
 | **Keep it**, Stop, Escape, nothing for 24 seconds, or another question already open | Deletes nothing and says so | `settings-data-kept` |
 | The file can’t be written | Says so. Nothing changed | `settings-data-failed` |
-| SkyFall is working | Asks nothing and says to try again when it’s done | |
+| Aether is working | Asks nothing and says to try again when it’s done | |
 | **Save** in the save dialog, or **Cancel** | Writes the file, or nothing | `settings-data-export` |
 
 ## When something is off
@@ -334,12 +334,12 @@ After any of these, the original request is kept, so nobody has to say it again.
 
 ## Updates
 
-| Step | SkyFall | Screen |
+| Step | Aether | Screen |
 | --- | --- | --- |
 | They open the bar after updating, and the earlier version had saved **Every click and keystroke** | Says once that it now asks only when it matters. **Change** opens Ask before | `update-asks-less` |
 | They open the bar after setup, or after updating from an earlier version | Says that it gets new versions from GitHub once a day, before the first check. **Keep on** or **Turn off**. Not answered: it stays on | `update-daily` |
 | There’s a new version | Downloads it quietly. Shown only if they asked to check | `update-getting` |
 | It’s ready | Says so the next time the bar has nothing else to show. **Restart** or **Later**. Never restarts by itself | `update-ready` |
-| They choose Later, or say nothing | Installs it when SkyFall quits. The menu says **Restart to update** | |
+| They choose Later, or say nothing | Installs it when Aether quits. The menu says **Restart to update** | |
 | This copy can’t replace itself | Says there’s a new version. **View release** or **Later** | `update-manual` |
-| The daily check or download fails | Says nothing and tries again the next day, or the next time SkyFall starts | |
+| The daily check or download fails | Says nothing and tries again the next day, or the next time Aether starts | |

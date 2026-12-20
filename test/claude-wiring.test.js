@@ -92,14 +92,14 @@ function loadMain(
       isPackaged: false,
     },
     globalShortcut: { isRegistered: () => true, unregister() {} },
-    // A Mac asks whether SkyFall may control apps before any pointer step,
+    // A Mac asks whether Aether may control apps before any pointer step,
     // and Settings reads the Mac's permissions. All granted here.
     systemPreferences: {
       isTrustedAccessibilityClient: () => true,
       getMediaAccessStatus: () => "granted",
       askForMediaAccess: async () => true,
     },
-    // Windows maps SkyFall's points to screen pixels before the pointer
+    // Windows maps Aether's points to screen pixels before the pointer
     // moves (main.js toScreen); without these the step fails on win32.
     screen: {
       getCursorScreenPoint: () => ({ x: 0, y: 0 }),
@@ -408,7 +408,7 @@ eachPlatform(
 );
 
 eachPlatform(
-  "Claude's IPC handlers answer only SkyFall's own windows",
+  "Claude's IPC handlers answer only Aether's own windows",
   async (t, platform) => {
     const main = loadMain(t, { platform, status: { state: "notSignedIn" } });
     for (const name of [
@@ -664,8 +664,8 @@ eachPlatform(
     const stops = {
       // The tray menu's Stop.
       tray: () => main.hooks.choose("stop"),
-      // The taskbar jump list's Stop, which starts SkyFall with --stop.
-      "jump list": () => main.hooks.secondInstance(["skyfall", "--stop"], {}),
+      // The taskbar jump list's Stop, which starts Aether with --stop.
+      "jump list": () => main.hooks.secondInstance(["aether", "--stop"], {}),
       // The bar's Stop button.
       bar: () => main.emit("stop"),
     };

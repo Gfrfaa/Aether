@@ -363,7 +363,7 @@ function factsData(kind, value) {
 
 // One helper answers every device question, one at a time, in the order
 // asked. It starts on the first question and leaves after `idle` ms without
-// work, so nothing runs and nothing is asked while SkyFall is idle. A question
+// work, so nothing runs and nothing is asked while Aether is idle. A question
 // it doesn't answer within `timeout` ms is null and the helper, which is then
 // stuck, is ended; the next question starts a fresh one. One that can't start
 // twice isn't started again until close().
@@ -543,7 +543,7 @@ function createClient(start, limits, protocol) {
   return {
     ask,
     // Ends a question in progress and the helper, and forgets failures. It's
-    // called on the emergency stop and when SkyFall quits.
+    // called on the emergency stop and when Aether quits.
     close() {
       for (const waiting of queue.splice(0)) settle(waiting, null);
       stop(helper);

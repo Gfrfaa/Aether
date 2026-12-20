@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// One real, harmless Claude request with exactly the flags SkyFall uses, to
+// One real, harmless Claude request with exactly the flags Aether uses, to
 // check on the owner's own laptop what the documentation leaves open
 // (docs/prompts/02-phase-1b.md sections 01 and 07):
 //
@@ -14,7 +14,7 @@
 // the image being seen. With --text it sends "Reply with the single word
 // ready" and no image.
 //
-// Like SkyFall, it first runs `claude --version` and `claude auth status`
+// Like Aether, it first runs `claude --version` and `claude auth status`
 // (the subscription guard) and prints only the resulting state, never that
 // output. It never signs in or out and never reads Claude Code's files.
 // It prints only: whether the flags were accepted, the event types seen, the
@@ -22,7 +22,7 @@
 // other name is only counted, as scripts/claude-detect.js does, since a
 // value such as an address could arrive as a name), a few fixed category values
 // (such as apiKeySource) when they are on a known list, how many tools the
-// run reported and whether each is on SkyFall's allow-list, whether the
+// run reported and whether each is on Aether's allow-list, whether the
 // image was seen, and the three timings. It never prints account values
 // (address, organisation, ids, tokens), tool names other than the allowed
 // StructuredOutput, the full path of claude, or the reply itself.
@@ -215,7 +215,7 @@ const category = (field, value) =>
 
 function plan(mode) {
   return [
-    "SkyFall Claude probe",
+    "Aether Claude probe",
     "",
     "This sends ONE short request to Claude through Claude Code, on the",
     "subscription Claude Code is signed in with. It uses a little of your",
@@ -225,7 +225,7 @@ function plan(mode) {
       : "Text only (--text): no image is sent. The request is: " +
         JSON.stringify(textObjective) +
         ".",
-    "Before it, it checks the sign-in the way SkyFall does (claude auth status)",
+    "Before it, it checks the sign-in the way Aether does (claude auth status)",
     "and prints only the resulting state.",
     "Only field names, event types, known categories, counts and timings are",
     "printed, never account details or the reply itself.",
@@ -262,7 +262,7 @@ async function probe({
   const tapped = (file, args, options) => {
     const child = spawn(file, args, options);
     child.stderr?.on("data", (chunk) => {
-      // Only a flag SkyFall itself passed is ever named.
+      // Only a flag Aether itself passed is ever named.
       for (const match of String(chunk).matchAll(/option '([^']{1,60})'/g))
         if (flags.includes(match[1].split("=")[0]))
           rejected.add(match[1].split("=")[0]);
@@ -315,7 +315,7 @@ async function probe({
     const stats = perf.stats(name);
     return stats.count ? Math.round(stats.median) + " ms" : "not reached";
   };
-  // Only the count, and whether each is on SkyFall's allow-list. No tool
+  // Only the count, and whether each is on Aether's allow-list. No tool
   // name is printed except the allowed StructuredOutput.
   const tools = Array.isArray(init?.tools) ? init.tools : null;
   const outside = tools

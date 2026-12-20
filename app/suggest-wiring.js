@@ -24,7 +24,7 @@ const {
 
 const sentences = {
   repeat: {
-    text: "You’ve done the same {steps} steps {count} times. Show SkyFall once and keep them as a procedure?",
+    text: "You’ve done the same {steps} steps {count} times. Show Aether once and keep them as a procedure?",
     why: "Why: your task history has them {count} times in the last 30 days.",
     accept: "Show how",
   },
@@ -95,7 +95,7 @@ function createSuggestWiring({
 }) {
   let choosing = false;
   // reg.exe, read-only, with nothing from the person, a screen or a model in
-  // its arguments, no shell and no SkyFall environment.
+  // its arguments, no shell and no Aether environment.
   // At most two, each ending within 3 seconds; stop() (quit) ends any left.
   const children = new Set();
   const run = (file, args) =>
@@ -132,7 +132,7 @@ function createSuggestWiring({
       call: await callFact({ run, platform, root: systemRoot(root) }),
     }),
     // Generic on purpose: Windows keeps toasts in its notification centre.
-    notify: () => toast(tr("SkyFall has a suggestion. Open Tasks to see it.")),
+    notify: () => toast(tr("Aether has a suggestion. Open Tasks to see it.")),
     changed: () => refresh(false),
     ...(setTimer && { setTimer }),
     ...(clearTimer && { clearTimer }),
@@ -160,7 +160,7 @@ function createSuggestWiring({
           on: k.on,
           available: k.available,
           detail: !k.available
-            ? tr("Comes when SkyFall can run learned procedures")
+            ? tr("Comes when Aether can run learned procedures")
             : k.on
               ? tr("On")
               : tr("Off"),
@@ -185,12 +185,12 @@ function createSuggestWiring({
     if (handoff.kind === "repeat")
       return note(
         tr(
-          "Type “watch how I do this” in the bar, then do it once. SkyFall shows the steps before anything is kept.",
+          "Type “watch how I do this” in the bar, then do it once. Aether shows the steps before anything is kept.",
         ),
       );
     if (handoff.kind === "simpler")
       return note(
-        tr("Next time, ask SkyFall to run {name}.", { name: handoff.name }),
+        tr("Next time, ask Aether to run {name}.", { name: handoff.name }),
       );
     // "usual": a learned procedure runs only from the person's own typed
     // "run <name>" or their click on Run (Phase 8D), never from here.

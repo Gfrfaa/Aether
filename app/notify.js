@@ -1,13 +1,13 @@
 // Windows notifications for schedules (Phase 7D): finished, failed, missed
-// and "waiting for you". A toast carries one of SkyFall's own sentences and
+// and "waiting for you". A toast carries one of Aether's own sentences and
 // the schedule's name, never a check's numbers, a screen's words or a
 // model's reply: Windows keeps toasts in its notification centre. It has no
-// buttons and no reply box; clicking it only opens SkyFall's task list, so
+// buttons and no reply box; clicking it only opens Aether's task list, so
 // a toast can't approve, start or stop anything.
 //
 // Quiet hours and a full-screen app in front hold every toast back (the
 // task list still shows the result). Windows' own Do Not Disturb and Focus
-// hold back the rest; SkyFall doesn't read or change those.
+// hold back the rest; Aether doesn't read or change those.
 
 function createNotifier({
   create,

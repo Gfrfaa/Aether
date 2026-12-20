@@ -1,5 +1,5 @@
 // DM4 · The Device screen (PRODUCT.md DEVICE-27 to DEVICE-31): the six facts,
-// what SkyFall changed since it started with Undo where Windows still allows
+// what Aether changed since it started with Undo where Windows still allows
 // it, the journal's history and the playbooks. Facts are read only while the
 // sheet is showing; the view never carries a value, a name or a path.
 const test = require("node:test");
@@ -139,7 +139,7 @@ test("stop (emergency stop, hiding the bar, quitting) ends the reading at once",
   assert.equal(s.log.reads.length, before);
 });
 
-test("facts appear in SkyFall's words; a failed read says so", async () => {
+test("facts appear in Aether's words; a failed read says so", async () => {
   const s = setup();
   s.screen.action("dev-open", "all");
   s.screen.action("dev-live", "on");
@@ -169,7 +169,7 @@ test("facts appear in SkyFall's words; a failed read says so", async () => {
   await settle();
   await settle();
   const shown = JSON.stringify(s.log.sent.at(-1));
-  assert.match(shown, /SkyFall couldn’t read that from Windows/);
+  assert.match(shown, /Aether couldn’t read that from Windows/);
   assert.doesNotMatch(shown, /secret|boom/);
 });
 
@@ -181,7 +181,7 @@ test("off Windows it says so and reads nothing", async () => {
   assert.deepEqual(s.log.reads, []);
   assert.match(
     JSON.stringify(s.log.sent.at(-1)),
-    /SkyFall reads device facts on Windows only/,
+    /Aether reads device facts on Windows only/,
   );
 });
 
@@ -252,7 +252,7 @@ const entries = [
   },
 ];
 
-test("what SkyFall changed since it started, newest first, with Undo on the last change only", () => {
+test("what Aether changed since it started, newest first, with Undo on the last change only", () => {
   const s = setup({ entries, last: "sound.set_volume" });
   s.screen.action("dev-open", "all");
   const view = s.log.sent.at(-1);
@@ -271,7 +271,7 @@ test("what SkyFall changed since it started, newest first, with Undo on the last
   );
   assert.match(
     view.history[0].detail,
-    /T:Unknown: SkyFall stopped before it heard back/,
+    /T:Unknown: Aether stopped before it heard back/,
   );
   assert.match(view.history[1].detail, /T:Put back/);
   // No intended entry is shown on its own.

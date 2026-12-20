@@ -174,7 +174,7 @@ test("the check can be cancelled", async () => {
   assert.equal(fake.calls[0].options.signal.aborted, true);
 });
 
-test("disconnect only stops SkyFall using Claude", async () => {
+test("disconnect only stops Aether using Claude", async () => {
   const fake = fakeClaude({});
   const claude = new ClaudeCode({ find: installed, exec: fake.exec });
   claude.disconnect();
@@ -249,7 +249,7 @@ test("auth output keeps only the sign-in method and its end", () => {
   assert.equal(readAuth("null"), null);
 });
 
-test("SkyFall never reads Claude Code's own files", () => {
+test("Aether never reads Claude Code's own files", () => {
   // Code only: the comments explain what is never done.
   const source = fs
     .readFileSync(
@@ -457,7 +457,7 @@ test("exit code 1 means not signed in only with a JSON object or no output", asy
   }
 });
 
-test("auth fields show only names SkyFall knows, never a value used as a key", () => {
+test("auth fields show only names Aether knows, never a value used as a key", () => {
   assert.deepEqual(
     authFields(
       JSON.stringify({
@@ -648,7 +648,7 @@ test("the child environment drops other services' tokens, secrets, passwords and
     { LC_ANTHROPIC: "b", PATH: "/bin" },
   );
   // A keep-list name with a credential ending is still kept: it is needed
-  // to run, never a credential SkyFall chose to pass.
+  // to run, never a credential Aether chose to pass.
   assert.equal(childEnvironment({ XDG_SESSION_KEY: "x" }).XDG_SESSION_KEY, "x");
 });
 

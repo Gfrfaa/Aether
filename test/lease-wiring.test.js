@@ -114,7 +114,7 @@ test("main.js never calls an input method of the plain driver", () => {
   assert.doesNotMatch(main, /new Pointer\(\{\s*driver\s*[,}]/);
   // The guard's own button press counts as input: it needs the live lease.
   assert.match(main, /const onInput = \(\) => \{\s*input\.assert\(\);/);
-  // Giving the keyboard back from SkyFall's own bar is a brief lease too.
+  // Giving the keyboard back from Aether's own bar is a brief lease too.
   assert.match(main, /letGo\(bar, previous, input\.focus\)/);
   assert.match(main, /letGo\(bar, previous, \(target\) => \{[^}]*input\.focus/);
 });

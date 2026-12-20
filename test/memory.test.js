@@ -7,7 +7,7 @@ const { createStore } = require("../app/store");
 const { createMemory, LIMITS } = require("../app/memory");
 
 function setup(extra = {}) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "skyfall-memory-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aether-memory-"));
   let t = 1000;
   const store = createStore({ dir, now: () => t++ });
   let off = false;

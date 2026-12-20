@@ -1,5 +1,5 @@
 // ChatGPT sign-in goes through Codex, a program from OpenAI. People without it
-// shouldn't need a terminal, so SkyFall can fetch the pinned release itself.
+// shouldn't need a terminal, so Aether can fetch the pinned release itself.
 // Only the signed program is taken out of OpenAI's package.
 const fs = require("node:fs");
 const path = require("node:path");

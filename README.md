@@ -1,6 +1,6 @@
-# SkyFall
+# Aether
 
-SkyFall starts from the structure of [Opensky](https://github.com/saadkamal/opensky) (MIT, upstream commit 4c1b65e, release 0.9.2). Its original README follows, unchanged.
+Aether (called SkyFall until [DECISIONS](DECISIONS.md) D23) starts from the structure of [Opensky](https://github.com/saadkamal/opensky) (MIT, upstream commit 4c1b65e, release 0.9.2). Its original README follows, unchanged.
 
 ---
 

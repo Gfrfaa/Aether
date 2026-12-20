@@ -16,7 +16,7 @@ const options = {
   slow: flag,
   shareControls: flag,
   automaticUpdates: flag,
-  // Only SkyFall stops using Claude. Claude Code stays signed in.
+  // Only Aether stops using Claude. Claude Code stays signed in.
   claudeDisconnected: flag,
   // Starts nothing before it's needed: no warm helpers, no check at start.
   lowResource: flag,
@@ -45,11 +45,11 @@ const options = {
   // Proactive suggestions (Phase 9, app/suggest.js): the kinds that are on
   // (none when unset: everything is off by default) and how many a day at
   // most (1 to 10, 3 when unset). The task list's switches are the only
-  // place SkyFall itself changes the kinds.
+  // place Aether itself changes the kinds.
   suggestKinds: validKinds,
   suggestDaily: (value) => Number.isInteger(value) && value >= 1 && value <= 10,
   // How sure the locator (app/locate.js, LV1) must be of a target before it
-  // can be used for input, 0.5 to 1. 0.9 when unset. Below it SkyFall stops
+  // can be used for input, 0.5 to 1. 0.9 when unset. Below it Aether stops
   // and asks: Claude first, then you.
   targetConfidence: (value) =>
     typeof value === "number" && value >= 0.5 && value <= 1,
@@ -79,7 +79,7 @@ const options = {
   stopShortcut: (value) => parse(value) !== null,
   setupStep: (value) =>
     typeof value === "string" && /^[a-z]{1,20}$/.test(value),
-  // Apps SkyFall never looks at or controls (app/exclusions.js): the ones the
+  // Apps Aether never looks at or controls (app/exclusions.js): the ones the
   // person added, and the defaults they took off. Program file names on
   // Windows, bundle ids on macOS.
   excludedApps: exclusions.valid,

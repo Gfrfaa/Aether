@@ -248,7 +248,7 @@ const { createRegistry, decide: resourcePolicy } = require("./resources");
 const uiState = require("./ui-state");
 const speak = require("./speak");
 const { SettingsWindow, calls: settingsCalls } = require("./settings-host");
-// Every helper SkyFall starts, owned where it starts, so quitting ends each
+// Every helper Aether starts, owned where it starts, so quitting ends each
 // one (app/resources.js). Their own stops are safe to call twice: quit's
 // cleanup() below still calls most of them too.
 const resources = createRegistry();
@@ -325,7 +325,7 @@ const shortcuts = new LocalCommands();
 const compositor = Boolean(driver.hypr || driver.gnome);
 if (compositor) app.commandLine.appendSwitch("ozone-platform", "x11");
 // Electron selects Wayland or X11 before running this file. Let the GNOME
-// relaunch pass the original environment to SkyFall itself, once.
+// relaunch pass the original environment to Aether itself, once.
 const relaunch =
   driver.gnome &&
   !process.argv.includes("--stop") &&
@@ -370,7 +370,7 @@ function packagedWhisper() {
   }
   const server = new WhisperServer(packagedPrograms("whisper"), {
     speechModel,
-    // Hint words: only the person's own list and SkyFall's app names (D22).
+    // Hint words: only the person's own list and Aether's app names (D22).
     words: () => config.speechWords,
     apps: Object.keys(programs),
   });
@@ -488,7 +488,7 @@ function noteShown(name, data) {
   if (name === "reset") approvalShown = heardWords = false;
 }
 // The task as the bar shows it. A task waiting for approval is shown as that
-// only while the question is open: once it closes, SkyFall looks at the screen
+// only while the question is open: once it closes, Aether looks at the screen
 // again before the task moves on, and the bar already shows it working. A
 // paused task is shown as paused only while that pause is what the bar shows:
 // not once a notice tells it ("Paused · The target changed") or the bar was
@@ -688,7 +688,7 @@ function marks() {
 // The checkpoint the person chose to carry on (the bar's Carry on, and only
 // that). The next request takes it; anything else forgets it.
 let resuming = null;
-// SkyFall restarted with a task paused: the bar says so once, when it opens.
+// Aether restarted with a task paused: the bar says so once, when it opens.
 let restartNotice = false;
 let objective = "";
 // Claude's last batch: its task, its steps' actions, how far it got, each
@@ -790,7 +790,7 @@ async function pickAim() {
     all.length > 1
   ) {
     // The bar or Settings has the keyboard: the window in front is
-    // SkyFall's own.
+    // Aether's own.
     if (ownFocused()) throw Error(targetChanged);
     aim = { ...windowDisplay(all), foreground: true };
     return;
@@ -856,7 +856,7 @@ const shared = () => {
   return display;
 };
 const apiKey = () => readKey(provider(), config, safeStorage, providerEnv);
-// Apps SkyFall never looks at or controls (app/exclusions.js): the defaults,
+// Apps Aether never looks at or controls (app/exclusions.js): the defaults,
 // less the ones the person took off, plus the ones they added. A saved list
 // that isn't valid is ignored, so a damaged file keeps every default on. The
 // list and the name of the app in front stay on this computer: neither is
@@ -1039,7 +1039,7 @@ const guard = new Guard({
       });
       // Only a click in the question moves the keyboard. After a timeout the
       // person may be typing in the bar.
-      // Clicking its text brings SkyFall forward too, whatever answers it.
+      // Clicking its text brings Aether forward too, whatever answers it.
       const forward = () => !bar.isFocused() && frontApp()?.pid === process.pid;
       if (front && (touched || forward())) {
         await front.restore(proposal.signal);
@@ -1182,7 +1182,7 @@ async function modeClose(app, signal) {
 }
 async function modeWords(words) {
   if (process.platform !== "win32")
-    return end("note", tr("SkyFall changes device settings on Windows only."));
+    return end("note", tr("Aether changes device settings on Windows only."));
   const done =
     words.act === "closes"
       ? book(() =>
@@ -1194,7 +1194,7 @@ async function modeWords(words) {
             : modes().leave({ origin: "owner" })
         ).catch(() => null);
   deviceScreen.refresh();
-  end("note", done?.text ?? tr("SkyFall couldn’t save that."));
+  end("note", done?.text ?? tr("Aether couldn’t save that."));
 }
 // One playbook, as the person's own request. Reads go through
 // deviceAnswer(); Tier 1 steps run as the person's own words (the approval
@@ -1202,7 +1202,7 @@ async function modeWords(words) {
 // and ask again, as showThenDo() does.
 async function startPlaybook(id, signal) {
   if (process.platform !== "win32")
-    return tr("SkyFall changes device settings on Windows only.");
+    return tr("Aether changes device settings on Windows only.");
   const result = await runPlaybook(playbooks().find(id), {
     confirm: (words) => deviceReview(words, signal),
     read: async (call) => {
@@ -1235,7 +1235,7 @@ const playbookProblems = {
   steps: "Give at least one step after the colon.",
   many: "A playbook has at most 12 steps.",
   order: "Locking can only be the last step.",
-  full: "SkyFall keeps at most 50 playbooks. Delete one first.",
+  full: "Aether keeps at most 50 playbooks. Delete one first.",
 };
 // The person's own typed "new playbook …", "edit playbook …" or "delete
 // playbook …". Only the bar's typed command calls this.
@@ -1268,7 +1268,7 @@ function playbookWords(words) {
     const text =
       done.reason === "step"
         ? tr(
-            "SkyFall can’t use “{words}” as a playbook step. Nothing was saved.",
+            "Aether can’t use “{words}” as a playbook step. Nothing was saved.",
             {
               words: done.phrase,
             },
@@ -1277,7 +1277,7 @@ function playbookWords(words) {
           tr(
             "Steps it can use: volume, mute, mic mute, brightness, Wi-Fi, Bluetooth, hotspot, power plan, lock, clean temporary files, empty the Recycle Bin and the six checks.",
           )
-        : tr(playbookProblems[done.reason] ?? "SkyFall couldn’t save that.");
+        : tr(playbookProblems[done.reason] ?? "Aether couldn’t save that.");
     return end("note", text);
   }
   end(
@@ -1302,7 +1302,7 @@ function deviceButton(handed) {
   spokenRequest = false;
   void run(handed.words, { call: handed.call });
 }
-// Showing SkyFall how to do something (Phase 8A, PRODUCT.md LEARN-1 to
+// Showing Aether how to do something (Phase 8A, PRODUCT.md LEARN-1 to
 // LEARN-9). Only the bar's typed command starts it; Stop, the emergency stop,
 // closing the bar and quitting end it. Events live in app/record/session.js,
 // in memory. Stop and the time limit hand a draft to app/record/procedures.js
@@ -1329,12 +1329,12 @@ function learnedDraft(draft) {
   if (!offered.ok)
     return end(
       "note",
-      tr("Nothing SkyFall can repeat was recorded. Nothing was saved."),
+      tr("Nothing Aether can repeat was recorded. Nothing was saved."),
     );
   end(
     "note",
     tr(
-      "SkyFall learned {count} steps. Look them over in Tasks, then type “save this as” and a name.",
+      "Aether learned {count} steps. Look them over in Tasks, then type “save this as” and a name.",
       { count: offered.steps },
     ),
   );
@@ -1345,7 +1345,7 @@ const learnProblems = {
   unseen: "Look the steps over in Tasks first.",
   name: "Use a short name with letters, numbers, spaces or hyphens.",
   taken: "A procedure with that name already exists.",
-  full: "SkyFall keeps at most 200 procedures. Delete one first.",
+  full: "Aether keeps at most 200 procedures. Delete one first.",
 };
 // The person's own typed "save this as <name>" or "discard this", only while
 // a preview is waiting. Only the bar's typed command calls this.
@@ -1360,7 +1360,7 @@ function learnedWords(words) {
   if (!saved.ok)
     return end(
       "note",
-      tr(learnProblems[saved.reason] ?? "SkyFall couldn’t save that."),
+      tr(learnProblems[saved.reason] ?? "Aether couldn’t save that."),
     );
   end("note", tr("Saved “{name}”.", { name: saved.name }));
   showTasks();
@@ -1409,7 +1409,7 @@ async function startRecording() {
   if (result.ok || result.reason === "busy" || result.reason === "stopped")
     return;
   if (result.reason === "excluded")
-    return end("note", tr("SkyFall doesn’t record {name}.", result));
+    return end("note", tr("Aether doesn’t record {name}.", result));
   if (result.reason === "none")
     return end("note", tr("No window was chosen. Nothing was recorded."));
   end("note", tr("Recording isn’t available right now."));
@@ -1425,8 +1425,8 @@ async function deviceAnswer({ tool, args, unsupported, playbook }, signal) {
     second || (typeof tool === "string" && Object.hasOwn(changeTools, tool));
   if (process.platform !== "win32")
     return changing
-      ? tr("SkyFall changes device settings on Windows only.")
-      : tr("SkyFall reads device facts on Windows only.");
+      ? tr("Aether changes device settings on Windows only.")
+      : tr("Aether reads device facts on Windows only.");
   const checked = registry.check(tool, args);
   if (second && checked.ok) return showThenDo({ tool, args }, signal);
   if (changing && checked.ok)
@@ -1436,9 +1436,7 @@ async function deviceAnswer({ tool, args, unsupported, playbook }, signal) {
       signal,
     );
   if (!checked.ok || checked.tier !== "read" || checked.lane !== "background")
-    return tr(
-      "SkyFall couldn’t read that from Windows. Try again in a moment.",
-    );
+    return tr("Aether couldn’t read that from Windows. Try again in a moment.");
   const kind = checked.name.slice("device.".length);
   const facts = await deviceHelper.read(kind, { signal });
   return sayFacts(kind, facts, tr);
@@ -1456,7 +1454,7 @@ async function changeDevice(call, options, signal) {
 async function changeOutcome(call, { source, tainted }, signal) {
   if (process.platform !== "win32")
     return {
-      text: tr("SkyFall changes device settings on Windows only."),
+      text: tr("Aether changes device settings on Windows only."),
       outcome: "refused",
     };
   let approved = false;
@@ -1507,7 +1505,7 @@ async function secondOutcome(call, signal) {
 }
 // One device question in the approval window, with no picture and no voice
 // answer: an AI's change (Q8) or a display setting to keep (DEVICE-15). The
-// words are SkyFall's own. A timeout, Stop, a closed window or a question
+// words are Aether's own. A timeout, Stop, a closed window or a question
 // already open is a no. So is a batch still sending input (final review 1,
 // finding 1): none of its clicks may land on Allow. runBatch() refuses to
 // start while this question is open, and `pending` is set before approve()
@@ -1663,7 +1661,7 @@ function tellNews() {
   if (waylandOnly || !config.onboarded || setup?.active) return;
   // They’ve read enough when setup closes. It waits for the next time.
   if (quietOpen) return void (quietOpen = false);
-  // A task was paused when SkyFall stopped. Only the person's Carry on
+  // A task was paused when Aether stopped. Only the person's Carry on
   // resumes it (P4b); Stop leaves it, and the next request forgets it.
   if (restartNotice) {
     restartNotice = false;
@@ -1678,7 +1676,7 @@ function tellNews() {
         "notice",
         paused(
           tr(
-            "Paused · SkyFall started again with a task paused after step {count}. Carry on? SkyFall looks first and asks before it changes anything.",
+            "Paused · Aether started again with a task paused after step {count}. Carry on? Aether looks first and asks before it changes anything.",
             { count: found.checkpoint.next },
           ),
         ),
@@ -1686,7 +1684,7 @@ function tellNews() {
   }
   if (config.asksLess === false)
     return ui("offer", {
-      title: tr("SkyFall asks less now"),
+      title: tr("Aether asks less now"),
       text: tr(
         "It checks with you only when it matters, like before paying or deleting. You can go back to approving every step.",
       ),
@@ -1698,13 +1696,13 @@ function tellNews() {
     return ui("offer", {
       ...(updates.installs()
         ? {
-            title: tr("SkyFall keeps itself up to date"),
+            title: tr("Aether keeps itself up to date"),
             text: tr(
               "Once a day, it gets new versions from GitHub and installs them when you quit. GitHub sees your internet address, but nothing you say or do.",
             ),
           }
         : {
-            title: tr("SkyFall checks for updates"),
+            title: tr("Aether checks for updates"),
             text: tr(
               "Once a day, it asks GitHub if there’s a new version. GitHub sees your internet address, but nothing you say or do.",
             ),
@@ -1719,12 +1717,12 @@ function tellNews() {
   ui("offer", {
     ...(updates.ready
       ? {
-          title: tr("SkyFall {version} is ready", { version }),
+          title: tr("Aether {version} is ready", { version }),
           text: tr("It restarts in a few seconds and keeps your settings."),
           right: { label: tr("Restart"), act: "update:restart" },
         }
       : {
-          title: tr("SkyFall {version} is available", { version }),
+          title: tr("Aether {version} is available", { version }),
           text: tr("This copy can’t update itself. Download the new one."),
           right: { label: tr("View release"), act: "update:page" },
         }),
@@ -1815,7 +1813,7 @@ function settings() {
     // saved and working ("saved"), saved but taken by another app ("taken")
     // or not chosen ("off"). There is no default.
     ...talkSettings(),
-    // The keys that stop SkyFall from any app, and whether they are the ones
+    // The keys that stop Aether from any app, and whether they are the ones
     // chosen ("saved"), others because those were in use ("moved"), or none.
     ...stopSettings(),
     show: config.show || "both",
@@ -1824,7 +1822,7 @@ function settings() {
     resourceMode: resourceState().mode,
     // Whether a model's task works on the display in front. No page yet.
     multiDisplay: config.multiDisplay === true,
-    // Apps SkyFall never looks at or controls: the ones in effect, the ones
+    // Apps Aether never looks at or controls: the ones in effect, the ones
     // the person added and the defaults they took off. For Settings only.
     excludedAppsInEffect: excludedList(),
     excludedApps: savedAdditions(),
@@ -1865,7 +1863,7 @@ function refreshSettings() {
   setup?.send("prefs", data);
   settingsWindow.send("prefs", data);
 }
-// Handlers answer only SkyFall's own bar and setup window, never a frame
+// Handlers answer only Aether's own bar and setup window, never a frame
 // inside them.
 const fromBar = (event) => fromWindow(event, bar);
 const ours = (event) => setup?.owns(event) || fromBar(event);
@@ -1899,7 +1897,7 @@ function handle(name, fn) {
     return fn(...args);
   });
 }
-// The window that has the keyboard is one of SkyFall's own: the bar, or the
+// The window that has the keyboard is one of Aether's own: the bar, or the
 // Settings window. Input waits for neither.
 const ownFocused = () => bar.isFocused() || settingsWindow.focused();
 handle("set", change);
@@ -1965,7 +1963,7 @@ async function refreshClaude() {
   return { state: status.state };
 }
 handle("intelligence", refreshClaude);
-// Connect: SkyFall uses Claude again. Only when Claude Code isn't signed in
+// Connect: Aether uses Claude again. Only when Claude Code isn't signed in
 // does it start `claude auth login`, and it only waits for that to end. It
 // never reads what the sign-in prints.
 handle("connectClaude", async () => {
@@ -1985,9 +1983,9 @@ handle("cancelClaudeLogin", () => {
   claude.cancelLogin();
   return { state: claudeState() };
 });
-// Disconnect only makes SkyFall stop using Claude. Claude Code stays signed
+// Disconnect only makes Aether stop using Claude. Claude Code stays signed
 // in, and the choice survives a restart.
-// SkyFall stops using Claude: nothing more is asked, and a round or a
+// Aether stops using Claude: nothing more is asked, and a round or a
 // sign-in in flight ends now. However it was asked for.
 function disconnectClaude() {
   claude.disconnect();
@@ -2012,11 +2010,11 @@ handle("startAtLogin", (enabled) => {
 handle("openLink", (address) => {
   const url = URL.parse(address);
   if (url?.protocol !== "https:" || url.username || url.password)
-    throw Error("SkyFall only opens secure web addresses.");
+    throw Error("Aether only opens secure web addresses.");
   return shell.openExternal(url.href);
 });
 handle("openSetup", (step) => setup.open(step));
-// Setup reports where it is. Once somebody reaches the practice, SkyFall is
+// Setup reports where it is. Once somebody reaches the practice, Aether is
 // ready to use, so closing the window there doesn't start it over next time.
 const onboard = (next) => ({
   ...next,
@@ -2072,7 +2070,7 @@ handle("connector", async () => {
         {
           space: "There isn’t enough free space for the ChatGPT connector.",
           changed:
-            "The ChatGPT connector didn’t arrive intact, so SkyFall threw it away. Try again.",
+            "The ChatGPT connector didn’t arrive intact, so Aether threw it away. Try again.",
         }[error.kind] ||
           "The ChatGPT connector couldn’t be downloaded. Check your internet connection.",
       );
@@ -2160,7 +2158,7 @@ handle("connect", async (choice) => {
     await checkKey(connection, model, secret).catch((error) => {
       throw error.text ? Error(tr(error.text, error.values)) : error;
     });
-  // Speech stays here whenever SkyFall brings its own speech server.
+  // Speech stays here whenever Aether brings its own speech server.
   next.routerAudio =
     connection === "openrouter" &&
     !whisper &&
@@ -2176,7 +2174,7 @@ handle("connect", async (choice) => {
     end(
       "notice",
       {
-        title: tr("SkyFall asks again"),
+        title: tr("Aether asks again"),
         text: tr(
           "You switched AI, so it checks with you before anything that matters.",
         ),
@@ -2287,7 +2285,7 @@ handle("testAccess", async () => {
   try {
     const frame = await media("frame");
     const image = nativeImage.createFromDataURL(frame);
-    if (image.isEmpty()) throw Error("SkyFall couldn’t see the screen.");
+    if (image.isEmpty()) throw Error("Aether couldn’t see the screen.");
   } finally {
     if (!busy && !voice) ui("release");
   }
@@ -2361,7 +2359,7 @@ function choose(id) {
   if (id === "access") return setup.open("access");
   if (id === "mic") return openMicrophone();
   if (id === "show") return open();
-  // Settings has boxes to type in, such as for a key. While SkyFall listens,
+  // Settings has boxes to type in, such as for a key. While Aether listens,
   // the bar would give the keyboard back to another app at the first sound.
   if (id === "settings" && voice) stop();
   // On Windows, Settings has its own window, and the bar stays as it is. If
@@ -2448,7 +2446,7 @@ async function testSharing() {
     }
   }
 }
-// While SkyFall waits for the first words, the bar keeps the keyboard, so
+// While Aether waits for the first words, the bar keeps the keyboard, so
 // people can type instead. It hands it back as soon as they speak.
 let holding = false;
 // When a window gets the keyboard back, the ring around its text box fades in
@@ -2513,7 +2511,7 @@ async function release({ fromBar: sent = true } = {}) {
     throw Error("Paused · Another action is pending.");
   return { forced, window };
 }
-// Giving the keyboard back from SkyFall's own bar to the window people came
+// Giving the keyboard back from Aether's own bar to the window people came
 // from is a focus change, so it needs the lease for that moment (LEASE-1).
 // The person just used the bar, so it doesn't wait for them. While a batch
 // holds the lease nothing happens, and the caller is told so: it returns
@@ -2632,7 +2630,7 @@ function stop(message = "") {
   voice = busy = holding = false;
   spokenRequest = false;
   visibility?.restore();
-  presence?.setToolTip("SkyFall");
+  presence?.setToolTip("Aether");
   globalShortcut.unregister("Escape");
   ui("reset");
   stopping();
@@ -2662,7 +2660,7 @@ function personStop() {
   // A learned run waiting for its blanks drops what was typed (LEARN-27).
   replayWire?.cancel();
 }
-// SkyFall started again: from the taskbar's jump list (--stop, --settings) or
+// Aether started again: from the taskbar's jump list (--stop, --settings) or
 // by the person. The jump list's Stop is the person's own.
 function secondInstance(argv, data) {
   if (argv.includes("--stop")) {
@@ -2677,8 +2675,8 @@ function secondInstance(argv, data) {
 }
 function listeningTip() {
   return liveModels[provider()] || provider() === "minicpm"
-    ? tr("SkyFall · Sharing screen and microphone")
-    : tr("SkyFall · Listening");
+    ? tr("Aether · Sharing screen and microphone")
+    : tr("Aether · Listening");
 }
 function finish(message, kind = "done") {
   timeEnd();
@@ -2688,7 +2686,7 @@ function finish(message, kind = "done") {
   const task = tasks.current;
   if (task && task.status !== taskStates.PAUSED)
     advance(task, taskStates.COMPLETED);
-  // What SkyFall's own checks found (Phase 4A). The model's words are not
+  // What Aether's own checks found (Phase 4A). The model's words are not
   // evidence: unless every step it sent was verified, nothing says Done. If
   // the record can't tell, it isn't confirmed. Read even when the record
   // couldn't complete the task, so that can't make it say Done either.
@@ -2723,7 +2721,7 @@ function finish(message, kind = "done") {
   guard.reset(numbers.active);
   restPointer();
   visibility?.restore();
-  presence?.setToolTip(voice ? listeningTip() : "SkyFall");
+  presence?.setToolTip(voice ? listeningTip() : "Aether");
   disarm();
   busy = false;
   queuedRun = undefined;
@@ -2747,7 +2745,7 @@ function idle() {
 // Only monitor physical input while a model is deciding what to do.
 const cursor = () =>
   compositor ? driver.cursor() : screen.getCursorScreenPoint();
-// On a Mac and on Windows, SkyFall has its own pointer, so people can keep
+// On a Mac and on Windows, Aether has its own pointer, so people can keep
 // using their mouse. On Linux it still drives the only one there is, and
 // moving that takes over.
 const ownPointer = !linux;
@@ -2823,7 +2821,7 @@ async function capture() {
   if (img.isEmpty()) throw Error("No screen image from the desktop.");
   return img;
 }
-// Every picture of the screen, without SkyFall's own pointer in it.
+// Every picture of the screen, without Aether's own pointer in it.
 function media(kind, arg) {
   // Nothing is captured while a sensitive app is in front.
   try {
@@ -2962,7 +2960,7 @@ function mark(s) {
   clearTimeout(pointerTimer);
   if (s.action !== "numbers") clearMarks = setTimeout(clearOverlay, 7000);
 }
-// SkyFall's own pointer glides to where it's about to act. It's kept out of
+// Aether's own pointer glides to where it's about to act. It's kept out of
 // screenshots, or the check that nothing changed there would see it.
 let pointing = false,
   pointerTimer,
@@ -3116,7 +3114,7 @@ let adopting = null;
 function newTask(text, resume = null, procedure = null) {
   if (typeof text === "string" && text.trim()) objective = text;
   const parent = tasks.current;
-  // Within this run of SkyFall, the parent's step prints come along too.
+  // Within this run of Aether, the parent's step prints come along too.
   const inherited =
     resume &&
     parent &&
@@ -3180,7 +3178,7 @@ function expectation({ action, text }) {
   if (action === "press") return "The keys reached the app in front.";
   return "The click reached its target.";
 }
-// Whether a step did what it was meant to (app/verify.js), from facts SkyFall
+// Whether a step did what it was meant to (app/verify.js), from facts Aether
 // can read and the guard's pixel check. It only reads. Tests replace both.
 let verifyStep = verifyOutcome;
 // On Windows a model's step is also checked with UI Automation
@@ -3325,7 +3323,7 @@ async function checkStep(
   }
   return {
     verdict: "unverified",
-    reason: "SkyFall could not check the result.",
+    reason: "Aether could not check the result.",
     observed,
   };
 }
@@ -3336,13 +3334,12 @@ async function checkStep(
 // AI, and for the person's own commands and workflows, the record is only
 // bookkeeping: a refusal is counted and that step goes unrecorded, and their
 // guard rules decide as before.
-const notRepeated =
-  "Paused · SkyFall didn’t repeat a step it couldn’t confirm.";
-const notRun = "Paused · SkyFall didn’t run that step. Ask again.";
+const notRepeated = "Paused · Aether didn’t repeat a step it couldn’t confirm.";
+const notRun = "Paused · Aether didn’t run that step. Ask again.";
 // A resumed task (P4b): a step it can't put to the person, and a desktop
 // that no longer matches the checkpoint.
 const cantAsk =
-  "Paused · SkyFall carried on, but it can’t ask you about that step, so it didn’t run it. Do it yourself or ask again.";
+  "Paused · Aether carried on, but it can’t ask you about that step, so it didn’t run it. Do it yourself or ask again.";
 const appChanged =
   "Paused · The app in front changed since the task was paused. Ask again.";
 // Under `enforce` it fails closed: any refusal or mistake in the record, of
@@ -3376,40 +3373,40 @@ function decideStep(task, id, checkable) {
   );
 }
 // What happened to each step of Claude's last batch, for its next round, in
-// SkyFall's own fixed words: never the step's text or a verifier's reason.
+// Aether's own fixed words: never the step's text or a verifier's reason.
 const ranWords = {
-  verified: "ran, and SkyFall confirmed the result.",
+  verified: "ran, and Aether confirmed the result.",
   changed:
-    "ran and changed the screen, but SkyFall couldn't confirm the result.",
-  unverified: "ran, but SkyFall couldn't check it.",
+    "ran and changed the screen, but Aether couldn't confirm the result.",
+  unverified: "ran, but Aether couldn't check it.",
   failed: "ran, but the expected result didn't happen.",
   interrupted: "was interrupted, so it may or may not have happened.",
 };
 // A click Claude described that couldn't be used (LV2): to the person, in
-// SkyFall's own words. Never a name read from the screen.
+// Aether's own words. Never a name read from the screen.
 const lostWords = {
   missing:
-    "Paused · SkyFall couldn’t find the control that step names, so nothing was clicked. Ask again.",
+    "Paused · Aether couldn’t find the control that step names, so nothing was clicked. Ask again.",
   ambiguous:
     "Paused · More than one control fits that step, so nothing was clicked. Say which one and ask again.",
   unsure:
-    "Paused · SkyFall wasn’t sure enough which control that step means, so nothing was clicked. Ask again.",
+    "Paused · Aether wasn’t sure enough which control that step means, so nothing was clicked. Ask again.",
   disabled:
     "Paused · The control that step names can’t be used right now, so nothing was clicked.",
   stale:
     "Paused · The control that step names has changed, so nothing was clicked. Ask again.",
 };
 const lostOther =
-  "Paused · SkyFall couldn’t use the control that step names, so nothing was clicked. Ask again.";
+  "Paused · Aether couldn’t use the control that step names, so nothing was clicked. Ask again.";
 const notConfirmed =
-  "Paused · SkyFall couldn’t confirm the control just before clicking, so it didn’t click. Ask again.";
-// These go back to Claude once per task, in SkyFall's words; the next one,
+  "Paused · Aether couldn’t confirm the control just before clicking, so it didn’t click. Ask again.";
+// These go back to Claude once per task, in Aether's words; the next one,
 // and every other miss, is the person's (Q23: low confidence asks the
 // person directly).
 const missReport = {
-  missing: "SkyFall couldn't find its target on the screen.",
+  missing: "Aether couldn't find its target on the screen.",
   disabled: "its target is there, but it can't be used now.",
-  stale: "its target had changed since SkyFall last found it.",
+  stale: "its target had changed since Aether last found it.",
 };
 const missedOnce = new WeakSet();
 function batchReport(batch) {
@@ -3422,7 +3419,7 @@ function batchReport(batch) {
       if (surprise?.index === index && missReport[surprise.code])
         return `${head} did not run: ${missReport[surprise.code]}`;
       if (surprise?.index === index && surprise.code === "unseen")
-        return `${head} ${ranWords[batch.outcomes[index]] ?? ranWords.unverified} SkyFall didn't see the control it expected afterwards, so it stopped the plan there.`;
+        return `${head} ${ranWords[batch.outcomes[index]] ?? ranWords.unverified} Aether didn't see the control it expected afterwards, so it stopped the plan there.`;
       if (index > batch.reached || (surprise && index > surprise.index))
         return `${head} did not run.`;
       if (!batch.tracked[index]) return `${head} ran.`;
@@ -3459,12 +3456,12 @@ function judge() {
     advance(task, taskStates.PAUSED, "Waiting for you to check the result.");
     askPerson = true;
   } else if (action === "fail")
-    advance(task, taskStates.FAILED, "SkyFall tried other ways and stopped.");
+    advance(task, taskStates.FAILED, "Aether tried other ways and stopped.");
   // Kept until a step that sends input takes it, however many batches
   // without one come first.
   if (action === "replan") pendingReplan = { task, id };
   const report = batchReport(batch);
-  // Every step of Claude's plan ran and SkyFall confirmed each one itself
+  // Every step of Claude's plan ran and Aether confirmed each one itself
   // (LV2): Claude's answer can stand without another round.
   const verified =
     action === "done" &&
@@ -3529,7 +3526,7 @@ async function act(steps, localOnly = false, options = {}) {
 async function runBatch(steps, localOnly, resolveStep, options = {}) {
   if (executing === epoch || reviewing())
     throw Error("Paused · Another action is pending.");
-  // SkyFall's own input is never sent while it records the person.
+  // Aether's own input is never sent while it records the person.
   if (recording.active()) throw Error("Paused · Stop the recording first.");
   const token = (executing = epoch);
   countInput();
@@ -3792,7 +3789,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       if (!at)
         throw Error(
           area && !compositor && display.id !== primary().id
-            ? tr("Pointer outside the display SkyFall is working on.")
+            ? tr("Pointer outside the display Aether is working on.")
             : "Pointer outside the primary display.",
         );
       s = { ...s, ...at };
@@ -3985,7 +3982,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
     if (token !== epoch) throw Error("Cancelled");
     let arrived = false;
     // What the person does from here on isn't part of this step. `own` is what
-    // SkyFall is about to add to the counts. A Mac counts its shortcuts too.
+    // Aether is about to add to the counts. A Mac counts its shortcuts too.
     let hand;
     const starts = (own = {}) => {
       hand = {
@@ -4091,7 +4088,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       if (token !== epoch) return;
       const file = path.join(
         app.getPath("videos"),
-        "SkyFall-" + Date.now() + ".webm",
+        "Aether-" + Date.now() + ".webm",
       );
       await fs.promises.writeFile(file, Buffer.from(data));
       result = localOnly
@@ -4158,7 +4155,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       if (pointerInput && visibility.park(p)) await delay(35);
       for (let i = 1; i <= frames; i++) {
         // Compare before the pointer gets there. A link that lights up under it
-        // is SkyFall's own doing.
+        // is Aether's own doing.
         if (i === frames && a.includes("click") && !localOnly)
           await guard.recheck(before, s);
         await check();
@@ -4305,7 +4302,7 @@ function connect() {
   // bar stays, with Stop in reach.
   function prepare() {
     if (!reviewing() && visibility.park()) {
-      presence?.setToolTip(voice ? listeningTip() : tr("SkyFall · Working"));
+      presence?.setToolTip(voice ? listeningTip() : tr("Aether · Working"));
       settled = delay(55);
     }
   }
@@ -4513,7 +4510,7 @@ ipcMain.on("audio", (event, bytes) => {
   if (!fromBar(event) || !isAudio(bytes)) return;
   if (setup?.trial) return setup.audio(bytes);
   if (!voice) return;
-  // While SkyFall speaks, its own voice is not passed on as a request. The bar
+  // While Aether speaks, its own voice is not passed on as a request. The bar
   // holds the audio back too, and says "interrupted" before passing any more.
   if (speakingNow) return;
   // While a question is open, nothing said reaches the AI.
@@ -4567,7 +4564,7 @@ async function startListening(requested, automatic) {
   }
   if (!hearsDirectly() && !whisperLanguage(config.language))
     throw Error(
-      "SkyFall can’t turn this language into text on this computer yet. Type instead, or choose another language.",
+      "Aether can’t turn this language into text on this computer yet. Type instead, or choose another language.",
     );
   if (mac)
     await requestMicrophone(systemPreferences, null).catch((error) => {
@@ -4742,7 +4739,7 @@ function runLearned({ plan, steps, same }) {
 async function tryLearned(plan) {
   if (process.platform !== "win32" || waylandOnly) return [];
   if (busy || executing !== undefined || recording.active()) {
-    end("note", tr("SkyFall is busy. Try again when it has finished."));
+    end("note", tr("Aether is busy. Try again when it has finished."));
     return null;
   }
   const finder = makeLocator();
@@ -4793,7 +4790,7 @@ async function waylandCommand(event, input) {
       else mark(step);
     } else {
       if (previous?.error) throw previous.error;
-      if (!previous) throw Error("Focus a window before opening SkyFall.");
+      if (!previous) throw Error("Focus a window before opening Aether.");
       await wayland.send(step, previous, guard.signal, () => {
         if (!bar.isFocused() || !previous)
           throw Error("Paused · The target changed. Ask again.");
@@ -5032,13 +5029,13 @@ function carryOn(act, id = null) {
     if (!found.ok && found.reason !== "none") return refuseCarry(found.reason);
     if (found.ok) resuming = found.checkpoint;
   }
-  // A live conversation, or SkyFall restarted: no words to repeat.
+  // A live conversation, or Aether restarted: no words to repeat.
   if (!request) {
     if (resuming)
       end(
         "note",
         tr(
-          "Type what you were doing, and SkyFall will carry on from where it stopped. It looks first and asks before it changes anything.",
+          "Type what you were doing, and Aether will carry on from where it stopped. It looks first and asks before it changes anything.",
         ),
       );
     return ui("listen");
@@ -5078,24 +5075,24 @@ function refuseCarry(reason) {
     text:
       reason === "stale"
         ? tr(
-            "That task was paused too long ago, so SkyFall won’t carry it on. Ask again.",
+            "That task was paused too long ago, so Aether won’t carry it on. Ask again.",
           )
         : reason === "empty"
           ? tr(
               "That task never began, so there is nothing to carry on. Ask again.",
             )
           : tr(
-              "SkyFall couldn’t tell where that task stopped, so it won’t carry it on. Ask again.",
+              "Aether couldn’t tell where that task stopped, so it won’t carry it on. Ask again.",
             ),
     right: { label: tr("OK"), act: "dismiss" },
   });
 }
 // The request a resumed task sends to the model: what happened before the
-// pause in SkyFall's own words (app/checkpoint.js report()), then the
+// pause in Aether's own words (app/checkpoint.js report()), then the
 // person's request.
 function carryWords(text, from) {
   return (
-    "Carry on with this request. SkyFall paused it, and part of it may already be done. " +
+    "Carry on with this request. Aether paused it, and part of it may already be done. " +
     checkpoint.report(from) +
     " Look at the screen first and check whether the next step already happened. Don't repeat a step that may have happened: " +
     text
@@ -5111,7 +5108,7 @@ async function run(
   if (learnedRun && (busy || executing !== undefined || recording.active()))
     return void end(
       "note",
-      tr("SkyFall is busy. Try again when it has finished."),
+      tr("Aether is busy. Try again when it has finished."),
     );
   // Only typed words make a schedule (SCHED-2). Heard ones are told so, and
   // no model is asked.
@@ -5438,7 +5435,7 @@ function roleWorking(role) {
 function showTasks(open = false) {
   const view = book(() => tasks.view());
   if (!view) return;
-  // Reasons are SkyFall's own sentences, shown in the person's language.
+  // Reasons are Aether's own sentences, shown in the person's language.
   for (const list of Object.values(view))
     for (const row of list)
       if (typeof row.reason === "string") row.reason = tr(row.reason);
@@ -5521,7 +5518,7 @@ function taskAction(act, id) {
         request = task.objective;
         carryOn("carry");
       } else
-        end("note", tr("SkyFall can carry on only the last task you paused."));
+        end("note", tr("Aether can carry on only the last task you paused."));
     } else if (back?.ok) setImmediate(drain);
   } else if (act === "up" || act === "down")
     book(() => tasks.move(id, act === "up" ? -1 : 1));
@@ -5631,7 +5628,7 @@ function toast(kind, schedule) {
     waiting: tr("{name} is waiting for you.", { name }),
     missed: tr("{name} was missed while the laptop was off.", { name }),
   }[kind];
-  if (body) notifier.show({ title: "SkyFall", body });
+  if (body) notifier.show({ title: "Aether", body });
 }
 function schedules() {
   scheduler ??= createScheduler({
@@ -5670,7 +5667,7 @@ function suggestions() {
     canRun: () => process.platform === "win32" && !waylandOnly,
     facts: suggestFacts,
     execFile,
-    toast: (body) => notifications().show({ title: "SkyFall", body }),
+    toast: (body) => notifications().show({ title: "Aether", body }),
     refresh: (open) => showTasks(open),
     resume: (id) => {
       const row = book(() => tasks.find(id));
@@ -5711,7 +5708,7 @@ async function suggestFacts() {
     level: config.scheduleBattery,
   };
 }
-// At start: runs missed while SkyFall was off are dealt with once, then one
+// At start: runs missed while Aether was off are dealt with once, then one
 // timer waits for the next. Windows' wake and charger events go to their
 // schedules. A schedule never wakes the laptop: nothing here asks Windows to.
 function startSchedules() {
@@ -5719,7 +5716,7 @@ function startSchedules() {
   quietly(() => {
     // Windows shows a toast only for an app with this id (the installer's).
     if (process.platform === "win32" && app.isPackaged)
-      app.setAppUserModelId?.("app.skyfall.desktop");
+      app.setAppUserModelId?.("app.aether.desktop");
     void schedules()
       .start({ signIn: startedAtLogin })
       .catch(() => {});
@@ -5748,7 +5745,7 @@ const proposeProblems = {
   gone: "There is no saved workflow with that name.",
   inputs: "A workflow that needs inputs can’t be scheduled.",
   allow: "Only the procedure’s own Tier 2 steps can be named.",
-  unknown: "SkyFall can’t schedule that.",
+  unknown: "Aether can’t schedule that.",
 };
 function proposeSchedule(words) {
   const shown = words.error
@@ -5761,7 +5758,7 @@ function proposeSchedule(words) {
       problem
         ? tr(problem)
         : tr(
-            "SkyFall couldn’t read that schedule. Try: schedule battery check daily at 9:00.",
+            "Aether couldn’t read that schedule. Try: schedule battery check daily at 9:00.",
           ),
     );
   }
@@ -5792,7 +5789,7 @@ async function scheduleReview({ id }) {
 }
 const approveProblems = {
   changed: "It changed before you approved it. Type it again.",
-  full: "SkyFall keeps at most 100 schedules. Delete one first.",
+  full: "Aether keeps at most 100 schedules. Delete one first.",
 };
 function scheduleAction(act, id) {
   const it = schedules();
@@ -5996,7 +5993,7 @@ function windowFor(file, options) {
   win.loadFile(path.join(__dirname, file + ".html"));
   return win;
 }
-// The emergency stop ends everything SkyFall is doing, from any app:
+// The emergency stop ends everything Aether is doing, from any app:
 // queued and running actions (the epoch), the model request, listening,
 // screen sharing, any open approval (its signal aborts) and a pointer still
 // pinned for a click. Nothing from the cancelled task can act afterwards.
@@ -6053,7 +6050,7 @@ function startStop(taken = shortcut) {
 // again beside them, which may give it back its own chosen keys. Keys it
 // already holds are kept, so it is never without keys in between.
 // GNOME and the Wayland-only mode set the bar's shortcut in the desktop,
-// where SkyFall can't read it. There the stop starts at once with its own
+// where Aether can't read it. There the stop starts at once with its own
 // keys, and Wayland-only mode has no stop shortcut.
 async function startShortcuts() {
   const ours = !driver.gnome && !waylandOnly;
@@ -6066,7 +6063,7 @@ async function startShortcuts() {
   presence?.refresh();
 }
 // Push-to-talk (app/talk.js, VOICE-11 to VOICE-14). The key is registered only
-// when the person chose one, and never on the keys that open SkyFall or stop
+// when the person chose one, and never on the keys that open Aether or stop
 // it. A press is one decision (pressed()): start, send, close or nothing.
 let talk = null;
 const savedTalk = () => {
@@ -6160,7 +6157,7 @@ function talkClose() {
   voice = false;
   live?.speech?.reset?.();
   ui("talk", "done");
-  presence?.setToolTip("SkyFall");
+  presence?.setToolTip("Aether");
   idle();
 }
 // When the bar gets new keys, the stop is started again beside them. If it
@@ -6181,7 +6178,7 @@ async function changeShortcut(value) {
 }
 function emergencyStop() {
   // Before anything else: nobody holds the mouse and keyboard any more, and
-  // every key and button SkyFall held is let go (LEASE-6).
+  // every key and button Aether held is let go (LEASE-6).
   // That includes freeing the pointer, whatever pinned it.
   inputLease.revoke("emergency");
   // Then the whole queue (Phase 7A, QUEUE-6): every running, waiting and
@@ -6202,7 +6199,7 @@ function emergencyStop() {
   deviceScreen.stop();
   deviceHelper.close();
   deviceChanges.close();
-  // A restart or shut down SkyFall started is cancelled first (final review
+  // A restart or shut down Aether started is cancelled first (final review
   // 1, finding 4), then the helper ends and its plans are forgotten.
   deviceTier2.stop().catch(() => {});
   // A recording ends and keeps nothing (LEARN-6).
@@ -6252,7 +6249,7 @@ function activity() {
 }
 // With diagnostics on, keep the numbers on this computer only.
 function savePerf() {
-  if (process.env.SKYFALL_PERF !== "1") return;
+  if (process.env.AETHER_PERF !== "1") return;
   perf.stopSampling();
   try {
     const folder = path.join(app.getPath("userData"), "diagnostics");
@@ -6302,6 +6299,14 @@ function cleanup() {
   quietly(() => setup?.close());
   quietly(() => settingsWindow.close({ quitting: true }));
 }
+// Carry the SkyFall folder over to Aether's (D23, app/migrate.js) before
+// Electron opens it. If the copy can't be finished, this run uses the
+// SkyFall folder as it is and the next start tries again.
+if (!relaunch)
+  quietly(() => {
+    const carried = migrateUserData({ app });
+    if (carried.use) app.setPath("userData", carried.use);
+  });
 if (relaunch) {
   app.relaunch({
     // An AppImage unmounts its own executable when it exits.
@@ -6322,10 +6327,8 @@ else
       quietly(() => inputLease.revoke("crash")),
     );
     process.on("exit", () => quietly(() => inputLease.revoke("exit")));
-    // Bring settings over from the folder used before the rename.
-    migrateUserData({ app });
-    // A task that was running when SkyFall stopped is now paused with
-    // "SkyFall restarted" (P4b). Nothing is carried on: the bar offers it.
+    // A task that was running when Aether stopped is now paused with
+    // "Aether restarted" (P4b). Nothing is carried on: the bar offers it.
     quietly(() => {
       marks().recover();
       restartNotice = marks().latest().ok;
@@ -6335,12 +6338,12 @@ else
     });
     // Milliseconds since the process started.
     perf.record("startup.ready", perf.now());
-    // Resource sampling is for diagnostics only: SKYFALL_PERF=1.
-    if (process.env.SKYFALL_PERF === "1")
+    // Resource sampling is for diagnostics only: AETHER_PERF=1.
+    if (process.env.AETHER_PERF === "1")
       perf.startSampling(() => readMetrics(app), { label: perfState });
     startedAtLogin = login.launchedAtLogin();
     startSchedules();
-    // A mode still on from before SkyFall stopped is offered for leaving.
+    // A mode still on from before Aether stopped is offered for leaving.
     if (process.platform === "win32")
       setTimeout(
         () =>
@@ -6380,7 +6383,7 @@ else
             (kept ? " The old file was kept as " + path.basename(kept) : ""),
         );
     }
-    // Someone chose Disconnect before. SkyFall keeps not using Claude.
+    // Someone chose Disconnect before. Aether keeps not using Claude.
     if (config.claudeDisconnected === true) claude.disconnect();
     packagedWhisper();
     useConnectorFolder(path.join(app.getPath("userData"), "connector"));

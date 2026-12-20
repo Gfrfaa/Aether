@@ -9,14 +9,14 @@ const tr = (text, values = {}) =>
     Object.hasOwn(values, key) ? String(values[key]) : token,
   );
 
-test("a device question shows SkyFall's own words, its own buttons and never takes a voice yes", () => {
+test("a device question shows Aether's own words, its own buttons and never takes a voice yes", () => {
   const words = question(
     {
       step: {
         action: "device",
         title: "Keep this display setting?",
         details:
-          "1920 × 1080 now. SkyFall puts back 2560 × 1600 in 15 seconds unless you keep it.",
+          "1920 × 1080 now. Aether puts back 2560 × 1600 in 15 seconds unless you keep it.",
         yes: "Keep",
         no: "Put back",
       },

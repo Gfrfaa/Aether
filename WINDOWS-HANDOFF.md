@@ -1,12 +1,12 @@
-# SkyFall Windows handoff
+# Aether Windows handoff
 
 > Merged into `claude/clever-bell-vd6zqr` in `3d422fd` (Codex commits up to `a9a7456`). Foreground targeting is now the `multiDisplay` setting; see the merge commit for what changed.
 
-Work from `skyfall-continuation`, based on Claude’s `76e24f3`. The local branch contains changes that are absent from the remote Claude branch. The requested platform is **Windows only**. Keep the existing cross-platform code intact.
+Work from `aether-continuation`, based on Claude’s `76e24f3`. The local branch contains changes that are absent from the remote Claude branch. The requested platform is **Windows only**. Keep the existing cross-platform code intact.
 
 ## Changes to review
 
-- `7364226` pins a typed request to one monitor on Windows when [foreground targeting](PRODUCT.md#seeing-the-screen) is enabled. After the merge this is the `multiDisplay` setting (`"multiDisplay": true` in `preferences.json`, off by default), not the `SKYFALL_FOLLOW_WINDOW` environment variable, and it applies to requests a model serves and to `show numbers` with its numbered choices; other built-in commands such as `screenshot` stay on the main screen. Capture, the control map, the overlay and pointer input use the same display. Live voice sharing stays on the primary screen. A single UI Automation reply supplies both a field’s text and its identity.
+- `7364226` pins a typed request to one monitor on Windows when [foreground targeting](PRODUCT.md#seeing-the-screen) is enabled. After the merge this is the `multiDisplay` setting (`"multiDisplay": true` in `preferences.json`, off by default), not the `AETHER_FOLLOW_WINDOW` environment variable, and it applies to requests a model serves and to `show numbers` with its numbered choices; other built-in commands such as `screenshot` stay on the main screen. Capture, the control map, the overlay and pointer input use the same display. Live voice sharing stays on the primary screen. A single UI Automation reply supplies both a field’s text and its identity.
 - `9358d78` reads the Windows Shell’s full-screen Direct3D notification state before showing the bar. It skips optional warm-ups and automatic microphone startup during gaming. Explicit requests still run. `e4f0b38` supplies this signal to the emergency-stop test fixture.
 - `3f8674c` places the verifier’s field read after any required approval and before the final screen and focus check. Windows checks for takeover during the wait and checks the foreground again before scrolling.
 - The seven registered helper kinds already match the list in [resources.js](app/resources.js). The regression test is in [resources.test.js](test/resources.test.js).

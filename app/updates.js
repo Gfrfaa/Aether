@@ -1,17 +1,17 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const { translate } = require("./i18n");
-// SkyFall has no releases of its own yet, so by default nothing is checked
+// Aether has no releases of its own yet, so by default nothing is checked
 // and nothing is sent. Checks need both a repository ("owner/name") and the
-// publisher names that SkyFall's Windows certificate carries (D9, D10).
+// publisher names that Aether's Windows certificate carries (D9, D10).
 const day = 24 * 60 * 60 * 1000;
 const versionPattern = /^(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})\.(0|[1-9]\d{0,7})$/;
-// Opensky's publisher. A SkyFall update is never checked against it.
+// Opensky's publisher. An Aether update is never checked against it.
 const upstreamPublisher = "Monstar Lab Pte Ltd";
 
 // electron-updater skips the Windows signature check when the packaged
 // app-update.yml has no publisherName (NsisUpdater.verifySignature), so
-// SkyFall never downloads without a publisher list of its own.
+// Aether never downloads without a publisher list of its own.
 function publishers(value) {
   const list = typeof value === "string" ? [value] : value;
   if (!Array.isArray(list) || !list.length) return null;
@@ -26,7 +26,7 @@ function publishers(value) {
 }
 
 // The publishers that electron-updater will verify against on Windows
-// must be exactly SkyFall's own. Anything else, including a missing or
+// must be exactly Aether's own. Anything else, including a missing or
 // unreadable list, stops the download before it starts.
 async function checkPublishers(engine, expected) {
   let packaged;
@@ -45,7 +45,7 @@ async function checkPublishers(engine, expected) {
     [...wanted].some((name) => !found.has(name)) ||
     [...found].some((name) => !wanted.has(name))
   )
-    throw Error("The update publisher does not match SkyFall's.");
+    throw Error("The update publisher does not match Aether's.");
 }
 
 function newer(a, b) {
@@ -93,7 +93,7 @@ function findUpdate(releases, current, platform, arch) {
       ],
     }[platform];
     if (!target) continue;
-    const prefix = "SkyFall-" + version + "-";
+    const prefix = "Aether-" + version + "-";
     const file = prefix + target[0];
     const manual =
       platform === "linux"
@@ -128,7 +128,7 @@ function verifyManifest(info, target) {
 }
 
 // Can this copy replace itself? Not from a disk image, an unpacked archive or
-// a folder SkyFall can’t write to. Those get a link to the new version.
+// a folder Aether can’t write to. Those get a link to the new version.
 function installsItself({
   platform = process.platform,
   execPath = process.execPath,
@@ -146,7 +146,7 @@ function installsItself({
   if (platform === "darwin")
     return !/^\/Volumes\/|\/AppTranslocation\//.test(execPath);
   if (platform === "win32")
-    return exists(path.join(path.dirname(execPath), "Uninstall SkyFall.exe"));
+    return exists(path.join(path.dirname(execPath), "Uninstall Aether.exe"));
   return !!env.APPIMAGE && writable(path.dirname(env.APPIMAGE));
 }
 
@@ -200,7 +200,7 @@ class Updates {
   get on() {
     return !!this.repository && !!this.publisher;
   }
-  // Only a saved “on” starts the daily check. Until SkyFall has said that it
+  // Only a saved “on” starts the daily check. Until Aether has said that it
   // asks GitHub, nothing is sent.
   schedule(choice) {
     this.close();
@@ -240,7 +240,7 @@ class Updates {
     const response = await this.request(this.catalog, {
       headers: {
         Accept: "application/vnd.github+json",
-        "User-Agent": "SkyFall-update-check",
+        "User-Agent": "Aether-update-check",
       },
       redirect: "error",
       signal: AbortSignal.timeout(12000),
@@ -270,7 +270,7 @@ class Updates {
         await this.confirm(
           this.tr("Updates are off"),
           this.tr(
-            "SkyFall doesn’t check for updates yet. It will once it has its own releases.",
+            "Aether doesn’t check for updates yet. It will once it has its own releases.",
           ),
         );
       return;
@@ -303,7 +303,7 @@ class Updates {
       this.offer = null;
       if (!update) {
         await this.confirm(
-          this.tr("SkyFall is up to date"),
+          this.tr("Aether is up to date"),
           this.tr(
             "You’re running {version}. No newer compatible download is available.",
             { version: this.current },
@@ -317,7 +317,7 @@ class Updates {
           update.automatic &&
           (this.platform !== "linux" || !!process.env.APPIMAGE);
         const accept = await this.confirm(
-          this.tr("SkyFall {version} is available", {
+          this.tr("Aether {version} is available", {
             version: update.version,
           }),
           this.tr(
@@ -337,12 +337,12 @@ class Updates {
         return await this.confirm(
           this.tr("Update downloaded"),
           this.tr(
-            "Stop what SkyFall is doing, then check for updates again to restart.",
+            "Stop what Aether is doing, then check for updates again to restart.",
           ),
         );
       if (
         await this.confirm(
-          this.tr("SkyFall {version} is ready", { version: update.version }),
+          this.tr("Aether {version} is ready", { version: update.version }),
           this.tr("It restarts in a few seconds and keeps your settings."),
           "Restart",
         )
@@ -383,7 +383,7 @@ class Updates {
   }
   report(percent) {
     this.percent = percent;
-    const text = this.tr("Getting SkyFall {version}", {
+    const text = this.tr("Getting Aether {version}", {
       version: this.getting,
     });
     if (this.quiet) this.progress(text);

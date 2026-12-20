@@ -18,7 +18,7 @@ const { Roles, RoleError, needsPlanner } = require("../roles");
 const blindNote =
   "Claude can’t see your screen yet. It can answer and open apps or folders, nothing else.";
 
-// What the checker role said (Phase 7C), in SkyFall's words, before its
+// What the checker role said (Phase 7C), in Aether's words, before its
 // own sentence. An opinion for the person (QUESTIONS.md Q11 b), never a
 // verdict.
 const checkerWords = Object.freeze({
@@ -65,7 +65,7 @@ function message(error, tr) {
       );
     case errors.otherSignIn:
       return tr(
-        "Claude Code is signed in another way, not with your Claude subscription, so SkyFall didn’t use it.",
+        "Claude Code is signed in another way, not with your Claude subscription, so Aether didn’t use it.",
       );
     case errors.limitReached: {
       const time = resetTime(error.detail?.resetsAt);
@@ -92,14 +92,14 @@ function message(error, tr) {
           "Claude can’t act on the screen until it can see it. It can answer and open apps or folders. Nothing was done.",
         );
       return tr(
-        "Claude’s answer couldn’t be used, so SkyFall ignored it. Nothing was done.",
+        "Claude’s answer couldn’t be used, so Aether ignored it. Nothing was done.",
       );
     case errors.unsafe:
       return tr(
-        "Claude Code started in a way SkyFall doesn’t allow, so SkyFall stopped it.",
+        "Claude Code started in a way Aether doesn’t allow, so Aether stopped it.",
       );
     case errors.disconnected:
-      return tr("SkyFall isn’t using Claude. Connect it again in Settings.");
+      return tr("Aether isn’t using Claude. Connect it again in Settings.");
     case errors.badRequest:
       return tr(
         "That request is too long to send to Claude. Nothing was sent.",
@@ -281,9 +281,9 @@ class ClaudeClient {
         const { answer = "", steps = [] } = reply || {};
         const blind = reply?.sawScreen !== true;
         // DM2b: one device change, checked by the provider and again by
-        // SkyFall's device code, which asks per QUESTIONS.md Q8. The task
+        // Aether's device code, which asks per QUESTIONS.md Q8. The task
         // has read outside text once Claude saw the screen, controls or an
-        // earlier round's results. Only SkyFall's own words are shown.
+        // earlier round's results. Only Aether's own words are shown.
         const device = Array.isArray(reply?.device) ? reply.device : [];
         if (device.length) {
           if (steps.length || device.length > 1 || !this.device)
@@ -305,7 +305,7 @@ class ClaudeClient {
             this.done(answer.trim() + "\n\n" + this.tr(blindNote));
             return;
           }
-          // Steps ran and SkyFall couldn't confirm them all, yet Claude says
+          // Steps ran and Aether couldn't confirm them all, yet Claude says
           // it has finished: the checker looks, and its opinion is a note.
           const note =
             roles && sees && history.length
@@ -341,7 +341,7 @@ class ClaudeClient {
         };
         if (signal.aborted) return;
         replanOf = null;
-        // What happened to each step, in SkyFall's own words (main.js):
+        // What happened to each step, in Aether's own words (main.js):
         // which ran, which didn't, and which couldn't be checked. Without
         // it, as before.
         const report =
@@ -351,8 +351,8 @@ class ClaudeClient {
           ? [said, report].filter(Boolean).join(" ")
           : said
             ? result
-            : "Performed. SkyFall saw no problem.";
-        // Every step of the plan ran and SkyFall itself confirmed each one
+            : "Performed. Aether saw no problem.";
+        // Every step of the plan ran and Aether itself confirmed each one
         // (main.js judge()): Claude's answer stands, with no second round.
         if (
           decision.verified === true &&
@@ -379,13 +379,13 @@ class ClaudeClient {
             this.done(this.tr("Stopped."));
             return;
           case "fail":
-            throw Error(this.tr("SkyFall tried other ways and stopped."));
+            throw Error(this.tr("Aether tried other ways and stopped."));
           case "replan":
             replanOf = decision.replanOf ?? null;
             observed +=
               " The last step did not do what was expected" +
               (decision.reason ? ` (${decision.reason})` : "") +
-              ". SkyFall will not repeat it. Choose a different approach: do not send the same input again.";
+              ". Aether will not repeat it. Choose a different approach: do not send the same input again.";
             break;
         }
         history.push({ steps: checked, observed });
@@ -399,7 +399,7 @@ class ClaudeClient {
       );
     } catch (error) {
       if (signal.aborted) return;
-      // A role budget ran out: the task stops with SkyFall's own words.
+      // A role budget ran out: the task stops with Aether's own words.
       if (error instanceof RoleError) return this.fail(this.tr(error.message));
       if (error instanceof ProviderError) {
         if (error.code === errors.cancelled) return;

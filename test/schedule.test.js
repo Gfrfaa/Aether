@@ -187,7 +187,7 @@ test("the approval is bound to the procedure's version, parameters and tool set"
     hash,
   );
   assert.notEqual(approvalOf(base, ["device.cleanup"], tools), hash);
-  // A tool whose tier changed in a later SkyFall is a different approval.
+  // A tool whose tier changed in a later Aether is a different approval.
   const raised = createRegistry([
     { ...tools.get("desktop.click"), tier: "2", schema: {} },
   ]);
@@ -448,7 +448,7 @@ test("only a schedule of read-only tools keeps the button; anything else needs t
   assert.equal(needsReview({ tools: "device.battery" }, reg), true);
 });
 
-test("the review window's words are SkyFall's own: the name, when, and what may run unattended", () => {
+test("the review window's words are Aether's own: the name, when, and what may run unattended", () => {
   const tr = (text, values = {}) =>
     text.replace(/\{(\w+)\}/g, (_, key) => values[key]);
   const auto = reviewAsk(

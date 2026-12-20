@@ -58,12 +58,12 @@ Provider keys stay in the CLI process. They're removed from the environment befo
 
 ## Apps the CLI leaves alone
 
-The CLI leaves the same sensitive apps alone as the desktop app: password managers, Windows Security, the Windows sign-in prompt and User Account Control on Windows, and 1Password, Bitwarden, KeePassXC, Keychain Access and Passwords on macOS. The full list is in [SECURITY.md](../SECURITY.md#apps-skyfall-leaves-alone).
+The CLI leaves the same sensitive apps alone as the desktop app: password managers, Windows Security, the Windows sign-in prompt and User Account Control on Windows, and 1Password, Bitwarden, KeePassXC, Keychain Access and Passwords on macOS. The full list is in [SECURITY.md](../SECURITY.md#apps-aether-leaves-alone).
 
 While one of them is in front, the CLI takes no screenshot and sends no input. It checks before every screenshot and crop, once for the whole batch before its first step, and again just before each click, scroll or key. The request then ends with this message on stderr, or as an `error` event with `--json`, and exits with code 1:
 
 ```text
-SkyFall doesn’t look at or control KeePass.
+Aether doesn’t look at or control KeePass.
 ```
 
 Nothing more of that request runs. In stdin mode, the next line runs as usual. Volume and media keys from your own built-in commands still work, because they go to the system.

@@ -475,14 +475,14 @@ test("a replan tells Claude to take a different approach and names the step it r
   assert.match(log.done[0], /^Opened\./);
 });
 
-test("when recovery gives up, the person is told SkyFall tried other ways", async () => {
+test("when recovery gives up, the person is told Aether tried other ways", async () => {
   const { client, log } = setup({
     replies: [{ answer: "", steps: [{ action: "open", text: "notes" }] }],
     judge: () => ({ action: "fail" }),
   });
   await client.ask("Open my notes");
   assert.equal(log.requests.length, 1);
-  assert.deepEqual(log.errors, ["SkyFall tried other ways and stopped."]);
+  assert.deepEqual(log.errors, ["Aether tried other ways and stopped."]);
   const stopped = setup({
     replies: [{ answer: "", steps: [{ action: "open", text: "notes" }] }],
     judge: () => ({ action: "stop" }),
@@ -507,9 +507,9 @@ test("each round is charged to the task, and an empty budget ends the loop", asy
   assert.match(log.errors[0], /^Paused · Claude took 20 rounds/);
 });
 
-test("what each step did, in SkyFall's words, replaces “saw no problem”", async () => {
+test("what each step did, in Aether's words, replaces “saw no problem”", async () => {
   const report =
-    "Step 1 (open) ran, but SkyFall couldn't check it. Step 2 (open) did not run.";
+    "Step 1 (open) ran, but Aether couldn't check it. Step 2 (open) did not run.";
   const decisions = [{ action: "continue", report }, { action: "continue" }];
   const { client, log } = setup({
     replies: [
@@ -555,7 +555,7 @@ test("what each step did, in SkyFall's words, replaces “saw no problem”", as
 });
 
 // LV2: a whole plan in one round, and the screenshots counted per task.
-test("a plan whose every step SkyFall confirmed ends with Claude's answer, in one round", async () => {
+test("a plan whose every step Aether confirmed ends with Claude's answer, in one round", async () => {
   const steps = Array.from({ length: 10 }, (_, i) => ({
     action: "click",
     effect: "none",

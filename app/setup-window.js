@@ -94,7 +94,7 @@ class Setup {
       fullscreenable: false,
       hasShadow: mac,
       show: false,
-      title: "SkyFall",
+      title: "Aether",
       webPreferences: {
         preload: path.join(__dirname, "setup-preload.js"),
         sandbox: true,
@@ -225,7 +225,7 @@ class Setup {
     this.stopListening();
   }
 
-  /* Dragging SkyFall into a list in System Settings. macOS decides. SkyFall
+  /* Dragging Aether into a list in System Settings. macOS decides. Aether
      only watches whether the permission changed. */
   bundle() {
     const program = app.getPath("exe");

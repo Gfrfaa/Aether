@@ -165,7 +165,7 @@ test("no answer at all is a clean failure, never a guess", () => {
   for (const kind of ["cpu", "memory", "gpu", "disks", "battery", "uptime"])
     assert.equal(
       say(kind, null, tr),
-      "SkyFall couldn’t read that from Windows. Try again in a moment.",
+      "Aether couldn’t read that from Windows. Try again in a moment.",
     );
 });
 

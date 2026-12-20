@@ -503,9 +503,9 @@ test("the bar's spoke report cannot come from another window or carry anything b
   assert.ok(!states(main).includes("speaking"));
 });
 
-// Phase 4A: the pill says Done only when SkyFall's own checks confirmed every
+// Phase 4A: the pill says Done only when Aether's own checks confirmed every
 // step the model sent. Fake verifier, fake drivers.
-const unconfirmed = "Finished, but SkyFall couldn’t confirm the result.";
+const unconfirmed = "Finished, but Aether couldn’t confirm the result.";
 function acting(t, verdict, reply = "Done", steps) {
   const main = loadMain(t, {
     platform: "linux",

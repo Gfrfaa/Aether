@@ -279,7 +279,7 @@ test("translated READMEs keep installation, provider and support details current
       "Settings → Preferences",
       "Skip for now",
       "Check for Updates",
-      "Show SkyFall",
+      "Show Aether",
       "**Refresh**",
       "Listen automatically",
     ])

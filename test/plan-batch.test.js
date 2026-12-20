@@ -90,7 +90,7 @@ test("one bad step refuses the whole plan before anything is returned", () => {
   steps[9] = { ...click("Save"), target: { name: "Save", steps: [] } };
   assert.throws(() => checkSteps(steps, undefined, { plan: true }));
   const reply = { answer: "", steps };
-  assert.throws(() => checkReply(reply, { sawScreen: true }), /fail SkyFall/);
+  assert.throws(() => checkReply(reply, { sawScreen: true }), /fail Aether/);
 });
 
 test("Claude's reply schema allows 20 steps with a target and an expected outcome", () => {

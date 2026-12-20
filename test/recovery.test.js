@@ -80,7 +80,7 @@ test("a consequential step that may have happened is never retried: ask", () => 
       });
       assert.equal(next.action, "ask", `${kind} ${verdict}`);
       assert.equal(next.status, "PAUSED");
-      assert.match(next.reason, /check before SkyFall continues/);
+      assert.match(next.reason, /check before Aether continues/);
       assert.match(next.reason, /The field can't be read\./);
     }
 });
@@ -323,7 +323,7 @@ test("an unconfirmed harmless input asks; an unconfirmed non-input continues", (
     { action: "label", text: "Save" },
     { action: "open", text: "notes" },
   ]) {
-    // Fourth review (D5): SkyFall couldn't check it, which isn't a failure.
+    // Fourth review (D5): Aether couldn't check it, which isn't a failure.
     const { task } = finished("unverified", null, step);
     const next = decide(task, "unverified");
     assert.equal(next.action, "continue", step.action);

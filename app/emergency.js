@@ -58,7 +58,7 @@ class EmergencyStop {
     this.lost = !!wanted.length && normalise(value) !== normalise(saved);
     return value;
   }
-  // What stops SkyFall now, beside what the person chose (or the default).
+  // What stops Aether now, beside what the person chose (or the default).
   status() {
     const chosen = this.chosen || defaults[0];
     if (this.chosen === undefined)
@@ -82,7 +82,7 @@ function warning(status, tr, keys) {
     return {
       title: tr("No stop shortcut"),
       text: tr(
-        "Every stop shortcut SkyFall tried is in use. Esc and the Stop button still work.",
+        "Every stop shortcut Aether tried is in use. Esc and the Stop button still work.",
       ),
       right,
     };
@@ -90,7 +90,7 @@ function warning(status, tr, keys) {
     return {
       title: tr("Stop shortcut changed"),
       text: tr(
-        "{wanted} is in use, so {keys} stops SkyFall from any app now. Esc and the Stop button still work.",
+        "{wanted} is in use, so {keys} stops Aether from any app now. Esc and the Stop button still work.",
         { wanted: keys(status.chosen), keys: keys(status.shortcut) },
       ),
       right,

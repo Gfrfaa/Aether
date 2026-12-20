@@ -14,8 +14,8 @@ const korean = {
   Try: "시험",
   Versions: "버전",
   "Run {name}": "{name} 실행",
-  "SkyFall is busy. Try again when it has finished.":
-    "SkyFall이 작업 중입니다. 끝나면 다시 시도하세요.",
+  "Aether is busy. Try again when it has finished.":
+    "Aether가 작업 중입니다. 끝나면 다시 시도하세요.",
   "Bring {app} to the front, then press Try.":
     "{app}을(를) 앞으로 가져온 다음 시험을 누르세요.",
   "Type “run {name}” in the bar, or press Run beside it. Nothing ran.":
@@ -35,8 +35,8 @@ const korean = {
     "저장했습니다. 이전 버전도 보관됩니다.",
   "Restored. The version it replaced is kept.":
     "복원했습니다. 대체된 버전도 보관됩니다.",
-  "SkyFall couldn’t restore that version.":
-    "SkyFall이 그 버전을 복원하지 못했습니다.",
+  "Aether couldn’t restore that version.":
+    "Aether가 그 버전을 복원하지 못했습니다.",
   "Blank {n} of {count}: what goes in “{field}”. Type it in the bar.":
     "빈칸 {n}/{count}: “{field}”에 들어갈 내용입니다. 막대에 입력하세요.",
   "Blank {n} of {count}. Type it in the bar.":
@@ -51,14 +51,14 @@ const korean = {
   "Looking for each step’s target…": "각 단계의 대상을 찾는 중…",
   "Versions of {name}": "{name}의 버전",
   "Version {rev} · {count} steps": "버전 {rev} · {count}단계",
-  "Step {step} can only be found by where it was, and SkyFall never guesses a position. Delete it in Edit, then run again. Nothing ran.":
-    "{step}단계는 있던 위치로만 찾을 수 있고, SkyFall은 위치를 추측하지 않습니다. 편집에서 삭제한 다음 다시 실행하세요. 아무것도 실행하지 않았습니다.",
-  "Step {step} has no name SkyFall can find it by. Delete it in Edit, then run again. Nothing ran.":
-    "{step}단계에는 SkyFall이 찾을 수 있는 이름이 없습니다. 편집에서 삭제한 다음 다시 실행하세요. 아무것도 실행하지 않았습니다.",
+  "Step {step} can only be found by where it was, and Aether never guesses a position. Delete it in Edit, then run again. Nothing ran.":
+    "{step}단계는 있던 위치로만 찾을 수 있고, Aether는 위치를 추측하지 않습니다. 편집에서 삭제한 다음 다시 실행하세요. 아무것도 실행하지 않았습니다.",
+  "Step {step} has no name Aether can find it by. Delete it in Edit, then run again. Nothing ran.":
+    "{step}단계에는 Aether가 찾을 수 있는 이름이 없습니다. 편집에서 삭제한 다음 다시 실행하세요. 아무것도 실행하지 않았습니다.",
   "This procedure is too long to run. Nothing ran.":
     "이 절차는 너무 길어 실행할 수 없습니다. 아무것도 실행하지 않았습니다.",
-  "SkyFall can’t run a step of this procedure. Nothing ran.":
-    "SkyFall이 이 절차의 단계를 실행할 수 없습니다. 아무것도 실행하지 않았습니다.",
+  "Aether can’t run a step of this procedure. Nothing ran.":
+    "Aether가 이 절차의 단계를 실행할 수 없습니다. 아무것도 실행하지 않았습니다.",
   "This procedure can’t be run. Nothing ran.":
     "이 절차는 실행할 수 없습니다. 아무것도 실행하지 않았습니다.",
   "Found here and outlined.": "여기서 찾아 표시했습니다.",
@@ -95,22 +95,22 @@ const korean = {
   On: "켬",
   Done: "완료",
   Choose: "선택",
-  "Suggestions use only SkyFall’s own task history and procedures, never your screen or files. At most {count} a day.":
-    "제안은 SkyFall 자체의 작업 기록과 절차만 사용하며, 화면이나 파일은 절대 사용하지 않습니다. 하루에 최대 {count}개입니다.",
+  "Suggestions use only Aether’s own task history and procedures, never your screen or files. At most {count} a day.":
+    "제안은 Aether 자체의 작업 기록과 절차만 사용하며, 화면이나 파일은 절대 사용하지 않습니다. 하루에 최대 {count}개입니다.",
   "Suggestion history": "제안 기록",
   Notes: "메모",
-  "SkyFall has a suggestion. Open Tasks to see it.":
-    "SkyFall에 제안이 있습니다. 작업을 열어 확인하세요.",
-  "Comes when SkyFall can run learned procedures":
-    "SkyFall이 학습한 절차를 실행할 수 있게 되면 제공됩니다",
+  "Aether has a suggestion. Open Tasks to see it.":
+    "Aether에 제안이 있습니다. 작업을 열어 확인하세요.",
+  "Comes when Aether can run learned procedures":
+    "Aether가 학습한 절차를 실행할 수 있게 되면 제공됩니다",
   "That task can no longer be carried on. Nothing ran.":
     "그 작업은 더 이상 이어서 할 수 없습니다. 아무것도 실행하지 않았습니다.",
-  "Next time, ask SkyFall to run {name}.":
-    "다음에는 SkyFall에 {name} 실행을 요청하세요.",
-  "Type “watch how I do this” in the bar, then do it once. SkyFall shows the steps before anything is kept.":
-    "막대에 “내가 하는 걸 봐”를 입력한 다음 한 번 해 보세요. SkyFall은 저장하기 전에 단계를 보여 줍니다.",
-  "You’ve done the same {steps} steps {count} times. Show SkyFall once and keep them as a procedure?":
-    "같은 {steps}단계를 {count}번 했습니다. SkyFall에 한 번 보여 주고 절차로 저장할까요?",
+  "Next time, ask Aether to run {name}.":
+    "다음에는 Aether에 {name} 실행을 요청하세요.",
+  "Type “watch how I do this” in the bar, then do it once. Aether shows the steps before anything is kept.":
+    "막대에 “내가 하는 걸 봐”를 입력한 다음 한 번 해 보세요. Aether는 저장하기 전에 단계를 보여 줍니다.",
+  "You’ve done the same {steps} steps {count} times. Show Aether once and keep them as a procedure?":
+    "같은 {steps}단계를 {count}번 했습니다. Aether에 한 번 보여 주고 절차로 저장할까요?",
   "Why: your task history has them {count} times in the last 30 days.":
     "이유: 최근 30일 작업 기록에 {count}번 있습니다.",
   "Show how": "방법 보기",
@@ -143,19 +143,19 @@ const korean = {
   Down: "아래로",
   Pause: "일시 중지",
   "No tasks.": "작업이 없습니다.",
-  "A task from before SkyFall restarted": "SkyFall을 다시 시작하기 전의 작업",
+  "A task from before Aether restarted": "Aether를 다시 시작하기 전의 작업",
   "{count} queued": "{count}개 대기 중",
   "That task never began, so there is nothing to carry on. Ask again.":
     "그 작업은 시작되지 않아 이어서 할 것이 없습니다. 다시 요청하세요.",
   "Too many tasks are waiting. Ask again when one has finished.":
     "대기 중인 작업이 너무 많습니다. 하나가 끝나면 다시 요청하세요.",
   "Carried on.": "이어서 진행했습니다.",
-  "SkyFall can carry on only the last task you paused.":
-    "SkyFall은 마지막으로 일시 중지한 작업만 이어서 할 수 있습니다.",
+  "Aether can carry on only the last task you paused.":
+    "Aether는 마지막으로 일시 중지한 작업만 이어서 할 수 있습니다.",
   "Paused · You paused this task.": "일시 중지 · 이 작업을 일시 중지했습니다.",
   "Paused · Enough requests to Claude are in flight. Try again in a moment.":
     "일시 중지 · Claude에 보낸 요청이 이미 충분히 진행 중입니다. 잠시 후 다시 시도하세요.",
-  "Paused · SkyFall restarted.": "일시 중지 · SkyFall이 다시 시작되었습니다.",
+  "Paused · Aether restarted.": "일시 중지 · Aether가 다시 시작되었습니다.",
   "Waiting for you · This needs the mouse and keyboard.":
     "기다리는 중 · 이 작업에는 마우스와 키보드가 필요합니다.",
   "Done.": "완료했습니다.",
@@ -171,14 +171,14 @@ const korean = {
     "마우스를 멈출 때까지 기다리는 중…",
   "Waiting until the full-screen app is closed…":
     "전체 화면 앱이 닫힐 때까지 기다리는 중…",
-  "Paused · You were using the computer, so SkyFall did nothing. Ask again.":
-    "일시 중지 · 컴퓨터를 사용 중이어서 SkyFall이 아무것도 하지 않았습니다. 다시 요청하세요.",
-  "Finished, but SkyFall couldn’t confirm the result.":
-    "끝났지만 SkyFall이 결과를 확인하지 못했습니다.",
+  "Paused · You were using the computer, so Aether did nothing. Ask again.":
+    "일시 중지 · 컴퓨터를 사용 중이어서 Aether가 아무것도 하지 않았습니다. 다시 요청하세요.",
+  "Finished, but Aether couldn’t confirm the result.":
+    "끝났지만 Aether가 결과를 확인하지 못했습니다.",
   "Voice that speaks": "말하는 음성",
   "Windows, on this computer": "이 컴퓨터의 Windows",
   "Test voice": "음성 테스트",
-  "This is how SkyFall sounds.": "SkyFall은 이런 소리로 말합니다.",
+  "This is how Aether sounds.": "Aether는 이런 소리로 말합니다.",
   "No voice on this computer can say this. Add one in Windows Settings under Time & language.":
     "이 컴퓨터에는 이 말을 할 수 있는 음성이 없습니다. Windows 설정의 시간 및 언어에서 추가하세요.",
   "Windows lists no voice on this computer yet. Replies stay on screen.":
@@ -192,33 +192,32 @@ const korean = {
   "When I spoke the request": "내가 말로 요청했을 때",
   "Typed requests stay silent.": "입력한 요청에는 말하지 않습니다.",
   Always: "항상",
-  "SkyFall says its reply with Windows’ own voice on {computer}. Nothing is sent or saved.":
-    "SkyFall은 {computer}의 Windows 자체 음성으로 답변을 말합니다. 아무것도 전송되거나 저장되지 않습니다.",
+  "Aether says its reply with Windows’ own voice on {computer}. Nothing is sent or saved.":
+    "Aether는 {computer}의 Windows 자체 음성으로 답변을 말합니다. 아무것도 전송되거나 저장되지 않습니다.",
   "The rest is on screen.": "나머지는 화면에 있습니다.",
   Reply: "답변",
-  "SkyFall doesn’t look at or control {name}.":
-    "SkyFall은 {name}을(를) 보거나 제어하지 않습니다.",
+  "Aether doesn’t look at or control {name}.":
+    "Aether는 {name}을(를) 보거나 제어하지 않습니다.",
   "This app is protected": "이 앱은 보호됩니다",
-  "SkyFall did the first part, but can’t tell if it’s finished. Check the screen, then ask for the next step.":
-    "SkyFall가 첫 부분을 했지만 끝났는지 알 수 없습니다. 화면을 확인한 뒤 다음 단계를 요청하세요.",
+  "Aether did the first part, but can’t tell if it’s finished. Check the screen, then ask for the next step.":
+    "Aether가 첫 부분을 했지만 끝났는지 알 수 없습니다. 화면을 확인한 뒤 다음 단계를 요청하세요.",
   "Your voice and screen go to {service} until you stop. This can cost money.":
     "중지할 때까지 음성과 화면이 {service}(으)로 전송됩니다. 요금이 발생할 수 있습니다.",
   "Encrypted on {computer}. Only ever sent to Google. On its free plan, Google may use what you send to improve its products.":
     "{computer}에 암호화되어 저장됩니다. Google로만 전송됩니다. 무료 요금제에서는 Google이 전송된 내용을 제품 개선에 사용할 수 있습니다.",
   "Checking for updates…": "업데이트 확인 중…",
-  "SkyFall is up to date": "SkyFall가 최신 버전입니다",
+  "Aether is up to date": "Aether가 최신 버전입니다",
   "You’re running {version}. No newer compatible download is available.":
     "현재 버전은 {version}입니다. 호환되는 새 버전이 없습니다.",
-  "SkyFall {version} is available":
-    "SkyFall {version}을(를) 사용할 수 있습니다",
+  "Aether {version} is available": "Aether {version}을(를) 사용할 수 있습니다",
   "Current version {version}. Download the update now? You’ll choose when to restart.":
     "현재 버전은 {version}입니다. 지금 업데이트를 다운로드할까요? 다시 시작할 시점은 직접 정할 수 있습니다.",
   "Current version {version}. Open the release page to update this installation manually.":
     "현재 버전은 {version}입니다. 릴리스 페이지를 열어 직접 업데이트하세요.",
   "Update downloaded": "업데이트 다운로드 완료",
-  "Stop what SkyFall is doing, then check for updates again to restart.":
-    "SkyFall의 작업을 중지한 뒤 업데이트를 다시 확인하여 재시작하세요.",
-  "SkyFall {version} is ready": "SkyFall {version}이(가) 준비되었습니다",
+  "Stop what Aether is doing, then check for updates again to restart.":
+    "Aether의 작업을 중지한 뒤 업데이트를 다시 확인하여 재시작하세요.",
+  "Aether {version} is ready": "Aether {version}이(가) 준비되었습니다",
   "A session is active": "작업이 진행 중입니다",
   "Stop the session before restarting.":
     "다시 시작하기 전에 작업을 중지하세요.",
@@ -240,13 +239,13 @@ const korean = {
   "Needs to see the screen and answer quickly":
     "화면을 보고 빠르게 답할 수 있어야 합니다",
   "Connecting ChatGPT": "ChatGPT 연결 중",
-  "SkyFall handles each of these for you.": "SkyFall가 모두 알아서 처리합니다.",
+  "Aether handles each of these for you.": "Aether가 모두 알아서 처리합니다.",
   "{done} of {total} MB": "{done} / {total}MB",
   "{done} of {total} GB": "{done} / {total}GB",
   Added: "추가됨",
   "ChatGPT is connected": "ChatGPT가 연결되었습니다",
-  "SkyFall picked {model}. You can change it in Settings.":
-    "SkyFall가 {model}을(를) 선택했습니다. 설정에서 바꿀 수 있습니다.",
+  "Aether picked {model}. You can change it in Settings.":
+    "Aether가 {model}을(를) 선택했습니다. 설정에서 바꿀 수 있습니다.",
   "Enough memory": "메모리 충분",
   "Enough storage": "저장 공간 충분",
   "Good at questions and simple steps. ChatGPT does better at longer tasks.":
@@ -265,26 +264,26 @@ const korean = {
     "다운로드가 중단되었습니다. 받은 내용은 보관됩니다. 인터넷 연결을 확인한 뒤 계속하세요.",
   "Check again": "다시 확인",
   Resume: "이어받기",
-  "This needs the SkyFall app for macOS or Windows. Connect Ollama or another server instead.":
-    "macOS 또는 Windows용 SkyFall 앱이 필요합니다. 대신 Ollama나 다른 서버를 연결하세요.",
+  "This needs the Aether app for macOS or Windows. Connect Ollama or another server instead.":
+    "macOS 또는 Windows용 Aether 앱이 필요합니다. 대신 Ollama나 다른 서버를 연결하세요.",
   "This model needs more memory than {computer} has. ChatGPT or an API key works well here.":
     "이 모델에는 {computer}보다 많은 메모리가 필요합니다. ChatGPT나 API 키를 사용하면 잘 작동합니다.",
   "Paste a key": "키 붙여넣기",
   "Checking…": "확인 중…",
   "Not accepted": "승인되지 않음",
-  "Encrypted on {computer}. Only ever sent to {service}, never to SkyFall.":
-    "{computer}에 암호화되어 저장됩니다. {service}(으)로만 전송되며 SkyFall로는 전송되지 않습니다.",
+  "Encrypted on {computer}. Only ever sent to {service}, never to Aether.":
+    "{computer}에 암호화되어 저장됩니다. {service}(으)로만 전송되며 Aether로는 전송되지 않습니다.",
   "Encrypted on {computer}. Only ever sent to the service it belongs to.":
     "{computer}에 암호화되어 저장됩니다. 키를 발급한 서비스로만 전송됩니다.",
   "A few services use keys like this. Which one is yours from?":
     "이런 형식의 키를 쓰는 서비스가 여러 곳 있습니다. 어디에서 발급받으셨나요?",
-  "SkyFall doesn’t recognize this key. It works with keys from":
-    "SkyFall에서 인식할 수 없는 키입니다. 다음 서비스의 키를 지원합니다",
+  "Aether doesn’t recognize this key. It works with keys from":
+    "Aether에서 인식할 수 없는 키입니다. 다음 서비스의 키를 지원합니다",
   "Works with keys from these. Choose one to get a key.":
     "다음 서비스의 키를 지원합니다. 선택하면 키를 발급받을 수 있습니다.",
   "Paste your API key": "API 키를 붙여넣으세요",
-  "SkyFall works out who it’s from and suggests a model. You’ll find more in Settings.":
-    "SkyFall가 발급처를 확인하고 모델을 추천합니다. 설정에서 더 많은 모델을 볼 수 있습니다.",
+  "Aether works out who it’s from and suggests a model. You’ll find more in Settings.":
+    "Aether가 발급처를 확인하고 모델을 추천합니다. 설정에서 더 많은 모델을 볼 수 있습니다.",
   "Server address": "서버 주소",
   "Key, only if your server needs one": "키(서버에서 요구하는 경우에만)",
   Connect: "연결",
@@ -306,10 +305,10 @@ const korean = {
     "응답이 없습니다. 서버가 켜져 있고 다른 컴퓨터의 연결을 허용하며 같은 네트워크에 있는지 확인하세요.",
   "Anything that speaks the OpenAI API works, like Ollama, LM Studio or vLLM.":
     "Ollama, LM Studio, vLLM처럼 OpenAI API를 지원하는 서버라면 모두 사용할 수 있습니다.",
-  "Off. SkyFall can explain and point, but can’t click.":
-    "꺼짐. SkyFall가 설명하고 가리킬 수는 있지만 클릭할 수는 없습니다.",
-  "Off. SkyFall can’t find things on your screen.":
-    "꺼짐. SkyFall가 화면에서 항목을 찾을 수 없습니다.",
+  "Off. Aether can explain and point, but can’t click.":
+    "꺼짐. Aether가 설명하고 가리킬 수는 있지만 클릭할 수는 없습니다.",
+  "Off. Aether can’t find things on your screen.":
+    "꺼짐. Aether가 화면에서 항목을 찾을 수 없습니다.",
   "Continue for now": "일단 계속",
   "Open System Settings": "시스템 설정 열기",
   "Choose a screen": "화면 선택",
@@ -326,13 +325,13 @@ const korean = {
   "No AI yet.": "아직 AI가 없습니다.",
   "Screen access": "화면 접근",
   "Screen access is off.": "화면 접근이 꺼져 있습니다.",
-  "SkyFall is ready": "SkyFall가 준비되었습니다",
+  "Aether is ready": "Aether가 준비되었습니다",
   "Press {keys} whenever you need it. It’s also in your menu bar and Dock.":
     "필요할 때 {keys}를 누르세요. 메뉴 막대와 Dock에도 있습니다.",
   "Press {keys} whenever you need it. It’s also in your tray and taskbar.":
     "필요할 때 {keys}를 누르세요. 트레이와 작업 표시줄에도 있습니다.",
   "Open it from the tray whenever you need it.": "필요할 때 트레이에서 여세요.",
-  "Start using SkyFall": "SkyFall 시작하기",
+  "Start using Aether": "Aether 시작하기",
   "Voice couldn’t start. You can skip this and type, then try again later.":
     "음성을 시작할 수 없습니다. 건너뛰고 입력한 뒤 나중에 다시 시도할 수 있습니다.",
   "Heard {words}. Now try {phrase}.":
@@ -343,19 +342,19 @@ const korean = {
   "There it is": "바로 이것입니다",
   "Same keys to hide it. You can pick a different shortcut in Settings.":
     "같은 키를 누르면 숨겨집니다. 설정에서 다른 단축키를 선택할 수 있습니다.",
-  "No answer, so SkyFall stopped": "응답이 없어 SkyFall가 중지했습니다",
+  "No answer, so Aether stopped": "응답이 없어 Aether가 중지했습니다",
   Stopped: "중지됨",
-  "SkyFall waits 24 seconds, then cancels to be safe.":
-    "SkyFall는 24초 동안 기다린 뒤 안전을 위해 취소합니다.",
+  "Aether waits 24 seconds, then cancels to be safe.":
+    "Aether는 24초 동안 기다린 뒤 안전을 위해 취소합니다.",
   "Everything is still as it was, in case you cancelled by accident.":
     "모든 것이 그대로입니다. 실수로 취소했다면 다시 시도하세요.",
   Discard: "그만두기",
   "Ask me again": "다시 물어보기",
   "Did that work?": "제대로 되었나요?",
-  "SkyFall clicked, but nothing on screen changed. It stopped so it doesn’t click twice.":
-    "SkyFall가 클릭했지만 화면이 바뀌지 않았습니다. 두 번 클릭하지 않도록 멈췄습니다.",
+  "Aether clicked, but nothing on screen changed. It stopped so it doesn’t click twice.":
+    "Aether가 클릭했지만 화면이 바뀌지 않았습니다. 두 번 클릭하지 않도록 멈췄습니다.",
   "Look again": "다시 보기",
-  "Getting SkyFall {version}": "SkyFall {version} 받는 중",
+  "Getting Aether {version}": "Aether {version} 받는 중",
   "It restarts in a few seconds and keeps your settings.":
     "몇 초 안에 다시 시작되며 설정은 유지됩니다.",
   Restart: "다시 시작",
@@ -373,7 +372,7 @@ const korean = {
   "Connecting to ChatGPT": "ChatGPT에 연결 중",
   "There isn’t enough free space for the ChatGPT connector.":
     "ChatGPT 연결 프로그램을 설치할 공간이 부족합니다.",
-  "The ChatGPT connector didn’t arrive intact, so SkyFall threw it away. Try again.":
+  "The ChatGPT connector didn’t arrive intact, so Aether threw it away. Try again.":
     "ChatGPT 연결 프로그램이 온전하게 다운로드되지 않아 삭제했습니다. 다시 시도하세요.",
   "The ChatGPT connector couldn’t be downloaded. Check your internet connection.":
     "ChatGPT 연결 프로그램을 다운로드할 수 없습니다. 인터넷 연결을 확인하세요.",
@@ -383,8 +382,8 @@ const korean = {
   "Sign-in cancelled.": "로그인이 취소되었습니다.",
   "Turn on Voice first.": "먼저 음성을 켜세요.",
   "That setting couldn’t be changed.": "이 설정을 변경할 수 없습니다.",
-  "SkyFall couldn’t see the screen.": "SkyFall가 화면을 볼 수 없습니다.",
-  "SkyFall can’t turn this language into text on this computer yet. Type instead, or choose another language.":
+  "Aether couldn’t see the screen.": "Aether가 화면을 볼 수 없습니다.",
+  "Aether can’t turn this language into text on this computer yet. Type instead, or choose another language.":
     "아직 이 컴퓨터에서 이 언어를 텍스트로 변환할 수 없습니다. 대신 입력하거나 다른 언어를 선택하세요.",
   "Your plan has no model that can see the screen yet.":
     "현재 요금제에는 화면을 볼 수 있는 모델이 없습니다.",
@@ -431,15 +430,15 @@ const korean = {
   "Your server": "내 서버",
   "On-device AI": "기기 내 AI",
   "Use another AI": "다른 AI 사용",
-  "SkyFall can’t hear you": "SkyFall가 들을 수 없습니다",
-  "Check that the microphone is on and that SkyFall may use it. You can still type.":
-    "마이크가 켜져 있고 SkyFall가 사용할 수 있는지 확인하세요. 계속 입력할 수 있습니다.",
-  "SkyFall isn’t allowed to click": "SkyFall에 클릭 권한이 없습니다",
-  "Turn on “Click and type” and SkyFall will finish this for you.":
-    "“클릭 및 입력”을 켜면 SkyFall가 마무리합니다.",
+  "Aether can’t hear you": "Aether가 들을 수 없습니다",
+  "Check that the microphone is on and that Aether may use it. You can still type.":
+    "마이크가 켜져 있고 Aether가 사용할 수 있는지 확인하세요. 계속 입력할 수 있습니다.",
+  "Aether isn’t allowed to click": "Aether에 클릭 권한이 없습니다",
+  "Turn on “Click and type” and Aether will finish this for you.":
+    "“클릭 및 입력”을 켜면 Aether가 마무리합니다.",
   "Windows protects this window": "Windows에서 이 창을 보호합니다",
-  "It’s running as administrator, so SkyFall can’t click here. You can do this step, then carry on.":
-    "관리자 권한으로 실행 중이라 SkyFall가 클릭할 수 없습니다. 이 단계만 직접 하신 뒤 계속하세요.",
+  "It’s running as administrator, so Aether can’t click here. You can do this step, then carry on.":
+    "관리자 권한으로 실행 중이라 Aether가 클릭할 수 없습니다. 이 단계만 직접 하신 뒤 계속하세요.",
   "ChatGPT needs you to sign in": "ChatGPT에 로그인해야 합니다",
   "Sign in to carry on. Your settings are still here.":
     "계속하려면 로그인하세요. 설정은 그대로 있습니다.",
@@ -497,14 +496,14 @@ const korean = {
   "Tells you in plain words, and what to do next.":
     "쉬운 말로 설명하고 다음에 할 일을 알려 줍니다.",
   "You’re in control": "언제나 직접 제어합니다",
-  "Say or press Stop at any time to end what SkyFall is doing.":
-    "언제든지 ‘중지’라고 말하거나 눌러 SkyFall의 작업을 끝낼 수 있습니다.",
+  "Say or press Stop at any time to end what Aether is doing.":
+    "언제든지 ‘중지’라고 말하거나 눌러 Aether의 작업을 끝낼 수 있습니다.",
   "Some access is still off": "일부 권한이 아직 꺼져 있습니다",
   "You can turn it on now, or carry on and do it later.":
     "지금 켜거나 일단 계속하고 나중에 켤 수 있습니다.",
-  "Let SkyFall help on screen": "SkyFall가 화면에서 도울 수 있게 해 주세요",
-  "macOS asks you to allow two things. Drag SkyFall into each list and you’re done.":
-    "macOS에서 두 가지를 허용해야 합니다. 각 목록에 SkyFall를 끌어다 놓으면 끝입니다.",
+  "Let Aether help on screen": "Aether가 화면에서 도울 수 있게 해 주세요",
+  "macOS asks you to allow two things. Drag Aether into each list and you’re done.":
+    "macOS에서 두 가지를 허용해야 합니다. 각 목록에 Aether를 끌어다 놓으면 끝입니다.",
   "Your desktop asks once. Pick a screen, turn on remote interaction, then press Share.":
     "데스크톱에서 한 번 묻습니다. 화면을 선택하고 원격 상호작용을 켠 뒤 공유를 누르세요.",
   "This one happens on your real computer, and it’s easy to undo.":
@@ -514,13 +513,13 @@ const korean = {
   "How do I make text bigger?": "글자를 크게 하려면 어떻게 해?",
   "Ask how, and it shows you where to click.":
     "방법을 물으면 클릭할 곳을 보여 줍니다.",
-  "Click it yourself, or ask SkyFall to do it.":
-    "직접 클릭하거나 SkyFall에게 부탁하세요.",
+  "Click it yourself, or ask Aether to do it.":
+    "직접 클릭하거나 Aether에게 부탁하세요.",
   "Before it moves, sends or buys anything, it checks with you.":
     "무언가를 옮기거나 보내거나 구매하기 전에 먼저 확인합니다.",
   "That’s all it takes": "이게 전부입니다",
-  "SkyFall always asks before a step like that.":
-    "SkyFall는 이런 단계 전에 항상 확인합니다.",
+  "Aether always asks before a step like that.":
+    "Aether는 이런 단계 전에 항상 확인합니다.",
   "Menu bar": "메뉴 막대",
   Dock: "Dock",
   Tray: "트레이",
@@ -532,8 +531,8 @@ const korean = {
   "Then “Click 6”": "그런 다음 “Click 6”",
   "To the clipboard": "클립보드로",
   "Seconds of video": "초 길이의 영상",
-  "The local model isn’t part of this version of SkyFall.":
-    "이 버전의 SkyFall에는 로컬 모델이 포함되어 있지 않습니다.",
+  "The local model isn’t part of this version of Aether.":
+    "이 버전의 Aether에는 로컬 모델이 포함되어 있지 않습니다.",
   "I couldn’t locate that control.": "해당 항목을 찾을 수 없습니다.",
   "Ask a follow-up…": "이어서 질문하기…",
   Send: "보내기",
@@ -557,27 +556,27 @@ const korean = {
     "작업 녹화는 Windows에서만 됩니다.",
   "Finish or stop the current task first.":
     "먼저 현재 작업을 끝내거나 멈추세요.",
-  "SkyFall doesn’t record {name}.": "SkyFall은 {name}을(를) 녹화하지 않습니다.",
+  "Aether doesn’t record {name}.": "Aether는 {name}을(를) 녹화하지 않습니다.",
   "No window was chosen. Nothing was recorded.":
     "창을 고르지 않았습니다. 아무것도 녹화하지 않았습니다.",
   "Recording isn’t available right now.": "지금은 녹화할 수 없습니다.",
   Answering: "답변 중",
-  "Press + below the list, then choose SkyFall. Finder shows where it is.":
-    "목록 아래의 +를 누르고 SkyFall를 선택하세요. Finder에서 위치를 보여 줍니다.",
-  "Drag SkyFall into the list": "SkyFall를 목록으로 끌어다 놓으세요",
+  "Press + below the list, then choose Aether. Finder shows where it is.":
+    "목록 아래의 +를 누르고 Aether를 선택하세요. Finder에서 위치를 보여 줍니다.",
+  "Drag Aether into the list": "Aether를 목록으로 끌어다 놓으세요",
   "This turns on “Click and type”. Your Mac may ask for Touch ID.":
     "“클릭 및 입력”이 켜집니다. Mac에서 Touch ID를 요청할 수 있습니다.",
   "This turns on “See your screen”. If your Mac offers “Quit & Reopen”, choose it.":
     "“화면 보기”가 켜집니다. Mac에 “종료 후 다시 열기”가 나오면 선택하세요.",
   "Not now": "나중에",
-  "Add SkyFall to the list": "SkyFall를 목록에 추가",
+  "Add Aether to the list": "Aether를 목록에 추가",
   "Paused. You took over.": "일시 정지됨. 직접 조작하셨습니다.",
   Paused: "일시 정지됨",
   "Carry on": "계속하기",
   Later: "나중에",
   "You can keep working.": "계속 작업하셔도 됩니다.",
-  "SkyFall asks again": "SkyFall가 다시 확인을 요청합니다",
-  "SkyFall asks less now": "SkyFall가 이제 덜 묻습니다",
+  "Aether asks again": "Aether가 다시 확인을 요청합니다",
+  "Aether asks less now": "Aether가 이제 덜 묻습니다",
   "It checks with you only when it matters, like before paying or deleting. You can go back to approving every step.":
     "결제나 삭제처럼 중요한 작업 전에만 확인합니다. 모든 단계를 승인하는 방식으로 되돌릴 수 있습니다.",
   "You switched AI, so it checks with you before anything that matters.":
@@ -588,8 +587,8 @@ const korean = {
   "Turn on microphone": "마이크 켜기",
   "Turn on access": "접근 권한 켜기",
   "Updates are off": "업데이트 꺼짐",
-  "SkyFall doesn’t check for updates yet. It will once it has its own releases.":
-    "SkyFall은 아직 업데이트를 확인하지 않습니다. 자체 릴리스가 생기면 확인합니다.",
+  "Aether doesn’t check for updates yet. It will once it has its own releases.":
+    "Aether는 아직 업데이트를 확인하지 않습니다. 자체 릴리스가 생기면 확인합니다.",
   "Stopped.": "중지했습니다.",
   "Stopped. Press Esc again to hide.":
     "중지했습니다. 숨기려면 Esc를 다시 누르세요.",
@@ -606,7 +605,7 @@ const korean = {
   "Try again": "다시 시도",
   "Looking at your screen": "화면을 보는 중",
   "Couldn’t find that on your screen.": "화면에서 찾을 수 없습니다.",
-  "Ask SkyFall": "SkyFall에게 요청",
+  "Ask Aether": "Aether에게 요청",
   "Stop listening": "듣기 중지",
   "Settings…": "설정…",
   "Check for updates": "업데이트 확인",
@@ -647,9 +646,9 @@ const korean = {
     "다른 앱이 이미 이 키를 사용하고 있습니다. 다른 키를 선택하세요.",
   "Press to start talking and press again to send. On the bar, hold the microphone button and let go to send.":
     "누르면 말하기를 시작하고, 다시 누르면 전송합니다. 바에서는 마이크 버튼을 누른 채 말하고 손을 떼면 전송합니다.",
-  "The shortcut that opens SkyFall": "SkyFall을 여는 단축키",
+  "The shortcut that opens Aether": "Aether를 여는 단축키",
   "The emergency stop": "긴급 중지",
-  "Show SkyFall in": "SkyFall 표시 위치",
+  "Show Aether in": "Aether 표시 위치",
   Both: "둘 다",
   "Open at login": "로그인할 때 열기",
   More: "더 보기",
@@ -686,7 +685,7 @@ const korean = {
     "새 AI가 작동할 때까지 현재 AI가 유지됩니다.",
   "Say it instead of typing": "입력하는 대신 말하세요",
   "You can still type": "계속 입력할 수 있습니다",
-  "Start listening when SkyFall opens": "SkyFall를 열 때 듣기 시작",
+  "Start listening when Aether opens": "Aether를 열 때 듣기 시작",
   "{service} hears you directly while you talk.":
     "말하는 동안 {service}에서 음성을 직접 듣습니다.",
   "Turn speech into text on {computer}": "{computer}에서 음성을 텍스트로 변환",
@@ -708,7 +707,7 @@ const korean = {
   "Slower. You approve each step.": "더 느립니다. 단계마다 승인합니다.",
   Never: "안 함",
   "Never asks": "확인하지 않음",
-  "SkyFall acts without checking with you.": "SkyFall가 확인 없이 작업합니다.",
+  "Aether acts without checking with you.": "Aether가 확인 없이 작업합니다.",
   "A wrong click could send, buy or delete something. Stop still works at any time.":
     "잘못 클릭하면 전송, 구매 또는 삭제될 수 있습니다. 언제든지 중지할 수 있습니다.",
   "You can always say or press Stop.":
@@ -717,14 +716,14 @@ const korean = {
   "Test everything": "모두 테스트",
   "Testing…": "테스트 중…",
   "Tested just now. Everything works.": "방금 테스트했습니다. 모두 정상입니다.",
-  "Your desktop doesn’t let apps set this. Add a shortcut in its keyboard settings that opens SkyFall.":
-    "이 데스크톱에서는 앱이 단축키를 설정할 수 없습니다. 키보드 설정에서 SkyFall를 여는 단축키를 추가하세요.",
-  "Opens and hides SkyFall from any app.":
-    "어떤 앱에서든 SkyFall를 열고 숨깁니다.",
+  "Your desktop doesn’t let apps set this. Add a shortcut in its keyboard settings that opens Aether.":
+    "이 데스크톱에서는 앱이 단축키를 설정할 수 없습니다. 키보드 설정에서 Aether를 여는 단축키를 추가하세요.",
+  "Opens and hides Aether from any app.":
+    "어떤 앱에서든 Aether를 열고 숨깁니다.",
   "What you can say": "말할 수 있는 명령",
   "Quick commands that skip your AI": "AI를 거치지 않는 빠른 명령",
   Instructions: "지침",
-  "How SkyFall should work with you": "SkyFall가 작업하는 방식",
+  "How Aether should work with you": "Aether가 작업하는 방식",
   "Pause when I move the mouse": "마우스를 움직이면 일시 정지",
   Easily: "민감하게",
   Less: "둔감하게",
@@ -742,14 +741,14 @@ const korean = {
     "요청과 함께 {service}(으)로 전송됩니다. 비밀번호는 입력하지 마세요.",
   Save: "저장",
   "Check every day": "매일 확인",
-  "SkyFall keeps itself up to date": "SkyFall가 스스로 최신 상태를 유지합니다",
+  "Aether keeps itself up to date": "Aether가 스스로 최신 상태를 유지합니다",
   "Once a day, it gets new versions from GitHub and installs them when you quit. GitHub sees your internet address, but nothing you say or do.":
     "하루에 한 번 GitHub에서 새 버전을 받아 종료할 때 설치합니다. GitHub에는 인터넷 주소만 보이고, 말하거나 하는 일은 전달되지 않습니다.",
   "This copy can’t update itself. Download the new one.":
     "이 앱은 스스로 업데이트할 수 없습니다. 새 버전을 다운로드하세요.",
   "Update automatically": "자동으로 업데이트",
   "Restart to update": "다시 시작하여 업데이트",
-  "SkyFall checks for updates": "SkyFall가 업데이트를 확인합니다",
+  "Aether checks for updates": "Aether가 업데이트를 확인합니다",
   "Once a day, it asks GitHub if there’s a new version. GitHub sees your internet address, but nothing you say or do.":
     "하루에 한 번 GitHub에 새 버전이 있는지 확인합니다. GitHub에는 인터넷 주소만 보이고, 말하거나 하는 일은 전달되지 않습니다.",
   "Keep on": "계속 켜 두기",
@@ -771,9 +770,9 @@ const korean = {
   Back: "뒤로",
   "Step {now} of {total}": "{total}단계 중 {now}단계",
   "Your computer, by voice": "목소리로 쓰는 컴퓨터",
-  "Say what you want, or type it. SkyFall sees your screen and does the clicking.":
-    "원하는 것을 말하거나 입력하세요. SkyFall가 화면을 보고 대신 클릭합니다.",
-  "Set up SkyFall": "SkyFall 설정하기",
+  "Say what you want, or type it. Aether sees your screen and does the clicking.":
+    "원하는 것을 말하거나 입력하세요. Aether가 화면을 보고 대신 클릭합니다.",
+  "Set up Aether": "Aether 설정하기",
   "Voice needs one more step": "음성을 쓰려면 한 단계가 더 필요합니다",
   "The built-in voice isn’t in the Linux app yet. You can add it with a short guide, or type for now.":
     "Linux 앱에는 아직 내장 음성 기능이 없습니다. 짧은 안내를 따라 추가하거나 지금은 입력하세요.",
@@ -781,11 +780,11 @@ const korean = {
   "Type for now": "지금은 입력하기",
   "The microphone is off": "마이크가 꺼져 있습니다",
   "Microphone is off": "마이크 꺼짐",
-  "Wrong button? Easy to fix. macOS only asks once, so the switch is now in System Settings. SkyFall takes you straight to it.":
-    "잘못 누르셨나요? 쉽게 고칠 수 있습니다. macOS는 한 번만 묻기 때문에 이제 시스템 설정에서 켜야 합니다. SkyFall가 바로 열어 드립니다.",
-  "Windows keeps the switch in Settings. SkyFall takes you straight to it.":
-    "Windows에서는 설정에서 켤 수 있습니다. SkyFall가 바로 열어 드립니다.",
-  "Let SkyFall hear you": "SkyFall가 들을 수 있게 해 주세요",
+  "Wrong button? Easy to fix. macOS only asks once, so the switch is now in System Settings. Aether takes you straight to it.":
+    "잘못 누르셨나요? 쉽게 고칠 수 있습니다. macOS는 한 번만 묻기 때문에 이제 시스템 설정에서 켜야 합니다. Aether가 바로 열어 드립니다.",
+  "Windows keeps the switch in Settings. Aether takes you straight to it.":
+    "Windows에서는 설정에서 켤 수 있습니다. Aether가 바로 열어 드립니다.",
+  "Let Aether hear you": "Aether가 들을 수 있게 해 주세요",
   "Press the button, then choose Allow when your Mac asks. Your speech turns into text right on this Mac.":
     "버튼을 누르고 Mac에서 물으면 ‘허용’을 선택하세요. 음성은 이 Mac에서 바로 텍스트로 변환됩니다.",
   "Press the button and start talking. Your speech turns into text right on this computer.":
@@ -817,14 +816,14 @@ const korean = {
   "Click “{name}”?": "“{name}”을(를) 클릭할까요?",
   "Double-click “{name}”?": "“{name}”을(를) 두 번 클릭할까요?",
   "Right-click “{name}”?": "“{name}”을(를) 마우스 오른쪽 버튼으로 클릭할까요?",
-  "SkyFall will press {keys} in {app}.":
-    "SkyFall가 {app}에서 {keys} 키를 누릅니다.",
-  "SkyFall will press {keys}.": "SkyFall가 {keys} 키를 누릅니다.",
-  "SkyFall will click “{name}” in {app}.":
-    "SkyFall가 {app}에서 “{name}”을(를) 클릭합니다.",
-  "SkyFall will click “{name}”.": "SkyFall가 “{name}”을(를) 클릭합니다.",
-  "SkyFall can’t read what this button does. Check the picture first.":
-    "SkyFall가 이 버튼의 기능을 읽을 수 없습니다. 먼저 그림을 확인하세요.",
+  "Aether will press {keys} in {app}.":
+    "Aether가 {app}에서 {keys} 키를 누릅니다.",
+  "Aether will press {keys}.": "Aether가 {keys} 키를 누릅니다.",
+  "Aether will click “{name}” in {app}.":
+    "Aether가 {app}에서 “{name}”을(를) 클릭합니다.",
+  "Aether will click “{name}”.": "Aether가 “{name}”을(를) 클릭합니다.",
+  "Aether can’t read what this button does. Check the picture first.":
+    "Aether가 이 버튼의 기능을 읽을 수 없습니다. 먼저 그림을 확인하세요.",
   "Pay for this?": "결제할까요?",
   "Don’t pay": "결제 안 함",
   "Delete this?": "삭제할까요?",
@@ -859,10 +858,10 @@ const korean = {
   "Scroll to the end first": "먼저 끝까지 스크롤하세요",
   "Starting voice…": "음성 인식 시작 중…",
 
-  "Part of SkyFall’s voice is missing. Install SkyFall again to use it. You can still type.":
-    "SkyFall의 음성 인식 구성 요소가 일부 없습니다. 사용하려면 SkyFall를 다시 설치하세요. 텍스트 입력은 계속 사용할 수 있습니다.",
-  "Voice couldn’t start. Try again, or reopen SkyFall. You can still type.":
-    "음성 인식을 시작하지 못했습니다. 다시 시도하거나 SkyFall를 다시 여세요. 텍스트 입력은 계속 사용할 수 있습니다.",
+  "Part of Aether’s voice is missing. Install Aether again to use it. You can still type.":
+    "Aether의 음성 인식 구성 요소가 일부 없습니다. 사용하려면 Aether를 다시 설치하세요. 텍스트 입력은 계속 사용할 수 있습니다.",
+  "Voice couldn’t start. Try again, or reopen Aether. You can still type.":
+    "음성 인식을 시작하지 못했습니다. 다시 시도하거나 Aether를 다시 여세요. 텍스트 입력은 계속 사용할 수 있습니다.",
   "Voice stopped unexpectedly. Try again.":
     "음성 인식이 예기치 않게 중단되었습니다. 다시 시도하세요.",
   "Choose TrustedRouter for this key.":
@@ -875,8 +874,8 @@ const korean = {
   "Paused · The target changed. Ask again.":
     "일시 중지 · 대상이 변경되었습니다. 다시 요청하세요.",
 
-  "Focus a window before opening SkyFall.":
-    "SkyFall를 열기 전에 대상 창을 선택하세요.",
+  "Focus a window before opening Aether.":
+    "Aether를 열기 전에 대상 창을 선택하세요.",
 
   "Use one active display on niri or Sway.":
     "niri 또는 Sway에서는 디스플레이 하나만 활성화하세요.",
@@ -885,8 +884,8 @@ const korean = {
 
   "Display changed. Ask again.":
     "디스플레이가 변경되었습니다. 다시 요청해 주세요.",
-  "Pointer outside the display SkyFall is working on.":
-    "포인터가 SkyFall이 작업 중인 디스플레이 밖에 있습니다.",
+  "Pointer outside the display Aether is working on.":
+    "포인터가 Aether가 작업 중인 디스플레이 밖에 있습니다.",
   Marked: "표시됨",
   "Say or type “click 1” or “hide numbers”.":
     "“click 1” 또는 “hide numbers”라고 말하거나 입력하세요.",
@@ -920,8 +919,8 @@ const korean = {
   "X11 input via xdotool.": "xdotool을 통해 X11 입력을 제어합니다.",
   "Install grim to capture your display.":
     "화면을 캡처하려면 grim을 설치하세요.",
-  "Drag to move SkyFall": "드래그하여 SkyFall 이동",
-  "Ask SkyFall…": "SkyFall에 요청하세요…",
+  "Drag to move Aether": "드래그하여 Aether 이동",
+  "Ask Aether…": "Aether에 요청하세요…",
   Command: "명령",
   Settings: "설정",
   Close: "닫기",
@@ -949,10 +948,10 @@ const korean = {
   Listening: "듣는 중",
   Working: "작업 중",
 
-  "Quit SkyFall": "SkyFall 종료",
-  "SkyFall · Sharing screen and microphone": "SkyFall · 화면 및 마이크 공유 중",
-  "SkyFall · Listening": "SkyFall · 듣는 중",
-  "SkyFall · Working": "SkyFall · 작업 중",
+  "Quit Aether": "Aether 종료",
+  "Aether · Sharing screen and microphone": "Aether · 화면 및 마이크 공유 중",
+  "Aether · Listening": "Aether · 듣는 중",
+  "Aether · Working": "Aether · 작업 중",
   "Listening…": "듣는 중…",
 
   "Whisper didn’t recognize a command. Try again or type it.":
@@ -1008,19 +1007,19 @@ const korean = {
   "The local model took more than {seconds} seconds to reply. Try a smaller model or a shorter request.":
     "로컬 모델이 {seconds}초 안에 응답하지 않았습니다. 더 작은 모델을 사용하거나 요청을 줄여 보세요.",
   "No stop shortcut": "중지 단축키 없음",
-  "Every stop shortcut SkyFall tried is in use. Esc and the Stop button still work.":
-    "SkyFall가 시도한 중지 단축키가 모두 사용 중입니다. Esc와 중지 버튼은 계속 작동합니다.",
+  "Every stop shortcut Aether tried is in use. Esc and the Stop button still work.":
+    "Aether가 시도한 중지 단축키가 모두 사용 중입니다. Esc와 중지 버튼은 계속 작동합니다.",
   "Stop shortcut changed": "중지 단축키가 바뀌었습니다",
-  "{wanted} is in use, so {keys} stops SkyFall from any app now. Esc and the Stop button still work.":
-    "{wanted}이(가) 사용 중이어서 이제 어느 앱에서든 {keys}로 SkyFall를 중지합니다. Esc와 중지 버튼은 계속 작동합니다.",
-  "Claude Code is signed in another way, not with your Claude subscription, so SkyFall didn’t use it.":
-    "Claude Code가 Claude 구독이 아닌 다른 방식으로 로그인되어 있어 SkyFall이 사용하지 않았습니다.",
+  "{wanted} is in use, so {keys} stops Aether from any app now. Esc and the Stop button still work.":
+    "{wanted}이(가) 사용 중이어서 이제 어느 앱에서든 {keys}로 Aether를 중지합니다. Esc와 중지 버튼은 계속 작동합니다.",
+  "Claude Code is signed in another way, not with your Claude subscription, so Aether didn’t use it.":
+    "Claude Code가 Claude 구독이 아닌 다른 방식으로 로그인되어 있어 Aether가 사용하지 않았습니다.",
   "Claude Code isn’t installed on this computer. Install it, then choose Claude again. Quick commands still work.":
     "이 컴퓨터에 Claude Code가 설치되어 있지 않습니다. 설치한 뒤 Claude를 다시 선택하세요. 빠른 명령은 계속 작동합니다.",
   "Claude Code isn’t signed in. Connect Claude in Settings. Quick commands still work.":
     "Claude Code에 로그인되어 있지 않습니다. 설정에서 Claude를 연결하세요. 빠른 명령은 계속 작동합니다.",
-  "Claude Code started in a way SkyFall doesn’t allow, so SkyFall stopped it.":
-    "Claude Code가 SkyFall이 허용하지 않는 방식으로 시작되어 SkyFall이 중지했습니다.",
+  "Claude Code started in a way Aether doesn’t allow, so Aether stopped it.":
+    "Claude Code가 Aether가 허용하지 않는 방식으로 시작되어 Aether가 중지했습니다.",
   "Claude Code stopped unexpectedly. Nothing was done.":
     "Claude Code가 예기치 않게 멈췄습니다. 아무 작업도 하지 않았습니다.",
   "Claude can’t be reached. Check your network connection.":
@@ -1035,39 +1034,39 @@ const korean = {
     "Claude가 제시간에 답하지 않았습니다. 아무 작업도 하지 않았습니다.",
   "Claude is busy or having a problem right now. Try later.":
     "Claude가 지금 바쁘거나 문제가 있습니다. 나중에 다시 시도하세요.",
-  "Claude’s answer couldn’t be used, so SkyFall ignored it. Nothing was done.":
-    "Claude의 답을 사용할 수 없어 SkyFall이 무시했습니다. 아무 작업도 하지 않았습니다.",
+  "Claude’s answer couldn’t be used, so Aether ignored it. Nothing was done.":
+    "Claude의 답을 사용할 수 없어 Aether가 무시했습니다. 아무 작업도 하지 않았습니다.",
   "Missing screen image.": "화면 이미지가 없습니다.",
   "Paused · Claude took 20 rounds without finishing. Ask to carry on.":
     "일시 중지 · Claude가 20번 시도했지만 끝내지 못했습니다. 계속하려면 요청하세요.",
-  "Paused · SkyFall didn’t repeat a step it couldn’t confirm.":
-    "일시 중지 · SkyFall은 결과를 확인할 수 없었던 단계를 반복하지 않았습니다.",
-  "Paused · SkyFall carried on, but it can’t ask you about that step, so it didn’t run it. Do it yourself or ask again.":
-    "일시 중지 · SkyFall이 이어서 진행했지만 그 단계는 물어볼 수 없어 실행하지 않았습니다. 직접 하거나 다시 요청하세요.",
+  "Paused · Aether didn’t repeat a step it couldn’t confirm.":
+    "일시 중지 · Aether는 결과를 확인할 수 없었던 단계를 반복하지 않았습니다.",
+  "Paused · Aether carried on, but it can’t ask you about that step, so it didn’t run it. Do it yourself or ask again.":
+    "일시 중지 · Aether가 이어서 진행했지만 그 단계는 물어볼 수 없어 실행하지 않았습니다. 직접 하거나 다시 요청하세요.",
   "Paused · The app in front changed since the task was paused. Ask again.":
     "일시 중지 · 작업이 일시 중지된 뒤 앞에 있는 앱이 바뀌었습니다. 다시 요청하세요.",
-  "Paused · SkyFall started again with a task paused after step {count}. Carry on? SkyFall looks first and asks before it changes anything.":
-    "일시 중지 · SkyFall이 다시 시작되었고, 작업이 {count}단계 뒤에 일시 중지되어 있습니다. 계속할까요? SkyFall은 먼저 화면을 보고, 무엇이든 바꾸기 전에 물어봅니다.",
-  "Type what you were doing, and SkyFall will carry on from where it stopped. It looks first and asks before it changes anything.":
-    "하던 일을 입력하면 SkyFall이 멈춘 곳부터 이어서 합니다. 먼저 화면을 보고, 무엇이든 바꾸기 전에 물어봅니다.",
-  "That task was paused too long ago, so SkyFall won’t carry it on. Ask again.":
-    "그 작업은 너무 오래전에 일시 중지되어 SkyFall이 이어서 하지 않습니다. 다시 요청하세요.",
-  "SkyFall couldn’t tell where that task stopped, so it won’t carry it on. Ask again.":
-    "SkyFall이 그 작업이 어디서 멈췄는지 알 수 없어 이어서 하지 않습니다. 다시 요청하세요.",
-  "Paused · SkyFall didn’t run that step. Ask again.":
-    "일시 중지 · SkyFall이 그 단계를 실행하지 않았습니다. 다시 요청하세요.",
-  "SkyFall tried other ways and stopped.":
-    "SkyFall이 다른 방법도 시도해 본 뒤 멈췄습니다.",
-  "SkyFall isn’t using Claude. Connect it again in Settings.":
-    "SkyFall이 Claude를 사용하고 있지 않습니다. 설정에서 다시 연결하세요.",
+  "Paused · Aether started again with a task paused after step {count}. Carry on? Aether looks first and asks before it changes anything.":
+    "일시 중지 · Aether가 다시 시작되었고, 작업이 {count}단계 뒤에 일시 중지되어 있습니다. 계속할까요? Aether는 먼저 화면을 보고, 무엇이든 바꾸기 전에 물어봅니다.",
+  "Type what you were doing, and Aether will carry on from where it stopped. It looks first and asks before it changes anything.":
+    "하던 일을 입력하면 Aether가 멈춘 곳부터 이어서 합니다. 먼저 화면을 보고, 무엇이든 바꾸기 전에 물어봅니다.",
+  "That task was paused too long ago, so Aether won’t carry it on. Ask again.":
+    "그 작업은 너무 오래전에 일시 중지되어 Aether가 이어서 하지 않습니다. 다시 요청하세요.",
+  "Aether couldn’t tell where that task stopped, so it won’t carry it on. Ask again.":
+    "Aether가 그 작업이 어디서 멈췄는지 알 수 없어 이어서 하지 않습니다. 다시 요청하세요.",
+  "Paused · Aether didn’t run that step. Ask again.":
+    "일시 중지 · Aether가 그 단계를 실행하지 않았습니다. 다시 요청하세요.",
+  "Aether tried other ways and stopped.":
+    "Aether가 다른 방법도 시도해 본 뒤 멈췄습니다.",
+  "Aether isn’t using Claude. Connect it again in Settings.":
+    "Aether가 Claude를 사용하고 있지 않습니다. 설정에서 다시 연결하세요.",
   "That request is too long to send to Claude. Nothing was sent.":
     "요청이 너무 길어 Claude에 보낼 수 없습니다. 아무것도 보내지 않았습니다.",
   "You’ve reached your Claude plan’s limit for now. Quick commands still work.":
     "지금은 Claude 요금제 한도에 도달했습니다. 빠른 명령은 계속 작동합니다.",
   "You’ve reached your Claude plan’s limit until {time}. Quick commands still work.":
     "{time}까지 Claude 요금제 한도에 도달했습니다. 빠른 명령은 계속 작동합니다.",
-  "Claude Code signs you in on its own page in your browser. SkyFall never sees your password.":
-    "Claude Code가 브라우저에서 자체 페이지로 로그인합니다. SkyFall은 비밀번호를 볼 수 없습니다.",
+  "Claude Code signs you in on its own page in your browser. Aether never sees your password.":
+    "Claude Code가 브라우저에서 자체 페이지로 로그인합니다. Aether는 비밀번호를 볼 수 없습니다.",
   "Connect Claude": "Claude 연결",
   "Claude isn’t ready yet, so your current AI stays connected.":
     "Claude가 아직 준비되지 않아 현재 AI가 계속 연결되어 있습니다.",
@@ -1088,19 +1087,19 @@ const korean = {
   "Claude Code isn’t on {computer} yet":
     "{computer}에 아직 Claude Code가 없습니다",
   "Signed in another way": "다른 방식으로 로그인됨",
-  "SkyFall only uses your Claude subscription sign-in":
-    "SkyFall은 Claude 구독 로그인만 사용합니다",
+  "Aether only uses your Claude subscription sign-in":
+    "Aether는 Claude 구독 로그인만 사용합니다",
   "Limit reached": "한도 도달",
   "It comes back when your plan resets":
     "요금제가 초기화되면 다시 사용할 수 있습니다",
-  "SkyFall isn’t using Claude": "SkyFall이 Claude를 사용하고 있지 않습니다",
+  "Aether isn’t using Claude": "Aether가 Claude를 사용하고 있지 않습니다",
   "Can’t tell": "알 수 없음",
   "Claude Code didn’t give a clear answer":
     "Claude Code가 분명한 답을 주지 않았습니다",
-  "SkyFall couldn’t read that from Windows. Try again in a moment.":
-    "SkyFall이 Windows에서 그 정보를 읽지 못했습니다. 잠시 후 다시 시도하세요.",
-  "SkyFall reads device facts on Windows only.":
-    "SkyFall은 Windows에서만 기기 정보를 읽습니다.",
+  "Aether couldn’t read that from Windows. Try again in a moment.":
+    "Aether가 Windows에서 그 정보를 읽지 못했습니다. 잠시 후 다시 시도하세요.",
+  "Aether reads device facts on Windows only.":
+    "Aether는 Windows에서만 기기 정보를 읽습니다.",
   "{days} d {hours} h": "{days}일 {hours}시간",
   "{hours} h {minutes} min": "{hours}시간 {minutes}분",
   "{minutes} min": "{minutes}분",
@@ -1162,20 +1161,20 @@ const korean = {
     "배터리가 많이 닳았습니다. 원래 용량의 {percent}%를 유지합니다.",
   "Windows has been running for {time} since it last started.":
     "Windows가 마지막으로 시작된 후 {time} 동안 실행 중입니다.",
-  "SkyFall changes device settings on Windows only.":
-    "SkyFall은 Windows에서만 기기 설정을 바꿉니다.",
-  "SkyFall is running as administrator, so it changes nothing on this computer. Start it normally and ask again.":
-    "SkyFall이 관리자 권한으로 실행 중이라 이 컴퓨터에서 아무것도 바꾸지 않습니다. 일반 방식으로 시작한 뒤 다시 요청하세요.",
+  "Aether changes device settings on Windows only.":
+    "Aether는 Windows에서만 기기 설정을 바꿉니다.",
+  "Aether is running as administrator, so it changes nothing on this computer. Start it normally and ask again.":
+    "Aether가 관리자 권한으로 실행 중이라 이 컴퓨터에서 아무것도 바꾸지 않습니다. 일반 방식으로 시작한 뒤 다시 요청하세요.",
   "Your computer is locked.": "컴퓨터를 잠갔습니다.",
   "Windows didn’t lock the computer.": "Windows가 컴퓨터를 잠그지 않았습니다.",
   "Windows doesn’t report a sound device to change.":
     "Windows가 바꿀 수 있는 사운드 장치를 알려 주지 않습니다.",
   "Windows doesn’t report a microphone to change.":
     "Windows가 바꿀 수 있는 마이크를 알려 주지 않습니다.",
-  "Windows doesn’t let SkyFall change this screen’s brightness. Use the screen’s own buttons or Settings › System › Display.":
-    "Windows가 SkyFall이 이 화면의 밝기를 바꾸도록 허용하지 않습니다. 화면의 버튼이나 설정 › 시스템 › 디스플레이를 사용하세요.",
-  "Windows didn’t make that change. SkyFall didn’t try again.":
-    "Windows가 그 변경을 하지 않았습니다. SkyFall은 다시 시도하지 않았습니다.",
+  "Windows doesn’t let Aether change this screen’s brightness. Use the screen’s own buttons or Settings › System › Display.":
+    "Windows가 Aether가 이 화면의 밝기를 바꾸도록 허용하지 않습니다. 화면의 버튼이나 설정 › 시스템 › 디스플레이를 사용하세요.",
+  "Windows didn’t make that change. Aether didn’t try again.":
+    "Windows가 그 변경을 하지 않았습니다. Aether는 다시 시도하지 않았습니다.",
   "The volume is already {after}%.": "볼륨이 이미 {after}%입니다.",
   "The volume is now {after}%. It was {before}%.":
     "볼륨이 이제 {after}%입니다. 이전에는 {before}%였습니다.",
@@ -1191,18 +1190,18 @@ const korean = {
   "Your microphone is muted.": "마이크를 음소거했습니다.",
   "Your microphone is already on.": "마이크가 이미 켜져 있습니다.",
   "Your microphone is on again.": "마이크를 다시 켰습니다.",
-  "SkyFall can’t open that page.": "SkyFall은 그 페이지를 열 수 없습니다.",
-  "Windows didn’t open Settings. SkyFall didn’t try again.":
-    "Windows가 설정을 열지 않았습니다. SkyFall은 다시 시도하지 않았습니다.",
+  "Aether can’t open that page.": "Aether는 그 페이지를 열 수 없습니다.",
+  "Windows didn’t open Settings. Aether didn’t try again.":
+    "Windows가 설정을 열지 않았습니다. Aether는 다시 시도하지 않았습니다.",
   "Settings is open at {place}.": "설정에서 {place}을(를) 열었습니다.",
-  "SkyFall doesn’t see an app called that with a window open.":
-    "SkyFall이 그 이름으로 창이 열린 앱을 찾지 못했습니다.",
-  "That’s more windows than SkyFall closes at once.":
-    "SkyFall이 한 번에 닫는 것보다 창이 많습니다.",
+  "Aether doesn’t see an app called that with a window open.":
+    "Aether가 그 이름으로 창이 열린 앱을 찾지 못했습니다.",
+  "That’s more windows than Aether closes at once.":
+    "Aether가 한 번에 닫는 것보다 창이 많습니다.",
   "{app} ({count} windows)": "{app}(창 {count}개)",
   "Close {app}?": "{app}을(를) 닫을까요?",
-  "SkyFall asks it to close, as its close button does. It may ask you to save first.":
-    "닫기 단추처럼 SkyFall이 닫기를 요청합니다. 먼저 저장할지 물을 수 있습니다.",
+  "Aether asks it to close, as its close button does. It may ask you to save first.":
+    "닫기 단추처럼 Aether가 닫기를 요청합니다. 먼저 저장할지 물을 수 있습니다.",
   "End {app}?": "{app}을(를) 종료할까요?",
   "Its unsaved work is lost. This can’t be undone.":
     "저장하지 않은 작업은 사라집니다. 되돌릴 수 없습니다.",
@@ -1232,23 +1231,23 @@ const korean = {
     "앱이 닫히고 저장하지 않은 작업이 사라질 수 있습니다.",
   "Cancel the restart or shut down?":
     "다시 시작 또는 시스템 종료를 취소할까요?",
-  "{app} changed since you saw it, so SkyFall left it.":
-    "확인하신 뒤 {app}이(가) 바뀌어서 SkyFall이 그대로 두었습니다.",
+  "{app} changed since you saw it, so Aether left it.":
+    "확인하신 뒤 {app}이(가) 바뀌어서 Aether가 그대로 두었습니다.",
   "{app} had already closed.": "{app}은(는) 이미 닫혀 있었습니다.",
-  "{done} files went to the Recycle Bin. SkyFall left {skipped} that were in use or had changed.":
-    "파일 {done}개를 휴지통으로 옮겼습니다. 사용 중이거나 바뀐 {skipped}개는 SkyFall이 그대로 두었습니다.",
+  "{done} files went to the Recycle Bin. Aether left {skipped} that were in use or had changed.":
+    "파일 {done}개를 휴지통으로 옮겼습니다. 사용 중이거나 바뀐 {skipped}개는 Aether가 그대로 두었습니다.",
   "{done} files went to the Recycle Bin.":
     "파일 {done}개를 휴지통으로 옮겼습니다.",
-  "SkyFall cleans only your own Windows temp folder, and it couldn’t confirm that folder safely, so it changed nothing.":
-    "SkyFall은 사용자 본인의 Windows 임시 폴더만 정리하는데, 그 폴더를 안전하게 확인하지 못해 아무것도 바꾸지 않았습니다.",
-  "The Recycle Bin is off for that drive, so the files would be deleted for good. SkyFall changed nothing.":
-    "그 드라이브의 휴지통이 꺼져 있어 파일이 영구 삭제됩니다. SkyFall은 아무것도 바꾸지 않았습니다.",
+  "Aether cleans only your own Windows temp folder, and it couldn’t confirm that folder safely, so it changed nothing.":
+    "Aether는 사용자 본인의 Windows 임시 폴더만 정리하는데, 그 폴더를 안전하게 확인하지 못해 아무것도 바꾸지 않았습니다.",
+  "The Recycle Bin is off for that drive, so the files would be deleted for good. Aether changed nothing.":
+    "그 드라이브의 휴지통이 꺼져 있어 파일이 영구 삭제됩니다. Aether는 아무것도 바꾸지 않았습니다.",
   "{items} files older than a day, {size}, in {folder}, go to the Recycle Bin. Files in use are left.":
     "{folder}에 있는 하루 지난 파일 {items}개({size})를 휴지통으로 옮깁니다. 사용 중인 파일은 그대로 둡니다.",
-  "SkyFall removed {done} files, but Windows didn’t put all of them in the Recycle Bin. Some may be deleted for good.":
-    "SkyFall이 파일 {done}개를 지웠지만 Windows가 모두 휴지통에 넣지는 않았습니다. 일부는 영구 삭제되었을 수 있습니다.",
-  "That changed since you saw it, so SkyFall left it. Ask again to see it as it is now.":
-    "확인하신 뒤 바뀌어서 SkyFall이 그대로 두었습니다. 지금 상태를 보려면 다시 요청하세요.",
+  "Aether removed {done} files, but Windows didn’t put all of them in the Recycle Bin. Some may be deleted for good.":
+    "Aether가 파일 {done}개를 지웠지만 Windows가 모두 휴지통에 넣지는 않았습니다. 일부는 영구 삭제되었을 수 있습니다.",
+  "That changed since you saw it, so Aether left it. Ask again to see it as it is now.":
+    "확인하신 뒤 바뀌어서 Aether가 그대로 두었습니다. 지금 상태를 보려면 다시 요청하세요.",
   "Windows has no saved network with exactly that name.":
     "Windows에 정확히 그 이름으로 저장된 네트워크가 없습니다.",
   "Asked {app} to close.": "{app}에 닫기를 요청했습니다.",
@@ -1306,11 +1305,11 @@ const korean = {
   "The refresh rate is now {after} Hz. It was {before} Hz.":
     "새로 고침 빈도가 이제 {after}Hz입니다. 이전에는 {before}Hz였습니다.",
   "{hz} Hz": "{hz}Hz",
-  "Windows doesn’t let SkyFall switch {what} here.":
-    "Windows가 SkyFall이 여기서 {what}을(를) 전환하도록 허용하지 않습니다.",
+  "Windows doesn’t let Aether switch {what} here.":
+    "Windows가 Aether가 여기서 {what}을(를) 전환하도록 허용하지 않습니다.",
   "Keep this display setting?": "이 디스플레이 설정을 유지할까요?",
-  "{after} now. SkyFall puts back {before} in {seconds} seconds unless you keep it.":
-    "지금은 {after}입니다. 유지하지 않으면 SkyFall이 {seconds}초 후에 {before}(으)로 되돌립니다.",
+  "{after} now. Aether puts back {before} in {seconds} seconds unless you keep it.":
+    "지금은 {after}입니다. 유지하지 않으면 Aether가 {seconds}초 후에 {before}(으)로 되돌립니다.",
   Keep: "유지",
   "Put back": "되돌리기",
   "Windows didn’t keep it for after a restart.":
@@ -1320,8 +1319,8 @@ const korean = {
     "Windows가 디스플레이를 되돌리지 않았습니다.",
   "Use Settings › System › Display.":
     "설정 › 시스템 › 디스플레이를 사용하세요.",
-  "SkyFall couldn’t note this change in its journal, so it changed nothing.":
-    "SkyFall이 이 변경을 기록에 남기지 못해 아무것도 바꾸지 않았습니다.",
+  "Aether couldn’t note this change in its journal, so it changed nothing.":
+    "Aether가 이 변경을 기록에 남기지 못해 아무것도 바꾸지 않았습니다.",
   "Turn on Wi-Fi?": "Wi-Fi를 켤까요?",
   "Turn off Wi-Fi?": "Wi-Fi를 끌까요?",
   "Turn on Bluetooth?": "Bluetooth를 켤까요?",
@@ -1347,15 +1346,14 @@ const korean = {
   "Connecting a Bluetooth device": "Bluetooth 장치 연결",
   "Wi-Fi": "Wi-Fi",
   Bluetooth: "Bluetooth",
-  "That is not a change SkyFall can make.":
-    "SkyFall이 할 수 있는 변경이 아닙니다.",
-  "{what} has no supported way for SkyFall to change it.":
-    "{what}은(는) SkyFall이 바꿀 수 있는 지원되는 방법이 없습니다.",
+  "That is not a change Aether can make.":
+    "Aether가 할 수 있는 변경이 아닙니다.",
+  "{what} has no supported way for Aether to change it.":
+    "{what}은(는) Aether가 바꿀 수 있는 지원되는 방법이 없습니다.",
   "Change it there.": "거기에서 바꾸세요.",
-  "There’s no change of SkyFall’s to undo.":
-    "되돌릴 SkyFall의 변경이 없습니다.",
-  "That was changed again since, so SkyFall left it as it is.":
-    "그 뒤에 다시 바뀌었기 때문에 SkyFall은 그대로 두었습니다.",
+  "There’s no change of Aether’s to undo.": "되돌릴 Aether의 변경이 없습니다.",
+  "That was changed again since, so Aether left it as it is.":
+    "그 뒤에 다시 바뀌었기 때문에 Aether는 그대로 두었습니다.",
   "Put back.": "되돌렸습니다.",
   "Set the volume to {level}%?": "볼륨을 {level}%로 설정할까요?",
   "Set the screen brightness to {level}%?":
@@ -1365,7 +1363,7 @@ const korean = {
   "Mute your microphone?": "마이크를 음소거할까요?",
   "Turn your microphone on?": "마이크를 켤까요?",
   "Lock your computer?": "컴퓨터를 잠글까요?",
-  "Undo SkyFall’s last change?": "SkyFall의 마지막 변경을 되돌릴까요?",
+  "Undo Aether’s last change?": "Aether의 마지막 변경을 되돌릴까요?",
   "Open {place}?": "{place}을(를) 열까요?",
   // Schedules (Phase 7D).
   "New schedule": "새 예약",
@@ -1403,21 +1401,21 @@ const korean = {
   "{name} is waiting for you.": "{name}이(가) 사용자를 기다리고 있습니다.",
   "{name} was missed while the laptop was off.":
     "노트북이 꺼져 있는 동안 {name}을(를) 놓쳤습니다.",
-  "SkyFall couldn’t read that schedule. Try: schedule battery check daily at 9:00.":
-    "SkyFall이 그 예약을 읽지 못했습니다. 예: schedule battery check daily at 9:00",
+  "Aether couldn’t read that schedule. Try: schedule battery check daily at 9:00.":
+    "Aether가 그 예약을 읽지 못했습니다. 예: schedule battery check daily at 9:00",
   "That schedule wasn’t approved in time. Type it again.":
     "그 예약은 제때 승인되지 않았습니다. 다시 입력하세요.",
   "It changed before you approved it. Type it again.":
     "승인하기 전에 바뀌었습니다. 다시 입력하세요.",
-  "SkyFall keeps at most 100 schedules. Delete one first.":
-    "SkyFall은 예약을 최대 100개까지 보관합니다. 먼저 하나를 삭제하세요.",
+  "Aether keeps at most 100 schedules. Delete one first.":
+    "Aether는 예약을 최대 100개까지 보관합니다. 먼저 하나를 삭제하세요.",
   "There is no saved workflow with that name.":
     "그 이름의 저장된 워크플로가 없습니다.",
   "A workflow that needs inputs can’t be scheduled.":
     "입력이 필요한 워크플로는 예약할 수 없습니다.",
   "Only the procedure’s own Tier 2 steps can be named.":
     "그 절차 안의 2단계 단계만 지정할 수 있습니다.",
-  "SkyFall can’t schedule that.": "SkyFall은 그것을 예약할 수 없습니다.",
+  "Aether can’t schedule that.": "Aether는 그것을 예약할 수 없습니다.",
   "Battery check": "배터리 확인",
   "Processor check": "프로세서 확인",
   "Memory check": "메모리 확인",
@@ -1453,10 +1451,10 @@ const korean = {
     "혼자 실행되며 읽기만 합니다. 그때 노트북이 꺼져 있으면 건너뜁니다.",
   "It will wait for you to press Run now.":
     "‘지금 실행’을 누를 때까지 기다립니다.",
-  "Nothing SkyFall can repeat was recorded. Nothing was saved.":
-    "SkyFall이 반복할 수 있는 것이 녹화되지 않았습니다. 아무것도 저장하지 않았습니다.",
-  "SkyFall learned {count} steps. Look them over in Tasks, then type “save this as” and a name.":
-    "SkyFall이 {count}단계를 배웠습니다. 작업 목록에서 살펴본 뒤 “save this as”와 이름을 입력하세요.",
+  "Nothing Aether can repeat was recorded. Nothing was saved.":
+    "Aether가 반복할 수 있는 것이 녹화되지 않았습니다. 아무것도 저장하지 않았습니다.",
+  "Aether learned {count} steps. Look them over in Tasks, then type “save this as” and a name.":
+    "Aether가 {count}단계를 배웠습니다. 작업 목록에서 살펴본 뒤 “save this as”와 이름을 입력하세요.",
   "There is nothing to save. Type “watch how I do this” first.":
     "저장할 것이 없습니다. 먼저 “watch how I do this”를 입력하세요.",
   "Look the steps over in Tasks first.":
@@ -1465,9 +1463,9 @@ const korean = {
     "글자, 숫자, 공백 또는 하이픈으로 된 짧은 이름을 쓰세요.",
   "A procedure with that name already exists.":
     "같은 이름의 절차가 이미 있습니다.",
-  "SkyFall keeps at most 200 procedures. Delete one first.":
-    "SkyFall은 절차를 최대 200개까지 보관합니다. 먼저 하나를 삭제하세요.",
-  "SkyFall couldn’t save that.": "SkyFall이 저장하지 못했습니다.",
+  "Aether keeps at most 200 procedures. Delete one first.":
+    "Aether는 절차를 최대 200개까지 보관합니다. 먼저 하나를 삭제하세요.",
+  "Aether couldn’t save that.": "Aether가 저장하지 못했습니다.",
   "Discarded. Nothing was saved.": "버렸습니다. 아무것도 저장하지 않았습니다.",
   "Saved “{name}”.": "“{name}”을(를) 저장했습니다.",
   "Only reads": "읽기만 함",
@@ -1523,7 +1521,7 @@ const korean = {
     "“{name}”을(를) 실행하지 않았습니다. 아무것도 바뀌지 않았습니다.",
   "Step {n} didn’t run.": "{n}단계는 실행하지 않았습니다.",
   "Steps {from} to {to} didn’t run.": "{from}~{to}단계는 실행하지 않았습니다.",
-  "SkyFall couldn’t do that step.": "SkyFall이 그 단계를 할 수 없었습니다.",
+  "Aether couldn’t do that step.": "Aether가 그 단계를 할 수 없었습니다.",
   "Stopped at step {n} of {count}.": "{count}단계 중 {n}단계에서 멈췄습니다.",
   "Stopped at step {n} of {count}:": "{count}단계 중 {n}단계에서 멈췄습니다:",
   "“{name}”: {done} of {count} steps done.":
@@ -1531,12 +1529,12 @@ const korean = {
   "Can’t be undone": "되돌릴 수 없음",
   "Built in · {count} steps": "기본 제공 · {count}단계",
   "Yours · {count} steps": "내 플레이북 · {count}단계",
-  "SkyFall couldn’t read its journal. Nothing was changed.":
-    "SkyFall이 기록을 읽을 수 없었습니다. 아무것도 바뀌지 않았습니다.",
+  "Aether couldn’t read its journal. Nothing was changed.":
+    "Aether가 기록을 읽을 수 없었습니다. 아무것도 바뀌지 않았습니다.",
   "Undo the last change": "마지막 변경 되돌리기",
   "Run “{name}”": "“{name}” 실행",
   Overview: "개요",
-  "What SkyFall changed": "SkyFall이 바꾼 것",
+  "What Aether changed": "Aether가 바꾼 것",
   "Nothing yet.": "아직 없습니다.",
   Undo: "되돌리기",
   History: "기록",
@@ -1549,20 +1547,20 @@ const korean = {
   "Leave mode": "모드 끝내기",
   "No mode is on. Nothing changed.":
     "켜진 모드가 없습니다. 바뀐 것은 없습니다.",
-  "Not changed by SkyFall: {place}": "SkyFall이 바꾸지 않음: {place}",
+  "Not changed by Aether: {place}": "Aether가 바꾸지 않음: {place}",
   "Only you can leave a mode, in your own words.":
     "모드는 직접 입력해야만 끝낼 수 있습니다.",
   "Only you can start a mode, in your own words.":
     "모드는 직접 입력해야만 시작할 수 있습니다.",
-  "SkyFall couldn’t note the mode, so it changed nothing.":
-    "SkyFall이 모드를 기록하지 못해 아무것도 바꾸지 않았습니다.",
-  "SkyFall uses less of the laptop": "SkyFall이 노트북 자원을 덜 사용합니다",
+  "Aether couldn’t note the mode, so it changed nothing.":
+    "Aether가 모드를 기록하지 못해 아무것도 바꾸지 않았습니다.",
+  "Aether uses less of the laptop": "Aether가 노트북 자원을 덜 사용합니다",
   Start: "시작",
   "Start {mode} mode?": "{mode} 모드를 시작할까요?",
-  "Suggestions and SkyFall’s notifications wait":
-    "제안과 SkyFall 알림은 기다립니다",
-  "That isn’t an app name SkyFall can keep.":
-    "SkyFall이 저장할 수 있는 앱 이름이 아닙니다.",
+  "Suggestions and Aether’s notifications wait":
+    "제안과 Aether 알림은 기다립니다",
+  "That isn’t an app name Aether can keep.":
+    "Aether가 저장할 수 있는 앱 이름이 아닙니다.",
   "There’s no such mode.": "그런 모드는 없습니다.",
   "To set up a mode, type it in the bar.": "모드를 설정하려면 바에 입력하세요.",
   "{count} setting changed since stayed as you left it.":
@@ -1574,11 +1572,11 @@ const korean = {
   "{mode} mode is on.": "{mode} 모드가 켜졌습니다.",
   "{mode} mode is on. Leave it first.":
     "{mode} 모드가 켜져 있습니다. 먼저 끝내세요.",
-  "{mode} mode was on when SkyFall stopped. Leave it now?":
-    "SkyFall이 멈췄을 때 {mode} 모드가 켜져 있었습니다. 지금 끝낼까요?",
+  "{mode} mode was on when Aether stopped. Leave it now?":
+    "Aether가 멈췄을 때 {mode} 모드가 켜져 있었습니다. 지금 끝낼까요?",
   "{mode} mode will close {apps}.": "{mode} 모드가 {apps}을(를) 닫습니다.",
-  "“Leave mode” puts back what SkyFall changed.":
-    "“모드 끝내기”는 SkyFall이 바꾼 것을 되돌립니다.",
+  "“Leave mode” puts back what Aether changed.":
+    "“모드 끝내기”는 Aether가 바꾼 것을 되돌립니다.",
   Gaming: "게임",
   Presentation: "발표",
   Quiet: "조용히",
@@ -1597,12 +1595,12 @@ const korean = {
   "A playbook has at most 12 steps.": "플레이북은 최대 12단계입니다.",
   "Locking can only be the last step.":
     "잠그기는 마지막 단계에만 둘 수 있습니다.",
-  "SkyFall keeps at most 50 playbooks. Delete one first.":
-    "SkyFall은 플레이북을 최대 50개까지 보관합니다. 먼저 하나를 삭제하세요.",
+  "Aether keeps at most 50 playbooks. Delete one first.":
+    "Aether는 플레이북을 최대 50개까지 보관합니다. 먼저 하나를 삭제하세요.",
   "Built-in playbooks can’t be changed. Make your own with “new playbook”.":
     "기본 제공 플레이북은 바꿀 수 없습니다. “new playbook”으로 직접 만드세요.",
-  "SkyFall can’t use “{words}” as a playbook step. Nothing was saved.":
-    "SkyFall은 “{words}”을(를) 플레이북 단계로 쓸 수 없습니다. 아무것도 저장하지 않았습니다.",
+  "Aether can’t use “{words}” as a playbook step. Nothing was saved.":
+    "Aether는 “{words}”을(를) 플레이북 단계로 쓸 수 없습니다. 아무것도 저장하지 않았습니다.",
   "Steps it can use: volume, mute, mic mute, brightness, Wi-Fi, Bluetooth, hotspot, power plan, lock, clean temporary files, empty the Recycle Bin and the six checks.":
     "쓸 수 있는 단계: 볼륨, 음소거, 마이크 음소거, 밝기, Wi-Fi, Bluetooth, 핫스팟, 전원 관리 옵션, 잠그기, 임시 파일 정리, 휴지통 비우기, 여섯 가지 확인.",
   "Saved “{name}” with {count} steps.":
@@ -1636,8 +1634,8 @@ const korean = {
   "Didn’t happen": "되지 않음",
   "Not made": "하지 않음",
   "Asked you first": "먼저 물어봄",
-  "Unknown: SkyFall stopped before it heard back":
-    "알 수 없음: 결과를 듣기 전에 SkyFall이 멈췄습니다",
+  "Unknown: Aether stopped before it heard back":
+    "알 수 없음: 결과를 듣기 전에 Aether가 멈췄습니다",
   Processor: "프로세서",
   Memory: "메모리",
   Graphics: "그래픽",
@@ -1647,8 +1645,8 @@ const korean = {
   "A device change": "기기 변경",
   // Stored data (P5-screen).
   "Export stored data": "저장된 데이터 내보내기",
-  "Couldn’t read what SkyFall keeps.":
-    "SkyFall이 보관하는 내용을 읽을 수 없습니다.",
+  "Couldn’t read what Aether keeps.":
+    "Aether가 보관하는 내용을 읽을 수 없습니다.",
   "Nothing changed.": "아무것도 바뀌지 않았습니다.",
   "Stored data": "저장된 데이터",
   "Only on {computer}": "{computer}에만 있음",
@@ -1677,8 +1675,7 @@ const korean = {
   "It’s deleted from this PC. This can’t be undone.":
     "이 PC에서 삭제됩니다. 되돌릴 수 없습니다.",
   "Deleted.": "삭제했습니다.",
-  "Delete everything SkyFall keeps?":
-    "SkyFall이 보관하는 모든 것을 삭제할까요?",
+  "Delete everything Aether keeps?": "Aether가 보관하는 모든 것을 삭제할까요?",
   "{count} entries in task history, schedules, saved procedures and their earlier versions, playbooks, device changes, suggestions and notes. This can’t be undone.":
     "작업 기록, 일정, 저장된 절차와 그 이전 버전, 플레이북, 기기 변경, 제안, 메모에 있는 항목 {count}개입니다. 되돌릴 수 없습니다.",
   "Keep them": "유지",
@@ -1699,8 +1696,8 @@ const korean = {
   "Asked you": "확인 요청함",
   Skipped: "건너뜀",
   "Nothing deleted.": "아무것도 삭제하지 않았습니다.",
-  "SkyFall is working. Try again when it’s done.":
-    "SkyFall이 작업 중입니다. 끝나면 다시 시도하세요.",
+  "Aether is working. Try again when it’s done.":
+    "Aether가 작업 중입니다. 끝나면 다시 시도하세요.",
   "Couldn’t delete. Nothing changed.":
     "삭제할 수 없습니다. 아무것도 바뀌지 않았습니다.",
   "That’s already gone.": "이미 없습니다.",
@@ -1708,8 +1705,8 @@ const korean = {
     "기기 변경은 한꺼번에 삭제됩니다.",
   "There’s nothing to delete.": "삭제할 항목이 없습니다.",
   "Nothing exported.": "아무것도 내보내지 않았습니다.",
-  "Pick a file outside SkyFall’s own folder.":
-    "SkyFall 자체 폴더 밖의 파일을 고르세요.",
+  "Pick a file outside Aether’s own folder.":
+    "Aether 자체 폴더 밖의 파일을 고르세요.",
   "Couldn’t export. Nothing was saved.":
     "내보낼 수 없습니다. 아무것도 저장하지 않았습니다.",
   // Set up page (S-SETUP).
@@ -1731,23 +1728,22 @@ const korean = {
     "다운로드를 취소했습니다. 받은 부분은 보관되므로 계속하기를 누르면 이어서 받습니다.",
   "Claude Code": "Claude Code",
   "Found on this PC": "이 PC에서 찾았습니다",
-  "Not found. SkyFall uses it for Claude, with your Claude plan":
-    "찾지 못했습니다. SkyFall은 Claude 요금제로 Claude를 쓸 때 이것을 사용합니다",
+  "Not found. Aether uses it for Claude, with your Claude plan":
+    "찾지 못했습니다. Aether는 Claude 요금제로 Claude를 쓸 때 이것을 사용합니다",
   "Found, but not signed in yet. Open it in Settings, Your AI":
     "찾았지만 아직 로그인하지 않았습니다. 설정의 내 AI에서 여세요",
   "ChatGPT sign-in": "ChatGPT 로그인",
-  "Opens OpenAI’s own page. SkyFall never sees your password":
-    "OpenAI의 공식 페이지가 열립니다. SkyFall은 비밀번호를 보지 않습니다",
+  "Opens OpenAI’s own page. Aether never sees your password":
+    "OpenAI의 공식 페이지가 열립니다. Aether는 비밀번호를 보지 않습니다",
   Allowed: "허용됨",
-  "Turned off for SkyFall in Windows":
-    "Windows에서 SkyFall용으로 꺼져 있습니다",
+  "Turned off for Aether in Windows": "Windows에서 Aether용으로 꺼져 있습니다",
   "Windows says only when you try. Open the privacy page to check":
     "Windows는 사용해 볼 때만 알려 줍니다. 개인 정보 페이지를 열어 확인하세요",
   "Speech to text": "음성 텍스트 변환",
   "The built-in base model is in use": "내장 base 모델을 사용 중입니다",
   "Better speech, small or medium": "더 나은 음성 인식, small 또는 medium",
-  "SkyFall can’t check these files yet. Not available yet":
-    "SkyFall이 아직 이 파일을 확인할 수 없습니다. 아직 사용할 수 없음",
+  "Aether can’t check these files yet. Not available yet":
+    "Aether가 아직 이 파일을 확인할 수 없습니다. 아직 사용할 수 없음",
   "Eyes model, 2B": "눈 모델, 2B",
   "Not part of this version yet": "이 버전에는 아직 없습니다",
   "Here and checked": "받아서 확인했습니다",
@@ -1760,14 +1756,14 @@ const korean = {
   "Finds buttons and checks a click worked, only when Windows can’t say":
     "Windows가 알려 주지 못할 때만 버튼을 찾고 클릭이 됐는지 확인합니다",
   "Eyes model, 4B": "눈 모델, 4B",
-  "SkyFall can’t check this file yet. Not available yet":
-    "SkyFall이 아직 이 파일을 확인할 수 없습니다. 아직 사용할 수 없음",
+  "Aether can’t check this file yet. Not available yet":
+    "Aether가 아직 이 파일을 확인할 수 없습니다. 아직 사용할 수 없음",
   "Backup brain, Qwen 35B-A3B": "백업 두뇌, Qwen 35B-A3B",
-  "Large. Listed only: SkyFall never starts it unless both clouds are away and you choose local only":
-    "용량이 큽니다. 목록에만 있습니다. 두 클라우드를 모두 쓸 수 없고 로컬 전용을 선택한 경우가 아니면 SkyFall이 시작하지 않습니다",
+  "Large. Listed only: Aether never starts it unless both clouds are away and you choose local only":
+    "용량이 큽니다. 목록에만 있습니다. 두 클라우드를 모두 쓸 수 없고 로컬 전용을 선택한 경우가 아니면 Aether가 시작하지 않습니다",
   "Local runner": "로컬 실행기",
-  "llama-server comes with SkyFall. Magnitude isn’t checked and isn’t used":
-    "llama-server는 SkyFall에 포함되어 있습니다. Magnitude는 확인되지 않았고 사용하지 않습니다",
+  "llama-server comes with Aether. Magnitude isn’t checked and isn’t used":
+    "llama-server는 Aether에 포함되어 있습니다. Magnitude는 확인되지 않았고 사용하지 않습니다",
   Ollama: "Ollama",
   "Another way to run local models": "로컬 모델을 실행하는 다른 방법",
   "Reading text on screen": "화면의 글자 읽기",
@@ -1776,7 +1772,7 @@ const korean = {
   "Speech voices": "음성 목소리",
   "One per language, in Windows settings": "언어마다 하나씩, Windows 설정에서",
   "Word hints": "단어 힌트",
-  "Names and words SkyFall should know": "SkyFall이 알아야 할 이름과 단어",
+  "Names and words Aether should know": "Aether가 알아야 할 이름과 단어",
   "Laptop checks": "노트북 점검",
   "Plug in and set best performance. Point the eyes model at a Settings screenshot: the right spot in under half a second is good":
     "전원을 연결하고 최고 성능으로 설정하세요. 눈 모델에 설정 화면 캡처를 보여 주고, 0.5초 안에 정확한 위치를 가리키면 좋습니다",
@@ -1785,8 +1781,8 @@ const korean = {
   "The download stopped. Check your internet connection.":
     "다운로드가 중단되었습니다. 인터넷 연결을 확인하세요.",
   "There isn’t enough free space.": "여유 공간이 부족합니다.",
-  "The file didn’t arrive intact, so SkyFall threw it away. Nothing was installed.":
-    "파일이 온전히 도착하지 않아 SkyFall이 버렸습니다. 아무것도 설치되지 않았습니다.",
+  "The file didn’t arrive intact, so Aether threw it away. Nothing was installed.":
+    "파일이 온전히 도착하지 않아 Aether가 버렸습니다. 아무것도 설치되지 않았습니다.",
 };
 
 const simplifiedChinese = {
@@ -1805,8 +1801,8 @@ const simplifiedChinese = {
   Try: "试一试",
   Versions: "版本",
   "Run {name}": "运行 {name}",
-  "SkyFall is busy. Try again when it has finished.":
-    "SkyFall 正在忙。完成后再试。",
+  "Aether is busy. Try again when it has finished.":
+    "Aether 正在忙。完成后再试。",
   "Bring {app} to the front, then press Try.":
     "把 {app} 放到最前面，然后按“试一试”。",
   "Type “run {name}” in the bar, or press Run beside it. Nothing ran.":
@@ -1823,7 +1819,7 @@ const simplifiedChinese = {
   "Saved. The earlier version is kept.": "已保存。较早的版本也会保留。",
   "Restored. The version it replaced is kept.":
     "已恢复。被替换的版本也会保留。",
-  "SkyFall couldn’t restore that version.": "SkyFall 无法恢复该版本。",
+  "Aether couldn’t restore that version.": "Aether 无法恢复该版本。",
   "Blank {n} of {count}: what goes in “{field}”. Type it in the bar.":
     "第 {n} 个空白（共 {count} 个）：填入“{field}”的内容。在栏中输入。",
   "Blank {n} of {count}. Type it in the bar.":
@@ -1837,14 +1833,14 @@ const simplifiedChinese = {
   "Looking for each step’s target…": "正在查找每一步的目标…",
   "Versions of {name}": "{name} 的版本",
   "Version {rev} · {count} steps": "版本 {rev} · {count} 步",
-  "Step {step} can only be found by where it was, and SkyFall never guesses a position. Delete it in Edit, then run again. Nothing ran.":
-    "第 {step} 步只能按原来的位置找到，而 SkyFall 从不猜测位置。在“编辑”中删除它，然后再运行。什么都没有运行。",
-  "Step {step} has no name SkyFall can find it by. Delete it in Edit, then run again. Nothing ran.":
-    "第 {step} 步没有 SkyFall 能用来查找的名称。在“编辑”中删除它，然后再运行。什么都没有运行。",
+  "Step {step} can only be found by where it was, and Aether never guesses a position. Delete it in Edit, then run again. Nothing ran.":
+    "第 {step} 步只能按原来的位置找到，而 Aether 从不猜测位置。在“编辑”中删除它，然后再运行。什么都没有运行。",
+  "Step {step} has no name Aether can find it by. Delete it in Edit, then run again. Nothing ran.":
+    "第 {step} 步没有 Aether 能用来查找的名称。在“编辑”中删除它，然后再运行。什么都没有运行。",
   "This procedure is too long to run. Nothing ran.":
     "这个流程太长，无法运行。什么都没有运行。",
-  "SkyFall can’t run a step of this procedure. Nothing ran.":
-    "SkyFall 无法运行这个流程中的某一步。什么都没有运行。",
+  "Aether can’t run a step of this procedure. Nothing ran.":
+    "Aether 无法运行这个流程中的某一步。什么都没有运行。",
   "This procedure can’t be run. Nothing ran.":
     "这个流程无法运行。什么都没有运行。",
   "Found here and outlined.": "已在这里找到并标出。",
@@ -1880,21 +1876,21 @@ const simplifiedChinese = {
   On: "开",
   Done: "完成",
   Choose: "选择",
-  "Suggestions use only SkyFall’s own task history and procedures, never your screen or files. At most {count} a day.":
-    "建议只使用 SkyFall 自己的任务记录和流程，绝不使用你的屏幕或文件。每天最多 {count} 条。",
+  "Suggestions use only Aether’s own task history and procedures, never your screen or files. At most {count} a day.":
+    "建议只使用 Aether 自己的任务记录和流程，绝不使用你的屏幕或文件。每天最多 {count} 条。",
   "Suggestion history": "建议记录",
   Notes: "备注",
-  "SkyFall has a suggestion. Open Tasks to see it.":
-    "SkyFall 有一条建议。打开任务查看。",
-  "Comes when SkyFall can run learned procedures":
-    "SkyFall 能运行学会的流程后提供",
+  "Aether has a suggestion. Open Tasks to see it.":
+    "Aether 有一条建议。打开任务查看。",
+  "Comes when Aether can run learned procedures":
+    "Aether 能运行学会的流程后提供",
   "That task can no longer be carried on. Nothing ran.":
     "该任务已无法继续。没有运行任何内容。",
-  "Next time, ask SkyFall to run {name}.": "下次请让 SkyFall 运行 {name}。",
-  "Type “watch how I do this” in the bar, then do it once. SkyFall shows the steps before anything is kept.":
-    "在栏中输入“看我怎么做”，然后做一遍。保存任何内容之前，SkyFall 会先显示步骤。",
-  "You’ve done the same {steps} steps {count} times. Show SkyFall once and keep them as a procedure?":
-    "你已经把同样的 {steps} 个步骤做了 {count} 次。给 SkyFall 演示一次并保存为流程？",
+  "Next time, ask Aether to run {name}.": "下次请让 Aether 运行 {name}。",
+  "Type “watch how I do this” in the bar, then do it once. Aether shows the steps before anything is kept.":
+    "在栏中输入“看我怎么做”，然后做一遍。保存任何内容之前，Aether 会先显示步骤。",
+  "You’ve done the same {steps} steps {count} times. Show Aether once and keep them as a procedure?":
+    "你已经把同样的 {steps} 个步骤做了 {count} 次。给 Aether 演示一次并保存为流程？",
   "Why: your task history has them {count} times in the last 30 days.":
     "原因：最近 30 天的任务记录中出现了 {count} 次。",
   "Show how": "查看方法",
@@ -1927,19 +1923,19 @@ const simplifiedChinese = {
   Down: "下移",
   Pause: "暂停",
   "No tasks.": "没有任务。",
-  "A task from before SkyFall restarted": "SkyFall 重新启动前的任务",
+  "A task from before Aether restarted": "Aether 重新启动前的任务",
   "{count} queued": "{count} 个排队中",
   "That task never began, so there is nothing to carry on. Ask again.":
     "该任务从未开始，没有可继续的内容。请重新提出请求。",
   "Too many tasks are waiting. Ask again when one has finished.":
     "等待中的任务太多。请在其中一个完成后再提出请求。",
   "Carried on.": "已继续。",
-  "SkyFall can carry on only the last task you paused.":
-    "SkyFall 只能继续你最后暂停的任务。",
+  "Aether can carry on only the last task you paused.":
+    "Aether 只能继续你最后暂停的任务。",
   "Paused · You paused this task.": "已暂停 · 你暂停了这个任务。",
   "Paused · Enough requests to Claude are in flight. Try again in a moment.":
     "已暂停 · 发给 Claude 的请求已经够多了。请稍后再试。",
-  "Paused · SkyFall restarted.": "已暂停 · SkyFall 已重新启动。",
+  "Paused · Aether restarted.": "已暂停 · Aether 已重新启动。",
   "Waiting for you · This needs the mouse and keyboard.":
     "等你处理 · 这需要鼠标和键盘。",
   "Done.": "完成。",
@@ -1950,14 +1946,14 @@ const simplifiedChinese = {
   "Waiting until you let go of the mouse…": "正在等你松开鼠标…",
   "Waiting until you stop moving the mouse…": "正在等你停止移动鼠标…",
   "Waiting until the full-screen app is closed…": "正在等全屏应用关闭…",
-  "Paused · You were using the computer, so SkyFall did nothing. Ask again.":
-    "已暂停 · 你正在使用电脑，所以 SkyFall 什么也没做。请重新发出指令。",
-  "Finished, but SkyFall couldn’t confirm the result.":
-    "已完成，但 SkyFall 无法确认结果。",
+  "Paused · You were using the computer, so Aether did nothing. Ask again.":
+    "已暂停 · 你正在使用电脑，所以 Aether 什么也没做。请重新发出指令。",
+  "Finished, but Aether couldn’t confirm the result.":
+    "已完成，但 Aether 无法确认结果。",
   "Voice that speaks": "朗读使用的声音",
   "Windows, on this computer": "本机的 Windows",
   "Test voice": "试听声音",
-  "This is how SkyFall sounds.": "这就是 SkyFall 的声音。",
+  "This is how Aether sounds.": "这就是 Aether 的声音。",
   "No voice on this computer can say this. Add one in Windows Settings under Time & language.":
     "此电脑上没有能朗读这段话的声音。请在 Windows 设置的“时间和语言”中添加。",
   "Windows lists no voice on this computer yet. Replies stay on screen.":
@@ -1971,21 +1967,20 @@ const simplifiedChinese = {
   "When I spoke the request": "我用语音提出请求时",
   "Typed requests stay silent.": "键入的请求不会朗读。",
   Always: "始终",
-  "SkyFall says its reply with Windows’ own voice on {computer}. Nothing is sent or saved.":
-    "SkyFall 使用 {computer} 上 Windows 自带的声音朗读回复。不会发送或保存任何内容。",
+  "Aether says its reply with Windows’ own voice on {computer}. Nothing is sent or saved.":
+    "Aether 使用 {computer} 上 Windows 自带的声音朗读回复。不会发送或保存任何内容。",
   "The rest is on screen.": "其余内容在屏幕上。",
   Reply: "回复",
-  "SkyFall doesn’t look at or control {name}.":
-    "SkyFall 不会查看或控制 {name}。",
+  "Aether doesn’t look at or control {name}.": "Aether 不会查看或控制 {name}。",
   "This app is protected": "此应用受保护",
-  "SkyFall did the first part, but can’t tell if it’s finished. Check the screen, then ask for the next step.":
-    "SkyFall 已完成第一部分，但无法确定是否已全部完成。请查看屏幕，然后提出下一步。",
+  "Aether did the first part, but can’t tell if it’s finished. Check the screen, then ask for the next step.":
+    "Aether 已完成第一部分，但无法确定是否已全部完成。请查看屏幕，然后提出下一步。",
   "Your voice and screen go to {service} until you stop. This can cost money.":
     "在你停止之前，声音和屏幕会持续发送给 {service}。可能会产生费用。",
   "Encrypted on {computer}. Only ever sent to Google. On its free plan, Google may use what you send to improve its products.":
     "在{computer}上加密保存。只会发送给 Google。使用免费版时，Google 可能会用你发送的内容改进其产品。",
-  "Stop what SkyFall is doing, then check for updates again to restart.":
-    "请先停止 SkyFall 的操作，然后再次检查更新以重新启动。",
+  "Stop what Aether is doing, then check for updates again to restart.":
+    "请先停止 Aether 的操作，然后再次检查更新以重新启动。",
   "ChatGPT isn’t connected yet": "ChatGPT 尚未连接",
   "Nothing has changed. You can try again or choose another way.":
     "没有任何更改。你可以重试或选择其他方式。",
@@ -1997,13 +1992,13 @@ const simplifiedChinese = {
   "Pick the best model on your plan": "选择你套餐中最合适的模型",
   "Needs to see the screen and answer quickly": "需要能看屏幕并快速回答",
   "Connecting ChatGPT": "正在连接 ChatGPT",
-  "SkyFall handles each of these for you.": "SkyFall 会替你完成每一步。",
+  "Aether handles each of these for you.": "Aether 会替你完成每一步。",
   "{done} of {total} MB": "{done} / {total} MB",
   "{done} of {total} GB": "{done} / {total} GB",
   Added: "已添加",
   "ChatGPT is connected": "ChatGPT 已连接",
-  "SkyFall picked {model}. You can change it in Settings.":
-    "SkyFall 选择了 {model}。你可以在设置中更改。",
+  "Aether picked {model}. You can change it in Settings.":
+    "Aether 选择了 {model}。你可以在设置中更改。",
   "Enough memory": "内存充足",
   "Enough storage": "存储空间充足",
   "Good at questions and simple steps. ChatGPT does better at longer tasks.":
@@ -2022,26 +2017,26 @@ const simplifiedChinese = {
     "下载已停止。已下载的部分会保留。请检查网络连接，然后继续。",
   "Check again": "重新检查",
   Resume: "继续下载",
-  "This needs the SkyFall app for macOS or Windows. Connect Ollama or another server instead.":
-    "这需要 macOS 或 Windows 版 SkyFall 应用。你可以改为连接 Ollama 或其他服务器。",
+  "This needs the Aether app for macOS or Windows. Connect Ollama or another server instead.":
+    "这需要 macOS 或 Windows 版 Aether 应用。你可以改为连接 Ollama 或其他服务器。",
   "This model needs more memory than {computer} has. ChatGPT or an API key works well here.":
     "这个模型需要的内存超过了{computer}。使用 ChatGPT 或 API 密钥效果会很好。",
   "Paste a key": "粘贴密钥",
   "Checking…": "正在检查…",
   "Not accepted": "未被接受",
-  "Encrypted on {computer}. Only ever sent to {service}, never to SkyFall.":
-    "在{computer}上加密保存。只会发送给 {service}，绝不会发送给 SkyFall。",
+  "Encrypted on {computer}. Only ever sent to {service}, never to Aether.":
+    "在{computer}上加密保存。只会发送给 {service}，绝不会发送给 Aether。",
   "Encrypted on {computer}. Only ever sent to the service it belongs to.":
     "在{computer}上加密保存。只会发送给它所属的服务。",
   "A few services use keys like this. Which one is yours from?":
     "有几个服务使用这种密钥。你的来自哪一个？",
-  "SkyFall doesn’t recognize this key. It works with keys from":
-    "SkyFall 无法识别这个密钥。它支持以下服务的密钥",
+  "Aether doesn’t recognize this key. It works with keys from":
+    "Aether 无法识别这个密钥。它支持以下服务的密钥",
   "Works with keys from these. Choose one to get a key.":
     "支持以下服务的密钥。选择一个即可获取密钥。",
   "Paste your API key": "粘贴你的 API 密钥",
-  "SkyFall works out who it’s from and suggests a model. You’ll find more in Settings.":
-    "SkyFall 会识别它的来源并推荐模型。设置中还有更多选择。",
+  "Aether works out who it’s from and suggests a model. You’ll find more in Settings.":
+    "Aether 会识别它的来源并推荐模型。设置中还有更多选择。",
   "Server address": "服务器地址",
   "Key, only if your server needs one": "密钥（仅当服务器需要时）",
   Connect: "连接",
@@ -2063,10 +2058,10 @@ const simplifiedChinese = {
     "那里没有响应。请检查服务器是否已开启、是否允许其他电脑连接，以及是否在同一网络中。",
   "Anything that speaks the OpenAI API works, like Ollama, LM Studio or vLLM.":
     "任何支持 OpenAI API 的服务器都可以，例如 Ollama、LM Studio 或 vLLM。",
-  "Off. SkyFall can explain and point, but can’t click.":
-    "已关闭。SkyFall 可以讲解和指示，但无法点按。",
-  "Off. SkyFall can’t find things on your screen.":
-    "已关闭。SkyFall 无法在屏幕上查找内容。",
+  "Off. Aether can explain and point, but can’t click.":
+    "已关闭。Aether 可以讲解和指示，但无法点按。",
+  "Off. Aether can’t find things on your screen.":
+    "已关闭。Aether 无法在屏幕上查找内容。",
   "Continue for now": "暂时继续",
   "Open System Settings": "打开系统设置",
   "Choose a screen": "选择屏幕",
@@ -2083,13 +2078,13 @@ const simplifiedChinese = {
   "No AI yet.": "尚未选择 AI。",
   "Screen access": "屏幕权限",
   "Screen access is off.": "屏幕权限已关闭。",
-  "SkyFall is ready": "SkyFall 已准备就绪",
+  "Aether is ready": "Aether 已准备就绪",
   "Press {keys} whenever you need it. It’s also in your menu bar and Dock.":
     "需要时按 {keys}。它也在菜单栏和程序坞中。",
   "Press {keys} whenever you need it. It’s also in your tray and taskbar.":
     "需要时按 {keys}。它也在托盘和任务栏中。",
   "Open it from the tray whenever you need it.": "需要时从托盘打开。",
-  "Start using SkyFall": "开始使用 SkyFall",
+  "Start using Aether": "开始使用 Aether",
   "Voice couldn’t start. You can skip this and type, then try again later.":
     "无法启动语音。你可以跳过并打字，稍后再试。",
   "Heard {words}. Now try {phrase}.": "听到了{words}。现在试试{phrase}。",
@@ -2099,19 +2094,19 @@ const simplifiedChinese = {
   "There it is": "就是它",
   "Same keys to hide it. You can pick a different shortcut in Settings.":
     "按相同的键即可隐藏。你可以在设置中更换快捷键。",
-  "No answer, so SkyFall stopped": "没有回应，SkyFall 已停止",
+  "No answer, so Aether stopped": "没有回应，Aether 已停止",
   Stopped: "已停止",
-  "SkyFall waits 24 seconds, then cancels to be safe.":
-    "SkyFall 会等待 24 秒，然后为安全起见取消。",
+  "Aether waits 24 seconds, then cancels to be safe.":
+    "Aether 会等待 24 秒，然后为安全起见取消。",
   "Everything is still as it was, in case you cancelled by accident.":
     "一切保持原样，如果你是误取消，可以重试。",
   Discard: "放弃",
   "Ask me again": "再问我一次",
   "Did that work?": "成功了吗？",
-  "SkyFall clicked, but nothing on screen changed. It stopped so it doesn’t click twice.":
-    "SkyFall 已点按，但屏幕没有变化。为避免重复点按，它已停止。",
+  "Aether clicked, but nothing on screen changed. It stopped so it doesn’t click twice.":
+    "Aether 已点按，但屏幕没有变化。为避免重复点按，它已停止。",
   "Look again": "再看一次",
-  "Getting SkyFall {version}": "正在下载 SkyFall {version}",
+  "Getting Aether {version}": "正在下载 Aether {version}",
   "It restarts in a few seconds and keeps your settings.":
     "几秒内会重新启动，并保留你的设置。",
   Restart: "重新启动",
@@ -2129,15 +2124,15 @@ const simplifiedChinese = {
   "Connecting to ChatGPT": "正在连接到 ChatGPT",
   "There isn’t enough free space for the ChatGPT connector.":
     "可用空间不足，无法安装 ChatGPT 连接器。",
-  "The ChatGPT connector didn’t arrive intact, so SkyFall threw it away. Try again.":
-    "ChatGPT 连接器下载不完整，SkyFall 已将其删除。请重试。",
+  "The ChatGPT connector didn’t arrive intact, so Aether threw it away. Try again.":
+    "ChatGPT 连接器下载不完整，Aether 已将其删除。请重试。",
   "The ChatGPT connector couldn’t be downloaded. Check your internet connection.":
     "无法下载 ChatGPT 连接器。请检查网络连接。",
   "Turn on Voice first.": "请先打开语音。",
   "That setting couldn’t be changed.": "无法更改此设置。",
-  "SkyFall couldn’t see the screen.": "SkyFall 无法看到屏幕。",
-  "SkyFall can’t turn this language into text on this computer yet. Type instead, or choose another language.":
-    "SkyFall 目前无法在这台电脑上将此语言转成文字。请改用打字，或选择其他语言。",
+  "Aether couldn’t see the screen.": "Aether 无法看到屏幕。",
+  "Aether can’t turn this language into text on this computer yet. Type instead, or choose another language.":
+    "Aether 目前无法在这台电脑上将此语言转成文字。请改用打字，或选择其他语言。",
   "Your plan has no model that can see the screen yet.":
     "你的套餐中还没有能查看屏幕的模型。",
   "None of its models can see pictures. Load one that can, or type its name.":
@@ -2180,15 +2175,15 @@ const simplifiedChinese = {
   "Your server": "你的服务器",
   "On-device AI": "本机 AI",
   "Use another AI": "使用其他 AI",
-  "SkyFall can’t hear you": "SkyFall 听不到你",
-  "Check that the microphone is on and that SkyFall may use it. You can still type.":
-    "请检查麦克风是否已打开，以及 SkyFall 是否可以使用它。你仍可以打字。",
-  "SkyFall isn’t allowed to click": "SkyFall 没有点按权限",
-  "Turn on “Click and type” and SkyFall will finish this for you.":
-    "打开“点按和输入”，SkyFall 就会替你完成。",
+  "Aether can’t hear you": "Aether 听不到你",
+  "Check that the microphone is on and that Aether may use it. You can still type.":
+    "请检查麦克风是否已打开，以及 Aether 是否可以使用它。你仍可以打字。",
+  "Aether isn’t allowed to click": "Aether 没有点按权限",
+  "Turn on “Click and type” and Aether will finish this for you.":
+    "打开“点按和输入”，Aether 就会替你完成。",
   "Windows protects this window": "Windows 保护了此窗口",
-  "It’s running as administrator, so SkyFall can’t click here. You can do this step, then carry on.":
-    "它以管理员身份运行，因此 SkyFall 无法在此点按。你可以自己完成这一步，然后继续。",
+  "It’s running as administrator, so Aether can’t click here. You can do this step, then carry on.":
+    "它以管理员身份运行，因此 Aether 无法在此点按。你可以自己完成这一步，然后继续。",
   "ChatGPT needs you to sign in": "ChatGPT 需要你登录",
   "Sign in to carry on. Your settings are still here.":
     "登录后即可继续。你的设置仍在。",
@@ -2245,14 +2240,14 @@ const simplifiedChinese = {
   "Tells you in plain words, and what to do next.":
     "用简单的话解释，并告诉你下一步。",
   "You’re in control": "一切由你掌控",
-  "Say or press Stop at any time to end what SkyFall is doing.":
-    "随时说“停止”或按停止，即可结束 SkyFall 的操作。",
+  "Say or press Stop at any time to end what Aether is doing.":
+    "随时说“停止”或按停止，即可结束 Aether 的操作。",
   "Some access is still off": "部分权限仍未打开",
   "You can turn it on now, or carry on and do it later.":
     "你可以现在打开，也可以继续，稍后再设置。",
-  "Let SkyFall help on screen": "让 SkyFall 在屏幕上协助你",
-  "macOS asks you to allow two things. Drag SkyFall into each list and you’re done.":
-    "macOS 需要你允许两项权限。将 SkyFall 拖入每个列表即可。",
+  "Let Aether help on screen": "让 Aether 在屏幕上协助你",
+  "macOS asks you to allow two things. Drag Aether into each list and you’re done.":
+    "macOS 需要你允许两项权限。将 Aether 拖入每个列表即可。",
   "Your desktop asks once. Pick a screen, turn on remote interaction, then press Share.":
     "桌面只会询问一次。选择屏幕，打开远程交互，然后按“共享”。",
   "This one happens on your real computer, and it’s easy to undo.":
@@ -2260,13 +2255,13 @@ const simplifiedChinese = {
   "Ask to switch it back whenever you like.": "随时可以让它切换回来。",
   "How do I make text bigger?": "怎么把文字放大？",
   "Ask how, and it shows you where to click.": "问它怎么做，它会告诉你点哪里。",
-  "Click it yourself, or ask SkyFall to do it.":
-    "你可以自己点按，或让 SkyFall 来做。",
+  "Click it yourself, or ask Aether to do it.":
+    "你可以自己点按，或让 Aether 来做。",
   "Before it moves, sends or buys anything, it checks with you.":
     "在移动、发送或购买任何内容之前，它会先询问你。",
   "That’s all it takes": "就这么简单",
-  "SkyFall always asks before a step like that.":
-    "执行这类步骤前，SkyFall 总会先询问。",
+  "Aether always asks before a step like that.":
+    "执行这类步骤前，Aether 总会先询问。",
   "Menu bar": "菜单栏",
   Dock: "程序坞",
   Tray: "托盘",
@@ -2278,8 +2273,8 @@ const simplifiedChinese = {
   "Then “Click 6”": "然后说“Click 6”",
   "To the clipboard": "复制到剪贴板",
   "Seconds of video": "秒视频",
-  "The local model isn’t part of this version of SkyFall.":
-    "此版本的 SkyFall 不包含本地模型。",
+  "The local model isn’t part of this version of Aether.":
+    "此版本的 Aether 不包含本地模型。",
   "I couldn’t locate that control.": "找不到该控件。",
   "Ask a follow-up…": "继续提问…",
   Send: "发送",
@@ -2297,26 +2292,26 @@ const simplifiedChinese = {
   "Recording what you do works on Windows only.":
     "录制你的操作只适用于 Windows。",
   "Finish or stop the current task first.": "请先完成或停止当前任务。",
-  "SkyFall doesn’t record {name}.": "SkyFall 不会录制 {name}。",
+  "Aether doesn’t record {name}.": "Aether 不会录制 {name}。",
   "No window was chosen. Nothing was recorded.":
     "没有选择窗口。没有录制任何内容。",
   "Recording isn’t available right now.": "现在无法录制。",
   Answering: "正在回答",
-  "Press + below the list, then choose SkyFall. Finder shows where it is.":
-    "点按列表下方的 +，然后选择 SkyFall。访达会显示它的位置。",
-  "Drag SkyFall into the list": "将 SkyFall 拖到列表中",
+  "Press + below the list, then choose Aether. Finder shows where it is.":
+    "点按列表下方的 +，然后选择 Aether。访达会显示它的位置。",
+  "Drag Aether into the list": "将 Aether 拖到列表中",
   "This turns on “Click and type”. Your Mac may ask for Touch ID.":
     "这会打开“点按和输入”。Mac 可能会要求使用触控 ID。",
   "This turns on “See your screen”. If your Mac offers “Quit & Reopen”, choose it.":
     "这会打开“查看屏幕”。如果 Mac 显示“退出并重新打开”，请选择它。",
   "Not now": "暂时不要",
-  "Add SkyFall to the list": "将 SkyFall 添加到列表",
+  "Add Aether to the list": "将 Aether 添加到列表",
   "Paused. You took over.": "已暂停。你接管了操作。",
   Paused: "已暂停",
   "Carry on": "继续",
   "You can keep working.": "你可以继续工作。",
-  "SkyFall asks again": "SkyFall 会重新询问",
-  "SkyFall asks less now": "SkyFall 现在会少问一些",
+  "Aether asks again": "Aether 会重新询问",
+  "Aether asks less now": "Aether 现在会少问一些",
   "It checks with you only when it matters, like before paying or deleting. You can go back to approving every step.":
     "只在重要操作前询问你，例如付款或删除。你可以改回逐步批准。",
   "You switched AI, so it checks with you before anything that matters.":
@@ -2327,8 +2322,8 @@ const simplifiedChinese = {
   "Turn on microphone": "打开麦克风",
   "Turn on access": "打开权限",
   "Updates are off": "更新已关闭",
-  "SkyFall doesn’t check for updates yet. It will once it has its own releases.":
-    "SkyFall 目前还不检查更新。有了自己的版本发布后才会检查。",
+  "Aether doesn’t check for updates yet. It will once it has its own releases.":
+    "Aether 目前还不检查更新。有了自己的版本发布后才会检查。",
   "Stopped.": "已停止。",
   "Stopped. Press Esc again to hide.": "已停止。再按一次 Esc 可隐藏。",
   "Opening {name}": "正在打开 {name}",
@@ -2341,7 +2336,7 @@ const simplifiedChinese = {
   "Try again": "重试",
   "Looking at your screen": "正在查看你的屏幕",
   "Couldn’t find that on your screen.": "在屏幕上找不到它。",
-  "Ask SkyFall": "询问 SkyFall",
+  "Ask Aether": "询问 Aether",
   "Stop listening": "停止聆听",
   "Settings…": "设置…",
   "Check for updates": "检查更新",
@@ -2381,9 +2376,9 @@ const simplifiedChinese = {
     "其他应用已在使用这些键。请选择其他键。",
   "Press to start talking and press again to send. On the bar, hold the microphone button and let go to send.":
     "按一下开始说话，再按一下发送。在栏上按住麦克风按钮，松开即发送。",
-  "The shortcut that opens SkyFall": "打开 SkyFall 的快捷键",
+  "The shortcut that opens Aether": "打开 Aether 的快捷键",
   "The emergency stop": "紧急停止",
-  "Show SkyFall in": "SkyFall 显示在",
+  "Show Aether in": "Aether 显示在",
   Both: "两者",
   "Open at login": "登录时打开",
   More: "更多",
@@ -2417,7 +2412,7 @@ const simplifiedChinese = {
     "新 AI 可用之前，当前的 AI 会保持连接。",
   "Say it instead of typing": "用说话代替打字",
   "You can still type": "你仍可以打字",
-  "Start listening when SkyFall opens": "打开 SkyFall 时开始聆听",
+  "Start listening when Aether opens": "打开 Aether 时开始聆听",
   "{service} hears you directly while you talk.":
     "说话时，{service} 会直接听到你的声音。",
   "Turn speech into text on {computer}": "在{computer}上把语音转成文字",
@@ -2439,7 +2434,7 @@ const simplifiedChinese = {
   "Slower. You approve each step.": "较慢。每一步都由你批准。",
   Never: "从不",
   "Never asks": "从不询问",
-  "SkyFall acts without checking with you.": "SkyFall 会直接操作，不再询问。",
+  "Aether acts without checking with you.": "Aether 会直接操作，不再询问。",
   "A wrong click could send, buy or delete something. Stop still works at any time.":
     "误点可能会发送、购买或删除内容。你仍可随时停止。",
   "You can always say or press Stop.": "你随时可以说“停止”或按停止。",
@@ -2447,13 +2442,13 @@ const simplifiedChinese = {
   "Test everything": "全部测试",
   "Testing…": "正在测试…",
   "Tested just now. Everything works.": "刚刚测试过。一切正常。",
-  "Your desktop doesn’t let apps set this. Add a shortcut in its keyboard settings that opens SkyFall.":
-    "你的桌面不允许应用设置快捷键。请在键盘设置中添加打开 SkyFall 的快捷键。",
-  "Opens and hides SkyFall from any app.": "在任何应用中打开或隐藏 SkyFall。",
+  "Your desktop doesn’t let apps set this. Add a shortcut in its keyboard settings that opens Aether.":
+    "你的桌面不允许应用设置快捷键。请在键盘设置中添加打开 Aether 的快捷键。",
+  "Opens and hides Aether from any app.": "在任何应用中打开或隐藏 Aether。",
   "What you can say": "你可以说什么",
   "Quick commands that skip your AI": "无需 AI 的快捷指令",
   Instructions: "指令",
-  "How SkyFall should work with you": "SkyFall 应如何配合你",
+  "How Aether should work with you": "Aether 应如何配合你",
   "Pause when I move the mouse": "移动鼠标时暂停",
   Easily: "灵敏",
   Less: "迟缓",
@@ -2471,14 +2466,14 @@ const simplifiedChinese = {
     "会随你的请求发送给 {service}。请勿填写密码。",
   Save: "保存",
   "Check every day": "每天检查",
-  "SkyFall keeps itself up to date": "SkyFall 会自动保持最新",
+  "Aether keeps itself up to date": "Aether 会自动保持最新",
   "Once a day, it gets new versions from GitHub and installs them when you quit. GitHub sees your internet address, but nothing you say or do.":
     "每天从 GitHub 获取一次新版本，并在你退出时安装。GitHub 能看到你的网络地址，但看不到你说了什么或做了什么。",
   "This copy can’t update itself. Download the new one.":
     "这个副本无法自行更新。请下载新版本。",
   "Update automatically": "自动更新",
   "Restart to update": "重新启动以更新",
-  "SkyFall checks for updates": "SkyFall 会检查更新",
+  "Aether checks for updates": "Aether 会检查更新",
   "Once a day, it asks GitHub if there’s a new version. GitHub sees your internet address, but nothing you say or do.":
     "每天向 GitHub 询问一次是否有新版本。GitHub 能看到你的网络地址，但看不到你说了什么或做了什么。",
   "Keep on": "保持开启",
@@ -2499,9 +2494,9 @@ const simplifiedChinese = {
   Back: "返回",
   "Step {now} of {total}": "第 {now} 步，共 {total} 步",
   "Your computer, by voice": "用声音操作电脑",
-  "Say what you want, or type it. SkyFall sees your screen and does the clicking.":
-    "说出或输入你的需求。SkyFall 会查看屏幕并替你点按。",
-  "Set up SkyFall": "设置 SkyFall",
+  "Say what you want, or type it. Aether sees your screen and does the clicking.":
+    "说出或输入你的需求。Aether 会查看屏幕并替你点按。",
+  "Set up Aether": "设置 Aether",
   "Voice needs one more step": "语音还需要一步",
   "The built-in voice isn’t in the Linux app yet. You can add it with a short guide, or type for now.":
     "Linux 应用尚未内置语音。你可以按简短指南添加，或者先用打字。",
@@ -2509,11 +2504,11 @@ const simplifiedChinese = {
   "Type for now": "先用打字",
   "The microphone is off": "麦克风已关闭",
   "Microphone is off": "麦克风已关闭",
-  "Wrong button? Easy to fix. macOS only asks once, so the switch is now in System Settings. SkyFall takes you straight to it.":
-    "按错了？很容易解决。macOS 只询问一次，开关现在在“系统设置”中。SkyFall 会直接带你过去。",
-  "Windows keeps the switch in Settings. SkyFall takes you straight to it.":
-    "Windows 的开关在“设置”中。SkyFall 会直接带你过去。",
-  "Let SkyFall hear you": "让 SkyFall 听到你",
+  "Wrong button? Easy to fix. macOS only asks once, so the switch is now in System Settings. Aether takes you straight to it.":
+    "按错了？很容易解决。macOS 只询问一次，开关现在在“系统设置”中。Aether 会直接带你过去。",
+  "Windows keeps the switch in Settings. Aether takes you straight to it.":
+    "Windows 的开关在“设置”中。Aether 会直接带你过去。",
+  "Let Aether hear you": "让 Aether 听到你",
   "Press the button, then choose Allow when your Mac asks. Your speech turns into text right on this Mac.":
     "按下按钮，当 Mac 询问时选择“允许”。你的语音会直接在这台 Mac 上转成文字。",
   "Press the button and start talking. Your speech turns into text right on this computer.":
@@ -2545,13 +2540,12 @@ const simplifiedChinese = {
   "Click “{name}”?": "点按“{name}”？",
   "Double-click “{name}”?": "双击“{name}”？",
   "Right-click “{name}”?": "右键点按“{name}”？",
-  "SkyFall will press {keys} in {app}.": "SkyFall 将在 {app} 中按下 {keys}。",
-  "SkyFall will press {keys}.": "SkyFall 将按下 {keys}。",
-  "SkyFall will click “{name}” in {app}.":
-    "SkyFall 将在 {app} 中点按“{name}”。",
-  "SkyFall will click “{name}”.": "SkyFall 将点按“{name}”。",
-  "SkyFall can’t read what this button does. Check the picture first.":
-    "SkyFall 无法识别这个按钮的作用。请先查看图片。",
+  "Aether will press {keys} in {app}.": "Aether 将在 {app} 中按下 {keys}。",
+  "Aether will press {keys}.": "Aether 将按下 {keys}。",
+  "Aether will click “{name}” in {app}.": "Aether 将在 {app} 中点按“{name}”。",
+  "Aether will click “{name}”.": "Aether 将点按“{name}”。",
+  "Aether can’t read what this button does. Check the picture first.":
+    "Aether 无法识别这个按钮的作用。请先查看图片。",
   "Pay for this?": "要付款吗？",
   "Don’t pay": "不付款",
   "Delete this?": "要删除吗？",
@@ -2584,10 +2578,10 @@ const simplifiedChinese = {
   "Scroll to the end first": "请先滚动到末尾",
   "Starting voice…": "正在启动语音识别…",
 
-  "Part of SkyFall’s voice is missing. Install SkyFall again to use it. You can still type.":
-    "SkyFall 的语音识别组件不完整。要使用语音，请重新安装 SkyFall。仍可输入文字。",
-  "Voice couldn’t start. Try again, or reopen SkyFall. You can still type.":
-    "无法启动语音识别。请重试或重新打开 SkyFall。仍可输入文字。",
+  "Part of Aether’s voice is missing. Install Aether again to use it. You can still type.":
+    "Aether 的语音识别组件不完整。要使用语音，请重新安装 Aether。仍可输入文字。",
+  "Voice couldn’t start. Try again, or reopen Aether. You can still type.":
+    "无法启动语音识别。请重试或重新打开 Aether。仍可输入文字。",
   "Voice stopped unexpectedly. Try again.": "语音识别意外停止。请重试。",
   "Choose TrustedRouter for this key.": "要使用此密钥，请选择 TrustedRouter。",
 
@@ -2598,8 +2592,7 @@ const simplifiedChinese = {
   "Paused · The target changed. Ask again.":
     "已暂停 · 目标已改变，请重新发出指令。",
 
-  "Focus a window before opening SkyFall.":
-    "打开 SkyFall 前，请先选中目标窗口。",
+  "Focus a window before opening Aether.": "打开 Aether 前，请先选中目标窗口。",
 
   "Use one active display on niri or Sway.":
     "在 niri 或 Sway 中，请只启用一台显示器。",
@@ -2607,8 +2600,8 @@ const simplifiedChinese = {
   "Cannot read the Wayland session.": "无法读取 Wayland 会话。",
 
   "Display changed. Ask again.": "显示设置已更改。请重新发出指令。",
-  "Pointer outside the display SkyFall is working on.":
-    "指针不在 SkyFall 正在使用的显示器上。",
+  "Pointer outside the display Aether is working on.":
+    "指针不在 Aether 正在使用的显示器上。",
   Marked: "已标记",
   "Say or type “click 1” or “hide numbers”.":
     "请说出或输入“click 1”或“hide numbers”。",
@@ -2635,8 +2628,8 @@ const simplifiedChinese = {
     "已找到 Hyprland 工具。请仅使用一台显示器。",
   "X11 input via xdotool.": "通过 xdotool 在 X11 中输入。",
   "Install grim to capture your display.": "请安装 grim 以截取屏幕画面。",
-  "Drag to move SkyFall": "拖动以移动 SkyFall",
-  "Ask SkyFall…": "问问 SkyFall…",
+  "Drag to move Aether": "拖动以移动 Aether",
+  "Ask Aether…": "问问 Aether…",
   Command: "指令",
   Settings: "设置",
   Close: "关闭",
@@ -2664,10 +2657,10 @@ const simplifiedChinese = {
   Listening: "正在聆听",
   Working: "正在处理",
 
-  "Quit SkyFall": "退出 SkyFall",
-  "SkyFall · Sharing screen and microphone": "SkyFall · 正在共享屏幕和麦克风",
-  "SkyFall · Listening": "SkyFall · 正在聆听",
-  "SkyFall · Working": "SkyFall · 正在处理",
+  "Quit Aether": "退出 Aether",
+  "Aether · Sharing screen and microphone": "Aether · 正在共享屏幕和麦克风",
+  "Aether · Listening": "Aether · 正在聆听",
+  "Aether · Working": "Aether · 正在处理",
   "Listening…": "正在聆听…",
 
   "Whisper didn’t recognize a command. Try again or type it.":
@@ -2733,10 +2726,10 @@ const simplifiedChinese = {
   Later: "稍后",
   OK: "确定",
   "Checking for updates…": "正在检查更新…",
-  "SkyFall is up to date": "SkyFall 已是最新版本",
+  "Aether is up to date": "Aether 已是最新版本",
   "You’re running {version}. No newer compatible download is available.":
     "当前版本为 {version}，没有可用的兼容更新。",
-  "SkyFall {version} is available": "SkyFall {version} 已发布",
+  "Aether {version} is available": "Aether {version} 已发布",
   "Current version {version}. Download the update now? You’ll choose when to restart.":
     "当前版本为 {version}。现在下载更新吗？你可以自行选择重启时间。",
   "Current version {version}. Open the release page to update this installation manually.":
@@ -2745,7 +2738,7 @@ const simplifiedChinese = {
   "View release": "查看版本",
   "Update downloaded": "更新已下载",
 
-  "SkyFall {version} is ready": "SkyFall {version} 已准备就绪",
+  "Aether {version} is ready": "Aether {version} 已准备就绪",
 
   "A session is active": "会话正在进行中",
   "Stop the session before restarting.": "请先停止会话，再重启。",
@@ -2776,8 +2769,8 @@ const simplifiedChinese = {
   "Sign-in cancelled.": "登录已取消。",
   "Microphone access is restricted by this Mac’s policy.":
     "这台 Mac 的策略限制了麦克风访问。",
-  "Turn on SkyFall in System Settings → Privacy & Security → Microphone. Then quit and reopen SkyFall.":
-    "请在“系统设置 → 隐私与安全性 → 麦克风”中启用 SkyFall，然后退出并重新打开 SkyFall。",
+  "Turn on Aether in System Settings → Privacy & Security → Microphone. Then quit and reopen Aether.":
+    "请在“系统设置 → 隐私与安全性 → 麦克风”中启用 Aether，然后退出并重新打开 Aether。",
 
   "Choose a connection in Settings and save before sharing your screen.":
     "请先在设置中选择连接方式并保存，再共享屏幕。",
@@ -2787,19 +2780,19 @@ const simplifiedChinese = {
   "The local model took more than {seconds} seconds to reply. Try a smaller model or a shorter request.":
     "本地模型超过 {seconds} 秒未回复。请换用更小的模型或缩短请求。",
   "No stop shortcut": "没有停止快捷键",
-  "Every stop shortcut SkyFall tried is in use. Esc and the Stop button still work.":
-    "SkyFall 尝试的停止快捷键都已被占用。Esc 和“停止”按钮仍然可用。",
+  "Every stop shortcut Aether tried is in use. Esc and the Stop button still work.":
+    "Aether 尝试的停止快捷键都已被占用。Esc 和“停止”按钮仍然可用。",
   "Stop shortcut changed": "停止快捷键已更改",
-  "{wanted} is in use, so {keys} stops SkyFall from any app now. Esc and the Stop button still work.":
-    "{wanted} 已被占用，现在在任何应用中按 {keys} 都能停止 SkyFall。Esc 和“停止”按钮仍然可用。",
-  "Claude Code is signed in another way, not with your Claude subscription, so SkyFall didn’t use it.":
-    "Claude Code 是用其他方式登录的，不是你的 Claude 订阅，因此 SkyFall 没有使用它。",
+  "{wanted} is in use, so {keys} stops Aether from any app now. Esc and the Stop button still work.":
+    "{wanted} 已被占用，现在在任何应用中按 {keys} 都能停止 Aether。Esc 和“停止”按钮仍然可用。",
+  "Claude Code is signed in another way, not with your Claude subscription, so Aether didn’t use it.":
+    "Claude Code 是用其他方式登录的，不是你的 Claude 订阅，因此 Aether 没有使用它。",
   "Claude Code isn’t installed on this computer. Install it, then choose Claude again. Quick commands still work.":
     "这台电脑上没有安装 Claude Code。安装后再选择 Claude。快捷指令仍然可用。",
   "Claude Code isn’t signed in. Connect Claude in Settings. Quick commands still work.":
     "Claude Code 尚未登录。请在设置中连接 Claude。快捷指令仍然可用。",
-  "Claude Code started in a way SkyFall doesn’t allow, so SkyFall stopped it.":
-    "Claude Code 以 SkyFall 不允许的方式启动，因此 SkyFall 已将其停止。",
+  "Claude Code started in a way Aether doesn’t allow, so Aether stopped it.":
+    "Claude Code 以 Aether 不允许的方式启动，因此 Aether 已将其停止。",
   "Claude Code stopped unexpectedly. Nothing was done.":
     "Claude Code 意外停止。没有执行任何操作。",
   "Claude can’t be reached. Check your network connection.":
@@ -2814,39 +2807,38 @@ const simplifiedChinese = {
     "Claude 没有及时回答。没有执行任何操作。",
   "Claude is busy or having a problem right now. Try later.":
     "Claude 目前忙碌或出现问题。请稍后再试。",
-  "Claude’s answer couldn’t be used, so SkyFall ignored it. Nothing was done.":
-    "Claude 的回答无法使用，因此 SkyFall 忽略了它。没有执行任何操作。",
+  "Claude’s answer couldn’t be used, so Aether ignored it. Nothing was done.":
+    "Claude 的回答无法使用，因此 Aether 忽略了它。没有执行任何操作。",
   "Missing screen image.": "缺少屏幕画面。",
   "Paused · Claude took 20 rounds without finishing. Ask to carry on.":
     "已暂停 · Claude 进行了 20 轮仍未完成。如需继续，请再次发出指令。",
-  "Paused · SkyFall didn’t repeat a step it couldn’t confirm.":
-    "已暂停 · SkyFall 没有重复一个无法确认结果的步骤。",
-  "Paused · SkyFall carried on, but it can’t ask you about that step, so it didn’t run it. Do it yourself or ask again.":
-    "已暂停 · SkyFall 继续了任务，但无法就这一步询问你，所以没有执行。请自己完成或重新提出请求。",
+  "Paused · Aether didn’t repeat a step it couldn’t confirm.":
+    "已暂停 · Aether 没有重复一个无法确认结果的步骤。",
+  "Paused · Aether carried on, but it can’t ask you about that step, so it didn’t run it. Do it yourself or ask again.":
+    "已暂停 · Aether 继续了任务，但无法就这一步询问你，所以没有执行。请自己完成或重新提出请求。",
   "Paused · The app in front changed since the task was paused. Ask again.":
     "已暂停 · 任务暂停后，前台的应用已改变。请重新提出请求。",
-  "Paused · SkyFall started again with a task paused after step {count}. Carry on? SkyFall looks first and asks before it changes anything.":
-    "已暂停 · SkyFall 已重新启动，有一个任务在第 {count} 步后暂停。要继续吗？SkyFall 会先查看屏幕，并在更改任何内容前询问你。",
-  "Type what you were doing, and SkyFall will carry on from where it stopped. It looks first and asks before it changes anything.":
-    "输入你刚才在做的事，SkyFall 会从停下的地方继续。它会先查看屏幕，并在更改任何内容前询问你。",
-  "That task was paused too long ago, so SkyFall won’t carry it on. Ask again.":
-    "该任务暂停得太久了，SkyFall 不会继续它。请重新提出请求。",
-  "SkyFall couldn’t tell where that task stopped, so it won’t carry it on. Ask again.":
-    "SkyFall 无法确定该任务停在哪里，所以不会继续它。请重新提出请求。",
-  "Paused · SkyFall didn’t run that step. Ask again.":
-    "已暂停 · SkyFall 没有执行该步骤。请再次发出指令。",
-  "SkyFall tried other ways and stopped.":
-    "SkyFall 尝试了其他方法，然后停止了。",
-  "SkyFall isn’t using Claude. Connect it again in Settings.":
-    "SkyFall 目前没有使用 Claude。请在设置中重新连接。",
+  "Paused · Aether started again with a task paused after step {count}. Carry on? Aether looks first and asks before it changes anything.":
+    "已暂停 · Aether 已重新启动，有一个任务在第 {count} 步后暂停。要继续吗？Aether 会先查看屏幕，并在更改任何内容前询问你。",
+  "Type what you were doing, and Aether will carry on from where it stopped. It looks first and asks before it changes anything.":
+    "输入你刚才在做的事，Aether 会从停下的地方继续。它会先查看屏幕，并在更改任何内容前询问你。",
+  "That task was paused too long ago, so Aether won’t carry it on. Ask again.":
+    "该任务暂停得太久了，Aether 不会继续它。请重新提出请求。",
+  "Aether couldn’t tell where that task stopped, so it won’t carry it on. Ask again.":
+    "Aether 无法确定该任务停在哪里，所以不会继续它。请重新提出请求。",
+  "Paused · Aether didn’t run that step. Ask again.":
+    "已暂停 · Aether 没有执行该步骤。请再次发出指令。",
+  "Aether tried other ways and stopped.": "Aether 尝试了其他方法，然后停止了。",
+  "Aether isn’t using Claude. Connect it again in Settings.":
+    "Aether 目前没有使用 Claude。请在设置中重新连接。",
   "That request is too long to send to Claude. Nothing was sent.":
     "这个请求太长，无法发送给 Claude。没有发送任何内容。",
   "You’ve reached your Claude plan’s limit for now. Quick commands still work.":
     "你暂时已达到 Claude 套餐的用量上限。快捷指令仍然可用。",
   "You’ve reached your Claude plan’s limit until {time}. Quick commands still work.":
     "你已达到 Claude 套餐的用量上限，{time} 恢复。快捷指令仍然可用。",
-  "Claude Code signs you in on its own page in your browser. SkyFall never sees your password.":
-    "Claude Code 会在浏览器中用它自己的页面让你登录。SkyFall 永远看不到你的密码。",
+  "Claude Code signs you in on its own page in your browser. Aether never sees your password.":
+    "Claude Code 会在浏览器中用它自己的页面让你登录。Aether 永远看不到你的密码。",
   "Connect Claude": "连接 Claude",
   "Claude isn’t ready yet, so your current AI stays connected.":
     "Claude 还没准备好，所以当前的 AI 保持连接。",
@@ -2866,17 +2858,17 @@ const simplifiedChinese = {
   "Not installed": "未安装",
   "Claude Code isn’t on {computer} yet": "{computer}上还没有 Claude Code",
   "Signed in another way": "以其他方式登录",
-  "SkyFall only uses your Claude subscription sign-in":
-    "SkyFall 只使用你的 Claude 订阅登录",
+  "Aether only uses your Claude subscription sign-in":
+    "Aether 只使用你的 Claude 订阅登录",
   "Limit reached": "已达上限",
   "It comes back when your plan resets": "套餐重置后即可恢复",
-  "SkyFall isn’t using Claude": "SkyFall 目前没有使用 Claude",
+  "Aether isn’t using Claude": "Aether 目前没有使用 Claude",
   "Can’t tell": "无法确定",
   "Claude Code didn’t give a clear answer": "Claude Code 没有给出明确的回答",
-  "SkyFall couldn’t read that from Windows. Try again in a moment.":
-    "SkyFall 无法从 Windows 读取该信息。请稍后再试。",
-  "SkyFall reads device facts on Windows only.":
-    "SkyFall 仅在 Windows 上读取设备信息。",
+  "Aether couldn’t read that from Windows. Try again in a moment.":
+    "Aether 无法从 Windows 读取该信息。请稍后再试。",
+  "Aether reads device facts on Windows only.":
+    "Aether 仅在 Windows 上读取设备信息。",
   "{days} d {hours} h": "{days} 天 {hours} 小时",
   "{hours} h {minutes} min": "{hours} 小时 {minutes} 分钟",
   "{minutes} min": "{minutes} 分钟",
@@ -2931,20 +2923,20 @@ const simplifiedChinese = {
     "电池损耗严重：容量为原始容量的 {percent}%。",
   "Windows has been running for {time} since it last started.":
     "Windows 自上次启动以来已运行 {time}。",
-  "SkyFall changes device settings on Windows only.":
-    "SkyFall 只在 Windows 上更改设备设置。",
-  "SkyFall is running as administrator, so it changes nothing on this computer. Start it normally and ask again.":
-    "SkyFall 正以管理员身份运行，因此不会更改这台电脑上的任何设置。请正常启动后再试一次。",
+  "Aether changes device settings on Windows only.":
+    "Aether 只在 Windows 上更改设备设置。",
+  "Aether is running as administrator, so it changes nothing on this computer. Start it normally and ask again.":
+    "Aether 正以管理员身份运行，因此不会更改这台电脑上的任何设置。请正常启动后再试一次。",
   "Your computer is locked.": "电脑已锁定。",
   "Windows didn’t lock the computer.": "Windows 没有锁定电脑。",
   "Windows doesn’t report a sound device to change.":
     "Windows 没有报告可更改的声音设备。",
   "Windows doesn’t report a microphone to change.":
     "Windows 没有报告可更改的麦克风。",
-  "Windows doesn’t let SkyFall change this screen’s brightness. Use the screen’s own buttons or Settings › System › Display.":
-    "Windows 不允许 SkyFall 更改此屏幕的亮度。请使用屏幕自带的按钮，或前往 设置 › 系统 › 屏幕。",
-  "Windows didn’t make that change. SkyFall didn’t try again.":
-    "Windows 没有完成这项更改。SkyFall 没有再试。",
+  "Windows doesn’t let Aether change this screen’s brightness. Use the screen’s own buttons or Settings › System › Display.":
+    "Windows 不允许 Aether 更改此屏幕的亮度。请使用屏幕自带的按钮，或前往 设置 › 系统 › 屏幕。",
+  "Windows didn’t make that change. Aether didn’t try again.":
+    "Windows 没有完成这项更改。Aether 没有再试。",
   "The volume is already {after}%.": "音量已经是 {after}%。",
   "The volume is now {after}%. It was {before}%.":
     "音量现在是 {after}%，之前是 {before}%。",
@@ -2959,18 +2951,18 @@ const simplifiedChinese = {
   "Your microphone is muted.": "麦克风已静音。",
   "Your microphone is already on.": "麦克风已经打开。",
   "Your microphone is on again.": "麦克风已重新打开。",
-  "SkyFall can’t open that page.": "SkyFall 无法打开该页面。",
-  "Windows didn’t open Settings. SkyFall didn’t try again.":
-    "Windows 没有打开设置。SkyFall 没有再试。",
+  "Aether can’t open that page.": "Aether 无法打开该页面。",
+  "Windows didn’t open Settings. Aether didn’t try again.":
+    "Windows 没有打开设置。Aether 没有再试。",
   "Settings is open at {place}.": "已在设置中打开 {place}。",
-  "SkyFall doesn’t see an app called that with a window open.":
-    "SkyFall 没有看到打开着窗口、名为这个的应用。",
-  "That’s more windows than SkyFall closes at once.":
-    "窗口太多，SkyFall 不会一次全部关闭。",
+  "Aether doesn’t see an app called that with a window open.":
+    "Aether 没有看到打开着窗口、名为这个的应用。",
+  "That’s more windows than Aether closes at once.":
+    "窗口太多，Aether 不会一次全部关闭。",
   "{app} ({count} windows)": "{app}（{count} 个窗口）",
   "Close {app}?": "关闭 {app} 吗？",
-  "SkyFall asks it to close, as its close button does. It may ask you to save first.":
-    "SkyFall 会像点它的关闭按钮一样请求它关闭。它可能会先问你是否保存。",
+  "Aether asks it to close, as its close button does. It may ask you to save first.":
+    "Aether 会像点它的关闭按钮一样请求它关闭。它可能会先问你是否保存。",
   "End {app}?": "结束 {app} 吗？",
   "Its unsaved work is lost. This can’t be undone.":
     "未保存的工作会丢失。此操作无法撤销。",
@@ -2999,22 +2991,22 @@ const simplifiedChinese = {
   "Your apps close and unsaved work may be lost.":
     "你的应用会关闭，未保存的工作可能会丢失。",
   "Cancel the restart or shut down?": "取消重启或关机吗？",
-  "{app} changed since you saw it, so SkyFall left it.":
-    "{app} 在你看过之后有变化，所以 SkyFall 没有动它。",
+  "{app} changed since you saw it, so Aether left it.":
+    "{app} 在你看过之后有变化，所以 Aether 没有动它。",
   "{app} had already closed.": "{app} 已经关闭了。",
-  "{done} files went to the Recycle Bin. SkyFall left {skipped} that were in use or had changed.":
-    "{done} 个文件已移到回收站。SkyFall 保留了 {skipped} 个正在使用或已更改的文件。",
+  "{done} files went to the Recycle Bin. Aether left {skipped} that were in use or had changed.":
+    "{done} 个文件已移到回收站。Aether 保留了 {skipped} 个正在使用或已更改的文件。",
   "{done} files went to the Recycle Bin.": "{done} 个文件已移到回收站。",
-  "SkyFall cleans only your own Windows temp folder, and it couldn’t confirm that folder safely, so it changed nothing.":
-    "SkyFall 只清理你自己的 Windows 临时文件夹，但无法安全确认该文件夹，所以没有做任何更改。",
-  "The Recycle Bin is off for that drive, so the files would be deleted for good. SkyFall changed nothing.":
-    "该驱动器的回收站已关闭，文件会被永久删除。SkyFall 没有做任何更改。",
+  "Aether cleans only your own Windows temp folder, and it couldn’t confirm that folder safely, so it changed nothing.":
+    "Aether 只清理你自己的 Windows 临时文件夹，但无法安全确认该文件夹，所以没有做任何更改。",
+  "The Recycle Bin is off for that drive, so the files would be deleted for good. Aether changed nothing.":
+    "该驱动器的回收站已关闭，文件会被永久删除。Aether 没有做任何更改。",
   "{items} files older than a day, {size}, in {folder}, go to the Recycle Bin. Files in use are left.":
     "{folder} 中超过一天的 {items} 个文件（{size}）将移到回收站。正在使用的文件会保留。",
-  "SkyFall removed {done} files, but Windows didn’t put all of them in the Recycle Bin. Some may be deleted for good.":
-    "SkyFall 删除了 {done} 个文件，但 Windows 没有把它们全部放进回收站。有些可能已被永久删除。",
-  "That changed since you saw it, so SkyFall left it. Ask again to see it as it is now.":
-    "它在你看过之后有变化，所以 SkyFall 没有动它。再问一次即可查看现在的情况。",
+  "Aether removed {done} files, but Windows didn’t put all of them in the Recycle Bin. Some may be deleted for good.":
+    "Aether 删除了 {done} 个文件，但 Windows 没有把它们全部放进回收站。有些可能已被永久删除。",
+  "That changed since you saw it, so Aether left it. Ask again to see it as it is now.":
+    "它在你看过之后有变化，所以 Aether 没有动它。再问一次即可查看现在的情况。",
   "Windows has no saved network with exactly that name.":
     "Windows 没有名称完全相同的已保存网络。",
   "Asked {app} to close.": "已请求 {app} 关闭。",
@@ -3068,11 +3060,11 @@ const simplifiedChinese = {
   "The refresh rate is now {after} Hz. It was {before} Hz.":
     "刷新率现在是 {after} Hz。之前是 {before} Hz。",
   "{hz} Hz": "{hz} Hz",
-  "Windows doesn’t let SkyFall switch {what} here.":
-    "Windows 不允许 SkyFall 在这里切换{what}。",
+  "Windows doesn’t let Aether switch {what} here.":
+    "Windows 不允许 Aether 在这里切换{what}。",
   "Keep this display setting?": "保留此显示设置吗？",
-  "{after} now. SkyFall puts back {before} in {seconds} seconds unless you keep it.":
-    "现在是 {after}。除非你保留，否则 SkyFall 会在 {seconds} 秒后改回 {before}。",
+  "{after} now. Aether puts back {before} in {seconds} seconds unless you keep it.":
+    "现在是 {after}。除非你保留，否则 Aether 会在 {seconds} 秒后改回 {before}。",
   Keep: "保留",
   "Put back": "改回",
   "Windows didn’t keep it for after a restart.":
@@ -3080,8 +3072,8 @@ const simplifiedChinese = {
   "The display is {before} again.": "显示器已改回 {before}。",
   "Windows didn’t put the display back.": "Windows 没有改回显示设置。",
   "Use Settings › System › Display.": "请使用“设置 › 系统 › 屏幕”。",
-  "SkyFall couldn’t note this change in its journal, so it changed nothing.":
-    "SkyFall 无法在日志中记下这项更改，因此没有做任何更改。",
+  "Aether couldn’t note this change in its journal, so it changed nothing.":
+    "Aether 无法在日志中记下这项更改，因此没有做任何更改。",
   "Turn on Wi-Fi?": "打开 WLAN 吗？",
   "Turn off Wi-Fi?": "关闭 WLAN 吗？",
   "Turn on Bluetooth?": "打开蓝牙吗？",
@@ -3107,13 +3099,13 @@ const simplifiedChinese = {
   "Connecting a Bluetooth device": "连接蓝牙设备",
   "Wi-Fi": "WLAN",
   Bluetooth: "蓝牙",
-  "That is not a change SkyFall can make.": "这不是 SkyFall 可以进行的更改。",
-  "{what} has no supported way for SkyFall to change it.":
-    "{what} 没有可供 SkyFall 更改的受支持方式。",
+  "That is not a change Aether can make.": "这不是 Aether 可以进行的更改。",
+  "{what} has no supported way for Aether to change it.":
+    "{what} 没有可供 Aether 更改的受支持方式。",
   "Change it there.": "请在那里更改。",
-  "There’s no change of SkyFall’s to undo.": "没有可撤销的 SkyFall 更改。",
-  "That was changed again since, so SkyFall left it as it is.":
-    "之后它又被更改过，所以 SkyFall 保持原样。",
+  "There’s no change of Aether’s to undo.": "没有可撤销的 Aether 更改。",
+  "That was changed again since, so Aether left it as it is.":
+    "之后它又被更改过，所以 Aether 保持原样。",
   "Put back.": "已恢复。",
   "Set the volume to {level}%?": "将音量设为 {level}%？",
   "Set the screen brightness to {level}%?": "将屏幕亮度设为 {level}%？",
@@ -3122,7 +3114,7 @@ const simplifiedChinese = {
   "Mute your microphone?": "将麦克风静音？",
   "Turn your microphone on?": "打开麦克风？",
   "Lock your computer?": "锁定电脑？",
-  "Undo SkyFall’s last change?": "撤销 SkyFall 的上一次更改？",
+  "Undo Aether’s last change?": "撤销 Aether 的上一次更改？",
   "Open {place}?": "打开 {place}？",
   // Schedules (Phase 7D).
   "New schedule": "新计划",
@@ -3160,20 +3152,20 @@ const simplifiedChinese = {
   "{name} is waiting for you.": "{name} 正在等你。",
   "{name} was missed while the laptop was off.":
     "笔记本电脑关闭期间错过了 {name}。",
-  "SkyFall couldn’t read that schedule. Try: schedule battery check daily at 9:00.":
-    "SkyFall 无法读懂这个计划。试试：schedule battery check daily at 9:00",
+  "Aether couldn’t read that schedule. Try: schedule battery check daily at 9:00.":
+    "Aether 无法读懂这个计划。试试：schedule battery check daily at 9:00",
   "That schedule wasn’t approved in time. Type it again.":
     "这个计划没有及时批准。请重新输入。",
   "It changed before you approved it. Type it again.":
     "在你批准之前它已更改。请重新输入。",
-  "SkyFall keeps at most 100 schedules. Delete one first.":
-    "SkyFall 最多保留 100 个计划。请先删除一个。",
+  "Aether keeps at most 100 schedules. Delete one first.":
+    "Aether 最多保留 100 个计划。请先删除一个。",
   "There is no saved workflow with that name.": "没有这个名称的已保存工作流。",
   "A workflow that needs inputs can’t be scheduled.":
     "需要输入的工作流无法加入计划。",
   "Only the procedure’s own Tier 2 steps can be named.":
     "只能指定该流程自己的第 2 级步骤。",
-  "SkyFall can’t schedule that.": "SkyFall 无法为此创建计划。",
+  "Aether can’t schedule that.": "Aether 无法为此创建计划。",
   "Battery check": "电池检查",
   "Processor check": "处理器检查",
   "Memory check": "内存检查",
@@ -3206,19 +3198,19 @@ const simplifiedChinese = {
   "It runs by itself and only reads. If the laptop is off then, it is skipped.":
     "它会自动运行，只读取信息。如果那时笔记本电脑关闭，就会跳过。",
   "It will wait for you to press Run now.": "它会等你按“立即运行”。",
-  "Nothing SkyFall can repeat was recorded. Nothing was saved.":
-    "没有录到 SkyFall 能重复的操作。没有保存任何内容。",
-  "SkyFall learned {count} steps. Look them over in Tasks, then type “save this as” and a name.":
-    "SkyFall 学会了 {count} 个步骤。在任务列表中查看后，输入“save this as”和一个名称。",
+  "Nothing Aether can repeat was recorded. Nothing was saved.":
+    "没有录到 Aether 能重复的操作。没有保存任何内容。",
+  "Aether learned {count} steps. Look them over in Tasks, then type “save this as” and a name.":
+    "Aether 学会了 {count} 个步骤。在任务列表中查看后，输入“save this as”和一个名称。",
   "There is nothing to save. Type “watch how I do this” first.":
     "没有可保存的内容。请先输入“watch how I do this”。",
   "Look the steps over in Tasks first.": "请先在任务列表中查看这些步骤。",
   "Use a short name with letters, numbers, spaces or hyphens.":
     "请使用由字母、数字、空格或连字符组成的简短名称。",
   "A procedure with that name already exists.": "已有同名的流程。",
-  "SkyFall keeps at most 200 procedures. Delete one first.":
-    "SkyFall 最多保存 200 个流程。请先删除一个。",
-  "SkyFall couldn’t save that.": "SkyFall 无法保存。",
+  "Aether keeps at most 200 procedures. Delete one first.":
+    "Aether 最多保存 200 个流程。请先删除一个。",
+  "Aether couldn’t save that.": "Aether 无法保存。",
   "Discarded. Nothing was saved.": "已丢弃。没有保存任何内容。",
   "Saved “{name}”.": "已保存“{name}”。",
   "Only reads": "只读取",
@@ -3273,7 +3265,7 @@ const simplifiedChinese = {
   "“{name}” didn’t run. Nothing changed.": "“{name}”没有运行。没有任何更改。",
   "Step {n} didn’t run.": "第 {n} 步没有运行。",
   "Steps {from} to {to} didn’t run.": "第 {from} 到 {to} 步没有运行。",
-  "SkyFall couldn’t do that step.": "SkyFall 无法完成这一步。",
+  "Aether couldn’t do that step.": "Aether 无法完成这一步。",
   "Stopped at step {n} of {count}.": "在第 {n} 步（共 {count} 步）停止。",
   "Stopped at step {n} of {count}:": "在第 {n} 步（共 {count} 步）停止：",
   "“{name}”: {done} of {count} steps done.":
@@ -3281,12 +3273,12 @@ const simplifiedChinese = {
   "Can’t be undone": "无法撤销",
   "Built in · {count} steps": "内置 · {count} 步",
   "Yours · {count} steps": "你的 · {count} 步",
-  "SkyFall couldn’t read its journal. Nothing was changed.":
-    "SkyFall 无法读取它的日志。没有任何更改。",
+  "Aether couldn’t read its journal. Nothing was changed.":
+    "Aether 无法读取它的日志。没有任何更改。",
   "Undo the last change": "撤销上一次更改",
   "Run “{name}”": "运行“{name}”",
   Overview: "概览",
-  "What SkyFall changed": "SkyFall 更改了什么",
+  "What Aether changed": "Aether 更改了什么",
   "Nothing yet.": "暂时没有。",
   Undo: "撤销",
   History: "历史记录",
@@ -3298,19 +3290,19 @@ const simplifiedChinese = {
   "Keep it on": "保持开启",
   "Leave mode": "退出模式",
   "No mode is on. Nothing changed.": "没有开启的模式。没有任何更改。",
-  "Not changed by SkyFall: {place}": "SkyFall 不更改：{place}",
+  "Not changed by Aether: {place}": "Aether 不更改：{place}",
   "Only you can leave a mode, in your own words.":
     "只有你本人用自己的话才能退出模式。",
   "Only you can start a mode, in your own words.":
     "只有你本人用自己的话才能开始模式。",
-  "SkyFall couldn’t note the mode, so it changed nothing.":
-    "SkyFall 无法记下该模式，因此没有做任何更改。",
-  "SkyFall uses less of the laptop": "SkyFall 少占用电脑资源",
+  "Aether couldn’t note the mode, so it changed nothing.":
+    "Aether 无法记下该模式，因此没有做任何更改。",
+  "Aether uses less of the laptop": "Aether 少占用电脑资源",
   Start: "开始",
   "Start {mode} mode?": "开始{mode}模式？",
-  "Suggestions and SkyFall’s notifications wait": "建议和 SkyFall 的通知会暂缓",
-  "That isn’t an app name SkyFall can keep.":
-    "这不是 SkyFall 可以保存的应用名称。",
+  "Suggestions and Aether’s notifications wait": "建议和 Aether 的通知会暂缓",
+  "That isn’t an app name Aether can keep.":
+    "这不是 Aether 可以保存的应用名称。",
   "There’s no such mode.": "没有这个模式。",
   "To set up a mode, type it in the bar.": "要设置模式，请在栏中输入。",
   "{count} setting changed since stayed as you left it.":
@@ -3321,11 +3313,11 @@ const simplifiedChinese = {
   "{mode} mode is off.": "{mode}模式已关闭。",
   "{mode} mode is on.": "{mode}模式已开启。",
   "{mode} mode is on. Leave it first.": "{mode}模式已开启。请先退出。",
-  "{mode} mode was on when SkyFall stopped. Leave it now?":
-    "SkyFall 停止时{mode}模式是开启的。现在退出吗？",
+  "{mode} mode was on when Aether stopped. Leave it now?":
+    "Aether 停止时{mode}模式是开启的。现在退出吗？",
   "{mode} mode will close {apps}.": "{mode}模式将关闭 {apps}。",
-  "“Leave mode” puts back what SkyFall changed.":
-    "“退出模式”会恢复 SkyFall 更改的内容。",
+  "“Leave mode” puts back what Aether changed.":
+    "“退出模式”会恢复 Aether 更改的内容。",
   Gaming: "游戏",
   Presentation: "演示",
   Quiet: "安静",
@@ -3341,12 +3333,12 @@ const simplifiedChinese = {
   "Give at least one step after the colon.": "请在冒号后至少写一个步骤。",
   "A playbook has at most 12 steps.": "一个操作手册最多 12 步。",
   "Locking can only be the last step.": "锁定只能是最后一步。",
-  "SkyFall keeps at most 50 playbooks. Delete one first.":
-    "SkyFall 最多保存 50 个操作手册。请先删除一个。",
+  "Aether keeps at most 50 playbooks. Delete one first.":
+    "Aether 最多保存 50 个操作手册。请先删除一个。",
   "Built-in playbooks can’t be changed. Make your own with “new playbook”.":
     "内置操作手册无法更改。用“new playbook”创建你自己的。",
-  "SkyFall can’t use “{words}” as a playbook step. Nothing was saved.":
-    "SkyFall 不能把“{words}”用作操作手册步骤。没有保存任何内容。",
+  "Aether can’t use “{words}” as a playbook step. Nothing was saved.":
+    "Aether 不能把“{words}”用作操作手册步骤。没有保存任何内容。",
   "Steps it can use: volume, mute, mic mute, brightness, Wi-Fi, Bluetooth, hotspot, power plan, lock, clean temporary files, empty the Recycle Bin and the six checks.":
     "可用的步骤：音量、静音、麦克风静音、亮度、Wi-Fi、蓝牙、热点、电源计划、锁定、清理临时文件、清空回收站和六项检查。",
   "Saved “{name}” with {count} steps.": "已保存“{name}”，共 {count} 步。",
@@ -3379,8 +3371,8 @@ const simplifiedChinese = {
   "Didn’t happen": "没有发生",
   "Not made": "未进行",
   "Asked you first": "已先询问你",
-  "Unknown: SkyFall stopped before it heard back":
-    "未知：SkyFall 在收到结果前停止了",
+  "Unknown: Aether stopped before it heard back":
+    "未知：Aether 在收到结果前停止了",
   Processor: "处理器",
   Memory: "内存",
   Graphics: "图形",
@@ -3390,7 +3382,7 @@ const simplifiedChinese = {
   "A device change": "一项设备更改",
   // Stored data (P5-screen).
   "Export stored data": "导出存储的数据",
-  "Couldn’t read what SkyFall keeps.": "无法读取 SkyFall 保存的内容。",
+  "Couldn’t read what Aether keeps.": "无法读取 Aether 保存的内容。",
   "Nothing changed.": "没有任何更改。",
   "Stored data": "存储的数据",
   "Only on {computer}": "仅在{computer}上",
@@ -3419,7 +3411,7 @@ const simplifiedChinese = {
   "It’s deleted from this PC. This can’t be undone.":
     "将从这台电脑中删除。此操作无法撤销。",
   "Deleted.": "已删除。",
-  "Delete everything SkyFall keeps?": "要删除 SkyFall 保存的所有内容吗？",
+  "Delete everything Aether keeps?": "要删除 Aether 保存的所有内容吗？",
   "{count} entries in task history, schedules, saved procedures and their earlier versions, playbooks, device changes, suggestions and notes. This can’t be undone.":
     "任务记录、计划、已保存的流程及其早期版本、操作手册、设备更改、建议和笔记中的 {count} 条。此操作无法撤销。",
   "Keep them": "保留",
@@ -3439,15 +3431,15 @@ const simplifiedChinese = {
   "Asked you": "已询问你",
   Skipped: "已跳过",
   "Nothing deleted.": "没有删除任何内容。",
-  "SkyFall is working. Try again when it’s done.":
-    "SkyFall 正在工作。完成后再试一次。",
+  "Aether is working. Try again when it’s done.":
+    "Aether 正在工作。完成后再试一次。",
   "Couldn’t delete. Nothing changed.": "无法删除。没有任何更改。",
   "That’s already gone.": "它已经不在了。",
   "Device changes are deleted all together.": "设备更改只能全部一起删除。",
   "There’s nothing to delete.": "没有可删除的内容。",
   "Nothing exported.": "没有导出任何内容。",
-  "Pick a file outside SkyFall’s own folder.":
-    "请选择 SkyFall 自己文件夹以外的文件。",
+  "Pick a file outside Aether’s own folder.":
+    "请选择 Aether 自己文件夹以外的文件。",
   "Couldn’t export. Nothing was saved.": "无法导出。没有保存任何内容。",
   // Set up page (S-SETUP).
   "Set up": "设置",
@@ -3468,22 +3460,22 @@ const simplifiedChinese = {
     "下载已取消。已收到的部分会保留，点“继续”即可接着下载。",
   "Claude Code": "Claude Code",
   "Found on this PC": "已在这台电脑上找到",
-  "Not found. SkyFall uses it for Claude, with your Claude plan":
-    "未找到。SkyFall 通过它使用你的 Claude 套餐",
+  "Not found. Aether uses it for Claude, with your Claude plan":
+    "未找到。Aether 通过它使用你的 Claude 套餐",
   "Found, but not signed in yet. Open it in Settings, Your AI":
     "已找到，但尚未登录。请在“设置”的“你的 AI”中打开",
   "ChatGPT sign-in": "ChatGPT 登录",
-  "Opens OpenAI’s own page. SkyFall never sees your password":
-    "打开 OpenAI 自己的页面。SkyFall 永远看不到你的密码",
+  "Opens OpenAI’s own page. Aether never sees your password":
+    "打开 OpenAI 自己的页面。Aether 永远看不到你的密码",
   Allowed: "已允许",
-  "Turned off for SkyFall in Windows": "在 Windows 中已对 SkyFall 关闭",
+  "Turned off for Aether in Windows": "在 Windows 中已对 Aether 关闭",
   "Windows says only when you try. Open the privacy page to check":
     "Windows 只有在你尝试时才会告知。请打开隐私页面查看",
   "Speech to text": "语音转文字",
   "The built-in base model is in use": "正在使用内置的 base 模型",
   "Better speech, small or medium": "更好的语音识别，small 或 medium",
-  "SkyFall can’t check these files yet. Not available yet":
-    "SkyFall 还无法校验这些文件。暂不可用",
+  "Aether can’t check these files yet. Not available yet":
+    "Aether 还无法校验这些文件。暂不可用",
   "Eyes model, 2B": "视觉模型，2B",
   "Not part of this version yet": "这个版本中还没有",
   "Here and checked": "已下载并校验",
@@ -3495,14 +3487,14 @@ const simplifiedChinese = {
   "Finds buttons and checks a click worked, only when Windows can’t say":
     "仅在 Windows 无法告知时，查找按钮并确认点击是否生效",
   "Eyes model, 4B": "视觉模型，4B",
-  "SkyFall can’t check this file yet. Not available yet":
-    "SkyFall 还无法校验这个文件。暂不可用",
+  "Aether can’t check this file yet. Not available yet":
+    "Aether 还无法校验这个文件。暂不可用",
   "Backup brain, Qwen 35B-A3B": "备用大脑，Qwen 35B-A3B",
-  "Large. Listed only: SkyFall never starts it unless both clouds are away and you choose local only":
-    "体积很大。仅作列出：除非两个云端都不可用且你选择仅本地，否则 SkyFall 不会启动它",
+  "Large. Listed only: Aether never starts it unless both clouds are away and you choose local only":
+    "体积很大。仅作列出：除非两个云端都不可用且你选择仅本地，否则 Aether 不会启动它",
   "Local runner": "本地运行程序",
-  "llama-server comes with SkyFall. Magnitude isn’t checked and isn’t used":
-    "llama-server 随 SkyFall 一起提供。Magnitude 未经检验，也不会被使用",
+  "llama-server comes with Aether. Magnitude isn’t checked and isn’t used":
+    "llama-server 随 Aether 一起提供。Magnitude 未经检验，也不会被使用",
   Ollama: "Ollama",
   "Another way to run local models": "运行本地模型的另一种方式",
   "Reading text on screen": "读取屏幕文字",
@@ -3511,7 +3503,7 @@ const simplifiedChinese = {
   "Speech voices": "语音",
   "One per language, in Windows settings": "每种语言一个，在 Windows 设置中",
   "Word hints": "词语提示",
-  "Names and words SkyFall should know": "SkyFall 应该认识的名字和词语",
+  "Names and words Aether should know": "Aether 应该认识的名字和词语",
   "Laptop checks": "笔记本电脑检查",
   "Plug in and set best performance. Point the eyes model at a Settings screenshot: the right spot in under half a second is good":
     "接上电源并设为最佳性能。让视觉模型看一张“设置”截图：半秒内指对位置就算好",
@@ -3520,8 +3512,8 @@ const simplifiedChinese = {
   "The download stopped. Check your internet connection.":
     "下载已中断。请检查网络连接。",
   "There isn’t enough free space.": "可用空间不足。",
-  "The file didn’t arrive intact, so SkyFall threw it away. Nothing was installed.":
-    "文件没有完整到达，SkyFall 已将其丢弃。没有安装任何内容。",
+  "The file didn’t arrive intact, so Aether threw it away. Nothing was installed.":
+    "文件没有完整到达，Aether 已将其丢弃。没有安装任何内容。",
 };
 
 const traditionalChinese = {
@@ -3540,8 +3532,8 @@ const traditionalChinese = {
   Try: "試試",
   Versions: "版本",
   "Run {name}": "執行 {name}",
-  "SkyFall is busy. Try again when it has finished.":
-    "SkyFall 正在忙。完成後再試。",
+  "Aether is busy. Try again when it has finished.":
+    "Aether 正在忙。完成後再試。",
   "Bring {app} to the front, then press Try.":
     "把 {app} 放到最前面，然後按「試試」。",
   "Type “run {name}” in the bar, or press Run beside it. Nothing ran.":
@@ -3558,7 +3550,7 @@ const traditionalChinese = {
   "Saved. The earlier version is kept.": "已儲存。較早的版本也會保留。",
   "Restored. The version it replaced is kept.":
     "已還原。被取代的版本也會保留。",
-  "SkyFall couldn’t restore that version.": "SkyFall 無法還原該版本。",
+  "Aether couldn’t restore that version.": "Aether 無法還原該版本。",
   "Blank {n} of {count}: what goes in “{field}”. Type it in the bar.":
     "第 {n} 個空白（共 {count} 個）：填入「{field}」的內容。在列中輸入。",
   "Blank {n} of {count}. Type it in the bar.":
@@ -3573,14 +3565,14 @@ const traditionalChinese = {
   "Looking for each step’s target…": "正在尋找每一步的目標…",
   "Versions of {name}": "{name} 的版本",
   "Version {rev} · {count} steps": "版本 {rev} · {count} 步",
-  "Step {step} can only be found by where it was, and SkyFall never guesses a position. Delete it in Edit, then run again. Nothing ran.":
-    "第 {step} 步只能按原來的位置找到，而 SkyFall 從不猜測位置。在「編輯」中刪除它，然後再執行。什麼都沒有執行。",
-  "Step {step} has no name SkyFall can find it by. Delete it in Edit, then run again. Nothing ran.":
-    "第 {step} 步沒有 SkyFall 能用來尋找的名稱。在「編輯」中刪除它，然後再執行。什麼都沒有執行。",
+  "Step {step} can only be found by where it was, and Aether never guesses a position. Delete it in Edit, then run again. Nothing ran.":
+    "第 {step} 步只能按原來的位置找到，而 Aether 從不猜測位置。在「編輯」中刪除它，然後再執行。什麼都沒有執行。",
+  "Step {step} has no name Aether can find it by. Delete it in Edit, then run again. Nothing ran.":
+    "第 {step} 步沒有 Aether 能用來尋找的名稱。在「編輯」中刪除它，然後再執行。什麼都沒有執行。",
   "This procedure is too long to run. Nothing ran.":
     "這個流程太長，無法執行。什麼都沒有執行。",
-  "SkyFall can’t run a step of this procedure. Nothing ran.":
-    "SkyFall 無法執行這個流程中的某一步。什麼都沒有執行。",
+  "Aether can’t run a step of this procedure. Nothing ran.":
+    "Aether 無法執行這個流程中的某一步。什麼都沒有執行。",
   "This procedure can’t be run. Nothing ran.":
     "這個流程無法執行。什麼都沒有執行。",
   "Found here and outlined.": "已在這裡找到並標出。",
@@ -3616,21 +3608,21 @@ const traditionalChinese = {
   On: "開",
   Done: "完成",
   Choose: "選擇",
-  "Suggestions use only SkyFall’s own task history and procedures, never your screen or files. At most {count} a day.":
-    "建議只使用 SkyFall 自己的任務記錄和流程，絕不使用你的螢幕或檔案。每天最多 {count} 則。",
+  "Suggestions use only Aether’s own task history and procedures, never your screen or files. At most {count} a day.":
+    "建議只使用 Aether 自己的任務記錄和流程，絕不使用你的螢幕或檔案。每天最多 {count} 則。",
   "Suggestion history": "建議記錄",
   Notes: "備註",
-  "SkyFall has a suggestion. Open Tasks to see it.":
-    "SkyFall 有一則建議。開啟工作查看。",
-  "Comes when SkyFall can run learned procedures":
-    "SkyFall 能執行學會的流程後提供",
+  "Aether has a suggestion. Open Tasks to see it.":
+    "Aether 有一則建議。開啟工作查看。",
+  "Comes when Aether can run learned procedures":
+    "Aether 能執行學會的流程後提供",
   "That task can no longer be carried on. Nothing ran.":
     "該工作已無法繼續。沒有執行任何內容。",
-  "Next time, ask SkyFall to run {name}.": "下次請讓 SkyFall 執行 {name}。",
-  "Type “watch how I do this” in the bar, then do it once. SkyFall shows the steps before anything is kept.":
-    "在列中輸入「看我怎麼做」，然後做一遍。儲存任何內容之前，SkyFall 會先顯示步驟。",
-  "You’ve done the same {steps} steps {count} times. Show SkyFall once and keep them as a procedure?":
-    "你已經把同樣的 {steps} 個步驟做了 {count} 次。給 SkyFall 示範一次並儲存為流程？",
+  "Next time, ask Aether to run {name}.": "下次請讓 Aether 執行 {name}。",
+  "Type “watch how I do this” in the bar, then do it once. Aether shows the steps before anything is kept.":
+    "在列中輸入「看我怎麼做」，然後做一遍。儲存任何內容之前，Aether 會先顯示步驟。",
+  "You’ve done the same {steps} steps {count} times. Show Aether once and keep them as a procedure?":
+    "你已經把同樣的 {steps} 個步驟做了 {count} 次。給 Aether 示範一次並儲存為流程？",
   "Why: your task history has them {count} times in the last 30 days.":
     "原因：最近 30 天的工作記錄中出現了 {count} 次。",
   "Show how": "查看方法",
@@ -3663,19 +3655,19 @@ const traditionalChinese = {
   Down: "下移",
   Pause: "暫停",
   "No tasks.": "沒有任務。",
-  "A task from before SkyFall restarted": "SkyFall 重新啟動前的任務",
+  "A task from before Aether restarted": "Aether 重新啟動前的任務",
   "{count} queued": "{count} 個排隊中",
   "That task never began, so there is nothing to carry on. Ask again.":
     "該任務從未開始，沒有可繼續的內容。請重新提出要求。",
   "Too many tasks are waiting. Ask again when one has finished.":
     "等待中的任務太多。請在其中一個完成後再提出要求。",
   "Carried on.": "已繼續。",
-  "SkyFall can carry on only the last task you paused.":
-    "SkyFall 只能繼續你最後暫停的任務。",
+  "Aether can carry on only the last task you paused.":
+    "Aether 只能繼續你最後暫停的任務。",
   "Paused · You paused this task.": "已暫停 · 你暫停了這個任務。",
   "Paused · Enough requests to Claude are in flight. Try again in a moment.":
     "已暫停 · 傳給 Claude 的請求已經夠多了。請稍後再試。",
-  "Paused · SkyFall restarted.": "已暫停 · SkyFall 已重新啟動。",
+  "Paused · Aether restarted.": "已暫停 · Aether 已重新啟動。",
   "Waiting for you · This needs the mouse and keyboard.":
     "等你處理 · 這需要滑鼠和鍵盤。",
   "Done.": "完成。",
@@ -3686,14 +3678,14 @@ const traditionalChinese = {
   "Waiting until you let go of the mouse…": "正在等你放開滑鼠…",
   "Waiting until you stop moving the mouse…": "正在等你停止移動滑鼠…",
   "Waiting until the full-screen app is closed…": "正在等全螢幕應用程式關閉…",
-  "Paused · You were using the computer, so SkyFall did nothing. Ask again.":
-    "已暫停 · 你正在使用電腦，所以 SkyFall 什麼也沒做。請重新發出指令。",
-  "Finished, but SkyFall couldn’t confirm the result.":
-    "已完成，但 SkyFall 無法確認結果。",
+  "Paused · You were using the computer, so Aether did nothing. Ask again.":
+    "已暫停 · 你正在使用電腦，所以 Aether 什麼也沒做。請重新發出指令。",
+  "Finished, but Aether couldn’t confirm the result.":
+    "已完成，但 Aether 無法確認結果。",
   "Voice that speaks": "朗讀使用的聲音",
   "Windows, on this computer": "本機的 Windows",
   "Test voice": "試聽聲音",
-  "This is how SkyFall sounds.": "這就是 SkyFall 的聲音。",
+  "This is how Aether sounds.": "這就是 Aether 的聲音。",
   "No voice on this computer can say this. Add one in Windows Settings under Time & language.":
     "此電腦上沒有能朗讀這段話的聲音。請在 Windows 設定的「時間與語言」中新增。",
   "Windows lists no voice on this computer yet. Replies stay on screen.":
@@ -3707,21 +3699,20 @@ const traditionalChinese = {
   "When I spoke the request": "我用語音提出請求時",
   "Typed requests stay silent.": "輸入的請求不會朗讀。",
   Always: "一律",
-  "SkyFall says its reply with Windows’ own voice on {computer}. Nothing is sent or saved.":
-    "SkyFall 使用 {computer} 上 Windows 內建的聲音朗讀回覆。不會傳送或儲存任何內容。",
+  "Aether says its reply with Windows’ own voice on {computer}. Nothing is sent or saved.":
+    "Aether 使用 {computer} 上 Windows 內建的聲音朗讀回覆。不會傳送或儲存任何內容。",
   "The rest is on screen.": "其餘內容在螢幕上。",
   Reply: "回覆",
-  "SkyFall doesn’t look at or control {name}.":
-    "SkyFall 不會查看或控制 {name}。",
+  "Aether doesn’t look at or control {name}.": "Aether 不會查看或控制 {name}。",
   "This app is protected": "此應用程式受保護",
-  "SkyFall did the first part, but can’t tell if it’s finished. Check the screen, then ask for the next step.":
-    "SkyFall 已完成第一部分，但無法確定是否已全部完成。請查看螢幕，然後提出下一步。",
+  "Aether did the first part, but can’t tell if it’s finished. Check the screen, then ask for the next step.":
+    "Aether 已完成第一部分，但無法確定是否已全部完成。請查看螢幕，然後提出下一步。",
   "Your voice and screen go to {service} until you stop. This can cost money.":
     "在你停止之前，聲音和螢幕會持續傳送給 {service}。可能會產生費用。",
   "Encrypted on {computer}. Only ever sent to Google. On its free plan, Google may use what you send to improve its products.":
     "在{computer}上加密儲存。只會傳送給 Google。使用免費版時，Google 可能會用你傳送的內容改進其產品。",
-  "Stop what SkyFall is doing, then check for updates again to restart.":
-    "請先停止 SkyFall 的操作，然後再次檢查更新以重新啟動。",
+  "Stop what Aether is doing, then check for updates again to restart.":
+    "請先停止 Aether 的操作，然後再次檢查更新以重新啟動。",
   "ChatGPT isn’t connected yet": "ChatGPT 尚未連接",
   "Nothing has changed. You can try again or choose another way.":
     "沒有任何變更。你可以重試或選擇其他方式。",
@@ -3733,13 +3724,13 @@ const traditionalChinese = {
   "Pick the best model on your plan": "選擇你方案中最合適的模型",
   "Needs to see the screen and answer quickly": "需要能看螢幕並快速回答",
   "Connecting ChatGPT": "正在連接 ChatGPT",
-  "SkyFall handles each of these for you.": "SkyFall 會替你完成每一步。",
+  "Aether handles each of these for you.": "Aether 會替你完成每一步。",
   "{done} of {total} MB": "{done} / {total} MB",
   "{done} of {total} GB": "{done} / {total} GB",
   Added: "已加入",
   "ChatGPT is connected": "ChatGPT 已連接",
-  "SkyFall picked {model}. You can change it in Settings.":
-    "SkyFall 選擇了 {model}。你可以在設定中更改。",
+  "Aether picked {model}. You can change it in Settings.":
+    "Aether 選擇了 {model}。你可以在設定中更改。",
   "Enough memory": "記憶體充足",
   "Enough storage": "儲存空間充足",
   "Good at questions and simple steps. ChatGPT does better at longer tasks.":
@@ -3758,26 +3749,26 @@ const traditionalChinese = {
     "下載已停止。已下載的部分會保留。請檢查網路連線，然後繼續。",
   "Check again": "重新檢查",
   Resume: "繼續下載",
-  "This needs the SkyFall app for macOS or Windows. Connect Ollama or another server instead.":
-    "這需要 macOS 或 Windows 版 SkyFall 應用程式。你可以改為連接 Ollama 或其他伺服器。",
+  "This needs the Aether app for macOS or Windows. Connect Ollama or another server instead.":
+    "這需要 macOS 或 Windows 版 Aether 應用程式。你可以改為連接 Ollama 或其他伺服器。",
   "This model needs more memory than {computer} has. ChatGPT or an API key works well here.":
     "這個模型需要的記憶體超過了{computer}。使用 ChatGPT 或 API 金鑰效果會很好。",
   "Paste a key": "貼上金鑰",
   "Checking…": "正在檢查…",
   "Not accepted": "未被接受",
-  "Encrypted on {computer}. Only ever sent to {service}, never to SkyFall.":
-    "在{computer}上加密儲存。只會傳送給 {service}，絕不會傳送給 SkyFall。",
+  "Encrypted on {computer}. Only ever sent to {service}, never to Aether.":
+    "在{computer}上加密儲存。只會傳送給 {service}，絕不會傳送給 Aether。",
   "Encrypted on {computer}. Only ever sent to the service it belongs to.":
     "在{computer}上加密儲存。只會傳送給它所屬的服務。",
   "A few services use keys like this. Which one is yours from?":
     "有幾個服務使用這種金鑰。你的來自哪一個？",
-  "SkyFall doesn’t recognize this key. It works with keys from":
-    "SkyFall 無法辨識這個金鑰。它支援以下服務的金鑰",
+  "Aether doesn’t recognize this key. It works with keys from":
+    "Aether 無法辨識這個金鑰。它支援以下服務的金鑰",
   "Works with keys from these. Choose one to get a key.":
     "支援以下服務的金鑰。選擇一個即可取得金鑰。",
   "Paste your API key": "貼上你的 API 金鑰",
-  "SkyFall works out who it’s from and suggests a model. You’ll find more in Settings.":
-    "SkyFall 會辨識它的來源並建議模型。設定中還有更多選擇。",
+  "Aether works out who it’s from and suggests a model. You’ll find more in Settings.":
+    "Aether 會辨識它的來源並建議模型。設定中還有更多選擇。",
   "Server address": "伺服器位址",
   "Key, only if your server needs one": "金鑰（僅當伺服器需要時）",
   Connect: "連接",
@@ -3799,10 +3790,10 @@ const traditionalChinese = {
     "那裡沒有回應。請檢查伺服器是否已開啟、是否允許其他電腦連線，以及是否在同一網路中。",
   "Anything that speaks the OpenAI API works, like Ollama, LM Studio or vLLM.":
     "任何支援 OpenAI API 的伺服器都可以，例如 Ollama、LM Studio 或 vLLM。",
-  "Off. SkyFall can explain and point, but can’t click.":
-    "已關閉。SkyFall 可以說明和指示，但無法點按。",
-  "Off. SkyFall can’t find things on your screen.":
-    "已關閉。SkyFall 無法在螢幕上尋找內容。",
+  "Off. Aether can explain and point, but can’t click.":
+    "已關閉。Aether 可以說明和指示，但無法點按。",
+  "Off. Aether can’t find things on your screen.":
+    "已關閉。Aether 無法在螢幕上尋找內容。",
   "Continue for now": "暫時繼續",
   "Open System Settings": "開啟系統設定",
   "Choose a screen": "選擇螢幕",
@@ -3819,13 +3810,13 @@ const traditionalChinese = {
   "No AI yet.": "尚未選擇 AI。",
   "Screen access": "螢幕權限",
   "Screen access is off.": "螢幕權限已關閉。",
-  "SkyFall is ready": "SkyFall 已準備就緒",
+  "Aether is ready": "Aether 已準備就緒",
   "Press {keys} whenever you need it. It’s also in your menu bar and Dock.":
     "需要時按 {keys}。它也在選單列和 Dock 中。",
   "Press {keys} whenever you need it. It’s also in your tray and taskbar.":
     "需要時按 {keys}。它也在系統匣和工作列中。",
   "Open it from the tray whenever you need it.": "需要時從系統匣開啟。",
-  "Start using SkyFall": "開始使用 SkyFall",
+  "Start using Aether": "開始使用 Aether",
   "Voice couldn’t start. You can skip this and type, then try again later.":
     "無法啟動語音。你可以略過並打字，稍後再試。",
   "Heard {words}. Now try {phrase}.": "聽到了{words}。現在試試{phrase}。",
@@ -3835,19 +3826,19 @@ const traditionalChinese = {
   "There it is": "就是它",
   "Same keys to hide it. You can pick a different shortcut in Settings.":
     "按相同的鍵即可隱藏。你可以在設定中更換快速鍵。",
-  "No answer, so SkyFall stopped": "沒有回應，SkyFall 已停止",
+  "No answer, so Aether stopped": "沒有回應，Aether 已停止",
   Stopped: "已停止",
-  "SkyFall waits 24 seconds, then cancels to be safe.":
-    "SkyFall 會等待 24 秒，然後為安全起見取消。",
+  "Aether waits 24 seconds, then cancels to be safe.":
+    "Aether 會等待 24 秒，然後為安全起見取消。",
   "Everything is still as it was, in case you cancelled by accident.":
     "一切保持原樣，如果你是誤取消，可以重試。",
   Discard: "放棄",
   "Ask me again": "再問我一次",
   "Did that work?": "成功了嗎？",
-  "SkyFall clicked, but nothing on screen changed. It stopped so it doesn’t click twice.":
-    "SkyFall 已點按，但螢幕沒有變化。為避免重複點按，它已停止。",
+  "Aether clicked, but nothing on screen changed. It stopped so it doesn’t click twice.":
+    "Aether 已點按，但螢幕沒有變化。為避免重複點按，它已停止。",
   "Look again": "再看一次",
-  "Getting SkyFall {version}": "正在下載 SkyFall {version}",
+  "Getting Aether {version}": "正在下載 Aether {version}",
   "It restarts in a few seconds and keeps your settings.":
     "幾秒內會重新啟動，並保留你的設定。",
   Restart: "重新啟動",
@@ -3865,15 +3856,15 @@ const traditionalChinese = {
   "Connecting to ChatGPT": "正在連接到 ChatGPT",
   "There isn’t enough free space for the ChatGPT connector.":
     "可用空間不足，無法安裝 ChatGPT 連接器。",
-  "The ChatGPT connector didn’t arrive intact, so SkyFall threw it away. Try again.":
-    "ChatGPT 連接器下載不完整，SkyFall 已將其刪除。請重試。",
+  "The ChatGPT connector didn’t arrive intact, so Aether threw it away. Try again.":
+    "ChatGPT 連接器下載不完整，Aether 已將其刪除。請重試。",
   "The ChatGPT connector couldn’t be downloaded. Check your internet connection.":
     "無法下載 ChatGPT 連接器。請檢查網路連線。",
   "Turn on Voice first.": "請先開啟語音。",
   "That setting couldn’t be changed.": "無法更改此設定。",
-  "SkyFall couldn’t see the screen.": "SkyFall 無法看到螢幕。",
-  "SkyFall can’t turn this language into text on this computer yet. Type instead, or choose another language.":
-    "SkyFall 目前無法在這台電腦上將此語言轉成文字。請改用打字，或選擇其他語言。",
+  "Aether couldn’t see the screen.": "Aether 無法看到螢幕。",
+  "Aether can’t turn this language into text on this computer yet. Type instead, or choose another language.":
+    "Aether 目前無法在這台電腦上將此語言轉成文字。請改用打字，或選擇其他語言。",
   "Your plan has no model that can see the screen yet.":
     "你的方案中還沒有能查看螢幕的模型。",
   "None of its models can see pictures. Load one that can, or type its name.":
@@ -3916,15 +3907,15 @@ const traditionalChinese = {
   "Your server": "你的伺服器",
   "On-device AI": "裝置端 AI",
   "Use another AI": "使用其他 AI",
-  "SkyFall can’t hear you": "SkyFall 聽不到你",
-  "Check that the microphone is on and that SkyFall may use it. You can still type.":
-    "請檢查麥克風是否已開啟，以及 SkyFall 是否可以使用它。你仍可以打字。",
-  "SkyFall isn’t allowed to click": "SkyFall 沒有點按權限",
-  "Turn on “Click and type” and SkyFall will finish this for you.":
-    "開啟「點按與輸入」，SkyFall 就會替你完成。",
+  "Aether can’t hear you": "Aether 聽不到你",
+  "Check that the microphone is on and that Aether may use it. You can still type.":
+    "請檢查麥克風是否已開啟，以及 Aether 是否可以使用它。你仍可以打字。",
+  "Aether isn’t allowed to click": "Aether 沒有點按權限",
+  "Turn on “Click and type” and Aether will finish this for you.":
+    "開啟「點按與輸入」，Aether 就會替你完成。",
   "Windows protects this window": "Windows 保護了此視窗",
-  "It’s running as administrator, so SkyFall can’t click here. You can do this step, then carry on.":
-    "它以系統管理員身分執行，因此 SkyFall 無法在此點按。你可以自己完成這一步，然後繼續。",
+  "It’s running as administrator, so Aether can’t click here. You can do this step, then carry on.":
+    "它以系統管理員身分執行，因此 Aether 無法在此點按。你可以自己完成這一步，然後繼續。",
   "ChatGPT needs you to sign in": "ChatGPT 需要你登入",
   "Sign in to carry on. Your settings are still here.":
     "登入後即可繼續。你的設定仍在。",
@@ -3981,14 +3972,14 @@ const traditionalChinese = {
   "Tells you in plain words, and what to do next.":
     "用簡單的話解釋，並告訴你下一步。",
   "You’re in control": "一切由你掌控",
-  "Say or press Stop at any time to end what SkyFall is doing.":
-    "隨時說「停止」或按停止，即可結束 SkyFall 的操作。",
+  "Say or press Stop at any time to end what Aether is doing.":
+    "隨時說「停止」或按停止，即可結束 Aether 的操作。",
   "Some access is still off": "部分權限仍未開啟",
   "You can turn it on now, or carry on and do it later.":
     "你可以現在開啟，也可以繼續，稍後再設定。",
-  "Let SkyFall help on screen": "讓 SkyFall 在螢幕上協助你",
-  "macOS asks you to allow two things. Drag SkyFall into each list and you’re done.":
-    "macOS 需要你允許兩項權限。將 SkyFall 拖入每個列表即可。",
+  "Let Aether help on screen": "讓 Aether 在螢幕上協助你",
+  "macOS asks you to allow two things. Drag Aether into each list and you’re done.":
+    "macOS 需要你允許兩項權限。將 Aether 拖入每個列表即可。",
   "Your desktop asks once. Pick a screen, turn on remote interaction, then press Share.":
     "桌面只會詢問一次。選擇螢幕，開啟遠端互動，然後按「分享」。",
   "This one happens on your real computer, and it’s easy to undo.":
@@ -3996,13 +3987,13 @@ const traditionalChinese = {
   "Ask to switch it back whenever you like.": "隨時可以讓它切換回來。",
   "How do I make text bigger?": "怎麼把文字放大？",
   "Ask how, and it shows you where to click.": "問它怎麼做，它會告訴你按哪裡。",
-  "Click it yourself, or ask SkyFall to do it.":
-    "你可以自己點按，或讓 SkyFall 來做。",
+  "Click it yourself, or ask Aether to do it.":
+    "你可以自己點按，或讓 Aether 來做。",
   "Before it moves, sends or buys anything, it checks with you.":
     "在移動、傳送或購買任何內容之前，它會先詢問你。",
   "That’s all it takes": "就這麼簡單",
-  "SkyFall always asks before a step like that.":
-    "執行這類步驟前，SkyFall 總會先詢問。",
+  "Aether always asks before a step like that.":
+    "執行這類步驟前，Aether 總會先詢問。",
   "Menu bar": "選單列",
   Dock: "Dock",
   Tray: "系統匣",
@@ -4014,8 +4005,8 @@ const traditionalChinese = {
   "Then “Click 6”": "然後說「Click 6」",
   "To the clipboard": "複製到剪貼簿",
   "Seconds of video": "秒影片",
-  "The local model isn’t part of this version of SkyFall.":
-    "此版本的 SkyFall 不包含本機模型。",
+  "The local model isn’t part of this version of Aether.":
+    "此版本的 Aether 不包含本機模型。",
   "I couldn’t locate that control.": "找不到該控制項。",
   "Ask a follow-up…": "繼續提問…",
   Send: "傳送",
@@ -4033,26 +4024,26 @@ const traditionalChinese = {
   "Recording what you do works on Windows only.":
     "錄製你的操作只適用於 Windows。",
   "Finish or stop the current task first.": "請先完成或停止目前的工作。",
-  "SkyFall doesn’t record {name}.": "SkyFall 不會錄製 {name}。",
+  "Aether doesn’t record {name}.": "Aether 不會錄製 {name}。",
   "No window was chosen. Nothing was recorded.":
     "沒有選擇視窗。沒有錄製任何內容。",
   "Recording isn’t available right now.": "現在無法錄製。",
   Answering: "正在回答",
-  "Press + below the list, then choose SkyFall. Finder shows where it is.":
-    "按一下列表下方的 +，然後選擇 SkyFall。Finder 會顯示它的位置。",
-  "Drag SkyFall into the list": "將 SkyFall 拖到列表中",
+  "Press + below the list, then choose Aether. Finder shows where it is.":
+    "按一下列表下方的 +，然後選擇 Aether。Finder 會顯示它的位置。",
+  "Drag Aether into the list": "將 Aether 拖到列表中",
   "This turns on “Click and type”. Your Mac may ask for Touch ID.":
     "這會開啟「點按與輸入」。Mac 可能會要求使用 Touch ID。",
   "This turns on “See your screen”. If your Mac offers “Quit & Reopen”, choose it.":
     "這會開啟「查看螢幕」。如果 Mac 顯示「結束並重新打開」，請選擇它。",
   "Not now": "暫時不要",
-  "Add SkyFall to the list": "將 SkyFall 加入列表",
+  "Add Aether to the list": "將 Aether 加入列表",
   "Paused. You took over.": "已暫停。你接手了操作。",
   Paused: "已暫停",
   "Carry on": "繼續",
   "You can keep working.": "你可以繼續工作。",
-  "SkyFall asks again": "SkyFall 會重新詢問",
-  "SkyFall asks less now": "SkyFall 現在會少問一些",
+  "Aether asks again": "Aether 會重新詢問",
+  "Aether asks less now": "Aether 現在會少問一些",
   "It checks with you only when it matters, like before paying or deleting. You can go back to approving every step.":
     "只在重要操作前詢問你，例如付款或刪除。你可以改回逐步核准。",
   "You switched AI, so it checks with you before anything that matters.":
@@ -4063,8 +4054,8 @@ const traditionalChinese = {
   "Turn on microphone": "開啟麥克風",
   "Turn on access": "開啟權限",
   "Updates are off": "更新已關閉",
-  "SkyFall doesn’t check for updates yet. It will once it has its own releases.":
-    "SkyFall 目前還不檢查更新。有了自己的版本發佈後才會檢查。",
+  "Aether doesn’t check for updates yet. It will once it has its own releases.":
+    "Aether 目前還不檢查更新。有了自己的版本發佈後才會檢查。",
   "Stopped.": "已停止。",
   "Stopped. Press Esc again to hide.": "已停止。再按一次 Esc 可隱藏。",
   "Opening {name}": "正在開啟 {name}",
@@ -4077,7 +4068,7 @@ const traditionalChinese = {
   "Try again": "重試",
   "Looking at your screen": "正在查看你的螢幕",
   "Couldn’t find that on your screen.": "在螢幕上找不到它。",
-  "Ask SkyFall": "詢問 SkyFall",
+  "Ask Aether": "詢問 Aether",
   "Stop listening": "停止聆聽",
   "Settings…": "設定…",
   "Check for updates": "檢查更新",
@@ -4117,9 +4108,9 @@ const traditionalChinese = {
     "其他應用程式已在使用這些按鍵。請選擇其他按鍵。",
   "Press to start talking and press again to send. On the bar, hold the microphone button and let go to send.":
     "按一下開始說話，再按一下傳送。在列上按住麥克風按鈕，放開即傳送。",
-  "The shortcut that opens SkyFall": "開啟 SkyFall 的快速鍵",
+  "The shortcut that opens Aether": "開啟 Aether 的快速鍵",
   "The emergency stop": "緊急停止",
-  "Show SkyFall in": "SkyFall 顯示在",
+  "Show Aether in": "Aether 顯示在",
   Both: "兩者",
   "Open at login": "登入時開啟",
   More: "更多",
@@ -4153,7 +4144,7 @@ const traditionalChinese = {
     "新 AI 可用之前，目前的 AI 會保持連接。",
   "Say it instead of typing": "用說話代替打字",
   "You can still type": "你仍可以打字",
-  "Start listening when SkyFall opens": "開啟 SkyFall 時開始聆聽",
+  "Start listening when Aether opens": "開啟 Aether 時開始聆聽",
   "{service} hears you directly while you talk.":
     "說話時，{service} 會直接聽到你的聲音。",
   "Turn speech into text on {computer}": "在{computer}上把語音轉成文字",
@@ -4175,7 +4166,7 @@ const traditionalChinese = {
   "Slower. You approve each step.": "較慢。每一步都由你核准。",
   Never: "永不",
   "Never asks": "永不詢問",
-  "SkyFall acts without checking with you.": "SkyFall 會直接操作，不再詢問。",
+  "Aether acts without checking with you.": "Aether 會直接操作，不再詢問。",
   "A wrong click could send, buy or delete something. Stop still works at any time.":
     "誤按可能會傳送、購買或刪除內容。你仍可隨時停止。",
   "You can always say or press Stop.": "你隨時可以說「停止」或按停止。",
@@ -4183,14 +4174,13 @@ const traditionalChinese = {
   "Test everything": "全部測試",
   "Testing…": "正在測試…",
   "Tested just now. Everything works.": "剛剛測試過。一切正常。",
-  "Your desktop doesn’t let apps set this. Add a shortcut in its keyboard settings that opens SkyFall.":
-    "你的桌面不允許應用程式設定快速鍵。請在鍵盤設定中加入開啟 SkyFall 的快速鍵。",
-  "Opens and hides SkyFall from any app.":
-    "在任何應用程式中開啟或隱藏 SkyFall。",
+  "Your desktop doesn’t let apps set this. Add a shortcut in its keyboard settings that opens Aether.":
+    "你的桌面不允許應用程式設定快速鍵。請在鍵盤設定中加入開啟 Aether 的快速鍵。",
+  "Opens and hides Aether from any app.": "在任何應用程式中開啟或隱藏 Aether。",
   "What you can say": "你可以說什麼",
   "Quick commands that skip your AI": "不需 AI 的快速指令",
   Instructions: "指示",
-  "How SkyFall should work with you": "SkyFall 應如何配合你",
+  "How Aether should work with you": "Aether 應如何配合你",
   "Pause when I move the mouse": "移動滑鼠時暫停",
   Easily: "靈敏",
   Less: "遲緩",
@@ -4208,14 +4198,14 @@ const traditionalChinese = {
     "會隨你的請求傳送給 {service}。請勿填寫密碼。",
   Save: "儲存",
   "Check every day": "每天檢查",
-  "SkyFall keeps itself up to date": "SkyFall 會自動保持最新",
+  "Aether keeps itself up to date": "Aether 會自動保持最新",
   "Once a day, it gets new versions from GitHub and installs them when you quit. GitHub sees your internet address, but nothing you say or do.":
     "每天從 GitHub 取得一次新版本，並在你結束時安裝。GitHub 能看到你的網路位址，但看不到你說了什麼或做了什麼。",
   "This copy can’t update itself. Download the new one.":
     "這個副本無法自行更新。請下載新版本。",
   "Update automatically": "自動更新",
   "Restart to update": "重新啟動以更新",
-  "SkyFall checks for updates": "SkyFall 會檢查更新",
+  "Aether checks for updates": "Aether 會檢查更新",
   "Once a day, it asks GitHub if there’s a new version. GitHub sees your internet address, but nothing you say or do.":
     "每天向 GitHub 詢問一次是否有新版本。GitHub 能看到你的網路位址，但看不到你說了什麼或做了什麼。",
   "Keep on": "保持開啟",
@@ -4236,9 +4226,9 @@ const traditionalChinese = {
   Back: "返回",
   "Step {now} of {total}": "第 {now} 步，共 {total} 步",
   "Your computer, by voice": "用聲音操作電腦",
-  "Say what you want, or type it. SkyFall sees your screen and does the clicking.":
-    "說出或輸入你的需求。SkyFall 會查看螢幕並替你點按。",
-  "Set up SkyFall": "設定 SkyFall",
+  "Say what you want, or type it. Aether sees your screen and does the clicking.":
+    "說出或輸入你的需求。Aether 會查看螢幕並替你點按。",
+  "Set up Aether": "設定 Aether",
   "Voice needs one more step": "語音還需要一步",
   "The built-in voice isn’t in the Linux app yet. You can add it with a short guide, or type for now.":
     "Linux 應用程式尚未內建語音。你可以依簡短指南加入，或先用打字。",
@@ -4246,11 +4236,11 @@ const traditionalChinese = {
   "Type for now": "先用打字",
   "The microphone is off": "麥克風已關閉",
   "Microphone is off": "麥克風已關閉",
-  "Wrong button? Easy to fix. macOS only asks once, so the switch is now in System Settings. SkyFall takes you straight to it.":
-    "按錯了？很容易解決。macOS 只詢問一次，開關現在在「系統設定」中。SkyFall 會直接帶你過去。",
-  "Windows keeps the switch in Settings. SkyFall takes you straight to it.":
-    "Windows 的開關在「設定」中。SkyFall 會直接帶你過去。",
-  "Let SkyFall hear you": "讓 SkyFall 聽到你",
+  "Wrong button? Easy to fix. macOS only asks once, so the switch is now in System Settings. Aether takes you straight to it.":
+    "按錯了？很容易解決。macOS 只詢問一次，開關現在在「系統設定」中。Aether 會直接帶你過去。",
+  "Windows keeps the switch in Settings. Aether takes you straight to it.":
+    "Windows 的開關在「設定」中。Aether 會直接帶你過去。",
+  "Let Aether hear you": "讓 Aether 聽到你",
   "Press the button, then choose Allow when your Mac asks. Your speech turns into text right on this Mac.":
     "按下按鈕，當 Mac 詢問時選擇「允許」。你的語音會直接在這台 Mac 上轉成文字。",
   "Press the button and start talking. Your speech turns into text right on this computer.":
@@ -4282,13 +4272,13 @@ const traditionalChinese = {
   "Click “{name}”?": "要按一下「{name}」嗎？",
   "Double-click “{name}”?": "要按兩下「{name}」嗎？",
   "Right-click “{name}”?": "要在「{name}」上按右鍵嗎？",
-  "SkyFall will press {keys} in {app}.": "SkyFall 會在 {app} 中按下 {keys}。",
-  "SkyFall will press {keys}.": "SkyFall 會按下 {keys}。",
-  "SkyFall will click “{name}” in {app}.":
-    "SkyFall 會在 {app} 中按一下「{name}」。",
-  "SkyFall will click “{name}”.": "SkyFall 會按一下「{name}」。",
-  "SkyFall can’t read what this button does. Check the picture first.":
-    "SkyFall 無法辨識這個按鈕的作用。請先查看圖片。",
+  "Aether will press {keys} in {app}.": "Aether 會在 {app} 中按下 {keys}。",
+  "Aether will press {keys}.": "Aether 會按下 {keys}。",
+  "Aether will click “{name}” in {app}.":
+    "Aether 會在 {app} 中按一下「{name}」。",
+  "Aether will click “{name}”.": "Aether 會按一下「{name}」。",
+  "Aether can’t read what this button does. Check the picture first.":
+    "Aether 無法辨識這個按鈕的作用。請先查看圖片。",
   "Pay for this?": "要付款嗎？",
   "Don’t pay": "不付款",
   "Delete this?": "要刪除嗎？",
@@ -4321,10 +4311,10 @@ const traditionalChinese = {
   "Scroll to the end first": "請先捲動到最後",
   "Starting voice…": "正在啟動語音辨識…",
 
-  "Part of SkyFall’s voice is missing. Install SkyFall again to use it. You can still type.":
-    "SkyFall 的語音辨識元件不完整。若要使用語音，請重新安裝 SkyFall。仍可輸入文字。",
-  "Voice couldn’t start. Try again, or reopen SkyFall. You can still type.":
-    "無法啟動語音辨識。請再試一次或重新開啟 SkyFall。仍可輸入文字。",
+  "Part of Aether’s voice is missing. Install Aether again to use it. You can still type.":
+    "Aether 的語音辨識元件不完整。若要使用語音，請重新安裝 Aether。仍可輸入文字。",
+  "Voice couldn’t start. Try again, or reopen Aether. You can still type.":
+    "無法啟動語音辨識。請再試一次或重新開啟 Aether。仍可輸入文字。",
   "Voice stopped unexpectedly. Try again.": "語音辨識意外停止。請再試一次。",
   "Choose TrustedRouter for this key.": "要使用此金鑰，請選擇 TrustedRouter。",
 
@@ -4335,8 +4325,7 @@ const traditionalChinese = {
   "Paused · The target changed. Ask again.":
     "已暫停 · 目標已變更，請重新發出指令。",
 
-  "Focus a window before opening SkyFall.":
-    "開啟 SkyFall 前，請先選取目標視窗。",
+  "Focus a window before opening Aether.": "開啟 Aether 前，請先選取目標視窗。",
 
   "Use one active display on niri or Sway.":
     "在 niri 或 Sway 中，請只啟用一台顯示器。",
@@ -4344,8 +4333,8 @@ const traditionalChinese = {
   "Cannot read the Wayland session.": "無法讀取 Wayland 工作階段。",
 
   "Display changed. Ask again.": "顯示設定已變更。請重新下達指令。",
-  "Pointer outside the display SkyFall is working on.":
-    "指標不在 SkyFall 正在使用的顯示器上。",
+  "Pointer outside the display Aether is working on.":
+    "指標不在 Aether 正在使用的顯示器上。",
   Marked: "已標記",
   "Say or type “click 1” or “hide numbers”.":
     "請說出或輸入「click 1」或「hide numbers」。",
@@ -4372,8 +4361,8 @@ const traditionalChinese = {
     "已找到 Hyprland 工具。請只使用一台顯示器。",
   "X11 input via xdotool.": "透過 xdotool 在 X11 中輸入。",
   "Install grim to capture your display.": "請安裝 grim 以擷取螢幕畫面。",
-  "Drag to move SkyFall": "拖曳以移動 SkyFall",
-  "Ask SkyFall…": "問問 SkyFall…",
+  "Drag to move Aether": "拖曳以移動 Aether",
+  "Ask Aether…": "問問 Aether…",
   Command: "指令",
   Settings: "設定",
   Close: "關閉",
@@ -4401,10 +4390,10 @@ const traditionalChinese = {
   Listening: "正在聆聽",
   Working: "正在處理",
 
-  "Quit SkyFall": "結束 SkyFall",
-  "SkyFall · Sharing screen and microphone": "SkyFall · 正在分享螢幕與麥克風",
-  "SkyFall · Listening": "SkyFall · 正在聆聽",
-  "SkyFall · Working": "SkyFall · 正在處理",
+  "Quit Aether": "結束 Aether",
+  "Aether · Sharing screen and microphone": "Aether · 正在分享螢幕與麥克風",
+  "Aether · Listening": "Aether · 正在聆聽",
+  "Aether · Working": "Aether · 正在處理",
   "Listening…": "正在聆聽…",
 
   "Whisper didn’t recognize a command. Try again or type it.":
@@ -4470,10 +4459,10 @@ const traditionalChinese = {
   Later: "稍後",
   OK: "確定",
   "Checking for updates…": "正在檢查更新…",
-  "SkyFall is up to date": "SkyFall 已是最新版本",
+  "Aether is up to date": "Aether 已是最新版本",
   "You’re running {version}. No newer compatible download is available.":
     "目前版本為 {version}，沒有可用的相容更新。",
-  "SkyFall {version} is available": "SkyFall {version} 已推出",
+  "Aether {version} is available": "Aether {version} 已推出",
   "Current version {version}. Download the update now? You’ll choose when to restart.":
     "目前版本為 {version}。要立即下載更新嗎？你可以自行選擇重新啟動的時間。",
   "Current version {version}. Open the release page to update this installation manually.":
@@ -4482,7 +4471,7 @@ const traditionalChinese = {
   "View release": "檢視版本",
   "Update downloaded": "更新已下載",
 
-  "SkyFall {version} is ready": "SkyFall {version} 已準備就緒",
+  "Aether {version} is ready": "Aether {version} 已準備就緒",
 
   "A session is active": "工作階段正在進行中",
   "Stop the session before restarting.": "請先停止工作階段，再重新啟動。",
@@ -4513,8 +4502,8 @@ const traditionalChinese = {
   "Sign-in cancelled.": "已取消登入。",
   "Microphone access is restricted by this Mac’s policy.":
     "這部 Mac 的政策限制了麥克風存取權限。",
-  "Turn on SkyFall in System Settings → Privacy & Security → Microphone. Then quit and reopen SkyFall.":
-    "請在「系統設定 → 隱私權與安全性 → 麥克風」中開啟 SkyFall，然後結束並重新開啟 SkyFall。",
+  "Turn on Aether in System Settings → Privacy & Security → Microphone. Then quit and reopen Aether.":
+    "請在「系統設定 → 隱私權與安全性 → 麥克風」中開啟 Aether，然後結束並重新開啟 Aether。",
 
   "Choose a connection in Settings and save before sharing your screen.":
     "請先在設定中選擇連線方式並儲存，再分享螢幕。",
@@ -4524,19 +4513,19 @@ const traditionalChinese = {
   "The local model took more than {seconds} seconds to reply. Try a smaller model or a shorter request.":
     "本機模型超過 {seconds} 秒仍未回覆。請改用較小的模型或縮短請求。",
   "No stop shortcut": "沒有停止快速鍵",
-  "Every stop shortcut SkyFall tried is in use. Esc and the Stop button still work.":
-    "SkyFall 嘗試的停止快速鍵都已被佔用。Esc 和「停止」按鈕仍然可用。",
+  "Every stop shortcut Aether tried is in use. Esc and the Stop button still work.":
+    "Aether 嘗試的停止快速鍵都已被佔用。Esc 和「停止」按鈕仍然可用。",
   "Stop shortcut changed": "停止快速鍵已變更",
-  "{wanted} is in use, so {keys} stops SkyFall from any app now. Esc and the Stop button still work.":
-    "{wanted} 已被佔用，現在在任何應用程式中按 {keys} 都能停止 SkyFall。Esc 和「停止」按鈕仍然可用。",
-  "Claude Code is signed in another way, not with your Claude subscription, so SkyFall didn’t use it.":
-    "Claude Code 是用其他方式登入的，不是你的 Claude 訂閱，因此 SkyFall 沒有使用它。",
+  "{wanted} is in use, so {keys} stops Aether from any app now. Esc and the Stop button still work.":
+    "{wanted} 已被佔用，現在在任何應用程式中按 {keys} 都能停止 Aether。Esc 和「停止」按鈕仍然可用。",
+  "Claude Code is signed in another way, not with your Claude subscription, so Aether didn’t use it.":
+    "Claude Code 是用其他方式登入的，不是你的 Claude 訂閱，因此 Aether 沒有使用它。",
   "Claude Code isn’t installed on this computer. Install it, then choose Claude again. Quick commands still work.":
     "這台電腦上沒有安裝 Claude Code。安裝後再選擇 Claude。快速指令仍然可用。",
   "Claude Code isn’t signed in. Connect Claude in Settings. Quick commands still work.":
     "Claude Code 尚未登入。請在設定中連接 Claude。快速指令仍然可用。",
-  "Claude Code started in a way SkyFall doesn’t allow, so SkyFall stopped it.":
-    "Claude Code 以 SkyFall 不允許的方式啟動，因此 SkyFall 已將其停止。",
+  "Claude Code started in a way Aether doesn’t allow, so Aether stopped it.":
+    "Claude Code 以 Aether 不允許的方式啟動，因此 Aether 已將其停止。",
   "Claude Code stopped unexpectedly. Nothing was done.":
     "Claude Code 意外停止。沒有執行任何操作。",
   "Claude can’t be reached. Check your network connection.":
@@ -4551,39 +4540,38 @@ const traditionalChinese = {
     "Claude 沒有及時回答。沒有執行任何操作。",
   "Claude is busy or having a problem right now. Try later.":
     "Claude 目前忙碌或發生問題。請稍後再試。",
-  "Claude’s answer couldn’t be used, so SkyFall ignored it. Nothing was done.":
-    "Claude 的回答無法使用，因此 SkyFall 忽略了它。沒有執行任何操作。",
+  "Claude’s answer couldn’t be used, so Aether ignored it. Nothing was done.":
+    "Claude 的回答無法使用，因此 Aether 忽略了它。沒有執行任何操作。",
   "Missing screen image.": "缺少螢幕畫面。",
   "Paused · Claude took 20 rounds without finishing. Ask to carry on.":
     "已暫停 · Claude 進行了 20 輪仍未完成。如需繼續，請再次發出指令。",
-  "Paused · SkyFall didn’t repeat a step it couldn’t confirm.":
-    "已暫停 · SkyFall 沒有重複一個無法確認結果的步驟。",
-  "Paused · SkyFall carried on, but it can’t ask you about that step, so it didn’t run it. Do it yourself or ask again.":
-    "已暫停 · SkyFall 繼續了任務，但無法就這一步詢問你，所以沒有執行。請自己完成或重新提出要求。",
+  "Paused · Aether didn’t repeat a step it couldn’t confirm.":
+    "已暫停 · Aether 沒有重複一個無法確認結果的步驟。",
+  "Paused · Aether carried on, but it can’t ask you about that step, so it didn’t run it. Do it yourself or ask again.":
+    "已暫停 · Aether 繼續了任務，但無法就這一步詢問你，所以沒有執行。請自己完成或重新提出要求。",
   "Paused · The app in front changed since the task was paused. Ask again.":
     "已暫停 · 任務暫停後，前景的應用程式已改變。請重新提出要求。",
-  "Paused · SkyFall started again with a task paused after step {count}. Carry on? SkyFall looks first and asks before it changes anything.":
-    "已暫停 · SkyFall 已重新啟動，有一個任務在第 {count} 步後暫停。要繼續嗎？SkyFall 會先查看螢幕，並在變更任何內容前詢問你。",
-  "Type what you were doing, and SkyFall will carry on from where it stopped. It looks first and asks before it changes anything.":
-    "輸入你剛才在做的事，SkyFall 會從停下的地方繼續。它會先查看螢幕，並在變更任何內容前詢問你。",
-  "That task was paused too long ago, so SkyFall won’t carry it on. Ask again.":
-    "該任務暫停得太久了，SkyFall 不會繼續它。請重新提出要求。",
-  "SkyFall couldn’t tell where that task stopped, so it won’t carry it on. Ask again.":
-    "SkyFall 無法確定該任務停在哪裡，所以不會繼續它。請重新提出要求。",
-  "Paused · SkyFall didn’t run that step. Ask again.":
-    "已暫停 · SkyFall 沒有執行該步驟。請再次發出指令。",
-  "SkyFall tried other ways and stopped.":
-    "SkyFall 嘗試了其他方法，然後停止了。",
-  "SkyFall isn’t using Claude. Connect it again in Settings.":
-    "SkyFall 目前沒有使用 Claude。請在設定中重新連接。",
+  "Paused · Aether started again with a task paused after step {count}. Carry on? Aether looks first and asks before it changes anything.":
+    "已暫停 · Aether 已重新啟動，有一個任務在第 {count} 步後暫停。要繼續嗎？Aether 會先查看螢幕，並在變更任何內容前詢問你。",
+  "Type what you were doing, and Aether will carry on from where it stopped. It looks first and asks before it changes anything.":
+    "輸入你剛才在做的事，Aether 會從停下的地方繼續。它會先查看螢幕，並在變更任何內容前詢問你。",
+  "That task was paused too long ago, so Aether won’t carry it on. Ask again.":
+    "該任務暫停得太久了，Aether 不會繼續它。請重新提出要求。",
+  "Aether couldn’t tell where that task stopped, so it won’t carry it on. Ask again.":
+    "Aether 無法確定該任務停在哪裡，所以不會繼續它。請重新提出要求。",
+  "Paused · Aether didn’t run that step. Ask again.":
+    "已暫停 · Aether 沒有執行該步驟。請再次發出指令。",
+  "Aether tried other ways and stopped.": "Aether 嘗試了其他方法，然後停止了。",
+  "Aether isn’t using Claude. Connect it again in Settings.":
+    "Aether 目前沒有使用 Claude。請在設定中重新連接。",
   "That request is too long to send to Claude. Nothing was sent.":
     "這個請求太長，無法傳送給 Claude。沒有傳送任何內容。",
   "You’ve reached your Claude plan’s limit for now. Quick commands still work.":
     "你暫時已達到 Claude 方案的用量上限。快速指令仍然可用。",
   "You’ve reached your Claude plan’s limit until {time}. Quick commands still work.":
     "你已達到 Claude 方案的用量上限，{time} 恢復。快速指令仍然可用。",
-  "Claude Code signs you in on its own page in your browser. SkyFall never sees your password.":
-    "Claude Code 會在瀏覽器中用它自己的頁面讓你登入。SkyFall 永遠看不到你的密碼。",
+  "Claude Code signs you in on its own page in your browser. Aether never sees your password.":
+    "Claude Code 會在瀏覽器中用它自己的頁面讓你登入。Aether 永遠看不到你的密碼。",
   "Connect Claude": "連接 Claude",
   "Claude isn’t ready yet, so your current AI stays connected.":
     "Claude 還沒準備好，所以目前的 AI 保持連線。",
@@ -4603,17 +4591,17 @@ const traditionalChinese = {
   "Not installed": "未安裝",
   "Claude Code isn’t on {computer} yet": "{computer}上還沒有 Claude Code",
   "Signed in another way": "以其他方式登入",
-  "SkyFall only uses your Claude subscription sign-in":
-    "SkyFall 只使用你的 Claude 訂閱登入",
+  "Aether only uses your Claude subscription sign-in":
+    "Aether 只使用你的 Claude 訂閱登入",
   "Limit reached": "已達上限",
   "It comes back when your plan resets": "方案重置後即可恢復",
-  "SkyFall isn’t using Claude": "SkyFall 目前沒有使用 Claude",
+  "Aether isn’t using Claude": "Aether 目前沒有使用 Claude",
   "Can’t tell": "無法確定",
   "Claude Code didn’t give a clear answer": "Claude Code 沒有給出明確的回答",
-  "SkyFall couldn’t read that from Windows. Try again in a moment.":
-    "SkyFall 無法從 Windows 讀取該資訊。請稍後再試。",
-  "SkyFall reads device facts on Windows only.":
-    "SkyFall 僅在 Windows 上讀取裝置資訊。",
+  "Aether couldn’t read that from Windows. Try again in a moment.":
+    "Aether 無法從 Windows 讀取該資訊。請稍後再試。",
+  "Aether reads device facts on Windows only.":
+    "Aether 僅在 Windows 上讀取裝置資訊。",
   "{days} d {hours} h": "{days} 天 {hours} 小時",
   "{hours} h {minutes} min": "{hours} 小時 {minutes} 分鐘",
   "{minutes} min": "{minutes} 分鐘",
@@ -4668,20 +4656,20 @@ const traditionalChinese = {
     "電池耗損嚴重：容量為原始容量的 {percent}%。",
   "Windows has been running for {time} since it last started.":
     "Windows 自上次啟動以來已執行 {time}。",
-  "SkyFall changes device settings on Windows only.":
-    "SkyFall 只在 Windows 上變更裝置設定。",
-  "SkyFall is running as administrator, so it changes nothing on this computer. Start it normally and ask again.":
-    "SkyFall 正以系統管理員身分執行，因此不會變更這台電腦上的任何設定。請正常啟動後再試一次。",
+  "Aether changes device settings on Windows only.":
+    "Aether 只在 Windows 上變更裝置設定。",
+  "Aether is running as administrator, so it changes nothing on this computer. Start it normally and ask again.":
+    "Aether 正以系統管理員身分執行，因此不會變更這台電腦上的任何設定。請正常啟動後再試一次。",
   "Your computer is locked.": "電腦已鎖定。",
   "Windows didn’t lock the computer.": "Windows 沒有鎖定電腦。",
   "Windows doesn’t report a sound device to change.":
     "Windows 沒有回報可變更的音效裝置。",
   "Windows doesn’t report a microphone to change.":
     "Windows 沒有回報可變更的麥克風。",
-  "Windows doesn’t let SkyFall change this screen’s brightness. Use the screen’s own buttons or Settings › System › Display.":
-    "Windows 不允許 SkyFall 變更此螢幕的亮度。請使用螢幕本身的按鈕，或前往 設定 › 系統 › 顯示器。",
-  "Windows didn’t make that change. SkyFall didn’t try again.":
-    "Windows 沒有完成這項變更。SkyFall 沒有再試。",
+  "Windows doesn’t let Aether change this screen’s brightness. Use the screen’s own buttons or Settings › System › Display.":
+    "Windows 不允許 Aether 變更此螢幕的亮度。請使用螢幕本身的按鈕，或前往 設定 › 系統 › 顯示器。",
+  "Windows didn’t make that change. Aether didn’t try again.":
+    "Windows 沒有完成這項變更。Aether 沒有再試。",
   "The volume is already {after}%.": "音量已經是 {after}%。",
   "The volume is now {after}%. It was {before}%.":
     "音量現在是 {after}%，之前是 {before}%。",
@@ -4696,18 +4684,18 @@ const traditionalChinese = {
   "Your microphone is muted.": "麥克風已靜音。",
   "Your microphone is already on.": "麥克風已經開啟。",
   "Your microphone is on again.": "麥克風已重新開啟。",
-  "SkyFall can’t open that page.": "SkyFall 無法開啟該頁面。",
-  "Windows didn’t open Settings. SkyFall didn’t try again.":
-    "Windows 沒有開啟設定。SkyFall 沒有再試。",
+  "Aether can’t open that page.": "Aether 無法開啟該頁面。",
+  "Windows didn’t open Settings. Aether didn’t try again.":
+    "Windows 沒有開啟設定。Aether 沒有再試。",
   "Settings is open at {place}.": "已在設定中開啟 {place}。",
-  "SkyFall doesn’t see an app called that with a window open.":
-    "SkyFall 沒有看到開著視窗、名為這個的應用程式。",
-  "That’s more windows than SkyFall closes at once.":
-    "視窗太多，SkyFall 不會一次全部關閉。",
+  "Aether doesn’t see an app called that with a window open.":
+    "Aether 沒有看到開著視窗、名為這個的應用程式。",
+  "That’s more windows than Aether closes at once.":
+    "視窗太多，Aether 不會一次全部關閉。",
   "{app} ({count} windows)": "{app}（{count} 個視窗）",
   "Close {app}?": "關閉 {app} 嗎？",
-  "SkyFall asks it to close, as its close button does. It may ask you to save first.":
-    "SkyFall 會像按它的關閉按鈕一樣要求它關閉。它可能會先問你是否儲存。",
+  "Aether asks it to close, as its close button does. It may ask you to save first.":
+    "Aether 會像按它的關閉按鈕一樣要求它關閉。它可能會先問你是否儲存。",
   "End {app}?": "結束 {app} 嗎？",
   "Its unsaved work is lost. This can’t be undone.":
     "未儲存的工作會遺失。此操作無法復原。",
@@ -4736,22 +4724,22 @@ const traditionalChinese = {
   "Your apps close and unsaved work may be lost.":
     "你的應用程式會關閉，未儲存的工作可能會遺失。",
   "Cancel the restart or shut down?": "取消重新啟動或關機嗎？",
-  "{app} changed since you saw it, so SkyFall left it.":
-    "{app} 在你看過之後有變化，所以 SkyFall 沒有動它。",
+  "{app} changed since you saw it, so Aether left it.":
+    "{app} 在你看過之後有變化，所以 Aether 沒有動它。",
   "{app} had already closed.": "{app} 已經關閉了。",
-  "{done} files went to the Recycle Bin. SkyFall left {skipped} that were in use or had changed.":
-    "{done} 個檔案已移到資源回收筒。SkyFall 保留了 {skipped} 個正在使用或已變更的檔案。",
+  "{done} files went to the Recycle Bin. Aether left {skipped} that were in use or had changed.":
+    "{done} 個檔案已移到資源回收筒。Aether 保留了 {skipped} 個正在使用或已變更的檔案。",
   "{done} files went to the Recycle Bin.": "{done} 個檔案已移到資源回收筒。",
-  "SkyFall cleans only your own Windows temp folder, and it couldn’t confirm that folder safely, so it changed nothing.":
-    "SkyFall 只清理你自己的 Windows 暫存資料夾，但無法安全確認該資料夾，所以沒有做任何變更。",
-  "The Recycle Bin is off for that drive, so the files would be deleted for good. SkyFall changed nothing.":
-    "該磁碟機的資源回收筒已關閉，檔案會被永久刪除。SkyFall 沒有做任何變更。",
+  "Aether cleans only your own Windows temp folder, and it couldn’t confirm that folder safely, so it changed nothing.":
+    "Aether 只清理你自己的 Windows 暫存資料夾，但無法安全確認該資料夾，所以沒有做任何變更。",
+  "The Recycle Bin is off for that drive, so the files would be deleted for good. Aether changed nothing.":
+    "該磁碟機的資源回收筒已關閉，檔案會被永久刪除。Aether 沒有做任何變更。",
   "{items} files older than a day, {size}, in {folder}, go to the Recycle Bin. Files in use are left.":
     "{folder} 中超過一天的 {items} 個檔案（{size}）將移到資源回收筒。正在使用的檔案會保留。",
-  "SkyFall removed {done} files, but Windows didn’t put all of them in the Recycle Bin. Some may be deleted for good.":
-    "SkyFall 刪除了 {done} 個檔案，但 Windows 沒有把它們全部放進資源回收筒。有些可能已被永久刪除。",
-  "That changed since you saw it, so SkyFall left it. Ask again to see it as it is now.":
-    "它在你看過之後有變化，所以 SkyFall 沒有動它。再問一次即可查看現在的情況。",
+  "Aether removed {done} files, but Windows didn’t put all of them in the Recycle Bin. Some may be deleted for good.":
+    "Aether 刪除了 {done} 個檔案，但 Windows 沒有把它們全部放進資源回收筒。有些可能已被永久刪除。",
+  "That changed since you saw it, so Aether left it. Ask again to see it as it is now.":
+    "它在你看過之後有變化，所以 Aether 沒有動它。再問一次即可查看現在的情況。",
   "Windows has no saved network with exactly that name.":
     "Windows 沒有名稱完全相同的已儲存網路。",
   "Asked {app} to close.": "已要求 {app} 關閉。",
@@ -4805,11 +4793,11 @@ const traditionalChinese = {
   "The refresh rate is now {after} Hz. It was {before} Hz.":
     "重新整理頻率現在是 {after} Hz。之前是 {before} Hz。",
   "{hz} Hz": "{hz} Hz",
-  "Windows doesn’t let SkyFall switch {what} here.":
-    "Windows 不允許 SkyFall 在這裡切換{what}。",
+  "Windows doesn’t let Aether switch {what} here.":
+    "Windows 不允許 Aether 在這裡切換{what}。",
   "Keep this display setting?": "保留此顯示設定嗎？",
-  "{after} now. SkyFall puts back {before} in {seconds} seconds unless you keep it.":
-    "現在是 {after}。除非你保留，否則 SkyFall 會在 {seconds} 秒後改回 {before}。",
+  "{after} now. Aether puts back {before} in {seconds} seconds unless you keep it.":
+    "現在是 {after}。除非你保留，否則 Aether 會在 {seconds} 秒後改回 {before}。",
   Keep: "保留",
   "Put back": "改回",
   "Windows didn’t keep it for after a restart.":
@@ -4817,8 +4805,8 @@ const traditionalChinese = {
   "The display is {before} again.": "顯示器已改回 {before}。",
   "Windows didn’t put the display back.": "Windows 沒有改回顯示設定。",
   "Use Settings › System › Display.": "請使用「設定 › 系統 › 螢幕」。",
-  "SkyFall couldn’t note this change in its journal, so it changed nothing.":
-    "SkyFall 無法在日誌中記下這項變更，因此沒有做任何變更。",
+  "Aether couldn’t note this change in its journal, so it changed nothing.":
+    "Aether 無法在日誌中記下這項變更，因此沒有做任何變更。",
   "Turn on Wi-Fi?": "開啟 Wi-Fi 嗎？",
   "Turn off Wi-Fi?": "關閉 Wi-Fi 嗎？",
   "Turn on Bluetooth?": "開啟藍牙嗎？",
@@ -4844,13 +4832,13 @@ const traditionalChinese = {
   "Connecting a Bluetooth device": "連線藍牙裝置",
   "Wi-Fi": "Wi-Fi",
   Bluetooth: "藍牙",
-  "That is not a change SkyFall can make.": "這不是 SkyFall 可以進行的變更。",
-  "{what} has no supported way for SkyFall to change it.":
-    "{what} 沒有可供 SkyFall 變更的受支援方式。",
+  "That is not a change Aether can make.": "這不是 Aether 可以進行的變更。",
+  "{what} has no supported way for Aether to change it.":
+    "{what} 沒有可供 Aether 變更的受支援方式。",
   "Change it there.": "請在那裡變更。",
-  "There’s no change of SkyFall’s to undo.": "沒有可復原的 SkyFall 變更。",
-  "That was changed again since, so SkyFall left it as it is.":
-    "之後它又被變更過，所以 SkyFall 保持原樣。",
+  "There’s no change of Aether’s to undo.": "沒有可復原的 Aether 變更。",
+  "That was changed again since, so Aether left it as it is.":
+    "之後它又被變更過，所以 Aether 保持原樣。",
   "Put back.": "已還原。",
   "Set the volume to {level}%?": "將音量設為 {level}%？",
   "Set the screen brightness to {level}%?": "將螢幕亮度設為 {level}%？",
@@ -4859,7 +4847,7 @@ const traditionalChinese = {
   "Mute your microphone?": "將麥克風靜音？",
   "Turn your microphone on?": "開啟麥克風？",
   "Lock your computer?": "鎖定電腦？",
-  "Undo SkyFall’s last change?": "復原 SkyFall 的上一次變更？",
+  "Undo Aether’s last change?": "復原 Aether 的上一次變更？",
   "Open {place}?": "開啟 {place}？",
   // Schedules (Phase 7D).
   "New schedule": "新排程",
@@ -4896,21 +4884,21 @@ const traditionalChinese = {
   "{name} failed.": "{name} 失敗了。",
   "{name} is waiting for you.": "{name} 正在等你。",
   "{name} was missed while the laptop was off.": "筆電關機期間錯過了 {name}。",
-  "SkyFall couldn’t read that schedule. Try: schedule battery check daily at 9:00.":
-    "SkyFall 無法讀懂這個排程。試試：schedule battery check daily at 9:00",
+  "Aether couldn’t read that schedule. Try: schedule battery check daily at 9:00.":
+    "Aether 無法讀懂這個排程。試試：schedule battery check daily at 9:00",
   "That schedule wasn’t approved in time. Type it again.":
     "這個排程沒有及時核准。請重新輸入。",
   "It changed before you approved it. Type it again.":
     "在你核准之前它已變更。請重新輸入。",
-  "SkyFall keeps at most 100 schedules. Delete one first.":
-    "SkyFall 最多保留 100 個排程。請先刪除一個。",
+  "Aether keeps at most 100 schedules. Delete one first.":
+    "Aether 最多保留 100 個排程。請先刪除一個。",
   "There is no saved workflow with that name.":
     "沒有這個名稱的已儲存工作流程。",
   "A workflow that needs inputs can’t be scheduled.":
     "需要輸入的工作流程無法排程。",
   "Only the procedure’s own Tier 2 steps can be named.":
     "只能指定該流程自己的第 2 級步驟。",
-  "SkyFall can’t schedule that.": "SkyFall 無法為此建立排程。",
+  "Aether can’t schedule that.": "Aether 無法為此建立排程。",
   "Battery check": "電池檢查",
   "Processor check": "處理器檢查",
   "Memory check": "記憶體檢查",
@@ -4943,19 +4931,19 @@ const traditionalChinese = {
   "It runs by itself and only reads. If the laptop is off then, it is skipped.":
     "它會自動執行，只讀取資訊。如果那時筆電關機，就會略過。",
   "It will wait for you to press Run now.": "它會等你按「立即執行」。",
-  "Nothing SkyFall can repeat was recorded. Nothing was saved.":
-    "沒有錄到 SkyFall 能重複的操作。沒有儲存任何內容。",
-  "SkyFall learned {count} steps. Look them over in Tasks, then type “save this as” and a name.":
-    "SkyFall 學會了 {count} 個步驟。在工作清單中查看後，輸入「save this as」和一個名稱。",
+  "Nothing Aether can repeat was recorded. Nothing was saved.":
+    "沒有錄到 Aether 能重複的操作。沒有儲存任何內容。",
+  "Aether learned {count} steps. Look them over in Tasks, then type “save this as” and a name.":
+    "Aether 學會了 {count} 個步驟。在工作清單中查看後，輸入「save this as」和一個名稱。",
   "There is nothing to save. Type “watch how I do this” first.":
     "沒有可儲存的內容。請先輸入「watch how I do this」。",
   "Look the steps over in Tasks first.": "請先在工作清單中查看這些步驟。",
   "Use a short name with letters, numbers, spaces or hyphens.":
     "請使用由字母、數字、空格或連字號組成的簡短名稱。",
   "A procedure with that name already exists.": "已有同名的流程。",
-  "SkyFall keeps at most 200 procedures. Delete one first.":
-    "SkyFall 最多保存 200 個流程。請先刪除一個。",
-  "SkyFall couldn’t save that.": "SkyFall 無法儲存。",
+  "Aether keeps at most 200 procedures. Delete one first.":
+    "Aether 最多保存 200 個流程。請先刪除一個。",
+  "Aether couldn’t save that.": "Aether 無法儲存。",
   "Discarded. Nothing was saved.": "已捨棄。沒有儲存任何內容。",
   "Saved “{name}”.": "已儲存「{name}」。",
   "Only reads": "只讀取",
@@ -5010,7 +4998,7 @@ const traditionalChinese = {
   "“{name}” didn’t run. Nothing changed.": "「{name}」沒有執行。沒有任何變更。",
   "Step {n} didn’t run.": "第 {n} 步沒有執行。",
   "Steps {from} to {to} didn’t run.": "第 {from} 到 {to} 步沒有執行。",
-  "SkyFall couldn’t do that step.": "SkyFall 無法完成這一步。",
+  "Aether couldn’t do that step.": "Aether 無法完成這一步。",
   "Stopped at step {n} of {count}.": "在第 {n} 步（共 {count} 步）停止。",
   "Stopped at step {n} of {count}:": "在第 {n} 步（共 {count} 步）停止：",
   "“{name}”: {done} of {count} steps done.":
@@ -5018,12 +5006,12 @@ const traditionalChinese = {
   "Can’t be undone": "無法復原",
   "Built in · {count} steps": "內建 · {count} 步",
   "Yours · {count} steps": "你的 · {count} 步",
-  "SkyFall couldn’t read its journal. Nothing was changed.":
-    "SkyFall 無法讀取它的日誌。沒有任何變更。",
+  "Aether couldn’t read its journal. Nothing was changed.":
+    "Aether 無法讀取它的日誌。沒有任何變更。",
   "Undo the last change": "復原上一次變更",
   "Run “{name}”": "執行「{name}」",
   Overview: "概覽",
-  "What SkyFall changed": "SkyFall 變更了什麼",
+  "What Aether changed": "Aether 變更了什麼",
   "Nothing yet.": "暫時沒有。",
   Undo: "復原",
   History: "歷史記錄",
@@ -5035,19 +5023,19 @@ const traditionalChinese = {
   "Keep it on": "保持開啟",
   "Leave mode": "離開模式",
   "No mode is on. Nothing changed.": "沒有開啟的模式。沒有任何變更。",
-  "Not changed by SkyFall: {place}": "SkyFall 不變更：{place}",
+  "Not changed by Aether: {place}": "Aether 不變更：{place}",
   "Only you can leave a mode, in your own words.":
     "只有你本人用自己的話才能離開模式。",
   "Only you can start a mode, in your own words.":
     "只有你本人用自己的話才能開始模式。",
-  "SkyFall couldn’t note the mode, so it changed nothing.":
-    "SkyFall 無法記下該模式，因此沒有做任何變更。",
-  "SkyFall uses less of the laptop": "SkyFall 少佔用電腦資源",
+  "Aether couldn’t note the mode, so it changed nothing.":
+    "Aether 無法記下該模式，因此沒有做任何變更。",
+  "Aether uses less of the laptop": "Aether 少佔用電腦資源",
   Start: "開始",
   "Start {mode} mode?": "開始{mode}模式？",
-  "Suggestions and SkyFall’s notifications wait": "建議和 SkyFall 的通知會暫緩",
-  "That isn’t an app name SkyFall can keep.":
-    "這不是 SkyFall 可以儲存的應用程式名稱。",
+  "Suggestions and Aether’s notifications wait": "建議和 Aether 的通知會暫緩",
+  "That isn’t an app name Aether can keep.":
+    "這不是 Aether 可以儲存的應用程式名稱。",
   "There’s no such mode.": "沒有這個模式。",
   "To set up a mode, type it in the bar.": "要設定模式，請在列中輸入。",
   "{count} setting changed since stayed as you left it.":
@@ -5058,11 +5046,11 @@ const traditionalChinese = {
   "{mode} mode is off.": "{mode}模式已關閉。",
   "{mode} mode is on.": "{mode}模式已開啟。",
   "{mode} mode is on. Leave it first.": "{mode}模式已開啟。請先離開。",
-  "{mode} mode was on when SkyFall stopped. Leave it now?":
-    "SkyFall 停止時{mode}模式是開啟的。現在離開嗎？",
+  "{mode} mode was on when Aether stopped. Leave it now?":
+    "Aether 停止時{mode}模式是開啟的。現在離開嗎？",
   "{mode} mode will close {apps}.": "{mode}模式將關閉 {apps}。",
-  "“Leave mode” puts back what SkyFall changed.":
-    "「離開模式」會還原 SkyFall 變更的內容。",
+  "“Leave mode” puts back what Aether changed.":
+    "「離開模式」會還原 Aether 變更的內容。",
   Gaming: "遊戲",
   Presentation: "簡報",
   Quiet: "安靜",
@@ -5078,12 +5066,12 @@ const traditionalChinese = {
   "Give at least one step after the colon.": "請在冒號後至少寫一個步驟。",
   "A playbook has at most 12 steps.": "一個操作手冊最多 12 步。",
   "Locking can only be the last step.": "鎖定只能是最後一步。",
-  "SkyFall keeps at most 50 playbooks. Delete one first.":
-    "SkyFall 最多保存 50 個操作手冊。請先刪除一個。",
+  "Aether keeps at most 50 playbooks. Delete one first.":
+    "Aether 最多保存 50 個操作手冊。請先刪除一個。",
   "Built-in playbooks can’t be changed. Make your own with “new playbook”.":
     "內建操作手冊無法變更。用「new playbook」建立你自己的。",
-  "SkyFall can’t use “{words}” as a playbook step. Nothing was saved.":
-    "SkyFall 不能把「{words}」用作操作手冊步驟。沒有儲存任何內容。",
+  "Aether can’t use “{words}” as a playbook step. Nothing was saved.":
+    "Aether 不能把「{words}」用作操作手冊步驟。沒有儲存任何內容。",
   "Steps it can use: volume, mute, mic mute, brightness, Wi-Fi, Bluetooth, hotspot, power plan, lock, clean temporary files, empty the Recycle Bin and the six checks.":
     "可用的步驟：音量、靜音、麥克風靜音、亮度、Wi-Fi、藍牙、熱點、電源計劃、鎖定、清理暫存檔案、清空資源回收筒和六項檢查。",
   "Saved “{name}” with {count} steps.": "已儲存「{name}」，共 {count} 步。",
@@ -5116,8 +5104,8 @@ const traditionalChinese = {
   "Didn’t happen": "沒有發生",
   "Not made": "未進行",
   "Asked you first": "已先詢問你",
-  "Unknown: SkyFall stopped before it heard back":
-    "未知：SkyFall 在收到結果前停止了",
+  "Unknown: Aether stopped before it heard back":
+    "未知：Aether 在收到結果前停止了",
   Processor: "處理器",
   Memory: "記憶體",
   Graphics: "圖形",
@@ -5127,7 +5115,7 @@ const traditionalChinese = {
   "A device change": "一項裝置變更",
   // Stored data (P5-screen).
   "Export stored data": "匯出儲存的資料",
-  "Couldn’t read what SkyFall keeps.": "無法讀取 SkyFall 保存的內容。",
+  "Couldn’t read what Aether keeps.": "無法讀取 Aether 保存的內容。",
   "Nothing changed.": "沒有任何變更。",
   "Stored data": "儲存的資料",
   "Only on {computer}": "僅在{computer}上",
@@ -5156,7 +5144,7 @@ const traditionalChinese = {
   "It’s deleted from this PC. This can’t be undone.":
     "將從這台電腦中刪除。此操作無法復原。",
   "Deleted.": "已刪除。",
-  "Delete everything SkyFall keeps?": "要刪除 SkyFall 保存的所有內容嗎？",
+  "Delete everything Aether keeps?": "要刪除 Aether 保存的所有內容嗎？",
   "{count} entries in task history, schedules, saved procedures and their earlier versions, playbooks, device changes, suggestions and notes. This can’t be undone.":
     "任務紀錄、排程、已儲存的流程及其早期版本、操作手冊、裝置變更、建議和筆記中的 {count} 筆。此操作無法復原。",
   "Keep them": "保留",
@@ -5176,15 +5164,15 @@ const traditionalChinese = {
   "Asked you": "已詢問你",
   Skipped: "已略過",
   "Nothing deleted.": "沒有刪除任何內容。",
-  "SkyFall is working. Try again when it’s done.":
-    "SkyFall 正在工作。完成後再試一次。",
+  "Aether is working. Try again when it’s done.":
+    "Aether 正在工作。完成後再試一次。",
   "Couldn’t delete. Nothing changed.": "無法刪除。沒有任何變更。",
   "That’s already gone.": "它已經不在了。",
   "Device changes are deleted all together.": "裝置變更只能全部一起刪除。",
   "There’s nothing to delete.": "沒有可刪除的內容。",
   "Nothing exported.": "沒有匯出任何內容。",
-  "Pick a file outside SkyFall’s own folder.":
-    "請選擇 SkyFall 自己資料夾以外的檔案。",
+  "Pick a file outside Aether’s own folder.":
+    "請選擇 Aether 自己資料夾以外的檔案。",
   "Couldn’t export. Nothing was saved.": "無法匯出。沒有儲存任何內容。",
   // Set up page (S-SETUP).
   "Set up": "設定",
@@ -5205,22 +5193,22 @@ const traditionalChinese = {
     "下載已取消。已收到的部分會保留，按「繼續」即可接著下載。",
   "Claude Code": "Claude Code",
   "Found on this PC": "已在這台電腦上找到",
-  "Not found. SkyFall uses it for Claude, with your Claude plan":
-    "找不到。SkyFall 透過它使用你的 Claude 方案",
+  "Not found. Aether uses it for Claude, with your Claude plan":
+    "找不到。Aether 透過它使用你的 Claude 方案",
   "Found, but not signed in yet. Open it in Settings, Your AI":
     "已找到，但尚未登入。請在「設定」的「你的 AI」中開啟",
   "ChatGPT sign-in": "ChatGPT 登入",
-  "Opens OpenAI’s own page. SkyFall never sees your password":
-    "開啟 OpenAI 自己的頁面。SkyFall 永遠看不到你的密碼",
+  "Opens OpenAI’s own page. Aether never sees your password":
+    "開啟 OpenAI 自己的頁面。Aether 永遠看不到你的密碼",
   Allowed: "已允許",
-  "Turned off for SkyFall in Windows": "在 Windows 中已對 SkyFall 關閉",
+  "Turned off for Aether in Windows": "在 Windows 中已對 Aether 關閉",
   "Windows says only when you try. Open the privacy page to check":
     "Windows 只有在你嘗試時才會告知。請開啟隱私頁面查看",
   "Speech to text": "語音轉文字",
   "The built-in base model is in use": "正在使用內建的 base 模型",
   "Better speech, small or medium": "更好的語音辨識，small 或 medium",
-  "SkyFall can’t check these files yet. Not available yet":
-    "SkyFall 還無法驗證這些檔案。暫不可用",
+  "Aether can’t check these files yet. Not available yet":
+    "Aether 還無法驗證這些檔案。暫不可用",
   "Eyes model, 2B": "視覺模型，2B",
   "Not part of this version yet": "這個版本中還沒有",
   "Here and checked": "已下載並驗證",
@@ -5232,14 +5220,14 @@ const traditionalChinese = {
   "Finds buttons and checks a click worked, only when Windows can’t say":
     "僅在 Windows 無法告知時，尋找按鈕並確認點擊是否生效",
   "Eyes model, 4B": "視覺模型，4B",
-  "SkyFall can’t check this file yet. Not available yet":
-    "SkyFall 還無法驗證這個檔案。暫不可用",
+  "Aether can’t check this file yet. Not available yet":
+    "Aether 還無法驗證這個檔案。暫不可用",
   "Backup brain, Qwen 35B-A3B": "備用大腦，Qwen 35B-A3B",
-  "Large. Listed only: SkyFall never starts it unless both clouds are away and you choose local only":
-    "體積很大。僅作列出：除非兩個雲端都無法使用且你選擇僅限本機，否則 SkyFall 不會啟動它",
+  "Large. Listed only: Aether never starts it unless both clouds are away and you choose local only":
+    "體積很大。僅作列出：除非兩個雲端都無法使用且你選擇僅限本機，否則 Aether 不會啟動它",
   "Local runner": "本機執行程式",
-  "llama-server comes with SkyFall. Magnitude isn’t checked and isn’t used":
-    "llama-server 隨 SkyFall 一起提供。Magnitude 未經檢驗，也不會被使用",
+  "llama-server comes with Aether. Magnitude isn’t checked and isn’t used":
+    "llama-server 隨 Aether 一起提供。Magnitude 未經檢驗，也不會被使用",
   Ollama: "Ollama",
   "Another way to run local models": "執行本機模型的另一種方式",
   "Reading text on screen": "讀取螢幕文字",
@@ -5248,7 +5236,7 @@ const traditionalChinese = {
   "Speech voices": "語音",
   "One per language, in Windows settings": "每種語言一個，在 Windows 設定中",
   "Word hints": "詞語提示",
-  "Names and words SkyFall should know": "SkyFall 應該認識的名字和詞語",
+  "Names and words Aether should know": "Aether 應該認識的名字和詞語",
   "Laptop checks": "筆記型電腦檢查",
   "Plug in and set best performance. Point the eyes model at a Settings screenshot: the right spot in under half a second is good":
     "接上電源並設為最佳效能。讓視覺模型看一張「設定」截圖：半秒內指對位置就算好",
@@ -5257,8 +5245,8 @@ const traditionalChinese = {
   "The download stopped. Check your internet connection.":
     "下載已中斷。請檢查網路連線。",
   "There isn’t enough free space.": "可用空間不足。",
-  "The file didn’t arrive intact, so SkyFall threw it away. Nothing was installed.":
-    "檔案沒有完整抵達，SkyFall 已將其丟棄。沒有安裝任何內容。",
+  "The file didn’t arrive intact, so Aether threw it away. Nothing was installed.":
+    "檔案沒有完整抵達，Aether 已將其丟棄。沒有安裝任何內容。",
 };
 
 const translations = {

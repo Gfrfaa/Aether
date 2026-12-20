@@ -123,7 +123,7 @@ test("off Windows a Tier 2 request changes nothing", async (t) => {
 });
 
 // Final review 1, finding 4.
-test("the emergency stop cancels a restart SkyFall started", async (t) => {
+test("the emergency stop cancels a restart Aether started", async (t) => {
   const tier2 = fakeTier2();
   const main = loadMain(t, { platform: "win32", driver: desk(), tier2 });
   main.command("restart my computer");

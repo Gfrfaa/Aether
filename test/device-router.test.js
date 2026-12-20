@@ -16,7 +16,7 @@ test("device questions are recognised locally, as whole phrases only", () => {
       "How much memory is free",
       "how much ram do i have left",
       "memory usage",
-      "Hey SkyFall, check my memory",
+      "Hey Aether, check my memory",
       "Can you show me the memory usage, please?",
       "What’s using so much memory?",
     ],
@@ -227,7 +227,7 @@ test("a counter Windows can't read ends cleanly, and other systems say it's Wind
   await untilEnded(main);
   assert.match(
     JSON.stringify(lastEnd(main)),
-    /SkyFall couldn’t read that from Windows\. Try again in a moment\./,
+    /Aether couldn’t read that from Windows\. Try again in a moment\./,
   );
   assert.equal(main.claude.requests.length, 0);
 
@@ -241,7 +241,7 @@ test("a counter Windows can't read ends cleanly, and other systems say it's Wind
   await untilEnded(linux);
   assert.match(
     JSON.stringify(lastEnd(linux)),
-    /SkyFall reads device facts on Windows only\./,
+    /Aether reads device facts on Windows only\./,
   );
   assert.deepEqual(elsewhere.log.reads, []);
   assert.equal(linux.claude.requests.length, 0);

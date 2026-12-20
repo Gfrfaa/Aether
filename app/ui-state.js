@@ -19,8 +19,8 @@
 //   error     the result on screen is a problem, not information
 //   text      the status text the bar shows (passed through, never built)
 //   total     how many steps the current plan has, when known
-//   speaking  SkyFall is speaking (Phase 3; never true before then)
-//   watch     the person is showing SkyFall how they do something (Phase
+//   speaking  Aether is speaking (Phase 3; never true before then)
+//   watch     the person is showing Aether how they do something (Phase
 //             8A, app/record/session.js): "choosing" (waiting for the
 //             window to watch), "recording" or "paused"
 //

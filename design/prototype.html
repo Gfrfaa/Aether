@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>SkyFall design prototype</title>
+    <title>Aether design prototype</title>
     <style>
       /* tokens:start */
       /* Generated from design/tokens.json by `npm run design`. Do not edit. */
@@ -3838,7 +3838,7 @@
     <div id="fit">
       <div id="stage">
         <div id="menubar">
-          <b class="m">SkyFall</b><span class="m">File</span
+          <b class="m">Aether</b><span class="m">File</span
           ><span class="m">Edit</span><span class="m">View</span
           ><span class="w" style="--c: #58b6ff"></span
           ><span class="w" style="--c: #e9eef6"></span
@@ -3848,9 +3848,9 @@
             class="w"
             id="tb"
             data-a="openbar"
-            aria-label="SkyFall in the taskbar"
+            aria-label="Aether in the taskbar"
           ></button
-          ><button id="tray" data-a="tray" aria-label="SkyFall menu">
+          ><button id="tray" data-a="tray" aria-label="Aether menu">
             <svg viewBox="14 22 98 78">
               <path
                 fill="#fff"
@@ -4228,7 +4228,7 @@
 
       /* ---------- pieces ---------- */
       const bar = (st, txt = "", o = {}) =>
-        `<div class="bar glass ${st}" style="--w:${o.w || (st === "listen" ? 264 : 300)}">${img}${st === "listen" ? `<canvas class="rw"></canvas><span class="t"></span><button class="rnd stop" data-a="stop" aria-label="Stop">${I.stop}</button>` : st === "talk" ? `<span class="t caret">${txt}</span><canvas class="rw" style="width:76px"></canvas>` : st === "work" ? `<span class="t">${txt}</span><span class="st go"></span><button class="rnd stop" data-a="stop" aria-label="Stop">${I.stop}</button>` : st === "rec" ? `<span class="rdot"></span><span class="t">${txt}</span><button class="rnd stop" data-a="stop" aria-label="Stop recording">${I.stop}</button>` : st === "hold" ? `<span class="t">${txt}</span><button class="btn pri" data-m="${o.m || "work"}">${o.b || "Carry on"}</button>` : st === "miss" ? `<span class="t">${txt}</span><button class="rnd mic" data-a="mic" aria-label="Start listening">${I.mic}</button>` : st === "wait" ? `<span class="t">${txt}</span>${S.voice ? '<canvas class="rw" style="width:76px"></canvas>' : ""}<button class="rnd stop" data-a="stop" aria-label="Stop">${I.stop}</button>` : st === "ok" ? `<span class="t">${txt}</span><span class="st ok" style="margin-right:8px"></span>` : `<input class="t ask1" aria-label="Ask SkyFall" placeholder="${txt || "Ask SkyFall…"}" autocomplete="off" spellcheck="false">${o.close ? `<button class="rnd" data-m="idle" aria-label="Close">${I.close}</button>` : ""}${o.gear ? `<button class="rnd gearb" data-a="settings" aria-label="Settings">${I.gear}</button>` : ""}<button class="rnd mic" data-a="mic" aria-label="Start listening">${I.mic}</button>`}</div>`;
+        `<div class="bar glass ${st}" style="--w:${o.w || (st === "listen" ? 264 : 300)}">${img}${st === "listen" ? `<canvas class="rw"></canvas><span class="t"></span><button class="rnd stop" data-a="stop" aria-label="Stop">${I.stop}</button>` : st === "talk" ? `<span class="t caret">${txt}</span><canvas class="rw" style="width:76px"></canvas>` : st === "work" ? `<span class="t">${txt}</span><span class="st go"></span><button class="rnd stop" data-a="stop" aria-label="Stop">${I.stop}</button>` : st === "rec" ? `<span class="rdot"></span><span class="t">${txt}</span><button class="rnd stop" data-a="stop" aria-label="Stop recording">${I.stop}</button>` : st === "hold" ? `<span class="t">${txt}</span><button class="btn pri" data-m="${o.m || "work"}">${o.b || "Carry on"}</button>` : st === "miss" ? `<span class="t">${txt}</span><button class="rnd mic" data-a="mic" aria-label="Start listening">${I.mic}</button>` : st === "wait" ? `<span class="t">${txt}</span>${S.voice ? '<canvas class="rw" style="width:76px"></canvas>' : ""}<button class="rnd stop" data-a="stop" aria-label="Stop">${I.stop}</button>` : st === "ok" ? `<span class="t">${txt}</span><span class="st ok" style="margin-right:8px"></span>` : `<input class="t ask1" aria-label="Ask Aether" placeholder="${txt || "Ask Aether…"}" autocomplete="off" spellcheck="false">${o.close ? `<button class="rnd" data-m="idle" aria-label="Close">${I.close}</button>` : ""}${o.gear ? `<button class="rnd gearb" data-a="settings" aria-label="Settings">${I.gear}</button>` : ""}<button class="rnd mic" data-a="mic" aria-label="Start listening">${I.mic}</button>`}</div>`;
       const dock = (h) => {
         const d = $("#dock");
         if (h == null) return d.classList.add("up");
@@ -4276,7 +4276,7 @@
       const V = {
         welcome() {
           view(
-            `<div class="demo in" style="display:grid;place-items:center"><div id="wb">${bar("talk", "Put my screenshots in a folder", { w: 420 })}</div></div>${copy("Your computer,<br>by voice", "Say what you want, or type it. SkyFall sees your screen and does the clicking.")}${foot('<button class="btn pri" data-a="next">Set up SkyFall</button>', false)}`,
+            `<div class="demo in" style="display:grid;place-items:center"><div id="wb">${bar("talk", "Put my screenshots in a folder", { w: 420 })}</div></div>${copy("Your computer,<br>by voice", "Say what you want, or type it. Aether sees your screen and does the clicking.")}${foot('<button class="btn pri" data-a="next">Set up Aether</button>', false)}`,
           );
           go(async () => {
             for (;;)
@@ -4314,7 +4314,7 @@
             );
           const no = off("mic") && mac();
           view(
-            `<div class="demo in" style="display:grid;place-items:center"><button class="micbig ${no ? "no" : ""}" data-a="${no ? "micset" : "askmic"}" aria-label="Turn on microphone">${I.mic}</button></div>${no ? copy("The microphone is off", "Wrong button? Easy to fix. macOS only asks once, so the switch is now in System Settings. SkyFall will take you straight to it.") : copy("Let SkyFall hear you", mac() ? "Press the button, then choose Allow when your Mac asks. Your speech turns into text right on this Mac." : "Press the button and start talking. Your speech turns into text right on this PC.")}${foot(`<button class="link" data-a="novoice" style="margin-right:10px">${no ? "Type instead" : "Continue without voice"}</button><button class="btn pri" data-a="${no ? "micset" : "askmic"}">${no ? "Open Microphone Settings" : "Turn on microphone"}</button>`)}`,
+            `<div class="demo in" style="display:grid;place-items:center"><button class="micbig ${no ? "no" : ""}" data-a="${no ? "micset" : "askmic"}" aria-label="Turn on microphone">${I.mic}</button></div>${no ? copy("The microphone is off", "Wrong button? Easy to fix. macOS only asks once, so the switch is now in System Settings. Aether will take you straight to it.") : copy("Let Aether hear you", mac() ? "Press the button, then choose Allow when your Mac asks. Your speech turns into text right on this Mac." : "Press the button and start talking. Your speech turns into text right on this PC.")}${foot(`<button class="link" data-a="novoice" style="margin-right:10px">${no ? "Type instead" : "Continue without voice"}</button><button class="btn pri" data-a="${no ? "micset" : "askmic"}">${no ? "Open Microphone Settings" : "Turn on microphone"}</button>`)}`,
           );
         },
         listen() {
@@ -4333,7 +4333,7 @@
           const row = (id, n, s) =>
             `<div class="ln"><span class="st" id="${id}"></span><div>${n}<small>${s}</small></div><span class="r" id="${id}r"></span></div>`;
           view(
-            `${copy("Connecting ChatGPT", "SkyFall handles each of these for you.", "top")}<div class="card glass in d2">${row("a", "Add the ChatGPT connector", "A small helper from OpenAI")}${row("b", "Sign in", "Opens in your browser")}${row("c", "Pick the best model on your plan", "Needs to see the screen and answer quickly")}</div>${foot('<button class="btn pri" id="nx" data-a="next" disabled>Continue</button>')}`,
+            `${copy("Connecting ChatGPT", "Aether handles each of these for you.", "top")}<div class="card glass in d2">${row("a", "Add the ChatGPT connector", "A small helper from OpenAI")}${row("b", "Sign in", "Opens in your browser")}${row("c", "Pick the best model on your plan", "Needs to see the screen and answer quickly")}</div>${foot('<button class="btn pri" id="nx" data-a="next" disabled>Continue</button>')}`,
           );
           go(async () => {
             await sleep(500);
@@ -4360,7 +4360,7 @@
           S.liveOk = S.live = false;
           $("#view h1").textContent = "ChatGPT is connected";
           $("#view .sub").textContent =
-            "SkyFall picked Terra. If a better fit appears on your plan, you’ll get a suggestion.";
+            "Aether picked Terra. If a better fit appears on your plan, you’ll get a suggestion.";
           $("#nx").disabled = false;
         },
         local() {
@@ -4390,7 +4390,7 @@
         },
         key() {
           view(
-            `${copy("Paste your API key", "SkyFall works out who it’s from and suggests a model. You’ll find more in Settings.", "top")}<div class="card glass in d2"><div class="keyw"><input class="key" id="k" aria-label="API key" placeholder="Paste a key" autocomplete="off" spellcheck="false"><span class="tag" id="tag"></span></div><div class="safe" id="safe"></div><div id="kb"></div></div><div class="foot in d3"><button class="back" data-a="back" aria-label="Back">${I.back}</button>${[
+            `${copy("Paste your API key", "Aether works out who it’s from and suggests a model. You’ll find more in Settings.", "top")}<div class="card glass in d2"><div class="keyw"><input class="key" id="k" aria-label="API key" placeholder="Paste a key" autocomplete="off" spellcheck="false"><span class="tag" id="tag"></span></div><div class="safe" id="safe"></div><div id="kb"></div></div><div class="foot in d3"><button class="back" data-a="back" aria-label="Back">${I.back}</button>${[
               ["Google", "AIza-sample-key"],
               ["OpenAI", "sk-proj-sample-key"],
               ["OpenRouter", "sk-or-sample-key"],
@@ -4469,7 +4469,7 @@
             return `<${tag} class="ln" ${on ? "" : `data-p="${k}"`} style="padding:20px 0"><span class="st ${on ? "ok" : P[k] === false ? "no" : ""}" style="width:30px;height:30px"></span><div style="font-size:var(--size-heading);font-weight:600">${t}<small style="font-weight:450">${P[k] === false ? x : d}</small></div><span class="r">${on ? "On" : '<span class="btn sec sm">Turn on</span>'}</span></${tag}>`;
           };
           view(
-            `${copy(all ? "You’re in control" : some ? "Some access is still off" : "Let SkyFall help on screen", all ? "Say or press Stop at any time to end what SkyFall is doing." : some ? "You can turn it on now, or carry on and do it later." : mac() ? "macOS asks you to allow two things. Drag SkyFall into each list and you’re done." : "Your desktop asks once. Pick a screen, turn on remote interaction, then press Share.", "top")}<div class="card glass in d2">${r("ctl", "Click and type", "Only when you ask for something", "Off. SkyFall can explain and point, but can’t click.")}${r("scr", "See your screen", "To find the right button, and to check its work", "Off. SkyFall can’t find things on your screen.")}</div>${foot(all ? next : some ? '<button class="btn sec" data-a="next">Continue for now</button>' : '<button class="link" data-a="noaccess" style="margin-right:10px">Not now</button><button class="btn pri" data-a="sys">' + (mac() ? "Open System Settings" : "Choose a screen") + "</button>")}`,
+            `${copy(all ? "You’re in control" : some ? "Some access is still off" : "Let Aether help on screen", all ? "Say or press Stop at any time to end what Aether is doing." : some ? "You can turn it on now, or carry on and do it later." : mac() ? "macOS asks you to allow two things. Drag Aether into each list and you’re done." : "Your desktop asks once. Pick a screen, turn on remote interaction, then press Share.", "top")}<div class="card glass in d2">${r("ctl", "Click and type", "Only when you ask for something", "Off. Aether can explain and point, but can’t click.")}${r("scr", "See your screen", "To find the right button, and to check its work", "Off. Aether can’t find things on your screen.")}</div>${foot(all ? next : some ? '<button class="btn sec" data-a="next">Continue for now</button>' : '<button class="link" data-a="noaccess" style="margin-right:10px">Not now</button><button class="btn pri" data-a="sys">' + (mac() ? "Open System Settings" : "Choose a screen") + "</button>")}`,
           );
         },
         shortcut() {
@@ -4527,7 +4527,7 @@
             dock(
               sheet(
                 bar("idle"),
-                `<b style="font-size:var(--size-heading)">${see ? "SkyFall can’t see your screen" : "SkyFall isn’t allowed to click"}</b><p style="color:var(--color-text-2);margin:4px 0 16px">Turn on “${see ? "See your screen" : "Click and type"}” and it will finish this for you.</p><div style="display:flex;gap:9px"><button class="btn sec" style="flex:1" data-a="later">Not now</button><button class="btn pri" style="flex:1" data-p="${miss}">Turn on</button></div>`,
+                `<b style="font-size:var(--size-heading)">${see ? "Aether can’t see your screen" : "Aether isn’t allowed to click"}</b><p style="color:var(--color-text-2);margin:4px 0 16px">Turn on “${see ? "See your screen" : "Click and type"}” and it will finish this for you.</p><div style="display:flex;gap:9px"><button class="btn sec" style="flex:1" data-a="later">Not now</button><button class="btn pri" style="flex:1" data-p="${miss}">Turn on</button></div>`,
               ),
             );
             return;
@@ -4563,7 +4563,7 @@
               '<span class="ring"><b>Click this one</b></span>',
             );
             dock(bar("ok", "It’s on the left", { w: 270 }));
-            c = ["There it is", "Click it yourself, or ask SkyFall to do it."];
+            c = ["There it is", "Click it yourself, or ask Aether to do it."];
           }
           if (p === 2) {
             dock(bar("work", "Finding your screenshots", { w: 380 }));
@@ -4617,7 +4617,7 @@
         ready() {
           dock();
           view(`<img class="logo" src="${ICON}" alt="">
-      <div class="sum in d3">${S.voice ? `<span><i class="st ok"></i>Voice ${S.live ? "through " + S.ai : "on " + here()}</span>` : '<button data-a="fixvoice"><i class="st no"></i>Voice is off. <u>Turn on</u></button>'}<span><i class="st ok"></i>${S.ai || "ChatGPT"}</span>${S.os === "win" ? "" : off("ctl") || off("scr") ? `<button data-p="${off("ctl") ? "ctl" : "scr"}"><i class="st no"></i>Screen access is off. <u>Turn on</u></button>` : '<span><i class="st ok"></i>Screen access</span>'}<span><i class="st ok"></i>${keyName()}</span></div>${copy("SkyFall is ready", `Press ${mac() ? "Control" : "Ctrl"} + Space whenever you need it. It’s also in your ${mac() ? "menu bar and Dock" : "tray and taskbar"}.`)}${foot(`<button class="tog" data-a="login" role="switch" aria-checked="${S.login}"><span class="sw ${S.login ? "on" : ""}"></span>Open at login</button><button class="btn pri" data-a="next" style="margin-left:10px">Start using SkyFall</button>`)}`);
+      <div class="sum in d3">${S.voice ? `<span><i class="st ok"></i>Voice ${S.live ? "through " + S.ai : "on " + here()}</span>` : '<button data-a="fixvoice"><i class="st no"></i>Voice is off. <u>Turn on</u></button>'}<span><i class="st ok"></i>${S.ai || "ChatGPT"}</span>${S.os === "win" ? "" : off("ctl") || off("scr") ? `<button data-p="${off("ctl") ? "ctl" : "scr"}"><i class="st no"></i>Screen access is off. <u>Turn on</u></button>` : '<span><i class="st ok"></i>Screen access</span>'}<span><i class="st ok"></i>${keyName()}</span></div>${copy("Aether is ready", `Press ${mac() ? "Control" : "Ctrl"} + Space whenever you need it. It’s also in your ${mac() ? "menu bar and Dock" : "tray and taskbar"}.`)}${foot(`<button class="tog" data-a="login" role="switch" aria-checked="${S.login}"><span class="sw ${S.login ? "on" : ""}"></span>Open at login</button><button class="btn pri" data-a="next" style="margin-left:10px">Start using Aether</button>`)}`);
         },
         daily(m = "idle") {
           const k = { traymenu: "tray", dockmenu: "dock" }[m];
@@ -4688,7 +4688,7 @@
               dock(
                 sheet(
                   bar("idle"),
-                  `<b style="font-size:var(--size-heading)">SkyFall can’t hear you</b><p style="color:var(--color-text-2);margin:4px 0 16px">The microphone was turned off in ${mac() ? "System Settings" : "Windows Settings"}. You can still type.</p><div style="display:flex;gap:9px"><button class="btn sec" style="flex:1" data-m="idle">Type instead</button><button class="btn pri" style="flex:1" data-a="micset">Turn on</button></div>`,
+                  `<b style="font-size:var(--size-heading)">Aether can’t hear you</b><p style="color:var(--color-text-2);margin:4px 0 16px">The microphone was turned off in ${mac() ? "System Settings" : "Windows Settings"}. You can still type.</p><div style="display:flex;gap:9px"><button class="btn sec" style="flex:1" data-m="idle">Type instead</button><button class="btn pri" style="flex:1" data-a="micset">Turn on</button></div>`,
                 ),
               ),
             settings: () => dock(PAGES[S.page || "main"]()),
@@ -4708,7 +4708,7 @@
             getting: () =>
               dock(
                 note(
-                  "Getting SkyFall 0.10",
+                  "Getting Aether 0.10",
                   "You can keep working.",
                   "",
                   '<div class="up1"><i style="width:42%"></i></div>',
@@ -4717,7 +4717,7 @@
             asksless: () =>
               dock(
                 note(
-                  "SkyFall asks less now",
+                  "Aether asks less now",
                   "It checks with you only when it matters, like before paying or deleting. You can go back to approving every step.",
                   b1("Change", 'data-go="settings:ask"') +
                     b2("OK", 'data-m="idle"'),
@@ -4726,7 +4726,7 @@
             checks: () =>
               dock(
                 note(
-                  "SkyFall keeps itself up to date",
+                  "Aether keeps itself up to date",
                   "Once a day, it gets new versions from GitHub and installs them when you quit. GitHub sees your internet address, but nothing you say or do.",
                   b1("Turn off", 'data-checks="off"') +
                     b2("Keep on", 'data-checks="on"'),
@@ -4735,7 +4735,7 @@
             update: () =>
               dock(
                 note(
-                  "SkyFall 0.10 is ready",
+                  "Aether 0.10 is ready",
                   "It restarts in a few seconds and keeps your settings.",
                   b1("Later", 'data-m="idle"') + b2("Restart", 'data-m="idle"'),
                 ),
@@ -4743,7 +4743,7 @@
             elsewhere: () =>
               dock(
                 note(
-                  "SkyFall 0.10 is available",
+                  "Aether 0.10 is available",
                   "This copy can’t update itself. Download the new one.",
                   b1("Later", 'data-m="idle"') +
                     b2("View release", 'data-m="idle"'),
@@ -4799,7 +4799,7 @@
               dock(
                 note(
                   "Did that work?",
-                  "SkyFall clicked, but nothing on screen changed. It stopped so it doesn’t click twice.",
+                  "Aether clicked, but nothing on screen changed. It stopped so it doesn’t click twice.",
                   b1("Stop", 'data-m="idle"') +
                     b2("Look again", 'data-m="work"'),
                 ),
@@ -4808,7 +4808,7 @@
               dock(
                 note(
                   "Windows protects this window",
-                  "It’s running as administrator, so SkyFall can’t click here. You can do this step, then carry on.",
+                  "It’s running as administrator, so Aether can’t click here. You can do this step, then carry on.",
                   b1("Stop", 'data-m="idle"') + b2("Carry on", 'data-m="work"'),
                 ),
               ),
@@ -4816,7 +4816,7 @@
               dock(
                 note(
                   "Message cancelled",
-                  "SkyFall waits 24 seconds, then cancels to be safe.",
+                  "Aether waits 24 seconds, then cancels to be safe.",
                   b1("Discard", 'data-m="idle"') +
                     b2("Ask me again", 'data-m="approve"'),
                 ),
@@ -4825,7 +4825,7 @@
               go(() =>
                 yesno(
                   "Share this sheet with Sam?",
-                  "SkyFall will click “Send” in Google Sheets. Sam will be able to edit.",
+                  "Aether will click “Send” in Google Sheets. Sam will be able to edit.",
                   "Cancel",
                   '<div class="pic"><u>Send<span class="ring"></span></u></div>',
                   "Shared with Sam",
@@ -4878,7 +4878,7 @@
                 ),
               ),
             // An AI's device change, asked first (QUESTIONS.md Q8). The words
-            // come from SkyFall's fixed list, never from the AI.
+            // come from Aether's fixed list, never from the AI.
             adevice: () =>
               go(() =>
                 yesno(
@@ -4892,7 +4892,7 @@
               ),
             // A schedule that isn't read-only (Q28 b, A1): approved here,
             // apart from the bar, never by the task sheet's button. The
-            // words are SkyFall's own; silence is a no.
+            // words are Aether's own; silence is a no.
             asched: () =>
               go(() =>
                 yesno(
@@ -4912,7 +4912,7 @@
                 dock(
                   sheet(
                     bar("wait", "Waiting for you"),
-                    `<b class="sh">Keep this display setting?</b><p class="sp2">1920 × 1080 now. SkyFall puts back 2560 × 1600 in 15 seconds unless you keep it.</p><p class="sp2 count" role="timer" aria-live="off">Putting back in 15 s</p><div class="two"><button class="btn sec" id="no">Put back</button><button class="btn pri" id="yes">Keep</button></div><div class="hear">Click Keep or press Ctrl + Shift + Enter. Voice can’t keep this.</div>`,
+                    `<b class="sh">Keep this display setting?</b><p class="sp2">1920 × 1080 now. Aether puts back 2560 × 1600 in 15 seconds unless you keep it.</p><p class="sp2 count" role="timer" aria-live="off">Putting back in 15 s</p><div class="two"><button class="btn sec" id="no">Put back</button><button class="btn pri" id="yes">Keep</button></div><div class="hear">Click Keep or press Ctrl + Shift + Enter. Voice can’t keep this.</div>`,
                   ),
                 );
                 const t = tok;
@@ -4948,7 +4948,7 @@
                 ),
               ),
             // A playbook (DM6), shown whole in the approval window before
-            // anything runs. Its steps are SkyFall's own words for the
+            // anything runs. Its steps are Aether's own words for the
             // person's own list; a step that shows things first still asks.
             aplaybook: () =>
               go(() =>
@@ -4973,18 +4973,18 @@
               dock(
                 note(
                   "Stopped at step 2 of 3",
-                  "Windows didn’t make that change. SkyFall didn’t try again. Step 3 didn’t run. Done before it: Turn sound mute on.",
+                  "Windows didn’t make that change. Aether didn’t try again. Step 3 didn’t run. Done before it: Turn sound mute on.",
                   b2("Done", 'data-m="idle"'),
                 ),
               ),
             // A mode (DM7), shown whole in the approval window before
             // anything changes: its fixed changes, its holds, the apps the
-            // person named for it and the pages SkyFall doesn't change.
+            // person named for it and the pages Aether doesn't change.
             amode: () =>
               go(() =>
                 yesno(
                   "Start Gaming mode?",
-                  "• Set the power plan to High performance<br>• SkyFall uses less of the laptop<br>• Suggestions and SkyFall’s notifications wait<br>• Ask Discord to close<br>• Not changed by SkyFall: Settings › System › Focus<br>“Leave mode” puts back what SkyFall changed.",
+                  "• Set the power plan to High performance<br>• Aether uses less of the laptop<br>• Suggestions and Aether’s notifications wait<br>• Ask Discord to close<br>• Not changed by Aether: Settings › System › Focus<br>“Leave mode” puts back what Aether changed.",
                   "Don’t start",
                   "",
                   "Gaming mode is on.",
@@ -5002,15 +5002,15 @@
             amodecrash: () =>
               go(() =>
                 yesno(
-                  "Gaming mode was on when SkyFall stopped. Leave it now?",
-                  "“Leave mode” puts back what SkyFall changed.",
+                  "Gaming mode was on when Aether stopped. Leave it now?",
+                  "“Leave mode” puts back what Aether changed.",
                   "Keep it on",
                   "",
                   "Gaming mode is off.",
                   "Click Leave mode. Keep it on leaves it as it is.",
                 ),
               ),
-            // Delete from Stored data (P5-screen). SkyFall's own words: the
+            // Delete from Stored data (P5-screen). Aether's own words: the
             // collection's name and a count, never a stored value. Keep it,
             // Stop, Escape or silence deletes nothing.
             adata: () =>
@@ -5024,7 +5024,7 @@
             adataall: () =>
               go(() =>
                 dataAsk(
-                  "Delete everything SkyFall keeps?",
+                  "Delete everything Aether keeps?",
                   "174 entries in task history, schedules, saved procedures, device changes and suggestions. This can’t be undone.",
                   "Keep them",
                 ),
@@ -5037,7 +5037,7 @@
               dock(
                 note(
                   "Save stored data",
-                  "Windows asks where to save the file. SkyFall writes exactly what it keeps, nothing else.",
+                  "Windows asks where to save the file. Aether writes exactly what it keeps, nothing else.",
                   b1("Cancel", 'data-pg="data"') +
                     b2("Save", 'data-a="dataexported"'),
                 ),
@@ -5125,7 +5125,7 @@
       };
       const pstop = (label = "Stop") =>
         `<button class="rnd stop" data-a="stop" aria-label="${label}">${I.stop}</button>`;
-      const pcap = `<span class="ind" role="img" aria-label="SkyFall is looking at your screen" title="Looking at your screen">${PI.eye}</span>`;
+      const pcap = `<span class="ind" role="img" aria-label="Aether is looking at your screen" title="Looking at your screen">${PI.eye}</span>`;
       // Fixed synthetic samples keep the catalogue deterministic.
       const pwave = (levels) =>
         `<span class="lvl" aria-hidden="true">${levels.map((h, i) => `<i style="--h:${h};--delay:${-((i * 173) % 800)}ms"></i>`).join("")}</span>`;
@@ -5153,9 +5153,9 @@
         text = plain(text);
         const inner = {
           idle: () =>
-            `<input class="t" aria-label="Ask SkyFall" placeholder="${text || "Ask SkyFall"}" autocomplete="off" spellcheck="false">${pgear}<button class="rnd mic" data-a="mic" aria-label="Start listening">${I.mic}</button>`,
+            `<input class="t" aria-label="Ask Aether" placeholder="${text || "Ask Aether"}" autocomplete="off" spellcheck="false">${pgear}<button class="rnd mic" data-a="mic" aria-label="Start listening">${I.mic}</button>`,
           type: () =>
-            `<input class="t" aria-label="Ask SkyFall" value="${text}" autocomplete="off" spellcheck="false">${pgear}<button class="rnd snd" data-a="send" aria-label="Send">${I.send}</button>`,
+            `<input class="t" aria-label="Ask Aether" value="${text}" autocomplete="off" spellcheck="false">${pgear}<button class="rnd snd" data-a="send" aria-label="Send">${I.send}</button>`,
           listen: () =>
             `${pwaveglass(0.7)}<span class="ind mic">${I.mic}Listening</span><span class="t"></span>${pstop()}`,
           think: () =>
@@ -5173,16 +5173,16 @@
           rec: () =>
             `<span class="rdot"></span><span class="t">${text}</span>${pstop("Stop recording")}`,
           err: () =>
-            `<span class="warn">${PI.alert}</span><input class="t" aria-label="Ask SkyFall. Your request is kept" value="${text}" autocomplete="off" spellcheck="false"><button class="rnd snd" data-a="send" aria-label="Send">${I.send}</button>`,
+            `<span class="warn">${PI.alert}</span><input class="t" aria-label="Ask Aether. Your request is kept" value="${text}" autocomplete="off" spellcheck="false"><button class="rnd snd" data-a="send" aria-label="Send">${I.send}</button>`,
         }[kind]();
-        return `<div class="pill glass ${kind === "idle" ? "rest" : ""} ${kind}" style="--w:${o.w || PW[kind]}" role="group" aria-label="SkyFall">${img}${inner}<span class="vh" role="status" aria-live="polite">${text || { listen: "Listening", speak: "Speaking", wait: "Waiting for you" }[kind] || ""}</span></div>`;
+        return `<div class="pill glass ${kind === "idle" ? "rest" : ""} ${kind}" style="--w:${o.w || PW[kind]}" role="group" aria-label="Aether">${img}${inner}<span class="vh" role="status" aria-live="polite">${text || { listen: "Listening", speak: "Speaking", wait: "Waiting for you" }[kind] || ""}</span></div>`;
       }
       /* a sheet that hangs below the pill: header, a body that scrolls, then the buttons */
       const psheet = (title, body, btns = "", cls = "") =>
         `<div class="psheet glass ${cls}" role="group" aria-label="${title}"><div class="ph"><b class="sh">${title}</b><button class="rnd" data-pill="close" aria-label="Close">${I.close}</button></div><div class="pb">${body}</div>${btns ? `<div class="pf">${btns}</div>` : ""}</div>`;
       /* the trusted question: its own window, never drawn inside the pill */
       const preview = (h, to, text, no, focus = "no") =>
-        `<div class="rv glass" role="alertdialog" aria-labelledby="rvh" aria-describedby="rvd"><div class="ph"><b class="sh" id="rvh">${h}</b></div><div class="pb" id="rvd"><div class="to">${to}</div><div class="draft">${text}</div><div class="tm"><span>Closes in</span><b>0:18</b><span class="up1"><i style="width:75%"></i></span></div><p class="cap">If you don’t answer, SkyFall cancels the message.</p></div><div class="pf"><button class="btn sec ${focus === "no" ? "kf" : ""}" data-pill="refusal" id="no">${no}</button><button class="btn pri" data-pill="allow" id="yes">Allow</button></div></div>`;
+        `<div class="rv glass" role="alertdialog" aria-labelledby="rvh" aria-describedby="rvd"><div class="ph"><b class="sh" id="rvh">${h}</b></div><div class="pb" id="rvd"><div class="to">${to}</div><div class="draft">${text}</div><div class="tm"><span>Closes in</span><b>0:18</b><span class="up1"><i style="width:75%"></i></span></div><p class="cap">If you don’t answer, Aether cancels the message.</p></div><div class="pf"><button class="btn sec ${focus === "no" ? "kf" : ""}" data-pill="refusal" id="no">${no}</button><button class="btn pri" data-pill="allow" id="yes">Allow</button></div></div>`;
       const pbtn1 = (l, a = "idle") =>
         `<button class="btn sec" data-pill="${a}">${l}</button>`;
       const pbtn2 = (l, a = "idle") =>
@@ -5192,7 +5192,7 @@
       const arrow =
         '<svg class="cursor" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 2l15 11-7 1-3 7z" fill="#fff" stroke="#000" stroke-width="1.5" stroke-linejoin="round"/></svg>';
       const glassWin = () =>
-        `<div class="pset gl glass" role="dialog" aria-label="Glass controls" style="margin-left:-370px;top:64px"><div class="phd"><b class="sh">Glass controls</b></div><div class="pb"><div class="grp"><div class="row"><span>Switch, off and on</span><span style="display:flex;gap:12px"><span class="sw"><i class="th"></i></span><span class="sw on"><i class="th"></i></span></span></div><div class="row"><span>Voice volume</span><span class="cap">62%</span></div><div class="sld" style="--v: 62"><span class="tr"><i></i></span><i class="th"></i></div><div class="row"><span>Replies</span></div><div class="sg" style="--at: 1"><i class="th"></i><span>Short</span><span class="on">Default</span><span>Full</span></div><div class="btns"><button class="btn sec">Cancel</button><button class="btn pri">Save</button><button class="btn dng">Delete</button></div><p class="cap">Switches, sliders and the selected segment are lenses: they bend the track under them.</p></div></div></div><div class="pmenu glass" role="menu" aria-label="Pill menu" style="position:absolute;left:450px;top:64px;z-index:21"><div role="menuitem">Ask SkyFall</div><div role="menuitem" class="on">Start listening</div><hr><div role="menuitem">Settings</div><div role="menuitem">Move to the top</div><hr><div role="menuitem">Quit SkyFall</div></div>`;
+        `<div class="pset gl glass" role="dialog" aria-label="Glass controls" style="margin-left:-370px;top:64px"><div class="phd"><b class="sh">Glass controls</b></div><div class="pb"><div class="grp"><div class="row"><span>Switch, off and on</span><span style="display:flex;gap:12px"><span class="sw"><i class="th"></i></span><span class="sw on"><i class="th"></i></span></span></div><div class="row"><span>Voice volume</span><span class="cap">62%</span></div><div class="sld" style="--v: 62"><span class="tr"><i></i></span><i class="th"></i></div><div class="row"><span>Replies</span></div><div class="sg" style="--at: 1"><i class="th"></i><span>Short</span><span class="on">Default</span><span>Full</span></div><div class="btns"><button class="btn sec">Cancel</button><button class="btn pri">Save</button><button class="btn dng">Delete</button></div><p class="cap">Switches, sliders and the selected segment are lenses: they bend the track under them.</p></div></div></div><div class="pmenu glass" role="menu" aria-label="Pill menu" style="position:absolute;left:450px;top:64px;z-index:21"><div role="menuitem">Ask Aether</div><div role="menuitem" class="on">Start listening</div><hr><div role="menuitem">Settings</div><div role="menuitem">Move to the top</div><hr><div role="menuitem">Quit Aether</div></div>`;
       const WALLS = {
         bloom:
           "radial-gradient(60% 70% at 16% 18%, #7a5cff 0, transparent 62%), radial-gradient(55% 60% at 88% 22%, #14b8c4 0, transparent 64%), radial-gradient(75% 70% at 58% 100%, #ff6f9a 0, transparent 62%), #16132e",
@@ -5394,7 +5394,7 @@
             .map((c) => `<span style="--c:${c}"></span>`)
             .join("") +
           (inDock()
-            ? `<button id="dk1" data-a="openbar" aria-label="SkyFall in the Dock">${img}</button>`
+            ? `<button id="dk1" data-a="openbar" aria-label="Aether in the Dock">${img}</button>`
             : "") +
           '<span style="--c:linear-gradient(#c8d2e0,#8593a8)"></span>';
         for (const e of [$("#tray"), $("#tb"), $("#dk1")])
@@ -5414,10 +5414,10 @@
             `<button data-a="${a}">${l}${x ? `<span>${x}</span>` : ""}</button>`;
         m.innerHTML =
           (k === "tray"
-            ? `<div class="top">${img}<div><b>SkyFall</b><small style="--f:${f}">${t}</small></div></div>${off("mic") ? '<button class="fix" data-a="micset">Turn on microphone</button>' : ""}`
+            ? `<div class="top">${img}<div><b>Aether</b><small style="--f:${f}">${t}</small></div></div>${off("mic") ? '<button class="fix" data-a="micset">Turn on microphone</button>' : ""}`
             : "") +
           (busy ? it("stop", "Stop") : "") +
-          it("openbar", "Ask SkyFall", keyName()) +
+          it("openbar", "Ask Aether", keyName()) +
           (S.mode === "listen"
             ? it("stop", "Stop listening")
             : busy || off("mic")
@@ -5427,7 +5427,7 @@
           it("settings", "Settings…", mac() ? "⌘ ," : "") +
           (k === "tray" ? it("upd", "Check for updates") : "") +
           "<hr>" +
-          it("quit", "Quit SkyFall", mac() && k === "tray" ? "⌘ Q" : "");
+          it("quit", "Quit Aether", mac() && k === "tray" ? "⌘ Q" : "");
         m.hidden = false;
         const b = $(
             k === "tray" ? "#tray" : mac() ? "#dk1" : "#tb",
@@ -5477,7 +5477,7 @@
       }
       function gnome() {
         $("#over").innerHTML =
-          `<div class="sheetbg"><div class="gno"><b>Share your screen</b><p>SkyFall wants to see and control your screen.</p><div class="sc1"><button aria-pressed="true"><i></i>Built-in display</button><button aria-pressed="false" disabled style="opacity:.5"><i style="opacity:.4"></i>No second display</button></div><label>Allow Remote Interaction<button class="sw on" id="ri" aria-label="Allow Remote Interaction"></button></label><div class="two">${b1("Cancel", 'data-a="gno"')}${b2("Share", 'data-a="gyes"')}</div></div></div>`;
+          `<div class="sheetbg"><div class="gno"><b>Share your screen</b><p>Aether wants to see and control your screen.</p><div class="sc1"><button aria-pressed="true"><i></i>Built-in display</button><button aria-pressed="false" disabled style="opacity:.5"><i style="opacity:.4"></i>No second display</button></div><label>Allow Remote Interaction<button class="sw on" id="ri" aria-label="Allow Remote Interaction"></button></label><div class="two">${b1("Cancel", 'data-a="gno"')}${b2("Share", 'data-a="gyes"')}</div></div></div>`;
         $("#ri").onclick = (e) => {
           e.stopPropagation();
           e.currentTarget.classList.toggle("on");
@@ -5546,9 +5546,9 @@
         main() {
           const bad = off("mic") || off("ctl") || off("scr");
           return `<div class="glass sheet">${bar("idle", "", { close: 1 })}<div class="set in">${link("Your AI", S.ai + ", " + plain(S.model), "", 'data-pg="ai"')}${link("Voice", !S.voice ? "Off" : S.live || (S.ai === "ChatGPT" && S.set.away) ? "Heard by " + S.ai : "Turned into text on " + here(), "", 'data-pg="voice"')}${link("Ask before", ["Moving, sending, buying, deleting", "Every click and keystroke", "Never asks"][S.set.ask || 0], "", 'data-pg="ask"')}${link("Access", bad ? '<span style="color:var(--color-warn)">Something is off</span>' : "Everything is on", "", 'data-pg="access"')}${link("Shortcut", S.set.keys || keyName(), "", 'data-pg="keys"')}${line(
-            "Show SkyFall in",
+            "Show Aether in",
             "",
-            `<span class="where" role="group" aria-label="Show SkyFall in">${[
+            `<span class="where" role="group" aria-label="Show Aether in">${[
               ["bar", mac() ? "Menu bar" : "Tray"],
               ["dock", mac() ? "Dock" : "Taskbar"],
               ["both", "Both"],
@@ -5613,7 +5613,7 @@
         voice() {
           return page(
             "Voice",
-            `${line("Voice", S.voice ? "Say it instead of typing" : "You can still type", sw(S.voice, "voice", "Voice"))}${link("Language", ["Automatic", "English", "日本語", "Español", "العربية"][S.set.lang || 0], "", 'data-pg="lang"')}${line("Start listening when SkyFall opens", "", sw(S.set.auto !== false, "auto", "Start listening when SkyFall opens"))}${
+            `${line("Voice", S.voice ? "Say it instead of typing" : "You can still type", sw(S.voice, "voice", "Voice"))}${link("Language", ["Automatic", "English", "日本語", "Español", "العربية"][S.set.lang || 0], "", 'data-pg="lang"')}${line("Start listening when Aether opens", "", sw(S.set.auto !== false, "auto", "Start listening when Aether opens"))}${
               S.ai === "ChatGPT"
                 ? line(
                     `Turn speech into text on ${here()}`,
@@ -5657,7 +5657,7 @@
                 "Suggested",
               ],
               ["Every click and keystroke", "Slower. You approve each step."],
-              ["Never", "SkyFall acts without checking with you."],
+              ["Never", "Aether acts without checking with you."],
             ])}<p class="tip ${a === 2 ? "w" : ""}">${a === 2 ? "A wrong click could send, buy or delete something. Stop still works at any time." : "You can always say or press Stop."}</p>`,
           );
         },
@@ -5680,7 +5680,7 @@
               .map((x) => `<b>${x}</b>`)
               .join(
                 "",
-              )}</div><p class="tip" style="text-align:center">Opens and hides SkyFall from any app.</p><div class="two" style="padding:6px 0 8px">${b1("Change", 'data-pg="keysrec"')}</div>`,
+              )}</div><p class="tip" style="text-align:center">Opens and hides Aether from any app.</p><div class="two" style="padding:6px 0 8px">${b1("Change", 'data-pg="keysrec"')}</div>`,
           );
         },
         keysrec() {
@@ -5700,7 +5700,7 @@
         more() {
           return page(
             "More",
-            `${link("What you can say", "Quick commands that skip your AI", "", 'data-pg="cmds"')}${link("Instructions", "How SkyFall should work with you", "", 'data-pg="inst"')}${line("Slower mouse", "So you can follow along", sw(S.set.slow, "slow", "Slower mouse"))}${line("Share button names", "Helps your AI find things. Names can include private text.", sw(S.set.names, "names", "Share button names"))}${link("Updates", "Up to date", "", 'data-pg="upd"')}${link("Set up again", "", "", 'data-go="welcome"')}`,
+            `${link("What you can say", "Quick commands that skip your AI", "", 'data-pg="cmds"')}${link("Instructions", "How Aether should work with you", "", 'data-pg="inst"')}${line("Slower mouse", "So you can follow along", sw(S.set.slow, "slow", "Slower mouse"))}${line("Share button names", "Helps your AI find things. Names can include private text.", sw(S.set.names, "names", "Share button names"))}${link("Updates", "Up to date", "", 'data-pg="upd"')}${link("Set up again", "", "", 'data-go="welcome"')}`,
           );
         },
         cmds() {
@@ -5802,7 +5802,7 @@
         },
         // Windows Settings window only. Every setup item in one place, each
         // done, missing, optional or not available yet. Links open fixed pages.
-        // A download needs a click and shows its size; a file SkyFall can't
+        // A download needs a click and shows its size; a file Aether can't
         // check yet has no Download at all.
         setup() {
           const st = S.setup || "";
@@ -5814,7 +5814,7 @@
             st === "cancelled"
               ? `<p class="tip" role="status">Download cancelled. What arrived is kept, so Download carries on from there.</p>`
               : st === "failed"
-                ? `<p class="tip w" role="status">The file didn’t arrive intact, so SkyFall threw it away. Nothing was installed. Try again.</p>`
+                ? `<p class="tip w" role="status">The file didn’t arrive intact, so Aether threw it away. Nothing was installed. Try again.</p>`
                 : "";
           const eyes =
             st === "getting"
@@ -5826,20 +5826,20 @@
                 );
           return page(
             "Set up",
-            `${note}<p class="tip">Claude and ChatGPT</p>${line("Claude Code", "Found on this PC", tag("Done"))}${line("ChatGPT sign-in", "Opens OpenAI’s own page. SkyFall never sees your password", open("Sign in"))}<p class="tip">Voice</p>${line("Microphone", "Allowed", tag("Done"))}${line("Speech to text", "The built-in base model is in use", tag("Done"))}${line("Better speech, small or medium", "Not available yet: SkyFall can’t check these files", tag("Not available yet", "warn"))}<p class="tip">On this PC</p>${eyes}${line("Eyes model, 4B", "Not available yet: SkyFall can’t check this file", tag("Not available yet", "warn"))}${line("Backup brain, Qwen 35B-A3B", "Large. Never started unless both clouds are away or you pick local only", open("Open page"))}${line("Local runner", "llama-server comes with SkyFall. Magnitude isn’t checked and isn’t used", tag("Done"))}${line("Ollama", "Another way to run local models", open("Open page"))}<p class="tip">Windows</p>${line("Reading text on screen", "Add a language in Windows settings if one is missing", open("Open"))}${line("Speech voices", "One per language, in Windows settings", open("Open"))}${link("Word hints", "Names and words SkyFall should know", "", 'data-pg="instructions"')}<p class="tip">On the laptop: plug in, set best performance, point the eyes model at a Settings screenshot and expect the right spot in under half a second.</p>`,
+            `${note}<p class="tip">Claude and ChatGPT</p>${line("Claude Code", "Found on this PC", tag("Done"))}${line("ChatGPT sign-in", "Opens OpenAI’s own page. Aether never sees your password", open("Sign in"))}<p class="tip">Voice</p>${line("Microphone", "Allowed", tag("Done"))}${line("Speech to text", "The built-in base model is in use", tag("Done"))}${line("Better speech, small or medium", "Not available yet: Aether can’t check these files", tag("Not available yet", "warn"))}<p class="tip">On this PC</p>${eyes}${line("Eyes model, 4B", "Not available yet: Aether can’t check this file", tag("Not available yet", "warn"))}${line("Backup brain, Qwen 35B-A3B", "Large. Never started unless both clouds are away or you pick local only", open("Open page"))}${line("Local runner", "llama-server comes with Aether. Magnitude isn’t checked and isn’t used", tag("Done"))}${line("Ollama", "Another way to run local models", open("Open page"))}<p class="tip">Windows</p>${line("Reading text on screen", "Add a language in Windows settings if one is missing", open("Open"))}${line("Speech voices", "One per language, in Windows settings", open("Open"))}${link("Word hints", "Names and words Aether should know", "", 'data-pg="instructions"')}<p class="tip">On the laptop: plug in, set best performance, point the eyes model at a Settings screenshot and expect the right spot in under half a second.</p>`,
           );
         },
         upd() {
           return page(
             "Updates",
-            `${line("SkyFall 0.9", "Checked today", '<span style="color:var(--color-ok)">Up to date</span>')}${line("Update automatically", "", sw(S.set.daily !== false, "daily", "Update automatically"))}<div class="two" style="padding:10px 0 8px">${b1("Check now", 'data-a="upd"')}</div>`,
+            `${line("Aether 0.9", "Checked today", '<span style="color:var(--color-ok)">Up to date</span>')}${line("Update automatically", "", sw(S.set.daily !== false, "daily", "Update automatically"))}<div class="two" style="padding:10px 0 8px">${b1("Check now", 'data-a="upd"')}</div>`,
             "more",
           );
         },
       };
       function browser() {
         $("#over").innerHTML =
-          `<div class="sheetbg"><div class="browser"><div class="tb"><i></i><i></i><i></i><span>Your browser</span></div><div class="pg"><h2>Connect SkyFall to ChatGPT?</h2><p>Sign-in happens on OpenAI’s own page.<br>SkyFall never sees your password.</p><button data-a="signed">Approve</button><button data-a="nosign" style="background:none;color:#56637a;margin-top:6px">Cancel</button></div></div></div>`;
+          `<div class="sheetbg"><div class="browser"><div class="tb"><i></i><i></i><i></i><span>Your browser</span></div><div class="pg"><h2>Connect Aether to ChatGPT?</h2><p>Sign-in happens on OpenAI’s own page.<br>Aether never sees your password.</p><button data-a="signed">Approve</button><button data-a="nosign" style="background:none;color:#56637a;margin-top:6px">Cancel</button></div></div></div>`;
       }
       function coach(h, p, b, done) {
         const c = $("#coach");
@@ -6029,7 +6029,7 @@
         $("#kb").innerHTML =
           v.startsWith("sk-") && v.length > 8
             ? `<div class="from">A few services use keys like this. Which one is yours from?<div class="chips">${["OpenAI", "DeepSeek"].map((n) => `<button data-from="${n}">${n}</button>`).join("")}</div></div>`
-            : `<div class="from">${v.length > 8 ? "SkyFall doesn’t recognize this key. It works with keys from" : "Works with keys from"}<div class="chips">${["OpenAI", "Google", "OpenRouter", "Vercel", "DeepSeek", "TrustedRouter"].map((n) => `<span>${n}</span>`).join("")}</div></div>`;
+            : `<div class="from">${v.length > 8 ? "Aether doesn’t recognize this key. It works with keys from" : "Works with keys from"}<div class="chips">${["OpenAI", "Google", "OpenRouter", "Vercel", "DeepSeek", "TrustedRouter"].map((n) => `<span>${n}</span>`).join("")}</div></div>`;
       }
       function addr() {
         const u = $("#u").value.trim(),
@@ -6168,7 +6168,7 @@
             )
             .join(
               "",
-            )}${mic ? `<button class="app ask2" data-a="micon">${img}SkyFall<span class="sw" id="nsw"></span></button>` : ""}</div></div></div><div class="helper glass">${mic ? `<div class="tile" style="cursor:default">${img}</div>` : `<button class="tile" id="tile" aria-label="Add SkyFall to the list">${img}<span class="gh">${img}</span></button>`}<div><b id="ht">${mic ? "Turn on SkyFall in the list" : "Drag SkyFall into the list"}</b><p id="hp">${mic ? "SkyFall will notice and carry on." : `This turns on “${T[2]}”. Your Mac may ask for Touch ID.`}</p></div><button class="link" data-a="nosys">Not now</button>${mic ? "" : `<span class="pips"><i class="${S.perm.ctl ? "on" : ""}"></i><i class="${S.perm.scr ? "on" : ""}"></i></span>`}</div></div>`;
+            )}${mic ? `<button class="app ask2" data-a="micon">${img}Aether<span class="sw" id="nsw"></span></button>` : ""}</div></div></div><div class="helper glass">${mic ? `<div class="tile" style="cursor:default">${img}</div>` : `<button class="tile" id="tile" aria-label="Add Aether to the list">${img}<span class="gh">${img}</span></button>`}<div><b id="ht">${mic ? "Turn on Aether in the list" : "Drag Aether into the list"}</b><p id="hp">${mic ? "Aether will notice and carry on." : `This turns on “${T[2]}”. Your Mac may ask for Touch ID.`}</p></div><button class="link" data-a="nosys">Not now</button>${mic ? "" : `<span class="pips"><i class="${S.perm.ctl ? "on" : ""}"></i><i class="${S.perm.scr ? "on" : ""}"></i></span>`}</div></div>`;
         if (mic) return;
         const t = $("#tile");
         let s = null;
@@ -6228,7 +6228,7 @@
         $(".helper .link").style.visibility = "hidden";
         $("#ls").insertAdjacentHTML(
           "beforeend",
-          `<div class="app new">${img}SkyFall<span class="sw" id="nsw"></span></div>`,
+          `<div class="app new">${img}Aether<span class="sw" id="nsw"></span></div>`,
         );
         await sleep(420);
         $("#nsw").classList.add("on");
@@ -6238,7 +6238,7 @@
         $("#ht").textContent = all ? "All set" : "That’s on";
         $("#hp").textContent =
           k === "scr"
-            ? "SkyFall reopens itself and picks up where you were."
+            ? "Aether reopens itself and picks up where you were."
             : S.step === "access" && !all
               ? "Opening the second list."
               : "Taking you back.";
@@ -6375,7 +6375,7 @@
             return V.listen();
           }
           $("#over").innerHTML =
-            `<div class="sheetbg"><div class="alert" role="dialog">${img}<b>“SkyFall” would like to access the microphone.</b><p>SkyFall listens while voice control is active.</p><div><button data-a="nomic">Don’t Allow</button><button class="y" data-a="mic1">Allow</button></div></div></div>`;
+            `<div class="sheetbg"><div class="alert" role="dialog">${img}<b>“Aether” would like to access the microphone.</b><p>Aether listens while voice control is active.</p><div><button data-a="nomic">Don’t Allow</button><button class="y" data-a="mic1">Allow</button></div></div></div>`;
         },
         nomic() {
           S.perm.mic = false;
@@ -6447,7 +6447,7 @@
             $("#nsw").classList.add("on");
             S.perm.mic = true;
             S.voice = true;
-            $("#ht").textContent = "SkyFall can hear you";
+            $("#ht").textContent = "Aether can hear you";
             $("#hp").textContent = "Taking you back.";
             await sleep(1200);
             closeSys();
@@ -6730,7 +6730,7 @@
       $("#jump").innerHTML = STEPS.map(
         (s) => `<button data-s="${s[0]}">${s[1]}</button>`,
       ).join("");
-      /* Every screen in SkyFall. DESIGN.md, the pictures and the tests are built from this list. */
+      /* Every screen in Aether. DESIGN.md, the pictures and the tests are built from this list. */
       const press = (q) => {
         const e = $(q);
         if (!e) throw Error("No " + q);
@@ -6769,7 +6769,7 @@
             [
               "welcome",
               "Welcome",
-              "Shows what SkyFall does before asking for anything.",
+              "Shows what Aether does before asking for anything.",
               () => at("welcome"),
             ],
             [
@@ -6844,7 +6844,7 @@
             [
               "chatgpt",
               "ChatGPT: sign in",
-              "SkyFall installs the connector, then opens the browser.",
+              "Aether installs the connector, then opens the browser.",
               async () => {
                 at("ai");
                 A.chatgpt();
@@ -6895,7 +6895,7 @@
                 A.local();
                 $("#view h1").textContent = "The download stopped";
                 $("#view .sub").textContent =
-                  "The connection dropped. SkyFall kept the first 1.1 GB and can carry on from there.";
+                  "The connection dropped. Aether kept the first 1.1 GB and can carry on from there.";
                 $("#d").className = "st no";
                 $("#p").style.width = "58%";
                 $("#dr").textContent = "1.1 of 1.9 GB";
@@ -7028,7 +7028,7 @@
             ],
             [
               "access-drag",
-              "Drag SkyFall into the list",
+              "Drag Aether into the list",
               "A helper floats under System Settings.",
               () => {
                 at("access");
@@ -7155,7 +7155,7 @@
             [
               "bar-pointer",
               "Its own pointer",
-              "SkyFall shows where it acts. Your mouse stays yours.",
+              "Aether shows where it acts. Your mouse stays yours.",
               async () => {
                 mode("work");
                 await cur($("#over1"), 0.5, 0.5);
@@ -7182,7 +7182,7 @@
             [
               "bar-recording",
               "Recording",
-              "The only red in SkyFall.",
+              "The only red in Aether.",
               () => mode("rec"),
             ],
             [
@@ -7205,7 +7205,7 @@
             [
               "pill-idle",
               "Idle",
-              "A 240 by 42 capsule holds the mark, “Ask SkyFall” and the microphone.",
+              "A 240 by 42 capsule holds the mark, “Ask Aether” and the microphone.",
               () => pillScene(pill("idle")),
               "win",
             ],
@@ -7285,7 +7285,7 @@
                   pstack(
                     pill("err", "Where did I go over?"),
                     psheet(
-                      "SkyFall can’t hear you",
+                      "Aether can’t hear you",
                       '<p class="sp2">Microphone access is off in Windows. You can still type.</p><p class="cap">Your request is saved in the field.</p>',
                       pbtn1("Type instead", "edit") +
                         pbtn2("Open Settings", "settings"),
@@ -7318,7 +7318,7 @@
             ],
             [
               "pill-learned",
-              "What SkyFall learned",
+              "What Aether learned",
               "After Stop, the task list shows the steps in words and the tier. Only the person’s own typed “save this as” and a name keeps it; Discard, the emergency stop or ten minutes drop it. Saved procedures list below with Delete.",
               () =>
                 pillScene(
@@ -7341,8 +7341,8 @@
                   pstack(
                     pill("idle"),
                     psheet(
-                      "SkyFall",
-                      '<p class="sp2">Nothing SkyFall can repeat was recorded. Nothing was saved.</p>',
+                      "Aether",
+                      '<p class="sp2">Nothing Aether can repeat was recorded. Nothing was saved.</p>',
                     ),
                   ),
                 ),
@@ -7405,7 +7405,7 @@
                   pstack(
                     pill("idle"),
                     psheet(
-                      "SkyFall",
+                      "Aether",
                       '<p class="sp2">Paused · The window this procedure waits for didn’t appear. Nothing more was done.</p>',
                     ),
                   ),
@@ -7463,14 +7463,14 @@
             [
               "pill-suggestion",
               "A suggestion",
-              "Off until the person turns a kind on. A suggestion is SkyFall’s own sentence and why it appeared, from its own task history only; the toast says only that there is one, and clicking it opens this list. Do it starts the person’s own request with every review; Not now waits a day; Never is kept. On failure (the task can’t be carried on any more) the bar says nothing ran.",
+              "Off until the person turns a kind on. A suggestion is Aether’s own sentence and why it appeared, from its own task history only; the toast says only that there is one, and clicking it opens this list. Do it starts the person’s own request with every review; Not now waits a day; Never is kept. On failure (the task can’t be carried on any more) the bar says nothing ran.",
               () =>
                 pillScene(
                   pstack(
                     pill("idle"),
                     psheet(
                       "Tasks",
-                      '<p class="sp2">Suggestions</p><div class="ln"><div>Carry on the task you paused?<small>Why: it has been paused for 3 h and can still be carried on.</small></div></div><div class="two"><button class="btn sec" data-pill="idle">Carry on</button><button class="btn sec" data-pill="idle">Not now</button><button class="btn sec" data-pill="idle">Never</button></div><p class="sp2">Waiting</p><div class="ln"><div>A task from before SkyFall restarted<small>Paused · SkyFall restarted.</small></div><span class="r"><button class="btn sec" data-pill="idle">Resume</button><button class="btn sec" data-pill="idle">Stop</button></span></div><div class="ln"><div>Suggestions<small>2 kinds on</small></div><span class="r"><button class="btn sec" data-pill="pill-suggestion-kinds">Choose</button></span></div>',
+                      '<p class="sp2">Suggestions</p><div class="ln"><div>Carry on the task you paused?<small>Why: it has been paused for 3 h and can still be carried on.</small></div></div><div class="two"><button class="btn sec" data-pill="idle">Carry on</button><button class="btn sec" data-pill="idle">Not now</button><button class="btn sec" data-pill="idle">Never</button></div><p class="sp2">Waiting</p><div class="ln"><div>A task from before Aether restarted<small>Paused · Aether restarted.</small></div><span class="r"><button class="btn sec" data-pill="idle">Resume</button><button class="btn sec" data-pill="idle">Stop</button></span></div><div class="ln"><div>Suggestions<small>2 kinds on</small></div><span class="r"><button class="btn sec" data-pill="pill-suggestion-kinds">Choose</button></span></div>',
                     ),
                   ),
                 ),
@@ -7486,7 +7486,7 @@
                     pill("idle"),
                     psheet(
                       "Tasks",
-                      '<div class="ln"><div>Suggestions<small>2 kinds on</small></div><span class="r"><button class="btn sec" data-pill="pill-suggestion">Done</button></span></div><div class="ln"><div>Repeated steps<small>On</small></div><span class="r"><button class="btn sec" data-pill="idle">Turn off</button></span></div><div class="ln"><div>Paused tasks<small>On</small></div><span class="r"><button class="btn sec" data-pill="idle">Turn off</button></span></div><div class="ln"><div>Usual times<small>Off</small></div><span class="r"><button class="btn sec" data-pill="idle">Turn on</button></span></div><div class="ln"><div>A simpler way<small>Off</small></div><span class="r"><button class="btn sec" data-pill="idle">Turn on</button></span></div><p class="sp2">Suggestions use only SkyFall’s own task history and procedures, never your screen or files. At most 3 a day.</p><p class="sp2">Suggestion history</p><div class="ln"><div>Repeated steps<small>Not now</small></div></div><div class="ln"><div>Paused tasks<small>You chose it</small></div></div>',
+                      '<div class="ln"><div>Suggestions<small>2 kinds on</small></div><span class="r"><button class="btn sec" data-pill="pill-suggestion">Done</button></span></div><div class="ln"><div>Repeated steps<small>On</small></div><span class="r"><button class="btn sec" data-pill="idle">Turn off</button></span></div><div class="ln"><div>Paused tasks<small>On</small></div><span class="r"><button class="btn sec" data-pill="idle">Turn off</button></span></div><div class="ln"><div>Usual times<small>Off</small></div><span class="r"><button class="btn sec" data-pill="idle">Turn on</button></span></div><div class="ln"><div>A simpler way<small>Off</small></div><span class="r"><button class="btn sec" data-pill="idle">Turn on</button></span></div><p class="sp2">Suggestions use only Aether’s own task history and procedures, never your screen or files. At most 3 a day.</p><p class="sp2">Suggestion history</p><div class="ln"><div>Repeated steps<small>Not now</small></div></div><div class="ln"><div>Paused tasks<small>You chose it</small></div></div>',
                     ),
                   ),
                 ),
@@ -7495,14 +7495,14 @@
             [
               "pill-device",
               "Device",
-              "Opened by typing “device” or “playbooks” in the bar. The six facts update every 10 seconds only while this is showing; hidden, closed or stopped, SkyFall stops asking Windows. What SkyFall changed since it started has Undo on the last change while Windows still shows the value SkyFall set. History lists earlier journal entries without values. Playbooks show whole before they run.",
+              "Opened by typing “device” or “playbooks” in the bar. The six facts update every 10 seconds only while this is showing; hidden, closed or stopped, Aether stops asking Windows. What Aether changed since it started has Undo on the last change while Windows still shows the value Aether set. History lists earlier journal entries without values. Playbooks show whole before they run.",
               () =>
                 pillScene(
                   pstack(
                     pill("idle"),
                     psheet(
                       "Device",
-                      '<p class="sp2">Overview</p><div class="ln"><div>Processor<small>The processor is 12% busy. Chrome is using the most.</small></div></div><div class="ln"><div>Memory<small>Chrome is using most of your memory, 4.1 GB. 8.0 GB of 16 GB is in use (50%).</small></div></div><div class="ln"><div>Graphics<small>The graphics processor is 3% busy.</small></div></div><div class="ln"><div>Drives<small>C: has 112 GB free of 476 GB.</small></div></div><div class="ln"><div>Battery<small>The battery is at 64% and charging.</small></div></div><div class="ln"><div>On for<small>Windows has been running for 2 days, 3 hours.</small></div></div><p class="sp2">What SkyFall changed</p><div class="ln"><div>Volume<small>Done · 14:02</small></div><span class="r"><button class="btn sec" data-pill="pill-device">Undo</button></span></div><div class="ln"><div>Recycle Bin emptied<small>Done · 13:40 · Can’t be undone</small></div></div><p class="sp2">History</p><div class="ln"><div>Wi-Fi<small>Put back · 18 Dec</small></div></div><div class="ln"><div>Restart<small>Unknown: SkyFall stopped before it heard back · 17 Dec</small></div></div><p class="sp2">12 older changes</p><p class="sp2">Playbooks</p><div class="ln"><div>Free up space<small>Built in · 4 steps</small></div><span class="r"><button class="btn sec" data-pill="pill-playbook">Show</button><button class="btn sec" data-pill="idle">Run</button></span></div><div class="ln"><div>Quiet mode<small>Yours · 3 steps</small></div><span class="r"><button class="btn sec" data-pill="pill-playbook">Show</button><button class="btn sec" data-pill="idle">Run</button></span></div><p class="sp2">To make your own, type “new playbook”, a name, a colon and its steps, such as “new playbook Quiet mode: mute, mic off, volume 20”.</p><p class="sp2">Numbers update while this is open. The journal keeps which change, when and what came of it, never its values.</p>',
+                      '<p class="sp2">Overview</p><div class="ln"><div>Processor<small>The processor is 12% busy. Chrome is using the most.</small></div></div><div class="ln"><div>Memory<small>Chrome is using most of your memory, 4.1 GB. 8.0 GB of 16 GB is in use (50%).</small></div></div><div class="ln"><div>Graphics<small>The graphics processor is 3% busy.</small></div></div><div class="ln"><div>Drives<small>C: has 112 GB free of 476 GB.</small></div></div><div class="ln"><div>Battery<small>The battery is at 64% and charging.</small></div></div><div class="ln"><div>On for<small>Windows has been running for 2 days, 3 hours.</small></div></div><p class="sp2">What Aether changed</p><div class="ln"><div>Volume<small>Done · 14:02</small></div><span class="r"><button class="btn sec" data-pill="pill-device">Undo</button></span></div><div class="ln"><div>Recycle Bin emptied<small>Done · 13:40 · Can’t be undone</small></div></div><p class="sp2">History</p><div class="ln"><div>Wi-Fi<small>Put back · 18 Dec</small></div></div><div class="ln"><div>Restart<small>Unknown: Aether stopped before it heard back · 17 Dec</small></div></div><p class="sp2">12 older changes</p><p class="sp2">Playbooks</p><div class="ln"><div>Free up space<small>Built in · 4 steps</small></div><span class="r"><button class="btn sec" data-pill="pill-playbook">Show</button><button class="btn sec" data-pill="idle">Run</button></span></div><div class="ln"><div>Quiet mode<small>Yours · 3 steps</small></div><span class="r"><button class="btn sec" data-pill="pill-playbook">Show</button><button class="btn sec" data-pill="idle">Run</button></span></div><p class="sp2">To make your own, type “new playbook”, a name, a colon and its steps, such as “new playbook Quiet mode: mute, mic off, volume 20”.</p><p class="sp2">Numbers update while this is open. The journal keeps which change, when and what came of it, never its values.</p>',
                     ),
                   ),
                 ),
@@ -7518,7 +7518,7 @@
                     pill("idle"),
                     psheet(
                       "Device",
-                      '<p class="sp2">Overview</p><div class="ln"><div>Processor<small>SkyFall couldn’t read that from Windows. Try again in a moment.</small></div></div><div class="ln"><div>Battery<small>Windows doesn’t report a battery on this computer.</small></div></div><p class="sp2">What SkyFall changed</p><p class="sp2">Nothing yet.</p><p class="sp2">History</p><p class="sp2">SkyFall couldn’t read its journal. Nothing was changed.</p><p class="sp2">Playbooks</p><div class="ln"><div>Free up space<small>Built in · 4 steps</small></div><span class="r"><button class="btn sec" data-pill="pill-playbook">Show</button><button class="btn sec" data-pill="idle">Run</button></span></div>',
+                      '<p class="sp2">Overview</p><div class="ln"><div>Processor<small>Aether couldn’t read that from Windows. Try again in a moment.</small></div></div><div class="ln"><div>Battery<small>Windows doesn’t report a battery on this computer.</small></div></div><p class="sp2">What Aether changed</p><p class="sp2">Nothing yet.</p><p class="sp2">History</p><p class="sp2">Aether couldn’t read its journal. Nothing was changed.</p><p class="sp2">Playbooks</p><div class="ln"><div>Free up space<small>Built in · 4 steps</small></div><span class="r"><button class="btn sec" data-pill="pill-playbook">Show</button><button class="btn sec" data-pill="idle">Run</button></span></div>',
                     ),
                   ),
                 ),
@@ -7527,7 +7527,7 @@
             [
               "pill-playbook",
               "A playbook, shown whole",
-              "Every step in SkyFall’s own words. Only built-in playbooks and the person’s own typed ones exist; a model, a screen or a file can’t make or change one. Built-in ones can’t be deleted.",
+              "Every step in Aether’s own words. Only built-in playbooks and the person’s own typed ones exist; a model, a screen or a file can’t make or change one. Built-in ones can’t be deleted.",
               () =>
                 pillScene(
                   pstack(
@@ -7559,14 +7559,14 @@
             [
               "pill-playbook-refused",
               "A playbook not saved",
-              "A step SkyFall can’t use, a name already taken or more than 12 steps saves nothing and says why.",
+              "A step Aether can’t use, a name already taken or more than 12 steps saves nothing and says why.",
               () =>
                 pillScene(
                   pstack(
                     pill("idle"),
                     psheet(
                       "Device",
-                      '<p class="sp2">SkyFall can’t use “send my files” as a playbook step. Nothing was saved.</p><p class="sp2">Steps it can use: volume, mute, mic mute, brightness, Wi-Fi, Bluetooth, hotspot, power plan, lock, clean temporary files, empty the Recycle Bin and the six checks.</p>',
+                      '<p class="sp2">Aether can’t use “send my files” as a playbook step. Nothing was saved.</p><p class="sp2">Steps it can use: volume, mute, mic mute, brightness, Wi-Fi, Bluetooth, hotspot, power plan, lock, clean temporary files, empty the Recycle Bin and the six checks.</p>',
                     ),
                   ),
                 ),
@@ -7599,7 +7599,7 @@
               "Its own window, reached from the pill and the tray. The task and the pill stay as they were.",
               () =>
                 pillScene(pill("idle"), {
-                  over: `<div class="pset glass" role="dialog" aria-label="SkyFall settings"><div class="tbar">${img}<span>SkyFall Settings</span><button class="rnd" aria-label="Close settings">${I.close}</button></div><div class="phd"><button class="rnd" aria-label="Back to SkyFall">${I.back}</button><b class="sh">Settings</b></div><div class="set">${link("Ask SkyFall with", "Press it anywhere", "Ctrl + Space", 'data-tip="Use Ctrl + Space to bring SkyFall forward."')}${prow("Listen when SkyFall opens", "SkyFall never listens at sign-in.", false)}${prow("Open at sign-in", "SkyFall waits in the tray.", true)}${link("Microphone", "", "Built-in microphone", 'data-tip="This sample uses the built-in microphone. No audio is captured."')}${link("Your AI", "Claude, through Claude Code on this PC", "", 'data-tip="This preview uses sample answers. No request leaves this page."')}${link("Move the pill back to the top", "If you have dragged it somewhere else", "Reset", 'data-tip="The pill is at the top center of the screen."')}<p class="tip" role="status">Transparency follows Windows. SkyFall uses a solid surface when Windows asks for less.</p></div></div>`,
+                  over: `<div class="pset glass" role="dialog" aria-label="Aether settings"><div class="tbar">${img}<span>Aether Settings</span><button class="rnd" aria-label="Close settings">${I.close}</button></div><div class="phd"><button class="rnd" aria-label="Back to Aether">${I.back}</button><b class="sh">Settings</b></div><div class="set">${link("Ask Aether with", "Press it anywhere", "Ctrl + Space", 'data-tip="Use Ctrl + Space to bring Aether forward."')}${prow("Listen when Aether opens", "Aether never listens at sign-in.", false)}${prow("Open at sign-in", "Aether waits in the tray.", true)}${link("Microphone", "", "Built-in microphone", 'data-tip="This sample uses the built-in microphone. No audio is captured."')}${link("Your AI", "Claude, through Claude Code on this PC", "", 'data-tip="This preview uses sample answers. No request leaves this page."')}${link("Move the pill back to the top", "If you have dragged it somewhere else", "Reset", 'data-tip="The pill is at the top center of the screen."')}<p class="tip" role="status">Transparency follows Windows. Aether uses a solid surface when Windows asks for less.</p></div></div>`,
                 }),
               "win",
             ],
@@ -7646,8 +7646,8 @@
                   pstack(
                     pill("err", "Add a January column"),
                     psheet(
-                      "SkyFall stopped",
-                      '<p class="sp2">The budget window changed. SkyFall stopped before the next click.</p><p class="sp2">Check the window before trying again.</p>',
+                      "Aether stopped",
+                      '<p class="sp2">The budget window changed. Aether stopped before the next click.</p><p class="sp2">Check the window before trying again.</p>',
                       pbtn1("Close", "close") + pbtn2("Try again", "thinking"),
                     ),
                   ),
@@ -7796,7 +7796,7 @@
                     pill("exec", "Opening the spreadsheet", { step: "2 of 4" }),
                     psheet(
                       "Your budget",
-                      '<p class="sp2">SkyFall is opening your December budget.</p><p class="cap">You can stop here or wait for the spreadsheet to open. Your request will stay in the field.</p>',
+                      '<p class="sp2">Aether is opening your December budget.</p><p class="cap">You can stop here or wait for the spreadsheet to open. Your request will stay in the field.</p>',
                       pbtn1("Close") + pbtn2("Stop"),
                     ),
                   ),
@@ -7860,7 +7860,7 @@
             [
               "ask-device",
               "A device change your AI asked for",
-              "SkyFall’s own words for the change. Needs a click or a key.",
+              "Aether’s own words for the change. Needs a click or a key.",
               () => mode("adevice"),
             ],
             [
@@ -7890,7 +7890,7 @@
             [
               "ask-data-delete",
               "Delete stored data",
-              "The collection and a count, in SkyFall’s words. A click or a key.",
+              "The collection and a count, in Aether’s words. A click or a key.",
               () => mode("adata"),
               "win",
             ],
@@ -7910,7 +7910,7 @@
             [
               "ask-playbook",
               "Run a playbook",
-              "The whole list first, in SkyFall’s own words. Needs a click or a key; voice can’t run it.",
+              "The whole list first, in Aether’s own words. Needs a click or a key; voice can’t run it.",
               () => mode("aplaybook"),
             ],
             [
@@ -7934,13 +7934,13 @@
             [
               "ask-mode-off",
               "Mode left",
-              "“Leave mode” puts back each value SkyFall changed; a setting you changed since stays.",
+              "“Leave mode” puts back each value Aether changed; a setting you changed since stays.",
               () => mode("amodeoff"),
             ],
             [
               "ask-mode-crash",
               "Mode still on at start",
-              "SkyFall stopped mid-mode. Leave mode puts things back; Keep it on changes nothing.",
+              "Aether stopped mid-mode. Leave mode puts things back; Keep it on changes nothing.",
               () => mode("amodecrash"),
             ],
           ],
@@ -7951,7 +7951,7 @@
             [
               "mark-label",
               "Pointer",
-              "SkyFall’s own arrow. Never covers the target.",
+              "Aether’s own arrow. Never covers the target.",
               () => mode("label"),
             ],
             ["mark-box", "Box", "For an area.", () => mode("box")],
@@ -8133,7 +8133,7 @@
             [
               "settings-data",
               "Stored data",
-              "What SkyFall keeps, counted. Nothing here leaves the PC.",
+              "What Aether keeps, counted. Nothing here leaves the PC.",
               () => sett("data"),
               "win",
             ],
@@ -8150,7 +8150,7 @@
             [
               "settings-data-list",
               "Stored data: one collection",
-              "Newest first, SkyFall’s own words, Delete on each row.",
+              "Newest first, Aether’s own words, Delete on each row.",
               () => sett("datalist"),
               "win",
             ],
@@ -8235,7 +8235,7 @@
             [
               "menu-taskbar",
               "Windows taskbar menu",
-              "For people who keep SkyFall on the taskbar.",
+              "For people who keep Aether on the taskbar.",
               () => mode("dockmenu"),
               "win",
             ],
@@ -8247,7 +8247,7 @@
             [
               "off-mic",
               "Pressed Don’t Allow",
-              "The Mac won’t ask again, so SkyFall opens the switch.",
+              "The Mac won’t ask again, so Aether opens the switch.",
               () => {
                 at("voice");
                 press("[data-a=askmic]");
@@ -8258,7 +8258,7 @@
             [
               "off-mic-settings",
               "Microphone switch",
-              "SkyFall notices and carries on.",
+              "Aether notices and carries on.",
               () => {
                 at("voice");
                 S.perm.mic = false;
@@ -8386,7 +8386,7 @@
             [
               "update-daily",
               "Automatic updates",
-              "Names GitHub before SkyFall contacts it for the first time.",
+              "Names GitHub before Aether contacts it for the first time.",
               () => mode("checks"),
             ],
             [

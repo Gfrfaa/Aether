@@ -64,7 +64,7 @@ interface IMMDeviceEnumerator {
 class MMDeviceEnumerator {}
 
 // Every method keeps its HRESULT ([PreserveSig]), checked below: 0 is success.
-public static class SkyFallSound {
+public static class AetherSound {
   static IAudioEndpointVolume Endpoint(int flow) {
     IMMDeviceEnumerator devices = (IMMDeviceEnumerator)new MMDeviceEnumerator();
     IMMDevice device;
@@ -106,7 +106,7 @@ public static class SkyFallSound {
 
 // The active power plan (powrprof's documented PowerGetActiveScheme and
 // PowerSetActiveScheme). Only the three plans Windows ships, by GUID.
-public static class SkyFallPower {
+public static class AetherPower {
   [DllImport("powrprof.dll")] static extern uint PowerGetActiveScheme(IntPtr root, out IntPtr scheme);
   [DllImport("powrprof.dll")] static extern uint PowerSetActiveScheme(IntPtr root, ref Guid scheme);
   [DllImport("kernel32.dll")] static extern IntPtr LocalFree(IntPtr memory);
@@ -126,7 +126,7 @@ public static class SkyFallPower {
 // how several screens are used (QueryDisplayConfig, SetDisplayConfig: the
 // same topologies as Windows + P).
 [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-public struct SkyFallMode {
+public struct AetherMode {
   [MarshalAs(UnmanagedType.ByValTStr, SizeConst = 32)] public string dmDeviceName;
   public short dmSpecVersion; public short dmDriverVersion; public short dmSize; public short dmDriverExtra; public int dmFields;
   public int dmPositionX; public int dmPositionY; public int dmDisplayOrientation; public int dmDisplayFixedOutput;
@@ -137,28 +137,28 @@ public struct SkyFallMode {
   public int dmICMMethod; public int dmICMIntent; public int dmMediaType; public int dmDitherType;
   public int dmReserved1; public int dmReserved2; public int dmPanningWidth; public int dmPanningHeight;
 }
-public static class SkyFallDisplay {
-  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool EnumDisplaySettings(string device, int index, ref SkyFallMode mode);
-  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int ChangeDisplaySettingsEx(string device, ref SkyFallMode mode, IntPtr window, int flags, IntPtr parameter);
+public static class AetherDisplay {
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern bool EnumDisplaySettings(string device, int index, ref AetherMode mode);
+  [DllImport("user32.dll", CharSet = CharSet.Unicode)] static extern int ChangeDisplaySettingsEx(string device, ref AetherMode mode, IntPtr window, int flags, IntPtr parameter);
   [DllImport("user32.dll")] static extern int GetDisplayConfigBufferSizes(uint flags, out uint paths, out uint modes);
   [DllImport("user32.dll")] static extern int QueryDisplayConfig(uint flags, ref uint pathCount, IntPtr paths, ref uint modeCount, IntPtr modes, out uint topology);
   [DllImport("user32.dll")] static extern int SetDisplayConfig(uint pathCount, IntPtr paths, uint modeCount, IntPtr modes, uint flags);
-  static SkyFallMode Blank() { SkyFallMode mode = new SkyFallMode(); mode.dmSize = (short)Marshal.SizeOf(typeof(SkyFallMode)); return mode; }
+  static AetherMode Blank() { AetherMode mode = new AetherMode(); mode.dmSize = (short)Marshal.SizeOf(typeof(AetherMode)); return mode; }
   // -1 is the current mode of the main screen (null device).
-  static bool Current(out SkyFallMode mode) { mode = Blank(); return EnumDisplaySettings(null, -1, ref mode) && mode.dmPelsWidth > 0; }
+  static bool Current(out AetherMode mode) { mode = Blank(); return EnumDisplaySettings(null, -1, ref mode) && mode.dmPelsWidth > 0; }
   // Width, height and refresh rate, or null.
   public static int[] Mode() {
-    SkyFallMode mode;
+    AetherMode mode;
     if (!Current(out mode)) return null;
     return new int[] { mode.dmPelsWidth, mode.dmPelsHeight, mode.dmDisplayFrequency };
   }
   // Whether Windows itself lists this mode for the main screen, at the
   // colour depth it uses now. Nothing else is ever applied.
   public static bool Listed(int width, int height, int rate) {
-    SkyFallMode now;
+    AetherMode now;
     if (!Current(out now)) return false;
     for (int i = 0; i < 4096; i++) {
-      SkyFallMode mode = Blank();
+      AetherMode mode = Blank();
       if (!EnumDisplaySettings(null, i, ref mode)) return false;
       if (mode.dmPelsWidth == width && mode.dmPelsHeight == height && mode.dmDisplayFrequency == rate && mode.dmBitsPerPel == now.dmBitsPerPel) return true;
     }
@@ -167,7 +167,7 @@ public static class SkyFallDisplay {
   // Flags 0 changes the mode for now only; 1 keeps it after a restart, and
   // is used only once the person chose to keep it.
   public static bool Apply(int width, int height, int rate, bool keep) {
-    SkyFallMode mode;
+    AetherMode mode;
     if (!Current(out mode)) return false;
     mode.dmPelsWidth = width; mode.dmPelsHeight = height; mode.dmDisplayFrequency = rate;
     mode.dmFields = 0x80000 | 0x100000 | 0x400000;
@@ -193,17 +193,17 @@ public static class SkyFallDisplay {
 // asked for is only compared with that list, exactly; the listed profile is
 // what connects.
 [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
-struct SkyFallWlanConnection {
+struct AetherWlanConnection {
   public int wlanConnectionMode;
   [MarshalAs(UnmanagedType.LPWStr)] public string strProfile;
   public IntPtr pDot11Ssid; public IntPtr pDesiredBssidList; public int dot11BssType; public uint dwFlags;
 }
-public static class SkyFallWlan {
+public static class AetherWlan {
   [DllImport("wlanapi.dll")] static extern uint WlanOpenHandle(uint version, IntPtr reserved, out uint negotiated, out IntPtr handle);
   [DllImport("wlanapi.dll")] static extern uint WlanCloseHandle(IntPtr handle, IntPtr reserved);
   [DllImport("wlanapi.dll")] static extern uint WlanEnumInterfaces(IntPtr handle, IntPtr reserved, out IntPtr list);
   [DllImport("wlanapi.dll")] static extern uint WlanGetProfileList(IntPtr handle, ref Guid adapter, IntPtr reserved, out IntPtr list);
-  [DllImport("wlanapi.dll")] static extern uint WlanConnect(IntPtr handle, ref Guid adapter, ref SkyFallWlanConnection parameters, IntPtr reserved);
+  [DllImport("wlanapi.dll")] static extern uint WlanConnect(IntPtr handle, ref Guid adapter, ref AetherWlanConnection parameters, IntPtr reserved);
   [DllImport("wlanapi.dll")] static extern void WlanFreeMemory(IntPtr memory);
   // 1 asked Windows to connect, 0 no saved network by exactly that name, -1 failed.
   public static int Connect(string name) {
@@ -224,7 +224,7 @@ public static class SkyFallWlan {
             // WLAN_PROFILE_INFO is 256 characters and flags: 516 bytes.
             string listed = Marshal.PtrToStringUni(new IntPtr(profiles.ToInt64() + 8 + i * 516));
             if (!string.Equals(listed, name, StringComparison.Ordinal)) continue;
-            SkyFallWlanConnection parameters = new SkyFallWlanConnection();
+            AetherWlanConnection parameters = new AetherWlanConnection();
             parameters.wlanConnectionMode = 0;
             parameters.strProfile = listed;
             parameters.dot11BssType = 1;
@@ -250,7 +250,7 @@ function Test-Elevated {
 }
 # Radios and the mobile hotspot through Windows' own WinRT interfaces
 # (Windows.Devices.Radios, NetworkOperatorTetheringManager). When Windows
-# doesn't let SkyFall use them, the value reads as missing and SkyFall opens
+# doesn't let Aether use them, the value reads as missing and Aether opens
 # the Settings page instead.
 $winrt = $null
 try {
@@ -313,19 +313,19 @@ function Set-HotspotOn([bool]$on) {
   } catch { return $false }
 }
 # The three plans Windows ships, by their documented GUIDs. A plan of the
-# person's own reads as missing, so SkyFall opens Settings instead.
+# person's own reads as missing, so Aether opens Settings instead.
 $plans = @{ balanced = '381b4222-f694-41f0-9685-ff5bb260df2e'; performance = '8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c'; saver = 'a1841308-3541-4fab-bc81-f71556f20b4a' }
 function Get-Plan {
   if ($null -eq $audio) { return $null }
   try {
-    $active = [SkyFallPower]::Active()
+    $active = [AetherPower]::Active()
     foreach ($name in 'balanced', 'performance', 'saver') { if ($plans[$name] -ceq $active) { return $name } }
   } catch {}
   return $null
 }
 function Get-Mode {
   if ($null -eq $audio) { return $null }
-  try { $mode = [SkyFallDisplay]::Mode() } catch { $mode = $null }
+  try { $mode = [AetherDisplay]::Mode() } catch { $mode = $null }
   if ($null -eq $mode) { return $null }
   return @{ width = [int]$mode[0]; height = [int]$mode[1]; hz = [int]$mode[2] }
 }
@@ -333,7 +333,7 @@ $topologies = @{ 1 = 'internal'; 2 = 'clone'; 4 = 'extend'; 8 = 'external' }
 $topologyIds = @{ internal = 1; clone = 2; extend = 4; external = 8 }
 function Get-Projection {
   if ($null -eq $audio) { return $null }
-  try { $id = [SkyFallDisplay]::Topology() } catch { return $null }
+  try { $id = [AetherDisplay]::Topology() } catch { return $null }
   if ($topologies.ContainsKey($id)) { return $topologies[$id] }
   return $null
 }
@@ -341,10 +341,10 @@ function Get-Size { $mode = Get-Mode; if ($null -eq $mode) { return $null }; ret
 function Get-Rate { $mode = Get-Mode; if ($null -eq $mode) { return $null }; return $mode.hz }
 # Only a mode Windows lists for the main screen is ever applied.
 function Test-Mode([int]$width, [int]$height, [int]$rate) {
-  try { return [SkyFallDisplay]::Listed($width, $height, $rate) } catch { return $false }
+  try { return [AetherDisplay]::Listed($width, $height, $rate) } catch { return $false }
 }
-function Get-SoundLevel { if ($null -eq $audio) { return $null }; $v = [SkyFallSound]::Volume(); if ($v -lt 0) { return $null }; return $v }
-function Get-SoundMuted([int]$flow) { if ($null -eq $audio) { return $null }; $v = [SkyFallSound]::Muted($flow); if ($v -lt 0) { return $null }; return ($v -eq 1) }
+function Get-SoundLevel { if ($null -eq $audio) { return $null }; $v = [AetherSound]::Volume(); if ($v -lt 0) { return $null }; return $v }
+function Get-SoundMuted([int]$flow) { if ($null -eq $audio) { return $null }; $v = [AetherSound]::Muted($flow); if ($v -lt 0) { return $null }; return ($v -eq 1) }
 # The built-in screen only: an external monitor has no such class.
 function Get-Brightness {
   try {
@@ -380,20 +380,20 @@ function Test-Same([string]$kind, $before, $value) {
   return ($before -eq $value)
 }
 function Write-Value([string]$kind, $value) {
-  if ($kind -ceq 'volume') { return ($null -ne $audio -and [SkyFallSound]::SetVolume([int]$value)) }
-  if ($kind -ceq 'mute') { return ($null -ne $audio -and [SkyFallSound]::SetMuted(0, [bool]$value)) }
-  if ($kind -ceq 'micmute') { return ($null -ne $audio -and [SkyFallSound]::SetMuted(1, [bool]$value)) }
+  if ($kind -ceq 'volume') { return ($null -ne $audio -and [AetherSound]::SetVolume([int]$value)) }
+  if ($kind -ceq 'mute') { return ($null -ne $audio -and [AetherSound]::SetMuted(0, [bool]$value)) }
+  if ($kind -ceq 'micmute') { return ($null -ne $audio -and [AetherSound]::SetMuted(1, [bool]$value)) }
   if ($kind -ceq 'brightness') { return Set-Brightness ([int]$value) }
   if ($kind -ceq 'wifi') { return Set-RadioOn 'WiFi' ([bool]$value) }
   if ($kind -ceq 'bluetooth') { return Set-RadioOn 'Bluetooth' ([bool]$value) }
   if ($kind -ceq 'hotspot') { return Set-HotspotOn ([bool]$value) }
-  if ($kind -ceq 'plan') { return [SkyFallPower]::Use($plans[[string]$value]) }
-  if ($kind -ceq 'projection') { return [SkyFallDisplay]::UseTopology([uint32]$topologyIds[[string]$value]) }
-  if ($kind -ceq 'resolution') { $mode = Get-Mode; return [SkyFallDisplay]::Apply([int]$value.width, [int]$value.height, $mode.hz, $false) }
-  if ($kind -ceq 'refresh') { $mode = Get-Mode; return [SkyFallDisplay]::Apply($mode.width, $mode.height, [int]$value, $false) }
+  if ($kind -ceq 'plan') { return [AetherPower]::Use($plans[[string]$value]) }
+  if ($kind -ceq 'projection') { return [AetherDisplay]::UseTopology([uint32]$topologyIds[[string]$value]) }
+  if ($kind -ceq 'resolution') { $mode = Get-Mode; return [AetherDisplay]::Apply([int]$value.width, [int]$value.height, $mode.hz, $false) }
+  if ($kind -ceq 'refresh') { $mode = Get-Mode; return [AetherDisplay]::Apply($mode.width, $mode.height, [int]$value, $false) }
   return $false
 }
-# Settings that read as missing here have no way SkyFall may use: SkyFall
+# Settings that read as missing here have no way Aether may use: Aether
 # opens their Settings page instead.
 $paged = 'wifi', 'bluetooth', 'hotspot', 'plan', 'projection'
 # A display mode Windows doesn't list for the main screen is never applied.
@@ -410,19 +410,19 @@ function Invoke-Change([string]$kind, $value) {
   $answer = @{ state = 'failed'; before = $null; after = $null }
   if (Test-Elevated) { $answer.state = 'elevated'; return $answer }
   if ($kind -ceq 'lock') {
-    if ($null -ne $audio -and [SkyFallSound]::Lock()) { $answer.state = 'done' }
+    if ($null -ne $audio -and [AetherSound]::Lock()) { $answer.state = 'done' }
     return $answer
   }
   # Keeping a display mode after a restart: the mode in use now, whatever
   # it is, so nothing from the request is applied.
   if ($kind -ceq 'keepdisplay') {
     $mode = Get-Mode
-    if ($null -ne $mode -and [SkyFallDisplay]::Apply($mode.width, $mode.height, $mode.hz, $true)) { $answer.state = 'done' }
+    if ($null -ne $mode -and [AetherDisplay]::Apply($mode.width, $mode.height, $mode.hz, $true)) { $answer.state = 'done' }
     return $answer
   }
   if ($kind -ceq 'wificonnect') {
     $found = -1
-    if ($null -ne $audio) { try { $found = [SkyFallWlan]::Connect([string]$value) } catch { $found = -1 } }
+    if ($null -ne $audio) { try { $found = [AetherWlan]::Connect([string]$value) } catch { $found = -1 } }
     if ($found -eq 1) { $answer.state = 'done' } elseif ($found -eq 0) { $answer.state = 'missing' }
     return $answer
   }
@@ -615,7 +615,7 @@ const states = [
   "missing",
   "elevated",
   "failed",
-  // DM2b: Windows doesn't let SkyFall use this here (SkyFall opens the
+  // DM2b: Windows doesn't let Aether use this here (Aether opens the
   // Settings page), and a display mode Windows doesn't list.
   "unsupported",
   "unlisted",

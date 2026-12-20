@@ -51,7 +51,7 @@ function createDedupe() {
   };
 }
 
-// The image limits of each kind of model SkyFall talks to. Claude's come from
+// The image limits of each kind of model Aether talks to. Claude's come from
 // AUDIT.md §6: a long edge of 2576 px and 4784 visual tokens, and an oversized
 // screenshot is rejected rather than resized. `default` keeps today's
 // behaviour: a long edge of 1440 px and JPEG quality 78. `standard` is the

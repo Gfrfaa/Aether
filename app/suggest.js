@@ -4,8 +4,8 @@ const { powerOk, batteryLevel } = require("./schedule");
 // Proactive suggestions (Phase 9, PRODUCT.md PROACT-1 to PROACT-12).
 //
 // Off by default: each kind has its own switch (the `suggestKinds` setting),
-// and only the person's click in SkyFall's own task list turns one on. The
-// rules read only SkyFall's own local store (app/store.js): task history as
+// and only the person's click in Aether's own task list turns one on. The
+// rules read only Aether's own local store (app/store.js): task history as
 // tool codes and times, paused checkpoints, learned procedures' steps and
 // names, and earlier suggestions. Never the screen, a file, the clipboard, a
 // browser, a notification or a model: no text from outside can make a
@@ -22,10 +22,10 @@ const { powerOk, batteryLevel } = require("./schedule");
 // level, with a full-screen app, in Gaming or Presentation mode or with
 // lowResource on, while a microphone or camera is in use or that can't be
 // ruled out (Q15), while the person types, with an excluded app in front or
-// while SkyFall is busy. A held suggestion records nothing.
+// while Aether is busy. A held suggestion records nothing.
 
 const KINDS = Object.freeze(["repeat", "resume", "usual", "simpler"]);
-// Kinds whose "do it" runs a learned procedure: they stay off until SkyFall
+// Kinds whose "do it" runs a learned procedure: they stay off until Aether
 // can run one (Phase 8D).
 const NEEDS_RUNNER = new Set(["usual", "simpler"]);
 const DEFAULT_DAILY = 3;

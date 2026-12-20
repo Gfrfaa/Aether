@@ -13,7 +13,7 @@ const { createClient } = require("./device");
 // is { id, start time, program } (08-plan S3), a temporary-file plan is a list
 // of { path, size, modified, file id } (S2, S7). Neither a path nor a program
 // location ever leaves it. At action time each item is checked again; one
-// that changed is skipped and counted, never looked up again. SkyFall's own
+// that changed is skipped and counted, never looked up again. Aether's own
 // processes, other sessions and Windows' own programs are refused. Files are
 // recycled, not deleted. A helper whose token is elevated changes nothing
 // (S6). Restart and shut down wait one minute, so they can be cancelled.
@@ -37,7 +37,7 @@ Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
 
-public static class SkyFallTier2 {
+public static class AetherTier2 {
   struct SHQUERYRBINFO { public int cbSize; public long i64Size; public long i64NumItems; }
   [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern int SHQueryRecycleBin(string root, ref SHQUERYRBINFO info);
   [DllImport("shell32.dll", CharSet = CharSet.Unicode)] static extern int SHEmptyRecycleBin(IntPtr window, string root, uint flags);
@@ -49,14 +49,14 @@ public static class SkyFallTier2 {
     return new long[] { info.i64NumItems, info.i64Size };
   }
   // Items and bytes in one drive's Recycle Bin, or null when that drive has
-  // none SkyFall can read.
+  // none Aether can read.
   public static long[] BinOn(string root) {
     SHQUERYRBINFO info = new SHQUERYRBINFO();
     info.cbSize = Marshal.SizeOf(typeof(SHQUERYRBINFO));
     if (SHQueryRecycleBin(root, ref info) != 0) return null;
     return new long[] { info.i64NumItems, info.i64Size };
   }
-  // No confirmation, progress or sound: the person said yes in SkyFall.
+  // No confirmation, progress or sound: the person said yes in Aether.
   public static bool EmptyBin() { return SHEmptyRecycleBin(IntPtr.Zero, null, 7) == 0; }
 
   [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Unicode)]
@@ -184,7 +184,7 @@ function Test-Elevated {
 # Windows' own programs, security products, the sign-in and consent screens
 # and the shell: never closed or ended, even when asked.
 $protected = 'System', 'Idle', 'Registry', 'smss', 'csrss', 'wininit', 'winlogon', 'services', 'lsass', 'lsaiso', 'svchost', 'dwm', 'explorer', 'fontdrvhost', 'sihost', 'ctfmon', 'spoolsv', 'audiodg', 'MsMpEng', 'NisSrv', 'MpDefenderCoreService', 'SecurityHealthService', 'SecurityHealthSystray', 'SgrmBroker', 'consent', 'LogonUI', 'CredentialUIBroker', 'UserAccountControlSettings', 'taskmgr', 'powershell', 'conhost', 'ShellExperienceHost', 'StartMenuExperienceHost', 'SearchHost', 'TextInputHost', 'ApplicationFrameHost', 'SystemSettings', 'LockApp', 'RuntimeBroker', 'smartscreen', 'SecurityHealthHost', 'WindowsTerminal', 'cmd', 'pwsh'
-# This session, and SkyFall's own program (the helper's parent): never touched.
+# This session, and Aether's own program (the helper's parent): never touched.
 $session = [Diagnostics.Process]::GetCurrentProcess().SessionId
 $selfPath = $null
 try {
@@ -250,7 +250,7 @@ function Invoke-Apps([string]$kind, $tokens) {
   $answer.skipped = $gone + $changed + $refused
   # Gone is not the same as recycled: the drive's bin must have grown by at
   # least as many items, or the answer says some may be deleted for good.
-  $after = [SkyFallTier2]::BinOn($drive)
+  $after = [AetherTier2]::BinOn($drive)
   if ($answer.done -gt 0 -and ($null -eq $before -or $null -eq $after -or ($after[0] - $before[0]) -lt $answer.done)) { $answer.state = 'removed'; return $answer }
   if ($answer.done -gt 0 -and $answer.skipped -eq 0) { $answer.state = 'done' }
   elseif ($answer.done -gt 0) { $answer.state = 'partly' }
@@ -261,7 +261,7 @@ function Invoke-Apps([string]$kind, $tokens) {
 }
 function Get-Bin {
   if ($null -eq $native) { return $null }
-  $found = [SkyFallTier2]::Bin()
+  $found = [AetherTier2]::Bin()
   if ($null -eq $found) { return $null }
   return @{ items = [long]$found[0]; bytes = [long]$found[1] }
 }
@@ -279,7 +279,7 @@ function Test-Linked([string]$root, [string]$path) {
   return $false
 }
 # The account's own known temp folder (LocalApplicationData\Temp), never TEMP
-# or TMP as SkyFall inherited them (final review 1, finding 2). Refused when
+# or TMP as Aether inherited them (final review 1, finding 2). Refused when
 # it is a network path, missing, a link, or the profile or a folder above it.
 function Get-TempRoot {
   $local = [Environment]::GetFolderPath([Environment+SpecialFolder]::LocalApplicationData)
@@ -301,7 +301,7 @@ function Get-TempPlan {
   if ($null -eq $native) { return $null }
   $root = Get-TempRoot
   if ($null -eq $root) { return @{ refused = 'folder' } }
-  if ($null -eq [SkyFallTier2]::BinOn([IO.Path]::GetPathRoot($root))) { return @{ refused = 'bin' } }
+  if ($null -eq [AetherTier2]::BinOn([IO.Path]::GetPathRoot($root))) { return @{ refused = 'bin' } }
   $cutoff = [DateTime]::UtcNow.AddDays(-1).Ticks
   $files = [Collections.ArrayList]::new()
   [long]$bytes = 0
@@ -314,7 +314,7 @@ function Get-TempPlan {
         if (($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0) { continue }
         if ($entry -is [IO.DirectoryInfo]) { $folders.Push($entry.FullName); continue }
         if ($entry.LastWriteTimeUtc.Ticks -gt $cutoff -or $entry.Length -gt 67108864) { continue }
-        $id = [SkyFallTier2]::FileId($entry.FullName)
+        $id = [AetherTier2]::FileId($entry.FullName)
         if (-not $id) { continue }
         [void]$files.Add(@{ Path = $entry.FullName; Size = $entry.Length; Modified = $entry.LastWriteTimeUtc.Ticks; Id = $id })
         $bytes += $entry.Length
@@ -338,20 +338,20 @@ function Invoke-CleanTemp([string]$token) {
     try {
       $full = [IO.Path]::GetFullPath($file.Path)
       $info = [IO.FileInfo]::new($full)
-      $same = $full.StartsWith($plan.Root, [StringComparison]::OrdinalIgnoreCase) -and $info.Exists -and (($info.Attributes -band [IO.FileAttributes]::ReparsePoint) -eq 0) -and $info.Length -eq $file.Size -and $info.LastWriteTimeUtc.Ticks -eq $file.Modified -and ([SkyFallTier2]::FileId($full) -ceq $file.Id) -and -not (Test-Linked $plan.Root $full)
+      $same = $full.StartsWith($plan.Root, [StringComparison]::OrdinalIgnoreCase) -and $info.Exists -and (($info.Attributes -band [IO.FileAttributes]::ReparsePoint) -eq 0) -and $info.Length -eq $file.Size -and $info.LastWriteTimeUtc.Ticks -eq $file.Modified -and ([AetherTier2]::FileId($full) -ceq $file.Id) -and -not (Test-Linked $plan.Root $full)
       if ($same) { [void]$ready.Add($full) } else { $answer.skipped++ }
     } catch { $answer.skipped++ }
   }
   $drive = [IO.Path]::GetPathRoot($plan.Root)
-  $before = [SkyFallTier2]::BinOn($drive)
+  $before = [AetherTier2]::BinOn($drive)
   for ($at = 0; $at -lt $ready.Count; $at += 200) {
     $chunk = $ready.GetRange($at, [Math]::Min(200, $ready.Count - $at)).ToArray()
-    try { [void][SkyFallTier2]::Recycle($chunk) } catch {}
+    try { [void][AetherTier2]::Recycle($chunk) } catch {}
   }
   foreach ($path in $ready) { if ([IO.File]::Exists($path)) { $answer.skipped++ } else { $answer.done++ } }
   # Gone is not the same as recycled: the drive's bin must have grown by at
   # least as many items, or the answer says some may be deleted for good.
-  $after = [SkyFallTier2]::BinOn($drive)
+  $after = [AetherTier2]::BinOn($drive)
   if ($answer.done -gt 0 -and ($null -eq $before -or $null -eq $after -or ($after[0] - $before[0]) -lt $answer.done)) { $answer.state = 'removed'; return $answer }
   if ($answer.done -gt 0 -and $answer.skipped -eq 0) { $answer.state = 'done' }
   elseif ($answer.done -gt 0) { $answer.state = 'partly' }
@@ -369,20 +369,20 @@ function Invoke-Change([string]$kind, $value) {
     $now = Get-Bin
     if ($null -eq $now) { return $answer }
     if ($now.items -ne $value.items -or $now.bytes -ne $value.bytes) { $answer.state = 'changed'; $answer.skipped = 1; return $answer }
-    if ([SkyFallTier2]::EmptyBin()) { $answer.state = 'done'; $answer.done = 1 }
+    if ([AetherTier2]::EmptyBin()) { $answer.state = 'done'; $answer.done = 1 }
     return $answer
   }
   if ($kind -ceq 'forgetwifi') {
-    $found = [SkyFallTier2]::Forget([string]$value)
+    $found = [AetherTier2]::Forget([string]$value)
     if ($found -eq 1) { $answer.state = 'done'; $answer.done = 1 } elseif ($found -eq 0) { $answer.state = 'missing' }
     return $answer
   }
   if ($kind -ceq 'power') {
     $ok = $false
-    if ($value -ceq 'restart') { $ok = [SkyFallTier2]::Shutdown($true) }
-    elseif ($value -ceq 'shutdown') { $ok = [SkyFallTier2]::Shutdown($false) }
-    elseif ($value -ceq 'signout') { $ok = [SkyFallTier2]::SignOut() }
-    elseif ($value -ceq 'cancel') { $ok = [SkyFallTier2]::Cancel() }
+    if ($value -ceq 'restart') { $ok = [AetherTier2]::Shutdown($true) }
+    elseif ($value -ceq 'shutdown') { $ok = [AetherTier2]::Shutdown($false) }
+    elseif ($value -ceq 'signout') { $ok = [AetherTier2]::SignOut() }
+    elseif ($value -ceq 'cancel') { $ok = [AetherTier2]::Cancel() }
     elseif ($value -ceq 'sleep') { $script:sleepAfter = $true; $ok = $true }
     if ($ok) { $answer.state = 'done'; $answer.done = 1 }
     return $answer
@@ -455,7 +455,7 @@ while ($null -ne $line) {
     Send-Line @{ id = $id; result = $result }
     # Sleep only after the answer has gone: the helper's reply would
     # otherwise wait for the computer to wake.
-    if ($sleepAfter) { $sleepAfter = $false; try { [void][SkyFallTier2]::Sleep() } catch {} }
+    if ($sleepAfter) { $sleepAfter = $false; try { [void][AetherTier2]::Sleep() } catch {} }
   }
   $line = [Console]::ReadLine()
 }

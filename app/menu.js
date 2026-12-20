@@ -1,4 +1,4 @@
-// SkyFall’s menu. It shows what the main process sends and reports one choice.
+// Aether’s menu. It shows what the main process sends and reports one choice.
 const menu = document.getElementById("menu");
 menuBridge.items(({ platform, state, kind, items }) => {
   setPlatform(platform);
@@ -10,7 +10,7 @@ menuBridge.items(({ platform, state, kind, items }) => {
       h(
         "div",
         null,
-        h("b", null, "SkyFall"),
+        h("b", null, "Aether"),
         h("small" + (kind ? "." + kind : ""), null, state),
       ),
     ),

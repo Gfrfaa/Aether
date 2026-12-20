@@ -32,7 +32,7 @@ const failures = {
   failed: "The download failed. Check your internet connection.",
   stopped: "The download stopped. Check your internet connection.",
   changed:
-    "The file didn’t arrive intact, so SkyFall threw it away. Nothing was installed.",
+    "The file didn’t arrive intact, so Aether threw it away. Nothing was installed.",
   space: "There isn’t enough free space.",
 };
 
@@ -50,7 +50,7 @@ function build({ claude, microphone, device } = {}) {
         ? {
             state: "missing",
             detail:
-              "Not found. SkyFall uses it for Claude, with your Claude plan",
+              "Not found. Aether uses it for Claude, with your Claude plan",
             action: "claudeInstall",
           }
         : {
@@ -65,7 +65,7 @@ function build({ claude, microphone, device } = {}) {
     group: "accounts",
     title: "ChatGPT sign-in",
     state: "optional",
-    detail: "Opens OpenAI’s own page. SkyFall never sees your password",
+    detail: "Opens OpenAI’s own page. Aether never sees your password",
     action: "chatgptSetup",
   });
   add({
@@ -77,7 +77,7 @@ function build({ claude, microphone, device } = {}) {
       : microphone === "settings" || microphone === "allow"
         ? {
             state: "missing",
-            detail: "Turned off for SkyFall in Windows",
+            detail: "Turned off for Aether in Windows",
             action: "microphone",
           }
         : {
@@ -99,10 +99,10 @@ function build({ claude, microphone, device } = {}) {
     group: "voice",
     title: "Better speech, small or medium",
     state: "unavailable",
-    detail: "SkyFall can’t check these files yet. Not available yet",
+    detail: "Aether can’t check these files yet. Not available yet",
     link: "whisperModels",
   });
-  // The eyes model SkyFall can fetch: the pinned build in app/on-device.js.
+  // The eyes model Aether can fetch: the pinned build in app/on-device.js.
   const eyes = {
     id: "eyes",
     group: "local",
@@ -167,7 +167,7 @@ function build({ claude, microphone, device } = {}) {
     group: "local",
     title: "Eyes model, 4B",
     state: "unavailable",
-    detail: "SkyFall can’t check this file yet. Not available yet",
+    detail: "Aether can’t check this file yet. Not available yet",
     link: "eyes4b",
   });
   add({
@@ -176,7 +176,7 @@ function build({ claude, microphone, device } = {}) {
     title: "Backup brain, Qwen 35B-A3B",
     state: "optional",
     detail:
-      "Large. Listed only: SkyFall never starts it unless both clouds are away and you choose local only",
+      "Large. Listed only: Aether never starts it unless both clouds are away and you choose local only",
     link: "backupBrain",
   });
   add({
@@ -185,7 +185,7 @@ function build({ claude, microphone, device } = {}) {
     title: "Local runner",
     state: "done",
     detail:
-      "llama-server comes with SkyFall. Magnitude isn’t checked and isn’t used",
+      "llama-server comes with Aether. Magnitude isn’t checked and isn’t used",
   });
   add({
     id: "ollama",
@@ -216,7 +216,7 @@ function build({ claude, microphone, device } = {}) {
     group: "windows",
     title: "Word hints",
     state: "optional",
-    detail: "Names and words SkyFall should know",
+    detail: "Names and words Aether should know",
     action: "page",
   });
   add({
@@ -234,7 +234,7 @@ function build({ claude, microphone, device } = {}) {
 // from the fixed list. Anything else is refused.
 async function act(name, id, { device, open }) {
   if (name === "download") {
-    if (id !== "eyes" || !pinned) throw Error("SkyFall can’t download that.");
+    if (id !== "eyes" || !pinned) throw Error("Aether can’t download that.");
     return device.download();
   }
   if (name === "cancel") return device.cancel();

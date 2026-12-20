@@ -124,7 +124,7 @@ class SettingsWindow {
       minWidth: 360,
       minHeight: 420,
       show: false,
-      title: "SkyFall Settings",
+      title: "Aether Settings",
       // The colour of smoke-solid (design/tokens.json), so nothing flashes white
       // before the page draws.
       backgroundColor: "#20242d",

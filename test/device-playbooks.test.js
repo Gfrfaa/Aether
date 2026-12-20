@@ -206,7 +206,7 @@ test("a step comes only from the fixed phrases and lands on the short list", () 
     assert.equal(stepFrom(phrase), null, phrase);
 });
 
-test("each step is said in SkyFall's own words", () => {
+test("each step is said in Aether's own words", () => {
   assert.equal(
     describeStep({ tool: "sound.set_volume", level: 20 }, tr),
     "Set the volume to 20%",
@@ -359,7 +359,7 @@ const quiet = {
   ],
 };
 
-test("a run shows the whole list once, in SkyFall's words, before any step", async () => {
+test("a run shows the whole list once, in Aether's words, before any step", async () => {
   const r = runner();
   const done = await runPlaybook(quiet, r.options);
   assert.equal(r.log.asked.length, 1);

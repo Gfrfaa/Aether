@@ -69,9 +69,9 @@ public sealed class WideView {
   public List<KindInfo> controls;
 }
 
-// Facts about the focused element, for checking a step SkyFall just took.
+// Facts about the focused element, for checking a step Aether just took.
 // Only a text field's own value is read, never a password box's, only when the
-// request says "value: true", and it goes back to SkyFall alone. Otherwise
+// request says "value: true", and it goes back to Aether alone. Otherwise
 // value stays null. v and h are scroll percents, or null.
 public sealed class ScrollInfo {
   public object v, h;
@@ -1112,7 +1112,7 @@ function createAdapter(
     field: async ({ signal } = {}) =>
       (await run("field", { signal }))?.facts ?? null,
     // Kills the helper and forgets earlier failures. It's called whenever a
-    // request is over, and when SkyFall quits. The next request starts anew.
+    // request is over, and when Aether quits. The next request starts anew.
     close() {
       stop(helper);
       failures = 0;

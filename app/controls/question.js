@@ -59,8 +59,8 @@ function question(
   const pressing = () =>
     tr(
       where
-        ? "SkyFall will press {keys} in {app}."
-        : "SkyFall will press {keys}.",
+        ? "Aether will press {keys} in {app}."
+        : "Aether will press {keys}.",
       {
         keys: keyNames(step.text, platform),
         app: where,
@@ -69,8 +69,8 @@ function question(
   const clicking = () =>
     tr(
       where
-        ? "SkyFall will click “{name}” in {app}."
-        : "SkyFall will click “{name}”.",
+        ? "Aether will click “{name}” in {app}."
+        : "Aether will click “{name}”.",
       { name, app: where },
     );
   // What the click, key or text does, in the plainest terms we have.
@@ -79,11 +79,11 @@ function question(
     if (action === "press") return pressing();
     if (name) return clicking();
     return tr(
-      "SkyFall can’t read what this button does. Check the picture first.",
+      "Aether can’t read what this button does. Check the picture first.",
     );
   };
   if (action === "device") {
-    // A device change (DM2b): SkyFall's own fixed words for it, built from
+    // A device change (DM2b): Aether's own fixed words for it, built from
     // typed values, and its own buttons. A network's name is data, shown
     // with any hidden character visible. Never approved by voice.
     title = visible(step.title);

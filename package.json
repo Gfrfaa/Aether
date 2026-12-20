@@ -1,16 +1,16 @@
 {
-  "name": "skyfall",
-  "productName": "SkyFall",
+  "name": "aether",
+  "productName": "Aether",
   "version": "0.9.2",
   "private": true,
   "description": "A personal desktop assistant for Windows, by voice or text. Based on Opensky.",
-  "author": "SkyFall contributors, based on Opensky by Saad Kamal and Opensky contributors",
+  "author": "Aether contributors, based on Opensky by Saad Kamal and Opensky contributors",
   "main": "app/main.js",
   "scripts": {
     "start": "node scripts/start.js",
     "cli": "node bin/opensky-cli.js",
     "test": "node --test",
-    "pack": "npm run servers && electron-builder --dir --config.appId=app.skyfall.desktop.dev --config.mac.extendInfo.CFBundleDisplayName=\"SkyFall Dev\"",
+    "pack": "npm run servers && electron-builder --dir --config.appId=app.aether.desktop.dev --config.mac.extendInfo.CFBundleDisplayName=\"Aether Dev\"",
     "dist": "npm run servers && electron-builder",
     "servers": "node scripts/whisper.js && node scripts/llama.js",
     "whisper": "node scripts/whisper.js",
@@ -21,7 +21,7 @@
     "design": "node scripts/design.js",
     "design:screens": "node scripts/start.js scripts/design-screens.js",
     "audit:deps": "node scripts/check-dependencies.js && npm audit --include=dev --include=optional --include=peer --audit-level=moderate && npm audit signatures",
-    "dist:linux": "electron-builder --linux AppImage --x64 --publish never --config.appImage.artifactName='SkyFall-${version}-linux-x64.${ext}' && electron-builder --linux tar.gz --x64 --publish never",
+    "dist:linux": "electron-builder --linux AppImage --x64 --publish never --config.appImage.artifactName='Aether-${version}-linux-x64.${ext}' && electron-builder --linux tar.gz --x64 --publish never",
     "test:chatgpt": "node scripts/start.js scripts/check-chatgpt.js",
     "test:gnome": "node scripts/start.js scripts/check-gnome.js",
     "test:gemini": "node scripts/check-gemini.js",
@@ -37,7 +37,7 @@
     "bench": "node scripts/start.js scripts/bench.js"
   },
   "build": {
-    "appId": "app.skyfall.desktop",
+    "appId": "app.aether.desktop",
     "files": [
       "app/**",
       "assets/**",
@@ -79,7 +79,7 @@
         "\\.(pak|bin|dat|car|asar|icns)$"
       ],
       "extendInfo": {
-        "NSMicrophoneUsageDescription": "SkyFall listens while voice control is active."
+        "NSMicrophoneUsageDescription": "Aether listens while voice control is active."
       },
       "files": [
         "app/**",
@@ -141,7 +141,7 @@
         "tar.gz"
       ],
       "category": "Utility",
-      "executableName": "skyfall",
+      "executableName": "aether",
       "files": [
         "app/**",
         "assets/**",
@@ -154,7 +154,7 @@
         "assets/icon.png"
       ]
     },
-    "artifactName": "SkyFall-${version}-${os}-${arch}.${ext}",
+    "artifactName": "Aether-${version}-${os}-${arch}.${ext}",
     "extraResources": [
       "LICENSE"
     ],
@@ -166,7 +166,7 @@
       "oneClick": true,
       "perMachine": false,
       "packElevateHelper": false,
-      "artifactName": "SkyFall-${version}-win-${arch}-Setup.exe"
+      "artifactName": "Aether-${version}-win-${arch}-Setup.exe"
     }
   },
   "devDependencies": {

@@ -267,7 +267,7 @@ test("a reply is shown as text, with only bold, lists and web addresses formatte
 test("download progress doesn't cover a reply or come back after it is closed", async () => {
   const { get, ui, text } = loadBar();
   const update = (percent) =>
-    ui("update", { title: "Getting SkyFall 0.10", text: "", percent });
+    ui("update", { title: "Getting Aether 0.10", text: "", percent });
   await update(0);
   await update(40);
   assert.equal(get("sheet").querySelector(".prog i").style.width, "40%");
@@ -438,7 +438,7 @@ test("the bar takes a new request after someone took over", async () => {
   assert.equal(typed.get("prompt").value, "h");
   assert.deepEqual(typed.sent, []);
   // With the microphone still on, typing turns it off, as it does while
-  // SkyFall listens.
+  // Aether listens.
   const heard = loadBar();
   await heard.submit();
   await heard.ui("end", { kind: "paused", text: "Paused. You took over." });
@@ -877,7 +877,7 @@ test("speaking over a reply silences it in the bar within 150 ms and tells main"
   assert.deepEqual([id, what], [6, "interrupted"]);
   // How long it took to notice goes to the trace (speech.cancel).
   assert.equal(after, cancelledAt - first);
-  // The words that interrupted were said over SkyFall's own voice: they are
+  // The words that interrupted were said over Aether's own voice: they are
   // not passed on. The person going on is, as a new request.
   assert.equal(bar.audio(), before);
   // It was cut, so the longer guard applies.
@@ -891,7 +891,7 @@ test("speaking over a reply silences it in the bar within 150 ms and tells main"
   assert.equal(bar.synth.spoken.length, 0);
 });
 
-test("one loud block or SkyFall's own steady level doesn't silence it, and its echo is never passed", async (t) => {
+test("one loud block or Aether's own steady level doesn't silence it, and its echo is never passed", async (t) => {
   const bar = await speakingBar(t);
   bar.heard(9000);
   for (let i = 0; i < 200; i++) bar.heard(700 + (i % 5) * 100);
@@ -975,7 +975,7 @@ test("a reply that never ends is cancelled at the whole-reply cap", async (t) =>
   ]);
 });
 
-test("after a cut, SkyFall's own voice lingering at its level is never passed on", async (t) => {
+test("after a cut, Aether's own voice lingering at its level is never passed on", async (t) => {
   const bar = await speakingBar(t);
   // speakingBar taught it its own level of 800; Stop-like cut by typing.
   bar.get("prompt").oninput();

@@ -1,6 +1,6 @@
 // The input lease (Phase 7B, LEASE-1 to LEASE-7): one holder of the mouse and
 // keyboard at a time, nothing sent without the live token, and every key and
-// button SkyFall holds let go whenever a lease ends, for any reason.
+// button Aether holds let go whenever a lease ends, for any reason.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");

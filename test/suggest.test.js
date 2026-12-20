@@ -50,7 +50,7 @@ function setup(
     start = at(2026, 11, 21, 10, 0),
   } = {},
 ) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "skyfall-suggest-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aether-suggest-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const clock = { now: start };
   const store = createStore({ dir, now: () => clock.now });
@@ -155,7 +155,7 @@ test("a kind that is off never suggests even when its rule would", async (t) => 
   assert.equal(s.log.facts, 0);
 });
 
-test("the same steps three times suggests showing SkyFall once", async (t) => {
+test("the same steps three times suggests showing Aether once", async (t) => {
   const s = setup(t);
   threeRepeats(s);
   const out = await s.suggester.poke("start");
@@ -480,7 +480,7 @@ test("ignored twice stops that suggestion", async (t) => {
   const s = setup(t, { kinds: ["repeat"] });
   threeRepeats(s);
   assert.equal((await s.suggester.poke("start")).shown, "repeat");
-  // Not answered; SkyFall restarts, so the pending one is gone from memory.
+  // Not answered; Aether restarts, so the pending one is gone from memory.
   s.suggester.forget();
   s.clock.now += 2 * HOUR;
   assert.equal((await s.suggester.poke("tick")).shown, "repeat");
@@ -752,7 +752,7 @@ test("the module reaches no network, no model and no program of its own", () => 
     assert.ok(!source.includes(word), word);
 });
 
-test("sentences are SkyFall's own templates with codes, counts and the owner's procedure names", async (t) => {
+test("sentences are Aether's own templates with codes, counts and the owner's procedure names", async (t) => {
   const s = setup(t, { kinds: ["simpler"] });
   s.procedure("Save notes", ["desktop.click", "desktop.type"]);
   s.done(["click", "type"], s.clock.now - 60e3, { app: "notepad.exe" });

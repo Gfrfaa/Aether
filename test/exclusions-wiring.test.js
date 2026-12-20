@@ -28,7 +28,7 @@ const refusal = (name) => ({
   kind: "notice",
   notice: {
     title: "This app is protected",
-    text: `SkyFall doesn’t look at or control ${name}.`,
+    text: `Aether doesn’t look at or control ${name}.`,
     right: { label: "OK", act: "dismiss" },
   },
 });
@@ -277,7 +277,7 @@ for (const kind of ["frame", "crop", "record"])
   });
 
 for (const kind of ["frame", "crop"])
-  test(`a ${kind} SkyFall takes itself is dropped when a sensitive app came to the front meanwhile`, async (t) => {
+  test(`a ${kind} Aether takes itself is dropped when a sensitive app came to the front meanwhile`, async (t) => {
     let front = notepad;
     const images = [];
     const main = loadMain(t, {
