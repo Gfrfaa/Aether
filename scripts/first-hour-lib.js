@@ -5,6 +5,8 @@
 // screen or touches the network.
 const fs = require("node:fs");
 const path = require("node:path");
+const { summary } = require("../app/perf");
+const { wordErrors } = require("./voice-wer");
 
 // Riskiest first (docs/prompts/15-prove-then-finish.md, step 7).
 const CHECKS = [
@@ -79,6 +81,14 @@ const CHECKS = [
     ],
   },
   {
+    id: "voice",
+    title: "Voice: five phrases, time and words heard",
+    steps: [
+      "For each of five phrases: click the microphone in the pill, say the phrase shown, and wait for the reply.",
+      "Then type what you really said (Enter if it was the phrase as shown). Only the times and the word error rate are kept: no audio and no words.",
+    ],
+  },
+  {
     id: "idle",
     title: "Idle CPU and memory after 5 minutes",
     steps: [
@@ -95,6 +105,60 @@ const ALLOWED_COMMANDS = [
   "watch how I do this",
   "device",
 ];
+
+// What the voice check asks the person to say: two built-in commands, one
+// English question and two in Hinglish written in Latin letters.
+const VOICE_PHRASES = [
+  "scroll down",
+  "open notepad",
+  "what can you do",
+  "volume thoda kam karo",
+  "mujhe aaj ka din batao",
+];
+// The voice check's result: counts, word error rate over all words heard,
+// and the times in milliseconds. Only numbers are read from each row.
+function voiceSummary(rows) {
+  const heard = rows.filter((r) => Number.isFinite(r?.words));
+  const words = heard.reduce((n, r) => n + r.words, 0);
+  const errors = heard.reduce((n, r) => n + (r.errors || 0), 0);
+  const times = (key) => {
+    const s = summary(
+      heard.map((r) => r[key]).filter((v) => Number.isFinite(v)),
+    );
+    return s.count ? [Math.round(s.median), Math.round(s.max)] : [null, null];
+  };
+  const [endToTextMedianMs, endToTextMaxMs] = times("endToText");
+  const [endToFirstWordMedianMs, endToFirstWordMaxMs] = times("endToFirstWord");
+  return {
+    phrases: rows.length,
+    heard: heard.length,
+    words,
+    wer: words ? Math.round((errors / words) * 1000) / 1000 : null,
+    endToTextMedianMs,
+    endToTextMaxMs,
+    endToFirstWordMedianMs,
+    endToFirstWordMaxMs,
+  };
+}
+
+// One phrase of the voice check, from the words heard (kept only in the app
+// half's memory) and the voice timings recorded since `since` (counts per
+// name). Only numbers come back.
+function voiceRow({ reference, heard, series, since = {} }) {
+  if (typeof heard !== "string") return { heard: false };
+  const { errors, words } = wordErrors(reference, heard);
+  const latest = (name) => {
+    const list = series.get(name) || [];
+    return list.length > (since[name] || 0) ? Math.round(list.at(-1)) : null;
+  };
+  return {
+    heard: true,
+    errors,
+    words,
+    endToText: latest("voice.endToText"),
+    endToFirstWord: latest("voice.endToFirstWord"),
+  };
+}
 
 class Quit extends Error {
   constructor() {
@@ -333,6 +397,9 @@ function writeResults(dir, results) {
 module.exports = {
   CHECKS,
   ALLOWED_COMMANDS,
+  VOICE_PHRASES,
+  voiceSummary,
+  voiceRow,
   Quit,
   parseAnswer,
   decide,
