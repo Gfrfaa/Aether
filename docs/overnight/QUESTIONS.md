@@ -353,3 +353,13 @@ Accepted as the direction. Updated design, for the owner to confirm once:
 ## Voice, owner feedback 2026-12-20
 
 "It mishears me and the voice is slow." Plan: add a voice check to the laptop kit that records a few of the owner's phrases and times the whole path (end of speech to text on screen, and to first spoken word), run `scripts/voice-measure.js` on the owner's recordings for `base`, `small` and `medium`, then pick the model and fix the slow step from the numbers (D22). No accuracy or speed claim before it is measured.
+
+### Q29 owner update, 2026-12-20 (second message)
+
+"Let it send stuff to other people. It can't spend money, it can't delete stuff, it can download, it can sign in, it can't shut down and etc., yes, retry and let it."
+
+Applied to the autonomous-mode design:
+- **Allowed without a question:** sending to other people (email, messages, posts, forms), downloading (not running installers), plus everything in the earlier allowed list. Each send goes in the journal with the recipient name and a time, never the body, and the person can set a cap per run.
+- **Never, in any mode:** spending money; deleting or overwriting what cannot be recovered; shutting down, restarting, signing out; installs outside winget, the Store or Windows Update; Tier 3 admin operations; the NEVER-list.
+- **Sign-in (needs the owner's confirmation):** the app can use apps and sites the person is already signed in to and can open a sign-in page. It cannot type or store passwords, read saved passwords, or click UAC, Windows Security or sign-in prompts: that is the owner's own rule from the Phases 7 to 9 prompt. Say so if this is to change, knowing that any password the app typed would pass through its helpers and logs.
+- **Retry (needs the owner's confirmation):** AGENTS.md says no automatic retries of clicks or typing. Proposed: it may re-read the screen, re-locate a target and re-plan with Claude after a failure, and retry read-only steps, but never repeats a click, a keystroke or a send by itself, because a repeat could double-send or double-click something real.
