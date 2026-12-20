@@ -101,3 +101,12 @@ Do these once Phase 3 is built ([plan](../prompts/05-phase-3.md)). Use a short, 
 | 18  | Settings → Push to talk: pick keys. Try the open shortcut's keys, the emergency stop's, and a key another app holds. Then press, speak, press; and hold Space on the empty bar | Each clash is refused with a message and the old keys keep working. One send per second press. Hold-and-release sends. The microphone indicator is off right after sending, and Stop mid-sentence sends nothing |
 
 The microphone indicator must be visible whenever the microphone is open, in every row. Say so if it ever is not.
+
+## Input lease (rows 19 and 20)
+
+Do these once 7B is built ([plan](../prompts/08-plan-7-8-9-device.md)). Open Notepad with a few lines of text in it.
+
+| #   | Check                                                                                                                | Pass when                                                                                                                |
+| --- | -------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| 19  | Ask “scroll down, then scroll up, then scroll down” in Notepad and start typing in another window while it works     | It stops after the step it was on, the pill says Paused, nothing more scrolls, and **Carry on** asks first               |
+| 20  | Ask “press shift+end” in Notepad, and press the emergency shortcut as it happens. Then type a few letters in Notepad | The letters come out in lower case: Shift isn't left down. Note if Notepad ever shows a selection growing after the stop |

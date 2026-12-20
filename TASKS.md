@@ -98,7 +98,7 @@ In build order. O = Opus, S = Sonnet. Owner questions Q5 to Q24 are in docs/over
 - [x] P4a · The two high findings of REVIEW-phase-3cd (`b5a2e0b`; laptop rows 14 and 18 open)
 - [ ] T1 · P6 · Tool registry, with the `desktop` actions registered (S)
 - [ ] T2 · DM1 · Device helper and the first five read-only facts, answered with no Claude request (O helper, S rest)
-- [ ] T3 · 7B · Input lease: one holder, enforced at the driver (O)
+- [x] T3 · 7B · Input lease: one holder, enforced at the driver (O). `app/lease.js`; laptop rows 19 and 20 open; the wait is wired but no caller asks for it until 7A
 - [ ] P5 · One local store over atomic JSON: tasks, schedules, procedures, journal, suggestions (S)
 - [ ] P4b · Checkpoints: pause, resume and restart from the last verified step (4D, O)
 - [ ] 7A · Task queue, two lanes, background runner, task sheet (O and S)
