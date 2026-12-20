@@ -1,16 +1,16 @@
 /* Generated from design/tokens.json by `npm run design`. Do not edit. */
 :root {
   --color-text: #ffffff;
-  --color-text-2: #d3e3fad9;
-  --color-text-3: #c9dcf8b8;
-  --color-on-light: #0a2350;
+  --color-text-2: #dcd9f0d9;
+  --color-text-3: #d2cfe8b8;
+  --color-on-light: #15112b;
   --color-surface-top: #22365ff7;
   --color-surface-bottom: #101c3afa;
   --color-surface-solid: #1a2a4d;
   --color-smoke-top: #282e3aee;
   --color-smoke-bottom: #12151de8;
   --color-smoke-solid: #20242d;
-  --color-well: #04102c99;
+  --color-well: #05060d99;
   --color-line: #ffffff1f;
   --color-fill: #ffffff1c;
   --color-fill-hover: #ffffff30;
@@ -22,7 +22,7 @@
   --color-ok: #4fe0b0;
   --color-warn: #ffc861;
   --color-stop: #ff8d85;
-  --color-shadow: #020715a6;
+  --color-shadow: #04050ba6;
   --color-glow: #7cc4ff80;
   --color-outline: #ffffff80;
   --color-off: #59637a;

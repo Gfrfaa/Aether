@@ -42,6 +42,7 @@
   white-space: nowrap;
 }
 #wave {
+  border-radius: var(--radius-capsule);
   flex: none;
   height: 26px;
   width: 104px;
@@ -128,7 +129,7 @@
   margin-top: 4px;
 }
 .reply a {
-  color: var(--color-ice);
+  color: var(--color-iris);
   cursor: pointer;
 }
 .cmds > div {
@@ -160,14 +161,9 @@
 
 /* Windows 11. Keep the capsule and sheets within their native hit area. */
 #bar.windows {
-  --surface: linear-gradient(var(--color-smoke-top), var(--color-smoke-bottom));
   font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
   border-radius: var(--radius-capsule);
   max-width: 100%;
-  background: var(--surface);
-  box-shadow:
-    inset 0 1px 0 var(--color-fill-hover),
-    inset 0 0 0 1px var(--color-line);
   transition:
     width var(--motion-quick) var(--ease-out),
     border-radius var(--motion-quick) var(--ease-out);
@@ -189,7 +185,7 @@
   color: var(--color-text-2);
 }
 .windows #command :focus-visible {
-  outline: 2px solid var(--color-ice);
+  outline: 2px solid var(--color-iris);
   outline-offset: 3px;
 }
 .windows #gear {
@@ -204,10 +200,7 @@
   color: var(--color-on-light);
 }
 .windows :is(#go, #stop):hover {
-  background: var(--color-text-2);
-}
-.windows #command button:active {
-  transform: scale(0.96);
+  background: var(--color-iris);
 }
 .windows #command #carry {
   border-radius: var(--radius-control);
@@ -226,7 +219,7 @@
   display: grid;
   place-items: center;
   flex: none;
-  color: var(--color-ice);
+  color: var(--color-iris);
 }
 .windows :is(#micActive, #screenActive, #signal) svg {
   width: 16px;
@@ -270,7 +263,7 @@
   position: sticky;
   top: -4px;
   z-index: 1;
-  background: var(--color-smoke-solid);
+  background: var(--color-glass-top);
 }
 .windows #settings .head [role="heading"] {
   flex: 1;
@@ -292,15 +285,6 @@
 .windows #settings .ln:focus-visible {
   outline-offset: -3px;
 }
-@media (prefers-reduced-transparency: reduce),
-  (prefers-contrast: more),
-  (forced-colors: active) {
-  #bar.windows {
-    background: var(--color-smoke-solid);
-    outline: 1px solid var(--color-outline);
-    outline-offset: -1px;
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   #bar.windows,
   .windows #command * {
@@ -310,4 +294,23 @@
   .windows .st.go {
     background: conic-gradient(var(--color-text) 75%, transparent 0);
   }
+}
+
+/* Settings in its own window (app/settings.html): the glass fills it. */
+.settings-window {
+  background: var(--color-smoke-solid);
+}
+.settings-window #bar {
+  border-radius: var(--radius-control);
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  margin: 0;
+  max-width: none;
+  width: 100%;
+}
+.settings-window #settings {
+  flex: 1;
+  max-height: none;
+  padding-bottom: var(--space-4);
 }

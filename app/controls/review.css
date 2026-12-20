@@ -22,6 +22,7 @@ header img {
   white-space: nowrap;
 }
 #wave {
+  border-radius: var(--radius-capsule);
   height: 26px;
   width: 56px;
 }
@@ -51,7 +52,7 @@ section {
   object-fit: contain;
 }
 #ring {
-  border: 3px solid var(--color-sky);
+  border: 3px solid var(--color-iris);
   border-radius: var(--radius-control);
   box-shadow: 0 0 0 2px var(--color-primary);
   height: 40px;

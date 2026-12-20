@@ -1,0 +1,244 @@
+/*
+ * Smoked liquid glass for the bar, the review window and Settings.
+ * DESIGN.md, Liquid glass; design/prototype.html draws the same layers.
+ * Every colour and number comes from tokens.css. The window is exactly the
+ * size of the surface, so there is no outer shadow: it would be cut off.
+ * The frost behind comes from Windows, not from here: a transparent window
+ * cannot blur the desktop, so the tint does that work.
+ */
+.glass {
+  background:
+    linear-gradient(var(--color-glass-sheen), transparent 48%),
+    linear-gradient(var(--color-glass-top), var(--color-glass-bottom));
+  box-shadow:
+    inset 0 0 0 1px var(--color-glass-edge),
+    inset 1.5px 1.5px 1px -1px var(--color-glass-chroma-a),
+    inset -1.5px -1.5px 1px -1px var(--color-glass-chroma-b),
+    inset 0 0 14px -3px var(--color-glass-rim-soft),
+    inset 0 -9px 12px -9px var(--color-glass-rim-soft);
+  isolation: isolate;
+  position: relative;
+}
+/* The rim: light from the top left, its reflection at the bottom right, and the pointer. */
+.glass::before {
+  background:
+    radial-gradient(
+      90px 60px at var(--lg-x, 18%) var(--lg-y, 0%),
+      var(--color-glass-rim),
+      transparent 72%
+    ),
+    linear-gradient(
+      135deg,
+      var(--color-glass-rim),
+      transparent 30%,
+      transparent 64%,
+      var(--color-glass-rim-soft)
+    );
+  border-radius: inherit;
+  content: "";
+  inset: 0;
+  mask:
+    linear-gradient(var(--color-text) 0 0) content-box exclude,
+    linear-gradient(var(--color-text) 0 0);
+  padding: var(--glass-rim);
+  pointer-events: none;
+  position: absolute;
+  z-index: 2;
+}
+/* The specular: rests at the top left, follows the pointer. */
+.glass::after {
+  background: radial-gradient(
+    140px 70px at var(--lg-x, 18%) var(--lg-y, 0%),
+    var(--color-glass-spec),
+    transparent 70%
+  );
+  border-radius: inherit;
+  content: "";
+  inset: 0;
+  opacity: 0.35;
+  pointer-events: none;
+  position: absolute;
+  transition: opacity var(--motion-quick) var(--ease-out);
+  z-index: -1;
+}
+.glass[data-lit]::after {
+  opacity: 1;
+}
+
+/* Thinking: one slow pass of iris light inside the glass. Executing: steady glow. */
+.glass .shim {
+  border-radius: inherit;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  position: absolute;
+  z-index: -1;
+}
+.glass .shim::before {
+  background: linear-gradient(
+    100deg,
+    transparent 36%,
+    color-mix(in srgb, var(--color-iris) 42%, transparent) 50%,
+    transparent 64%
+  );
+  content: "";
+  inset: 0 -50%;
+  opacity: 0;
+  position: absolute;
+}
+.glass:is([data-state="thinking"], [data-state="executing"]) {
+  box-shadow:
+    inset 0 0 0 1px var(--color-glass-edge),
+    inset 0 0 18px -4px var(--color-iris-soft),
+    inset 1.5px 1.5px 1px -1px var(--color-glass-chroma-a),
+    inset -1.5px -1.5px 1px -1px var(--color-glass-chroma-b);
+}
+.glass[data-state="thinking"] .shim::before {
+  opacity: 1;
+}
+/* An error or a refusal: a warm tint for as long as it lasts. */
+.glass[data-state="error"] {
+  background:
+    linear-gradient(var(--color-glass-error), var(--color-glass-error)),
+    linear-gradient(var(--color-glass-top), var(--color-glass-bottom));
+}
+
+/* A press rings out from the point of contact. Transform and opacity only. */
+.lg-rip {
+  animation: lgring var(--motion-ripple) var(--ease-out);
+  aspect-ratio: 1;
+  background: radial-gradient(
+    circle,
+    transparent 52%,
+    var(--ring, var(--color-glass-spec)) 62%,
+    transparent 72%
+  );
+  border-radius: 50%;
+  left: var(--lg-px, 50%);
+  opacity: 0;
+  pointer-events: none;
+  position: absolute;
+  top: var(--lg-py, 50%);
+  transform: translate(-50%, -50%) scale(0.2);
+  width: 140%;
+}
+.rnd,
+.btn,
+button.ln {
+  overflow: hidden;
+  position: relative;
+}
+.rnd.mic,
+.rnd.stop,
+.btn.pri {
+  --ring: color-mix(in srgb, var(--color-on-light) 45%, transparent);
+}
+@keyframes lgring {
+  from {
+    opacity: 0.5;
+    transform: translate(-50%, -50%) scale(0.2);
+  }
+  to {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+@keyframes lgshake {
+  20% {
+    translate: -4px 0;
+  }
+  40% {
+    translate: 3px 0;
+  }
+  60% {
+    translate: -2px 0;
+  }
+  80% {
+    translate: 1px 0;
+  }
+}
+@keyframes lgslide {
+  from {
+    transform: translateX(-30%);
+  }
+  to {
+    transform: translateX(30%);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .lg-shake {
+    animation: lgshake var(--motion-shake) var(--ease-out);
+  }
+  .glass[data-state="thinking"] .shim::before {
+    animation: lgslide var(--motion-shimmer) ease-in-out infinite alternate;
+  }
+}
+/* A hidden window draws nothing: freeze every animation. */
+.hidden-window *,
+.hidden-window *::before,
+.hidden-window *::after {
+  animation-play-state: paused !important;
+}
+
+/* Glass controls: switch, slider thumb and the selected segment are lenses. */
+.th {
+  background: color-mix(in srgb, var(--color-text) 30%, transparent);
+  border-radius: var(--radius-capsule);
+  box-shadow:
+    inset 0 0 0 1px var(--color-glass-rim-soft),
+    inset 1px 1.5px 1px -1px var(--color-glass-rim),
+    inset -1px -1.5px 1px -1px var(--color-glass-chroma-b),
+    0 3px 7px -2px var(--color-glass-drop);
+  height: 26px;
+  left: 3px;
+  position: absolute;
+  top: 2px;
+  transition: transform var(--motion-move) var(--ease-spring);
+  width: 38px;
+}
+
+/* Glass steps back: a solid surface, a plain outline, no light or lens. */
+.opaque.glass,
+.opaque .glass {
+  background: var(--color-smoke-solid);
+  box-shadow: none;
+  outline: 1px solid var(--color-outline);
+  outline-offset: -1px;
+}
+.opaque .glass::before,
+.opaque .glass::after,
+.opaque.glass::before,
+.opaque.glass::after,
+.opaque .shim,
+.opaque .lg-rip {
+  display: none;
+}
+@media (prefers-reduced-transparency: reduce),
+  (prefers-contrast: more),
+  (forced-colors: active) {
+  .glass {
+    background: var(--color-smoke-solid);
+    box-shadow: none;
+    outline: 1px solid var(--color-outline);
+    outline-offset: -1px;
+  }
+  .glass::before,
+  .glass::after,
+  .glass .shim,
+  .lg-rip {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lg-shake,
+  .glass .shim::before,
+  .lg-rip {
+    animation: none;
+  }
+  .glass .shim::before {
+    opacity: 0;
+  }
+  .th {
+    transition: none;
+  }
+}

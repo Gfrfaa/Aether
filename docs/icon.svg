@@ -1,6 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
-<defs><linearGradient id="sky" x2=".8" y2="1"><stop stop-color="#66d7ff"/><stop offset=".55" stop-color="#268bff"/><stop offset="1" stop-color="#3844df"/></linearGradient></defs>
-<rect width="128" height="128" rx="32" fill="url(#sky)"/>
-<path fill="#fff" d="M18 87 65 29q4-5 7 1l37 57-38-24z"/>
-<path fill="#b8ebff" d="m38 95 33-24 23 17-24-6z"/>
+<defs>
+<radialGradient id="g" cx=".32" cy=".26" r=".9"><stop stop-color="#fff"/><stop offset=".42" stop-color="#e4defe"/><stop offset="1" stop-color="#6f5bd6"/></radialGradient>
+<linearGradient id="r" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".95"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".5"/></linearGradient>
+</defs>
+<circle cx="64" cy="64" r="60" fill="url(#g)"/>
+<circle cx="64" cy="64" r="59" fill="none" stroke="url(#r)" stroke-width="2.5"/>
+<ellipse cx="46" cy="36" rx="25" ry="13" fill="#fff" opacity=".6" transform="rotate(-28 46 36)"/>
 </svg>

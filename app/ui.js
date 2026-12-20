@@ -91,7 +91,7 @@ function toggles(title, detail, on, change, props) {
     "button.ln",
     { role: "switch", "aria-checked": String(!!on), ...props },
     words(title, detail),
-    h("span.r", null, h("span.sw")),
+    h("span.r", null, h("span.sw", null, h("i.th"))),
   );
   node.onclick = async () => {
     const next = node.getAttribute("aria-checked") !== "true";
