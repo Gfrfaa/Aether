@@ -36,9 +36,8 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 
 ## Claims
 
-| Agent                         | Files or area                                                                           | Since      | Task                         |
-| ----------------------------- | --------------------------------------------------------------------------------------- | ---------- | ---------------------------- |
-| Claude (Opus, first-hour kit) | `scripts/first-hour*`, `test/first-hour.test.js`, `docs/FIRST-HOUR.md`, LAPTOP.md intro | 2026-12-20 | Prompt 15 step 7, laptop kit |
+| Agent | Files or area | Since | Task |
+| ----- | ------------- | ----- | ---- |
 
 ## UI ownership (owner, 2026-12-20: "Give ui to codex")
 
@@ -166,3 +165,4 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 - **2026-12-20, Claude (Opus, final review 1 fixes):** fixed high 1 (`deviceReview()` refuses while a batch executes), high 2 (temp plan uses the known `LocalAppData\Temp`, names it in the question, refuses the profile or above, links and missing folders), medium 3 (`FOF_WANTNUKEWARNING`, no-bin drive refused, bin count checked after, honest `removed` answer), medium 4 (emergency stop cancels SkyFall's own restart or shut down), medium 5 (learned run re-reads its field after the question), low 7 (never-touch list) and low 10 (Delete everything sentence). Medium 6 partly: a windows-latest test runs the real helper's read-only paths; no `pwsh` here; LAPTOP rows 93 to 97 for the rest. Open: lows 8, 9, 11, 12. Small `app/main.js` edits only (DM7 is active there). Claim released on push.
 - **2026-12-20, Claude:** owner's prompt 15 saved (prove what is built, then finish). Steps 1-7 only, no new features. CI: cancel-in-progress set to false so every head's run finishes (step 3).
 - **2026-12-20, Claude:** owner: skip the second review's fixes. Findings in REVIEW-final-2.md (1 high, 3 medium, 7 low) stay OPEN and are listed as unfixed in the report. Rename to Aether starts from head 97f637e.
+- **2026-12-20, Claude (Opus, first-hour kit):** prompt 15 step 7 laptop kit built; claim released. `scripts/first-hour.js` (+ `.cmd`), `scripts/first-hour-app.js` (the real app with a fresh test profile, a file control folder, a fixed list of four typed commands, yes/no answers about the pill's text only), pure `scripts/first-hour-lib.js` with `test/first-hour.test.js`, `docs/FIRST-HOUR.md`. Ten checks riskiest first; one scrubbed results file (json, txt, pill picture). The real Claude request needs `--yes-use-my-subscription` and a second yes. Driver tried under xvfb on Linux (status, picture, fixed commands, notifier, idle readings); the picture over the test background is unproven until Windows (no window stacking in xvfb). Not yet run on the laptop.
