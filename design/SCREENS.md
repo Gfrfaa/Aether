@@ -22,7 +22,7 @@
 
 ### Welcome
 
-`welcome` · Shows what SkyFall does before asking for anything.
+`welcome` · Shows what Aether does before asking for anything.
 
 <img src="screens/welcome.jpg" width="500" alt="Welcome" />
 
@@ -78,7 +78,7 @@
 
 ### ChatGPT: sign in
 
-`chatgpt` · SkyFall installs the connector, then opens the browser.
+`chatgpt` · Aether installs the connector, then opens the browser.
 
 <img src="screens/chatgpt.jpg" width="500" alt="ChatGPT: sign in" />
 
@@ -174,11 +174,11 @@
 
 <img src="screens/access.jpg" width="500" alt="Two permissions" />
 
-### Drag SkyFall into the list
+### Drag Aether into the list
 
 `access-drag` · macOS · A helper floats under System Settings.
 
-<img src="screens/access-drag.jpg" width="500" alt="Drag SkyFall into the list" />
+<img src="screens/access-drag.jpg" width="500" alt="Drag Aether into the list" />
 
 ### Both on
 
@@ -258,7 +258,7 @@
 
 ### Its own pointer
 
-`bar-pointer` · SkyFall shows where it acts. Your mouse stays yours.
+`bar-pointer` · Aether shows where it acts. Your mouse stays yours.
 
 <img src="screens/bar-pointer.jpg" width="500" alt="Its own pointer" />
 
@@ -282,7 +282,7 @@
 
 ### Recording
 
-`bar-recording` · The only red in SkyFall.
+`bar-recording` · The only red in Aether.
 
 <img src="screens/bar-recording.jpg" width="500" alt="Recording" />
 
@@ -302,7 +302,7 @@
 
 ### Idle
 
-`pill-idle` · Windows · A 240 by 42 capsule holds the mark, “Ask SkyFall” and the microphone.
+`pill-idle` · Windows · A 240 by 42 capsule holds the mark, “Ask Aether” and the microphone.
 
 <img src="screens/pill-idle.jpg" width="500" alt="Idle" />
 
@@ -378,11 +378,11 @@
 
 <img src="screens/pill-watching-paused.jpg" width="500" alt="Watching, paused" />
 
-### What SkyFall learned
+### What Aether learned
 
 `pill-learned` · Windows · After Stop, the task list shows the steps in words and the tier. Only the person’s own typed “save this as” and a name keeps it; Discard, the emergency stop or ten minutes drop it. Saved procedures list below with Delete.
 
-<img src="screens/pill-learned.jpg" width="500" alt="What SkyFall learned" />
+<img src="screens/pill-learned.jpg" width="500" alt="What Aether learned" />
 
 ### Nothing to repeat
 
@@ -434,7 +434,7 @@
 
 ### A suggestion
 
-`pill-suggestion` · Windows · Off until the person turns a kind on. A suggestion is SkyFall’s own sentence and why it appeared, from its own task history only; the toast says only that there is one, and clicking it opens this list. Do it starts the person’s own request with every review; Not now waits a day; Never is kept. On failure (the task can’t be carried on any more) the bar says nothing ran.
+`pill-suggestion` · Windows · Off until the person turns a kind on. A suggestion is Aether’s own sentence and why it appeared, from its own task history only; the toast says only that there is one, and clicking it opens this list. Do it starts the person’s own request with every review; Not now waits a day; Never is kept. On failure (the task can’t be carried on any more) the bar says nothing ran.
 
 <img src="screens/pill-suggestion.jpg" width="500" alt="A suggestion" />
 
@@ -446,7 +446,7 @@
 
 ### Device
 
-`pill-device` · Windows · Opened by typing “device” or “playbooks” in the bar. The six facts update every 10 seconds only while this is showing; hidden, closed or stopped, SkyFall stops asking Windows. What SkyFall changed since it started has Undo on the last change while Windows still shows the value SkyFall set. History lists earlier journal entries without values. Playbooks show whole before they run.
+`pill-device` · Windows · Opened by typing “device” or “playbooks” in the bar. The six facts update every 10 seconds only while this is showing; hidden, closed or stopped, Aether stops asking Windows. What Aether changed since it started has Undo on the last change while Windows still shows the value Aether set. History lists earlier journal entries without values. Playbooks show whole before they run.
 
 <img src="screens/pill-device.jpg" width="500" alt="Device" />
 
@@ -458,7 +458,7 @@
 
 ### A playbook, shown whole
 
-`pill-playbook` · Windows · Every step in SkyFall’s own words. Only built-in playbooks and the person’s own typed ones exist; a model, a screen or a file can’t make or change one. Built-in ones can’t be deleted.
+`pill-playbook` · Windows · Every step in Aether’s own words. Only built-in playbooks and the person’s own typed ones exist; a model, a screen or a file can’t make or change one. Built-in ones can’t be deleted.
 
 <img src="screens/pill-playbook.jpg" width="500" alt="A playbook, shown whole" />
 
@@ -470,7 +470,7 @@
 
 ### A playbook not saved
 
-`pill-playbook-refused` · Windows · A step SkyFall can’t use, a name already taken or more than 12 steps saves nothing and says why.
+`pill-playbook-refused` · Windows · A step Aether can’t use, a name already taken or more than 12 steps saves nothing and says why.
 
 <img src="screens/pill-playbook-refused.jpg" width="500" alt="A playbook not saved" />
 
@@ -622,7 +622,7 @@
 
 ### A device change your AI asked for
 
-`ask-device` · SkyFall’s own words for the change. Needs a click or a key.
+`ask-device` · Aether’s own words for the change. Needs a click or a key.
 
 <img src="screens/ask-device.jpg" width="500" alt="A device change your AI asked for" />
 
@@ -646,7 +646,7 @@
 
 ### Delete stored data
 
-`ask-data-delete` · Windows · The collection and a count, in SkyFall’s words. A click or a key.
+`ask-data-delete` · Windows · The collection and a count, in Aether’s words. A click or a key.
 
 <img src="screens/ask-data-delete.jpg" width="500" alt="Delete stored data" />
 
@@ -664,7 +664,7 @@
 
 ### Run a playbook
 
-`ask-playbook` · The whole list first, in SkyFall’s own words. Needs a click or a key; voice can’t run it.
+`ask-playbook` · The whole list first, in Aether’s own words. Needs a click or a key; voice can’t run it.
 
 <img src="screens/ask-playbook.jpg" width="500" alt="Run a playbook" />
 
@@ -688,13 +688,13 @@
 
 ### Mode left
 
-`ask-mode-off` · “Leave mode” puts back each value SkyFall changed; a setting you changed since stays.
+`ask-mode-off` · “Leave mode” puts back each value Aether changed; a setting you changed since stays.
 
 <img src="screens/ask-mode-off.jpg" width="500" alt="Mode left" />
 
 ### Mode still on at start
 
-`ask-mode-crash` · SkyFall stopped mid-mode. Leave mode puts things back; Keep it on changes nothing.
+`ask-mode-crash` · Aether stopped mid-mode. Leave mode puts things back; Keep it on changes nothing.
 
 <img src="screens/ask-mode-crash.jpg" width="500" alt="Mode still on at start" />
 
@@ -702,7 +702,7 @@
 
 ### Pointer
 
-`mark-label` · SkyFall’s own arrow. Never covers the target.
+`mark-label` · Aether’s own arrow. Never covers the target.
 
 <img src="screens/mark-label.jpg" width="500" alt="Pointer" />
 
@@ -860,7 +860,7 @@
 
 ### Stored data
 
-`settings-data` · Windows · What SkyFall keeps, counted. Nothing here leaves the PC.
+`settings-data` · Windows · What Aether keeps, counted. Nothing here leaves the PC.
 
 <img src="screens/settings-data.jpg" width="500" alt="Stored data" />
 
@@ -872,7 +872,7 @@
 
 ### Stored data: one collection
 
-`settings-data-list` · Windows · Newest first, SkyFall’s own words, Delete on each row.
+`settings-data-list` · Windows · Newest first, Aether’s own words, Delete on each row.
 
 <img src="screens/settings-data-list.jpg" width="500" alt="Stored data: one collection" />
 
@@ -934,7 +934,7 @@
 
 ### Windows taskbar menu
 
-`menu-taskbar` · Windows · For people who keep SkyFall on the taskbar.
+`menu-taskbar` · Windows · For people who keep Aether on the taskbar.
 
 <img src="screens/menu-taskbar.jpg" width="500" alt="Windows taskbar menu" />
 
@@ -942,13 +942,13 @@
 
 ### Pressed Don’t Allow
 
-`off-mic` · macOS · The Mac won’t ask again, so SkyFall opens the switch.
+`off-mic` · macOS · The Mac won’t ask again, so Aether opens the switch.
 
 <img src="screens/off-mic.jpg" width="500" alt="Pressed Don’t Allow" />
 
 ### Microphone switch
 
-`off-mic-settings` · macOS · SkyFall notices and carries on.
+`off-mic-settings` · macOS · Aether notices and carries on.
 
 <img src="screens/off-mic-settings.jpg" width="500" alt="Microphone switch" />
 
@@ -1034,7 +1034,7 @@
 
 ### Automatic updates
 
-`update-daily` · Names GitHub before SkyFall contacts it for the first time.
+`update-daily` · Names GitHub before Aether contacts it for the first time.
 
 <img src="screens/update-daily.jpg" width="500" alt="Automatic updates" />
 

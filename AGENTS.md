@@ -1,10 +1,10 @@
-# Working on SkyFall
+# Working on Aether
 
-SkyFall is an Electron app that can see a desktop and send real input. Keep the user in control. Read [CONTRIBUTING.md](CONTRIBUTING.md) and the relevant part of [SECURITY.md](SECURITY.md) before changing code. See [ROADMAP.md](ROADMAP.md) for priorities. [PRODUCT.md](PRODUCT.md) explains every feature and names its rules, such as ASK-3. Read the section you’re changing, keep its rules true and update it in the same change.
+Aether is an Electron app that can see a desktop and send real input. Keep the user in control. Read [CONTRIBUTING.md](CONTRIBUTING.md) and the relevant part of [SECURITY.md](SECURITY.md) before changing code. See [ROADMAP.md](ROADMAP.md) for priorities. [PRODUCT.md](PRODUCT.md) explains every feature and names its rules, such as ASK-3. Read the section you’re changing, keep its rules true and update it in the same change.
 
 ## About this fork
 
-SkyFall is a fork of [Opensky](https://github.com/saadkamal/opensky) 0.9.2 (MIT). Keep its `LICENSE` and copyright notice. The upstream maintainer's contribution process (issues first, bug fixes only until 31 December 2026) applies to upstream, not to this repository. Read [DECISIONS.md](DECISIONS.md) before changing how SkyFall reaches Claude: it never handles Claude credentials, and it is a personal, single-user build.
+Aether is a fork of [Opensky](https://github.com/saadkamal/opensky) 0.9.2 (MIT). It was called SkyFall until [DECISIONS](DECISIONS.md) D23; the repository is still `gfrfaa/skyfall`, and history (DECISIONS, the coordination log, saved prompts and reviews) keeps the old name. Keep its `LICENSE` and copyright notice. The upstream maintainer's contribution process (issues first, bug fixes only until 31 December 2026) applies to upstream, not to this repository. Read [DECISIONS.md](DECISIONS.md) before changing how Aether reaches Claude: it never handles Claude credentials, and it is a personal, single-user build.
 
 ## Start small
 

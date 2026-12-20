@@ -1,8 +1,8 @@
-# SkyFall design
+# Aether design
 
 ## The Windows 11 pill
 
-SkyFall stays near the edge of the desktop. At rest, the pill holds a small mark, a field labelled “Ask SkyFall” and a microphone button. Press Ctrl + Space to bring it forward. Typing works with the microphone off. As a task progresses, the middle of the pill changes from a request to a short account of what is happening. Stop stays at the trailing end.
+Aether stays near the edge of the desktop. At rest, the pill holds a small mark, a field labelled “Ask Aether” and a microphone button. Press Ctrl + Space to bring it forward. Typing works with the microphone off. As a task progresses, the middle of the pill changes from a request to a short account of what is happening. Stop stays at the trailing end.
 
 This is the Phase 2 design target from [the project brief, sections 13–15](docs/prompts/00-project-brief.md). The [screen catalogue](design/SCREENS.md) records the current prototype. Until each Windows screen is redrawn, use it for behavior and content. Preserve existing setup, provider choices, built-in commands, translations, replies, recording and recovery. The [original Opensky guide](docs/upstream/DESIGN.md) documents inherited surfaces outside the Windows redesign. They keep the old look until the restyle in [RESTYLE.md](docs/overnight/RESTYLE.md) is built. The glass is ported from [glisse](THIRD-PARTY-NOTICES.md) (decision D12).
 
@@ -35,7 +35,7 @@ Keep these numbers stable for reviews. The [product rules](PRODUCT.md) and [secu
 
 ## Liquid glass
 
-SkyFall is made of one material: **smoked liquid glass**. It is dark enough that white text passes over a white desktop (7 to 1 for the main text) and clear enough that the rim, the light and the motion read as glass. It replaces the inherited Opensky look (sky blue, clouds, mountains, the blue paper-plane mark). Nothing in the Windows design may use those colours, pictures or names. The one accent is `iris`, a soft violet used for activity, listening level and focus. The mark is a glass bead.
+Aether is made of one material: **smoked liquid glass**. It is dark enough that white text passes over a white desktop (7 to 1 for the main text) and clear enough that the rim, the light and the motion read as glass. It replaces the inherited Opensky look (sky blue, clouds, mountains, the blue paper-plane mark). Nothing in the Windows design may use those colours, pictures or names. The one accent is `iris`, a soft violet used for activity, listening level and focus. The mark is a glass bead.
 
 The brief (section 13) wins over this file: minimal, soft transparency, subtle depth, natural springs, monochrome with a restrained accent. Do not add neon, big gradients or decorative animation.
 
@@ -55,7 +55,7 @@ Build every surface in this order. Names are in [tokens.json](design/tokens.json
 
 ### What glass cannot do
 
-A filter bends only what its own window draws. A transparent Electron window **cannot refract the desktop behind it**, and SkyFall never captures the desktop to fake it. So:
+A filter bends only what its own window draws. A transparent Electron window **cannot refract the desktop behind it**, and Aether never captures the desktop to fake it. So:
 
 - The capsule and sheets show frost, tint, rim, edge, thickness and light. They do not bend the desktop. Do not promise or draw refraction of the desktop.
 - Real refraction is used where the content is ours: the listening and speaking wave bends at the pill’s rim, and thumbs bend the track under them.
@@ -76,7 +76,7 @@ A filter bends only what its own window draws. A transparent Electron window **c
 | `error` and refusal | A warm tint and two small swings of 4 px, 360 ms. The tint stays while the error does | After the swings |
 | Hover and focus | Hover lights the specular. Focus draws the 2 DIP iris outline, 3 DIP away | |
 
-One frame loop serves all springs. It runs only while something moves, at 60 frames per second at most, and stops when the window is hidden. At rest SkyFall draws nothing and uses almost no processor time. Animate only transform, opacity and the `scale` and `translate` properties. Never animate blur, filters or layout.
+One frame loop serves all springs. It runs only while something moves, at 60 frames per second at most, and stops when the window is hidden. At rest Aether draws nothing and uses almost no processor time. Animate only transform, opacity and the `scale` and `translate` properties. Never animate blur, filters or layout.
 
 ### When glass steps back
 
@@ -123,7 +123,7 @@ Keep 30 DIP minimum pill targets and 38 DIP settings targets. Give focus a visib
 
 Use one polite live region for state changes. Announce an outcome once. Skip individual animation frames, samples and timer ticks. At 200% text size, allow wrapping and scrolling with controls reachable. Test keyboard-only operation, screen readers, high contrast, right-to-left layout and longer translations.
 
-Use “SkyFall”, “this PC”, “tray” and “taskbar”. Use short, specific sentences and verbs. Route strings through `tr()` and include Korean and Chinese translations in [i18n.js](app/i18n.js). Allow at least 40% text expansion. Isolate user text with automatic direction and render it as text.
+Use “Aether”, “this PC”, “tray” and “taskbar”. Use short, specific sentences and verbs. Route strings through `tr()` and include Korean and Chinese translations in [i18n.js](app/i18n.js). Allow at least 40% text expansion. Isolate user text with automatic direction and render it as text.
 
 ## Change something
 
