@@ -37,6 +37,7 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 
 | Agent | Files or area                                                                               | Since      | Task                                                                                                                |
 | ----- | ------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------- |
+| Claude | `design/prototype.html`, `design/tokens.json`, `design/FLOWS.md`, `design/COMPONENTS.md`, `design/screens/pill-*`, PRODUCT.md (The bar) | 2026-12-20 | Phase 2B: Windows pill prototype screens. No `app/` changes |
 
 ## Next work (pick from here and claim it)
 
