@@ -3,6 +3,9 @@ const { contextBridge, ipcRenderer: ipc } = require("electron");
 // the page to open, makes the Settings calls and can ask to close. Nothing
 // else: no listening, no commands, no Stop, no capture, no state, no answer
 // to a question. The main process checks each call again (settings-host.js).
+// The Stored data page (P5-screen) reads, deletes and exports through one
+// channel with five acts; nothing here can add or change a stored record
+// (app/stored-data.js).
 const calls = [
   "settings",
   "set",
@@ -20,6 +23,7 @@ const calls = [
   "disconnectClaude",
   "cancelClaudeLogin",
 ];
+const storeActs = ["summary", "list", "delete", "clear", "export"];
 contextBridge.exposeInMainWorld("sky", {
   on: (name, fn) => {
     if (name === "ui")
@@ -32,5 +36,9 @@ contextBridge.exposeInMainWorld("sky", {
   },
   invoke: (name, ...args) => {
     if (calls.includes(name)) return ipc.invoke(name, ...args);
+  },
+  store: (act, collection, id) => {
+    if (storeActs.includes(act))
+      return ipc.invoke("store", act, collection, id);
   },
 });

@@ -326,6 +326,28 @@ test("the Settings page can make the Settings calls and close, nothing else", ()
   assert.equal(sent.length, 2 + calls.length);
 });
 
+// The Stored data page (P5-screen): five acts on one channel, nothing else.
+test("the Settings page reaches the store only with its five acts", () => {
+  const { sky, calls: sent } = preload();
+  assert.equal(typeof sky.store, "function");
+  for (const act of ["add", "update", "remember", "import", "", 1, null])
+    sky.store(act, "tasks", "x");
+  sky.invoke("store", "summary");
+  assert.deepEqual(sent, []);
+  sky.store("summary");
+  sky.store("list", "tasks");
+  sky.store("delete", "tasks", "id", "extra");
+  sky.store("clear", "all");
+  sky.store("export", "procedures");
+  assert.deepEqual(sent, [
+    ["invoke", "store", "summary", undefined, undefined],
+    ["invoke", "store", "list", "tasks", undefined],
+    ["invoke", "store", "delete", "tasks", "id"],
+    ["invoke", "store", "clear", "all", undefined],
+    ["invoke", "store", "export", "procedures", undefined],
+  ]);
+});
+
 test("the Settings page only receives its data and the page to open", () => {
   const { sky, calls: sent } = preload();
   const got = [];
@@ -441,6 +463,64 @@ test("the Settings window gets only the Settings calls", async (t) => {
   assert.equal(settings.active, true);
   handlers.emit("settings:close", event);
   assert.equal(settings.active, false);
+});
+
+// P5-screen: the store's one invoke answers the Settings window's own top
+// frame only. Delete asks in the approval window; no keeps it.
+test("only the Settings window reaches the stored data, and delete asks first", async (t) => {
+  const os = require("node:os");
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), "skyfall-export-"));
+  t.after(() => fs.rmSync(out, { recursive: true, force: true }));
+  const answers = [false, true];
+  const saves = [];
+  const { main, fake } = withSettings(t, {
+    approve: async () => answers.shift(),
+    save: async (options) => {
+      saves.push(options);
+      return { canceled: false, filePath: path.join(out, "export.json") };
+    },
+  });
+  const store = main.inside.stored();
+  const { id } = store.add("procedures", {
+    name: "Tidy downloads",
+    source: "saved",
+    approved: true,
+  });
+  store.add("journal", { tool: "device.volume", tier: 1, outcome: "done" });
+  main.inside.choose("settings");
+  const [win] = fake.made;
+  const call = (...args) => main.invokeAs(fromWin(win), "store", ...args);
+  // Not the bar, not a frame inside the window.
+  await assert.rejects(main.invoke("store", "summary"), /Unknown window/);
+  await assert.rejects(
+    main.invokeAs(fromWin(win, { name: "inner" }), "store", "summary"),
+    /Unknown window/,
+  );
+  const summary = await call("summary");
+  assert.equal(summary.total, 2);
+  // No, then yes, both through the approval window with SkyFall's words.
+  assert.equal((await call("delete", "procedures", id)).reason, "kept");
+  assert.ok(store.get("procedures", id));
+  assert.equal((await call("delete", "procedures", id)).ok, true);
+  assert.equal(store.get("procedures", id), undefined);
+  assert.deepEqual(main.approvals.slice(-2), ["device", "device"]);
+  // Export goes to the file the save dialog gave, and only that collection.
+  assert.equal((await call("export", "journal")).ok, true);
+  assert.equal(saves.length, 1);
+  const written = JSON.parse(
+    fs.readFileSync(path.join(out, "export.json"), "utf8"),
+  );
+  assert.deepEqual(Object.keys(written.collections), ["journal"]);
+  // The handler checks for the Settings window itself, first.
+  const source = fs.readFileSync(
+    path.join(__dirname, "../app/main.js"),
+    "utf8",
+  );
+  const body = source.slice(source.indexOf('ipcMain.handle("store"'));
+  assert.match(
+    body.split("\n").slice(0, 3).join("\n"),
+    /if \(!settingsWindow\.owns\(event\)\) throw Error\("Unknown window\."\)/,
+  );
 });
 
 test("the Settings window never receives the interface state", async (t) => {

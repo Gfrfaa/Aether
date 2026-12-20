@@ -15,6 +15,8 @@ const {
   // Phase 7D: wake and charger events, and schedule toasts. Absent in tests.
   powerMonitor,
   Notification,
+  // P5-screen: the save dialog for an export.
+  dialog,
 } = require("electron");
 // The request must survive failed session detection. Exit before registering
 // provider handlers or loading saved auto-listen preferences on any fallback.
@@ -157,6 +159,7 @@ const {
 const recovery = require("./recovery");
 const checkpoint = require("./checkpoint");
 const { createStore } = require("./store");
+const { createStoredData } = require("./stored-data");
 const { createJournal } = require("./device/journal");
 const { createScheduler } = require("./scheduler");
 const { parse: scheduleWords, quietNow } = require("./schedule");
@@ -1608,6 +1611,31 @@ function handle(name, fn) {
 // Settings window. Input waits for neither.
 const ownFocused = () => bar.isFocused() || settingsWindow.focused();
 handle("set", change);
+// The Stored data page (P5-screen, app/stored-data.js): the Settings
+// window's own top frame only, never the bar or setup. It reads, deletes and
+// exports; it can't add or change a record. Delete asks in the approval
+// window, and nothing is deleted while a task runs. Export goes to the file
+// the person picks in the save dialog; the page never names or learns a path.
+let storedData = null;
+ipcMain.handle("store", async (event, act, collection, id) => {
+  if (!settingsWindow.owns(event)) throw Error("Unknown window.");
+  storedData ??= createStoredData({
+    store: stored(),
+    dir: app.getPath("userData"),
+    review: (words) => deviceReview(words),
+    saveTo: async (name) => {
+      const picked = await dialog.showSaveDialog(settingsWindow.window, {
+        title: tr("Export stored data"),
+        defaultPath: path.join(app.getPath("documents"), name),
+        filters: [{ name: "JSON", extensions: ["json"] }],
+      });
+      return picked.canceled ? null : picked.filePath;
+    },
+    busy: () => busy || !!executing || tasks.runningBackground() > 0,
+    tr,
+  });
+  return storedData.call(act, collection, id);
+});
 // Level 3: Claude through the Claude Code installation on this computer.
 // Checking runs `claude --version` and `claude auth status` only. Local
 // commands and workflows never wait for it.

@@ -1324,6 +1324,73 @@ const korean = {
   "Then wait for it to close.": "그런 다음 닫힐 때까지 기다립니다.",
   "New procedure": "새 절차",
   Procedures: "절차",
+  // Stored data (P5-screen).
+  "Export stored data": "저장된 데이터 내보내기",
+  "Couldn’t read what SkyFall keeps.":
+    "SkyFall이 보관하는 내용을 읽을 수 없습니다.",
+  "Nothing changed.": "아무것도 바뀌지 않았습니다.",
+  "Stored data": "저장된 데이터",
+  "Only on {computer}": "{computer}에만 있음",
+  "Nothing stored": "저장된 항목 없음",
+  "1 entry": "항목 1개",
+  "{count} entries": "항목 {count}개",
+  "Kept only on {computer}, never sent anywhere. No passwords, typed text, pictures, window titles or file paths.":
+    "{computer}에만 보관되며 어디에도 보내지 않습니다. 비밀번호, 입력한 텍스트, 그림, 창 제목, 파일 경로는 없습니다.",
+  "Export everything": "모두 내보내기",
+  "Delete everything": "모두 삭제",
+  "Delete {name}": "{name} 삭제",
+  "Newest {shown} of {count}.": "{count}개 중 최신 {shown}개.",
+  "Newest first.": "최신 항목부터.",
+  "Device changes are deleted all together, so undo always knows what changed.":
+    "기기 변경은 한꺼번에 삭제되므로 실행 취소가 항상 무엇이 바뀌었는지 압니다.",
+  Export: "내보내기",
+  "Delete all": "모두 삭제",
+  "1 step": "1단계",
+  "{count} steps": "{count}단계",
+  Task: "작업",
+  Once: "한 번",
+  Learned: "학습함",
+  Saved: "저장함",
+  Shown: "표시됨",
+  "Delete this entry from {name}?": "{name}에서 이 항목을 삭제할까요?",
+  "It’s deleted from this PC. This can’t be undone.":
+    "이 PC에서 삭제됩니다. 되돌릴 수 없습니다.",
+  "Deleted.": "삭제했습니다.",
+  "Delete everything SkyFall keeps?":
+    "SkyFall이 보관하는 모든 것을 삭제할까요?",
+  "{count} entries in task history, schedules, saved procedures, device changes and suggestions. This can’t be undone.":
+    "작업 기록, 일정, 저장된 절차, 기기 변경, 제안에 있는 항목 {count}개입니다. 되돌릴 수 없습니다.",
+  "Keep them": "유지",
+  "Delete all {count} from {name}?":
+    "{name}의 항목 {count}개를 모두 삭제할까요?",
+  "They’re deleted from this PC. This can’t be undone.":
+    "이 PC에서 삭제됩니다. 되돌릴 수 없습니다.",
+  "Deleted {count}.": "{count}개를 삭제했습니다.",
+  "Exported.": "내보냈습니다.",
+  "Task history": "작업 기록",
+  "Saved procedures": "저장된 절차",
+  "Device changes": "기기 변경",
+  Failed: "실패",
+  Refused: "거부됨",
+  "Every day": "매일",
+  "Every week": "매주",
+  Started: "시작함",
+  "Asked you": "확인 요청함",
+  Skipped: "건너뜀",
+  "Nothing deleted.": "아무것도 삭제하지 않았습니다.",
+  "SkyFall is working. Try again when it’s done.":
+    "SkyFall이 작업 중입니다. 끝나면 다시 시도하세요.",
+  "Couldn’t delete. Nothing changed.":
+    "삭제할 수 없습니다. 아무것도 바뀌지 않았습니다.",
+  "That’s already gone.": "이미 없습니다.",
+  "Device changes are deleted all together.":
+    "기기 변경은 한꺼번에 삭제됩니다.",
+  "There’s nothing to delete.": "삭제할 항목이 없습니다.",
+  "Nothing exported.": "아무것도 내보내지 않았습니다.",
+  "Pick a file outside SkyFall’s own folder.":
+    "SkyFall 자체 폴더 밖의 파일을 고르세요.",
+  "Couldn’t export. Nothing was saved.":
+    "내보낼 수 없습니다. 아무것도 저장하지 않았습니다.",
 };
 
 const simplifiedChinese = {
@@ -2622,6 +2689,67 @@ const simplifiedChinese = {
   "Then wait for it to close.": "然后等待它关闭。",
   "New procedure": "新流程",
   Procedures: "流程",
+  // Stored data (P5-screen).
+  "Export stored data": "导出存储的数据",
+  "Couldn’t read what SkyFall keeps.": "无法读取 SkyFall 保存的内容。",
+  "Nothing changed.": "没有任何更改。",
+  "Stored data": "存储的数据",
+  "Only on {computer}": "仅在{computer}上",
+  "Nothing stored": "没有存储任何内容",
+  "1 entry": "1 条",
+  "{count} entries": "{count} 条",
+  "Kept only on {computer}, never sent anywhere. No passwords, typed text, pictures, window titles or file paths.":
+    "仅保存在{computer}上，从不发送到任何地方。不含密码、输入的文字、图片、窗口标题或文件路径。",
+  "Export everything": "全部导出",
+  "Delete everything": "全部删除",
+  "Delete {name}": "删除 {name}",
+  "Newest {shown} of {count}.": "共 {count} 条中最新的 {shown} 条。",
+  "Newest first.": "最新的在前。",
+  "Device changes are deleted all together, so undo always knows what changed.":
+    "设备更改只能全部一起删除，这样撤销始终知道更改了什么。",
+  Export: "导出",
+  "Delete all": "全部删除",
+  "1 step": "1 步",
+  "{count} steps": "{count} 步",
+  Task: "任务",
+  Once: "一次",
+  Learned: "已学习",
+  Saved: "已保存",
+  Shown: "已显示",
+  "Delete this entry from {name}?": "要从{name}中删除此条吗？",
+  "It’s deleted from this PC. This can’t be undone.":
+    "将从这台电脑中删除。此操作无法撤销。",
+  "Deleted.": "已删除。",
+  "Delete everything SkyFall keeps?": "要删除 SkyFall 保存的所有内容吗？",
+  "{count} entries in task history, schedules, saved procedures, device changes and suggestions. This can’t be undone.":
+    "任务记录、计划、已保存的流程、设备更改和建议中的 {count} 条。此操作无法撤销。",
+  "Keep them": "保留",
+  "Delete all {count} from {name}?": "要删除{name}中的全部 {count} 条吗？",
+  "They’re deleted from this PC. This can’t be undone.":
+    "将从这台电脑中删除。此操作无法撤销。",
+  "Deleted {count}.": "已删除 {count} 条。",
+  "Exported.": "已导出。",
+  "Task history": "任务记录",
+  "Saved procedures": "已保存的流程",
+  "Device changes": "设备更改",
+  Failed: "失败",
+  Refused: "已拒绝",
+  "Every day": "每天",
+  "Every week": "每周",
+  Started: "已开始",
+  "Asked you": "已询问你",
+  Skipped: "已跳过",
+  "Nothing deleted.": "没有删除任何内容。",
+  "SkyFall is working. Try again when it’s done.":
+    "SkyFall 正在工作。完成后再试一次。",
+  "Couldn’t delete. Nothing changed.": "无法删除。没有任何更改。",
+  "That’s already gone.": "它已经不在了。",
+  "Device changes are deleted all together.": "设备更改只能全部一起删除。",
+  "There’s nothing to delete.": "没有可删除的内容。",
+  "Nothing exported.": "没有导出任何内容。",
+  "Pick a file outside SkyFall’s own folder.":
+    "请选择 SkyFall 自己文件夹以外的文件。",
+  "Couldn’t export. Nothing was saved.": "无法导出。没有保存任何内容。",
 };
 
 const traditionalChinese = {
@@ -3921,6 +4049,67 @@ const traditionalChinese = {
   "Then wait for it to close.": "然後等待它關閉。",
   "New procedure": "新流程",
   Procedures: "流程",
+  // Stored data (P5-screen).
+  "Export stored data": "匯出儲存的資料",
+  "Couldn’t read what SkyFall keeps.": "無法讀取 SkyFall 保存的內容。",
+  "Nothing changed.": "沒有任何變更。",
+  "Stored data": "儲存的資料",
+  "Only on {computer}": "僅在{computer}上",
+  "Nothing stored": "沒有儲存任何內容",
+  "1 entry": "1 筆",
+  "{count} entries": "{count} 筆",
+  "Kept only on {computer}, never sent anywhere. No passwords, typed text, pictures, window titles or file paths.":
+    "僅保存在{computer}上，從不傳送到任何地方。不含密碼、輸入的文字、圖片、視窗標題或檔案路徑。",
+  "Export everything": "全部匯出",
+  "Delete everything": "全部刪除",
+  "Delete {name}": "刪除 {name}",
+  "Newest {shown} of {count}.": "共 {count} 筆中最新的 {shown} 筆。",
+  "Newest first.": "最新的在前。",
+  "Device changes are deleted all together, so undo always knows what changed.":
+    "裝置變更只能全部一起刪除，這樣復原始終知道變更了什麼。",
+  Export: "匯出",
+  "Delete all": "全部刪除",
+  "1 step": "1 步",
+  "{count} steps": "{count} 步",
+  Task: "任務",
+  Once: "一次",
+  Learned: "已學習",
+  Saved: "已儲存",
+  Shown: "已顯示",
+  "Delete this entry from {name}?": "要從{name}中刪除此筆嗎？",
+  "It’s deleted from this PC. This can’t be undone.":
+    "將從這台電腦中刪除。此操作無法復原。",
+  "Deleted.": "已刪除。",
+  "Delete everything SkyFall keeps?": "要刪除 SkyFall 保存的所有內容嗎？",
+  "{count} entries in task history, schedules, saved procedures, device changes and suggestions. This can’t be undone.":
+    "任務紀錄、排程、已儲存的流程、裝置變更和建議中的 {count} 筆。此操作無法復原。",
+  "Keep them": "保留",
+  "Delete all {count} from {name}?": "要刪除{name}中的全部 {count} 筆嗎？",
+  "They’re deleted from this PC. This can’t be undone.":
+    "將從這台電腦中刪除。此操作無法復原。",
+  "Deleted {count}.": "已刪除 {count} 筆。",
+  "Exported.": "已匯出。",
+  "Task history": "任務紀錄",
+  "Saved procedures": "已儲存的流程",
+  "Device changes": "裝置變更",
+  Failed: "失敗",
+  Refused: "已拒絕",
+  "Every day": "每天",
+  "Every week": "每週",
+  Started: "已開始",
+  "Asked you": "已詢問你",
+  Skipped: "已略過",
+  "Nothing deleted.": "沒有刪除任何內容。",
+  "SkyFall is working. Try again when it’s done.":
+    "SkyFall 正在工作。完成後再試一次。",
+  "Couldn’t delete. Nothing changed.": "無法刪除。沒有任何變更。",
+  "That’s already gone.": "它已經不在了。",
+  "Device changes are deleted all together.": "裝置變更只能全部一起刪除。",
+  "There’s nothing to delete.": "沒有可刪除的內容。",
+  "Nothing exported.": "沒有匯出任何內容。",
+  "Pick a file outside SkyFall’s own folder.":
+    "請選擇 SkyFall 自己資料夾以外的檔案。",
+  "Couldn’t export. Nothing was saved.": "無法匯出。沒有儲存任何內容。",
 };
 
 const translations = {

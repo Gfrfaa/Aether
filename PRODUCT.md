@@ -1227,23 +1227,24 @@ On Windows, the gear, the tray and the jump list open Settings in a separate win
 
 In the separate window, **Save** keeps your edited instructions and **Discard** restores the previous version. Back, Escape and closing the window keep unsaved edits on screen until you decide. Quitting SkyFall discards unsaved edits. Reopening Settings while recording a shortcut keeps the recorder active. Escape cancels recording. A voice test stops when you leave the page or switch away from the window.
 
-| Page                                   | What you can change                                                      | Starts as                                                                        |
-| -------------------------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
-| **Your AI**                            | The account or key, the model, the speed with ChatGPT, live conversation | What you chose in setup                                                          |
-| **Voice**                              | On or off, the language, who hears you, listening when the bar opens     | On, automatic, on your computer, listening. On Linux, the AI hears you if it can |
-| **Ask before**                         | [When SkyFall asks](#asking-first)                                       | Only when it matters                                                             |
-| **Access**                             | [Each permission](#permissions), and one test for all of them            |                                                                                  |
-| **Shortcut**                           | The keys that open SkyFall                                               | Ctrl + Space                                                                     |
-| **Push to talk**                       | One key to start and send a spoken request                               | No key                                                                           |
-| **Show SkyFall in**                    | Menu bar or tray, Dock or taskbar, or both                               | Both                                                                             |
-| **Open at login**                      | Whether it starts with your computer                                     | Off                                                                              |
-| **More → What you can say**            | Nothing. It’s a list to try                                              |                                                                                  |
-| **More → Instructions**                | Up to 3,000 characters that go with every request                        | Empty                                                                            |
-| **More → Slower mouse**                | Moves slowly, so you can follow along                                    | Off                                                                              |
-| **More → Share button names**          | Helps your AI find things. Names can include private text                | Off                                                                              |
-| **More → Pause when I move the mouse** | How much movement counts. Linux only                                     | Easily                                                                           |
-| **More → Updates**                     | Automatic updates, and **Check now**                                     | On                                                                               |
-| **More → Set up again**                | Opens setup                                                              |                                                                                  |
+| Page                                   | What you can change                                                                            | Starts as                                                                        |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| **Your AI**                            | The account or key, the model, the speed with ChatGPT, live conversation                       | What you chose in setup                                                          |
+| **Voice**                              | On or off, the language, who hears you, listening when the bar opens                           | On, automatic, on your computer, listening. On Linux, the AI hears you if it can |
+| **Ask before**                         | [When SkyFall asks](#asking-first)                                                             | Only when it matters                                                             |
+| **Access**                             | [Each permission](#permissions), and one test for all of them                                  |                                                                                  |
+| **Shortcut**                           | The keys that open SkyFall                                                                     | Ctrl + Space                                                                     |
+| **Push to talk**                       | One key to start and send a spoken request                                                     | No key                                                                           |
+| **Show SkyFall in**                    | Menu bar or tray, Dock or taskbar, or both                                                     | Both                                                                             |
+| **Open at login**                      | Whether it starts with your computer                                                           | Off                                                                              |
+| **Stored data**                        | [What SkyFall keeps](#stored-data): see it, delete it, export it. Windows Settings window only | Shows what is kept                                                               |
+| **More → What you can say**            | Nothing. It’s a list to try                                                                    |                                                                                  |
+| **More → Instructions**                | Up to 3,000 characters that go with every request                                              | Empty                                                                            |
+| **More → Slower mouse**                | Moves slowly, so you can follow along                                                          | Off                                                                              |
+| **More → Share button names**          | Helps your AI find things. Names can include private text                                      | Off                                                                              |
+| **More → Pause when I move the mouse** | How much movement counts. Linux only                                                           | Easily                                                                           |
+| **More → Updates**                     | Automatic updates, and **Check now**                                                           | On                                                                               |
+| **More → Set up again**                | Opens setup                                                                                    |                                                                                  |
 
 **Saved, but not in Settings yet.** SkyFall keeps a few more settings that have no row until they have a design: `stopShortcut` (the [emergency stop](#stopping-and-taking-over) keys), `excludedApps` and `excludedAppsRemoved` ([apps it leaves alone](#apps-it-leaves-alone)), `lowResource`, which starts nothing ahead of time (no Claude check at start, no warm helpers and no listening when the bar opens), and `multiDisplay`, off, which lets an AI’s typed request or a control map work on a display other than the main one ([SEE-1](#seeing-the-screen)). `claudeDisconnected` is set by **Disconnect** on the Claude row of **Your AI**.
 
@@ -1457,17 +1458,54 @@ The folder is named SkyFall. The first time SkyFall starts, it copies `preferenc
 
 ### Local store rules
 
-| Rule        | What must stay true                                                                                                                                                                |
-| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **STORE-1** | The store holds only the fields its schema names. A record with any other field, or one named like a password, token, typed text, picture, window title or path, is refused whole. |
-| **STORE-2** | Values shaped like a key, a token or a picture, and byte buffers, are refused even in an allowed field.                                                                            |
-| **STORE-3** | Only the main part of the app writes to it. No window or bridge has a way in, and the store never sends anything anywhere.                                                         |
-| **STORE-4** | A write replaces the whole file or nothing. A failed write changes nothing, in the file or in memory.                                                                              |
-| **STORE-5** | A damaged, oversized, newer or schema-breaking file is kept aside (the newest three copies) and SkyFall starts with an empty store. It never crashes on it.                        |
-| **STORE-6** | Each collection has a size limit. History drops its oldest records and counts them; schedules and procedures refuse a new record when full.                                        |
-| **STORE-7** | Deleting a collection, deleting everything (including kept-aside copies) and exporting are available in the module; exporting never mixes collections you didn’t pick.             |
+| Rule         | What must stay true                                                                                                                                                                                                                                |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **STORE-1**  | The store holds only the fields its schema names. A record with any other field, or one named like a password, token, typed text, picture, window title or path, is refused whole.                                                                 |
+| **STORE-2**  | Values shaped like a key, a token or a picture, and byte buffers, are refused even in an allowed field.                                                                                                                                            |
+| **STORE-3**  | Only the main part of the app writes to it. No window or bridge can add or change a record (the Stored data page can only list, delete and export, STORE-12), and the store never sends anything anywhere.                                         |
+| **STORE-4**  | A write replaces the whole file or nothing. A failed write changes nothing, in the file or in memory.                                                                                                                                              |
+| **STORE-5**  | A damaged, oversized, newer or schema-breaking file is kept aside (the newest three copies) and SkyFall starts with an empty store. It never crashes on it.                                                                                        |
+| **STORE-6**  | Each collection has a size limit. History drops its oldest records and counts them; schedules and procedures refuse a new record when full.                                                                                                        |
+| **STORE-7**  | Deleting a collection, deleting everything (including kept-aside copies) and exporting are available in the module; exporting never mixes collections you didn’t pick.                                                                             |
+| **STORE-8**  | The Stored data page shows each collection’s count and opens its newest 100 entries in SkyFall’s own words: a status, a count, a tool name or a name you gave. Never a raw stored value it has no words for.                                       |
+| **STORE-9**  | Deleting one entry, a whole collection or everything asks first in the approval window, by click or key, never by voice. **Keep**, Stop, Escape, a timeout or a question already open deletes nothing. A failed write says so and changes nothing. |
+| **STORE-10** | Nothing is deleted while SkyFall is working; it says to try again when it’s done. Device changes are deleted all together, never one entry, so undo always knows what changed.                                                                     |
+| **STORE-11** | Export writes exactly the collection you picked, or everything, to the file you choose in Windows’s own save dialog, never into SkyFall’s own folder. The page never names or learns the path. Nothing is sent anywhere.                           |
+| **STORE-12** | Only the Settings window’s own page reaches the store, with five acts: count, list, delete, delete all and export. No window can add or change an entry.                                                                                           |
 
-**Code and tests.** [store.js](app/store.js) and [its tests](test/store.test.js).
+### Memory rules
+
+SkyFall’s memory is the local store. Phase 5’s fuller memory (remembering a preference you ask it to keep, editing an entry, private sessions, turning memory off) isn’t built yet; these rules already hold and stay true when it is.
+
+| Rule         | What must stay true                                                                                                                                                                                                                                         |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **MEMORY-1** | Text from the screen, a file, a web page, a model reply or a tool can never write memory. The only ways in are SkyFall’s own modules, each with fixed fields, from your own actions (a task you ran, a schedule or procedure you saved, a change you made). |
+| **MEMORY-2** | Everything kept is shown back on the Stored data page, and you can delete or export it there.                                                                                                                                                               |
+| **MEMORY-3** | Memory never holds a password, token, key, typed text, the words of a request, a picture, a window title or a file path, whatever asks for it ([STORE-1](#local-store-rules), [STORE-2](#local-store-rules)).                                               |
+
+### Stored data
+
+**Settings → Stored data** (the Windows Settings window) lists task history, schedules, saved procedures, device changes and suggestion history with how many entries each has. Open one to see its newest entries, delete one, delete all of them or export them. **Export everything** and **Delete everything** cover all five. Deleting a paused task means it can no longer be carried on.
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="design/screens/settings-data.jpg" width="280" alt="Stored data"><br>Stored data<br><code>settings-data</code></td>
+<td align="center" width="33%"><img src="design/screens/settings-data-empty.jpg" width="280" alt="Stored data: nothing kept"><br>Stored data: nothing kept<br><code>settings-data-empty</code></td>
+<td align="center" width="33%"><img src="design/screens/settings-data-list.jpg" width="280" alt="Stored data: one collection"><br>Stored data: one collection<br><code>settings-data-list</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/settings-data-journal.jpg" width="280" alt="Stored data: device changes"><br>Stored data: device changes<br><code>settings-data-journal</code></td>
+<td align="center" width="33%"><img src="design/screens/ask-data-delete.jpg" width="280" alt="Delete stored data"><br>Delete stored data<br><code>ask-data-delete</code></td>
+<td align="center" width="33%"><img src="design/screens/ask-data-delete-all.jpg" width="280" alt="Delete everything stored"><br>Delete everything stored<br><code>ask-data-delete-all</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/settings-data-kept.jpg" width="280" alt="Stored data: kept"><br>Stored data: kept<br><code>settings-data-kept</code></td>
+<td align="center" width="33%"><img src="design/screens/settings-data-failed.jpg" width="280" alt="Stored data: couldn’t delete"><br>Stored data: couldn’t delete<br><code>settings-data-failed</code></td>
+<td align="center" width="33%"><img src="design/screens/settings-data-export.jpg" width="280" alt="Stored data: export"><br>Stored data: export<br><code>settings-data-export</code></td>
+</tr>
+</table>
+
+**Code and tests.** [store.js](app/store.js) and [its tests](test/store.test.js); the page’s main-process side [stored-data.js](app/stored-data.js), the page in [settings.js](app/settings.js). Tests: [stored data](test/stored-data.test.js), [Settings window](test/settings-host.test.js), [Settings pages](test/settings-window.test.js).
 
 **Code and tests.** [providers.js](app/providers.js), [preload.js](app/preload.js), [setup-preload.js](app/setup-preload.js), [menu-preload.js](app/menu-preload.js) and [review-preload.js](app/controls/review-preload.js). Tests: [preload](test/preload.test.js), [provider environment](test/provider-environment.test.js), [Codex environment](test/codex-environment.test.js).
 

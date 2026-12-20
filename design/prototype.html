@@ -4933,6 +4933,38 @@
                   b2("Done", 'data-m="idle"'),
                 ),
               ),
+            // Delete from Stored data (P5-screen). SkyFall's own words: the
+            // collection's name and a count, never a stored value. Keep it,
+            // Stop, Escape or silence deletes nothing.
+            adata: () =>
+              go(() =>
+                dataAsk(
+                  "Delete this entry from Task history?",
+                  "It’s deleted from " + here() + ". This can’t be undone.",
+                  "Keep it",
+                ),
+              ),
+            adataall: () =>
+              go(() =>
+                dataAsk(
+                  "Delete everything SkyFall keeps?",
+                  "174 entries in task history, schedules, saved procedures, device changes and suggestions. This can’t be undone.",
+                  "Keep them",
+                ),
+              ),
+            adatafail: () => {
+              S.dataNote = "Couldn’t delete. Nothing changed.";
+              sett("datalist");
+            },
+            dataexport: () =>
+              dock(
+                note(
+                  "Save stored data",
+                  "Windows asks where to save the file. SkyFall writes exactly what it keeps, nothing else.",
+                  b1("Cancel", 'data-pg="data"') +
+                    b2("Save", 'data-a="dataexported"'),
+                ),
+              ),
             label: () => {
               marks([["pt", "#over1 .over", 0.5, 0, "This went over"]]);
               dock(bar("ok", "Pointing at Groceries", { w: 310 }));
@@ -5333,6 +5365,29 @@
             ? "31px"
             : (b.top - z.top) / scale - m.offsetHeight - 12 + "px";
       }
+      // The approval window with Delete instead of Allow. A click or a key,
+      // never a voice: a video playing could say “Delete”.
+      async function dataAsk(h, p, no) {
+        const m = S.mode;
+        dock(
+          sheet(
+            bar("wait", "Waiting for you"),
+            `<b class="sh">${h}</b><p class="sp2">${p}</p><div class="two"><button class="btn sec" id="no">${no}</button><button class="btn pri" id="yes">Delete</button></div><div class="hear">Click Delete or press Ctrl + Shift + Enter. Voice can’t approve this.</div>`,
+          ),
+        );
+        const t = tok;
+        const yes = await new Promise((res, j) => {
+          const f = (v) => (e) => {
+            e?.stopPropagation();
+            t === tok ? res(v) : j("stale");
+          };
+          $("#no").onclick = f(false);
+          $("#yes").onclick = f(true);
+        });
+        if (S.mode !== m) return;
+        S.dataNote = yes ? "Deleted." : "Nothing deleted.";
+        sett("datalist");
+      }
       async function yesno(h, p, no, pic, done, hand) {
         const m = S.mode,
           ok = await ask(h, p, no, pic, hand);
@@ -5426,7 +5481,7 @@
                   `<button data-w="${v}" aria-pressed="${S.where === v}">${l}</button>`,
               )
               .join("")}</span>`,
-          )}${line("Open at login", "", sw(S.login, "login", "Open at login"))}${link("More", "", `<span>Version 0.9</span>`, 'data-pg="more"')}</div></div>`;
+          )}${line("Open at login", "", sw(S.login, "login", "Open at login"))}${S.os === "win" ? link("Stored data", "Only on " + here(), "", 'data-pg="data"') : ""}${link("More", "", `<span>Version 0.9</span>`, 'data-pg="more"')}</div></div>`;
         },
         ai() {
           const gpt = S.ai === "ChatGPT",
@@ -5596,6 +5651,76 @@
             "Instructions",
             `<textarea class="area" aria-label="Instructions" placeholder="For example: use metric units, and keep emails short.">Keep emails short and friendly. Use metric units.</textarea><p class="tip">Sent to ${S.ai} with your requests. Don’t put passwords here.</p><div class="two" style="padding:4px 0 8px">${b2("Save", 'data-pg="more"')}</div>`,
             "more",
+          );
+        },
+        // Stored data (P5-screen, Windows Settings window only): what the
+        // local store keeps, counted, opened, deleted and exported. Delete
+        // asks in the approval window (adata); the page never names a path.
+        data() {
+          const empty = S.dataEmpty;
+          const n = (x) => (empty ? 0 : x);
+          return page(
+            "Stored data",
+            `${[
+              ["Task history", n(42), "datalist"],
+              ["Schedules", n(2), "datalist"],
+              ["Saved procedures", n(3), "datalist"],
+              ["Device changes", n(118), "datajournal"],
+              ["Suggestion history", n(9), "datalist"],
+            ]
+              .map(([a, c, pg]) =>
+                link(
+                  a,
+                  c ? c + " entries" : "Nothing stored",
+                  "",
+                  `data-pg="${pg}"`,
+                ),
+              )
+              .join(
+                "",
+              )}<p class="tip">Kept only on ${here()}, never sent anywhere. No passwords, typed text, pictures, window titles or file paths.</p><div class="two" style="padding:4px 0 8px">${b1("Export everything", 'data-m="dataexport"')}${b1("Delete everything", 'data-m="adataall"')}</div>`,
+          );
+        },
+        datalist() {
+          const gone = S.dataNote === "Deleted.";
+          const rows = [
+            ["Done", "3 steps · Today 09:12"],
+            ["Stopped", "1 step · Today 08:40"],
+            ["Failed", "2 steps · Yesterday 17:05"],
+            ["Done", "5 steps · Yesterday 11:31"],
+          ].slice(gone ? 1 : 0);
+          const note = S.dataNote
+            ? `<p class="tip ${/Couldn|working/.test(S.dataNote) ? "w" : ""}" role="status">${S.dataNote}</p>`
+            : "";
+          return page(
+            "Task history",
+            `${note}${rows
+              .map(([a, b]) =>
+                line(
+                  a,
+                  b,
+                  `<button class="btn sec sm" data-m="adata">Delete</button>`,
+                ),
+              )
+              .join(
+                "",
+              )}<p class="tip">Newest first. 42 entries.</p><div class="two" style="padding:4px 0 8px">${b1("Export", 'data-m="dataexport"')}${b1("Delete all", 'data-m="adataall"')}</div>`,
+            "data",
+          );
+        },
+        datajournal() {
+          return page(
+            "Device changes",
+            `${[
+              ["device.volume", "Done · Today 09:02"],
+              ["device.volume", "Started · Today 09:02"],
+              ["device.mute", "Put back · Yesterday 21:14"],
+            ]
+              .map(([a, b]) => line(a, b, ""))
+              .join(
+                "",
+              )}<p class="tip">Newest 100 of 118. Device changes are deleted all together, so undo always knows what changed.</p><div class="two" style="padding:4px 0 8px">${b1("Export", 'data-m="dataexport"')}${b1("Delete all", 'data-m="adataall"')}</div>`,
+            "data",
           );
         },
         upd() {
@@ -6095,6 +6220,14 @@
         $("#needle").style.top = (1 - i / n) * 368 - 0.7 + "px";
       }
       const A = {
+        dataexported() {
+          go(async () => {
+            dock(bar("ok", "Exported", { w: 220 }));
+            await sleep(2000);
+            S.page = "data";
+            V.daily("settings");
+          });
+        },
         gyes() {
           S.perm.scr = true;
           S.perm.ctl = $("#ri").classList.contains("on");
@@ -6323,6 +6456,8 @@
         }
         if (b.dataset.go) return openScreen(b.dataset.go);
         if (b.dataset.pg) {
+          // A note from the last delete belongs to the page it was made on.
+          S.dataNote = "";
           S.page = b.dataset.pg;
           return V.daily("settings");
         }
@@ -7439,6 +7574,20 @@
               },
             ],
             [
+              "ask-data-delete",
+              "Delete stored data",
+              "The collection and a count, in SkyFall’s words. A click or a key.",
+              () => mode("adata"),
+              "win",
+            ],
+            [
+              "ask-data-delete-all",
+              "Delete everything stored",
+              "How many, and from what. Keep them is on the left.",
+              () => mode("adataall"),
+              "win",
+            ],
+            [
               "ask-keep-display-failed",
               "Display not put back",
               "Windows refused. Settings opens so you can choose it yourself.",
@@ -7593,6 +7742,61 @@
               "Updates",
               "The version, when it last checked, one button.",
               () => sett("upd"),
+            ],
+            [
+              "settings-data",
+              "Stored data",
+              "What SkyFall keeps, counted. Nothing here leaves the PC.",
+              () => sett("data"),
+              "win",
+            ],
+            [
+              "settings-data-empty",
+              "Stored data: nothing kept",
+              "Every count says so, and delete has nothing to ask about.",
+              () => {
+                S.dataEmpty = true;
+                sett("data");
+              },
+              "win",
+            ],
+            [
+              "settings-data-list",
+              "Stored data: one collection",
+              "Newest first, SkyFall’s own words, Delete on each row.",
+              () => sett("datalist"),
+              "win",
+            ],
+            [
+              "settings-data-journal",
+              "Stored data: device changes",
+              "Deleted all together, so undo always knows what changed.",
+              () => sett("datajournal"),
+              "win",
+            ],
+            [
+              "settings-data-kept",
+              "Stored data: kept",
+              "After Keep it, Stop or silence. Nothing deleted.",
+              () => {
+                S.dataNote = "Nothing deleted.";
+                sett("datalist");
+              },
+              "win",
+            ],
+            [
+              "settings-data-failed",
+              "Stored data: couldn’t delete",
+              "The file couldn’t be written. Nothing changed.",
+              () => mode("adatafail"),
+              "win",
+            ],
+            [
+              "settings-data-export",
+              "Stored data: export",
+              "Windows’s own save dialog picks the file.",
+              () => mode("dataexport"),
+              "win",
             ],
           ],
         ],
@@ -7895,6 +8099,8 @@
           heard: false,
           set: {},
           page: "main",
+          dataEmpty: false,
+          dataNote: "",
         });
         $("#over").innerHTML = "";
         clearPill();
