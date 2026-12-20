@@ -21,7 +21,7 @@ const journal = { tool: "volume.set", tier: 1, outcome: "done" };
 const task = { status: "done", startedAt: 5, tools: ["volume.set"], steps: 1 };
 const file = (dir) => path.join(dir, "store.json");
 
-test("the five collections exist and start empty", () => {
+test("the six collections exist and start empty", () => {
   const store = open(folder());
   assert.deepEqual(store.names, [
     "tasks",
@@ -29,6 +29,7 @@ test("the five collections exist and start empty", () => {
     "procedures",
     "journal",
     "suggestions",
+    "playbooks",
   ]);
   for (const n of store.names) assert.deepEqual(store.list(n), []);
 });
@@ -520,4 +521,59 @@ test("the store reaches no network or program, and no window or preload can reac
     )
       assert.doesNotMatch(text, /require\(["']\.\/store["']\)/, name);
   }
+});
+
+// DM6: the playbooks collection came after the first stores were written. A
+// file from before it keeps every record and gains an empty collection; a
+// playbook step holds only a tool and one typed value.
+test("a store written before playbooks existed loads whole and gains them", () => {
+  const dir = folder();
+  const a = open(dir);
+  assert.equal(a.add("journal", journal).ok, true);
+  const raw = JSON.parse(fs.readFileSync(file(dir), "utf8"));
+  delete raw.collections.playbooks;
+  fs.writeFileSync(file(dir), JSON.stringify(raw));
+  const b = open(dir);
+  assert.equal(b.list("journal").length, 1);
+  assert.deepEqual(b.list("playbooks"), []);
+  assert.equal(
+    fs.readdirSync(dir).some((name) => name.includes(".corrupt-")),
+    false,
+  );
+  // Any other missing collection is still a damaged file.
+  delete raw.collections.journal;
+  fs.writeFileSync(file(dir), JSON.stringify(raw));
+  const c = open(dir);
+  assert.deepEqual(c.list("journal"), []);
+  assert.equal(
+    fs.readdirSync(dir).some((name) => name.includes(".corrupt-")),
+    true,
+  );
+});
+
+test("a playbook holds a plain name and steps of one tool and one typed value", () => {
+  const store = open(folder());
+  const ok = store.add("playbooks", {
+    name: "Quiet mode",
+    steps: [
+      { tool: "sound.set_mute", on: true },
+      { tool: "sound.set_volume", level: 20 },
+      { tool: "power.set_plan", plan: "saver" },
+      { tool: "temp.clean" },
+    ],
+  });
+  assert.equal(ok.ok, true);
+  for (const steps of [
+    [{ tool: "device.cpu", name: "Home" }],
+    [{ tool: "device.cpu", command: "del" }],
+    [{ tool: "sound.set_volume", level: 101 }],
+    [{ tool: "power.set_plan", plan: "turbo" }],
+    [{ tool: "Device CPU" }],
+    Array.from({ length: 13 }, () => ({ tool: "device.cpu" })),
+  ])
+    assert.equal(store.add("playbooks", { name: "X", steps }).ok, false);
+  assert.equal(
+    store.add("playbooks", { name: "x".repeat(41), steps: [] }).ok,
+    false,
+  );
 });
