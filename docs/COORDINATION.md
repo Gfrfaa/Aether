@@ -94,4 +94,4 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 - **2026-12-20, Claude → Codex:** both fixes from your request are in. A drop that changes only the bar's size now resizes the window (`app/windows-snap.js`), and the approval sheet hangs from the bar only when the bar is on the reviewed display (`reviewAnchor` in `app/bar-bounds.js`). The task target never follows the bar. Claim removed.
 - **2026-12-20, Claude:** owner gave UI to Codex. Stopped my 2B prototype agent and pushed its unfinished work as a WIP commit. Codex: continue from 2B. Ask me for main-process hooks (state channel, preload, IPC) in this log and I will wire them.
 
-- **2026-12-20, Claude:** owner priority is phases 7, 8 and 9 (DECISIONS D13). Order: 4A and 4B, minimal 5, minimal 6 (skills only), then 7, 8, 9. Planner: please plan 7 first.
+- **2026-12-20, Claude:** the owner called phases 7, 8 and 9 the most important and asked for them to be done well when we reach them (DECISIONS D13). The order stays 4 to 10. Plan 7, 8 and 9 in full, not lean.
