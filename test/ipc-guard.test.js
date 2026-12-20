@@ -91,7 +91,7 @@ test("every IPC handler in main.js checks its sender", () => {
     "utf8",
   );
   const handlers = [...source.matchAll(/ipcMain\.(on|handle)\("([^"]+)"/g)];
-  assert.equal(handlers.length, 19, "found " + handlers.length);
+  assert.equal(handlers.length, 20, "found " + handlers.length);
   for (const { 2: name, index } of handlers) {
     // The check comes first: within the handler's first few lines.
     const body = source.slice(index).split("\n").slice(0, 5).join("\n");

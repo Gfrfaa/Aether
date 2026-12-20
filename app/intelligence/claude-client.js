@@ -276,6 +276,8 @@ class ClaudeClient {
             preferences,
             ...(outline ? { outline } : {}),
             ...(skills ? { skills } : {}),
+            // Phase 6: the tools of programs the person added, if any.
+            ...(this.mcpTools ? { mcpTools: this.mcpTools() } : {}),
             screenshot,
           },
           {
@@ -302,6 +304,19 @@ class ClaudeClient {
           const said = await this.device(device[0], {
             tainted: !blind || history.length > 0 || !!hints,
           });
+          if (signal.aborted) return;
+          this.done(typeof said === "string" ? said : this.tr("Stopped."));
+          return;
+        }
+        // Phase 6 (K5): one call of a server tool, checked by the provider
+        // and again by app/mcp, which asks the person first. What the tool
+        // answers is shown with Aether's own words and goes nowhere else:
+        // not to Claude, the bar's words or any approval.
+        const mcp = Array.isArray(reply?.mcp) ? reply.mcp : [];
+        if (mcp.length) {
+          if (steps.length || device.length || mcp.length > 1 || !this.mcp)
+            throw new ProviderError(errors.badReply, "Server call");
+          const said = await this.mcp(mcp[0]);
           if (signal.aborted) return;
           this.done(typeof said === "string" ? said : this.tr("Stopped."));
           return;

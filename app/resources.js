@@ -150,6 +150,9 @@ const kinds = Object.freeze([
   // The Windows recording helper (app/record/watch.js), for one recording
   // the person started (Phase 8A).
   "recording",
+  // The MCP servers the person added (app/mcp/local.js), one per call or
+  // per add, ended with it (Phase 6).
+  "mcp",
   "desktop-helper",
   "claude",
   "model-client",

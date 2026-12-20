@@ -368,6 +368,29 @@ test("the Settings page reaches skills only with its six acts and an id", () => 
   ]);
 });
 
+// The Set up page's tool servers (Phase 6, K6): four acts and a plain
+// server name, nothing that adds a server or marks a tool.
+test("the Settings page reaches the tool servers only with its four acts", () => {
+  const { sky, calls: sent } = preload();
+  assert.equal(typeof sky.mcp, "function");
+  for (const act of ["add", "mark", "call", "", 1, null]) sky.mcp(act, "files");
+  sky.mcp("remove", "../x");
+  sky.mcp("on", "Files");
+  sky.mcp("off", ["files"]);
+  sky.invoke("mcp", "list");
+  assert.deepEqual(sent, []);
+  sky.mcp("list", "ignored");
+  sky.mcp("off", "files");
+  sky.mcp("on", "files");
+  sky.mcp("remove", "files");
+  assert.deepEqual(sent, [
+    ["invoke", "mcp", "list"],
+    ["invoke", "mcp", "off", "files"],
+    ["invoke", "mcp", "on", "files"],
+    ["invoke", "mcp", "remove", "files"],
+  ]);
+});
+
 test("the Settings page only receives its data and the page to open", () => {
   const { sky, calls: sent } = preload();
   const got = [];

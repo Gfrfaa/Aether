@@ -2018,6 +2018,143 @@ const korean = {
   "Needs a tool Aether doesn’t have": "Aether에 없는 도구가 필요함",
   "Give a folder on this PC, not a network or device path.":
     "네트워크나 장치 경로가 아닌 이 PC의 폴더를 입력하세요.",
+  // Phase 6: MCP servers (app/mcp).
+  "Aether couldn’t do that.": "Aether가 그 작업을 하지 못했습니다.",
+  "To add or change a tool server, type it in the bar.":
+    "도구 서버를 추가하거나 바꾸려면 바에 입력하세요.",
+  "Couldn’t read the tool servers.": "도구 서버를 읽지 못했습니다.",
+  "Aether couldn’t change that.": "Aether가 그것을 바꾸지 못했습니다.",
+  "Tool servers": "도구 서버",
+  "None yet. To add one, type add mcp server, a name and the program in the bar.":
+    "아직 없습니다. 추가하려면 바에 add mcp server, 이름, 프로그램을 입력하세요.",
+  "{program} · {count} tools": "{program} · 도구 {count}개",
+  "{program} · off": "{program} · 꺼짐",
+  "Each tool asks before it runs. What it answers is only shown to you and never changes what Aether may do.":
+    "각 도구는 실행 전에 묻습니다. 응답은 사용자에게만 표시되며 Aether가 할 수 있는 일을 바꾸지 않습니다.",
+  "A server name is a short lowercase word, like files.":
+    "서버 이름은 files처럼 짧은 소문자 단어입니다.",
+  "Type the program after the name: add mcp server files C:\\Tools\\files-server.exe":
+    "이름 뒤에 프로그램을 입력하세요: add mcp server files C:\\Tools\\files-server.exe",
+  "Name the program by its full path, or by a name Windows finds.":
+    "프로그램을 전체 경로나 Windows가 찾을 수 있는 이름으로 지정하세요.",
+  "Aether can’t find that program.": "Aether가 그 프로그램을 찾을 수 없습니다.",
+  "Aether starts only an .exe program as a server. A .cmd, .bat or script needs a shell, and Aether never starts one.":
+    "Aether는 .exe 프로그램만 서버로 시작합니다. .cmd, .bat 또는 스크립트에는 셸이 필요하며 Aether는 셸을 시작하지 않습니다.",
+  "Aether never starts a command shell, PowerShell or a script host as a server.":
+    "Aether는 명령 셸, PowerShell 또는 스크립트 호스트를 서버로 시작하지 않습니다.",
+  "Up to 16 arguments, each up to 512 characters.":
+    "인수는 최대 16개, 각각 최대 512자입니다.",
+  "Aether doesn’t start a program with code written on the line. Point it at the server’s file instead.":
+    "Aether는 명령줄에 쓴 코드로 프로그램을 시작하지 않습니다. 대신 서버 파일을 지정하세요.",
+  "A quote isn’t closed.": "따옴표가 닫히지 않았습니다.",
+  "it takes lists or groups of values": "목록이나 값 묶음을 받습니다",
+  "its schema uses words Aether doesn’t check":
+    "스키마에 Aether가 확인하지 않는 항목이 있습니다",
+  "it accepts inputs it doesn’t name": "이름이 없는 입력도 받습니다",
+  "it takes more than 16 inputs": "입력이 16개보다 많습니다",
+  "its schema is too long": "스키마가 너무 깁니다",
+  "its description is too long": "설명이 너무 깁니다",
+  "its name is taken": "이름이 이미 사용 중입니다",
+  "its name can’t be used": "이름을 사용할 수 없습니다",
+  "its schema can’t be checked": "스키마를 확인할 수 없습니다",
+  "To add a server, type: add mcp server <name> <program> <arguments>.":
+    "서버를 추가하려면 add mcp server <name> <program> <arguments>를 입력하세요.",
+  "There’s already a server called {name}.": "{name} 서버가 이미 있습니다.",
+  "Aether keeps up to 8 servers. Remove one first.":
+    "Aether는 서버를 최대 8개까지 보관합니다. 먼저 하나를 제거하세요.",
+  "Finish adding the other server first.": "먼저 다른 서버 추가를 마치세요.",
+  none: "없음",
+  "Start {program} to see the tools it offers?":
+    "{program}을(를) 시작해 제공하는 도구를 볼까요?",
+  "Program: {value}": "프로그램: {value}",
+  "Arguments: {value}": "인수: {value}",
+  "Folder: {value}": "폴더: {value}",
+  "It starts without your keys or sign-ins and ends after listing its tools. Its own internet use is up to it; Aether adds no destination.":
+    "키나 로그인 정보 없이 시작되며 도구 목록을 받은 뒤 종료됩니다. 인터넷 사용은 프로그램이 정하며 Aether는 대상을 추가하지 않습니다.",
+  "Start it": "시작",
+  "Not added. Nothing was started.":
+    "추가하지 않았습니다. 아무것도 시작하지 않았습니다.",
+  "Aether couldn’t make the server’s folder. Nothing was added.":
+    "Aether가 서버 폴더를 만들지 못했습니다. 추가된 것이 없습니다.",
+  "That server offers more than 32 tools. Nothing was added.":
+    "그 서버는 도구가 32개보다 많습니다. 추가된 것이 없습니다.",
+  "That server offers no tool Aether can check. Nothing was added.":
+    "그 서버에는 Aether가 확인할 수 있는 도구가 없습니다. 추가된 것이 없습니다.",
+  "• {tool}, {count} inputs": "• {tool}, 입력 {count}개",
+  "• {tool}: {why}": "• {tool}: {why}",
+  "Add {name} with {count} tools?":
+    "도구 {count}개와 함께 {name}을(를) 추가할까요?",
+  "Not offered:": "제공하지 않음:",
+  "Each tool asks you before it runs, and shows you the values it sends. What it answers is shown to you and nothing else.":
+    "각 도구는 실행 전에 묻고 보낼 값을 보여 줍니다. 응답은 사용자에게만 표시되며 다른 데에 쓰이지 않습니다.",
+  "Add server": "서버 추가",
+  "Don’t add": "추가 안 함",
+  "Not added.": "추가하지 않았습니다.",
+  "Aether couldn’t save the server. Nothing was added.":
+    "Aether가 서버를 저장하지 못했습니다. 추가된 것이 없습니다.",
+  "Added {name}. Its tools ask you before each run.":
+    "{name}을(를) 추가했습니다. 도구는 실행할 때마다 묻습니다.",
+  "Stopped. Nothing was added.": "중지했습니다. 추가된 것이 없습니다.",
+  "The program didn’t answer in time. Nothing was added.":
+    "프로그램이 제시간에 응답하지 않았습니다. 추가된 것이 없습니다.",
+  "The program sent too much. Nothing was added.":
+    "프로그램이 너무 많이 보냈습니다. 추가된 것이 없습니다.",
+  "The program couldn’t start. Nothing was added.":
+    "프로그램을 시작하지 못했습니다. 추가된 것이 없습니다.",
+  "The program didn’t answer as an MCP server. Nothing was added.":
+    "프로그램이 MCP 서버로 응답하지 않았습니다. 추가된 것이 없습니다.",
+  "There’s no server called {name}.": "{name} 서버가 없습니다.",
+  "Remove {name}?": "{name}을(를) 제거할까요?",
+  "Its {count} tools go from Aether. Its folder and the program stay on this PC.":
+    "도구 {count}개가 Aether에서 사라집니다. 폴더와 프로그램은 이 PC에 남습니다.",
+  "Kept.": "유지했습니다.",
+  "Aether couldn’t save that. Nothing changed.":
+    "Aether가 저장하지 못했습니다. 바뀐 것이 없습니다.",
+  "Removed {name}.": "{name}을(를) 제거했습니다.",
+  "{name} is already on.": "{name}은(는) 이미 켜져 있습니다.",
+  "{name} is already off.": "{name}은(는) 이미 꺼져 있습니다.",
+  "{name} is on. Its tools ask you before each run.":
+    "{name}을(를) 켰습니다. 도구는 실행할 때마다 묻습니다.",
+  "{name} is off. Aether won’t start it.":
+    "{name}을(를) 껐습니다. Aether가 시작하지 않습니다.",
+  "There’s no server tool called {tool}.": "{tool} 서버 도구가 없습니다.",
+  "{tool} already runs without asking.":
+    "{tool}은(는) 이미 묻지 않고 실행됩니다.",
+  "{tool} already asks first.": "{tool}은(는) 이미 먼저 묻습니다.",
+  "Let {tool} run without asking?": "{tool}을(를) 묻지 않고 실행할까요?",
+  "Only when it just reads. Aether can’t check what another program does: mark it only if you know it changes nothing.":
+    "읽기만 할 때만 그렇게 하세요. Aether는 다른 프로그램이 하는 일을 확인할 수 없으니 아무것도 바꾸지 않는다고 확실할 때만 표시하세요.",
+  "Don’t ask": "묻지 않기",
+  "Keep asking": "계속 묻기",
+  "It still asks first.": "계속 먼저 묻습니다.",
+  "{tool} now runs without asking.": "이제 {tool}은(는) 묻지 않고 실행됩니다.",
+  "{tool} asks first again.": "{tool}은(는) 다시 먼저 묻습니다.",
+  "That isn’t a server tool Aether has.": "Aether에 있는 서버 도구가 아닙니다.",
+  "The tool’s values didn’t pass Aether’s checks, so it didn’t run.":
+    "도구의 값이 Aether의 확인을 통과하지 못해 실행하지 않았습니다.",
+  "Another server tool is still running.":
+    "다른 서버 도구가 아직 실행 중입니다.",
+  "{key}: {value}": "{key}: {value}",
+  "Run {tool} from {name}?": "{name}의 {tool}을(를) 실행할까요?",
+  "No values.": "값이 없습니다.",
+  "Your AI asked for this. {program} runs it. What it answers is shown to you; Aether doesn’t act on it.":
+    "AI가 요청했습니다. {program}이(가) 실행합니다. 응답은 사용자에게 표시되며 Aether는 그에 따라 행동하지 않습니다.",
+  "Not run.": "실행하지 않았습니다.",
+  "Aether couldn’t write its journal, so the tool didn’t run.":
+    "Aether가 기록을 남기지 못해 도구를 실행하지 않았습니다.",
+  "{name} now offers different tools, so Aether turned it off. Add it again to see them.":
+    "{name}이(가) 이제 다른 도구를 제공하므로 Aether가 껐습니다. 확인하려면 다시 추가하세요.",
+  "{name} didn’t answer in time, so Aether ended it.":
+    "{name}이(가) 제시간에 응답하지 않아 Aether가 종료했습니다.",
+  "{name} sent too much, so Aether ended it.":
+    "{name}이(가) 너무 많이 보내 Aether가 종료했습니다.",
+  "{name} couldn’t run the tool.": "{name}이(가) 도구를 실행하지 못했습니다.",
+  "{name} said the tool failed:": "{name}에서 도구가 실패했다고 했습니다:",
+  "{name} answered:": "{name}의 응답:",
+  "(No words.)": "(내용 없음)",
+  "(Shortened.)": "(줄였습니다.)",
+  "({count} parts that aren’t words weren’t shown.)":
+    "(글이 아닌 부분 {count}개는 표시하지 않았습니다.)",
 };
 
 const simplifiedChinese = {
@@ -3968,6 +4105,138 @@ const simplifiedChinese = {
   "Needs a tool Aether doesn’t have": "需要 Aether 没有的工具",
   "Give a folder on this PC, not a network or device path.":
     "请给出此电脑上的文件夹，而不是网络或设备路径。",
+  // Phase 6: MCP servers (app/mcp).
+  "Aether couldn’t do that.": "Aether 无法完成此操作。",
+  "To add or change a tool server, type it in the bar.":
+    "要添加或更改工具服务器，请在栏中输入。",
+  "Couldn’t read the tool servers.": "无法读取工具服务器。",
+  "Aether couldn’t change that.": "Aether 无法更改此项。",
+  "Tool servers": "工具服务器",
+  "None yet. To add one, type add mcp server, a name and the program in the bar.":
+    "还没有。要添加，请在栏中输入 add mcp server、名称和程序。",
+  "{program} · {count} tools": "{program} · {count} 个工具",
+  "{program} · off": "{program} · 已关闭",
+  "Each tool asks before it runs. What it answers is only shown to you and never changes what Aether may do.":
+    "每个工具运行前都会询问。它的回答只显示给你，绝不会改变 Aether 可以做的事。",
+  "A server name is a short lowercase word, like files.":
+    "服务器名称是一个简短的小写单词，例如 files。",
+  "Type the program after the name: add mcp server files C:\\Tools\\files-server.exe":
+    "在名称后输入程序：add mcp server files C:\\Tools\\files-server.exe",
+  "Name the program by its full path, or by a name Windows finds.":
+    "请用完整路径或 Windows 能找到的名称指定程序。",
+  "Aether can’t find that program.": "Aether 找不到该程序。",
+  "Aether starts only an .exe program as a server. A .cmd, .bat or script needs a shell, and Aether never starts one.":
+    "Aether 只把 .exe 程序作为服务器启动。.cmd、.bat 或脚本需要命令行程序，而 Aether 从不启动它。",
+  "Aether never starts a command shell, PowerShell or a script host as a server.":
+    "Aether 从不把命令行、PowerShell 或脚本宿主作为服务器启动。",
+  "Up to 16 arguments, each up to 512 characters.":
+    "最多 16 个参数，每个最多 512 个字符。",
+  "Aether doesn’t start a program with code written on the line. Point it at the server’s file instead.":
+    "Aether 不会用写在命令行上的代码启动程序。请改为指向服务器的文件。",
+  "A quote isn’t closed.": "有引号没有闭合。",
+  "it takes lists or groups of values": "它接受列表或成组的值",
+  "its schema uses words Aether doesn’t check":
+    "其架构使用了 Aether 不检查的关键字",
+  "it accepts inputs it doesn’t name": "它接受未命名的输入",
+  "it takes more than 16 inputs": "它的输入超过 16 个",
+  "its schema is too long": "其架构太长",
+  "its description is too long": "其说明太长",
+  "its name is taken": "其名称已被占用",
+  "its name can’t be used": "其名称无法使用",
+  "its schema can’t be checked": "无法检查其架构",
+  "To add a server, type: add mcp server <name> <program> <arguments>.":
+    "要添加服务器，请输入：add mcp server <name> <program> <arguments>。",
+  "There’s already a server called {name}.": "已经有名为 {name} 的服务器。",
+  "Aether keeps up to 8 servers. Remove one first.":
+    "Aether 最多保留 8 个服务器。请先移除一个。",
+  "Finish adding the other server first.": "请先完成添加另一个服务器。",
+  none: "无",
+  "Start {program} to see the tools it offers?":
+    "启动 {program} 以查看它提供的工具？",
+  "Program: {value}": "程序：{value}",
+  "Arguments: {value}": "参数：{value}",
+  "Folder: {value}": "文件夹：{value}",
+  "It starts without your keys or sign-ins and ends after listing its tools. Its own internet use is up to it; Aether adds no destination.":
+    "它启动时没有你的密钥或登录信息，列出工具后即结束。它自己如何使用互联网由它决定；Aether 不添加任何目标地址。",
+  "Start it": "启动",
+  "Not added. Nothing was started.": "未添加。没有启动任何程序。",
+  "Aether couldn’t make the server’s folder. Nothing was added.":
+    "Aether 无法创建服务器的文件夹。没有添加任何内容。",
+  "That server offers more than 32 tools. Nothing was added.":
+    "该服务器提供超过 32 个工具。没有添加任何内容。",
+  "That server offers no tool Aether can check. Nothing was added.":
+    "该服务器没有 Aether 能检查的工具。没有添加任何内容。",
+  "• {tool}, {count} inputs": "• {tool}，{count} 个输入",
+  "• {tool}: {why}": "• {tool}：{why}",
+  "Add {name} with {count} tools?": "添加 {name} 及其 {count} 个工具？",
+  "Not offered:": "不提供：",
+  "Each tool asks you before it runs, and shows you the values it sends. What it answers is shown to you and nothing else.":
+    "每个工具运行前都会询问你，并显示它要发送的值。它的回答只显示给你，不会用于其他任何事。",
+  "Add server": "添加服务器",
+  "Don’t add": "不添加",
+  "Not added.": "未添加。",
+  "Aether couldn’t save the server. Nothing was added.":
+    "Aether 无法保存该服务器。没有添加任何内容。",
+  "Added {name}. Its tools ask you before each run.":
+    "已添加 {name}。它的工具每次运行前都会询问你。",
+  "Stopped. Nothing was added.": "已停止。没有添加任何内容。",
+  "The program didn’t answer in time. Nothing was added.":
+    "程序没有及时回答。没有添加任何内容。",
+  "The program sent too much. Nothing was added.":
+    "程序发送的内容太多。没有添加任何内容。",
+  "The program couldn’t start. Nothing was added.":
+    "程序无法启动。没有添加任何内容。",
+  "The program didn’t answer as an MCP server. Nothing was added.":
+    "程序没有以 MCP 服务器的方式回答。没有添加任何内容。",
+  "There’s no server called {name}.": "没有名为 {name} 的服务器。",
+  "Remove {name}?": "移除 {name}？",
+  "Its {count} tools go from Aether. Its folder and the program stay on this PC.":
+    "它的 {count} 个工具将从 Aether 移除。它的文件夹和程序会留在这台电脑上。",
+  "Kept.": "已保留。",
+  "Aether couldn’t save that. Nothing changed.":
+    "Aether 无法保存。没有任何更改。",
+  "Removed {name}.": "已移除 {name}。",
+  "{name} is already on.": "{name} 已经打开。",
+  "{name} is already off.": "{name} 已经关闭。",
+  "{name} is on. Its tools ask you before each run.":
+    "{name} 已打开。它的工具每次运行前都会询问你。",
+  "{name} is off. Aether won’t start it.": "{name} 已关闭。Aether 不会启动它。",
+  "There’s no server tool called {tool}.": "没有名为 {tool} 的服务器工具。",
+  "{tool} already runs without asking.": "{tool} 已经不询问就运行。",
+  "{tool} already asks first.": "{tool} 已经会先询问。",
+  "Let {tool} run without asking?": "让 {tool} 不询问就运行？",
+  "Only when it just reads. Aether can’t check what another program does: mark it only if you know it changes nothing.":
+    "仅当它只读取时。Aether 无法检查其他程序做了什么：只有在你确定它不更改任何内容时才这样标记。",
+  "Don’t ask": "不询问",
+  "Keep asking": "继续询问",
+  "It still asks first.": "它仍会先询问。",
+  "{tool} now runs without asking.": "{tool} 现在不询问就运行。",
+  "{tool} asks first again.": "{tool} 又会先询问了。",
+  "That isn’t a server tool Aether has.": "这不是 Aether 拥有的服务器工具。",
+  "The tool’s values didn’t pass Aether’s checks, so it didn’t run.":
+    "该工具的值未通过 Aether 的检查，因此没有运行。",
+  "Another server tool is still running.": "另一个服务器工具仍在运行。",
+  "{key}: {value}": "{key}：{value}",
+  "Run {tool} from {name}?": "运行 {name} 的 {tool}？",
+  "No values.": "没有值。",
+  "Your AI asked for this. {program} runs it. What it answers is shown to you; Aether doesn’t act on it.":
+    "这是你的 AI 请求的。由 {program} 运行。它的回答会显示给你；Aether 不会据此行动。",
+  "Not run.": "未运行。",
+  "Aether couldn’t write its journal, so the tool didn’t run.":
+    "Aether 无法写入日志，因此该工具没有运行。",
+  "{name} now offers different tools, so Aether turned it off. Add it again to see them.":
+    "{name} 现在提供不同的工具，因此 Aether 关闭了它。重新添加即可查看。",
+  "{name} didn’t answer in time, so Aether ended it.":
+    "{name} 没有及时回答，因此 Aether 结束了它。",
+  "{name} sent too much, so Aether ended it.":
+    "{name} 发送的内容太多，因此 Aether 结束了它。",
+  "{name} couldn’t run the tool.": "{name} 无法运行该工具。",
+  "{name} said the tool failed:": "{name} 表示该工具失败了：",
+  "{name} answered:": "{name} 的回答：",
+  "(No words.)": "（没有文字。）",
+  "(Shortened.)": "（已缩短。）",
+  "({count} parts that aren’t words weren’t shown.)":
+    "（有 {count} 个非文字部分没有显示。）",
 };
 
 const traditionalChinese = {
@@ -5920,6 +6189,138 @@ const traditionalChinese = {
   "Needs a tool Aether doesn’t have": "需要 Aether 沒有的工具",
   "Give a folder on this PC, not a network or device path.":
     "請給出此電腦上的資料夾，而不是網路或裝置路徑。",
+  // Phase 6: MCP servers (app/mcp).
+  "Aether couldn’t do that.": "Aether 無法完成此操作。",
+  "To add or change a tool server, type it in the bar.":
+    "要新增或變更工具伺服器，請在列中輸入。",
+  "Couldn’t read the tool servers.": "無法讀取工具伺服器。",
+  "Aether couldn’t change that.": "Aether 無法變更此項。",
+  "Tool servers": "工具伺服器",
+  "None yet. To add one, type add mcp server, a name and the program in the bar.":
+    "還沒有。要新增，請在列中輸入 add mcp server、名稱和程式。",
+  "{program} · {count} tools": "{program} · {count} 個工具",
+  "{program} · off": "{program} · 已關閉",
+  "Each tool asks before it runs. What it answers is only shown to you and never changes what Aether may do.":
+    "每個工具執行前都會詢問。它的回答只顯示給你，絕不會改變 Aether 可以做的事。",
+  "A server name is a short lowercase word, like files.":
+    "伺服器名稱是一個簡短的小寫單字，例如 files。",
+  "Type the program after the name: add mcp server files C:\\Tools\\files-server.exe":
+    "在名稱後輸入程式：add mcp server files C:\\Tools\\files-server.exe",
+  "Name the program by its full path, or by a name Windows finds.":
+    "請用完整路徑或 Windows 能找到的名稱指定程式。",
+  "Aether can’t find that program.": "Aether 找不到該程式。",
+  "Aether starts only an .exe program as a server. A .cmd, .bat or script needs a shell, and Aether never starts one.":
+    "Aether 只把 .exe 程式作為伺服器啟動。.cmd、.bat 或指令碼需要命令列程式，而 Aether 從不啟動它。",
+  "Aether never starts a command shell, PowerShell or a script host as a server.":
+    "Aether 從不把命令列、PowerShell 或指令碼主機作為伺服器啟動。",
+  "Up to 16 arguments, each up to 512 characters.":
+    "最多 16 個引數，每個最多 512 個字元。",
+  "Aether doesn’t start a program with code written on the line. Point it at the server’s file instead.":
+    "Aether 不會用寫在命令列上的程式碼啟動程式。請改為指向伺服器的檔案。",
+  "A quote isn’t closed.": "有引號沒有閉合。",
+  "it takes lists or groups of values": "它接受清單或成組的值",
+  "its schema uses words Aether doesn’t check":
+    "其結構描述使用了 Aether 不檢查的關鍵字",
+  "it accepts inputs it doesn’t name": "它接受未命名的輸入",
+  "it takes more than 16 inputs": "它的輸入超過 16 個",
+  "its schema is too long": "其結構描述太長",
+  "its description is too long": "其說明太長",
+  "its name is taken": "其名稱已被占用",
+  "its name can’t be used": "其名稱無法使用",
+  "its schema can’t be checked": "無法檢查其結構描述",
+  "To add a server, type: add mcp server <name> <program> <arguments>.":
+    "要新增伺服器，請輸入：add mcp server <name> <program> <arguments>。",
+  "There’s already a server called {name}.": "已經有名為 {name} 的伺服器。",
+  "Aether keeps up to 8 servers. Remove one first.":
+    "Aether 最多保留 8 個伺服器。請先移除一個。",
+  "Finish adding the other server first.": "請先完成新增另一個伺服器。",
+  none: "無",
+  "Start {program} to see the tools it offers?":
+    "啟動 {program} 以查看它提供的工具？",
+  "Program: {value}": "程式：{value}",
+  "Arguments: {value}": "引數：{value}",
+  "Folder: {value}": "資料夾：{value}",
+  "It starts without your keys or sign-ins and ends after listing its tools. Its own internet use is up to it; Aether adds no destination.":
+    "它啟動時沒有你的金鑰或登入資訊，列出工具後即結束。它自己如何使用網際網路由它決定；Aether 不新增任何目標位址。",
+  "Start it": "啟動",
+  "Not added. Nothing was started.": "未新增。沒有啟動任何程式。",
+  "Aether couldn’t make the server’s folder. Nothing was added.":
+    "Aether 無法建立伺服器的資料夾。沒有新增任何內容。",
+  "That server offers more than 32 tools. Nothing was added.":
+    "該伺服器提供超過 32 個工具。沒有新增任何內容。",
+  "That server offers no tool Aether can check. Nothing was added.":
+    "該伺服器沒有 Aether 能檢查的工具。沒有新增任何內容。",
+  "• {tool}, {count} inputs": "• {tool}，{count} 個輸入",
+  "• {tool}: {why}": "• {tool}：{why}",
+  "Add {name} with {count} tools?": "新增 {name} 及其 {count} 個工具？",
+  "Not offered:": "不提供：",
+  "Each tool asks you before it runs, and shows you the values it sends. What it answers is shown to you and nothing else.":
+    "每個工具執行前都會詢問你，並顯示它要傳送的值。它的回答只顯示給你，不會用於其他任何事。",
+  "Add server": "新增伺服器",
+  "Don’t add": "不新增",
+  "Not added.": "未新增。",
+  "Aether couldn’t save the server. Nothing was added.":
+    "Aether 無法儲存該伺服器。沒有新增任何內容。",
+  "Added {name}. Its tools ask you before each run.":
+    "已新增 {name}。它的工具每次執行前都會詢問你。",
+  "Stopped. Nothing was added.": "已停止。沒有新增任何內容。",
+  "The program didn’t answer in time. Nothing was added.":
+    "程式沒有及時回答。沒有新增任何內容。",
+  "The program sent too much. Nothing was added.":
+    "程式傳送的內容太多。沒有新增任何內容。",
+  "The program couldn’t start. Nothing was added.":
+    "程式無法啟動。沒有新增任何內容。",
+  "The program didn’t answer as an MCP server. Nothing was added.":
+    "程式沒有以 MCP 伺服器的方式回答。沒有新增任何內容。",
+  "There’s no server called {name}.": "沒有名為 {name} 的伺服器。",
+  "Remove {name}?": "移除 {name}？",
+  "Its {count} tools go from Aether. Its folder and the program stay on this PC.":
+    "它的 {count} 個工具將從 Aether 移除。它的資料夾和程式會留在這台電腦上。",
+  "Kept.": "已保留。",
+  "Aether couldn’t save that. Nothing changed.":
+    "Aether 無法儲存。沒有任何變更。",
+  "Removed {name}.": "已移除 {name}。",
+  "{name} is already on.": "{name} 已經開啟。",
+  "{name} is already off.": "{name} 已經關閉。",
+  "{name} is on. Its tools ask you before each run.":
+    "{name} 已開啟。它的工具每次執行前都會詢問你。",
+  "{name} is off. Aether won’t start it.": "{name} 已關閉。Aether 不會啟動它。",
+  "There’s no server tool called {tool}.": "沒有名為 {tool} 的伺服器工具。",
+  "{tool} already runs without asking.": "{tool} 已經不詢問就執行。",
+  "{tool} already asks first.": "{tool} 已經會先詢問。",
+  "Let {tool} run without asking?": "讓 {tool} 不詢問就執行？",
+  "Only when it just reads. Aether can’t check what another program does: mark it only if you know it changes nothing.":
+    "僅當它只讀取時。Aether 無法檢查其他程式做了什麼：只有在你確定它不變更任何內容時才這樣標記。",
+  "Don’t ask": "不詢問",
+  "Keep asking": "繼續詢問",
+  "It still asks first.": "它仍會先詢問。",
+  "{tool} now runs without asking.": "{tool} 現在不詢問就執行。",
+  "{tool} asks first again.": "{tool} 又會先詢問了。",
+  "That isn’t a server tool Aether has.": "這不是 Aether 擁有的伺服器工具。",
+  "The tool’s values didn’t pass Aether’s checks, so it didn’t run.":
+    "該工具的值未通過 Aether 的檢查，因此沒有執行。",
+  "Another server tool is still running.": "另一個伺服器工具仍在執行。",
+  "{key}: {value}": "{key}：{value}",
+  "Run {tool} from {name}?": "執行 {name} 的 {tool}？",
+  "No values.": "沒有值。",
+  "Your AI asked for this. {program} runs it. What it answers is shown to you; Aether doesn’t act on it.":
+    "這是你的 AI 要求的。由 {program} 執行。它的回答會顯示給你；Aether 不會據此行動。",
+  "Not run.": "未執行。",
+  "Aether couldn’t write its journal, so the tool didn’t run.":
+    "Aether 無法寫入日誌，因此該工具沒有執行。",
+  "{name} now offers different tools, so Aether turned it off. Add it again to see them.":
+    "{name} 現在提供不同的工具，因此 Aether 關閉了它。重新新增即可查看。",
+  "{name} didn’t answer in time, so Aether ended it.":
+    "{name} 沒有及時回答，因此 Aether 結束了它。",
+  "{name} sent too much, so Aether ended it.":
+    "{name} 傳送的內容太多，因此 Aether 結束了它。",
+  "{name} couldn’t run the tool.": "{name} 無法執行該工具。",
+  "{name} said the tool failed:": "{name} 表示該工具失敗了：",
+  "{name} answered:": "{name} 的回答：",
+  "(No words.)": "（沒有文字。）",
+  "(Shortened.)": "（已縮短。）",
+  "({count} parts that aren’t words weren’t shown.)":
+    "（有 {count} 個非文字部分沒有顯示。）",
 };
 
 const translations = {

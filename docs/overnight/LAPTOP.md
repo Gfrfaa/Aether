@@ -323,3 +323,12 @@ Skills the person adds from their own folders (PRODUCT.md SKILL-1 to SKILL-14). 
 | #   | Check | Pass when |
 | --- | ----- | --------- |
 | 81  | Type `add skill C:\Skills\Tidy` and press **Cancel**, then again and press **Add**. Open Settings → **Skills**, open the skill, turn it off and on. Press **Add a skill…** and pick the second folder. Edit `%APPDATA%\Aether\skills\<id>.md` by hand and open the page again. Type `run skill Tidy notes with Groceries` and press **Run**, then **Allow** each step. Say “run skill Tidy notes with Groceries” aloud. With Claude signed in, ask “tidy notes about the meeting” in Notepad | The approval window shows the description, each tool with its tier, the words and the steps; Cancel keeps nothing in `store.json` and no file in `skills\`. The second folder is refused with “SKILL.md has code in it” and nothing is asked. The hand-edited copy shows “Changed since you approved it, off”, and turning it on shows it whole again. The run shows “type “Groceries”” first and each step still asks; said aloud, Aether says to type it. Note the page in Korean and Chinese. Untested on Windows until this row passes |
+
+## Tool servers (MCP, row 82)
+
+Phase 6, K5 and K6 (PRODUCT.md MCP-1 to MCP-14). Use a harmless local server, for example the reference "everything" or "filesystem" server run with `node.exe` against a scratch folder. Nothing here needs a key.
+
+| #   | Check | Pass when |
+| --- | ----- | --------- |
+| 82  | Type `add mcp server scratch "C:\Program Files\nodejs\node.exe" <path to the server's .js file> <scratch folder>`, press **Start it**, then **Add server**. Ask Claude to use one of its tools; press **Run** once and **Don’t run** once. Ask again and press Stop while it runs. Open Settings › Set up, press **Turn off**, ask again; then **Remove** and **Keep it**, then **Remove** again. Try `add mcp server bad C:\Windows\System32\cmd.exe`. Check Task Manager after each step | The two questions show the exact program, arguments, folder and tools. Run shows “scratch answered:” and the tool’s words; Don’t run runs nothing. Stop ends at once and no `node.exe` stays in Task Manager after any step. Turned off, Claude isn’t offered its tools. Keep it keeps it; Remove removes it. `cmd.exe` is refused with “Aether never starts a command shell…” |
+

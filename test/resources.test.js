@@ -176,6 +176,7 @@ test("every kind of child process is ended on quit", async () => {
     "device-changer",
     "device-helper",
     "device-tier2",
+    "mcp",
     "model-client",
     "ocr-worker",
     "on-device",

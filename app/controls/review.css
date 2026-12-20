@@ -33,6 +33,8 @@ section {
   max-height: 160px;
   overflow: auto;
   white-space: pre-wrap;
+  /* A long path or value wraps instead of hiding past the edge. */
+  overflow-wrap: anywhere;
 }
 #picture {
   background: var(--color-well);
