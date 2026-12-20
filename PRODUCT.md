@@ -208,6 +208,58 @@ Ask for something new while Aether is working and the task in front keeps going.
 
 **Code and tests.** [task.js](app/task.js) (`Tasks`: `enqueue`, `startable`, `begin`, `useTool`, `claude`, `pause`, `resume`, `stop`, `move`, `cancelAll`, `restore`, `view`), [checkpoint.js](app/checkpoint.js) (`queued`, history), [main.js](app/main.js) (`run`, `drain`, `runBackground`, `taskAction`, `emergencyStop`, the `task` channel), [bar.js](app/bar.js) (`taskSheet`). Tests: [queue](test/queue.test.js), [task wiring](test/task-wiring.test.js), [checkpoint](test/checkpoint.test.js), [preload](test/preload.test.js), [IPC guard](test/ipc-guard.test.js).
 
+### Which part answers (the router)
+
+Before anything is sent anywhere, plain code on your computer picks one rung of a ladder for what you typed ([router.js](app/router.js)). It never asks a model which rung. The stop is always first; then a built-in command or a number; then a question or change about this computer; then a saved workflow or learned procedure; then a plan you kept (none can be kept yet, so this rung never matches); pointing at a control by name; and only what is left goes to Claude. Claude’s fast and strongest models, and local models, aren’t available yet: everything that reaches Claude uses its usual model. Start with “use Claude for this:” (or say it at the end, “Claude로:” or “用Claude：”) to send a built-in command’s words to Claude instead.
+
+A sentence made only of built-in commands, such as “volume up and open Notepad”, could be several commands or one task. Aether asks once, sends nothing and leaves the words in the field. A command that is only part of a bigger request, such as “open my downloads and sort them”, is that bigger request and goes to Claude; it never runs on its own.
+
+| Rule        | What must stay true                                                                                                                                                                                                                     |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **ROUTE-1** | The router is plain code with no model and no network. It decides the rung and nothing else: never an approval, a permission tier or a lane. Those stay with the tool list, the approval window and the queue.                         |
+| **ROUTE-2** | The stop, built-in commands, numbers, device questions and changes, saved workflows and learned procedures, and kept plans never reach Claude ([RUN-1](#rules)). A whole built-in command typed during a Claude task doesn’t disturb it. |
+| **ROUTE-3** | Only your own words are routed: typed in the bar, heard, or one of Aether’s own buttons. A model’s reply, screen text, a file, a web page or the clipboard routes nowhere. A request can’t carry a rung, tier, lane or approval.        |
+| **ROUTE-4** | A sentence made only of built-in commands asks one short question and sends nothing. Nothing ambiguous is guessed or sent to Claude silently.                                                                                          |
+| **ROUTE-5** | “Use Claude for this” (before or after, and in Korean and Chinese) sends the rest to Claude. It never skips the stop.                                                                                                                 |
+| **ROUTE-6** | Aether counts how many requests each rung handled, as numbers only (names and durations in the performance log, never words).                                                                                                          |
+| **ROUTE-7** | A local rung that fails says so. Its request is never sent on to Claude or another cloud service by itself.                                                                                                                             |
+| **ROUTE-8** | Heard words keep their limits: schedules, playbooks, modes and recordings still start only from typed words.                                                                                                                            |
+
+### Adding to a task, or a new one
+
+You often give a job in parts. Aether sorts each new thing you type against your own tasks ([sort.js](app/sort.js)), with plain rules and no model: more detail for the same job (“and make it bold”), a change to it (“no, the other folder”), a follow-on that uses its result (“now email that to me”), a new job, or a control word. Words that point back join the one task of yours they can mean: a live one, or the last one if it ended under 2 minutes ago (`sameTaskMinutes`, 1 to 30). The pill first says “Adding to: … · type “new task” to undo”, then each status line starts with that task’s name. Claude is told your earlier words and your new ones; nothing else. Typing **new task** undoes the join: a waiting task just forgets it, and a request that hasn’t done anything yet is asked again as a task of its own. If two of your tasks are live, or the last one was in another app, Aether asks instead of guessing; start with “new task:” to keep it separate, and that answer is remembered for that kind of phrase until the emergency stop. A change to a task that is still running waits behind it for now; press Stop first to change it at once.
+
+| Rule       | What must stay true                                                                                                                                                                                                                                          |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **SORT-1** | Sorting is plain code with no model. It decides only which of your own tasks new words belong to; it never approves, schedules or changes a tier. Everything joined still goes through every check and question as any other request.                       |
+| **SORT-2** | Only your own words are sorted, and only your own foreground tasks can be joined: never a scheduled task, a task brought back after a restart, a model’s reply or screen text.                                                                               |
+| **SORT-3** | “Stop”, “never mind” and “forget it” stop the task in front like Stop. “Pause the task” and “hold on” pause your own task. A whole built-in command wins (“pause” alone is the media key). “Carry on”, skip, slower and undo pass on as before: only Carry on carries a task on ([CHECKPOINT-1](#carrying-on-a-paused-task)). None of them approves anything, and they work with Claude unavailable. |
+| **SORT-4** | Words that end open (a trailing “and”, “and then”, comma or “, after that”) start nothing. They stay in the field to finish.                                                                                                                                  |
+| **SORT-5** | When two of your tasks fit, or the one task was in another app, Aether asks instead of guessing.                                                                                                                                                             |
+| **SORT-6** | A join is always shown, and “new task” undoes it. Once Aether acted on the joined request, nothing is stopped or repeated by itself: it says to stop it and ask again.                                                                                       |
+| **SORT-7** | Joins and your answers are in memory only, never in the store, and the emergency stop clears them; nothing that ended before it is joined.                                                                                                                  |
+| **SORT-8** | A whole built-in command is a new task of its own and never disturbs the current one.                                                                                                                                                                       |
+
+#### Screens
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="design/screens/pill-route-ask.jpg" width="280" alt="Built-in commands only"><br>Built-in commands only<br><code>pill-route-ask</code></td>
+<td align="center" width="33%"><img src="design/screens/pill-sort-wait.jpg" width="280" alt="Half an instruction"><br>Half an instruction<br><code>pill-sort-wait</code></td>
+<td align="center" width="33%"><img src="design/screens/pill-sort-ask.jpg" width="280" alt="Add to it, or a new task?"><br>Add to it, or a new task?<br><code>pill-sort-ask</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/pill-sort-two.jpg" width="280" alt="Two tasks fit"><br>Two tasks fit<br><code>pill-sort-two</code></td>
+<td align="center" width="33%"><img src="design/screens/pill-sort-joined.jpg" width="280" alt="Adding to a task"><br>Adding to a task<br><code>pill-sort-joined</code></td>
+<td align="center" width="33%"><img src="design/screens/pill-sort-separated.jpg" width="280" alt="Kept separate"><br>Kept separate<br><code>pill-sort-separated</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/pill-sort-too-late.jpg" width="280" alt="Too late to separate"><br>Too late to separate<br><code>pill-sort-too-late</code></td>
+</tr>
+</table>
+
+**Code and tests.** [router.js](app/router.js), [sort.js](app/sort.js), [route-wiring.js](app/route-wiring.js), [main.js](app/main.js) (`run`, the `command` handler, the heard-words check, `emergencyStop`). Tests: [router](test/router.test.js), [sort](test/sort.test.js), [route wiring](test/route-wiring.test.js), [Claude wiring](test/claude-wiring.test.js), [task wiring](test/task-wiring.test.js). Screens: `pill-route-ask`, `pill-sort-wait`, `pill-sort-ask`, `pill-sort-two`, `pill-sort-joined`, `pill-sort-separated`, `pill-sort-too-late`.
+
 **Code and tests.** [main.js](app/main.js) decides what happens and carries out each step. [commands.js](app/commands.js) recognizes commands and checks every batch. [task.js](app/task.js) keeps the record. Tests: [task](test/task.test.js), [ui-state wiring](test/ui-state-wiring.test.js). Tests: [core](test/core.test.js), [typed command](test/typed-command.test.js), [chat completions](test/chat-completions.test.js).
 
 ## Setup
