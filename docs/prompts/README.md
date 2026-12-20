@@ -1,6 +1,6 @@
 # Prompts
 
-Each subphase of SkyFall is run from a written prompt, kept here. The lead session plans and writes the prompt, Opus agents build, and a fresh reviewer checks the diff against the prompt and these rules.
+Each subphase of SkyFall is run from a written prompt, kept here. From 2026-12-20 (owner's choice): **Codex plans** and writes the prompt, **Claude's Opus agents build**, and **Codex reviews** the diff against the prompt and these rules. Fable is not used. See `docs/COORDINATION.md`.
 
 ## Rules that do not change
 

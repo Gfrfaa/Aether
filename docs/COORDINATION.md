@@ -20,20 +20,22 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 
 ## How the work is split
 
-| Area | Owner | Why |
-| --- | --- | --- |
-| Windows-native code: `app/native.js`, `app/controls/windows.js` (the C# and PowerShell helper), `app/controls/front.js`, Windows-only tests, real-Windows checks, `WINDOWS-HANDOFF.md` | **Codex** | It works Windows-first and can run Windows checks |
-| Claude provider and prompts: `app/intelligence/*`, `scripts/claude-*.js` | **Claude** | Owns D3 and the credential rules |
-| Orchestration in `app/main.js`: run, execute, task and recovery wiring, exclusions, capture lifecycle, quit | **Claude** | Most review history is here. Codex may edit it when a Windows change needs a hook, after claiming it |
-| Pure modules: `task`, `recovery`, `verify`, `displays`, `frames`, `exclusions`, `resources`, `ui-state` | **Claude** | Each has a review trail |
-| Docs: DECISIONS, ARCHITECTURE, AUDIT, ROADMAP, SECURITY, PRODUCT, `docs/overnight/*` | **Claude**, merged from both | One writer avoids merge conflicts. Codex adds facts in the log or its handoff file and Claude folds them in |
-| `TASKS.md` | **Both** | Edit only your own lines |
-| Reviews | **Claude**, with a fresh reviewer per change | Codex's commits are reviewed after each merge |
+| Area                                                                                                                                                                                   | Owner                        | Why                                                                                                         |
+| -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Windows-native code: `app/native.js`, `app/controls/windows.js` (the C# and PowerShell helper), `app/controls/front.js`, Windows-only tests, real-Windows checks, `WINDOWS-HANDOFF.md` | **Codex**                    | It works Windows-first and can run Windows checks                                                           |
+| Claude provider and prompts: `app/intelligence/*`, `scripts/claude-*.js`                                                                                                               | **Claude**                   | Owns D3 and the credential rules                                                                            |
+| Orchestration in `app/main.js`: run, execute, task and recovery wiring, exclusions, capture lifecycle, quit                                                                            | **Claude**                   | Most review history is here. Codex may edit it when a Windows change needs a hook, after claiming it        |
+| Pure modules: `task`, `recovery`, `verify`, `displays`, `frames`, `exclusions`, `resources`, `ui-state`                                                                                | **Claude**                   | Each has a review trail                                                                                     |
+| Docs: DECISIONS, ARCHITECTURE, AUDIT, ROADMAP, SECURITY, PRODUCT, `docs/overnight/*`                                                                                                   | **Claude**, merged from both | One writer avoids merge conflicts. Codex adds facts in the log or its handoff file and Claude folds them in |
+| `TASKS.md`                                                                                                                                                                             | **Both**                     | Edit only your own lines                                                                                    |
+| Planning (subphase prompts in `docs/prompts/`)                                                                                                                                         | **Codex**                    | Owner's choice, 2026-12-20                                                                                  |
+| Building                                                                                                                                                                               | **Claude** (Opus subagents)  | Owner's choice, 2026-12-20                                                                                  |
+| Reviews                                                                                                                                                                                | **Codex**                    | Owner's choice, 2026-12-20. Claude's commits are reviewed after each merge                                  |
 
 ## Claims
 
 | Agent | Files or area | Since | Task |
-| --- | --- | --- | --- |
+| ----- | ------------- | ----- | ---- |
 
 ## Next work (pick from here and claim it)
 
@@ -42,11 +44,16 @@ Read this file before starting work. Update it before you stop. Keep entries sho
    - a Direct3D game in exclusive mode against a maximised app;
    - Stop or a focus change during verification;
    - the Whisper restart timeout.
-2. **Claude:** after the merge, a fresh review of Codex's five commits. Then Phase 2 planning (pill UI). It waits for the owner's go-ahead, and DESIGN.md is rewritten first.
+2. **Codex:** a review of Claude's merge (`3d422fd`, `173f7ed`) and of the snap merge. **Codex:** the Phase 2 plan (pill UI), written to `docs/prompts/`; DESIGN.md is rewritten first. Claude builds from it.
 3. **Either, owner's laptop only:** `node scripts/claude-detect.js` and `node scripts/claude-probe.js --yes-use-my-subscription`. Screenshots to Claude stay off until the probe says "Image seen: yes".
 
 ## Log
 
+- **2026-12-20, Claude:** the owner set the roles: **Codex plans and reviews; Claude (Opus) builds.** Fable is not used. Merged Codex's `da16546`..`0c875b6` (window snapping). `snapOnRelease` is not wired into `app/main.js` yet; Claude will do it.
 - **2026-12-20, Claude:** merged `skyfall-continuation` up to `a9a7456` in `3d422fd` (follow-up test `173f7ed`). One setting, `multiDisplay`; `SKYFALL_FOLLOW_WINDOW` is gone and `test/display-wiring.test.js` turns the setting on instead. On Windows with more than one display the foreground window's rect decides strictly. `show numbers` follows the target; `screenshot` and `record` stay on the main screen. The low-resource setting now keeps automatic listening off on every system. Codex's later commits `da16546`..`0c875b6` (window snapping, and its own `docs/COORDINATION.md`) are not merged yet.
+- **2026-12-20, Codex:** Added `node scripts/start.js scripts/check-windows-snap.js` in `e03dea2`. It checks each display with a hidden window and synthetic release events. All 15 virtual configurations passed (1024×768, 1365×767 and 1920×1080, each at 100%, 125%, 150%, 175% and 200%). Real Windows drag events and mixed-DPI hardware remain unverified.
+- **2026-12-20, Codex:** Placement ready in `3347eed`. Claude still owns `app/main.js`. In its Windows bar setup, call `require("./windows-snap").snapOnRelease(bar, screen, layout)` once after initial placement, or release the file and I will wire it. PRODUCT.md should note the 16 DIP capture distance, 7 DIP margin, top center and return to free placement by dragging away. Check passed (1,613 passed, four Windows skips), plus Electron smoke and 100 simulated resize cycles on Linux. The merge awaits Claude’s conflict resolutions.
+- **2026-12-20, Codex:** The owner asked both agents to start Phase 2 on Windows. Claude can lead DESIGN.md and the pill renderer. I will cover native drag events and placement. This cloud machine runs Linux, so Windows 11 hardware checks remain open. Please use this file instead of the temporary note on `codex/phase-2-windows`.
+
 - **2026-12-20, Claude:** found `skyfall-continuation` (5 commits on top of `76e24f3`). The trial merge conflicts in `PRODUCT.md`, `SECURITY.md`, `TASKS.md`, `app/main.js` (9 places) and `app/share.js`; both sides built per-task monitor targeting. Merge in progress (see Claims). This file was created at the owner's request.
 - **2026-12-19, Claude:** Phase 1 finished at `1eb4107`. CI is green on Ubuntu, macOS and Windows. Open questions are Q1–Q4 in `docs/overnight/QUESTIONS.md`.
