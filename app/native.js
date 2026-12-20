@@ -191,6 +191,11 @@ function windows() {
   const extended = new Set([
     33, 34, 35, 36, 37, 38, 39, 40, 46, 0xad, 0xae, 0xaf, 0xb0, 0xb1, 0xb3,
   ]);
+  // Keys SkyFall pressed and hasn't let go of, and the buttons of a click
+  // Windows took only part of. The input lease lets go of them when it ends
+  // (releaseHeld).
+  const pressed = new Map();
+  const buttons = new Set();
   function key(code, down, unicode = false) {
     const b = Buffer.alloc(40);
     b.writeUInt32LE(1);
@@ -200,6 +205,9 @@ function windows() {
       12,
     );
     if (!send(1, b, 40)) throw Error("Windows blocked input to this window.");
+    const id = code + (unicode ? "u" : "");
+    if (down) pressed.set(id, [code, unicode]);
+    else pressed.delete(id);
   }
   // The taskbar has the keyboard for a moment while it moves between apps.
   function passing(window) {
@@ -288,8 +296,29 @@ function windows() {
       const area = [76, 77, 78, 79].map((index) => metric(index));
       const events = windowsClick(p, area, flag, count);
       const size = events.length / 40;
-      if (send(size, events, 40) !== size)
+      const taken = send(size, events, 40);
+      if (taken !== size) {
+        // The move, then presses and releases in turn: an even count ends
+        // on a press.
+        if (taken >= 2 && taken % 2 === 0) buttons.add(flag);
         throw Error("Windows blocked input to this window.");
+      }
+    },
+    releaseHeld() {
+      for (const [id, [code, unicode]] of [...pressed].reverse()) {
+        pressed.delete(id);
+        try {
+          key(code, false, unicode);
+        } catch {
+          // Windows refused. Nothing else can let go of it.
+        }
+      }
+      for (const flag of buttons) {
+        const up = Buffer.alloc(40); // A mouse event: type 0.
+        up.writeUInt32LE(flag * 2, 20);
+        send(1, up, 40);
+      }
+      buttons.clear();
     },
     scroll: (dy) => mouse(2048, 0, 0, -dy >>> 0, 0),
     key: (code, down) => key(code, down),

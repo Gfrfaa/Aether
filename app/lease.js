@@ -1,0 +1,196 @@
+// The input lease (Phase 7B): who holds the mouse and keyboard. One holder at
+// a time, and nothing sends input without the token it was granted. The
+// desktop driver goes in once; what comes out is `view`, which reads the
+// desktop but throws on every input method, and a driver bound to one token
+// for each holder. Pure: it keeps no file and starts nothing, so a restart
+// begins with no holder.
+const { setTimeout: wait } = require("node:timers/promises");
+
+// Everything that reaches another app: pointer, keys, wheel, paste, a window
+// brought to the front or resized, and the pointer held in place.
+const inputMethods = Object.freeze([
+  "move",
+  "click",
+  "scroll",
+  "key",
+  "type",
+  "press",
+  "paste",
+  "focus",
+  "showWindow",
+  "pin",
+]);
+
+const messages = {
+  held: "Paused · Another action is pending.",
+  waiting: "Waiting for you · This needs the mouse and keyboard.",
+  busy: "Paused · You were using the computer, so SkyFall did nothing. Ask again.",
+  // A holder that ended: the stop, takeover or error that ended it says why.
+  ended: "Cancelled",
+  stopped: "Cancelled",
+  "no-lease": "Cancelled",
+};
+const refusal = (code) => Object.assign(Error(messages[code]), { code });
+
+// `activity()` names what the person is doing ("typing", "pressing",
+// "moving", "fullScreen") or returns null. A holder that asks with `wait`
+// is granted only after `quiet` ms without any, and gives up after
+// `patience` ms.
+function createLease({
+  driver,
+  activity = () => null,
+  delay = wait,
+  now = () => performance.now(),
+  quiet = 400,
+  patience = 30_000,
+  poll = 50,
+} = {}) {
+  let holder = null;
+  // The one request that waits for the person, if any.
+  let waiter = null;
+  // Keys pressed down through a lease and not yet up, oldest first.
+  const down = new Map();
+
+  // Every key SkyFall holds goes up, then the driver lets go of its own, then
+  // the pointer is free again. One failure doesn't stop the rest.
+  function releaseHeld() {
+    for (const code of [...down.keys()].reverse()) {
+      try {
+        driver.key(code, false, 0);
+      } catch {
+        // The driver's own release below tries again.
+      }
+    }
+    down.clear();
+    for (const step of ["releaseHeld", "unpin"])
+      try {
+        driver[step]?.();
+      } catch {
+        // Nothing more can be done for this one.
+      }
+  }
+
+  const view = Object.create(driver);
+  for (const name of inputMethods)
+    view[name] = () => {
+      throw refusal("no-lease");
+    };
+
+  const live = (token) => !!holder && holder.token === token;
+  function bind(token) {
+    const input = Object.create(view);
+    const assert = () => {
+      if (!live(token)) throw refusal("ended");
+    };
+    for (const name of inputMethods)
+      input[name] = (...args) => {
+        assert();
+        if (name === "key") {
+          if (args[1]) down.set(args[0], true);
+          else down.delete(args[0]);
+        }
+        return driver[name](...args);
+      };
+    Object.assign(input, {
+      live: () => live(token),
+      assert,
+      // Work that sends input another way, such as a native button press.
+      run(fn) {
+        assert();
+        return fn();
+      },
+      end: (why) => end(token, why),
+    });
+    return input;
+  }
+  function grant(purpose) {
+    const token = Symbol(purpose);
+    holder = { token, purpose: String(purpose ?? "") };
+    return bind(token);
+  }
+  function refuseFirst(lane) {
+    if (lane !== "input") throw refusal("waiting");
+    if (holder || waiter) throw refusal("held");
+  }
+  function tryAcquire({ purpose, lane = "input" } = {}) {
+    refuseFirst(lane);
+    return grant(purpose);
+  }
+  async function acquire({
+    purpose,
+    lane = "input",
+    wait: waits = false,
+    signal,
+    onWait = () => {},
+  } = {}) {
+    refuseFirst(lane);
+    if (signal?.aborted) throw refusal("stopped");
+    if (!waits) return grant(purpose);
+    const me = (waiter = { stopped: false });
+    try {
+      const look = () => {
+        try {
+          return activity();
+        } catch {
+          throw refusal("busy");
+        }
+      };
+      let reason = look();
+      if (reason) {
+        const started = now();
+        let quietSince = null,
+          said = reason;
+        onWait(reason);
+        for (;;) {
+          await delay(poll);
+          if (me.stopped || signal?.aborted) throw refusal("stopped");
+          reason = look();
+          if (reason) {
+            quietSince = null;
+            if (reason !== said) onWait((said = reason));
+          } else {
+            quietSince ??= now();
+            if (now() - quietSince >= quiet) break;
+          }
+          if (now() - started >= patience) throw refusal("busy");
+        }
+      }
+      if (me.stopped || signal?.aborted) throw refusal("stopped");
+      waiter = null;
+      return grant(purpose);
+    } finally {
+      if (waiter === me) waiter = null;
+    }
+  }
+  // The holder's own end: finished, failed, taken over. An old token ends
+  // nothing.
+  function end(token, _why) {
+    if (!live(token)) return false;
+    holder = null;
+    releaseHeld();
+    return true;
+  }
+  // Stop, the emergency stop, a new request, quit or a crash: whoever holds
+  // or waits is ended, and held keys are let go even when nobody held it.
+  function revoke(_why) {
+    const had = !!holder;
+    holder = null;
+    if (waiter) waiter.stopped = true;
+    waiter = null;
+    releaseHeld();
+    return had;
+  }
+  return {
+    view,
+    acquire,
+    tryAcquire,
+    revoke,
+    state: () => ({
+      held: !!holder,
+      purpose: holder?.purpose ?? null,
+      waiting: !!waiter,
+    }),
+  };
+}
+
+module.exports = { createLease, inputMethods, messages };
