@@ -439,3 +439,32 @@ test("the act() path and the command line check steps through the registry", () 
     assert.match(source, /checkSteps\(steps\)/, file);
   }
 });
+
+test("only app/commands.js can mark a step as allowed to press a system key", () => {
+  const commands = require("../app/commands");
+  assert.equal(commands.trusted, undefined);
+  const app = path.join(__dirname, "../app");
+  const files = (dir) =>
+    fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) return files(full);
+      return entry.name.endsWith(".js") ? [full] : [];
+    });
+  for (const file of files(app)) {
+    if (file === path.join(app, "commands.js")) continue;
+    const source = fs.readFileSync(file, "utf8");
+    const name = path.relative(app, file);
+    // Nothing asks commands.js for it, by name or by property.
+    assert.doesNotMatch(source, /\.trusted\b/, name);
+    for (const [, names] of source.matchAll(
+      /\{([^}]*)\}\s*=\s*require\(\s*["'][./]*commands(?:\.js)?["']\s*\)/g,
+    ))
+      assert.doesNotMatch(names, /\btrusted\b/, name);
+  }
+  // The one place trust moves to a copy is validateCopy(), with the object
+  // local() made.
+  for (const file of ["tools/builtin.js"]) {
+    const source = fs.readFileSync(path.join(app, file), "utf8");
+    assert.match(source, /validateCopy\(\{ action, \.\.\.rest \}, context\)/);
+  }
+});

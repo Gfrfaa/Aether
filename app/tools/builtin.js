@@ -6,7 +6,7 @@
 // do the work, behind the same guard, cost and approval rules. Add a tool by
 // adding it to this list and nowhere else.
 
-const { actions, validate, trusted, stillTrusted } = require("../commands");
+const { actions, validateCopy } = require("../commands");
 const { effects } = require("../controls/cost");
 
 const position = { type: "number", min: 0, max: 1000 };
@@ -92,10 +92,7 @@ const desktop = actions.map((action) => {
     // trust local() gave that exact object, and nothing else can gain it.
     rules(args, context) {
       const { effect, ...rest } = args;
-      const copy = { action, ...rest };
-      if (context && stillTrusted(context) && context.text === copy.text)
-        trusted(copy);
-      const [step] = validate([copy]);
+      const step = validateCopy({ action, ...rest }, context);
       const { action: _action, ...checked } = step;
       return { ...checked, effect };
     },

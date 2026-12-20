@@ -217,6 +217,20 @@ function stillTrusted(step) {
     own.has(step) && step.action === "press" && own.get(step) === step.text
   );
 }
+// validate() for a fresh copy of a step, such as the registry's rebuilt
+// args. The copy may press a system key only when `from` is still the
+// trusted object local() made and names the same key. Trust is given here
+// and nowhere else: `trusted` itself is not exported.
+function validateCopy(copy, from) {
+  if (
+    from &&
+    stillTrusted(from) &&
+    copy?.action === from.action &&
+    copy.text === from.text
+  )
+    trusted(copy);
+  return validate([copy])[0];
+}
 const chineseCommands = (language = "auto") =>
   ["auto", "zh", "zh-Hans", "zh-Hant"].includes(language);
 const arrows = { 左: "left", 右: "right", 上: "up", 下: "down" };
@@ -567,8 +581,8 @@ module.exports = {
   folders,
   validate,
   actions,
-  trusted,
   stillTrusted,
+  validateCopy,
   tool,
   maxSteps,
 };
