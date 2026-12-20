@@ -448,6 +448,7 @@ module.exports = {
   programs,
   folders,
   validate,
+  actions,
   tool,
   maxSteps,
 };

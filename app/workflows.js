@@ -9,6 +9,7 @@ const {
   withoutCommandPrefix,
 } = require("./commands");
 const { findLabel, hit } = require("./controls/map");
+const { registry } = require("./tools/registry");
 
 // Reserve these prefixes even on a typo in the arguments. Never forward a
 // malformed definition or a missing workflow's inputs to the model.
@@ -26,6 +27,24 @@ function json(text) {
   }
 }
 
+// A step is runnable only if it is a registered tool call. The step keeps its
+// own shape; the registry decides whether it may exist at all. Local commands
+// carry no `effect`, so "none" is checked, and cost.js still decides asking.
+const labelTools = {
+  click: "workflow.click_named",
+  "wait for": "workflow.wait_for",
+  expect: "workflow.expect",
+};
+function registered(step) {
+  const { action, field: _field, ...args } = step;
+  const name = labelTools[action] ?? "desktop." + action;
+  const result = registry.check(
+    name,
+    labelTools[action] ? args : { effect: "none", ...args },
+  );
+  if (!result.ok) throw Error("Unknown workflow step.");
+}
+
 function compile(lines) {
   if (!Array.isArray(lines) || !lines.length || lines.length > maxSteps)
     throw Error("Expected 1–" + maxSteps + " workflow steps.");
@@ -34,12 +53,17 @@ function compile(lines) {
     if (typeof line !== "string" || line.length > 5000)
       throw Error("Expected a local command.");
     const command = line.trim();
-    if (/^wait$/i.test(command)) return { action: "wait" };
+    if (/^wait$/i.test(command)) {
+      const step = { action: "wait" };
+      registered(step);
+      return step;
+    }
     const target = /^(click|wait for|expect) (.+)$/i.exec(command);
     const step = target
       ? { action: target[1].toLowerCase(), text: target[2].trim() }
       : local(command, "auto");
     if (!step) throw Error("Unknown workflow step.");
+    if (target) registered(step);
     const field = /^\{\{([a-z][a-z0-9_]{0,31})\}\}$/i.exec(step.text || "");
     if (field && (target || step.action === "type")) {
       fields.add(field[1]);
@@ -47,7 +71,10 @@ function compile(lines) {
     } else if (step.action === "type" || /[{}]/.test(line)) {
       throw Error("Use a separate input such as type {{query}}.");
     }
-    if (!target) validate([step]);
+    if (!target) {
+      validate([step]);
+      registered(step);
+    }
     return step;
   });
   return { steps, fields: [...fields] };
@@ -236,4 +263,4 @@ async function workflow(text, options) {
   return replay(bind(compile(workflows[name]), argument, single), options);
 }
 
-module.exports = { isWorkflow, managesWorkflows, workflow };
+module.exports = { isWorkflow, managesWorkflows, workflow, _test: { compile } };
