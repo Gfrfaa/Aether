@@ -19,14 +19,15 @@ const english = {
   volumeup: [
     "volume up",
     "Volume up.",
-    "SkyFall, volume up",
+    "Aether, volume up",
+    "hey aether, turn up the volume",
     "hey skyfall, turn up the volume",
     "please turn the volume up",
     "Can you increase the volume, please?",
     "louder",
   ],
   volumedown: ["volume down", "turn the volume down", "lower the volume"],
-  volumemute: ["mute", "Mute the sound", "SkyFall, mute"],
+  volumemute: ["mute", "Mute the sound", "Aether, mute"],
   playpause: ["play", "pause", "Pause the music", "play/pause", "resume music"],
   nexttrack: ["next track", "next song", "skip this song"],
   previoustrack: ["previous track", "previous song"],
@@ -35,7 +36,7 @@ const english = {
     "minimize",
     "Minimise the window",
     "minimize this window",
-    "SkyFall, minimise the app",
+    "Aether, minimise the app",
   ],
   maximizewindow: ["maximise", "Maximize the window", "maximise my window"],
   restorewindow: ["restore the window", "restore window", "restore down"],
@@ -64,7 +65,7 @@ test("switching windows uses the platform's own switcher keys", () => {
       "next window",
       "switch to the next window",
       "go to next window",
-      "SkyFall, switch windows",
+      "Aether, switch windows",
     ])
       assert.deepEqual(local(text, "auto", platform), press(next), text);
     for (const text of ["previous window", "switch to the previous window"])
@@ -82,7 +83,7 @@ test("known folders open locally in English and Hindi", () => {
     for (const text of [
       "open " + name,
       "Open my " + name + " folder",
-      "SkyFall, open the " + name + " folder",
+      "Aether, open the " + name + " folder",
     ])
       assert.deepEqual(local(text), { action: "open", text: name }, text);
   }
@@ -122,6 +123,9 @@ test("every Hindi phrase is exact, survives spelling variants and stays in Hindi
           text,
           text + "।",
           text.normalize("NFD") + "!",
+          "Aether, " + text,
+          "ईथर, " + text,
+          // The name before the rename to Aether (D23) still works.
           "SkyFall, " + text,
           "स्काईफ़ॉल, " + text,
           "कृपया " + text,
@@ -151,7 +155,7 @@ test("stop and cancel are recognised, but never become a desktop step", () => {
     "stop",
     "Stop.",
     "cancel",
-    "SkyFall, stop",
+    "Aether, stop",
     "please cancel that",
     "stop the task",
     "Cancel this task!",
@@ -254,7 +258,7 @@ test("a model can't name the system keys, however it spells or copies them", () 
 
 test("LocalCommands returns trusted steps for the person's words", () => {
   const commands = new LocalCommands();
-  const step = commands.match("SkyFall, volume down", "auto");
+  const step = commands.match("Aether, volume down", "auto");
   assert.deepEqual(validate([step]), [press("volumedown")]);
   assert.deepEqual(validate([commands.peek("अगला गाना", "hi")]), [
     press("nexttrack"),

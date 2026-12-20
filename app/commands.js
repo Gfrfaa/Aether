@@ -124,9 +124,10 @@ function normalizeShortcut(value) {
 }
 
 // Workflows also accept these prefixes but their values are case-sensitive.
+// The app's name before the rename to Aether (D23) still works.
 function withoutCommandPrefix(input) {
   return input
-    .replace(/^(?:hey,?\s+)?(?:sky\s*fall|open\s*sky),?\s+/i, "")
+    .replace(/^(?:hey,?\s+)?(?:a?ether|sky\s*fall|open\s*sky),?\s+/i, "")
     .replace(/^(?:please,?\s+)?(?:can|could)\s+you\s+/i, "")
     .replace(/^please,?\s+/i, "");
 }
@@ -153,7 +154,10 @@ function hindi(input) {
     .replace(/[.!?।॥]+$/u, "")
     .trim();
   return text
-    .replace(/^(?:(?:hey|हे),? )?(?:sky ?fall|open ?sky|स्काई ?फॉल),? /u, "")
+    .replace(
+      /^(?:(?:hey|हे),? )?(?:a?ether|ईथर|sky ?fall|open ?sky|स्काई ?फॉल),? /u,
+      "",
+    )
     .replace(/^(?:please|कृपया),? /u, "")
     .replace(/,? (?:please|प्लीज|कृपया)$/u, "");
 }
@@ -304,7 +308,7 @@ function local(input, language, platform = process.platform) {
   return quickCommand(input, language);
 }
 
-// Questions about this computer that SkyFall answers itself, with no AI
+// Questions about this computer that Aether answers itself, with no AI
 // request (PRODUCT.md DEVICE-2). Whole phrases only: anything added to one,
 // such as "and close it", is not a device question and goes the usual way.
 // A question names one read-only tool and carries no arguments.
@@ -527,7 +531,7 @@ const tool = {
               type: "string",
               enum: effects,
               description:
-                "What this step itself causes. pay: buys, books or orders. delete: removes anything. send: sends, posts, publishes or shares. move: moves or renames files. run: runs a command. agree: accepts terms, installs or grants access. Otherwise none. SkyFall asks the person first.",
+                "What this step itself causes. pay: buys, books or orders. delete: removes anything. send: sends, posts, publishes or shares. move: moves or renames files. run: runs a command. agree: accepts terms, installs or grants access. Otherwise none. Aether asks the person first.",
             },
           },
         },
