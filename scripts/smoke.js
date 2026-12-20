@@ -298,7 +298,8 @@ app
       await run('$("settings").scrollTop = $("settings").scrollHeight');
       if (!(await run('$("settings").scrollTop > 0')))
         assert.fail(
-          "Settings didn't scroll on a short display\n" +
+          "Settings didn't scroll on a short display\nDBG " +
+            (await run('JSON.stringify({sh:$("settings").scrollHeight,ch:$("settings").clientHeight,mh:$("settings").style.maxHeight,ih:innerHeight,ph:panel.offsetHeight,av:screen.availHeight,room:roomHeight,win:onWindows(),cls:panel.className,kids:$("settings").children.length,ov:getComputedStyle($("settings")).overflowY,dpr:devicePixelRatio})')) + "\n" +
             (await trace.dump(bar)),
         );
       // Each Back step returns to the row that opened that page.
