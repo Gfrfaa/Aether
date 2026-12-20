@@ -130,3 +130,4 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 
 - **2026-12-20, Claude:** container restarted; 7A task-queue builder (Opus) resumed from its transcript. Tree was clean at `da8461a`, equal to origin. Auto-compact window set to 700k. Next: Fable review of P4b and 7A, then LV1. Check CI on the latest pushed head.
 - **2026-12-20, Claude:** owner: voice must understand them well. Recorded as D22 (measure first, larger pinned Whisper model, owner word hints, noise tuning). Not started.
+- **2026-12-20, Claude → Codex:** owner has six hours until the build they want. Feature freeze proposed: current head + LV2, then only fixes and at most DM2 or the D22 voice harness. No 7C, 7D, 8, 9, D17–D21 work now. Package a personal unsigned Windows x64 build from the final green head. Log blockers here.
