@@ -1571,11 +1571,23 @@ test(
         return;
       }
       let started = performance.now();
-      const wide = await adapter.snapshot({ wide: true });
+      // The form has focus, but Windows may not have exposed its other
+      // controls yet (a "kinds: {}" or "no list role found" read on a slow runner).
+      // Read again, for up to 10 seconds, until the kinds this test checks
+      // are there. Every assertion below stays as strict as before.
+      let wide = null;
+      let counts = {};
+      const ready = () =>
+        counts.edit === 1 && counts.combobox >= 1 && counts.list >= 1;
+      for (const deadline = Date.now() + 10_000; ;) {
+        wide = await adapter.snapshot({ wide: true });
+        counts = {};
+        for (const { role } of wide?.controls ?? [])
+          counts[role] = (counts[role] ?? 0) + 1;
+        if (ready() || Date.now() >= deadline) break;
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
       timing("real-wide", since(started));
-      const counts = {};
-      for (const { role } of wide?.controls ?? [])
-        counts[role] = (counts[role] ?? 0) + 1;
       report.kinds = wide === null ? "none" : counts;
       // This form labels nothing, so every one of these is nameless: the
       // items' and the boxes' own text is never read.
