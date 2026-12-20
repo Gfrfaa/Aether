@@ -11,6 +11,7 @@ const {
   BrowserWindow,
   clipboard,
   desktopCapturer,
+  globalShortcut,
   ipcMain,
   nativeImage,
   safeStorage,
@@ -868,6 +869,28 @@ app
     );
     await run('sky.invoke("set", "language", "auto")');
     console.log("Language selection and RTL labels passed");
+
+    // Push to talk (Phase 3C): choosing keys registers one global key, the
+    // open shortcut can't take them, and the bar's release does nothing while
+    // nothing listens. No microphone is used.
+    {
+      const keys = "Control+Alt+K";
+      const saved = await run(
+        `sky.invoke("shortcut", "change", "${keys}", "talk")`,
+      );
+      assert.equal(saved.value, keys);
+      await check(`prefs.talkKeys === "${keys}" && prefs.autoListen === false`);
+      assert(globalShortcut.isRegistered(keys));
+      const clash = await run(`sky.invoke("shortcut", "change", "${keys}")`);
+      assert.equal(clash.error, "taken");
+      assert.equal(clash.owner, "talk");
+      await run('sky.send("talk")');
+      assert(await run("!voice && !stream && !busy"));
+      await run('sky.invoke("shortcut", "clear", "", "talk")');
+      await check('prefs.talkKeys === ""');
+      assert(!globalShortcut.isRegistered(keys));
+      console.log("Push to talk key passed");
+    }
 
     // Speech that isn’t running yet says so, and typing still works.
     {
