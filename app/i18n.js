@@ -1006,6 +1006,69 @@ const korean = {
     "배터리가 많이 닳았습니다. 원래 용량의 {percent}%를 유지합니다.",
   "Windows has been running for {time} since it last started.":
     "Windows가 마지막으로 시작된 후 {time} 동안 실행 중입니다.",
+  // Schedules (Phase 7D).
+  "New schedule": "새 예약",
+  Schedule: "예약",
+  Schedules: "예약",
+  "Run now": "지금 실행",
+  Delete: "삭제",
+  "To make a schedule, type it in the bar.": "예약을 만들려면 바에 입력하세요.",
+  "Workflow {name}": "워크플로 {name}",
+  "{name} finished.": "{name}을(를) 마쳤습니다.",
+  "{name} failed.": "{name}에 실패했습니다.",
+  "{name} is waiting for you.": "{name}이(가) 사용자를 기다리고 있습니다.",
+  "{name} was missed while the laptop was off.":
+    "노트북이 꺼져 있는 동안 {name}을(를) 놓쳤습니다.",
+  "SkyFall couldn’t read that schedule. Try: schedule battery check daily at 9:00.":
+    "SkyFall이 그 예약을 읽지 못했습니다. 예: schedule battery check daily at 9:00",
+  "That schedule wasn’t approved in time. Type it again.":
+    "그 예약은 제때 승인되지 않았습니다. 다시 입력하세요.",
+  "It changed before you approved it. Type it again.":
+    "승인하기 전에 바뀌었습니다. 다시 입력하세요.",
+  "SkyFall keeps at most 100 schedules. Delete one first.":
+    "SkyFall은 예약을 최대 100개까지 보관합니다. 먼저 하나를 삭제하세요.",
+  "There is no saved workflow with that name.":
+    "그 이름의 저장된 워크플로가 없습니다.",
+  "A workflow that needs inputs can’t be scheduled.":
+    "입력이 필요한 워크플로는 예약할 수 없습니다.",
+  "Only the procedure’s own Tier 2 steps can be named.":
+    "그 절차 안의 2단계 단계만 지정할 수 있습니다.",
+  "SkyFall can’t schedule that.": "SkyFall은 그것을 예약할 수 없습니다.",
+  "Battery check": "배터리 확인",
+  "Processor check": "프로세서 확인",
+  "Memory check": "메모리 확인",
+  "Graphics check": "그래픽 확인",
+  "Disk check": "디스크 확인",
+  "Uptime check": "가동 시간 확인",
+  "Once, {time}": "한 번, {time}",
+  "Every day at {time}": "매일 {time}",
+  "Every {day} at {time}": "매주 {day} {time}",
+  "When you sign in": "로그인할 때",
+  "When the laptop wakes": "노트북이 깨어날 때",
+  "When it is plugged in": "전원에 연결될 때",
+  "Failed.": "실패했습니다.",
+  "Skipped: the battery was low.": "건너뜀: 배터리가 부족했습니다.",
+  "Skipped.": "건너뛰었습니다.",
+  "Missed while the laptop was off.": "노트북이 꺼져 있는 동안 놓쳤습니다.",
+  "Waiting for you.": "사용자를 기다리는 중입니다.",
+  "Waiting for you: it needs the mouse and keyboard.":
+    "사용자를 기다리는 중: 마우스와 키보드가 필요합니다.",
+  "Waiting for you: it changed since you approved it.":
+    "사용자를 기다리는 중: 승인한 뒤 바뀌었습니다.",
+  "Waiting for you: the workflow is gone.":
+    "사용자를 기다리는 중: 워크플로가 없어졌습니다.",
+  "Waiting for you: it changes something you didn’t name.":
+    "사용자를 기다리는 중: 지정하지 않은 것을 바꿉니다.",
+  "Waiting for you: this asks every time.":
+    "사용자를 기다리는 중: 매번 묻는 작업입니다.",
+  "You ran it.": "직접 실행했습니다.",
+  "Next: {time}": "다음: {time}",
+  "It runs by itself and only reads. If the laptop is off then, it runs once later.":
+    "혼자 실행되며 읽기만 합니다. 그때 노트북이 꺼져 있으면 나중에 한 번 실행됩니다.",
+  "It runs by itself and only reads. If the laptop is off then, it is skipped.":
+    "혼자 실행되며 읽기만 합니다. 그때 노트북이 꺼져 있으면 건너뜁니다.",
+  "It will wait for you to press Run now.":
+    "‘지금 실행’을 누를 때까지 기다립니다.",
 };
 
 const simplifiedChinese = {
@@ -2006,6 +2069,65 @@ const simplifiedChinese = {
     "电池损耗严重：容量为原始容量的 {percent}%。",
   "Windows has been running for {time} since it last started.":
     "Windows 自上次启动以来已运行 {time}。",
+  // Schedules (Phase 7D).
+  "New schedule": "新计划",
+  Schedule: "计划",
+  Schedules: "计划",
+  "Run now": "立即运行",
+  Delete: "删除",
+  "To make a schedule, type it in the bar.": "要创建计划，请在栏中输入。",
+  "Workflow {name}": "工作流 {name}",
+  "{name} finished.": "{name} 已完成。",
+  "{name} failed.": "{name} 失败了。",
+  "{name} is waiting for you.": "{name} 正在等你。",
+  "{name} was missed while the laptop was off.":
+    "笔记本电脑关闭期间错过了 {name}。",
+  "SkyFall couldn’t read that schedule. Try: schedule battery check daily at 9:00.":
+    "SkyFall 无法读懂这个计划。试试：schedule battery check daily at 9:00",
+  "That schedule wasn’t approved in time. Type it again.":
+    "这个计划没有及时批准。请重新输入。",
+  "It changed before you approved it. Type it again.":
+    "在你批准之前它已更改。请重新输入。",
+  "SkyFall keeps at most 100 schedules. Delete one first.":
+    "SkyFall 最多保留 100 个计划。请先删除一个。",
+  "There is no saved workflow with that name.": "没有这个名称的已保存工作流。",
+  "A workflow that needs inputs can’t be scheduled.":
+    "需要输入的工作流无法加入计划。",
+  "Only the procedure’s own Tier 2 steps can be named.":
+    "只能指定该流程自己的第 2 级步骤。",
+  "SkyFall can’t schedule that.": "SkyFall 无法为此创建计划。",
+  "Battery check": "电池检查",
+  "Processor check": "处理器检查",
+  "Memory check": "内存检查",
+  "Graphics check": "显卡检查",
+  "Disk check": "磁盘检查",
+  "Uptime check": "运行时间检查",
+  "Once, {time}": "一次，{time}",
+  "Every day at {time}": "每天 {time}",
+  "Every {day} at {time}": "每{day} {time}",
+  "When you sign in": "登录时",
+  "When the laptop wakes": "笔记本电脑唤醒时",
+  "When it is plugged in": "接通电源时",
+  "Failed.": "失败。",
+  "Skipped: the battery was low.": "已跳过：电池电量低。",
+  "Skipped.": "已跳过。",
+  "Missed while the laptop was off.": "笔记本电脑关闭期间错过了。",
+  "Waiting for you.": "正在等你。",
+  "Waiting for you: it needs the mouse and keyboard.":
+    "正在等你：它需要鼠标和键盘。",
+  "Waiting for you: it changed since you approved it.":
+    "正在等你：批准后它已更改。",
+  "Waiting for you: the workflow is gone.": "正在等你：工作流已不存在。",
+  "Waiting for you: it changes something you didn’t name.":
+    "正在等你：它会更改你未指定的内容。",
+  "Waiting for you: this asks every time.": "正在等你：这每次都要询问。",
+  "You ran it.": "你已运行它。",
+  "Next: {time}": "下次：{time}",
+  "It runs by itself and only reads. If the laptop is off then, it runs once later.":
+    "它会自动运行，只读取信息。如果那时笔记本电脑关闭，之后会运行一次。",
+  "It runs by itself and only reads. If the laptop is off then, it is skipped.":
+    "它会自动运行，只读取信息。如果那时笔记本电脑关闭，就会跳过。",
+  "It will wait for you to press Run now.": "它会等你按“立即运行”。",
 };
 
 const traditionalChinese = {
@@ -3007,6 +3129,65 @@ const traditionalChinese = {
     "電池耗損嚴重：容量為原始容量的 {percent}%。",
   "Windows has been running for {time} since it last started.":
     "Windows 自上次啟動以來已執行 {time}。",
+  // Schedules (Phase 7D).
+  "New schedule": "新排程",
+  Schedule: "排程",
+  Schedules: "排程",
+  "Run now": "立即執行",
+  Delete: "刪除",
+  "To make a schedule, type it in the bar.": "要建立排程，請在列中輸入。",
+  "Workflow {name}": "工作流程 {name}",
+  "{name} finished.": "{name} 已完成。",
+  "{name} failed.": "{name} 失敗了。",
+  "{name} is waiting for you.": "{name} 正在等你。",
+  "{name} was missed while the laptop was off.": "筆電關機期間錯過了 {name}。",
+  "SkyFall couldn’t read that schedule. Try: schedule battery check daily at 9:00.":
+    "SkyFall 無法讀懂這個排程。試試：schedule battery check daily at 9:00",
+  "That schedule wasn’t approved in time. Type it again.":
+    "這個排程沒有及時核准。請重新輸入。",
+  "It changed before you approved it. Type it again.":
+    "在你核准之前它已變更。請重新輸入。",
+  "SkyFall keeps at most 100 schedules. Delete one first.":
+    "SkyFall 最多保留 100 個排程。請先刪除一個。",
+  "There is no saved workflow with that name.":
+    "沒有這個名稱的已儲存工作流程。",
+  "A workflow that needs inputs can’t be scheduled.":
+    "需要輸入的工作流程無法排程。",
+  "Only the procedure’s own Tier 2 steps can be named.":
+    "只能指定該流程自己的第 2 級步驟。",
+  "SkyFall can’t schedule that.": "SkyFall 無法為此建立排程。",
+  "Battery check": "電池檢查",
+  "Processor check": "處理器檢查",
+  "Memory check": "記憶體檢查",
+  "Graphics check": "顯示卡檢查",
+  "Disk check": "磁碟檢查",
+  "Uptime check": "執行時間檢查",
+  "Once, {time}": "一次，{time}",
+  "Every day at {time}": "每天 {time}",
+  "Every {day} at {time}": "每{day} {time}",
+  "When you sign in": "登入時",
+  "When the laptop wakes": "筆電喚醒時",
+  "When it is plugged in": "接上電源時",
+  "Failed.": "失敗。",
+  "Skipped: the battery was low.": "已略過：電池電量低。",
+  "Skipped.": "已略過。",
+  "Missed while the laptop was off.": "筆電關機期間錯過了。",
+  "Waiting for you.": "正在等你。",
+  "Waiting for you: it needs the mouse and keyboard.":
+    "正在等你：它需要滑鼠和鍵盤。",
+  "Waiting for you: it changed since you approved it.":
+    "正在等你：核准後它已變更。",
+  "Waiting for you: the workflow is gone.": "正在等你：工作流程已不存在。",
+  "Waiting for you: it changes something you didn’t name.":
+    "正在等你：它會變更你未指定的內容。",
+  "Waiting for you: this asks every time.": "正在等你：這每次都要詢問。",
+  "You ran it.": "你已執行它。",
+  "Next: {time}": "下次：{time}",
+  "It runs by itself and only reads. If the laptop is off then, it runs once later.":
+    "它會自動執行，只讀取資訊。如果那時筆電關機，之後會執行一次。",
+  "It runs by itself and only reads. If the laptop is off then, it is skipped.":
+    "它會自動執行，只讀取資訊。如果那時筆電關機，就會略過。",
+  "It will wait for you to press Run now.": "它會等你按「立即執行」。",
 };
 
 const translations = {

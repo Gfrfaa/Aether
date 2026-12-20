@@ -347,6 +347,10 @@ function loadMain(
     "runBatch",
     "release",
     "handBack",
+    // Phase 7D: the scheduler, the request runner and the one store.
+    "schedules",
+    "run",
+    "store",
   ];
   const inside = names
     .map(

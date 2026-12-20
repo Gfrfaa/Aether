@@ -457,6 +457,24 @@ function taskSheet(view) {
     );
   };
   const sections = [];
+  // A schedule the person typed, shown back for their Schedule button
+  // (Phase 7D). Main sends the words; the buttons only name the proposal.
+  const proposal = view.proposal;
+  if (proposal && typeof proposal.id === "string") {
+    sections.push(h("p.sp2", null, tr("New schedule")));
+    sections.push(
+      row(
+        String(proposal.objective || ""),
+        String(proposal.reason || ""),
+        h(
+          "span",
+          null,
+          action(tr("Schedule"), "schedule", proposal.id),
+          action(tr("Cancel"), "decline", proposal.id),
+        ),
+      ),
+    );
+  }
   for (const [key, title] of taskGroups) {
     const list = Array.isArray(view[key]) ? view[key] : [];
     if (!list.length) continue;
@@ -469,6 +487,27 @@ function taskSheet(view) {
           controls(task),
         ),
       );
+  }
+  // Schedules: next run, last result, Run now, pause and delete.
+  const schedules = Array.isArray(view.schedules) ? view.schedules : [];
+  if (schedules.length) sections.push(h("p.sp2", null, tr("Schedules")));
+  for (const item of schedules) {
+    if (typeof item?.id !== "string") continue;
+    const can = item.can || {};
+    sections.push(
+      row(
+        String(item.objective || ""),
+        String(item.reason || ""),
+        h(
+          "span",
+          null,
+          can.run && action(tr("Run now"), "sched-run", item.id),
+          can.pause && action(tr("Pause"), "sched-pause", item.id),
+          can.resume && action(tr("Resume"), "sched-resume", item.id),
+          can.remove && action(tr("Delete"), "sched-delete", item.id),
+        ),
+      ),
+    );
   }
   if (!sections.length) sections.push(h("p.sp2", null, tr("No tasks.")));
   const close = h(

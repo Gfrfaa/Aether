@@ -32,6 +32,14 @@ const options = {
   queueBackground: (value) =>
     Number.isInteger(value) && value >= 1 && value <= 8,
   queueClaude: (value) => Number.isInteger(value) && value >= 1 && value <= 4,
+  // Schedules (Phase 7D, app/schedule.js): the battery level below which
+  // no schedule runs on battery (5 to 100, 20 when unset), and quiet hours
+  // for their notifications in minutes after midnight (both set and
+  // different, or off).
+  scheduleBattery: (value) =>
+    Number.isInteger(value) && value >= 5 && value <= 100,
+  quietFrom: (value) => Number.isInteger(value) && value >= 0 && value < 1440,
+  quietTo: (value) => Number.isInteger(value) && value >= 0 && value < 1440,
   // How sure the locator (app/locate.js, LV1) must be of a target before it
   // can be used for input, 0.5 to 1. 0.9 when unset. Below it SkyFall stops
   // and asks: Claude first, then you.
