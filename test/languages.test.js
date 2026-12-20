@@ -219,7 +219,7 @@ test("translated contents links point to sections in the same guide", () => {
 });
 
 test("README animations and play previews link to their own players", () => {
-  for (const file of ["../../README.md", ...guides]) {
+  for (const file of guides) {
     const page = readFileSync(join(root, file), "utf8");
     assert.match(
       page,
@@ -243,9 +243,9 @@ test("translated READMEs keep installation, provider and support details current
         /https:\/\/github\.com\/saadkamal\/opensky\/releases\/download\/[^)\s"]+/g,
       ),
     );
-  const expected = downloads(
-    readFileSync(join(root, "../../README.md"), "utf8"),
-  );
+  // The root README is Aether's own now; the translated guides still carry
+  // the upstream download links and must agree with each other.
+  const expected = downloads(readFileSync(join(root, guides[0]), "utf8"));
   assert.ok(expected.size > 0);
   const providers = {
     gemini: "Google AI Studio",
