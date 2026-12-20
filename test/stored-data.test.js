@@ -253,6 +253,11 @@ test("delete all asks with the count, and an empty collection asks nothing", asy
   assert.equal(asked.length, 1);
   assert.equal((await data.call("clear", "all")).ok, true);
   for (const name of names) assert.equal(store.counts()[name].records, 0);
+  // Final review 1, finding 10: the question names everything it deletes.
+  assert.match(
+    asked.at(-1).details,
+    /task history, schedules, saved procedures and their earlier versions, playbooks, device changes, suggestions and notes\./,
+  );
 });
 
 test("nothing is deleted while SkyFall is working, and nothing is asked", async (t) => {

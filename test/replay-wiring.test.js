@@ -314,3 +314,26 @@ test("an edit that the registry refuses can't be saved", () => {
   });
   assert.equal(s.store.get("procedures", s.id).rev, undefined);
 });
+
+// Final review 1, finding 5: a learned run's typing step hands the
+// resolver's own field recheck to guard.before() as beforeTyping, which the
+// guard calls after the approval and just before the keys.
+test("main.js: a learned run's typing step reads its field again after the question", () => {
+  const main = source("main.js");
+  const at = main.indexOf("async function execute(");
+  const body = main.slice(at, main.indexOf("\n}\n", at));
+  assert.match(
+    body,
+    /a === "type" && typeof resolveStep\?\.beforeTyping === "function"\s*\? resolveStep\.beforeTyping/,
+  );
+  assert.match(body, /guard\.before\(s, check, \{[^}]*beforeTyping,/s);
+  const guard = fs.readFileSync(
+    path.join(__dirname, "../app/controls/guard.js"),
+    "utf8",
+  );
+  // In the guard, beforeTyping runs after the question is answered.
+  assert.ok(
+    guard.indexOf("await beforeTyping();") >
+      guard.indexOf("const answer = await this.approve(proposal);"),
+  );
+});

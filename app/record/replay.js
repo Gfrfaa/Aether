@@ -271,8 +271,16 @@ function resolver(plan, { front, window, field, pause, same = () => true }) {
       return null;
     }
   };
-  return async (step, check) => {
+  // The typing step resolved last, for beforeTyping() below.
+  let typing = null;
+  const fits = (focused, planned) =>
+    !!focused &&
+    focused.password === false &&
+    focused.enabled === true &&
+    focused.kind === planned.role;
+  const resolve = async (step, check) => {
     const i = index++;
+    typing = null;
     const planned = plan.steps[i];
     if (!planned) throw new ReplayStop("changed", i + 1);
     if (!same()) throw new ReplayStop("changed", i + 1);
@@ -298,18 +306,30 @@ function resolver(plan, { front, window, field, pause, same = () => true }) {
         focused = await field();
       } catch {}
       await check();
-      if (
-        !focused ||
-        focused.password !== false ||
-        focused.enabled !== true ||
-        focused.kind !== planned.role
-      )
-        throw new ReplayStop("field", i + 1);
+      if (!fits(focused, planned)) throw new ReplayStop("field", i + 1);
     }
     seen[i] = at(window);
+    if (kind === "type") typing = { i, planned, window: seen[i] };
     if (!same()) throw new ReplayStop("changed", i + 1);
     return step;
   };
+  // Final review 1, finding 5: execute() calls this after the approval
+  // question and just before the keys are sent (guard.before's
+  // beforeTyping). The field is read again; a different program, window or
+  // field, or a password field, stops the step before anything is typed.
+  resolve.beforeTyping = async () => {
+    if (!typing) throw new ReplayStop("field", index);
+    const { i, planned } = typing;
+    if (!same()) throw new ReplayStop("changed", i + 1);
+    if (at(front) !== plan.app) throw new ReplayStop("app", i + 1);
+    if (at(window) !== typing.window) throw new ReplayStop("field", i + 1);
+    let focused = null;
+    try {
+      focused = await field();
+    } catch {}
+    if (!fits(focused, planned)) throw new ReplayStop("field", i + 1);
+  };
+  return resolve;
 }
 
 // A dry run: each click's target looked for in the window in front, found

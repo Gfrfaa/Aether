@@ -1239,6 +1239,14 @@ const korean = {
     "파일 {done}개를 휴지통으로 옮겼습니다. 사용 중이거나 바뀐 {skipped}개는 SkyFall이 그대로 두었습니다.",
   "{done} files went to the Recycle Bin.":
     "파일 {done}개를 휴지통으로 옮겼습니다.",
+  "SkyFall cleans only your own Windows temp folder, and it couldn’t confirm that folder safely, so it changed nothing.":
+    "SkyFall은 사용자 본인의 Windows 임시 폴더만 정리하는데, 그 폴더를 안전하게 확인하지 못해 아무것도 바꾸지 않았습니다.",
+  "The Recycle Bin is off for that drive, so the files would be deleted for good. SkyFall changed nothing.":
+    "그 드라이브의 휴지통이 꺼져 있어 파일이 영구 삭제됩니다. SkyFall은 아무것도 바꾸지 않았습니다.",
+  "{items} files older than a day, {size}, in {folder}, go to the Recycle Bin. Files in use are left.":
+    "{folder}에 있는 하루 지난 파일 {items}개({size})를 휴지통으로 옮깁니다. 사용 중인 파일은 그대로 둡니다.",
+  "SkyFall removed {done} files, but Windows didn’t put all of them in the Recycle Bin. Some may be deleted for good.":
+    "SkyFall이 파일 {done}개를 지웠지만 Windows가 모두 휴지통에 넣지는 않았습니다. 일부는 영구 삭제되었을 수 있습니다.",
   "That changed since you saw it, so SkyFall left it. Ask again to see it as it is now.":
     "확인하신 뒤 바뀌어서 SkyFall이 그대로 두었습니다. 지금 상태를 보려면 다시 요청하세요.",
   "Windows has no saved network with exactly that name.":
@@ -1629,8 +1637,8 @@ const korean = {
   "Deleted.": "삭제했습니다.",
   "Delete everything SkyFall keeps?":
     "SkyFall이 보관하는 모든 것을 삭제할까요?",
-  "{count} entries in task history, schedules, saved procedures, device changes and suggestions. This can’t be undone.":
-    "작업 기록, 일정, 저장된 절차, 기기 변경, 제안에 있는 항목 {count}개입니다. 되돌릴 수 없습니다.",
+  "{count} entries in task history, schedules, saved procedures and their earlier versions, playbooks, device changes, suggestions and notes. This can’t be undone.":
+    "작업 기록, 일정, 저장된 절차와 그 이전 버전, 플레이북, 기기 변경, 제안, 메모에 있는 항목 {count}개입니다. 되돌릴 수 없습니다.",
   "Keep them": "유지",
   "Delete all {count} from {name}?":
     "{name}의 항목 {count}개를 모두 삭제할까요?",
@@ -2880,6 +2888,14 @@ const simplifiedChinese = {
   "{done} files went to the Recycle Bin. SkyFall left {skipped} that were in use or had changed.":
     "{done} 个文件已移到回收站。SkyFall 保留了 {skipped} 个正在使用或已更改的文件。",
   "{done} files went to the Recycle Bin.": "{done} 个文件已移到回收站。",
+  "SkyFall cleans only your own Windows temp folder, and it couldn’t confirm that folder safely, so it changed nothing.":
+    "SkyFall 只清理你自己的 Windows 临时文件夹，但无法安全确认该文件夹，所以没有做任何更改。",
+  "The Recycle Bin is off for that drive, so the files would be deleted for good. SkyFall changed nothing.":
+    "该驱动器的回收站已关闭，文件会被永久删除。SkyFall 没有做任何更改。",
+  "{items} files older than a day, {size}, in {folder}, go to the Recycle Bin. Files in use are left.":
+    "{folder} 中超过一天的 {items} 个文件（{size}）将移到回收站。正在使用的文件会保留。",
+  "SkyFall removed {done} files, but Windows didn’t put all of them in the Recycle Bin. Some may be deleted for good.":
+    "SkyFall 删除了 {done} 个文件，但 Windows 没有把它们全部放进回收站。有些可能已被永久删除。",
   "That changed since you saw it, so SkyFall left it. Ask again to see it as it is now.":
     "它在你看过之后有变化，所以 SkyFall 没有动它。再问一次即可查看现在的情况。",
   "Windows has no saved network with exactly that name.":
@@ -3248,8 +3264,8 @@ const simplifiedChinese = {
     "将从这台电脑中删除。此操作无法撤销。",
   "Deleted.": "已删除。",
   "Delete everything SkyFall keeps?": "要删除 SkyFall 保存的所有内容吗？",
-  "{count} entries in task history, schedules, saved procedures, device changes and suggestions. This can’t be undone.":
-    "任务记录、计划、已保存的流程、设备更改和建议中的 {count} 条。此操作无法撤销。",
+  "{count} entries in task history, schedules, saved procedures and their earlier versions, playbooks, device changes, suggestions and notes. This can’t be undone.":
+    "任务记录、计划、已保存的流程及其早期版本、操作手册、设备更改、建议和笔记中的 {count} 条。此操作无法撤销。",
   "Keep them": "保留",
   "Delete all {count} from {name}?": "要删除{name}中的全部 {count} 条吗？",
   "They’re deleted from this PC. This can’t be undone.":
@@ -4497,6 +4513,14 @@ const traditionalChinese = {
   "{done} files went to the Recycle Bin. SkyFall left {skipped} that were in use or had changed.":
     "{done} 個檔案已移到資源回收筒。SkyFall 保留了 {skipped} 個正在使用或已變更的檔案。",
   "{done} files went to the Recycle Bin.": "{done} 個檔案已移到資源回收筒。",
+  "SkyFall cleans only your own Windows temp folder, and it couldn’t confirm that folder safely, so it changed nothing.":
+    "SkyFall 只清理你自己的 Windows 暫存資料夾，但無法安全確認該資料夾，所以沒有做任何變更。",
+  "The Recycle Bin is off for that drive, so the files would be deleted for good. SkyFall changed nothing.":
+    "該磁碟機的資源回收筒已關閉，檔案會被永久刪除。SkyFall 沒有做任何變更。",
+  "{items} files older than a day, {size}, in {folder}, go to the Recycle Bin. Files in use are left.":
+    "{folder} 中超過一天的 {items} 個檔案（{size}）將移到資源回收筒。正在使用的檔案會保留。",
+  "SkyFall removed {done} files, but Windows didn’t put all of them in the Recycle Bin. Some may be deleted for good.":
+    "SkyFall 刪除了 {done} 個檔案，但 Windows 沒有把它們全部放進資源回收筒。有些可能已被永久刪除。",
   "That changed since you saw it, so SkyFall left it. Ask again to see it as it is now.":
     "它在你看過之後有變化，所以 SkyFall 沒有動它。再問一次即可查看現在的情況。",
   "Windows has no saved network with exactly that name.":
@@ -4865,8 +4889,8 @@ const traditionalChinese = {
     "將從這台電腦中刪除。此操作無法復原。",
   "Deleted.": "已刪除。",
   "Delete everything SkyFall keeps?": "要刪除 SkyFall 保存的所有內容嗎？",
-  "{count} entries in task history, schedules, saved procedures, device changes and suggestions. This can’t be undone.":
-    "任務紀錄、排程、已儲存的流程、裝置變更和建議中的 {count} 筆。此操作無法復原。",
+  "{count} entries in task history, schedules, saved procedures and their earlier versions, playbooks, device changes, suggestions and notes. This can’t be undone.":
+    "任務紀錄、排程、已儲存的流程及其早期版本、操作手冊、裝置變更、建議和筆記中的 {count} 筆。此操作無法復原。",
   "Keep them": "保留",
   "Delete all {count} from {name}?": "要刪除{name}中的全部 {count} 筆嗎？",
   "They’re deleted from this PC. This can’t be undone.":

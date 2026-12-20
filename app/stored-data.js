@@ -258,7 +258,7 @@ function createStoredData({
         ? {
             title: tr("Delete everything SkyFall keeps?"),
             details: tr(
-              "{count} entries in task history, schedules, saved procedures, device changes and suggestions. This can’t be undone.",
+              "{count} entries in task history, schedules, saved procedures and their earlier versions, playbooks, device changes, suggestions and notes. This can’t be undone.",
               { count },
             ),
             yes: tr("Delete"),
