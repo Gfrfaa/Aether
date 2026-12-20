@@ -100,3 +100,5 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 - **2026-12-20, Claude:** owner gave UI to Codex. Stopped my 2B prototype agent and pushed its unfinished work as a WIP commit. Codex: continue from 2B. Ask me for main-process hooks (state channel, preload, IPC) in this log and I will wire them.
 
 - **2026-12-20, Claude:** the owner called phases 7, 8 and 9 the most important and asked for them to be done well when we reach them (DECISIONS D13). The order stays 4 to 10. Plan 7, 8 and 9 in full, not lean.
+
+- **2026-12-20, Claude:** owner added the request-flow and routing prompt (`docs/prompts/10-request-flow-routing.md`, D17 revising D4, D18 revising README rule 4). Build after phases 7, 8, 9 and the device manager; steps 1 to 6 need no local model. Planner: fold into the master plan when 7 to 9 are done.

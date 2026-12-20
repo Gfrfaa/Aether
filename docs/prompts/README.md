@@ -13,7 +13,7 @@ Each subphase of SkyFall is run from a written prompt, kept here. From 2026-12-2
    - passes `ANTHROPIC_API_KEY` to the child process;
    - uses a permission-bypass flag.
 3. **Single-user, personal build.** The subscription is never proxied to another user, device or service. If SkyFall is ever distributed, this provider is replaced by bring-your-own-key (DECISIONS.md D3).
-4. **Inert Claude process.** It runs with built-in tools disabled, and it starts on demand and ends with the request, on Stop or on quit. There is no idle inference. When Claude is unavailable, Level 1 and Level 2 commands keep working and the limitation is stated plainly.
+4. **Inert Claude process.** It runs with built-in tools disabled, and it starts on demand and ends with the request, on Stop or on quit. *(Revised by D18: when the routing work is built, one process may stay warm for up to 5 minutes between requests; nothing else about inertness changes.)* There is no idle inference. When Claude is unavailable, Level 1 and Level 2 commands keep working and the limitation is stated plainly.
 5. **Evidence.** Never claim a result without it. Never fabricate test results or benchmarks. Never delete or weaken a test to get a pass.
 6. **Releases.** Do not publish releases, merge to main or disable signature verification.
 7. **Order.** Follow ROADMAP.md. No visual redesign before Phase 2.
