@@ -153,6 +153,14 @@ With every step, the AI must also say what the step causes: pay, delete, send, m
 | **RUN-6** | When it isn’t listening, SkyFall closes the connection to the AI 90 seconds after your last request.                                                                                                                                                                                   |
 | **RUN-7** | With Claude, a step that may already have happened is never sent again. After a click, key or typing that SkyFall couldn’t confirm, no more input is sent in that task, and it asks you instead. Only a step that was checked and didn’t work leads to a new plan, at most 2 per step. |
 
+**Tools (REG-1 to REG-3).** Behind the 14 actions is one list of tools, each with typed inputs, a permission level, a way to check it worked and, where possible, an undo.
+
+| Rule      | What must stay true                                                                                                                                |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **REG-1** | An AI, a saved workflow or a built-in command can only use a tool on that list. A name that isn’t on it is refused before anything happens.        |
+| **REG-2** | A tool’s inputs are typed values with limits, never a command to run. A wrong type, an extra field or a value out of range refuses the whole call. |
+| **REG-3** | Nothing the AI says, and nothing read from the screen, a file or the web, can change a tool’s permission level.                                    |
+
 ### Saying it’s done
 
 SkyFall checks each step an AI sent against the screen and what Windows reports ([verify.js](app/verify.js)), and keeps the verdict in the task’s record ([task.js](app/task.js) `evidence()`). Only those verdicts count; an AI saying “done” is an answer, not proof. When a task ends and every click, key, typing or open the AI sent was confirmed, the bar says **Done**. When some only changed the screen, or one couldn’t be checked or didn’t work, it says “Finished, but SkyFall couldn’t confirm the result.” instead. A longer reply from the AI stays on screen under that sentence, and only the sentence is said aloud.

@@ -114,6 +114,10 @@ Use [trusted local servers](docs/local.md). Disable Ollama cloud features and St
 
 **Sharing continues through silence.** A private notification or someone talking nearby can become part of the session. Opensky samples your primary screen at up to one frame per second and sends extra images with typed commands and the results of actions. In text-only mode, it sends images on demand.
 
+### The tool registry
+
+Everything SkyFall can perform is a tool in `app/tools/registry.js`, with typed inputs only: there is no free command string, shell text or script field anywhere in a schema. Claude and saved workflows can call only registered tools. `check()` refuses an unknown tool, an unknown or prototype key, a wrong type or an out-of-range value before anything runs, and it returns the tool's own tier and lane: no input, reply or screen text can raise or lower a tier, and registered tools are frozen after load. Text read from the screen, a file or the web can fill a string field and nothing else. A `never` tool is refused with the Settings page that owns it. The registry stores nothing, uses no network and adds no dependency. Tests: `test/tools-registry.test.js`.
+
 ### Active window controls
 
 [Saved workflows](docs/commands.md#save-and-replay-a-workflow) store names and command templates in plain text in the app data directory. Only save templates you trust. Enter private values at replay time, and stop any live audio or video sharing first. Opensky keeps recognized workflow requests from the bar and local Whisper out of model conversations. Sensitive steps still require approval even if you have reduced prompts for model actions.

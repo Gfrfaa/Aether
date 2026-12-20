@@ -72,6 +72,10 @@ In Opensky 0.9.2, Claude was reachable only through gateways, as `anthropic/clau
 4. **Revalidation after approval.** The same app, window, field and target patch must still be there. The UIA control is re-matched. A repeat of an action that had no visible effect is blocked. Clicks and typing are never retried.
 5. **Secrets.** Keys are stored with Electron `safeStorage` (DPAPI on Windows) and stripped from the environments of child processes.
 
+### Tool registry
+
+`app/tools/registry.js` (pure) is the one list of what SkyFall can perform. A tool is `{ name, schema, tier, lane, verify, undo, noAllow }`: typed inputs only (string with a length or enum, number or integer with a range, boolean), a tier (`read`, `1`, `2`, `3`, `never`), a lane (`background` or `input`), a named verifier, and an undo or the reason there is none. Tools are listed once in `app/tools/builtin.js`, sorted by name; the registry is built once and frozen. `check(name, args)` is the only way a call becomes runnable: an unknown tool, an unknown key (including `__proto__`), a wrong type, a value out of range or a missing key is refused before any action, and the result carries the tool's own tier and lane, never one from the input. Registered today: the 14 `desktop` actions (their existing `validate()`, guard, cost and review rules unchanged) and the three label steps saved workflows use. `app/workflows.js` `compile()` refuses any step that is not a registered tool. Claude's reply path still uses `validate()`; routing it through `check()` is LV2.
+
 ### Storage
 
 | File | Contents |
