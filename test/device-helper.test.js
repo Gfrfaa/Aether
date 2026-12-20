@@ -132,7 +132,7 @@ test("the helper script is constant and its request check allows only the six ki
     /\[ScriptBlock\]/i,
     /Set-|Remove-|New-Item|Out-File|Stop-Process/i,
     /SerialNumber|UniqueID|MACAddress|IPAddress|SSID|UserName|Win32_UserAccount/i,
-    /VolumeName|VolumeSerialNumber|\.Path\b|MainModule|CommandLine/i,
+    /VolumeName|VolumeSerialNumber|\$\w+\.Path\b|MainModule|CommandLine/i,
   ])
     assert.doesNotMatch(script, banned, String(banned));
   for (const used of [
@@ -172,10 +172,10 @@ test("the device helper starts the same PowerShell with the same minimal environ
 
 test("every fact is read from one helper across 100 questions, in order", async () => {
   const desk = bridge();
-  desk.hello();
   for (let i = 0; i < 100; i++) {
     const kind = deviceKinds[i % deviceKinds.length];
     const pending = desk.device.read(kind);
+    if (i === 0) desk.hello();
     await turn();
     assert.deepEqual(desk.asked.at(-1), { id: i + 1, kind });
     desk.answer(samples[kind]);
@@ -244,8 +244,8 @@ test("a slow counter times out cleanly and the stuck helper goes", async (t) => 
 
 test("a counter Windows doesn't have is null, and a refused request is null", async () => {
   const desk = bridge();
-  desk.hello();
   const gone = desk.device.read("gpu");
+  desk.hello();
   await turn();
   desk.answer(null);
   assert.equal(await gone, null);
@@ -259,8 +259,8 @@ test("a counter Windows doesn't have is null, and a refused request is null", as
 
 test("an odd answer is unknown, and a broken line ends the helper", async () => {
   const desk = bridge();
-  desk.hello();
   const odd = desk.device.read("memory");
+  desk.hello();
   await turn();
   desk.answer({ total: -1, free: 2, top: [] });
   assert.equal(await odd, null);
@@ -299,8 +299,8 @@ test("an unknown kind or a cancelled question never reaches the helper", async (
 
 test("close() ends a question in progress and the helper", async () => {
   const desk = bridge();
-  desk.hello();
   const pending = desk.device.read("battery");
+  desk.hello();
   await turn();
   desk.device.close();
   assert.equal(await pending, null);

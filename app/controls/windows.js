@@ -760,12 +760,14 @@ function sameTarget(reply, window, expected) {
   );
 }
 
-function openHelper(start) {
+// The device helper (app/controls/device.js) starts its own constant script
+// the same way, with the same minimal environment (Q6: a second instance).
+function openHelper(start, command = script) {
   const { SystemRoot = "C:\\Windows", TEMP, TMP } = process.env;
   const dir = path.join(SystemRoot, "System32", "WindowsPowerShell", "v1.0");
   return start(
     path.join(dir, "powershell.exe"),
-    ["-NoLogo", "-NoProfile", "-NonInteractive", "-Mta", "-Command", script],
+    ["-NoLogo", "-NoProfile", "-NonInteractive", "-Mta", "-Command", command],
     {
       shell: false,
       windowsHide: true,
@@ -1283,6 +1285,7 @@ module.exports = {
   createKeys,
   requestLine,
   facts,
+  openHelper,
   ...shared,
 };
 readers.set(module.exports, readers.get(shared));
