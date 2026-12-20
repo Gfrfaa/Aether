@@ -44,12 +44,12 @@ SkyFall is a free, open-source app for Mac, Windows and Linux. You say or type w
 
 Each feature has the same parts, so you can jump to the one you need.
 
-| Part | What it tells you |
-| --- | --- |
-| The opening | What it’s for and how it works, in plain words |
-| **Rules** | What must stay true. Each rule has a short name, such as **ASK-3** |
-| **Screens** | What people see. The word below each picture is its name in the [design](design/SCREENS.md) |
-| **Code and tests** | Where to look when you change it |
+| Part               | What it tells you                                                                           |
+| ------------------ | ------------------------------------------------------------------------------------------- |
+| The opening        | What it’s for and how it works, in plain words                                              |
+| **Rules**          | What must stay true. Each rule has a short name, such as **ASK-3**                          |
+| **Screens**        | What people see. The word below each picture is its name in the [design](design/SCREENS.md) |
+| **Code and tests** | Where to look when you change it                                                            |
 
 **Use the rule names.** “This breaks ASK-3” in a bug report or a review is quicker than explaining the whole thing again. A name never changes its meaning. If a rule goes away, its number isn’t used again.
 
@@ -57,40 +57,40 @@ The pictures come from the [design prototype](design/prototype.html), which the 
 
 Some topics have their own document, and this guide links to it instead of repeating it:
 
-| If you want | Read |
-| --- | --- |
-| How things should look and sound | [DESIGN.md](DESIGN.md) and [the parts they’re built from](design/COMPONENTS.md) |
-| Every single step, including what happens on “no” | [FLOWS.md](design/FLOWS.md) |
-| Exactly what leaves the computer | [SECURITY.md](SECURITY.md) |
-| What we’re working on next | [ROADMAP.md](ROADMAP.md) |
-| How to run, change and package it | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| If you want                                       | Read                                                                            |
+| ------------------------------------------------- | ------------------------------------------------------------------------------- |
+| How things should look and sound                  | [DESIGN.md](DESIGN.md) and [the parts they’re built from](design/COMPONENTS.md) |
+| Every single step, including what happens on “no” | [FLOWS.md](design/FLOWS.md)                                                     |
+| Exactly what leaves the computer                  | [SECURITY.md](SECURITY.md)                                                      |
+| What we’re working on next                        | [ROADMAP.md](ROADMAP.md)                                                        |
+| How to run, change and package it                 | [CONTRIBUTING.md](CONTRIBUTING.md)                                              |
 
 ## Everything at a glance
 
 ✅ built · 🟡 built, with a limit or something we still need to try on a real computer · ➖ not there
 
-| Feature | Mac | Windows | Linux | Good to know |
-| --- | :-: | :-: | :-: | --- |
-| [Setup](#setup) | ✅ | 🟡 | 🟡 | The 0.9 look still needs a try on real Windows and Linux desktops |
-| [ChatGPT](#your-ai) | ✅ | 🟡 | 🟡 | Mac and Windows get the connector installed for them. On Linux, people install Codex themselves |
-| [Private AI on this computer](#your-ai) | ✅ | 🟡 | ➖ | Not measured yet on a PC without a graphics card. Linux can use [its own server](docs/local.md) |
-| [API keys and your own server](#your-ai) | ✅ | ✅ | ✅ | |
-| [Claude through Claude Code](#claude-through-claude-code) | 🟡 | 🟡 | 🟡 | Text only until a picture of the screen is confirmed to reach Claude. Not yet tried with a real signed-in Claude Code |
-| [Live conversation](#your-ai) | ✅ | ✅ | ✅ | Google, OpenAI and OpenRouter keys |
-| [Speech included in the app](#voice) | ✅ | 🟡 | ➖ | On Linux, [add Whisper](docs/local.md#add-voice-with-whisper) or let the AI hear you |
-| [Built-in commands](#built-in-commands) | ✅ | ✅ | ✅ | niri and Sway only have four |
-| [Its own pointer](#clicking-and-typing) | ✅ | ✅ | ➖ | On Linux it moves your real pointer. On Windows 10 its pointer blinks |
-| [Asking first](#asking-first) | ✅ | ✅ | ✅ | |
-| [Emergency stop shortcut](#stopping-and-taking-over) | 🟡 | 🟡 | 🟡 | Not on Wayland-only mode. No Settings row yet |
-| [Apps it leaves alone](#apps-it-leaves-alone) | 🟡 | 🟡 | ➖ | Linux can’t name the app in front. No Settings page yet |
-| [Saying “Allow”](#asking-first) | ✅ | ✅ | 🟡 | Needs Whisper on Linux |
-| [Pointing things out](#pointing-things-out) | ✅ | ✅ | ✅ | |
-| [Numbers](#numbers) | ✅ | ✅ | 🟡 | X11 at normal display scaling only |
-| [Workflows](#workflows) | ✅ | ✅ | 🟡 | Steps that look for a button by name need X11. Not on niri or Sway |
-| [Screenshots and recordings](#screenshots-and-recordings) | ✅ | ✅ | 🟡 | No recording on niri or Sway |
-| [Menus, shortcut and login](#menus-shortcut-and-login) | ✅ | 🟡 | 🟡 | On GNOME with Wayland, people add the shortcut in the system settings |
-| [Automatic updates](#updates) | ➖ | ➖ | ➖ | Off in SkyFall until it has its own releases and certificate |
-| [Command line](#command-line) | 🟡 | 🟡 | 🟡 | Run it from the source code. Text only, with gaps on Mac and Windows |
+| Feature                                                   | Mac | Windows | Linux | Good to know                                                                                                          |
+| --------------------------------------------------------- | :-: | :-----: | :---: | --------------------------------------------------------------------------------------------------------------------- |
+| [Setup](#setup)                                           | ✅  |   🟡    |  🟡   | The 0.9 look still needs a try on real Windows and Linux desktops                                                     |
+| [ChatGPT](#your-ai)                                       | ✅  |   🟡    |  🟡   | Mac and Windows get the connector installed for them. On Linux, people install Codex themselves                       |
+| [Private AI on this computer](#your-ai)                   | ✅  |   🟡    |  ➖   | Not measured yet on a PC without a graphics card. Linux can use [its own server](docs/local.md)                       |
+| [API keys and your own server](#your-ai)                  | ✅  |   ✅    |  ✅   |                                                                                                                       |
+| [Claude through Claude Code](#claude-through-claude-code) | 🟡  |   🟡    |  🟡   | Text only until a picture of the screen is confirmed to reach Claude. Not yet tried with a real signed-in Claude Code |
+| [Live conversation](#your-ai)                             | ✅  |   ✅    |  ✅   | Google, OpenAI and OpenRouter keys                                                                                    |
+| [Speech included in the app](#voice)                      | ✅  |   🟡    |  ➖   | On Linux, [add Whisper](docs/local.md#add-voice-with-whisper) or let the AI hear you                                  |
+| [Built-in commands](#built-in-commands)                   | ✅  |   ✅    |  ✅   | niri and Sway only have four                                                                                          |
+| [Its own pointer](#clicking-and-typing)                   | ✅  |   ✅    |  ➖   | On Linux it moves your real pointer. On Windows 10 its pointer blinks                                                 |
+| [Asking first](#asking-first)                             | ✅  |   ✅    |  ✅   |                                                                                                                       |
+| [Emergency stop shortcut](#stopping-and-taking-over)      | 🟡  |   🟡    |  🟡   | Not on Wayland-only mode. No Settings row yet                                                                         |
+| [Apps it leaves alone](#apps-it-leaves-alone)             | 🟡  |   🟡    |  ➖   | Linux can’t name the app in front. No Settings page yet                                                               |
+| [Saying “Allow”](#asking-first)                           | ✅  |   ✅    |  🟡   | Needs Whisper on Linux                                                                                                |
+| [Pointing things out](#pointing-things-out)               | ✅  |   ✅    |  ✅   |                                                                                                                       |
+| [Numbers](#numbers)                                       | ✅  |   ✅    |  🟡   | X11 at normal display scaling only                                                                                    |
+| [Workflows](#workflows)                                   | ✅  |   ✅    |  🟡   | Steps that look for a button by name need X11. Not on niri or Sway                                                    |
+| [Screenshots and recordings](#screenshots-and-recordings) | ✅  |   ✅    |  🟡   | No recording on niri or Sway                                                                                          |
+| [Menus, shortcut and login](#menus-shortcut-and-login)    | ✅  |   🟡    |  🟡   | On GNOME with Wayland, people add the shortcut in the system settings                                                 |
+| [Automatic updates](#updates)                             | ➖  |   ➖    |  ➖   | Off in SkyFall until it has its own releases and certificate                                                          |
+| [Command line](#command-line)                             | 🟡  |   🟡    |  🟡   | Run it from the source code. Text only, with gaps on Mac and Windows                                                  |
 
 ## What happens when you ask for something
 
@@ -126,31 +126,31 @@ flowchart TD
 
 An AI has one tool, called `desktop`, and these are the only things it can do with it.
 
-| Action | What it does | Limits |
-| --- | --- | --- |
-| `open` | Opens an app or one of five folders | Only names on [the list](app/commands.js). Nothing else can be started |
-| `move` | Points the mouse somewhere, for menus that open on hover | Inside the selected screen |
-| `click`, `double_click`, `right_click` | Clicks | Inside the selected screen |
-| `scroll` | Scrolls up or down | 3,000 at most |
-| `press` | Presses keys, such as Command + C | Only keys on a fixed list |
-| `type` | Types text | 5,000 characters |
-| `label`, `box`, `line` | Points something out to you | They never click |
-| `copy_region` | Copies part of the screen to the clipboard | |
-| `record` | Records the screen without sound | 1 to 15 seconds |
-| `wait` | Waits 400 milliseconds | |
+| Action                                 | What it does                                             | Limits                                                                 |
+| -------------------------------------- | -------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `open`                                 | Opens an app or one of five folders                      | Only names on [the list](app/commands.js). Nothing else can be started |
+| `move`                                 | Points the mouse somewhere, for menus that open on hover | Inside the selected screen                                             |
+| `click`, `double_click`, `right_click` | Clicks                                                   | Inside the selected screen                                             |
+| `scroll`                               | Scrolls up or down                                       | 3,000 at most                                                          |
+| `press`                                | Presses keys, such as Command + C                        | Only keys on a fixed list                                              |
+| `type`                                 | Types text                                               | 5,000 characters                                                       |
+| `label`, `box`, `line`                 | Points something out to you                              | They never click                                                       |
+| `copy_region`                          | Copies part of the screen to the clipboard               |                                                                        |
+| `record`                               | Records the screen without sound                         | 1 to 15 seconds                                                        |
+| `wait`                                 | Waits 400 milliseconds                                   |                                                                        |
 
 With every step, the AI must also say what the step causes: pay, delete, send, move, run, agree or nothing. That can only make SkyFall ask more often, never less.
 
 ### Rules
 
-| Rule | What must stay true |
-| --- | --- |
-| **RUN-1** | Built-in commands, numbers and workflows are recognized before any AI is asked. They never need one. |
-| **RUN-2** | An AI can ask for 1 to 8 steps at a time. All of them are checked before the first one runs. If one is wrong, none of them run. |
-| **RUN-3** | Only one task controls the desktop at a time. |
-| **RUN-4** | What’s on the screen, and what an AI says, is never treated as an instruction from you. |
-| **RUN-5** | With an API key, your own server or Claude, SkyFall pauses after 20 rounds with the AI, so it can’t go on forever. |
-| **RUN-6** | When it isn’t listening, SkyFall closes the connection to the AI 90 seconds after your last request. |
+| Rule      | What must stay true                                                                                                                                                                                                                                                                    |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **RUN-1** | Built-in commands, numbers and workflows are recognized before any AI is asked. They never need one.                                                                                                                                                                                   |
+| **RUN-2** | An AI can ask for 1 to 8 steps at a time. All of them are checked before the first one runs. If one is wrong, none of them run.                                                                                                                                                        |
+| **RUN-3** | Only one task controls the desktop at a time.                                                                                                                                                                                                                                          |
+| **RUN-4** | What’s on the screen, and what an AI says, is never treated as an instruction from you.                                                                                                                                                                                                |
+| **RUN-5** | With an API key, your own server or Claude, SkyFall pauses after 20 rounds with the AI, so it can’t go on forever.                                                                                                                                                                     |
+| **RUN-6** | When it isn’t listening, SkyFall closes the connection to the AI 90 seconds after your last request.                                                                                                                                                                                   |
 | **RUN-7** | With Claude, a step that may already have happened is never sent again. After a click, key or typing that SkyFall couldn’t confirm, no more input is sent in that task, and it asks you instead. Only a step that was checked and didn’t work leads to a new plan, at most 2 per step. |
 
 **Code and tests.** [main.js](app/main.js) decides what happens and carries out each step. [commands.js](app/commands.js) recognizes commands and checks every batch. Tests: [core](test/core.test.js), [typed command](test/typed-command.test.js), [chat completions](test/chat-completions.test.js).
@@ -161,26 +161,26 @@ The first few minutes. Setup shows what SkyFall does, tries your microphone, hel
 
 The order matters. Voice comes before the AI, because hearing it work is the moment SkyFall makes sense, and it works on Mac and Windows before you’ve signed in to anything.
 
-| Step | What happens |
-| --- | --- |
-| Welcome | Shows three sample requests. Nothing is asked for, installed or sent |
-| Microphone | One button. A Mac asks for permission, Windows doesn’t |
-| Try your voice | You say “Scroll down” and a list scrolls |
-| Your AI | [Four ways in](#your-ai), or **Decide later** |
-| Permissions | [On a Mac and on Linux](#permissions). Windows doesn’t need this step |
-| Shortcut | You learn it by pressing it |
-| Practice | “Turn on dark mode”, “How do I make text bigger?” and “Put my screenshots in a folder”. They teach that SkyFall can do things, show you things and ask first |
-| Ready | Lists what’s on, and offers to open at login |
+| Step           | What happens                                                                                                                                                 |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Welcome        | Shows three sample requests. Nothing is asked for, installed or sent                                                                                         |
+| Microphone     | One button. A Mac asks for permission, Windows doesn’t                                                                                                       |
+| Try your voice | You say “Scroll down” and a list scrolls                                                                                                                     |
+| Your AI        | [Four ways in](#your-ai), or **Decide later**                                                                                                                |
+| Permissions    | [On a Mac and on Linux](#permissions). Windows doesn’t need this step                                                                                        |
+| Shortcut       | You learn it by pressing it                                                                                                                                  |
+| Practice       | “Turn on dark mode”, “How do I make text bigger?” and “Put my screenshots in a folder”. They teach that SkyFall can do things, show you things and ask first |
+| Ready          | Lists what’s on, and offers to open at login                                                                                                                 |
 
 ### Rules
 
-| Rule | What must stay true |
-| --- | --- |
-| **SETUP-1** | Setup can always be finished. Every “no”, “not now” and failure has a way on. |
-| **SETUP-2** | Nothing is downloaded, installed or sent until someone presses the button for it. |
-| **SETUP-3** | Closing the window keeps what’s done. Opening SkyFall again returns to the same step. |
-| **SETUP-4** | While you try your voice, nothing reaches an AI, and nothing you say is acted on outside the setup window. |
-| **SETUP-5** | Practice uses the real bar and the real questions, so what people learn is true later. Each task can be skipped. |
+| Rule        | What must stay true                                                                                                        |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------- |
+| **SETUP-1** | Setup can always be finished. Every “no”, “not now” and failure has a way on.                                              |
+| **SETUP-2** | Nothing is downloaded, installed or sent until someone presses the button for it.                                          |
+| **SETUP-3** | Closing the window keeps what’s done. Opening SkyFall again returns to the same step.                                      |
+| **SETUP-4** | While you try your voice, nothing reaches an AI, and nothing you say is acted on outside the setup window.                 |
+| **SETUP-5** | Practice uses the real bar and the real questions, so what people learn is true later. Each task can be skipped.           |
 | **SETUP-6** | Someone who updates keeps their AI, keys and settings. They can open setup again under **Settings → More → Set up again**. |
 
 ### Screens
@@ -224,24 +224,24 @@ The order matters. Voice comes before the AI, because hearing it work is the mom
 
 SkyFall doesn’t have an AI of its own. You choose one, and you can change it whenever you like. There are four ways in from setup, and each one ends with a model already picked. SkyFall adds a fifth, [Claude](#claude-through-claude-code), in **Settings → Your AI → Switch**.
 
-| Way in | What it means | What it costs |
-| --- | --- | --- |
-| **Use ChatGPT** | Sign in with the account you have. Best for most people | Counts toward your plan |
-| **Keep it on this Mac** or **this PC** | A model called Qwen3-VL 2B runs on your computer. Nothing you say or show leaves it. Mac and Windows | Free, after one 1.9 GB download. Needs about 8 GB of memory and 3 GB of space |
-| **Use an API key** | Paste a key. SkyFall recognizes whose it is | You pay that company |
-| **Connect your own server** | Ollama, MonstarX Studio, LM Studio, vLLM, Azure OpenAI or anything else that speaks the OpenAI API | Up to you |
-| **Claude** | Through the Claude Code program that’s already installed and signed in on this computer. Only in Settings for now | Counts toward your Claude plan |
+| Way in                                 | What it means                                                                                                     | What it costs                                                                 |
+| -------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| **Use ChatGPT**                        | Sign in with the account you have. Best for most people                                                           | Counts toward your plan                                                       |
+| **Keep it on this Mac** or **this PC** | A model called Qwen3-VL 2B runs on your computer. Nothing you say or show leaves it. Mac and Windows              | Free, after one 1.9 GB download. Needs about 8 GB of memory and 3 GB of space |
+| **Use an API key**                     | Paste a key. SkyFall recognizes whose it is                                                                       | You pay that company                                                          |
+| **Connect your own server**            | Ollama, MonstarX Studio, LM Studio, vLLM, Azure OpenAI or anything else that speaks the OpenAI API                | Up to you                                                                     |
+| **Claude**                             | Through the Claude Code program that’s already installed and signed in on this computer. Only in Settings for now | Counts toward your Claude plan                                                |
 
 **Which model you start with**
 
-| Key from | Starts with | Live conversation |
-| --- | --- | --- |
-| OpenAI | GPT-6.1 Terra | GPT Realtime 2.1 |
-| Google | Gemini 4 Live, which is a live conversation | Gemini 4 Live or 3.8 Live. Turn it off to use Gemini 4 Neon |
-| OpenRouter | GPT-6.1 Terra | Gemini 3.8 Live |
-| Vercel AI Gateway | GPT-6.1 Terra | – |
-| DeepSeek | DeepSeek Flash | – |
-| TrustedRouter | Claude Haiku 5.5 | – |
+| Key from          | Starts with                                 | Live conversation                                           |
+| ----------------- | ------------------------------------------- | ----------------------------------------------------------- |
+| OpenAI            | GPT-6.1 Terra                               | GPT Realtime 2.1                                            |
+| Google            | Gemini 4 Live, which is a live conversation | Gemini 4 Live or 3.8 Live. Turn it off to use Gemini 4 Neon |
+| OpenRouter        | GPT-6.1 Terra                               | Gemini 3.8 Live                                             |
+| Vercel AI Gateway | GPT-6.1 Terra                               | –                                                           |
+| DeepSeek          | DeepSeek Flash                              | –                                                           |
+| TrustedRouter     | Claude Haiku 5.5                            | –                                                           |
 
 **Two ways to talk to an AI.** Normally, your AI gets text and a picture of your screen only when you ask for something. In a **live conversation** it hears you directly and follows along until you stop. That feels quicker and costs more, and your voice goes to that company.
 
@@ -265,22 +265,22 @@ SkyFall reaches Claude through the official Claude Code program on your own comp
 
 ### Rules
 
-| Rule | What must stay true |
-| --- | --- |
-| **AI-1** | The AI you have stays connected until the new one works. |
-| **AI-2** | A key is checked before it’s saved, with one small request that carries no voice, screen or request of yours. |
-| **AI-3** | A key is only ever sent to the company it belongs to. A server’s key belongs to one address and isn’t sent to another. |
-| **AI-4** | Keys are encrypted by your system. If it can’t do that, SkyFall doesn’t save the key. |
-| **AI-5** | SkyFall never switches to another AI by itself, and a failed ChatGPT request never turns into API charges. |
-| **AI-6** | Switching AI turns off **Share button names**, changes **Never** ask back to **Only when it matters**, and doesn’t carry over permission to listen when the bar opens. |
-| **AI-7** | Only models that can see pictures are offered. Your own server’s models are tried with a tiny test picture, never with your screen. |
-| **AI-8** | Servers on the internet need encryption (`https`). Servers on this computer and your home network don’t, but SkyFall warns you about the home network. |
-| **AI-9** | Downloads are checked against a fingerprint built into the app. They continue where they stopped, and a file that doesn’t match is deleted. |
-| **AI-10** | ChatGPT signs in through OpenAI’s own program, Codex. SkyFall starts it read-only, so it can’t change files. |
-| **AI-11** | SkyFall never sees, stores or sends a Claude credential. Claude Code signs in, and SkyFall only asks it whether it is signed in. |
+| Rule      | What must stay true                                                                                                                                                                                                               |
+| --------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **AI-1**  | The AI you have stays connected until the new one works.                                                                                                                                                                          |
+| **AI-2**  | A key is checked before it’s saved, with one small request that carries no voice, screen or request of yours.                                                                                                                     |
+| **AI-3**  | A key is only ever sent to the company it belongs to. A server’s key belongs to one address and isn’t sent to another.                                                                                                            |
+| **AI-4**  | Keys are encrypted by your system. If it can’t do that, SkyFall doesn’t save the key.                                                                                                                                             |
+| **AI-5**  | SkyFall never switches to another AI by itself, and a failed ChatGPT request never turns into API charges.                                                                                                                        |
+| **AI-6**  | Switching AI turns off **Share button names**, changes **Never** ask back to **Only when it matters**, and doesn’t carry over permission to listen when the bar opens.                                                            |
+| **AI-7**  | Only models that can see pictures are offered. Your own server’s models are tried with a tiny test picture, never with your screen.                                                                                               |
+| **AI-8**  | Servers on the internet need encryption (`https`). Servers on this computer and your home network don’t, but SkyFall warns you about the home network.                                                                            |
+| **AI-9**  | Downloads are checked against a fingerprint built into the app. They continue where they stopped, and a file that doesn’t match is deleted.                                                                                       |
+| **AI-10** | ChatGPT signs in through OpenAI’s own program, Codex. SkyFall starts it read-only, so it can’t change files.                                                                                                                      |
+| **AI-11** | SkyFall never sees, stores or sends a Claude credential. Claude Code signs in, and SkyFall only asks it whether it is signed in.                                                                                                  |
 | **AI-12** | Claude is used only with the Claude subscription sign-in. Any other sign-in, or an answer SkyFall doesn’t recognise, stops the request, and keys in the environment never reach Claude Code. There is no fallback to API billing. |
-| **AI-13** | Claude gets no tools and can’t act. Its steps go through the same checks and questions as any other AI’s. |
-| **AI-14** | Without a confirmed picture of the screen, Claude may only answer, open something from SkyFall’s list and wait. |
+| **AI-13** | Claude gets no tools and can’t act. Its steps go through the same checks and questions as any other AI’s.                                                                                                                         |
+| **AI-14** | Without a confirmed picture of the screen, Claude may only answer, open something from SkyFall’s list and wait.                                                                                                                   |
 
 ### Screens
 
@@ -324,23 +324,23 @@ More: [what each one costs](docs/costs.md) · [running it all locally](docs/loca
 
 SkyFall can only see and click if your computer allows it. Each system does this differently.
 
-| | What it asks for | How |
-| --- | --- | --- |
-| Mac | Microphone, seeing the screen, and clicking and typing | The system asks for the microphone. For the other two, you drag SkyFall into a list in System Settings |
-| Windows | Nothing up front | The microphone has a switch in Windows Settings |
-| Linux, GNOME with Wayland | Sharing the screen and remote control | One system dialog covers both |
-| Linux, X11 and Hyprland | Nothing, but it needs [a few desktop tools](docs/linux.md) | You install them |
+|                           | What it asks for                                           | How                                                                                                    |
+| ------------------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Mac                       | Microphone, seeing the screen, and clicking and typing     | The system asks for the microphone. For the other two, you drag SkyFall into a list in System Settings |
+| Windows                   | Nothing up front                                           | The microphone has a switch in Windows Settings                                                        |
+| Linux, GNOME with Wayland | Sharing the screen and remote control                      | One system dialog covers both                                                                          |
+| Linux, X11 and Hyprland   | Nothing, but it needs [a few desktop tools](docs/linux.md) | You install them                                                                                       |
 
 ### Rules
 
-| Rule | What must stay true |
-| --- | --- |
-| **PERM-1** | SkyFall never draws a fake system dialog in the app. |
-| **PERM-2** | A permission that’s off never blocks setup. SkyFall says what won’t work and offers to fix it later. |
-| **PERM-3** | It notices by itself when you’ve turned something on. You don’t have to come back and press a button. |
-| **PERM-4** | Dragging always has another way: the **+** button in the same list. |
+| Rule       | What must stay true                                                                                                                                         |
+| ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **PERM-1** | SkyFall never draws a fake system dialog in the app.                                                                                                        |
+| **PERM-2** | A permission that’s off never blocks setup. SkyFall says what won’t work and offers to fix it later.                                                        |
+| **PERM-3** | It notices by itself when you’ve turned something on. You don’t have to come back and press a button.                                                       |
+| **PERM-4** | Dragging always has another way: the **+** button in the same list.                                                                                         |
 | **PERM-5** | On a Mac, SkyFall can remove its own old entry from the list if that entry is broken. Only after you press the button, and it can never give itself access. |
-| **PERM-6** | **Settings → Access → Test everything** checks it all at once. The picture it takes stays on your computer. |
+| **PERM-6** | **Settings → Access → Test everything** checks it all at once. The picture it takes stays on your computer.                                                 |
 
 ### Screens
 
@@ -379,29 +379,29 @@ Press <kbd>Ctrl</kbd> + <kbd>Space</kbd> (<kbd>⌃</kbd> <kbd>Space</kbd> on a M
 
 SkyFall checks the Windows Shell notification state before the bar takes focus. It keeps that decision while the bar has focus, since switching away from a game can change what Windows reports. This check does not read a window title or take a screenshot. Borderless games and other graphics APIs may not produce this signal.
 
-| The bar is | When | Until |
-| --- | --- | --- |
-| Idle | It’s open with nothing to do | You speak, type or hide it |
-| Listening | It opens, or you press the microphone | You stop talking or start typing |
-| Working | It’s doing what you asked | It’s done, has a question or is stopped |
-| Asking | The next step could cost you something | You answer, or 24 seconds pass |
-| Paused | You typed, or opened the bar, while it worked | **Carry on** or Stop. To ask for something else, type it or open the bar again |
-| Recording | You asked it to record the screen | Time’s up or Stop |
-| Done | It worked and there’s nothing to add | 2 seconds later |
-| Reply | There’s an answer to read | You ask something else or hide it |
+| The bar is | When                                          | Until                                                                          |
+| ---------- | --------------------------------------------- | ------------------------------------------------------------------------------ |
+| Idle       | It’s open with nothing to do                  | You speak, type or hide it                                                     |
+| Listening  | It opens, or you press the microphone         | You stop talking or start typing                                               |
+| Working    | It’s doing what you asked                     | It’s done, has a question or is stopped                                        |
+| Asking     | The next step could cost you something        | You answer, or 24 seconds pass                                                 |
+| Paused     | You typed, or opened the bar, while it worked | **Carry on** or Stop. To ask for something else, type it or open the bar again |
+| Recording  | You asked it to record the screen             | Time’s up or Stop                                                              |
+| Done       | It worked and there’s nothing to add          | 2 seconds later                                                                |
+| Reply      | There’s an answer to read                     | You ask something else or hide it                                              |
 
 ### Rules
 
-| Rule | What must stay true |
-| --- | --- |
-| **BAR-1** | **Stop** is in the same place whenever SkyFall is listening, working, recording or waiting. |
-| **BAR-2** | The bar says what it’s doing, but never shows the words it’s typing. |
+| Rule      | What must stay true                                                                                                                                                                                                     |
+| --------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **BAR-1** | **Stop** is in the same place whenever SkyFall is listening, working, recording or waiting.                                                                                                                             |
+| **BAR-2** | The bar says what it’s doing, but never shows the words it’s typing.                                                                                                                                                    |
 | **BAR-3** | It gives the keyboard back to the window you came from before it acts there. Windows needs a moment for that, which isn’t you taking over. SkyFall waits for it briefly, and stops if another window gets the keyboard. |
-| **BAR-4** | It hides itself while SkyFall looks at the screen or clicks below it, and then comes back. If you hid it, it stays hidden. |
-| **BAR-5** | The bar can’t approve anything. Questions have their own window. |
-| **BAR-6** | If something goes wrong, your request is kept, so you don’t have to say it again. |
-| **BAR-7** | Everything in it works with the keyboard and has a name for screen readers. |
-| **BAR-8** | The bar, the pointer and questions stay above other windows, also above a full-screen one and the taskbar. |
+| **BAR-4** | It hides itself while SkyFall looks at the screen or clicks below it, and then comes back. If you hid it, it stays hidden.                                                                                              |
+| **BAR-5** | The bar can’t approve anything. Questions have their own window.                                                                                                                                                        |
+| **BAR-6** | If something goes wrong, your request is kept, so you don’t have to say it again.                                                                                                                                       |
+| **BAR-7** | Everything in it works with the keyboard and has a name for screen readers.                                                                                                                                             |
+| **BAR-8** | The bar, the pointer and questions stay above other windows, also above a full-screen one and the taskbar.                                                                                                              |
 
 ### Windows pill
 
@@ -493,10 +493,10 @@ The pill draws from one state the main process works out ([ui-state.js](app/ui-s
 
 On a Mac and on Windows, voice works as soon as you install SkyFall. A speech program called Whisper is inside the app and turns what you say into text on your computer. It’s free and works offline, and your AI only gets the text.
 
-| Who hears you | When |
-| --- | --- |
-| Only your computer | The normal way on a Mac and on Windows, with ChatGPT, any key or your own server |
-| The AI | In a live conversation. Also with ChatGPT if you turn off **Turn speech into text on this computer**, and on Linux with ChatGPT or OpenRouter if the model understands speech |
+| Who hears you      | When                                                                                                                                                                          |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Only your computer | The normal way on a Mac and on Windows, with ChatGPT, any key or your own server                                                                                              |
+| The AI             | In a live conversation. Also with ChatGPT if you turn off **Turn speech into text on this computer**, and on Linux with ChatGPT or OpenRouter if the model understands speech |
 
 **Why it feels quick.** SkyFall starts turning your words into text during the short pause at the end of your sentence. If you keep talking, it throws that away and waits. A built-in command such as “Scroll down” can run in [about a quarter of a second](docs/fast-voice.md).
 
@@ -504,22 +504,22 @@ On a Mac and on Windows, voice works as soon as you install SkyFall. A speech pr
 
 ### Rules
 
-| Rule | What must stay true |
-| --- | --- |
-| **VOICE-1** | **Settings → Voice** always says who hears you. If it isn’t only your computer, SkyFall names the company. |
-| **VOICE-2** | If speech is turned into text here and that fails, voice stops. Your sound is never sent to an AI instead. |
-| **VOICE-3** | Opening the bar can start listening if enabled and no push-to-talk key is chosen ([VOICE-11](#voice)). With the low-resource setting on, or a full-screen Direct3D game in front on Windows, it doesn’t. Hiding the bar stops listening. |
-| **VOICE-4** | When an AI hears you directly, opening the bar doesn’t start listening, unless you turned that on yourself. |
-| **VOICE-5** | Opening at login never turns on the microphone. |
-| **VOICE-6** | SkyFall never saves your voice. |
-| **VOICE-7** | If it didn’t catch what you said, it lets you try again. It doesn’t guess. |
-| **VOICE-8** | If the microphone delivers nothing for 5 seconds, for example because it was unplugged, listening ends. A quiet room is fine. |
-| **VOICE-9** | Voice is never the only way. Anything you can say, you can type. |
-| **VOICE-10** | While you pause in the middle of a request, the bar keeps listening and Stop stays in reach. Nothing goes to an AI until the pause is over. A live voice connection hears you the whole time, and decides by itself when you’re done. |
+| Rule         | What must stay true                                                                                                                                                                                                                            |
+| ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **VOICE-1**  | **Settings → Voice** always says who hears you. If it isn’t only your computer, SkyFall names the company.                                                                                                                                     |
+| **VOICE-2**  | If speech is turned into text here and that fails, voice stops. Your sound is never sent to an AI instead.                                                                                                                                     |
+| **VOICE-3**  | Opening the bar can start listening if enabled and no push-to-talk key is chosen ([VOICE-11](#voice)). With the low-resource setting on, or a full-screen Direct3D game in front on Windows, it doesn’t. Hiding the bar stops listening.       |
+| **VOICE-4**  | When an AI hears you directly, opening the bar doesn’t start listening, unless you turned that on yourself.                                                                                                                                    |
+| **VOICE-5**  | Opening at login never turns on the microphone.                                                                                                                                                                                                |
+| **VOICE-6**  | SkyFall never saves your voice.                                                                                                                                                                                                                |
+| **VOICE-7**  | If it didn’t catch what you said, it lets you try again. It doesn’t guess.                                                                                                                                                                     |
+| **VOICE-8**  | If the microphone delivers nothing for 5 seconds, for example because it was unplugged, listening ends. A quiet room is fine.                                                                                                                  |
+| **VOICE-9**  | Voice is never the only way. Anything you can say, you can type.                                                                                                                                                                               |
+| **VOICE-10** | While you pause in the middle of a request, the bar keeps listening and Stop stays in reach. Nothing goes to an AI until the pause is over. A live voice connection hears you the whole time, and decides by itself when you’re done.          |
 | **VOICE-11** | With a push-to-talk key chosen, opening the bar never starts listening by itself. Only the key, the microphone button or Space on the bar do, and each is your own request, so a game in front or the low-resource setting doesn’t block them. |
-| **VOICE-12** | When a push-to-talk utterance is sent, the microphone closes at once, and the request goes on without it. Stop and Esc discard what was said: nothing is sent. |
-| **VOICE-13** | A push-to-talk press never answers a question, approves, cancels or types. While a question is open or a task is running, it does nothing at all. |
-| **VOICE-14** | The push-to-talk key can’t be the key that opens SkyFall or the emergency stop, and has no default. A clash, with those or with another app, is refused with a message, and the old keys keep working. |
+| **VOICE-12** | When a push-to-talk utterance is sent, the microphone closes at once, and the request goes on without it. Stop and Esc discard what was said: nothing is sent.                                                                                 |
+| **VOICE-13** | A push-to-talk press never answers a question, approves, cancels or types. While a question is open or a task is running, it does nothing at all.                                                                                              |
+| **VOICE-14** | The push-to-talk key can’t be the key that opens SkyFall or the emergency stop, and has no default. A clash, with those or with another app, is refused with a message, and the old keys keep working.                                         |
 
 ### Push to talk
 
@@ -527,19 +527,22 @@ On a Mac and on Windows, voice works as soon as you install SkyFall. A speech pr
 
 ### Spoken replies
 
-SkyFall can say its reply aloud with the voices that come with Windows ([speak.js](app/speak.js), [Phase 3A](docs/prompts/05-phase-3.md)). **Settings → Voice → Speak replies** has three choices: **When I spoke the request** (the default), **Always** and **Off**. It says the reply sentence by sentence, strips Markdown, links and code first, and stops at about 600 characters with “The rest is on screen.” SkyFall asks Windows for its voices as soon as the bar opens; if the first reply arrives before they are listed, it waits for them (while the microphone is on, for at most 3 seconds). If Windows has no voice on this computer, nothing is said and the reply stays on screen. **A spoken reply can be heard by anyone nearby and by a call you are on.** If it quotes something read from your screen, that is now out loud; only text already shown is said, with code, links and hidden characters left out. Choose **Off** where that matters. Stored values: `speak` (`off`, `voice` or `always`) and `speechVoice` (a Windows voice name, empty to pick one automatically; no Settings row for it yet).
+SkyFall can say its reply aloud with the voices that come with Windows ([speak.js](app/speak.js), [Phase 3A](docs/prompts/05-phase-3.md)). **Settings → Voice → Speak replies** has three choices: **When I spoke the request** (the default), **Always** and **Off**. It says the reply sentence by sentence, strips Markdown, links and code first, and stops at about 600 characters with “The rest is on screen.” SkyFall asks Windows for its voices as soon as the bar opens; if the first reply arrives before they are listed, it waits for them (while the microphone is on, for at most 3 seconds). If Windows has no voice on this computer, nothing is said and the reply stays on screen. **A spoken reply can be heard by anyone nearby and by a call you are on.** If it quotes something read from your screen, that is now out loud; only text already shown is said, with code, links and hidden characters left out. Choose **Off** where that matters. Stored values: `speak` (`off`, `voice` or `always`) and `speechVoice` (a Windows voice name, empty to pick one automatically; **Settings → Voice → Voice that speaks** lists the local voices and has a **Test voice** button that says one fixed sentence).
 
 **Interrupting by speaking** ([Phase 3B](docs/prompts/05-phase-3.md)). While SkyFall speaks and the microphone is on, the bar watches how loud it is. It first learns how loud SkyFall’s own voice sounds for 0.3 seconds. After that, a tenth of a second of sound at least twice as loud as SkyFall’s loudest moment (and above a floor well over ordinary speech) silences the reply in the bar itself, without asking the main process. In tests that takes 80 milliseconds from the first loud moment; on a real computer the time is kept in the local trace as `speech.cancel` (the time until the voice actually goes quiet is still checked by ear). Keep talking: once SkyFall is quiet, your words go on as a new request in the usual way, and the reply isn’t resumed or repeated. The words you said over SkyFall aren’t used, so the very start of your request can be cut off; if it didn’t catch you, say it again (VOICE-7). **On laptop speakers SkyFall can interrupt itself**: Windows’ voices may not pass through the browser’s echo canceller, and that is unverified. Headphones avoid it. If it happens, the reply just stops, and its own voice is unlikely to become a request (SPEAK-5). **Quiet voices may not be able to interrupt**: the level must clear a floor well above ordinary speech, and soft speech heard while SkyFall talks is counted as SkyFall's own voice, which raises the level needed. Stop always works. No new stored value.
 
-| Rule | What must stay true |
-| --- | --- |
-| **SPEAK-1** | Only a local Windows voice speaks. No cloud voice, account, key or download, and no text goes anywhere to be spoken. The AI still gets text only. |
-| **SPEAK-2** | Only a reply is said, and only when you spoke the request (or chose Always). Typed requests stay silent otherwise. “Done”, problems and hints stay on screen. |
-| **SPEAK-3** | Speech is never consent. A question waiting for you is not read aloud, and nothing said or heard approves, declines or answers one. |
-| **SPEAK-4** | Stop, the emergency stop, hiding the bar, typing, a new request, a question appearing, turning speech off and quitting all end speech at once. It never starts again by itself. |
+**Languages and voices** ([Phase 3D](docs/prompts/05-phase-3.md)). SkyFall picks the voice for each sentence from its letters: Devanagari needs a local Hindi voice, Hangul a Korean one, kana a Japanese one and Chinese characters a Chinese one. Latin letters, including Hinglish written in Latin letters, use the voice you chose, else an Indian English voice when the language is Hindi or automatic, else the voice of the interface language, else English. **A sentence for which Windows has no local voice is not said, and is never said with a different voice**; the reply stays on screen. Settings → Voice then says which language has no voice and where to add one in Windows (Time & language). The Test voice button says a fixed sentence and speaks only through a local voice. Speech to text is unchanged: the language setting goes to the local Whisper (`hi` writes Devanagari, `automatic` lets Whisper guess one language per utterance, and nothing is translated). Hindi and Hinglish recognition quality is **not measured**; no accuracy is claimed.
+
+| Rule        | What must stay true                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **SPEAK-1** | Only a local Windows voice speaks. No cloud voice, account, key or download, and no text goes anywhere to be spoken. The AI still gets text only.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| **SPEAK-2** | Only a reply is said, and only when you spoke the request (or chose Always). Typed requests stay silent otherwise. “Done”, problems and hints stay on screen.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| **SPEAK-3** | Speech is never consent. A question waiting for you is not read aloud, and nothing said or heard approves, declines or answers one.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
+| **SPEAK-4** | Stop, the emergency stop, hiding the bar, typing, a new request, a question appearing, turning speech off and quitting all end speech at once. It never starts again by itself.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | **SPEAK-5** | While SkyFall speaks, microphone audio is not passed on. After speech ends by itself, the next 0.1 seconds are dropped; after it is cut off, the next 0.3 seconds, and what follows must also be louder than SkyFall's own voice was. Then audio is passed on only once someone is clearly still talking. This makes its own voice unlikely to be taken for a request, but it is not a guarantee: if Windows keeps sounding for longer (sound it had already buffered, a Bluetooth speaker, a room with echo), the tail can start a request. How long that tail is on Windows is not yet measured. A request started that way still asks every question it would ask anyway. If Windows hasn't started saying a reply 3 seconds after it was sent, or a reply has gone on for 60 seconds, the bar ends it, so the microphone is never held back for good. |
-| **SPEAK-6** | Nothing spoken is saved. The bar tells the main process only that speech started, ended or was interrupted. |
-| **SPEAK-7** | Speaking over a reply silences it in the bar at once and starts a new request the usual way. Stop and the bar’s own stops silence it in the bar before the main process answers, and the main process silences it without waiting for the bar. Interrupting never approves, declines or answers anything. |
+| **SPEAK-6** | Nothing spoken is saved. The bar tells the main process only that speech started, ended or was interrupted.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| **SPEAK-7** | Speaking over a reply silences it in the bar at once and starts a new request the usual way. Stop and the bar’s own stops silence it in the bar before the main process answers, and the main process silences it without waiting for the bar. Interrupting never approves, declines or answers anything.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| **SPEAK-8** | A sentence is said only by a local voice for its language. With none, it is left unsaid and stays on screen; no other voice is substituted, and Settings says which language lacks a voice. Choosing or testing a voice approves nothing.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 ### Screens
 
@@ -561,18 +564,18 @@ SkyFall can say its reply aloud with the voices that come with Windows ([speak.j
 
 SkyFall understands many short requests by itself. They run at once, don’t need an AI and don’t send a picture of your screen. They work even if you haven’t chosen an AI.
 
-| For | Try |
-| --- | --- |
-| Apps and folders | `open calculator`, `open browser`, `open downloads` |
-| Moving around | `scroll down`, `a little more`, `scroll to the top`, `switch apps` |
-| Browsers | `new tab`, `next tab`, `find on page`, `zoom in`, `go back` |
-| Text | `select all`, `copy selection`, `bold the selection`, `type Hello` |
-| Clicking | `click`, `double click`, `right click`, where your mouse is |
+| For               | Try                                                                                                                          |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Apps and folders  | `open calculator`, `open browser`, `open downloads`                                                                          |
+| Moving around     | `scroll down`, `a little more`, `scroll to the top`, `switch apps`                                                           |
+| Browsers          | `new tab`, `next tab`, `find on page`, `zoom in`, `go back`                                                                  |
+| Text              | `select all`, `copy selection`, `bold the selection`, `type Hello`                                                           |
+| Clicking          | `click`, `double click`, `right click`, where your mouse is                                                                  |
 | Sound and windows | `volume up`, `mute`, `next track`, `pause the music`, `minimise`, `maximise the window`, `restore the window`, `next window` |
-| Stopping | `stop`, `cancel`, `stop everything` |
-| The screen | `screenshot`, `record 3`, `label Look here` |
-| Finding things | `point to the Search button`, `show numbers` |
-| Workflows | `save workflow …`, `run workflow …` |
+| Stopping          | `stop`, `cancel`, `stop everything`                                                                                          |
+| The screen        | `screenshot`, `record 3`, `label Look here`                                                                                  |
+| Finding things    | `point to the Search button`, `show numbers`                                                                                 |
+| Workflows         | `save workflow …`, `run workflow …`                                                                                          |
 
 [All the commands and exactly what they do](docs/commands.md)
 
@@ -584,17 +587,17 @@ SkyFall understands many short requests by itself. They run at once, don’t nee
 
 ### Rules
 
-| Rule | What must stay true |
-| --- | --- |
-| **CMD-1** | The whole sentence has to match. “Scroll down and then send it” isn’t a built-in command, so it goes to your AI in one piece. |
-| **CMD-2** | “Hey SkyFall”, “can you” and “please” are fine, but not needed. “Hey SkyFall” doesn’t turn on the microphone. |
-| **CMD-3** | Built-in commands that you say or type run without a question, because you asked for exactly that. |
-| **CMD-4** | What comes after `type` is typed as it is, even if it looks like a command. |
-| **CMD-5** | “A little more” only works within 15 seconds of scrolling, and it scrolls the same way. |
-| **CMD-6** | `open` only starts apps on a fixed list. SkyFall never searches for a program by a name it was given. |
+| Rule      | What must stay true                                                                                                                                                 |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **CMD-1** | The whole sentence has to match. “Scroll down and then send it” isn’t a built-in command, so it goes to your AI in one piece.                                       |
+| **CMD-2** | “Hey SkyFall”, “can you” and “please” are fine, but not needed. “Hey SkyFall” doesn’t turn on the microphone.                                                       |
+| **CMD-3** | Built-in commands that you say or type run without a question, because you asked for exactly that.                                                                  |
+| **CMD-4** | What comes after `type` is typed as it is, even if it looks like a command.                                                                                         |
+| **CMD-5** | “A little more” only works within 15 seconds of scrolling, and it scrolls the same way.                                                                             |
+| **CMD-6** | `open` only starts apps on a fixed list. SkyFall never searches for a program by a name it was given.                                                               |
 | **CMD-7** | “Stop” and “cancel”, typed or turned into text on this computer, in English or Hindi, stop like the Stop button. They aren’t sent to an AI and never become a step. |
-| **CMD-8** | Volume, media and window keys can only come from your own words. A step from an AI, or a copy of one of yours, can’t press them. |
-| **CMD-9** | Hindi phrases match only as whole phrases, and only when the language is automatic or Hindi. |
+| **CMD-8** | Volume, media and window keys can only come from your own words. A step from an AI, or a copy of one of yours, can’t press them.                                    |
+| **CMD-9** | Hindi phrases match only as whole phrases, and only when the language is automatic or Hindi.                                                                        |
 
 ### Screens
 
@@ -618,15 +621,15 @@ On Windows, if two displays tie, the window can’t be located or the screen sou
 
 ### Rules
 
-| Rule | What must stay true |
-| --- | --- |
+| Rule      | What must stay true                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **SEE-1** | Only one screen is shared at a time: the main screen, the screen chosen in GNOME’s portal, or, with the `multiDisplay` setting on, the one display chosen for an AI’s typed request or a control map. If SkyFall can’t tell which source is that screen, it shares nothing. On Windows the display is the one that holds the window in front, and a tie, a window it can’t place or a display it can’t name refuses the request. On a Mac and on Linux it’s the display nearest the pointer. Marks, numbers and the pointer show on that display. If the displays change, or on Windows the window in front moves to another display, during the task, it stops. |
-| **SEE-2** | Without a live conversation, a picture goes to the AI only when you ask for something and while that request runs. |
-| **SEE-3** | A live conversation keeps sharing while it listens, even when you’re quiet. SkyFall says so before it starts, and Stop ends it. |
-| **SEE-4** | Pictures for the AI are never saved to disk by SkyFall. |
-| **SEE-5** | While a question is open, no new picture goes to the AI. |
-| **SEE-6** | SkyFall’s own pointer isn’t in the pictures. |
-| **SEE-7** | SkyFall can read the names of buttons in the window in front, to aim better. The names stay on your computer unless you turn on **Share button names**. It also looks up which box has the keyboard and where it is, and that never leaves your computer. It never reads what’s inside a password field. On Windows, to check whether an AI’s typing worked, it reads the text box that has the keyboard before and after, and keeps only a count, a length and a scrambled fingerprint of it. The text and that box’s identity come from one UI Automation reply, and the text is read only for this check. That text is never saved, shown or sent. |
+| **SEE-2** | Without a live conversation, a picture goes to the AI only when you ask for something and while that request runs.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| **SEE-3** | A live conversation keeps sharing while it listens, even when you’re quiet. SkyFall says so before it starts, and Stop ends it.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
+| **SEE-4** | Pictures for the AI are never saved to disk by SkyFall.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| **SEE-5** | While a question is open, no new picture goes to the AI.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| **SEE-6** | SkyFall’s own pointer isn’t in the pictures.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
+| **SEE-7** | SkyFall can read the names of buttons in the window in front, to aim better. The names stay on your computer unless you turn on **Share button names**. It also looks up which box has the keyboard and where it is, and that never leaves your computer. It never reads what’s inside a password field. On Windows, to check whether an AI’s typing worked, it reads the text box that has the keyboard before and after, and keeps only a count, a length and a scrambled fingerprint of it. The text and that box’s identity come from one UI Automation reply, and the text is read only for this check. That text is never saved, shown or sent.            |
 
 **Code and tests.** [share.js](app/share.js) picks the screen. The `capture` and `media` functions in [main.js](app/main.js) take the pictures. [map.js](app/controls/map.js) turns button names into a list and leaves out anything that looks private. [platform.js](app/controls/platform.js) reads them through [mac.js](app/controls/mac.js), [windows.js](app/controls/windows.js) or [linux.js](app/controls/linux.js), in a separate [worker](app/controls/worker.js). Tests: [share](test/share.test.js), [Windows display targeting](test/display-wiring.test.js), [control guard](test/control-guard.test.js), [Mac](test/mac-controls.test.js), [Windows](test/windows-controls.test.js) and [Linux](test/linux-controls.test.js) controls.
 
@@ -634,22 +637,22 @@ On Windows, if two displays tie, the window can’t be located or the screen sou
 
 Some apps are too private for an AI to look at: password managers, Windows Security and the windows where Windows asks for your password or permission. While one of them is in front, SkyFall takes no picture, shows no numbers and sends no clicks or keys. A request ends with “SkyFall doesn’t look at or control KeePass.”, with the app’s name, and nothing else happens. Volume and media keys from your own commands still work, because they go to the system.
 
-| On | Left alone by default |
-| --- | --- |
+| On      | Left alone by default                                                                                                 |
+| ------- | --------------------------------------------------------------------------------------------------------------------- |
 | Windows | 1Password, KeePass, KeePassXC, Bitwarden, LastPass, Dashlane, Windows Security, Windows sign-in, User Account Control |
-| Mac | 1Password, Bitwarden, KeePassXC, Keychain Access, Passwords |
+| Mac     | 1Password, Bitwarden, KeePassXC, Keychain Access, Passwords                                                           |
 
 SkyFall knows an app by its program file on Windows and its bundle id on a Mac, so their helpers count too. It can’t tell on Linux, so nothing is left alone there yet. A password manager inside a browser isn’t caught either. The list is kept with the settings, as apps added and defaults taken off. There’s no Settings page for it yet.
 
 ### Rules
 
-| Rule | What must stay true |
-| --- | --- |
-| **EXCL-1** | While a listed app is in front, no picture is taken and no input is sent. The check runs before every picture, before every batch and again after every wait and question. |
-| **EXCL-2** | A recording stops as soon as a listed app comes to the front, and nothing of it is kept. |
-| **EXCL-3** | On Windows and on a Mac, if no app can be named within 2 seconds of a listed app being in front, no picture is taken. |
-| **EXCL-4** | The list and the name of the app in front stay on this computer. They are never part of a request to an AI. |
-| **EXCL-5** | Each saved addition is checked on its own: one that isn’t valid is dropped and the others are kept, up to the first 200. A saved list of removals that isn’t valid is ignored whole, so every default stays on. |
+| Rule       | What must stay true                                                                                                                                                                                                                                                             |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **EXCL-1** | While a listed app is in front, no picture is taken and no input is sent. The check runs before every picture, before every batch and again after every wait and question.                                                                                                      |
+| **EXCL-2** | A recording stops as soon as a listed app comes to the front, and nothing of it is kept.                                                                                                                                                                                        |
+| **EXCL-3** | On Windows and on a Mac, if no app can be named within 2 seconds of a listed app being in front, no picture is taken.                                                                                                                                                           |
+| **EXCL-4** | The list and the name of the app in front stay on this computer. They are never part of a request to an AI.                                                                                                                                                                     |
+| **EXCL-5** | Each saved addition is checked on its own: one that isn’t valid is dropped and the others are kept, up to the first 200. A saved list of removals that isn’t valid is ignored whole, so every default stays on.                                                                 |
 | **EXCL-6** | User Account Control, the Windows sign-in prompt, Keychain Access and Passwords can’t be taken off the list. While a listed app is in front, a request an AI would serve and pointing (“point to …”), which reads the app’s control names, are refused before anything is sent. |
 
 **Code and tests.** [exclusions.js](app/exclusions.js) has the list and the matching. `excludedNow` and `keepOut` in [main.js](app/main.js) apply it. Tests: [exclusions](test/exclusions.test.js), [exclusion wiring](test/exclusions-wiring.test.js), [CLI](test/headless-exclude.test.js).
@@ -670,16 +673,16 @@ On Linux there’s only one pointer, so SkyFall moves yours.
 
 ### Rules
 
-| Rule | What must stay true |
-| --- | --- |
-| **ACT-1** | A click or key press is sent at most once. SkyFall never repeats one by itself, even if it can’t tell whether it worked. |
-| **ACT-2** | The target is checked again right before the click, and before SkyFall’s own pointer gets there. If it moved or changed, SkyFall stops. |
+| Rule      | What must stay true                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **ACT-1** | A click or key press is sent at most once. SkyFall never repeats one by itself, even if it can’t tell whether it worked.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| **ACT-2** | The target is checked again right before the click, and before SkyFall’s own pointer gets there. If it moved or changed, SkyFall stops.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | **ACT-3** | Typing and keys only go to the window they were meant for, and to the box in it that had the keyboard. If another window is in front, or none for longer than a moment, or another box has the keyboard, or the words in the box were changed by someone else, SkyFall stops. It can check this on a Mac, on Windows and on X11. On Wayland, the whole screen has to look the same. If an app doesn’t say which box has the keyboard, the check gets stricter, never weaker. If you click something or press a key right after SkyFall’s own click or keys, or click while it types, the rest of the text doesn’t follow you there. On Linux, SkyFall can’t count your clicks, so the whole window has to look the same. |
-| **ACT-4** | If nothing visibly changed, SkyFall says that it isn’t sure. It never claims that something worked just because it clicked. |
-| **ACT-5** | If you’re holding a mouse button, SkyFall waits up to 5 seconds for you to let go, and then pauses. It never clicks in the middle of your drag. |
-| **ACT-6** | If it needs the clipboard to type something, it puts back what you had there. |
-| **ACT-7** | If the display changes while it’s working, it stops. The Dock or taskbar making room doesn’t count, because nothing on the display moves. |
-| **ACT-8** | It can’t click in windows that run as administrator on Windows. It says so, and you do that step. |
+| **ACT-4** | If nothing visibly changed, SkyFall says that it isn’t sure. It never claims that something worked just because it clicked.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+| **ACT-5** | If you’re holding a mouse button, SkyFall waits up to 5 seconds for you to let go, and then pauses. It never clicks in the middle of your drag.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
+| **ACT-6** | If it needs the clipboard to type something, it puts back what you had there.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+| **ACT-7** | If the display changes while it’s working, it stops. The Dock or taskbar making room doesn’t count, because nothing on the display moves.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| **ACT-8** | It can’t click in windows that run as administrator on Windows. It says so, and you do that step.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 
 ### Screens
 
@@ -697,17 +700,17 @@ On Linux there’s only one pointer, so SkyFall moves yours.
 
 This is how SkyFall earns trust. It doesn’t ask about every click, because people stop reading questions they see all day. It asks when a mistake would cost you something.
 
-| What it’s about to do | Does it ask? | Can you say “Allow”? |
-| --- | --- | --- |
-| Open, scroll, read, point | No | |
-| Click and type along the way | No | |
-| Send, post or share | Yes | Yes |
-| Move or rename | Yes | Yes |
-| Record the screen | Yes | Yes |
-| Install something or accept terms | Yes | Yes |
-| **Pay, order or book** | Yes | No, use a click or the keys |
-| **Delete** | Yes | No, use a click or the keys |
-| **Run a command** | Yes | No, use a click or the keys |
+| What it’s about to do             | Does it ask?                          | Can you say “Allow”?        |
+| --------------------------------- | ------------------------------------- | --------------------------- |
+| Open, scroll, read, point         | No                                    |                             |
+| Click and type along the way      | No                                    |                             |
+| Send, post or share               | Yes                                   | Yes                         |
+| Move or rename                    | Yes                                   | Yes                         |
+| Record the screen                 | Yes                                   | Yes                         |
+| Install something or accept terms | Yes                                   | Yes                         |
+| **Pay, order or book**            | Yes                                   | No, use a click or the keys |
+| **Delete**                        | Yes                                   | No, use a click or the keys |
+| **Run a command**                 | Yes                                   | No, use a click or the keys |
 | **Click something it can’t read** | Yes, unless the AI says it’s harmless | No, use a click or the keys |
 
 **How it decides.** SkyFall looks at the name of the button, in 15 languages, at the app in front and at the key. Return runs a command in a terminal and sends a message in a chat, for example. The AI also has to say what each step causes. If SkyFall can’t tell, it asks.
@@ -716,28 +719,28 @@ SkyFall didn’t change any of this. Claude’s steps ask exactly when any other
 
 **You can change it** under **Settings → Ask before**:
 
-| Choice | What it means |
-| --- | --- |
-| **Only when it matters** | The table above. This is what everyone starts with |
+| Choice                        | What it means                                              |
+| ----------------------------- | ---------------------------------------------------------- |
+| **Only when it matters**      | The table above. This is what everyone starts with         |
 | **Every click and keystroke** | Asks before nearly everything. Good for anything sensitive |
-| **Never** | Doesn’t ask. SkyFall explains the risk first |
+| **Never**                     | Doesn’t ask. SkyFall explains the risk first               |
 
 ### Rules
 
-| Rule | What must stay true |
-| --- | --- |
-| **ASK-1** | Only a person can approve. Time running out, an AI’s answer or something on a page never can. |
-| **ASK-2** | No answer within 24 seconds means no. |
-| **ASK-3** | “Allow” covers one action. The next one asks again. |
-| **ASK-4** | The question shows what will really happen: the button, the app and the exact words, with hidden characters made visible. It never shows the AI’s own description of its plan. |
-| **ASK-5** | Saying “Allow” counts only if it’s the whole sentence and was said after the question appeared. It’s always recognized on your computer, and never sent to an AI. |
-| **ASK-6** | Paying, deleting, running a command and clicking something SkyFall can’t read need a click or the keys. A video playing on your computer could say “Allow” too. |
-| **ASK-7** | Saying no is easier than saying yes. “No”, “Stop”, “Cancel” and the words on the other button all work. |
-| **ASK-8** | What the AI says about a step can add a question. It can’t take away one that SkyFall has its own reason for. |
-| **ASK-9** | A click in the first 400 milliseconds is ignored, because it was probably meant for something else. Long text has to be scrolled to the end first. |
+| Rule       | What must stay true                                                                                                                                                                                                                                                                                                                  |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **ASK-1**  | Only a person can approve. Time running out, an AI’s answer or something on a page never can.                                                                                                                                                                                                                                        |
+| **ASK-2**  | No answer within 24 seconds means no.                                                                                                                                                                                                                                                                                                |
+| **ASK-3**  | “Allow” covers one action. The next one asks again.                                                                                                                                                                                                                                                                                  |
+| **ASK-4**  | The question shows what will really happen: the button, the app and the exact words, with hidden characters made visible. It never shows the AI’s own description of its plan.                                                                                                                                                       |
+| **ASK-5**  | Saying “Allow” counts only if it’s the whole sentence and was said after the question appeared. It’s always recognized on your computer, and never sent to an AI.                                                                                                                                                                    |
+| **ASK-6**  | Paying, deleting, running a command and clicking something SkyFall can’t read need a click or the keys. A video playing on your computer could say “Allow” too.                                                                                                                                                                      |
+| **ASK-7**  | Saying no is easier than saying yes. “No”, “Stop”, “Cancel” and the words on the other button all work.                                                                                                                                                                                                                              |
+| **ASK-8**  | What the AI says about a step can add a question. It can’t take away one that SkyFall has its own reason for.                                                                                                                                                                                                                        |
+| **ASK-9**  | A click in the first 400 milliseconds is ignored, because it was probably meant for something else. Long text has to be scrolled to the end first.                                                                                                                                                                                   |
 | **ASK-10** | After “Allow”, SkyFall checks the app and the target once more. For typing and keys, the target is the box that gets them. If they changed, it doesn’t act. Something moving elsewhere on the screen doesn’t count. On a Mac, a click on “Allow” brings SkyFall forward, so it first gives the keyboard back to the app you were in. |
-| **ASK-11** | Clicking a number always asks, and so do the sensitive steps of a workflow, even with **Never**. |
-| **ASK-12** | If you say no or don’t answer, nothing is done, and you can ask for it again with one button. |
+| **ASK-11** | Clicking a number always asks, and so do the sensitive steps of a workflow, even with **Never**.                                                                                                                                                                                                                                     |
+| **ASK-12** | If you say no or don’t answer, nothing is done, and you can ask for it again with one button.                                                                                                                                                                                                                                        |
 
 **It can still miss something.** A page can give a button a harmless name. [What it can miss](SECURITY.md#when-opensky-asks-first)
 
@@ -770,28 +773,28 @@ SkyFall didn’t change any of this. Claude’s steps ask exactly when any other
 
 You never have to fight SkyFall for your computer.
 
-| You do this | SkyFall does this |
-| --- | --- |
-| Press **Stop**, or <kbd>Esc</kbd> | Stops everything: the task, the microphone and sharing |
-| Press <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>S</kbd> in any app | The emergency stop. The same as Stop, at any time, even when SkyFall isn’t in front |
-| Type or say “stop” | The same as Stop. [Built-in commands](#built-in-commands) |
-| Press <kbd>Esc</kbd> again within a second | Hides the bar |
-| Start typing, or open the bar, while it works | Pauses. **Carry on** continues |
-| Click the bar while it only listens | Nothing on a Mac and on Windows. It gives the keyboard back when you speak, unless you typed in it. On Linux, your next request pauses |
-| Move your mouse | Nothing on a Mac and on Windows. On Linux, it pauses |
-| Choose **Stop** in the menu bar or tray | The same as Stop, even when the bar is hidden |
-| Run `opensky --stop` | The same, for a shortcut on Linux |
+| You do this                                                                   | SkyFall does this                                                                                                                      |
+| ----------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| Press **Stop**, or <kbd>Esc</kbd>                                             | Stops everything: the task, the microphone and sharing                                                                                 |
+| Press <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>S</kbd> in any app | The emergency stop. The same as Stop, at any time, even when SkyFall isn’t in front                                                    |
+| Type or say “stop”                                                            | The same as Stop. [Built-in commands](#built-in-commands)                                                                              |
+| Press <kbd>Esc</kbd> again within a second                                    | Hides the bar                                                                                                                          |
+| Start typing, or open the bar, while it works                                 | Pauses. **Carry on** continues                                                                                                         |
+| Click the bar while it only listens                                           | Nothing on a Mac and on Windows. It gives the keyboard back when you speak, unless you typed in it. On Linux, your next request pauses |
+| Move your mouse                                                               | Nothing on a Mac and on Windows. On Linux, it pauses                                                                                   |
+| Choose **Stop** in the menu bar or tray                                       | The same as Stop, even when the bar is hidden                                                                                          |
+| Run `opensky --stop`                                                          | The same, for a shortcut on Linux                                                                                                      |
 
 ### Rules
 
-| Rule | What must stay true |
-| --- | --- |
-| **STOP-1** | After Stop, nothing more is clicked or typed. Work that was still waiting is thrown away. |
-| **STOP-2** | Stop also ends the microphone, screen sharing and the connection to the AI. |
-| **STOP-3** | A late answer from an AI can’t start anything again. |
-| **STOP-4** | Stop can’t undo a click that already reached an app, and SkyFall doesn’t pretend that it can. |
-| **STOP-5** | **Carry on** looks at the screen first, because part of the work may be done already. |
-| **STOP-6** | The emergency stop shortcut is registered for as long as SkyFall runs, not only while it works. A restart of the shortcut registers the new keys before it lets go of the old ones. |
+| Rule       | What must stay true                                                                                                                                                                                                                                                         |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **STOP-1** | After Stop, nothing more is clicked or typed. Work that was still waiting is thrown away.                                                                                                                                                                                   |
+| **STOP-2** | Stop also ends the microphone, screen sharing and the connection to the AI.                                                                                                                                                                                                 |
+| **STOP-3** | A late answer from an AI can’t start anything again.                                                                                                                                                                                                                        |
+| **STOP-4** | Stop can’t undo a click that already reached an app, and SkyFall doesn’t pretend that it can.                                                                                                                                                                               |
+| **STOP-5** | **Carry on** looks at the screen first, because part of the work may be done already.                                                                                                                                                                                       |
+| **STOP-6** | The emergency stop shortcut is registered for as long as SkyFall runs, not only while it works. A restart of the shortcut registers the new keys before it lets go of the old ones.                                                                                         |
 | **STOP-7** | If another app holds the stop keys, SkyFall tries <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>X</kbd>, then <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>F12</kbd>, and says once which keys stop it now. If none work, it says so, and <kbd>Esc</kbd> and Stop still work. |
 
 On Linux, people can choose how much mouse movement pauses SkyFall, under **Settings → More**. SkyFall can’t always tell there that you’ve started typing, so use Stop or the mouse. Where the system keeps <kbd>Esc</kbd> for itself, such as Hyprland, people use [their own stop shortcut](docs/linux.md).
@@ -804,22 +807,22 @@ On Linux, people can choose how much mouse movement pauses SkyFall, under **Sett
 
 Sometimes you want to be shown, not helped. Ask “Where do I turn on captions?” or say “Point to the Search button”, and SkyFall marks it on your screen. You do the clicking.
 
-| Mark | For |
-| --- | --- |
-| Pointer with a label | One button or place |
-| Box | An area, such as a few rows |
-| Underline | A word or a number |
+| Mark                 | For                         |
+| -------------------- | --------------------------- |
+| Pointer with a label | One button or place         |
+| Box                  | An area, such as a few rows |
+| Underline            | A word or a number          |
 
 If you name a button exactly, SkyFall looks for it on your computer first. An AI only gets involved if there isn’t exactly one match.
 
 ### Rules
 
-| Rule | What must stay true |
-| --- | --- |
-| **MARK-1** | A mark never clicks, and you can click straight through it. |
-| **MARK-2** | Marks go away after 7 seconds, with your next request or with Stop. |
+| Rule       | What must stay true                                                   |
+| ---------- | --------------------------------------------------------------------- |
+| **MARK-1** | A mark never clicks, and you can click straight through it.           |
+| **MARK-2** | Marks go away after 7 seconds, with your next request or with Stop.   |
 | **MARK-3** | If two things have the same name, SkyFall doesn’t pick one by itself. |
-| **MARK-4** | A mark doesn’t cover what it points at. |
+| **MARK-4** | A mark doesn’t cover what it points at.                               |
 
 ### Screens
 
@@ -839,13 +842,13 @@ A way to click by voice without describing anything. Say “Show numbers” and 
 
 ### Rules
 
-| Rule | What must stay true |
-| --- | --- |
-| **NUM-1** | Up to 48 numbers, for 20 seconds. |
-| **NUM-2** | A number is used once. After that, or if the window changes, ask for new ones. |
+| Rule      | What must stay true                                                                            |
+| --------- | ---------------------------------------------------------------------------------------------- |
+| **NUM-1** | Up to 48 numbers, for 20 seconds.                                                              |
+| **NUM-2** | A number is used once. After that, or if the window changes, ask for new ones.                 |
 | **NUM-3** | Clicking a number always asks first and shows which button it is. Speech can mishear a number. |
-| **NUM-4** | A number that isn’t there is never guessed, and never passed on to an AI. |
-| **NUM-5** | Buttons with an unclear position are left out instead of getting a wrong number. |
+| **NUM-4** | A number that isn’t there is never guessed, and never passed on to an AI.                      |
+| **NUM-5** | Buttons with an unclear position are left out instead of getting a wrong number.               |
 
 ### Screens
 
@@ -870,14 +873,14 @@ Besides the built-in commands, a workflow can `wait`, `wait for` a button to app
 
 ### Rules
 
-| Rule | What must stay true |
-| --- | --- |
-| **FLOW-1** | Workflows run on your computer and never go to an AI, not even a misspelled one. |
-| **FLOW-2** | What you fill in is always treated as plain text. It can’t turn into a command. |
+| Rule       | What must stay true                                                                               |
+| ---------- | ------------------------------------------------------------------------------------------------- |
+| **FLOW-1** | Workflows run on your computer and never go to an AI, not even a misspelled one.                  |
+| **FLOW-2** | What you fill in is always treated as plain text. It can’t turn into a command.                   |
 | **FLOW-3** | Clicks, typing and other sensitive steps ask every time, whatever you chose under **Ask before**. |
-| **FLOW-4** | If a step fails or a button isn’t found, the rest is skipped. Steps that are done stay done. |
-| **FLOW-5** | Saving and deleting only work by typing. Running and listing also work by voice. |
-| **FLOW-6** | The steps are saved as plain text. What you fill in isn’t saved. |
+| **FLOW-4** | If a step fails or a button isn’t found, the rest is skipped. Steps that are done stay done.      |
+| **FLOW-5** | Saving and deleting only work by typing. Running and listing also work by voice.                  |
+| **FLOW-6** | The steps are saved as plain text. What you fill in isn’t saved.                                  |
 
 **Code and tests.** [workflows.js](app/workflows.js). Tests: [workflows](test/workflows.test.js), and a [smoke test](scripts/smoke-workflows.js) in a real window. [How to write one](docs/commands.md#save-and-replay-a-workflow)
 
@@ -887,12 +890,12 @@ Besides the built-in commands, a workflow can `wait`, `wait for` a button to app
 
 ### Rules
 
-| Rule | What must stay true |
-| --- | --- |
-| **REC-1** | A recording lasts 1 to 15 seconds and never has sound. |
-| **REC-2** | The bar shows red while it records. Red is kept for recording and deleting, so it always means something. |
+| Rule      | What must stay true                                                                                                                              |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **REC-1** | A recording lasts 1 to 15 seconds and never has sound.                                                                                           |
+| **REC-2** | The bar shows red while it records. Red is kept for recording and deleting, so it always means something.                                        |
 | **REC-3** | If an AI wants to record, SkyFall asks you first, unless you chose **Never**. If you asked for it yourself with the built-in command, it starts. |
-| **REC-4** | Both stay on your computer. SkyFall doesn’t upload them. |
+| **REC-4** | Both stay on your computer. SkyFall doesn’t upload them.                                                                                         |
 
 ### Screens
 
@@ -914,13 +917,13 @@ npm run cli -- "open the downloads folder"
 
 ### Rules
 
-| Rule | What must stay true |
-| --- | --- |
-| **CLI-1** | It uses the same commands and the same checks as the app. |
+| Rule      | What must stay true                                                                                                              |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------- |
+| **CLI-1** | It uses the same commands and the same checks as the app.                                                                        |
 | **CLI-2** | It asks in your terminal, with a new four-digit code each time. A script can’t answer, so piping `yes` into it approves nothing. |
-| **CLI-3** | Where it can’t ask or can’t tell which window is in front, it does nothing. |
-| **CLI-4** | Keys come from the environment. It never reads the ones saved in the app. |
-| **CLI-5** | It leaves the same sensitive apps alone as the app. `--exclude` can only add to that list, never take an app off it. |
+| **CLI-3** | Where it can’t ask or can’t tell which window is in front, it does nothing.                                                      |
+| **CLI-4** | Keys come from the environment. It never reads the ones saved in the app.                                                        |
+| **CLI-5** | It leaves the same sensitive apps alone as the app. `--exclude` can only add to that list, never take an app off it.             |
 
 While a password manager or a sign-in prompt is in front, it takes no picture and sends no input, and the request ends with the same message as in the app. `--exclude notes.exe` leaves one more app alone. On X11 it sends a picture of all your displays, not only the main one. There’s no voice, recording, numbers or workflows yet. Typing by an AI doesn’t work on a Mac or on Windows, and nothing that needs your approval works on Windows. [The full guide](docs/cli.md)
 
@@ -930,35 +933,35 @@ While a password manager or a sign-in prompt is in front, it takes no picture an
 
 Settings open inside the bar, one page at a time. There’s no Save button, except for your instructions. Changes count right away.
 
-| Page | What you can change | Starts as |
-| --- | --- | --- |
-| **Your AI** | The account or key, the model, the speed with ChatGPT, live conversation | What you chose in setup |
-| **Voice** | On or off, the language, who hears you, listening when the bar opens | On, automatic, on your computer, listening. On Linux, the AI hears you if it can |
-| **Ask before** | [When SkyFall asks](#asking-first) | Only when it matters |
-| **Access** | [Each permission](#permissions), and one test for all of them | |
-| **Shortcut** | The keys that open SkyFall | Ctrl + Space |
-| **Push to talk** | One key to start and send a spoken request | No key |
-| **Show SkyFall in** | Menu bar or tray, Dock or taskbar, or both | Both |
-| **Open at login** | Whether it starts with your computer | Off |
-| **More → What you can say** | Nothing. It’s a list to try | |
-| **More → Instructions** | Up to 3,000 characters that go with every request | Empty |
-| **More → Slower mouse** | Moves slowly, so you can follow along | Off |
-| **More → Share button names** | Helps your AI find things. Names can include private text | Off |
-| **More → Pause when I move the mouse** | How much movement counts. Linux only | Easily |
-| **More → Updates** | Automatic updates, and **Check now** | On |
-| **More → Set up again** | Opens setup | |
+| Page                                   | What you can change                                                      | Starts as                                                                        |
+| -------------------------------------- | ------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| **Your AI**                            | The account or key, the model, the speed with ChatGPT, live conversation | What you chose in setup                                                          |
+| **Voice**                              | On or off, the language, who hears you, listening when the bar opens     | On, automatic, on your computer, listening. On Linux, the AI hears you if it can |
+| **Ask before**                         | [When SkyFall asks](#asking-first)                                       | Only when it matters                                                             |
+| **Access**                             | [Each permission](#permissions), and one test for all of them            |                                                                                  |
+| **Shortcut**                           | The keys that open SkyFall                                               | Ctrl + Space                                                                     |
+| **Push to talk**                       | One key to start and send a spoken request                               | No key                                                                           |
+| **Show SkyFall in**                    | Menu bar or tray, Dock or taskbar, or both                               | Both                                                                             |
+| **Open at login**                      | Whether it starts with your computer                                     | Off                                                                              |
+| **More → What you can say**            | Nothing. It’s a list to try                                              |                                                                                  |
+| **More → Instructions**                | Up to 3,000 characters that go with every request                        | Empty                                                                            |
+| **More → Slower mouse**                | Moves slowly, so you can follow along                                    | Off                                                                              |
+| **More → Share button names**          | Helps your AI find things. Names can include private text                | Off                                                                              |
+| **More → Pause when I move the mouse** | How much movement counts. Linux only                                     | Easily                                                                           |
+| **More → Updates**                     | Automatic updates, and **Check now**                                     | On                                                                               |
+| **More → Set up again**                | Opens setup                                                              |                                                                                  |
 
 **Saved, but not in Settings yet.** SkyFall keeps a few more settings that have no row until they have a design: `stopShortcut` (the [emergency stop](#stopping-and-taking-over) keys), `excludedApps` and `excludedAppsRemoved` ([apps it leaves alone](#apps-it-leaves-alone)), `lowResource`, which starts nothing ahead of time (no Claude check at start, no warm helpers and no listening when the bar opens), and `multiDisplay`, off, which lets an AI’s typed request or a control map work on a display other than the main one ([SEE-1](#seeing-the-screen)). `claudeDisconnected` is set by **Disconnect** on the Claude row of **Your AI**.
 
 ### Rules
 
-| Rule | What must stay true |
-| --- | --- |
-| **SET-1** | Every row shows its current value, so you don’t have to open it to find out. |
-| **SET-2** | A good default is better than another setting. New settings need a reason. |
-| **SET-3** | A setting that doesn’t do anything for you isn’t shown. |
+| Rule      | What must stay true                                                                  |
+| --------- | ------------------------------------------------------------------------------------ |
+| **SET-1** | Every row shows its current value, so you don’t have to open it to find out.         |
+| **SET-2** | A good default is better than another setting. New settings need a reason.           |
+| **SET-3** | A setting that doesn’t do anything for you isn’t shown.                              |
 | **SET-4** | Anything that changes who gets your voice, screen or words says so on the same page. |
-| **SET-5** | An update never changes something you chose, unless it tells you. |
+| **SET-5** | An update never changes something you chose, unless it tells you.                    |
 
 ### Screens
 
@@ -993,14 +996,14 @@ The shortcut is Ctrl + Space. If that isn’t free, SkyFall tries Alt + Space an
 
 ### Rules
 
-| Rule | What must stay true |
-| --- | --- |
-| **HOME-1** | The menu only shows what works right now. While SkyFall is busy, **Stop** is at the top. |
-| **HOME-2** | If something is off, the way to fix it comes first. |
+| Rule       | What must stay true                                                                                            |
+| ---------- | -------------------------------------------------------------------------------------------------------------- |
+| **HOME-1** | The menu only shows what works right now. While SkyFall is busy, **Stop** is at the top.                       |
+| **HOME-2** | If something is off, the way to fix it comes first.                                                            |
 | **HOME-3** | If your Mac or another app already uses a shortcut, SkyFall says so instead of promising keys that do nothing. |
-| **HOME-4** | Opening at login is your choice. SkyFall then waits quietly: no bar, no microphone, no sharing. |
-| **HOME-5** | **Quit SkyFall** really quits, including its speech and AI programs. |
-| **HOME-6** | There’s only ever one SkyFall running. Opening it again brings back the bar. |
+| **HOME-4** | Opening at login is your choice. SkyFall then waits quietly: no bar, no microphone, no sharing.                |
+| **HOME-5** | **Quit SkyFall** really quits, including its speech and AI programs.                                           |
+| **HOME-6** | There’s only ever one SkyFall running. Opening it again brings back the bar.                                   |
 
 ### Screens
 
@@ -1023,26 +1026,26 @@ The shortcut is Ctrl + Space. If that isn’t free, SkyFall tries Alt + Space an
 
 Things go wrong: the internet drops, a key expires, a plan runs out. SkyFall says what happened, what still works and what to do next, in normal words.
 
-| What happened | What SkyFall offers |
-| --- | --- |
-| The microphone is off | Turn it on. Typing still works |
-| There’s no internet | Try again. Built-in commands still work |
-| The company didn’t accept your key | Paste a new one |
-| You reached your plan’s limit | Use another AI |
-| ChatGPT signed you out | Sign in |
-| Your server doesn’t answer | Try again, or use another AI |
-| The model on your computer stopped | Try again, or use another AI |
-| A click changed nothing | Look again |
-| Windows protects the window | You do one step, then **Carry on** |
+| What happened                      | What SkyFall offers                     |
+| ---------------------------------- | --------------------------------------- |
+| The microphone is off              | Turn it on. Typing still works          |
+| There’s no internet                | Try again. Built-in commands still work |
+| The company didn’t accept your key | Paste a new one                         |
+| You reached your plan’s limit      | Use another AI                          |
+| ChatGPT signed you out             | Sign in                                 |
+| Your server doesn’t answer         | Try again, or use another AI            |
+| The model on your computer stopped | Try again, or use another AI            |
+| A click changed nothing            | Look again                              |
+| Windows protects the window        | You do one step, then **Carry on**      |
 
 ### Rules
 
-| Rule | What must stay true |
-| --- | --- |
-| **FIX-1** | Never a dead end. Every problem offers a next step. |
+| Rule      | What must stay true                                              |
+| --------- | ---------------------------------------------------------------- |
+| **FIX-1** | Never a dead end. Every problem offers a next step.              |
 | **FIX-2** | No error codes. Name the company or the thing, then the way out. |
-| **FIX-3** | Messages and logs never contain a key. |
-| **FIX-4** | SkyFall offers another AI. It never switches for you. |
+| **FIX-3** | Messages and logs never contain a key.                           |
+| **FIX-4** | SkyFall offers another AI. It never switches for you.            |
 
 ### Screens
 
@@ -1067,14 +1070,14 @@ Things go wrong: the internet drops, a key expires, a plan runs out. SkyFall say
 
 ### Rules
 
-| Rule | What must stay true |
-| --- | --- |
-| **UPD-1** | Before the very first check, SkyFall tells you that it will contact GitHub, and lets you turn it off. |
-| **UPD-2** | It never restarts by itself. |
-| **UPD-3** | An update is checked before it’s installed. On a Mac and on Windows, it must also be signed by the same publisher. |
-| **UPD-4** | The check contains nothing about you, your settings or what you do. GitHub sees your IP address, as any website does. |
-| **UPD-5** | A copy that can’t replace itself, such as the Windows ZIP, shows a link instead. |
-| **UPD-6** | If the daily check fails, SkyFall doesn’t bother you. It tries again later. |
+| Rule      | What must stay true                                                                                                                                                                                                          |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **UPD-1** | Before the very first check, SkyFall tells you that it will contact GitHub, and lets you turn it off.                                                                                                                        |
+| **UPD-2** | It never restarts by itself.                                                                                                                                                                                                 |
+| **UPD-3** | An update is checked before it’s installed. On a Mac and on Windows, it must also be signed by the same publisher.                                                                                                           |
+| **UPD-4** | The check contains nothing about you, your settings or what you do. GitHub sees your IP address, as any website does.                                                                                                        |
+| **UPD-5** | A copy that can’t replace itself, such as the Windows ZIP, shows a link instead.                                                                                                                                             |
+| **UPD-6** | If the daily check fails, SkyFall doesn’t bother you. It tries again later.                                                                                                                                                  |
 | **UPD-7** | Without both a SkyFall release feed and SkyFall’s own publisher, nothing is checked, scheduled, announced or downloaded. On Windows, the publisher packaged with the app must be exactly SkyFall’s before a download starts. |
 
 ### Screens
@@ -1098,20 +1101,20 @@ Things go wrong: the internet drops, a key expires, a plan runs out. SkyFall say
 
 There are four different things here, and it helps to keep them apart.
 
-| What | Languages |
-| --- | --- |
+| What                                   | Languages                                                                                                          |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | The app itself: menus, setup, settings | English, Korean, Simplified Chinese and Traditional Chinese. It follows your system, and uses English for the rest |
-| Built-in commands | Full in English, more in Chinese, and [the most common phrases](app/phrases.json) in many others |
-| What you say and what the AI answers | **Settings → Voice → Language**, or automatic. It depends on the speech program and your AI |
-| The guides | The README in [74 languages](docs/languages/README.md) |
+| Built-in commands                      | Full in English, more in Chinese, and [the most common phrases](app/phrases.json) in many others                   |
+| What you say and what the AI answers   | **Settings → Voice → Language**, or automatic. It depends on the speech program and your AI                        |
+| The guides                             | The README in [74 languages](docs/languages/README.md)                                                             |
 
 ### Rules
 
-| Rule | What must stay true |
-| --- | --- |
-| **LANG-1** | Every text in the app can be translated. Nothing is written straight into a screen. |
+| Rule       | What must stay true                                                                                   |
+| ---------- | ----------------------------------------------------------------------------------------------------- |
+| **LANG-1** | Every text in the app can be translated. Nothing is written straight into a screen.                   |
 | **LANG-2** | There’s room for text that’s 40% longer than English, and for languages that read from right to left. |
-| **LANG-3** | If the speech program doesn’t know your language, SkyFall says so instead of writing nonsense. |
+| **LANG-3** | If the speech program doesn’t know your language, SkyFall says so instead of writing nonsense.        |
 
 **Code and tests.** [i18n.js](app/i18n.js) has the translations, and [languages.js](app/languages.js) the list of languages. Tests: [i18n](test/i18n.test.js), [languages](test/languages.test.js).
 
@@ -1121,62 +1124,62 @@ There are four different things here, and it helps to keep them apart.
 
 ### What leaves your computer
 
-| You use | Who gets something | What |
-| --- | --- | --- |
-| Built-in commands, numbers and workflows | Nobody | |
-| The private AI on this computer | Nobody | |
-| ChatGPT | OpenAI | Your words and pictures of your screen. Your voice only if you chose that, or on Linux |
-| An API key | That company, and for OpenRouter, Vercel and TrustedRouter also the company behind the model | Your words, the recent conversation and pictures of your screen |
-| A live conversation | That company, and for OpenRouter also Google | Your voice and your screen, until you stop |
-| Your own server | That server | Your words, the recent conversation and pictures of your screen |
-| Claude | Anthropic, through Claude Code | Your words, your language and instructions, and what happened to earlier steps in the task. No picture of the screen yet, and never your voice |
-| Downloads | Hugging Face or npm | Your IP address. Updates are off, so GitHub gets nothing |
+| You use                                  | Who gets something                                                                           | What                                                                                                                                           |
+| ---------------------------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
+| Built-in commands, numbers and workflows | Nobody                                                                                       |                                                                                                                                                |
+| The private AI on this computer          | Nobody                                                                                       |                                                                                                                                                |
+| ChatGPT                                  | OpenAI                                                                                       | Your words and pictures of your screen. Your voice only if you chose that, or on Linux                                                         |
+| An API key                               | That company, and for OpenRouter, Vercel and TrustedRouter also the company behind the model | Your words, the recent conversation and pictures of your screen                                                                                |
+| A live conversation                      | That company, and for OpenRouter also Google                                                 | Your voice and your screen, until you stop                                                                                                     |
+| Your own server                          | That server                                                                                  | Your words, the recent conversation and pictures of your screen                                                                                |
+| Claude                                   | Anthropic, through Claude Code                                                               | Your words, your language and instructions, and what happened to earlier steps in the task. No picture of the screen yet, and never your voice |
+| Downloads                                | Hugging Face or npm                                                                          | Your IP address. Updates are off, so GitHub gets nothing                                                                                       |
 
 ### What stays on your computer
 
 SkyFall keeps these in its own folder.
 
-| File | What’s in it |
-| --- | --- |
-| `preferences.json` | Your settings and instructions as plain text, and your keys, encrypted |
-| `workflows.json` | Your workflows, as plain text |
-| `models/` | The private AI, if you downloaded it |
-| `connector/` | OpenAI’s program for ChatGPT, if you needed it |
-| `gnome-session` | On GNOME, the screen you allowed, so it doesn’t ask each time |
-| `diagnostics/` | Only with `SKYFALL_PERF=1`: timings and CPU and memory numbers, no words or pictures |
+| File               | What’s in it                                                                         |
+| ------------------ | ------------------------------------------------------------------------------------ |
+| `preferences.json` | Your settings and instructions as plain text, and your keys, encrypted               |
+| `workflows.json`   | Your workflows, as plain text                                                        |
+| `models/`          | The private AI, if you downloaded it                                                 |
+| `connector/`       | OpenAI’s program for ChatGPT, if you needed it                                       |
+| `gnome-session`    | On GNOME, the screen you allowed, so it doesn’t ask each time                        |
+| `diagnostics/`     | Only with `SKYFALL_PERF=1`: timings and CPU and memory numbers, no words or pictures |
 
 The folder is named SkyFall. The first time SkyFall starts, it copies `preferences.json` and `workflows.json` from an older SkyFall folder if it has none yet, and leaves the old folder as it was.
 
 ### Rules
 
-| Rule | What must stay true |
-| --- | --- |
-| **DATA-1** | SkyFall doesn’t collect anything about how you use it. |
+| Rule       | What must stay true                                                                                                        |
+| ---------- | -------------------------------------------------------------------------------------------------------------------------- |
+| **DATA-1** | SkyFall doesn’t collect anything about how you use it.                                                                     |
 | **DATA-2** | Saved keys stay in the main part of the app. Its windows can’t read them back, and apps that SkyFall opens don’t get them. |
-| **DATA-3** | A new place that data goes to, a new permission or a new saved value is explained in SECURITY.md in the same change. |
-| **DATA-4** | The speech and AI programs inside the app only listen on your own computer, at a secret address. |
-| **DATA-5** | SkyFall’s windows can’t open other pages, and have no more access than they need. |
+| **DATA-3** | A new place that data goes to, a new permission or a new saved value is explained in SECURITY.md in the same change.       |
+| **DATA-4** | The speech and AI programs inside the app only listen on your own computer, at a secret address.                           |
+| **DATA-5** | SkyFall’s windows can’t open other pages, and have no more access than they need.                                          |
 
 **Code and tests.** [providers.js](app/providers.js), [preload.js](app/preload.js), [setup-preload.js](app/setup-preload.js), [menu-preload.js](app/menu-preload.js) and [review-preload.js](app/controls/review-preload.js). Tests: [preload](test/preload.test.js), [provider environment](test/provider-environment.test.js), [Codex environment](test/codex-environment.test.js).
 
 ## Windows, Mac and Linux
 
-| | Mac | Windows | Linux |
-| --- | --- | --- | --- |
-| Download | Apple Silicon | x64 | x64 |
-| Comes as | Installer (DMG) or ZIP | Installer or ZIP | AppImage or archive |
-| Signed | Yes, and checked by Apple | Yes | No, use the checksums |
-| Sends clicks and keys with | macOS itself | Windows itself | `xdotool` on X11, `wlrctl` and `wtype` on Hyprland, the system’s portal on GNOME |
-| Reads button names with | Accessibility | UI Automation | AT-SPI, on X11 |
+|                            | Mac                       | Windows          | Linux                                                                            |
+| -------------------------- | ------------------------- | ---------------- | -------------------------------------------------------------------------------- |
+| Download                   | Apple Silicon             | x64              | x64                                                                              |
+| Comes as                   | Installer (DMG) or ZIP    | Installer or ZIP | AppImage or archive                                                              |
+| Signed                     | Yes, and checked by Apple | Yes              | No, use the checksums                                                            |
+| Sends clicks and keys with | macOS itself              | Windows itself   | `xdotool` on X11, `wlrctl` and `wtype` on Hyprland, the system’s portal on GNOME |
+| Reads button names with    | Accessibility             | UI Automation    | AT-SPI, on X11                                                                   |
 
 **Linux isn’t one system.** What works depends on the desktop:
 
-| Desktop | What works |
-| --- | --- |
-| X11 | Everything that Linux has |
-| Hyprland and Omarchy | One display. No numbers, and people set their own shortcuts |
-| GNOME with Wayland | Asks once through the system, and shows its own sign while sharing. No numbers |
-| niri and Sway | An experiment with four commands: `scroll`, `screenshot`, `open` and `label` |
+| Desktop              | What works                                                                     |
+| -------------------- | ------------------------------------------------------------------------------ |
+| X11                  | Everything that Linux has                                                      |
+| Hyprland and Omarchy | One display. No numbers, and people set their own shortcuts                    |
+| GNOME with Wayland   | Asks once through the system, and shows its own sign while sharing. No numbers |
+| niri and Sway        | An experiment with four commands: `scroll`, `screenshot`, `open` and `label`   |
 
 [How to set up each Linux desktop](docs/linux.md)
 
@@ -1226,37 +1229,37 @@ flowchart LR
 
 ### The files
 
-| Part | Files |
-| --- | --- |
-| Where everything comes together | [main.js](app/main.js) |
-| Understanding a request | [commands.js](app/commands.js), [shortcuts.js](app/shortcuts.js), [phrases.json](app/phrases.json), [languages.js](app/languages.js), [conversation.js](app/conversation.js), [workflows.js](app/workflows.js) |
-| Checks, questions and numbers | Everything in [app/controls](app/controls) |
-| Mouse, keyboard and screen | [native.js](app/native.js), [pointer.js](app/pointer.js), [input-guard.js](app/input-guard.js), [paste.js](app/paste.js), [share.js](app/share.js), [linux.js](app/linux.js), [gnome.js](app/gnome.js), [wayland.js](app/wayland.js), [windows-apps.js](app/windows-apps.js) |
-| Voice | [audio.js](app/audio.js), [speech.js](app/speech.js), [whisper.js](app/whisper.js), [local-services.js](app/local-services.js) |
-| Choosing an AI | [ai.js](app/ai.js), [providers.js](app/providers.js), [connections.js](app/connections.js), [connector.js](app/connector.js), [on-device.js](app/on-device.js), [download.js](app/download.js), [gateway-url.js](app/gateway-url.js) |
-| ChatGPT | [codex.js](app/codex.js) |
-| Claude | Everything in [app/intelligence](app/intelligence) |
-| Keeping track of a task | [task.js](app/task.js), [verify.js](app/verify.js), [recovery.js](app/recovery.js) |
-| Leaving things alone and stopping | [exclusions.js](app/exclusions.js), [emergency.js](app/emergency.js) |
-| Screens and pictures | [displays.js](app/displays.js), [frames.js](app/frames.js) |
-| Housekeeping | [resources.js](app/resources.js), [ui-state.js](app/ui-state.js), [ipc-guard.js](app/ipc-guard.js), [settings-host.js](app/settings-host.js), [atomic-file.js](app/atomic-file.js), [migrate.js](app/migrate.js), [perf.js](app/perf.js) |
-| API keys and your own server | [chat-completions.js](app/chat-completions.js) and [chat-stream.js](app/chat-stream.js) are shared. Then [openai.js](app/openai.js), also for Google without live, [openrouter.js](app/openrouter.js), [vercel.js](app/vercel.js), also for your own server, [deepseek.js](app/deepseek.js), [trustedrouter.js](app/trustedrouter.js) |
-| Live conversations | [gemini.js](app/gemini.js), [gemini-wire.js](app/gemini-wire.js), [realtime.js](app/realtime.js), [minicpm.js](app/minicpm.js) |
-| Private AI, Ollama and Studio | [local-vision.js](app/local-vision.js) |
-| Windows | [bar.js](app/bar.js), [settings.js](app/settings.js), [setup-window.js](app/setup-window.js), [setup.js](app/setup.js), [coach.js](app/coach.js), [helper.js](app/helper.js), [menu.js](app/menu.js), [overlay.js](app/overlay.js), [label.js](app/label.js) |
-| The bridge between windows and main | [preload.js](app/preload.js), [setup-preload.js](app/setup-preload.js), [menu-preload.js](app/menu-preload.js), [review-preload.js](app/controls/review-preload.js) |
-| Looks | [tokens.css](app/tokens.css), [ui.css](app/ui.css), [ui.js](app/ui.js), [wave.js](app/wave.js), [sky.js](app/sky.js), [examples.js](app/examples.js) |
-| Living on your computer | [presence.js](app/presence.js), [hotkey.js](app/hotkey.js), [login.js](app/login.js), [permissions.js](app/permissions.js), [updates.js](app/updates.js), [visibility.js](app/visibility.js), [bar-bounds.js](app/bar-bounds.js), [options.js](app/options.js), [trouble.js](app/trouble.js), [i18n.js](app/i18n.js) |
-| Command line | Everything in [app/headless](app/headless) |
+| Part                                | Files                                                                                                                                                                                                                                                                                                                                 |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Where everything comes together     | [main.js](app/main.js)                                                                                                                                                                                                                                                                                                                |
+| Understanding a request             | [commands.js](app/commands.js), [shortcuts.js](app/shortcuts.js), [phrases.json](app/phrases.json), [languages.js](app/languages.js), [conversation.js](app/conversation.js), [workflows.js](app/workflows.js)                                                                                                                        |
+| Checks, questions and numbers       | Everything in [app/controls](app/controls)                                                                                                                                                                                                                                                                                            |
+| Mouse, keyboard and screen          | [native.js](app/native.js), [pointer.js](app/pointer.js), [input-guard.js](app/input-guard.js), [paste.js](app/paste.js), [share.js](app/share.js), [linux.js](app/linux.js), [gnome.js](app/gnome.js), [wayland.js](app/wayland.js), [windows-apps.js](app/windows-apps.js)                                                          |
+| Voice                               | [audio.js](app/audio.js), [speech.js](app/speech.js), [whisper.js](app/whisper.js), [local-services.js](app/local-services.js)                                                                                                                                                                                                        |
+| Choosing an AI                      | [ai.js](app/ai.js), [providers.js](app/providers.js), [connections.js](app/connections.js), [connector.js](app/connector.js), [on-device.js](app/on-device.js), [download.js](app/download.js), [gateway-url.js](app/gateway-url.js)                                                                                                  |
+| ChatGPT                             | [codex.js](app/codex.js)                                                                                                                                                                                                                                                                                                              |
+| Claude                              | Everything in [app/intelligence](app/intelligence)                                                                                                                                                                                                                                                                                    |
+| Keeping track of a task             | [task.js](app/task.js), [verify.js](app/verify.js), [recovery.js](app/recovery.js)                                                                                                                                                                                                                                                    |
+| Leaving things alone and stopping   | [exclusions.js](app/exclusions.js), [emergency.js](app/emergency.js)                                                                                                                                                                                                                                                                  |
+| Screens and pictures                | [displays.js](app/displays.js), [frames.js](app/frames.js)                                                                                                                                                                                                                                                                            |
+| Housekeeping                        | [resources.js](app/resources.js), [ui-state.js](app/ui-state.js), [ipc-guard.js](app/ipc-guard.js), [settings-host.js](app/settings-host.js), [atomic-file.js](app/atomic-file.js), [migrate.js](app/migrate.js), [perf.js](app/perf.js)                                                                                              |
+| API keys and your own server        | [chat-completions.js](app/chat-completions.js) and [chat-stream.js](app/chat-stream.js) are shared. Then [openai.js](app/openai.js), also for Google without live, [openrouter.js](app/openrouter.js), [vercel.js](app/vercel.js), also for your own server, [deepseek.js](app/deepseek.js), [trustedrouter.js](app/trustedrouter.js) |
+| Live conversations                  | [gemini.js](app/gemini.js), [gemini-wire.js](app/gemini-wire.js), [realtime.js](app/realtime.js), [minicpm.js](app/minicpm.js)                                                                                                                                                                                                        |
+| Private AI, Ollama and Studio       | [local-vision.js](app/local-vision.js)                                                                                                                                                                                                                                                                                                |
+| Windows                             | [bar.js](app/bar.js), [settings.js](app/settings.js), [setup-window.js](app/setup-window.js), [setup.js](app/setup.js), [coach.js](app/coach.js), [helper.js](app/helper.js), [menu.js](app/menu.js), [overlay.js](app/overlay.js), [label.js](app/label.js)                                                                          |
+| The bridge between windows and main | [preload.js](app/preload.js), [setup-preload.js](app/setup-preload.js), [menu-preload.js](app/menu-preload.js), [review-preload.js](app/controls/review-preload.js)                                                                                                                                                                   |
+| Looks                               | [tokens.css](app/tokens.css), [ui.css](app/ui.css), [ui.js](app/ui.js), [wave.js](app/wave.js), [sky.js](app/sky.js), [examples.js](app/examples.js)                                                                                                                                                                                  |
+| Living on your computer             | [presence.js](app/presence.js), [hotkey.js](app/hotkey.js), [login.js](app/login.js), [permissions.js](app/permissions.js), [updates.js](app/updates.js), [visibility.js](app/visibility.js), [bar-bounds.js](app/bar-bounds.js), [options.js](app/options.js), [trouble.js](app/trouble.js), [i18n.js](app/i18n.js)                  |
+| Command line                        | Everything in [app/headless](app/headless)                                                                                                                                                                                                                                                                                            |
 
 ## Testing and releasing
 
-| Check | What it does | When |
-| --- | --- | --- |
-| `npm run check` | Formatting and all automated tests, with pretend desktops and pretend AIs | Every code change |
-| `npm run smoke` | Opens real SkyFall windows with a pretend screen. Doesn’t contact an AI | Anything people see, or that touches the desktop |
-| `npm run audit:deps` | Checks the packages we depend on | Changes to packages |
-| `npm run pack` | Builds the app on your computer, as **SkyFall Dev** | Changes to packaging |
+| Check                | What it does                                                              | When                                             |
+| -------------------- | ------------------------------------------------------------------------- | ------------------------------------------------ |
+| `npm run check`      | Formatting and all automated tests, with pretend desktops and pretend AIs | Every code change                                |
+| `npm run smoke`      | Opens real SkyFall windows with a pretend screen. Doesn’t contact an AI   | Anything people see, or that touches the desktop |
+| `npm run audit:deps` | Checks the packages we depend on                                          | Changes to packages                              |
+| `npm run pack`       | Builds the app on your computer, as **SkyFall Dev**                       | Changes to packaging                             |
 
 Every pull request runs these on Mac, Windows and Linux. The same job builds the app and, on Mac and Windows, tries the packaged speech and AI programs.
 
@@ -1268,21 +1271,21 @@ For a release, the Mac and Windows downloads are signed, the Mac one is also che
 
 Things we know about. [The roadmap](ROADMAP.md) says what comes next, and [the open issues](https://github.com/saadkamal/opensky/issues) have the bugs.
 
-| Gap | Where |
-| --- | --- |
-| Speech isn’t in the Linux download | [Voice](#voice) |
-| The 0.9 look needs a try on real Windows and Linux desktops | [Setup](#setup) |
-| We need a result from Windows 11 with Smart App Control on | [Windows](#windows-mac-and-linux) |
-| The private AI hasn’t been measured on a PC without a graphics card | [Your AI](#your-ai) |
-| The ChatGPT connector needs a try on a computer that never had it | [Your AI](#your-ai) |
-| The tile you drag into System Settings stays at the bottom of the screen. It should follow the window | [Permissions](#permissions) |
-| The cursor and highlight ring from the design aren’t built. The pointer mark does both jobs | [Pointing things out](#pointing-things-out) |
-| Numbers, and finding a button by its name, don’t work on Wayland | [Numbers](#numbers) |
-| One screen per request. The `multiDisplay` setting is off until it’s tried on two real displays with different scaling | [Seeing the screen](#seeing-the-screen) |
-| Claude can’t see the screen until a picture is confirmed to reach it, and nothing has been tried with a real signed-in Claude Code yet | [Claude](#claude-through-claude-code) |
-| Settings rows for the stop shortcut, the apps left alone, low resource use and more than one display need a design first | [Settings](#settings) |
-| Apps left alone can’t be named on Linux | [Apps it leaves alone](#apps-it-leaves-alone) |
-| Updates are off until SkyFall has its own releases and certificate | [Updates](#updates) |
+| Gap                                                                                                                                    | Where                                         |
+| -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
+| Speech isn’t in the Linux download                                                                                                     | [Voice](#voice)                               |
+| The 0.9 look needs a try on real Windows and Linux desktops                                                                            | [Setup](#setup)                               |
+| We need a result from Windows 11 with Smart App Control on                                                                             | [Windows](#windows-mac-and-linux)             |
+| The private AI hasn’t been measured on a PC without a graphics card                                                                    | [Your AI](#your-ai)                           |
+| The ChatGPT connector needs a try on a computer that never had it                                                                      | [Your AI](#your-ai)                           |
+| The tile you drag into System Settings stays at the bottom of the screen. It should follow the window                                  | [Permissions](#permissions)                   |
+| The cursor and highlight ring from the design aren’t built. The pointer mark does both jobs                                            | [Pointing things out](#pointing-things-out)   |
+| Numbers, and finding a button by its name, don’t work on Wayland                                                                       | [Numbers](#numbers)                           |
+| One screen per request. The `multiDisplay` setting is off until it’s tried on two real displays with different scaling                 | [Seeing the screen](#seeing-the-screen)       |
+| Claude can’t see the screen until a picture is confirmed to reach it, and nothing has been tried with a real signed-in Claude Code yet | [Claude](#claude-through-claude-code)         |
+| Settings rows for the stop shortcut, the apps left alone, low resource use and more than one display need a design first               | [Settings](#settings)                         |
+| Apps left alone can’t be named on Linux                                                                                                | [Apps it leaves alone](#apps-it-leaves-alone) |
+| Updates are off until SkyFall has its own releases and certificate                                                                     | [Updates](#updates)                           |
 
 ## Your first day
 
@@ -1296,22 +1299,22 @@ Things we know about. [The roadmap](ROADMAP.md) says what comes next, and [the o
 
 ## Words we use
 
-| Word | What we mean |
-| --- | --- |
-| Bar | The small strip where you talk or type to SkyFall |
-| Built-in command | A request SkyFall understands without an AI |
-| Batch | The 1 to 8 steps an AI sends at once |
-| Step or action | One thing SkyFall does, such as a click |
+| Word                         | What we mean                                                             |
+| ---------------------------- | ------------------------------------------------------------------------ |
+| Bar                          | The small strip where you talk or type to SkyFall                        |
+| Built-in command             | A request SkyFall understands without an AI                              |
+| Batch                        | The 1 to 8 steps an AI sends at once                                     |
+| Step or action               | One thing SkyFall does, such as a click                                  |
 | Question, review or approval | The window that asks before something that matters. The code says review |
-| Mark | A label, box or line on your screen. It never clicks |
-| Overlay | The see-through window that marks are drawn in |
-| Control | A button, link, tab or similar that SkyFall knows by name |
-| Frame | One picture of the screen |
-| Live conversation | An AI that hears you directly and follows along |
-| Connection or provider | The AI you chose, and how SkyFall reaches it. The code says both |
-| Connector | OpenAI’s Codex program, which handles signing in with ChatGPT |
-| Driver | The code that sends clicks and keys on one system |
-| Takeover | You start typing or open the bar, so SkyFall pauses |
+| Mark                         | A label, box or line on your screen. It never clicks                     |
+| Overlay                      | The see-through window that marks are drawn in                           |
+| Control                      | A button, link, tab or similar that SkyFall knows by name                |
+| Frame                        | One picture of the screen                                                |
+| Live conversation            | An AI that hears you directly and follows along                          |
+| Connection or provider       | The AI you chose, and how SkyFall reaches it. The code says both         |
+| Connector                    | OpenAI’s Codex program, which handles signing in with ChatGPT            |
+| Driver                       | The code that sends clicks and keys on one system                        |
+| Takeover                     | You start typing or open the bar, so SkyFall pauses                      |
 
 ## Keeping this guide true
 

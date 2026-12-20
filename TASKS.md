@@ -68,10 +68,10 @@ Status markers: `[x]` done, `[ ]` pending, `[~]` in progress. The IDs (I1, R1 an
 
 ## Phase 3 · Real-time voice (plan: docs/prompts/05-phase-3.md)
 
-- [ ] 3A · Spoken replies through Windows' own voices
-- [ ] 3B · Barge-in and Stop silence speech within 150 ms
+- [x] 3A · Spoken replies through Windows' own voices
+- [x] 3B · Barge-in and Stop silence speech within 150 ms
 - [x] 3C · Push-to-talk: a global key to start and send, and hold on the pill
-- [ ] 3D · Voice choice for Hindi and English, Settings rows, laptop checks (docs/overnight/LAPTOP.md rows 11 to 16)
+- [x] 3D · Voice choice per language, a Settings voice row, Whisper language handling; laptop checks still open (docs/overnight/LAPTOP.md rows 11 to 16)
 - [ ] Extra, deferred: a wake word. No local, dependency-light way was found that keeps idle CPU below 1% and adds no account key
 - [ ] Extra, deferred: a true global hold-to-talk key (needs key-release events from the Windows keyboard helper)
 - [ ] Extra, deferred: speak Claude's reply as it streams, not after it ends
