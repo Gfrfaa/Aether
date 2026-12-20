@@ -639,6 +639,9 @@ function createChanges({
         outcome: done.outcome,
       };
     },
+    // Which tool the last change used, while it can still be undone; never
+    // its values (the Device sheet's Undo button, DM4).
+    lastTool: () => (last ? last.tool : null),
     // Forgets the last change (emergency stop, quit) and ends the helper.
     close() {
       last = null;
