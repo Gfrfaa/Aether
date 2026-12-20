@@ -465,3 +465,81 @@ test("the generated PNG is a valid 2x2 grid of the four colours", () => {
   assert.equal(raw[0], 0);
   assert.throws(() => gridPng(["red", "red", "red"]));
 });
+
+test("--tier asks with that tier's alias and prints only the family that answered", async () => {
+  const fake = fakeSpawn([
+    {
+      type: "system",
+      subtype: "init",
+      apiKeySource: "none",
+      permissionMode: "default",
+      tools: [],
+    },
+    {
+      type: "result",
+      subtype: "success",
+      is_error: false,
+      modelUsage: { [secrets[4] + "-haiku-9"]: { inputTokens: 1 } },
+      structured_output: { answer: "ready", steps: [] },
+    },
+  ]);
+  const { code, lines } = await probe({
+    argv: [consent, "--text", "--tier", "fast"],
+    find: found,
+    spawn: fake.spawn,
+    exec,
+  });
+  assert.equal(code, 0);
+  const args = fake.calls[0].args;
+  assert.equal(args[args.indexOf("--model") + 1], "haiku");
+  const text = lines.join("\n");
+  assert.match(text, /Model asked: {5}fast \(haiku\)/);
+  assert.match(text, /Model answered: {2}haiku/);
+  assert.match(text, /Warm spare: {6}not asked/);
+  for (const secret of secrets) assert.ok(!text.includes(secret), secret);
+});
+
+test("an unknown --tier is refused before anything starts", async () => {
+  const fake = fakeSpawn([]);
+  const { code, lines } = await probe({
+    argv: [consent, "--text", "--tier", "opus"],
+    find: found,
+    spawn: fake.spawn,
+    exec,
+  });
+  assert.equal(code, 2);
+  assert.equal(fake.calls.length, 0);
+  assert.match(lines.join("\n"), /--tier must be one of/);
+});
+
+test("--warm starts the spare first and says whether it was used", async () => {
+  const fake = fakeSpawn([
+    {
+      type: "system",
+      subtype: "init",
+      apiKeySource: "none",
+      permissionMode: "default",
+      tools: [],
+    },
+    {
+      type: "result",
+      subtype: "success",
+      is_error: false,
+      structured_output: { answer: "ready", steps: [] },
+    },
+  ]);
+  const pauses = [];
+  const { lines } = await probe({
+    argv: [consent, "--text", "--warm"],
+    find: found,
+    spawn: fake.spawn,
+    exec,
+    pause: async (ms) => pauses.push(ms),
+  });
+  assert.deepEqual(pauses, [3000]);
+  // This fake answers before it is asked, so the spare is ended unused and
+  // the request starts its own process.
+  assert.match(lines.join("\n"), /Warm spare: {6}ready, not used/);
+  assert.equal(fake.calls.length, 2);
+  assert.ok(fake.calls[0].args.includes("--input-format"));
+});

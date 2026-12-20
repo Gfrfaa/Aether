@@ -152,6 +152,10 @@ const kinds = Object.freeze([
   "recording",
   "desktop-helper",
   "claude",
+  // The warm spare Claude Code process (D18): started only on a wake event,
+  // ended after warmMinutes unused, on Stop, quit, Gaming mode and
+  // lowResource.
+  "claude-spare",
   "model-client",
   "ocr-worker",
 ]);

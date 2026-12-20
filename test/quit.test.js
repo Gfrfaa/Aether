@@ -24,6 +24,8 @@ const owned = {
     "the Windows UI Automation and keyboard helpers, the Mac worker (app/controls/platform.js)",
   claude:
     "the `claude -p` round and a waiting sign-in (app/intelligence/claude-code.js)",
+  "claude-spare":
+    "the warm spare Claude Code process, D18 (app/intelligence/claude-code.js)",
   "ocr-worker": "the OCR label workers (app/pointing.js)",
   "model-client":
     "the AI in use, the Codex app-server, a ChatGPT sign-in (app/codex.js)",

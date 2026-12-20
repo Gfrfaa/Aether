@@ -4,6 +4,7 @@
 // builds an address. Only a file whose size and SHA-256 are pinned in code can
 // be downloaded, and only through the checked download (app/on-device.js).
 const { model, total } = require("./on-device");
+const { confirmed: modelsConfirmed } = require("./model-choice");
 
 const links = Object.freeze({
   whisperModels: Object.freeze({
@@ -59,6 +60,23 @@ function build({ claude, microphone, device } = {}) {
               "Found, but not signed in yet. Open it in Settings, Your AI",
             action: "page",
           }),
+  });
+  // The model tiers' documented aliases (app/model-choice.js, D17). Shown
+  // as unconfirmed until the owner's laptop probe has seen each answer.
+  add({
+    id: "claudeModels",
+    group: "accounts",
+    title: "Claude models",
+    ...(modelsConfirmed()
+      ? {
+          state: "done",
+          detail: "Fast haiku, standard sonnet, strongest opus",
+        }
+      : {
+          state: "optional",
+          detail:
+            "Fast haiku, standard sonnet, strongest opus. To be checked on the laptop",
+        }),
   });
   add({
     id: "chatgpt",

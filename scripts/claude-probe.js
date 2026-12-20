@@ -5,6 +5,16 @@
 //
 //   node scripts/claude-probe.js --yes-use-my-subscription
 //   node scripts/claude-probe.js --yes-use-my-subscription --text
+//   node scripts/claude-probe.js --yes-use-my-subscription --text --tier fast
+//   node scripts/claude-probe.js --yes-use-my-subscription --text --warm
+//
+// --tier fast|standard|strongest asks with that tier's documented alias
+// (app/model-choice.js) and prints which model family answered, read from
+// the result's modelUsage names (haiku, sonnet, opus, fable or other; never
+// the full name). Run once per tier to confirm the names (LAPTOP row 47).
+// --warm starts the warm spare first (D18), waits 3 seconds, then sends the
+// request to it, and prints whether the spare was used and how long it
+// took to be ready (LAPTOP row 48).
 //
 // With an image (the default) it sends a 64x64 picture over stdin: a 2x2
 // grid of four different colours, drawn at random on each run from six named
@@ -36,6 +46,7 @@ const {
   run,
 } = require("../app/intelligence/claude-code");
 const { Perf } = require("../app/perf");
+const { tiers, modelFor } = require("../app/model-choice");
 const { spawn: spawnProcess } = require("node:child_process");
 
 const consent = "--yes-use-my-subscription";
@@ -233,6 +244,22 @@ function plan(mode) {
   ];
 }
 
+// Which family a model name in modelUsage belongs to. Only the family is
+// printed: a full name is never shown.
+function family(name) {
+  const found = ["haiku", "sonnet", "opus", "fable"].filter((word) =>
+    String(name).toLowerCase().includes(word),
+  );
+  return found.length === 1 ? found[0] : "other";
+}
+function answeredBy(result) {
+  const usage = result?.modelUsage;
+  if (!usage || typeof usage !== "object" || Array.isArray(usage))
+    return "not reported";
+  const families = [...new Set(Object.keys(usage).map(family))].sort();
+  return families.join(", ") || "not reported";
+}
+
 async function probe({
   argv = process.argv.slice(2),
   env = process.env,
@@ -240,9 +267,17 @@ async function probe({
   spawn = spawnProcess,
   exec = run,
   random = Math.random,
+  pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 } = {}) {
   const mode = argv.includes("--text") ? "text" : "image";
+  const warm = argv.includes("--warm");
+  const at = argv.indexOf("--tier");
+  const tier = at >= 0 ? argv[at + 1] : undefined;
   const lines = plan(mode);
+  if (tier !== undefined && !tiers.includes(tier)) {
+    lines.push("Not run. --tier must be one of: " + tiers.join(", ") + ".");
+    return { code: 2, lines };
+  }
   if (!argv.includes(consent)) {
     lines.push(
       "Not run. To run it, add " + consent + ":",
@@ -298,12 +333,17 @@ async function probe({
   };
   let reply = null;
   let failure = null;
+  let spare = "not asked (no --warm)";
   try {
+    if (warm) {
+      spare = (await claude.warm({ tier })) ? "ready" : "not started";
+      await pause(3000);
+    }
     reply = await claude.request(
       mode === "image"
         ? { objective: imageObjective, screenshot }
         : { objective: textObjective },
-      { onEvent },
+      { onEvent, ...(tier ? { tier } : {}) },
     );
   } catch (error) {
     failure = error;
@@ -332,11 +372,18 @@ async function probe({
         : "all on the allow-list") +
       ")";
   const maxTurns = failure?.detail?.reason === "maxTurns";
+  const used = perf.stats("claude.warm.used");
+  if (warm && spare === "ready")
+    spare = used.count && used.median === 1 ? "used" : "ready, not used";
   lines.push(
     "Claude Code:     " + path.basename(found.file),
     "Sign-in check:   " + (typeof signIn === "string" ? signIn : "not run"),
     "Input mode:      " + mode,
     "Turn limit:      " + claude.maxTurns,
+    "Model asked:     " +
+      (tier ? tier + " (" + modelFor(tier) + ")" : "default"),
+    "Model answered:  " + answeredBy(result),
+    "Warm spare:      " + spare,
     "Flags accepted:  " +
       (rejected.size
         ? "no, rejected: " + [...rejected].join(", ")
@@ -384,6 +431,7 @@ async function probe({
     "claude.start:      " + ms("claude.start"),
     "claude.firstToken: " + ms("claude.firstToken"),
     "claude.total:      " + ms("claude.total"),
+    ...(warm ? ["claude.warm.ready: " + ms("claude.warm.ready")] : []),
   );
   return { code: failure ? 1 : 0, lines };
 }
@@ -402,6 +450,7 @@ if (require.main === module)
 
 module.exports = {
   probe,
+  answeredBy,
   consent,
   gridPng,
   pickColours,

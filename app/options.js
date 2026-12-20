@@ -5,6 +5,7 @@ const exclusions = require("./exclusions");
 const { modelFor, validWords } = require("./whisper");
 const { allowable } = require("./device/tier2");
 const { validKinds } = require("./suggest");
+const { validChoice } = require("./model-choice");
 
 // Settings apply one at a time, as soon as someone changes them. Each has its
 // own check, so a window can't store anything else.
@@ -42,6 +43,15 @@ const options = {
     Number.isInteger(value) && value >= 5 && value <= 100,
   quietFrom: (value) => Number.isInteger(value) && value >= 0 && value < 1440,
   quietTo: (value) => Number.isInteger(value) && value >= 0 && value < 1440,
+  // D18: minutes a spare Claude process waits unused before it ends, 0 to
+  // 30 (0: no spare). 5 when unset.
+  warmMinutes: (value) => Number.isInteger(value) && value >= 0 && value <= 30,
+  // D17: which Claude model tier answers: "auto" (fast for short requests,
+  // standard for plans and the screen, strongest after two failed plans),
+  // or one tier always. Anything else is refused and "auto" stays.
+  brainTier: validChoice,
+  // D19: drafts of the next batch while one runs. On when unset.
+  lookAhead: flag,
   // Proactive suggestions (Phase 9, app/suggest.js): the kinds that are on
   // (none when unset: everything is off by default) and how many a day at
   // most (1 to 10, 3 when unset). The task list's switches are the only

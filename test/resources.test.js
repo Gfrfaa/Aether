@@ -172,6 +172,7 @@ test("a throwing listener can't break the policy", () => {
 test("every kind of child process is ended on quit", async () => {
   assert.deepEqual([...kinds].sort(), [
     "claude",
+    "claude-spare",
     "desktop-helper",
     "device-changer",
     "device-helper",

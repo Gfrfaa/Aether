@@ -275,6 +275,8 @@ const displays = require("./displays");
 const exclusions = require("./exclusions");
 const frames = require("./frames");
 const { createRegistry, decide: resourcePolicy } = require("./resources");
+const { chooseTier } = require("./model-choice");
+const { createLookAhead } = require("./lookahead");
 const uiState = require("./ui-state");
 const speak = require("./speak");
 const { SettingsWindow, calls: settingsCalls } = require("./settings-host");
@@ -1232,6 +1234,8 @@ async function modeWords(words) {
             : modes().leave({ origin: "owner" })
         ).catch(() => null);
   deviceScreen.refresh();
+  // Gaming mode holds lowResource: no spare Claude process (D18).
+  if (modeHolds().lowResource) claude.dropSpare();
   end("note", done?.text ?? tr("Aether couldn’t save that."));
 }
 // One playbook, as the person's own request. Reads go through
@@ -1798,9 +1802,23 @@ function change(name, value) {
   if (name === "speak" && value === "off") silence();
   // These shape a session, so the next request starts a new one.
   if (
-    ["language", "preferences", "speed", "localVoice", "voice"].includes(name)
+    [
+      "language",
+      "preferences",
+      "speed",
+      "localVoice",
+      "voice",
+      "brainTier",
+      "lookAhead",
+    ].includes(name)
   )
     stop();
+  // D18: no spare in lowResource, and none once warmMinutes is 0.
+  if (
+    (name === "lowResource" && value === true) ||
+    (name === "warmMinutes" && value === 0)
+  )
+    claude.dropSpare();
   refreshSettings();
   return settings();
 }
@@ -1985,6 +2003,25 @@ ipcMain.handle("store", async (event, act, collection, id) => {
 const claude = new ClaudeCode();
 // The `claude -p` round in flight and a sign-in that is still waiting.
 resources.own("claude", () => claude.close());
+// The warm spare (D18): ended on quit with the rest, and by itself after
+// `warmMinutes` unused.
+resources.own("claude-spare", () => claude.dropSpare());
+// D18: a spare Claude Code process may start only on a wake event (the pill
+// opens, push-to-talk is pressed, speech starts), only with Claude chosen,
+// and never in Gaming mode, a full-screen game or lowResource. It receives
+// nothing until a whole request is ready, then serves that one request.
+function wakeClaude() {
+  const minutes = config.warmMinutes ?? 5;
+  claude.warmMs = minutes * 60 * 1000;
+  if (!minutes || provider() !== "claude" || config.claudeDisconnected) return;
+  if (!resourceState().warmHelpers) return claude.dropSpare();
+  claude
+    .warm({ tier: chooseTier({ objective: "", choice: config.brainTier }) })
+    .catch(() => {});
+}
+// Per kind of task, how often look-ahead drafts came true (D19): counts
+// only, for this session.
+const lookAheadStats = createLookAhead();
 // The AI in use, the Codex app-server among them, and a ChatGPT sign-in.
 resources.own("model-client", () => {
   live?.close();
@@ -2463,6 +2500,8 @@ async function show({ listen = true } = {}) {
   bar.focus();
   // Only warm the keyboard helper when the pre-focus policy allows it.
   if (warm) guard.access.warm?.();
+  // The pill opening and push-to-talk wake a spare Claude process (D18).
+  if (warm) wakeClaude();
   ui("focus");
   // The stop keys are told only when the bar really opens. A bar that is
   // already up may have Settings open, and a notice would close it. A
@@ -3518,9 +3557,9 @@ function judge() {
   if (action === "replan") pendingReplan = { task, id };
   const report = batchReport(batch);
   // Every step of Claude's plan ran and Aether confirmed each one itself
-  // (LV2): Claude's answer can stand without another round.
-  const verified =
-    action === "done" &&
+  // (LV2), with nothing unexpected. Then Claude's answer can stand without
+  // another round, and only then may a look-ahead draft be used (D19).
+  const checked =
     !!batch &&
     !batch.surprise &&
     batch.reached === batch.actions.length - 1 &&
@@ -3530,9 +3569,11 @@ function judge() {
         : ["wait", "label", "box", "line"].includes(name),
     ) &&
     batch.tracked.some(Boolean);
+  const verified = action === "done" && checked;
   return {
     action,
     ...(verified ? { verified: true } : {}),
+    ...(checked && !doubt ? { checked: true } : {}),
     ...(action === "replan" ? { replanOf: id } : {}),
     // Plain words about the step, for Claude's next round. Never typed text.
     ...(typeof decision.reason === "string" ? { reason: decision.reason } : {}),
@@ -4396,7 +4437,23 @@ function connect() {
     ...(mode === "here" ? { server: () => onDevice.start() } : {}),
     // Claude reports its own state; it has no key. Which of its roles is
     // working (Phase 7C) shows in the task sheet; it decides nothing.
-    ...(mode === "claude" ? { claude, roleWorking } : {}),
+    ...(mode === "claude"
+      ? {
+          claude,
+          roleWorking,
+          // D17: the `brainTier` setting; "auto" follows the local rules.
+          brainTier: config.brainTier ?? "auto",
+          // D19: drafts of the next batch, off in lowResource.
+          lookAhead: config.lookAhead !== false && !resourceState().gaming,
+          lookahead: lookAheadStats,
+          // The window in front, as a handle: never its title or contents.
+          stateKey: () => {
+            const window = driver.active?.();
+            return window ? String(window) : "";
+          },
+          measure: (name, ms) => perf.record(name, ms),
+        }
+      : {}),
     speed: config.speed,
     selected: (model) => {
       chosen = model;
@@ -4515,7 +4572,11 @@ function connect() {
     status: (text) => {
       // They started to speak. A pause in the sentence no longer hides the bar,
       // so give the keyboard back now, well before anything is sent.
-      if (text === "Listening…") handBack();
+      if (text === "Listening…") {
+        handBack();
+        // Speech starting wakes a spare Claude process (D18).
+        wakeClaude();
+      }
       busy = true;
       ui("busy", true);
       watchEscape();
@@ -6448,10 +6509,15 @@ else
   app.whenReady().then(() => {
     // A crash or an exit lets go of held keys and buttons too (LEASE-5). The
     // monitor leaves Electron's own handling of the error as it was.
-    process.on("uncaughtExceptionMonitor", () =>
-      quietly(() => inputLease.revoke("crash")),
-    );
-    process.on("exit", () => quietly(() => inputLease.revoke("exit")));
+    // A spare Claude process (D18) ends with it.
+    process.on("uncaughtExceptionMonitor", () => {
+      quietly(() => inputLease.revoke("crash"));
+      quietly(() => claude.dropSpare());
+    });
+    process.on("exit", () => {
+      quietly(() => inputLease.revoke("exit"));
+      quietly(() => claude.dropSpare());
+    });
     // A task that was running when Aether stopped is now paused with
     // "Aether restarted" (P4b). Nothing is carried on: the bar offers it.
     quietly(() => {

@@ -12,6 +12,7 @@ const { effects } = require("../controls/cost");
 const { claudePrompt, rolePrompt, blindActions } = require("./claude-prompt");
 const { checkRoleReply, outlineLimits, whyLimit } = require("../roles");
 const { perf: sharedPerf } = require("../perf");
+const { checkModel, modelFor, tiers } = require("../model-choice");
 
 // Claude, through the official Claude Code installation on this computer.
 // Aether never sees a Claude credential: sign-in belongs to Claude Code,
@@ -429,13 +430,21 @@ const inputModes = Object.freeze(["image", "text"]);
 // --max-turns 1 may be too few if Claude Code delivers --json-schema output
 // through a tool call of its own (UNVERIFIED; DECISIONS.md D3), so the
 // default is 2. Claude still gets no tools to act with.
+//
+// `model` is one of the documented aliases in app/model-choice.js; any other
+// name is refused here, so it never reaches Claude Code. `stream` makes a
+// text round read one stream-json user message too: the warm spare (D18)
+// waits on stdin for that one message.
 const defaultMaxTurns = 2;
 function claudeArgs({
   mode = "text",
   maxTurns = defaultMaxTurns,
   role = "doer",
+  model,
+  stream = false,
 } = {}) {
   if (!inputModes.includes(mode)) throw TypeError("Unknown input mode");
+  if (model !== undefined) checkModel(model);
   if (!askedRoles.includes(role)) throw TypeError("Unknown role");
   if (role === "planner" && mode !== "text")
     throw TypeError("The planner never sees the screen");
@@ -448,7 +457,9 @@ function claudeArgs({
     "stream-json",
     "--verbose",
     "--include-partial-messages",
-    ...(mode === "image" ? ["--input-format", "stream-json"] : []),
+    ...(mode === "image" || stream === true
+      ? ["--input-format", "stream-json"]
+      : []),
     "--safe-mode",
     "--strict-mcp-config",
     "--disable-slash-commands",
@@ -459,6 +470,7 @@ function claudeArgs({
     JSON.stringify(reads ? roleSchemas[role] : replySchema),
     "--system-prompt",
     reads ? rolePrompts[role] : systemPrompts[mode],
+    ...(model !== undefined ? ["--model", model] : []),
     "--disallowedTools",
     "mcp__*",
     // Last, because it takes a list: "" means no built-in tools at all.
@@ -617,9 +629,17 @@ function roundText(input, mode, role = "doer") {
 
 // The one function that builds what goes to stdin. "image" sends a
 // stream-json user message with an image block (unverified until the
-// owner's probe runs); "text" sends the prompt alone.
-function stdinMessage(input, mode, role = "doer") {
+// owner's probe runs); "text" sends the prompt alone, or with `stream` (the
+// warm spare, D18) the same text as one stream-json user message.
+function stdinMessage(input, mode, role = "doer", { stream = false } = {}) {
   const text = roundText(input, mode, role);
+  if (mode === "text" && stream === true)
+    return (
+      JSON.stringify({
+        type: "user",
+        message: { role: "user", content: [{ type: "text", text }] },
+      }) + "\n"
+    );
   if (mode === "text") return text;
   if (mode !== "image") throw TypeError("Unknown input mode");
   const image = parseDataUrl(input.screenshot);
@@ -1019,22 +1039,22 @@ const unknownOption = /unknown option|error: option/i;
 // One model round in one process. Resolves with the checked reply or
 // rejects with a ProviderError. After it settles, every later line, exit or
 // error from the process is ignored.
-function runRound({
+//
+// openRound() starts the process; send() writes the one message and ends
+// stdin, so a process is never given a second message. A round opened
+// without sending is the warm spare (D18): it has received nothing, and
+// until send() any output other than its init event ends it. A cold round
+// is opened and sent at once, as every round was before the spare.
+function openRound({
   file,
   args,
   maxTurns,
   killGraceMs = 2000,
   env,
-  message,
-  sawScreen,
   spawn,
   perf,
-  timeoutMs,
   tmpRoot,
-  onText,
-  onEvent,
   onExit,
-  check,
 }) {
   let resolveRound;
   let rejectRound;
@@ -1044,6 +1064,7 @@ function runRound({
   });
   let settled = false;
   let exited = false;
+  let sent = false;
   let child = null;
   let dir = null;
   let timer = null;
@@ -1056,10 +1077,15 @@ function runRound({
   let pending = "";
   let skipping = false;
   let total = 0;
-  const stream = answerStream(onText);
-  const doneStart = perf.start("claude.start");
-  const doneFirst = perf.start("claude.firstToken");
-  const doneTotal = perf.start("claude.total");
+  // What send() sets: the parts that belong to the one request.
+  let sawScreen = false;
+  let check = null;
+  let onEvent = null;
+  let stream = answerStream(undefined);
+  let doneStart = () => {};
+  let doneFirst = () => {};
+  let doneTotal = () => {};
+  const doneReady = perf.start("claude.warm.ready");
 
   const removeDir = () => {
     if (!dir) return;
@@ -1099,7 +1125,7 @@ function runRound({
     if (settled) return;
     settled = true;
     clearTimeout(timer);
-    doneTotal();
+    if (sent) doneTotal();
     // A round that has its result ends now; nothing more is read from it.
     kill({ force });
     if (error) rejectRound(error);
@@ -1107,7 +1133,7 @@ function runRound({
   };
 
   const handle = (event) => {
-    if (typeof onEvent === "function")
+    if (sent && typeof onEvent === "function")
       try {
         onEvent(event);
       } catch {}
@@ -1116,6 +1142,16 @@ function runRound({
       const unsafe = guardInit(event);
       if (unsafe) finish(unsafe);
       return;
+    }
+    // Before its message a spare may say nothing but how it started. Any
+    // other output means it isn't the process Aether expects: it ends.
+    if (!sent) {
+      if (event.type === "system") return;
+      return finish(
+        new ProviderError(errors.crashed, messages.crashed, {
+          reason: "spare",
+        }),
+      );
     }
     if (event.type === "system" && event.subtype === "api_retry") {
       lastRetry = event;
@@ -1211,7 +1247,8 @@ function runRound({
     if (settled) return;
     if (firstLine) {
       firstLine = false;
-      doneStart();
+      doneReady();
+      if (sent) doneStart();
     }
     const trimmed = text.trim();
     if (!trimmed) return;
@@ -1230,6 +1267,30 @@ function runRound({
   // still kill it after a cancel or a timeout has let go of the round.
   const roundHandle = {
     promise,
+    // Writes the one message and ends stdin. Only once, and only while the
+    // process is still there and nothing has gone wrong.
+    send(message, options = {}) {
+      if (sent || settled || exited || !child)
+        throw new ProviderError(errors.crashed, messages.crashed, {
+          reason: "spare",
+        });
+      sent = true;
+      sawScreen = options.sawScreen === true;
+      check = options.check || null;
+      onEvent = options.onEvent || null;
+      stream = answerStream(options.onText);
+      doneStart = perf.start("claude.start");
+      doneFirst = perf.start("claude.firstToken");
+      doneTotal = perf.start("claude.total");
+      // The spare already spoke: what the person waits for starts now.
+      if (!firstLine) doneStart();
+      child.stdin?.end(message);
+      timer = setTimeout(
+        () => finish(new ProviderError(errors.timeout, messages.timeout)),
+        options.timeoutMs,
+      );
+      return promise;
+    },
     cancel: () =>
       finish(new ProviderError(errors.cancelled, messages.cancelled)),
     // On quit: kill now and remove the folder now, without waiting for the
@@ -1244,6 +1305,16 @@ function runRound({
     },
     get running() {
       return !!child && !exited;
+    },
+    // A spare that can still take its one message.
+    get usable() {
+      return !!child && !exited && !settled && !sent;
+    },
+    get sent() {
+      return sent;
+    },
+    get answered() {
+      return !firstToken;
     },
   };
   let reported = false;
@@ -1301,12 +1372,22 @@ function runRound({
     });
   } catch (error) {
     removeDir();
+    child = null;
     finish(
       error?.code === "ENOENT"
         ? new ProviderError(errors.notInstalled, messages.notInstalled)
         : new ProviderError(errors.crashed, messages.crashed),
     );
-    return { promise, cancel: () => {}, close: () => {} };
+    return {
+      promise,
+      send: () => promise,
+      cancel: () => {},
+      close: () => {},
+      running: false,
+      usable: false,
+      sent: false,
+      answered: false,
+    };
   }
   child.stdout?.on("data", data);
   child.stderr?.on("data", (chunk) => {
@@ -1336,7 +1417,7 @@ function runRound({
     if (settled) return;
     if (unknownOption.test(stderr))
       return finish(new ProviderError(errors.crashed, messages.oldVersion));
-    const fromText = finalError(stderr, lastRetry);
+    const fromText = sent ? finalError(stderr, lastRetry) : null;
     if (code !== 0 && fromText) return finish(fromText);
     finish(
       new ProviderError(
@@ -1346,15 +1427,11 @@ function runRound({
           : "Claude Code stopped unexpectedly" +
               (Number.isInteger(code) ? " (exit code " + code + ")" : "") +
               ". Nothing was done.",
+        sent ? undefined : { reason: "spare" },
       ),
     );
   });
   child.stdin?.on("error", () => {});
-  child.stdin?.end(message);
-  timer = setTimeout(
-    () => finish(new ProviderError(errors.timeout, messages.timeout)),
-    timeoutMs,
-  );
   return roundHandle;
 }
 
@@ -1365,6 +1442,8 @@ const folderPrefix = "aether-claude-";
 // folders are this app's own too.
 const folderPattern = /^(?:aether|skyfall)-claude-[A-Za-z0-9]{6}$/;
 const staleAfterMs = 60 * 60 * 1000;
+// D18: a warm spare is ended after 5 minutes unused (`warmMinutes`).
+const defaultWarmMs = 5 * 60 * 1000;
 // Removes request folders left by an earlier run that ended without
 // cleaning up (a crash, or a folder Windows kept locked). Only names that
 // mkdtemp makes from Aether's own prefix, only real folders (never a
@@ -1421,6 +1500,9 @@ class ClaudeCode {
     killGraceMs = 2000,
     tmpRoot = os.tmpdir(),
     now = Date.now,
+    // D18: how long a warm spare waits unused before it is ended. 0 means
+    // no spare at all.
+    warmMs = defaultWarmMs,
   } = {}) {
     Object.assign(this, {
       find,
@@ -1435,8 +1517,17 @@ class ClaudeCode {
       killGraceMs,
       tmpRoot,
       now,
+      warmMs: Number.isFinite(warmMs) && warmMs > 0 ? warmMs : 0,
     });
     this.checked = null;
+    // The warm spare (D18): { round, key, at } or null. It has received
+    // nothing; it serves exactly one request and then ends.
+    this.spare = null;
+    this.spareTimer = null;
+    this.warming = null;
+    // Set when a spare broke: no more spares until Aether starts again.
+    this.warmOff = false;
+    this.spareFailures = 0;
     this.swept = false;
     // Raised by every cancel and every new request, so a request still
     // waiting for its sign-in check never starts after Stop.
@@ -1577,10 +1668,13 @@ class ClaudeCode {
   // ProviderError. onText(delta) receives the answer as it streams.
   // `role` "planner" or "checker" asks that role instead (Phase 7C): its own
   // prompt and reply shape, no steps, and the planner never sees the screen.
-  async request(input, { signal, onText, onEvent, role = "doer" } = {}) {
+  async request(input, { signal, onText, onEvent, role = "doer", tier } = {}) {
     if (!askedRoles.includes(role))
       throw new ProviderError(errors.badRequest, "Unknown role.");
     const reads = role !== "doer";
+    // The model tier the client chose by local rules (app/model-choice.js).
+    // Without one, Claude Code's own default model answers, as before.
+    const model = tiers.includes(tier) ? modelFor(tier) : undefined;
     if (this.disconnected)
       throw new ProviderError(
         errors.disconnected,
@@ -1614,28 +1708,47 @@ class ClaudeCode {
         installUrl,
       });
     // Any earlier round is stale now; its late lines must never act.
-    this.cancel();
+    this.generation++;
+    this.cancelRound();
+    // The spare is used only when it was started with exactly these
+    // arguments; it is taken out first, so no other request can have it.
+    const spare = reads ? null : this.takeSpare(this.spareKey({ mode, model }));
+    if (spare) {
+      message = stdinMessage(input, mode, role, { stream: true });
+      if (Buffer.byteLength(message) > limits.stdin) {
+        spare.close();
+        throw new ProviderError(
+          errors.badRequest,
+          "That request is too long to send. Nothing was sent.",
+        );
+      }
+    }
+    this.perf.record("claude.warm.used", spare ? 1 : 0);
     if (!this.swept) {
       this.swept = true;
       sweepStale(this.tmpRoot, this.now());
     }
-    const round = runRound({
-      file: found.file,
-      args: claudeArgs({ mode, maxTurns: this.maxTurns, role }),
-      maxTurns: this.maxTurns,
-      killGraceMs: this.killGraceMs,
-      env: this.environment(),
-      message,
-      sawScreen: mode === "image",
-      spawn: this.spawn,
-      perf: this.perf,
-      timeoutMs: this.timeoutMs,
-      tmpRoot: this.tmpRoot,
-      onText: reads ? undefined : onText,
-      onEvent,
-      onExit: (handle) => this.children.delete(handle),
-      ...(reads ? { check: (output) => checkRole(role, output) } : {}),
-    });
+    const round =
+      spare ||
+      openRound({
+        file: found.file,
+        args: claudeArgs({ mode, maxTurns: this.maxTurns, role, model }),
+        maxTurns: this.maxTurns,
+        killGraceMs: this.killGraceMs,
+        env: this.environment(),
+        spawn: this.spawn,
+        perf: this.perf,
+        tmpRoot: this.tmpRoot,
+        onExit: (handle) => this.children.delete(handle),
+      });
+    if (round.usable)
+      round.send(message, {
+        sawScreen: mode === "image",
+        timeoutMs: this.timeoutMs,
+        onText: reads ? undefined : onText,
+        onEvent,
+        ...(reads ? { check: (output) => checkRole(role, output) } : {}),
+      });
     if (round.running) this.children.add(round);
     message = null; // The screenshot is not kept after it is sent.
     this.round = round;
@@ -1646,6 +1759,10 @@ class ClaudeCode {
     } catch (error) {
       if ([errors.notSignedIn, errors.otherSignIn].includes(error?.code))
         this.forget();
+      // A spare that took its message and broke before any answer: no more
+      // spares this session. Nothing is sent again (no retry).
+      if (spare && error?.code === errors.crashed && !round.answered)
+        this.warmOff = true;
       throw error;
     } finally {
       signal?.removeEventListener("abort", abort);
@@ -1694,12 +1811,123 @@ class ClaudeCode {
   forget() {
     this.checked = null;
   }
-  // Ends the round in flight: the emergency stop, Esc and Stop.
+  // Ends the round in flight and the spare: the emergency stop, Esc and
+  // Stop.
   cancel() {
     this.generation++;
+    this.cancelRound();
+    this.dropSpare();
+  }
+  cancelRound() {
     const round = this.round;
     this.round = null;
     round?.cancel();
+  }
+  // The arguments a spare for this kind of round would have been started
+  // with, as a key. Only the doer's rounds use a spare.
+  spareKey({ mode, model }) {
+    return JSON.stringify(
+      claudeArgs({ mode, maxTurns: this.maxTurns, model, stream: true }),
+    );
+  }
+  // D18. Starts the warm spare: a Claude Code process that has received
+  // nothing and waits on stdin for one stream-json message. main.js calls it
+  // only when the pill opens, push-to-talk is pressed or speech starts, and
+  // never in Gaming mode or lowResource; the client calls it as a batch of
+  // the person's own task begins. It sends nothing. The sign-in guard runs
+  // first, as it does before a request, and again before the message if
+  // its answer is over 60 seconds old. Resolves true when a spare is ready.
+  async warm({ tier, signal } = {}) {
+    if (this.disconnected || this.warmOff || !(this.warmMs > 0)) return false;
+    const mode = this.imageVerified ? "image" : "text";
+    const key = this.spareKey({ mode, model: modelFor(tier) });
+    if (this.spare?.round.usable && this.spare.key === key) {
+      this.armSpare();
+      return true;
+    }
+    if (this.warming) return this.warming;
+    const ticket = this.generation;
+    const stale = () =>
+      ticket !== this.generation ||
+      signal?.aborted ||
+      this.disconnected ||
+      this.warmOff;
+    this.warming = (async () => {
+      try {
+        await this.requireReady({ signal });
+      } catch {
+        return false;
+      }
+      if (stale()) return false;
+      const found = this.find({ env: this.env });
+      if (!found.file) return false;
+      this.dropSpare();
+      if (!this.swept) {
+        this.swept = true;
+        sweepStale(this.tmpRoot, this.now());
+      }
+      const round = openRound({
+        file: found.file,
+        args: JSON.parse(key),
+        maxTurns: this.maxTurns,
+        killGraceMs: this.killGraceMs,
+        env: this.environment(),
+        spawn: this.spawn,
+        perf: this.perf,
+        tmpRoot: this.tmpRoot,
+        onExit: (handle) => this.children.delete(handle),
+      });
+      // A spare that is never used must not be an unhandled rejection.
+      round.promise.catch((error) => this.spareEnded(round, error));
+      if (!round.running) return false;
+      this.children.add(round);
+      this.spare = { round, key, at: this.now() };
+      this.armSpare();
+      return true;
+    })().finally(() => {
+      this.warming = null;
+    });
+    return this.warming;
+  }
+  // Ended after warmMs unused, counted from the last wake.
+  armSpare() {
+    clearTimeout(this.spareTimer);
+    this.spareTimer = setTimeout(() => this.dropSpare(), this.warmMs);
+    this.spareTimer.unref?.();
+  }
+  takeSpare(key) {
+    const spare = this.spare;
+    if (!spare || !spare.round.usable || spare.key !== key) return null;
+    this.spare = null;
+    clearTimeout(this.spareTimer);
+    this.spareTimer = null;
+    return spare.round;
+  }
+  // Stop, the emergency stop, quit, Gaming mode, lowResource, disconnect
+  // and the time-out all end it here, at once.
+  dropSpare() {
+    const spare = this.spare;
+    this.spare = null;
+    clearTimeout(this.spareTimer);
+    this.spareTimer = null;
+    if (!spare) return;
+    this.children.delete(spare.round);
+    spare.round.close();
+  }
+  get warmReady() {
+    return !!this.spare?.round.usable;
+  }
+  // A spare that ended before its message, by itself (not by Aether): two
+  // of those and no more spares this session.
+  spareEnded(round, error) {
+    if (round.sent) return;
+    if (this.spare?.round === round) {
+      this.spare = null;
+      clearTimeout(this.spareTimer);
+      this.spareTimer = null;
+    }
+    if (error?.code === errors.cancelled) return;
+    if (++this.spareFailures >= 2) this.warmOff = true;
   }
   // Starts `claude auth login` and only waits for it to end. Its output is
   // never read: stdio is ignored, so Aether never sees anything it prints.
@@ -1817,6 +2045,7 @@ class ClaudeCode {
   // timeout already let go of, is killed now, and their folders removed now.
   close() {
     this.generation++;
+    this.dropSpare();
     const round = this.round;
     this.round = null;
     // Each once: the round in flight and the sign-in are in the set too.
@@ -1827,6 +2056,7 @@ class ClaudeCode {
   // Only stops Aether using Claude. Claude Code stays signed in.
   disconnect() {
     this.disconnected = true;
+    this.dropSpare();
     this.forget();
   }
   connect() {
@@ -1875,4 +2105,6 @@ module.exports = {
   keepNames,
   keepPrefixes,
   statusMaxAgeMs,
+  defaultWarmMs,
+  openRound,
 };

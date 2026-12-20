@@ -26,6 +26,9 @@ function loadMain(
     imageVerified = false,
     // A user data folder that already holds a store (a restart).
     directory: given,
+    // D19 look-ahead drafts add a Claude request per batch; these tests
+    // count requests without them.
+    lookAhead = false,
   } = {},
 ) {
   if (platform && platform !== process.platform) {
@@ -61,6 +64,10 @@ function loadMain(
     cancelLogin() {}
     disconnect() {}
     connect() {}
+    async warm() {
+      return false;
+    }
+    dropSpare() {}
   }
   function stub(name, exports) {
     const id = require.resolve(name);
@@ -175,12 +182,14 @@ function loadMain(
     webContents: { mainFrame, send: (...args) => sent.push(args) },
   };
   const hooks = {
+    lookAhead: lookAhead === true,
     visibility: { park: () => false, restore() {}, review() {} },
   };
   const boot = compileFunction(
     fs.readFileSync(filename, "utf8") +
       "\nbar = testBar; visibility = hooks.visibility;" +
       " hooks.emergencyStop = emergencyStop;" +
+      " config = { ...config, lookAhead: hooks.lookAhead };" +
       " hooks.inside = { guard, tasks, taskState, stop," +
       " setBusy: (value) => (busy = value)," +
       // What start-up does with the store (app.whenReady in main.js).
@@ -2367,3 +2376,73 @@ test("Claude: a plan over 8 steps that isn't described runs nothing", async (t) 
   assert.deepEqual(driver.log.clicks ?? [], []);
   assert.deepEqual(driver.log.moves ?? [], []);
 });
+
+// D19: a look-ahead draft, asked while the hands run. It reaches the screen
+// only through the same act() as any plan, and only when the batch it
+// assumed came true.
+const isDraft = (input) =>
+  input.history.at(-1)?.observed?.startsWith("Not yet observed") === true;
+eachPlatform(
+  "Claude: a draft of the next batch is used only after every step verified",
+  async (t, platform) => {
+    const driver = desk();
+    const asked = [];
+    const main = loadMain(t, {
+      platform,
+      driver,
+      lookAhead: true,
+      request: (input) => {
+        asked.push({
+          draft: isDraft(input),
+          done: input.history.length,
+          screenshot: input.screenshot,
+        });
+        const done = input.history.length;
+        if (done === 0) return claudeBatch(open("downloads"));
+        if (done === 1) return claudeBatch(open("documents"));
+        return { answer: "Finished.", steps: [], sawScreen: false };
+      },
+    });
+    main.setVerify(async () => ({ verdict: "verified", reason: "Open." }));
+    main.command("Show me my downloads, then my documents");
+    await untilEnded(main);
+    assert.deepEqual(main.opened, ["downloads", "documents"]);
+    assert.ok(
+      asked.some((a) => a.draft),
+      "a draft was asked",
+    );
+    // The draft came true, so Claude wasn't asked again for that batch.
+    assert.ok(
+      !asked.some((a) => !a.draft && a.done === 1),
+      JSON.stringify(asked),
+    );
+    assert.ok(asked.every((a) => a.screenshot === undefined));
+  },
+);
+
+eachPlatform(
+  "Claude: a draft after a step Aether couldn't confirm never reaches the screen",
+  async (t, platform) => {
+    const driver = desk();
+    const main = loadMain(t, {
+      platform,
+      driver,
+      lookAhead: true,
+      request: (input) =>
+        isDraft(input)
+          ? claudeBatch(open("pictures"))
+          : input.history.length === 0
+            ? claudeBatch(open("downloads"))
+            : { answer: "Finished.", steps: [], sawScreen: false },
+    });
+    main.setVerify(async () => ({
+      verdict: "unverified",
+      reason: "Aether could not check the result.",
+    }));
+    main.command("Show me my downloads");
+    await untilEnded(main);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    assert.deepEqual(main.opened, ["downloads"]);
+    assert.ok(!main.opened.includes("pictures"));
+  },
+);

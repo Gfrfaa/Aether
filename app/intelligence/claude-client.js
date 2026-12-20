@@ -13,6 +13,13 @@ const { ready, transcribe } = require("../local-services");
 const { errors, ProviderError } = require("./provider");
 const { blindActions } = require("./claude-prompt");
 const { Roles, RoleError, needsPlanner } = require("../roles");
+const { chooseTier } = require("../model-choice");
+const { batchKey, createLookAhead, kindOf, whyNot } = require("../lookahead");
+
+// What a look-ahead draft (D19) is told the current batch will have done.
+// Only an assumption: the draft is thrown away unless it comes true.
+const assumedWords =
+  "Not yet observed: this assumes every step above does what it expects.";
 
 // What Claude can do while it can't see the screen, in the person's words.
 const blindNote =
@@ -116,6 +123,11 @@ class ClaudeClient {
     this.tr ??= (text, values) =>
       text.replace(/\{(\w+)\}/g, (gap, name) => values?.[name] ?? gap);
     this.shortcuts ??= new LocalCommands();
+    // Per kind of task, how often look-ahead drafts were used (D19). main.js
+    // passes one for the whole session; counts only.
+    this.lookahead ??= createLookAhead();
+    // Raised by every interrupt, so a draft from before one is never used.
+    this.turn = 0;
     this.request = request;
     this.rate = 16000;
     this.speech = new Speech(
@@ -183,6 +195,17 @@ class ClaudeClient {
     this.round?.abort();
     const round = (this.round = pending?.controller ?? new AbortController());
     const { signal } = round;
+    // This request's look-ahead draft (D19), if one is out.
+    let draft = null;
+    const throwAway = async () => {
+      const held = draft;
+      draft = null;
+      if (!held) return;
+      held.controller.abort();
+      this.lookahead.record(held.kind, false);
+      // Its request has ended before anything else is asked.
+      await held.promise.catch(() => {});
+    };
     try {
       if (audio) {
         const heard = await this.heard(audio, signal, pending);
@@ -217,7 +240,10 @@ class ClaudeClient {
         try {
           outline = await roles.plan(
             { objective: text, preferences },
-            { signal },
+            {
+              signal,
+              tier: chooseTier({ role: "planner", choice: this.brainTier }),
+            },
           );
         } catch (error) {
           if (signal.aborted) return;
@@ -237,46 +263,71 @@ class ClaudeClient {
       // The step Claude's next batch replaces, after recovery asked for a
       // different approach (DECISIONS.md D5).
       let replanOf = null;
+      // Plans of this task that needed a replan: the strongest model only
+      // after two (D17).
+      let failedPlans = 0;
+      const tierNow = () =>
+        chooseTier({
+          objective: text,
+          sees,
+          outline,
+          failedPlans,
+          choice: this.brainTier,
+        });
+      // A look-ahead draft's reply that came true, used as this round's
+      // reply. It still goes through every check below like any other.
+      let carried = null;
+      let batchEnded = null;
       for (let i = 0; i < maxRounds; i++) {
         this.arm();
         let screenshot, hints;
-        if (sees) {
-          this.status("Looking…");
-          const frame = await this.frame();
-          if (signal.aborted) return;
-          if (!image(frame)) throw Error(this.tr("Missing screen image."));
-          // Names of controls only under shareControls, decided by observe.
-          hints = (this.observe && (await this.observe(frame))) || "";
-          if (signal.aborted) return;
-          screenshot = frame;
+        let reply;
+        const prepaid = carried !== null;
+        if (carried) {
+          reply = carried;
+          carried = null;
         } else {
-          // Nothing is captured, so the bar stays in view with Stop.
-          this.status(i ? "Thinking…" : this.tr(blindNote));
-        }
-        if (sees) this.status("Thinking…");
-        // Counted on the task as it goes (LV2), whatever Claude answers.
-        if (screenshot) this.screenshotSent?.();
-        let streamed = "";
-        const reply = await ask(
-          {
-            objective: text,
-            // Only steps and what came of them. Never an earlier screenshot.
-            history: history.slice(),
-            hints: hints || undefined,
-            preferences,
-            ...(outline ? { outline } : {}),
-            screenshot,
-          },
-          {
-            signal,
-            onText: (delta) => {
-              if (signal.aborted || typeof delta !== "string") return;
-              streamed += delta;
-              this.status(streamed);
+          if (sees) {
+            // The brain gets ready while the window is captured (D19).
+            this.claude.warm?.({ tier: tierNow() })?.catch?.(() => {});
+            this.status("Looking…");
+            const frame = await this.frame();
+            if (signal.aborted) return;
+            if (!image(frame)) throw Error(this.tr("Missing screen image."));
+            // Names of controls only under shareControls, decided by observe.
+            hints = (this.observe && (await this.observe(frame))) || "";
+            if (signal.aborted) return;
+            screenshot = frame;
+          } else {
+            // Nothing is captured, so the bar stays in view with Stop.
+            this.status(i ? "Thinking…" : this.tr(blindNote));
+          }
+          if (sees) this.status("Thinking…");
+          // Counted on the task as it goes (LV2), whatever Claude answers.
+          if (screenshot) this.screenshotSent?.();
+          let streamed = "";
+          reply = await ask(
+            {
+              objective: text,
+              // Only steps and what came of them. Never an earlier screenshot.
+              history: history.slice(),
+              hints: hints || undefined,
+              preferences,
+              ...(outline ? { outline } : {}),
+              screenshot,
             },
-          },
-        );
-        screenshot = undefined;
+            {
+              signal,
+              tier: tierNow(),
+              onText: (delta) => {
+                if (signal.aborted || typeof delta !== "string") return;
+                streamed += delta;
+                this.status(streamed);
+              },
+            },
+          );
+          screenshot = undefined;
+        }
         if (signal.aborted) return;
         const { answer = "", steps = [] } = reply || {};
         const blind = reply?.sawScreen !== true;
@@ -329,10 +380,35 @@ class ClaudeClient {
         } catch {
           throw new ProviderError(errors.badReply, "Steps failed validate()");
         }
+        // While the hands run, at most one draft of the next batch (D19).
+        // Without one, the next round's process starts meanwhile (D18).
+        draft = this.startDraft({
+          ask,
+          sees,
+          signal,
+          checked,
+          tier: tierNow(),
+          input: {
+            objective: text,
+            history: [
+              ...history,
+              { steps: checked, observed: assumedWords },
+            ].slice(),
+            preferences,
+            ...(outline ? { outline } : {}),
+          },
+        });
+        if (!draft) this.claude.warm?.({ tier: tierNow() })?.catch?.(() => {});
+        if (batchEnded !== null)
+          this.measure?.(
+            prepaid ? "lookahead.gap.draft" : "lookahead.gap.fresh",
+            Date.now() - batchEnded,
+          );
         const result = await this.act(checked, false, {
           plan: true,
           ...(replanOf != null ? { replanOf } : {}),
         });
+        batchEnded = Date.now();
         if (signal.aborted) return;
         // What recovery (app/recovery.js) says about the batch's last step.
         // Without a judge, every batch goes on to the next round.
@@ -340,6 +416,9 @@ class ClaudeClient {
           action: "continue",
         };
         if (signal.aborted) return;
+        // The window in front once the batch was judged: the state a draft
+        // assumed (a handle from main.js, never text from the screen).
+        const stateAtJudge = draft ? this.stateKey?.() : undefined;
         replanOf = null;
         // What happened to each step, in Aether's own words (main.js):
         // which ran, which didn't, and which couldn't be checked. Without
@@ -381,6 +460,7 @@ class ClaudeClient {
           case "fail":
             throw Error(this.tr("Aether tried other ways and stopped."));
           case "replan":
+            failedPlans++;
             replanOf = decision.replanOf ?? null;
             observed +=
               " The last step did not do what was expected" +
@@ -389,8 +469,33 @@ class ClaudeClient {
             break;
         }
         history.push({ steps: checked, observed });
-        // One reasoning round spent on the task (20 at most).
-        if (this.charge && this.charge() === false) break;
+        // The draft is used only if it came true; otherwise it is thrown
+        // away and Claude plans from a fresh observation.
+        // Checked when the batch is judged and again once the draft has
+        // arrived: a change while waiting for it throws it away too.
+        const cameTrue = (held) =>
+          !signal.aborted &&
+          !whyNot(held, {
+            key: batchKey(checked),
+            generation: this.turn,
+            decision,
+            stateAtJudge,
+            stateNow: this.stateKey?.(),
+          });
+        if (draft && !cameTrue(draft)) await throwAway();
+        else if (draft) {
+          const held = draft;
+          const drafted = await held.promise.catch(() => null);
+          if (signal.aborted) return;
+          if (drafted && cameTrue(held)) {
+            draft = null;
+            this.lookahead.record(held.kind, true);
+            carried = drafted;
+          } else await throwAway();
+        }
+        // One reasoning round spent on the task (20 at most). A used draft
+        // spent its round when it was asked.
+        if (!prepaid && this.charge && this.charge() === false) break;
       }
       throw Error(
         this.tr(
@@ -407,8 +512,36 @@ class ClaudeClient {
       }
       this.fail(error?.message || message(null, this.tr));
     } finally {
+      // A draft never outlives its task's request.
+      await throwAway();
       if (this.round === round) this.round = null;
     }
+  }
+  // One look-ahead draft (D19), or null. Only when look-ahead is on, this
+  // kind of task still keeps more than half its drafts, and the task has a
+  // round to spend: a draft costs a request like any other. No screenshot
+  // and no controls go with it.
+  // While screenshots go to Claude there is none: a draft can't see the
+  // screen its batch will leave, and Claude plans from a fresh one.
+  startDraft({ ask, sees, signal, checked, tier, input }) {
+    if (this.lookAhead !== true || sees || signal.aborted) return null;
+    const kind = kindOf(checked);
+    if (!this.lookahead.allowed(kind)) return null;
+    if (this.charge && this.charge() === false) return null;
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    signal.addEventListener("abort", abort, { once: true });
+    const promise = ask(input, { signal: controller.signal, tier }).finally(
+      () => signal.removeEventListener("abort", abort),
+    );
+    promise.catch(() => {});
+    return {
+      controller,
+      promise,
+      kind,
+      key: batchKey(checked),
+      generation: this.turn,
+    };
   }
   // The checker's opinion in words, or "" when it couldn't give one. A
   // fresh screenshot only; it never acts, approves or verifies (Q11 b).
@@ -420,7 +553,10 @@ class ClaudeClient {
       this.screenshotSent?.();
       const { verdict, why } = await roles.check(
         { objective, history: history.slice(), screenshot: frame },
-        { signal },
+        {
+          signal,
+          tier: chooseTier({ role: "checker", choice: this.brainTier }),
+        },
       );
       const words = this.tr(checkerWords[verdict]);
       return why ? words + " " + why : words;
@@ -429,6 +565,7 @@ class ClaudeClient {
     }
   }
   interrupt() {
+    this.turn++;
     this.round?.abort();
     this.speech.reset();
     this.claude.cancel();

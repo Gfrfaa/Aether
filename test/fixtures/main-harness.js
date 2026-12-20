@@ -70,6 +70,10 @@ function loadMain(
       close() {},
     },
     save = async () => ({ canceled: true }),
+    // D19 look-ahead drafts are an extra Claude request per batch. Tests
+    // that count requests were written without them, so they are off here
+    // unless a test turns them on.
+    lookAhead = false,
   } = {},
 ) {
   if (platform && platform !== process.platform) {
@@ -81,7 +85,13 @@ function loadMain(
   const handlers = new Map();
   ipcMain.handle = (name, fn) => handlers.set(name, fn);
   const appEvents = new EventEmitter();
-  const claude = { requests: [], cancels: 0, closes: 0 };
+  const claude = {
+    requests: [],
+    cancels: 0,
+    closes: 0,
+    warms: [],
+    drops: [],
+  };
   class FakeClaudeCode {
     constructor() {
       Object.assign(this, { id: "claude-code", name: "Claude" });
@@ -101,6 +111,14 @@ function loadMain(
     }
     close() {
       claude.closes++;
+    }
+    // D18: the warm spare. Records each wake and each end.
+    async warm(options) {
+      claude.warms.push({ ...options, warmMs: this.warmMs });
+      return true;
+    }
+    dropSpare() {
+      claude.drops.push(new Error().stack.split("\n")[2]?.trim() ?? "");
     }
     async login() {
       return { ok: true, code: 0 };
@@ -385,6 +403,8 @@ function loadMain(
     "schedules",
     "run",
     "stored",
+    // D18: the wake that may start a spare Claude process.
+    "wakeClaude",
   ];
   const inside = names
     .map(
@@ -431,6 +451,7 @@ function loadMain(
     testBar,
     hooks,
   );
+  if (lookAhead !== true) hooks.inside.setConfig({ lookAhead: false });
   const { guard, tasks } = hooks.inside;
   guard.read = async () => "frame";
   guard.delay = async () => {};

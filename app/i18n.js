@@ -1751,6 +1751,11 @@ const korean = {
     "다운로드를 취소했습니다. 받은 부분은 보관되므로 계속하기를 누르면 이어서 받습니다.",
   "Claude Code": "Claude Code",
   "Found on this PC": "이 PC에서 찾았습니다",
+  "Claude models": "Claude 모델",
+  "Fast haiku, standard sonnet, strongest opus":
+    "빠름 haiku, 표준 sonnet, 가장 강함 opus",
+  "Fast haiku, standard sonnet, strongest opus. To be checked on the laptop":
+    "빠름 haiku, 표준 sonnet, 가장 강함 opus. 노트북에서 확인 예정",
   "Not found. Aether uses it for Claude, with your Claude plan":
     "찾지 못했습니다. Aether는 Claude 요금제로 Claude를 쓸 때 이것을 사용합니다",
   "Found, but not signed in yet. Open it in Settings, Your AI":
@@ -3552,6 +3557,11 @@ const simplifiedChinese = {
     "下载已取消。已收到的部分会保留，点“继续”即可接着下载。",
   "Claude Code": "Claude Code",
   "Found on this PC": "已在这台电脑上找到",
+  "Claude models": "Claude 模型",
+  "Fast haiku, standard sonnet, strongest opus":
+    "快速 haiku，标准 sonnet，最强 opus",
+  "Fast haiku, standard sonnet, strongest opus. To be checked on the laptop":
+    "快速 haiku，标准 sonnet，最强 opus。待在笔记本电脑上检查",
   "Not found. Aether uses it for Claude, with your Claude plan":
     "未找到。Aether 通过它使用你的 Claude 套餐",
   "Found, but not signed in yet. Open it in Settings, Your AI":
@@ -5353,6 +5363,11 @@ const traditionalChinese = {
     "下載已取消。已收到的部分會保留，按「繼續」即可接著下載。",
   "Claude Code": "Claude Code",
   "Found on this PC": "已在這台電腦上找到",
+  "Claude models": "Claude 模型",
+  "Fast haiku, standard sonnet, strongest opus":
+    "快速 haiku，標準 sonnet，最強 opus",
+  "Fast haiku, standard sonnet, strongest opus. To be checked on the laptop":
+    "快速 haiku，標準 sonnet，最強 opus。待在筆電上檢查",
   "Not found. Aether uses it for Claude, with your Claude plan":
     "找不到。Aether 透過它使用你的 Claude 方案",
   "Found, but not signed in yet. Open it in Settings, Your AI":

@@ -160,7 +160,9 @@ class Roles {
   }
   // One request for `role`. Resolves with the checked reply, or the cached
   // one for the same planner or checker content.
-  async ask(role, input, { signal, onText } = {}) {
+  // `tier` is the model tier the client chose (app/model-choice.js); it is
+  // passed on as it is and changes nothing else here.
+  async ask(role, input, { signal, onText, tier } = {}) {
     if (!roleNames.includes(role)) throw new RoleError("role", "Unknown role.");
     // No role starts a role, and only one request runs at a time.
     if (this.active)
@@ -197,6 +199,7 @@ class Roles {
       const reply = await this.provider.request(input, {
         signal: controller.signal,
         ...(reads ? { role } : { onText }),
+        ...(tier !== undefined ? { tier } : {}),
       });
       if (late) throw new RoleError("budget", budgetWords.time);
       if (!reads) return reply;
