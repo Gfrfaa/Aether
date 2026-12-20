@@ -499,6 +499,7 @@ panel.onmouseleave = () => {
   refresh();
 };
 input.oninput = () => {
+  speaker.cancel();
   refresh();
   if (!prefs?.wayland && input.value.length === 1) sky.send("warm");
 };
@@ -524,7 +525,25 @@ function releaseDisplay() {
   frameCanvas.width = 0;
   opening = null;
 }
+// Spoken replies (app/speak.js): Windows' own voice, local voices only, one
+// sentence after another. The main process sends the text on "say" and hears
+// only "started" and "ended" back. Anything that takes the bar over silences
+// it, and it never restarts by itself. While it speaks, microphone audio is
+// not sent on, so SkyFall's own voice is never taken for a request.
+const speaker = speak.createSpeaker({
+  synth: globalThis.speechSynthesis,
+  utterance: (text) => new SpeechSynthesisUtterance(text),
+  report: (id, what) => sky.send("spoke", id, what),
+  choose: () => ({
+    name: prefs?.speechVoice || "",
+    lang: prefs?.locale || navigator.language,
+  }),
+});
+sky.on("say", (value) => {
+  if (prefs?.speak !== "off") speaker.say(value);
+});
 function reset() {
+  speaker.cancel();
   replyDismissed = false;
   presentation = undefined;
   release();
@@ -591,7 +610,7 @@ async function startVoice(automatic) {
       refresh();
     }
     wave.set(loudness(data));
-    sky.send("audio", data);
+    if (!speaker.speaking) sky.send("audio", data);
   };
   context
     .createMediaStreamSource(stream)
@@ -821,6 +840,7 @@ sky.on("ui", async (name, data) => {
       if (!voice) beginVoice();
       break;
     case "review":
+      if (data) speaker.cancel();
       // The question has its own window, right on top of the bar.
       if (data) show("waiting", tr("Waiting for you"));
       else if (mode === "waiting")
@@ -858,6 +878,7 @@ sky.on("ui", async (name, data) => {
       finish(data);
       break;
     case "busy":
+      if (data) speaker.cancel();
       busy = data;
       if (busy) replyDismissed = false;
       presentation = undefined;
@@ -888,6 +909,7 @@ sky.on("ui", async (name, data) => {
       release();
       break;
     case "cancel":
+      speaker.cancel();
       if (recorder?.state === "recording") recorder.stop();
       break;
     case "media":

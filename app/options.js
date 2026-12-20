@@ -21,6 +21,10 @@ const options = {
   // (app/displays.js). Off until it has been checked on real mixed-DPI
   // displays (docs/overnight/LAPTOP.md).
   multiDisplay: flag,
+  // Whether replies are said aloud (app/speak.js): never, when the request
+  // was spoken, or always. And which Windows voice says them ("" picks one).
+  speak: (value) => ["off", "voice", "always"].includes(value),
+  speechVoice: (value) => typeof value === "string" && value.length <= 200,
   reviewMode: (value) => ["matters", "all", "never"].includes(value),
   speed: (value) => ["", "priority", "ultrafast"].includes(value),
   pointerMode: (value) => value === pointerMode(value),

@@ -1,5 +1,12 @@
 const korean = {
   Speaking: "말하는 중",
+  "Speak replies": "답변 말하기",
+  "When I spoke the request": "내가 말로 요청했을 때",
+  "Typed requests stay silent.": "입력한 요청에는 말하지 않습니다.",
+  Always: "항상",
+  "SkyFall says its reply with Windows’ own voice on {computer}. Nothing is sent or saved.":
+    "SkyFall은 {computer}의 Windows 자체 음성으로 답변을 말합니다. 아무것도 전송되거나 저장되지 않습니다.",
+  "The rest is on screen.": "나머지는 화면에 있습니다.",
   Reply: "답변",
   "SkyFall doesn’t look at or control {name}.":
     "SkyFall은 {name}을(를) 보거나 제어하지 않습니다.",
@@ -866,6 +873,13 @@ const korean = {
 
 const simplifiedChinese = {
   Speaking: "正在朗读",
+  "Speak replies": "朗读回复",
+  "When I spoke the request": "我用语音提出请求时",
+  "Typed requests stay silent.": "键入的请求不会朗读。",
+  Always: "始终",
+  "SkyFall says its reply with Windows’ own voice on {computer}. Nothing is sent or saved.":
+    "SkyFall 使用 {computer} 上 Windows 自带的声音朗读回复。不会发送或保存任何内容。",
+  "The rest is on screen.": "其余内容在屏幕上。",
   Reply: "回复",
   "SkyFall doesn’t look at or control {name}.":
     "SkyFall 不会查看或控制 {name}。",
@@ -1734,6 +1748,13 @@ const simplifiedChinese = {
 
 const traditionalChinese = {
   Speaking: "正在朗讀",
+  "Speak replies": "朗讀回覆",
+  "When I spoke the request": "我用語音提出請求時",
+  "Typed requests stay silent.": "輸入的請求不會朗讀。",
+  Always: "一律",
+  "SkyFall says its reply with Windows’ own voice on {computer}. Nothing is sent or saved.":
+    "SkyFall 使用 {computer} 上 Windows 內建的聲音朗讀回覆。不會傳送或儲存任何內容。",
+  "The rest is on screen.": "其餘內容在螢幕上。",
   Reply: "回覆",
   "SkyFall doesn’t look at or control {name}.":
     "SkyFall 不會查看或控制 {name}。",

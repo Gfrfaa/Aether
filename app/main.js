@@ -155,6 +155,7 @@ const exclusions = require("./exclusions");
 const frames = require("./frames");
 const { createRegistry, decide: resourcePolicy } = require("./resources");
 const uiState = require("./ui-state");
+const speak = require("./speak");
 const { SettingsWindow, calls: settingsCalls } = require("./settings-host");
 // Every helper SkyFall starts, owned where it starts, so quitting ends each
 // one (app/resources.js). Their own stops are safe to call twice: quit's
@@ -298,6 +299,14 @@ const ui = (name, data) => {
   }
   // "release" and "reset" both make the bar stop sharing the screen.
   if (name === "release" || name === "reset") released();
+  // Anything that takes over the bar ends speech first (app/speak.js).
+  if (
+    name === "reset" ||
+    name === "cancel" ||
+    (name === "review" && data) ||
+    (name === "busy" && data)
+  )
+    silence();
   noteShown(name, data);
   const sent = bar && !bar.isDestroyed() && toBar("ui", name, data);
   if (uiState.messages[uiState.message(name, data)]) stateChanged();
@@ -317,6 +326,39 @@ let shownResult = null,
   stateQueued = false,
   // Whether the ending being sent is a problem (see end()).
   endingProblem = true;
+// Spoken replies (app/speak.js). `say` is sent to the bar for the reply of
+// the request numbered `speechId`; the bar says it with Windows' own voice
+// and reports "started" and "ended" with that number on "spoke". Only the
+// current number counts, so a late report can't change newer work. Speech
+// never approves anything, and nothing in it reaches a provider.
+let speechId = 0,
+  // The number of the reply sent to be said and not yet silenced, or 0.
+  saying = 0,
+  speakingNow = 0,
+  // The request in progress was typed, not said.
+  typedRequest = false;
+// Ends speech: the number moves on, so whatever the bar reports for the old
+// reply is ignored. The bar silences itself on the same messages.
+function silence() {
+  speechId++;
+  saying = 0;
+  if (!speakingNow) return;
+  speakingNow = 0;
+  stateChanged();
+}
+function speakMode() {
+  return ["off", "voice", "always"].includes(config.speak)
+    ? config.speak
+    : "voice";
+}
+// Whether the reply that ends the request in progress is said aloud: a
+// request that was spoken, or any when the setting says always. Never while a
+// question waits for the person.
+function sayReply() {
+  const mode = speakMode();
+  if (mode === "off" || approvalShown || reviewing()) return false;
+  return mode === "always" || (voice && !typedRequest);
+}
 function noteShown(name, data) {
   if (name === "end") {
     const { kind, text, notice } = data ?? {};
@@ -364,6 +406,7 @@ function interfaceState() {
     voice,
     heard: heardWords,
     approval: approvalShown,
+    speaking: speakingNow !== 0,
     busy,
     executing: executing !== undefined,
     recording: recordingShown,
@@ -444,6 +487,16 @@ function end(kind, data, { problem = true } = {}) {
     ...(kind === "notice" ? { notice: data } : { text: data }),
   });
   endingProblem = true;
+  if (kind === "reply" && typeof data === "string") {
+    const text = sayReply()
+      ? speak.forSpeech(data, { tail: tr(speak.tail) })
+      : "";
+    if (text && bar && !bar.isDestroyed()) {
+      silence();
+      saying = speechId;
+      toBar("say", { id: speechId, text });
+    }
+  }
   // The practice in setup moves on when a request has worked.
   setup?.ended(kind);
 }
@@ -1026,6 +1079,7 @@ function change(name, value) {
     else claude.connect();
   }
   if (name === "show") applyPresence();
+  if (name === "speak" && value === "off") silence();
   // These shape a session, so the next request starts a new one.
   if (
     ["language", "preferences", "speed", "localVoice", "voice"].includes(name)
@@ -1073,6 +1127,11 @@ function settings() {
     slow: !!config.slow,
     reviewMode: reviewMode(),
     shareControls: config.shareControls === true,
+    // Whether replies are said aloud, and by which Windows voice ("" picks
+    // one). Always a voice on this computer (app/speak.js).
+    speak: speakMode(),
+    speechVoice:
+      typeof config.speechVoice === "string" ? config.speechVoice : "",
     // Only these desktops can name their buttons.
     controlNames: !driver.hypr && !driver.gnome,
     pointerMode: pointerMode(config.pointerMode),
@@ -3166,7 +3225,10 @@ function connect() {
       }
       return guard.point(text, config.language);
     },
-    partial: (text) => ui("partial", text),
+    partial: (text) => {
+      if (text) typedRequest = false;
+      ui("partial", text);
+    },
     numbers: (text) => {
       const command = numberCommand(text, numbers.active, config.language);
       if (command !== undefined) return navigate(command);
@@ -3392,6 +3454,7 @@ async function startListening(requested, automatic) {
     return;
   }
   voice = true;
+  typedRequest = false;
   // A voice session works on the primary display.
   aim = null;
   // The bar opens the screen stream itself for a voice session that shares
@@ -3523,7 +3586,25 @@ ipcMain.on("command", (event, input) => {
   if (stopCommand(input, config.language)) return personStop();
   if (waylandOnly) return waylandCommand(event, input);
   request = input;
+  typedRequest = true;
   return run(input);
+});
+// The bar says whether it has begun or finished saying the reply. It carries
+// a request number and one of two words, nothing else: it cannot change a
+// task, a setting or an approval. A number that is not the current one is
+// ignored.
+ipcMain.on("spoke", (event, id, what) => {
+  if (
+    !fromBar(event) ||
+    !isRequestId(id) ||
+    !["started", "ended"].includes(what)
+  )
+    return;
+  if (!saying || id !== saying) return;
+  const now = what === "started" ? id : 0;
+  if (now === speakingNow) return;
+  speakingNow = now;
+  stateChanged();
 });
 // Buttons in the bar only name a step. They never carry a request or approve.
 let confirmUpdate;

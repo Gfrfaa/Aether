@@ -582,3 +582,11 @@ test("the module is pure: no Electron, no engine imports, frozen results", () =>
   for (const file of ["task.js", "recovery.js", "verify.js", "input-guard.js"])
     assert.ok(!/ui-state/.test(source(file)), file);
 });
+
+test("an approval waiting beats speaking, and speaking beats completed", () => {
+  const speaking = { speaking: true, result: { kind: "reply", text: "Hi." } };
+  assert.equal(state({ ...speaking, approval: true }), "awaitingApproval");
+  assert.equal(state(speaking), "speaking");
+  assert.equal(state({ result: speaking.result }), "completed");
+  assert.equal(present(speaking).canStop, true);
+});

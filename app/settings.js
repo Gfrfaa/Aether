@@ -484,6 +484,26 @@ const pages = {
           attempt((on) => set("autoListen", on)),
         ),
       hearing(),
+      choices(
+        tr("Speak replies"),
+        [
+          {
+            value: "voice",
+            title: tr("When I spoke the request"),
+            detail: tr("Typed requests stay silent."),
+          },
+          { value: "always", title: tr("Always") },
+          { value: "off", title: tr("Off") },
+        ],
+        prefs.speak || "voice",
+        attempt((mode) => set("speak", mode)),
+      ),
+      tip(
+        tr(
+          "SkyFall says its reply with Windows’ own voice on {computer}. Nothing is sent or saved.",
+          { computer: here() },
+        ),
+      ),
     ];
   },
   language() {
@@ -907,6 +927,8 @@ function settingsBack() {
 // is being typed and the focused control.
 function applyPrefs(next) {
   prefs = next;
+  // The in-bar page has the speaker; the Settings window has none.
+  if (prefs.speak === "off" && typeof speaker !== "undefined") speaker.cancel();
   input.lang = prefs.language === "auto" ? "" : prefs.language;
   refresh();
   if (

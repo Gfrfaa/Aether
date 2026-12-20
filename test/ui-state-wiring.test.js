@@ -9,6 +9,7 @@ const {
   on,
   until,
   untilEnded,
+  ended,
   desk,
   fakeClient,
 } = require("./fixtures/main-harness");
@@ -359,4 +360,145 @@ test("the execution engine never reads the interface state", () => {
   assert.ok(
     !/uiState|interfaceState/.test(body.slice(0, body.indexOf("\n}\n"))),
   );
+});
+
+// Spoken replies (app/speak.js): main sends the text on "say" and learns only
+// "started" and "ended" back, with the number it was sent.
+const said = (main) => on(main.sent, "say").map(([value]) => value);
+const states = (main) =>
+  main.sent.filter(([c]) => c === "state").map(([, value]) => value.state);
+
+async function voiceReply(t, config) {
+  const record = {};
+  const main = loadMain(t, {
+    platform: "linux",
+    driver: desk(),
+    client: fakeClient(async () => "Done", record),
+  });
+  if (config) main.inside.setConfig(config);
+  await main.invoke("voice");
+  record.instance.partial("What time is it?");
+  record.instance.done("It is three o’clock. The sun is up.");
+  await settle();
+  return { main, record };
+}
+
+test("a reply to a spoken request is sent to be said, then speaking, then completed", async (t) => {
+  const { main } = await voiceReply(t);
+  const [say, ...more] = said(main);
+  assert.deepEqual(more, []);
+  assert.equal(say.text, "It is three o’clock. The sun is up.");
+  assert.ok(Number.isSafeInteger(say.id) && say.id > 0);
+  assert.notEqual(states(main).at(-1), "speaking");
+  main.send("spoke", say.id, "started");
+  await settle();
+  assert.equal(states(main).at(-1), "speaking");
+  main.send("spoke", say.id, "ended");
+  await settle();
+  assert.equal(states(main).at(-1), "completed");
+});
+
+test("a typed reply is never said, and a report with no reply to match changes nothing", async (t) => {
+  const main = loadMain(t, {
+    platform: "linux",
+    driver: desk(),
+    client: fakeClient(async () => "The answer is forty-two. It adds up."),
+  });
+  main.command("What is the answer?");
+  await untilEnded(main);
+  await settle();
+  assert.deepEqual(said(main), []);
+  for (const id of [1, 2, 3]) main.send("spoke", id, "started");
+  await settle();
+  assert.ok(!states(main).includes("speaking"));
+});
+
+test("speak always says a typed reply, and speak off says nothing", async (t) => {
+  const reply = async () => "The answer is forty-two. It adds up.";
+  for (const [mode, count] of [
+    ["always", 1],
+    ["off", 0],
+  ]) {
+    const main = loadMain(t, {
+      platform: "linux",
+      driver: desk(),
+      client: fakeClient(reply),
+    });
+    main.inside.setConfig({ speak: mode });
+    main.command("What is the answer?");
+    await untilEnded(main);
+    await settle();
+    assert.equal(said(main).length, count, mode);
+  }
+  const { main } = await voiceReply(t, { speak: "off" });
+  assert.deepEqual(said(main), []);
+});
+
+test("only a reply is said: a done, a notice and a hint are not", async (t) => {
+  const main = loadMain(t, {
+    platform: "linux",
+    driver: desk(),
+  });
+  main.inside.setConfig({ speak: "always" });
+  main.command("scroll down");
+  await untilEnded(main);
+  await settle();
+  assert.equal(ended(main.sent).at(-1)[1].kind, "done");
+  assert.deepEqual(said(main), []);
+});
+
+test("Stop silences speech, and a late report from the old reply changes nothing", async (t) => {
+  const { main, record } = await voiceReply(t);
+  const [first] = said(main);
+  main.send("spoke", first.id, "started");
+  await settle();
+  assert.equal(states(main).at(-1), "speaking");
+  main.send("stop");
+  await settle();
+  assert.notEqual(states(main).at(-1), "speaking");
+  main.send("spoke", first.id, "started");
+  main.send("spoke", first.id, "ended");
+  await settle();
+  const speaking = states(main).filter((name) => name === "speaking").length;
+  assert.notEqual(states(main).at(-1), "speaking");
+  main.send("spoke", first.id, "started");
+  await settle();
+  assert.equal(
+    states(main).filter((name) => name === "speaking").length,
+    speaking,
+  );
+  assert.equal(said(main).length, 1);
+  assert.ok(record.instance);
+});
+
+test("a late ended for an old reply does not clear a newer one", async (t) => {
+  const { main, record } = await voiceReply(t);
+  const [first] = said(main);
+  main.send("spoke", first.id, "started");
+  record.instance.partial("And now?");
+  record.instance.done("Now it is four. The sun is lower.");
+  await settle();
+  const [, second] = said(main);
+  assert.ok(second.id > first.id);
+  main.send("spoke", second.id, "started");
+  await settle();
+  main.send("spoke", first.id, "ended");
+  await settle();
+  assert.equal(states(main).at(-1), "speaking");
+});
+
+test("the bar's spoke report cannot come from another window or carry anything but two words", async (t) => {
+  const { main } = await voiceReply(t);
+  const [say] = said(main);
+  main.ipcMain.emit(
+    "spoke",
+    { sender: {}, senderFrame: {} },
+    say.id,
+    "started",
+  );
+  main.send("spoke", say.id, "approved");
+  main.send("spoke", String(say.id), "started");
+  main.send("spoke", say.id);
+  await settle();
+  assert.ok(!states(main).includes("speaking"));
 });

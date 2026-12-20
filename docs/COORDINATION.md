@@ -39,6 +39,7 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 | Agent | Files or area                                                                                                         | Since      | Task                                |
 | ----- | --------------------------------------------------------------------------------------------------------------------- | ---------- | ----------------------------------- |
 | Codex | app/settings.*, app/settings-window.js, app/bar.css, app/i18n.js, test/settings-window.test.js, PRODUCT.md (Settings) | 2026-12-20 | Phase 2D Windows Settings renderer. |
+| Claude | app/speak.js, app/bar.js (speech only), app/preload.js, app/main.js (end/say), app/options.js, app/settings.js (one Speak row), app/i18n.js (5 strings), PRODUCT.md and SECURITY.md (SPEAK) | 2026-12-20 | Phase 3A spoken replies. Codex is out of usage, so these shared files are touched minimally. |
 
 ## UI ownership (owner, 2026-12-20: "Give ui to codex")
 
