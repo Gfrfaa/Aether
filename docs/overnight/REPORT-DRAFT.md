@@ -1,6 +1,6 @@
 # Report for the owner (draft)
 
-Written 2026-12-20 for steps 4 and 5 of [prompt 15](../prompts/15-prove-then-finish.md). A skeleton to turn into the final report. Nothing here is marked passed unless it was run; each number names the commit it ran on. Repository: `Gfrfaa/aether` on GitHub (the old name `SkyFall` redirects). Branch: `claude/clever-bell-vd6zqr`.
+Written 2026-12-20 for steps 4 and 5 of [prompt 15](../prompts/15-prove-then-finish.md). A skeleton to turn into the final report. Nothing here is marked passed unless it was run; each number names the commit it ran on. Repository: `Gfrfaa/aether` on GitHub (the old repository name redirects). Branch: `claude/clever-bell-vd6zqr`.
 
 ## 1. What Aether is
 
@@ -72,7 +72,7 @@ The baseline count ran today on the unpacked baseline with this branch's `node_m
 
 ### Changed
 
-- The name: Opensky, then SkyFall, now Aether. Settings and stored data carry over.
+- The name: Opensky, then an earlier name (D23), now Aether. Settings and stored data carry over.
 - The look: Opensky's sky, mountains and blue are gone; the glass look replaces them.
 - The platform: Windows 11 only ([D11](../../DECISIONS.md)). The macOS and Linux code from Opensky is still in the tree but gets no new work and none of the new features were tried there.
 - Updates are off until Aether has its own publisher and releases ([D9, D10](../../DECISIONS.md)).

@@ -29,6 +29,7 @@ const ALLOWED_LINES = [
   ["app/main.js", "SkyFall folder"], // comment on the migration call
   ["AGENTS.md", "called SkyFall until"],
   ["README.md", "called SkyFall until"],
+  ["docs/overnight/REPORT-DRAFT.md", "called SkyFall until"],
   ["ARCHITECTURE.md", "SkyFall data folder"], // migration docs
   ["PRODUCT.md", "SkyFall"], // the data folder section (migration docs)
   ["docs/INSTALL-WINDOWS.md", "SkyFall"], // moving over from the old install

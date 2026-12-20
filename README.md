@@ -9,7 +9,7 @@ It is a single-user build for its owner, not a product for sale. It is not yet t
 - **Built:** Phases 0 to 3 (audit, Claude through Claude Code with reliable control, the floating pill, real-time voice) plus slices of Phases 4 to 6 and the device manager. See [ROADMAP.md](ROADMAP.md) for each phase and what remains.
 - **Not done:** the rest of Phases 4 to 10 (plan and recover, memory, skills and MCP, background agents, learning by demonstration, proactive help, packaging and performance targets), and everything that needs a real laptop to check.
 - **Not tested on real Windows hardware yet.** CI runs on `windows-latest` with fake drivers. Start with [docs/FIRST-HOUR.md](docs/FIRST-HOUR.md), a 30-minute checklist that writes one results file.
-- A feature-by-feature table will live at `docs/overnight/FEATURE-TABLE.md` once it is written.
+- A feature-by-feature table of what is built and what has been checked is in [docs/overnight/FEATURE-TABLE.md](docs/overnight/FEATURE-TABLE.md).
 
 ## Install
 
