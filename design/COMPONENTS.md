@@ -264,9 +264,9 @@ For the quiet way out in setup: “Continue without voice”. `label` in `text-2
 
 ## Row
 
-`.ln` · see `access`, `settings`
+`.ln` · see `access`, `settings`, `settings-data-list`
 
-A title, an optional second line in `caption`, and a value or control on the right. 15 above and below in setup, 9 in settings, with a `line` between rows. If it opens something, the whole row is a button with an arrow and shows its current value. If it has a switch, the whole row flips it.
+A title, an optional second line in `caption`, and a value or control on the right. 15 above and below in setup, 9 in settings, with a `line` between rows. If it opens something, the whole row is a button with an arrow and shows its current value. If it has a switch, the whole row flips it. A row that has its own action, such as **Turn on** or **Delete** on Stored data, ends in one small secondary button and the rest of the row does nothing.
 
 ## Switch
 

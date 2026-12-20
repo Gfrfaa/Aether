@@ -27,6 +27,7 @@ const pages = Object.freeze([
   "commands",
   "instructions",
   "updates",
+  "data",
 ]);
 // The calls the Settings pages make. The bar's "voice" is not one of them:
 // Settings never starts listening.

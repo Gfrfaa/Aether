@@ -2,7 +2,7 @@
 
 # Every screen
 
-151 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+160 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
@@ -10,9 +10,9 @@
 - [Practice](#practice) (5)
 - [The bar](#the-bar) (11)
 - [The Windows pill](#the-windows-pill) (38)
-- [Asking first](#asking-first) (15)
+- [Asking first](#asking-first) (17)
 - [On screen marks](#on-screen-marks) (4)
-- [Settings](#settings) (18)
+- [Settings](#settings) (25)
 - [Menus](#menus) (6)
 - [When something is off](#when-something-is-off) (14)
 - [Updates](#updates) (5)
@@ -596,6 +596,18 @@
 
 <img src="screens/ask-keep-display-back.jpg" width="500" alt="Display put back" />
 
+### Delete stored data
+
+`ask-data-delete` · Windows · The collection and a count, in SkyFall’s words. A click or a key.
+
+<img src="screens/ask-data-delete.jpg" width="500" alt="Delete stored data" />
+
+### Delete everything stored
+
+`ask-data-delete-all` · Windows · How many, and from what. Keep them is on the left.
+
+<img src="screens/ask-data-delete-all.jpg" width="500" alt="Delete everything stored" />
+
 ### Display not put back
 
 `ask-keep-display-failed` · Windows refused. Settings opens so you can choose it yourself.
@@ -755,6 +767,48 @@
 `settings-updates` · The version, when it last checked, one button.
 
 <img src="screens/settings-updates.jpg" width="500" alt="Updates" />
+
+### Stored data
+
+`settings-data` · Windows · What SkyFall keeps, counted. Nothing here leaves the PC.
+
+<img src="screens/settings-data.jpg" width="500" alt="Stored data" />
+
+### Stored data: nothing kept
+
+`settings-data-empty` · Windows · Every count says so, and delete has nothing to ask about.
+
+<img src="screens/settings-data-empty.jpg" width="500" alt="Stored data: nothing kept" />
+
+### Stored data: one collection
+
+`settings-data-list` · Windows · Newest first, SkyFall’s own words, Delete on each row.
+
+<img src="screens/settings-data-list.jpg" width="500" alt="Stored data: one collection" />
+
+### Stored data: device changes
+
+`settings-data-journal` · Windows · Deleted all together, so undo always knows what changed.
+
+<img src="screens/settings-data-journal.jpg" width="500" alt="Stored data: device changes" />
+
+### Stored data: kept
+
+`settings-data-kept` · Windows · After Keep it, Stop or silence. Nothing deleted.
+
+<img src="screens/settings-data-kept.jpg" width="500" alt="Stored data: kept" />
+
+### Stored data: couldn’t delete
+
+`settings-data-failed` · Windows · The file couldn’t be written. Nothing changed.
+
+<img src="screens/settings-data-failed.jpg" width="500" alt="Stored data: couldn’t delete" />
+
+### Stored data: export
+
+`settings-data-export` · Windows · Windows’s own save dialog picks the file.
+
+<img src="screens/settings-data-export.jpg" width="500" alt="Stored data: export" />
 
 ## Menus
 

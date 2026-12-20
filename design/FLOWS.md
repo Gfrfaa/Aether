@@ -211,6 +211,7 @@ Open [the Windows pill](prototype.html#pill-idle) or pick any state in the catal
 | A device change your AI asked for | When the task read anything from outside, or always for a network connect. Not by voice | The change in SkyFall’s own words, never the AI’s | `ask-device` |
 | A playbook to run | Each time the person presses Run or types or says “run playbook <name>”. Not by voice: a click or the keys | The whole list in SkyFall’s own words | `ask-playbook` |
 | A new resolution, refresh rate or screen layout | After it’s made: keep it or it’s put back | The new and the old setting, and the countdown | `ask-keep-display` |
+| Delete stored data | Always. Not by voice | The collection and how many, never what’s in an entry | `ask-data-delete`, `ask-data-delete-all` |
 
 | Answer | Then | Screen |
 | --- | --- | --- |
@@ -263,13 +264,17 @@ flowchart LR
   settings --> settings-more --> settings-commands
   settings-more --> settings-instructions
   settings-more --> settings-updates
+  win-settings --> settings-data --> settings-data-list --> ask-data-delete
+  settings-data --> settings-data-journal
+  settings-data --> ask-data-delete-all
+  settings-data --> settings-data-export
 ```
 
 Settings opens inside the bar, one page at a time. The × on every page closes it, and so does a click anywhere else. Changes apply at once, so there’s no Save, except for instructions.
 
 | Page | Contains | Screen |
 | --- | --- | --- |
-| Settings | Eight rows, each with its current value | `settings`, `win-settings` |
+| Settings | Eight rows, each with its current value. The Windows Settings window adds Stored data | `settings`, `win-settings` |
 | Your AI | The account, the model, speed on ChatGPT plans, live conversation where it exists | `settings-ai`, `settings-ai-google` |
 | Switch AI | The same four ways as setup. The old one stays until the new one works | `settings-switch` |
 | Voice | On or off, language, listen when opened. With ChatGPT, whether speech becomes text on this computer. With any other AI, one line says who hears you | `settings-voice`, `settings-voice-chatgpt`, `settings-voice-google` |
@@ -281,6 +286,18 @@ Settings opens inside the bar, one page at a time. The × on every page closes i
 | What you can say | Commands that skip the AI | `settings-commands` |
 | Instructions | Text sent with every request | `settings-instructions` |
 | Updates | Version and last check | `settings-updates` |
+| Stored data | Windows Settings window only. Each collection SkyFall keeps with its count, **Export everything** and **Delete everything**. With nothing kept, every count says so | `settings-data`, `settings-data-empty` |
+| One collection | Its newest 100 entries in SkyFall’s own words, **Delete** on each row, **Export** and **Delete all**. Device changes have no **Delete** per row: they go all together | `settings-data-list`, `settings-data-journal` |
+
+Deleting from Stored data asks in the approval window, with Delete instead of Allow. Export opens Windows’s own save dialog; SkyFall writes only what was picked.
+
+| Answer | Then | Screen |
+| --- | --- | --- |
+| **Delete**, by click or key | Deletes it, says so and counts again | `settings-data-list` |
+| **Keep it**, Stop, Escape, nothing for 24 seconds, or another question already open | Deletes nothing and says so | `settings-data-kept` |
+| The file can’t be written | Says so. Nothing changed | `settings-data-failed` |
+| SkyFall is working | Asks nothing and says to try again when it’s done | |
+| **Save** in the save dialog, or **Cancel** | Writes the file, or nothing | `settings-data-export` |
 
 ## When something is off
 
