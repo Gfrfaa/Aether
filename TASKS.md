@@ -90,3 +90,39 @@ Status markers: `[x]` done, `[ ]` pending, `[~]` in progress. The IDs (I1, R1 an
 - [ ] Extra, deferred: a wall-clock and input-step budget per task
 - [ ] Extra, deferred: tasks that survive a restart (a stored value, Phase 5); "available tools" in the record (Phase 6)
 - [ ] Extra, deferred: check `doneWhen` against the screen with a second model round; a verifier for clicks beyond "the screen changed"
+
+## Phases 7, 8, 9, Device Manager and local limbs (plan: docs/prompts/08-plan-7-8-9-device.md; D13, D14, D16)
+
+In build order. O = Opus, S = Sonnet. Owner questions Q5 to Q24 are in docs/overnight/QUESTIONS.md.
+
+- [x] P4a · The two high findings of REVIEW-phase-3cd (`b5a2e0b`; laptop rows 14 and 18 open)
+- [ ] T1 · P6 · Tool registry, with the `desktop` actions registered (S)
+- [ ] T2 · DM1 · Device helper and the first five read-only facts, answered with no Claude request (O helper, S rest)
+- [ ] T3 · 7B · Input lease: one holder, enforced at the driver (O)
+- [ ] P5 · One local store over atomic JSON: tasks, schedules, procedures, journal, suggestions (S)
+- [ ] P4b · Checkpoints: pause, resume and restart from the last verified step (4D, O)
+- [ ] 7A · Task queue, two lanes, background runner, task sheet (O and S)
+- [ ] LV1 · Locator: UI Automation, verified cache, confidence setting (O)
+- [ ] LV2 · Batched plans: target by meaning and expected outcome per step (O)
+- [ ] DM1 · The rest of the read-only facts (O and S)
+- [ ] DM2 · Tier 1 changes with journal and undo (O)
+- [ ] DM3 · Journal, previews and Tier 2: processes, files, winget, power, networks (O)
+- [ ] P5-screen · Stored data list: view, delete, export (S)
+- [ ] DM4 · The Device screen, drawn first (S)
+- [ ] 7D · Schedules and notifications (O and S)
+- [ ] DM6 · Fix-it playbooks as data (S)
+- [ ] DM7 · Modes with leave (S and O)
+- [ ] DM8 · Health check and comparison (S)
+- [ ] DM9 · Device answers in English, Hindi and Hinglish through the local router (S)
+- [ ] DM5 · Tier 3: fixed operations behind Windows' own prompt (O)
+- [ ] 7C · Roles: planner, researcher, verifier; measured on the laptop (O)
+- [ ] LV3 · OCR and image matching, audit of the local-model code, the model behind three calls, opt-in download (O)
+- [ ] LV4 · Laptop proof: candidates on real screenshots, five tasks three ways, wrong clicks counted (O)
+- [ ] 8A · Recording (O)
+- [ ] 8B · Events to procedure (S and O)
+- [ ] 8C · Review, edit, dry run, versions (S)
+- [ ] 8D · Running a learned procedure (O)
+- [ ] 9 · Proactive suggestions, off by default (O and S)
+- [ ] Section 10: quick actions; reminders, timers and alarms; find anything; window layouts; what changed; file organiser; morning summary
+- [ ] Design: draw the task sheet, Device page, recording indicator, suggestion chip and Stored data list in design/prototype.html and show the owner before any of them is built
+- [ ] Deferred if the budget runs out, first to go first: section 10 items 7 to 3; LV3's model route and LV4's model runs; DM5; 7C researcher and verifier; 8B's Claude tidy; DM3 winget; Hindi and Hinglish phrases

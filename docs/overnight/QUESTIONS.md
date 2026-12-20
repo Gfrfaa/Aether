@@ -50,3 +50,235 @@ Each entry gives the options, a recommendation and the safe, reversible choice t
 **Recommendation.** (a) for now. You use Claude, which handles spoken stop locally.
 
 **Taken meanwhile.** (a).
+
+## Questions from the plan for Phases 7, 8, 9 and the Device Manager
+
+From [08-plan-7-8-9-device.md](../prompts/08-plan-7-8-9-device.md), 2026-12-20. Each has a default the builders follow until you say otherwise. The three that matter most are Q5, Q7 and Q9.
+
+## Q5 · The end of your prompt did not arrive
+
+**Background.** [07-phases-7-8-9-device.md](../prompts/07-phases-7-8-9-device.md) stops in section 11 at "waiting for you, back". The rest of the new states and any later sections (order, testing, reporting) are missing.
+
+**Recommendation.** Paste the text from section 11 onwards again.
+
+**Taken meanwhile.** The new states are `recording`, `recording paused` and `waiting for you`; a fourth, for work in the background, is assumed. Order, tests and reports follow the plan and the standing rules.
+
+## Q6 · One Windows helper or two
+
+**Background.** You asked to extend the existing long-lived helper and not start a process per query. That helper answers UI Automation requests in order, and input deadlines depend on its speed. A WMI or driver query can take seconds.
+
+**Options.**
+
+- (a) One process for both.
+- (b) The same helper code and protocol, with a second long-lived instance for device queries. Never a process per query.
+
+**Recommendation.** (b). It keeps a slow device query from delaying a takeover or target check.
+
+**Taken meanwhile.** (b), built so that merging into one process is a small change.
+
+## Q7 · Settings Windows gives no supported way to change
+
+**Background.** Night light, dark or light theme, Do Not Disturb, focus sessions, display scaling, aeroplane mode and default apps have no supported interface, as far as the planner knows; the builder confirms each on the laptop. The ways around it are undocumented registry values (your never list forbids free registry edits) or clicking through the Settings app.
+
+**Options.**
+
+- (a) Open the exact Settings page and say what to switch.
+- (b) Drive the Settings app with UI Automation, through the lease, so it takes the foreground.
+- (c) Write the undocumented registry values.
+
+**Recommendation.** (a) now, (b) later per setting after a laptop check. Never (c).
+
+**Taken meanwhile.** (a).
+
+## Q8 · "Tier 1, no question" when Claude chose the action
+
+**Background.** Tier 1 includes Wi-Fi off, hotspot on, connecting to a network and projection mode. If Claude proposes one after reading a web page or a file, hidden text there could be the real author.
+
+**Options.**
+
+- (a) Never ask for Tier 1.
+- (b) No question when your own words map to the tool locally, or Claude proposes it in a task that has read no outside text; one question otherwise.
+
+**Recommendation.** (b).
+
+**Taken meanwhile.** (b).
+
+## Q9 · What a schedule may do with nobody there
+
+**Background.** "A scheduled run only does what I approved when I created it" meets the existing rule that no timer can approve an action.
+
+**Options.**
+
+- (a) Anything approved at creation runs.
+- (b) Read-only and Tier 1 tools, plus Tier 2 tools you named at creation with fixed values, run. Uninstall, delete, restart, updates and any step that pays, sends, deletes, runs or agrees always wait for you. A procedure that needs the mouse or keyboard waits for you to press "Run now".
+- (c) As (b), but mouse and keyboard procedures may start when you are idle.
+
+**Recommendation.** (b).
+
+**Taken meanwhile.** (b).
+
+## Q10 · "Change services" under Tier 3
+
+**Background.** A free choice of service could stop Defender, the firewall or Windows Update, which the never list forbids.
+
+**Options.**
+
+- (a) No service tool.
+- (b) Restart only, for a short fixed list (print spooler, audio, Bluetooth support, WLAN AutoConfig). No stop, disable or start-type change.
+
+**Recommendation.** (b).
+
+**Taken meanwhile.** (b), built last with the rest of Tier 3.
+
+## Q11 · May Claude's opinion count as verification
+
+**Background.** The verifier role would ask Claude when a local check cannot decide. Phase 4 decided that a model's words never raise a verdict.
+
+**Options.**
+
+- (a) Claude's yes makes a step verified.
+- (b) Claude's answer can only lower confidence or add a note ("Claude thinks this worked"); the verdict and the D5 lock stay SkyFall's.
+
+**Recommendation.** (b).
+
+**Taken meanwhile.** (b).
+
+## Q12 · How often a learned procedure asks
+
+**Background.** Today every step of a saved workflow asks first. A ten-step learned procedure would ask ten times; your prompt lets you mark single steps "always ask first", which implies the rest do not.
+
+**Options.**
+
+- (a) Keep asking at every input step.
+- (b) One review of the whole procedure with its values at the start of each run; costly steps and marked steps still ask one by one.
+
+**Recommendation.** (b), since you saw and saved every step yourself. It changes a mandatory review, so it needs your yes.
+
+**Taken meanwhile.** (a).
+
+## Q13 · Switching a start-up app on or off
+
+**Background.** Task Manager does this by writing an undocumented value under your own user's registry key. Machine-wide entries need administrator.
+
+**Options.**
+
+- (a) Open Settings → Apps → Startup.
+- (b) Write that one fixed value for your user's entries only, journaled and undoable, after a laptop check.
+
+**Recommendation.** (a) first; (b) if you want it.
+
+**Taken meanwhile.** (a).
+
+## Q14 · Typed text in a recording
+
+**Background.** You mark which fields belong to the procedure at review, after recording. Keeping "the actual text" for those would mean holding everything typed until then.
+
+**Options.**
+
+- (a) Hold typed text in memory until review.
+- (b) Never capture characters. At review a field you mark becomes a parameter, and you type its default value then.
+
+**Recommendation.** (b).
+
+**Taken meanwhile.** (b).
+
+## Q15 · Knowing you are in a call or sharing your screen
+
+**Background.** Windows reports presentation mode and full-screen apps. It does not reliably report a call or a shared screen; "the microphone or camera is in use by another app" is the nearest sign.
+
+**Recommendation.** Treat microphone or camera in use as a call, and hold suggestions whenever the answer is unknown.
+
+**Taken meanwhile.** That.
+
+## Q16 · What the researcher may read
+
+**Background.** Reading "content I point it at" sends that content to Claude. Fetching a web page would also be a new network destination for SkyFall.
+
+**Options.**
+
+- (a) Text you paste or a file you pick in a file dialog, with a size cap.
+- (b) Also web pages SkyFall fetches itself.
+
+**Recommendation.** (a). Its reply is text only and can never become steps.
+
+**Taken meanwhile.** (a).
+
+## Q17 · Speed test
+
+**Background.** A speed test sends traffic to a server. SkyFall has no such destination today.
+
+**Options.**
+
+- (a) Leave it out and show link speed and signal.
+- (b) Open a speed-test site in your browser.
+- (c) Build one against a named server.
+
+**Recommendation.** (b).
+
+**Taken meanwhile.** (a).
+
+## Q18 · winget agreements and installers that ask for administrator
+
+**Background.** winget needs source and licence agreements accepted, and many installers raise Windows' own prompt.
+
+**Recommendation.** Show the agreement link in the preview and pass the accept flags only after you approve that install. If an installer raises the administrator prompt, you answer it; SkyFall does not touch it and reports the result afterwards.
+
+**Taken meanwhile.** That.
+
+## Q19 · Windows Task Scheduler
+
+**Background.** "Use Windows' own scheduling" could mean entries in Task Scheduler that start SkyFall. That is a new thing left on your system.
+
+**Options.**
+
+- (a) Schedules run only while SkyFall is running (it starts at sign-in), using Windows' wake, charger and unlock events.
+- (b) Also register Task Scheduler entries.
+
+**Recommendation.** (a).
+
+**Taken meanwhile.** (a).
+
+## Q20 · Longer procedures
+
+**Background.** Saved workflows stop at 8 steps. Learned procedures and playbooks need more.
+
+**Recommendation.** 40 steps for version 2 procedures; the old format keeps 8.
+
+**Taken meanwhile.** 40.
+
+## Q21 · The words of your requests in task history
+
+**Background.** History is easier to read with the request's own words ("clean my downloads"), but those are words you typed or said.
+
+**Options.**
+
+- (a) Store the request's words, as given to SkyFall.
+- (b) Store only tool names and outcomes.
+
+**Recommendation.** (a), with private sessions left to Phase 5, and never text typed into other apps.
+
+**Taken meanwhile.** (b).
+
+## Q22 · Codex's files while Codex is out of usage
+
+**Background.** `app/controls/windows.js`, `app/native.js` and the Windows UI belong to Codex. This work must change them.
+
+**Recommendation.** Claude edits them with Opus, says so in the coordination log, and the Windows checks stay open in LAPTOP.md.
+
+**Taken meanwhile.** That.
+
+## Q23 · One Claude round for a ten-step task (D16)
+
+**Background.** A batch holds at most 8 steps today, and each round begins with a fresh look. D16 asks for one round for ten steps. It also says low confidence should "stop and ask Claude", but screenshots to Claude stay off until your laptop probe says "Image seen: yes".
+
+**Recommendation.** Raise the cap to 20 steps for plans whose every step has a target by meaning and an expected outcome; every step is still located and checked on the laptop, and an unverified input step still stops the batch (D5). Until the probe passes, low confidence asks you directly and Claude gets words only.
+
+**Taken meanwhile.** That.
+
+## Q24 · Choosing the local model
+
+**Background.** The candidates must be measured on your own screenshots and your GPU. That cannot be done from the cloud machine, and nothing is downloaded until you switch the feature on.
+
+**Recommendation.** The builder writes a comparison (licence, official source, size, checksum) and the laptop scripts; you run them; the model ships only if it is accurate enough. Until then routes 1 to 3 work and route 4 says "no model chosen yet".
+
+**Taken meanwhile.** That.

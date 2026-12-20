@@ -34,4 +34,7 @@ Each subphase of SkyFall is run from a written prompt, kept here. From 2026-12-2
 - [04-phase-2.md](04-phase-2.md) covers the Windows floating pill, state transitions, Settings and verification.
 - [05-phase-3.md](05-phase-3.md) covers spoken replies, barge-in, push-to-talk and languages on Windows.
 - [06-phase-4.md](06-phase-4.md) covers the gaps in planning, verification and recovery: honest completion, the plan in the state, criteria and checkpoints.
+- `07-phases-7-8-9-device.md`: the owner's prompt for Phases 7, 8, 9 and the Device Manager, as pasted.
+- [08-plan-7-8-9-device.md](08-plan-7-8-9-device.md) is the master plan for Phases 7, 8, 9, the Device Manager and local limbs, with its security review.
+- `09-addition-local-limbs.md`: the owner's addition, local limbs and Claude brain (D16), as pasted.
 - `phase-1a-review-fixes.md`: four fixes from the Phase 1A review, plus the macOS CI failure.
