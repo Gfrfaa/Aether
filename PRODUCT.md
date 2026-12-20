@@ -521,14 +521,17 @@ On a Mac and on Windows, voice works as soon as you install SkyFall. A speech pr
 
 SkyFall can say its reply aloud with the voices that come with Windows ([speak.js](app/speak.js), [Phase 3A](docs/prompts/05-phase-3.md)). **Settings → Voice → Speak replies** has three choices: **When I spoke the request** (the default), **Always** and **Off**. It says the reply sentence by sentence, strips Markdown, links and code first, and stops at about 600 characters with “The rest is on screen.” If Windows has no voice on this computer, nothing is said and the reply stays on screen. Stored values: `speak` (`off`, `voice` or `always`) and `speechVoice` (a Windows voice name, empty to pick one automatically; no Settings row for it yet).
 
+**Interrupting by speaking** ([Phase 3B](docs/prompts/05-phase-3.md)). While SkyFall speaks and the microphone is on, the bar watches how loud it is. It first learns how loud SkyFall’s own voice sounds for 0.3 seconds. After that, a tenth of a second of sound at least twice as loud as SkyFall’s loudest moment (and above a floor well over ordinary speech) silences the reply in the bar itself, without asking the main process. In tests that takes 80 milliseconds from the first loud moment. Keep talking: once SkyFall is quiet, your words go on as a new request in the usual way, and the reply isn’t resumed or repeated. The words you said over SkyFall aren’t used, so the very start of your request can be cut off; if it didn’t catch you, say it again (VOICE-7). **On laptop speakers SkyFall can interrupt itself**: Windows’ voices may not pass through the browser’s echo canceller, and that is unverified. Headphones avoid it. If it happens, the reply just stops; its own voice still never becomes a request. No new stored value.
+
 | Rule | What must stay true |
 | --- | --- |
 | **SPEAK-1** | Only a local Windows voice speaks. No cloud voice, account, key or download, and no text goes anywhere to be spoken. The AI still gets text only. |
 | **SPEAK-2** | Only a reply is said, and only when you spoke the request (or chose Always). Typed requests stay silent otherwise. “Done”, problems and hints stay on screen. |
 | **SPEAK-3** | Speech is never consent. A question waiting for you is not read aloud, and nothing said or heard approves, declines or answers one. |
 | **SPEAK-4** | Stop, the emergency stop, hiding the bar, typing, a new request, a question appearing, turning speech off and quitting all end speech at once. It never starts again by itself. |
-| **SPEAK-5** | While SkyFall speaks, microphone audio is not passed on, so its own voice is never taken for a request. Interrupting by speaking is Phase 3B; until then, press Stop. |
-| **SPEAK-6** | Nothing spoken is saved. The bar tells the main process only that speech started or ended. |
+| **SPEAK-5** | While SkyFall speaks, microphone audio is not passed on, so its own voice is never taken for a request. After speech ends, for any reason, the next 0.1 seconds are dropped, and what follows is passed on only once someone is clearly still talking. |
+| **SPEAK-6** | Nothing spoken is saved. The bar tells the main process only that speech started, ended or was interrupted. |
+| **SPEAK-7** | Speaking over a reply silences it in the bar at once and starts a new request the usual way. Stop and the bar’s own stops silence it in the bar before the main process answers, and the main process silences it without waiting for the bar. Interrupting never approves, declines or answers anything. |
 
 ### Screens
 
