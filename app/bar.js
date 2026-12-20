@@ -313,7 +313,12 @@ function show(next, text = "") {
   mode = next;
   said = text;
   hint = "";
-  if (!["idle", "listening"].includes(next)) closeSheet();
+  // A question about what was heard stays until it is answered or cancelled.
+  if (
+    !["idle", "listening"].includes(next) &&
+    $("sheet").dataset.kind !== "readback"
+  )
+    closeSheet();
   announce(next === "listening" ? tr("Listening") : text);
   refresh();
 }
@@ -949,6 +954,77 @@ function notice({ title, text, left, right, progress }) {
     (left || right) && two(...buttons.filter(Boolean)),
   );
   announce(title + ". " + text);
+}
+// "Read it back" (Settings, Voice): what was heard, to fix before anything is
+// sent. The main process asks and takes the answer; this only shows the words
+// and reports a real click or Enter on Send, or Cancel. No timer here or in
+// main sends it, and nothing in the field can approve anything.
+const readBackMost = 4000;
+function readBackSheet(view) {
+  if (!view) {
+    if ($("sheet").dataset.kind === "readback") {
+      closeSheet();
+      refresh();
+    }
+    return;
+  }
+  if (typeof view.text !== "string" || view.text.length > readBackMost) return;
+  clearTimeout(doneTimer);
+  presentation = undefined;
+  mode = "idle";
+  said = "";
+  const field = h("input.find", {
+    "aria-label": tr("What Aether heard"),
+    dir: "auto",
+    value: view.text,
+  });
+  field.value = view.text;
+  const note = h("p.tip", { role: "status" });
+  const send = btn("pri", tr("Send"), (event) => go(event));
+  const check = () => {
+    const long = field.value.length > readBackMost;
+    const empty = !field.value.trim();
+    send.disabled = long || empty;
+    note.className = "tip" + (long || empty ? " warn" : "");
+    note.textContent = long
+      ? tr("That’s too long to send. Shorten it.")
+      : empty
+        ? tr("Nothing to send. Type what you want, or cancel.")
+        : "";
+  };
+  const go = (event) => {
+    if (event?.isTrusted !== true || send.disabled) return;
+    sky.send("readback", "send", field.value);
+  };
+  const cancel = (event) => {
+    if (event?.isTrusted !== true) return;
+    sky.send("readback", "cancel");
+  };
+  field.oninput = check;
+  field.onkeydown = (event) => {
+    if (event.key === "Enter") {
+      event.preventDefault();
+      go(event);
+    } else if (event.key === "Escape") {
+      event.preventDefault();
+      cancel(event);
+    }
+  };
+  openSheet(
+    "readback",
+    h("b.sh", null, tr("Did Aether hear you right?")),
+    h(
+      "p.sp2",
+      null,
+      tr("Fix it if it’s wrong. Nothing is sent until you press Send."),
+    ),
+    field,
+    note,
+    two(btn("sec", tr("Cancel"), cancel), send),
+  );
+  check();
+  field.focus();
+  announce(tr("Did Aether hear you right?") + " " + view.text);
 }
 // Something to say when the bar has nothing else to show. It never covers a
 // reply, a problem or Settings, and never interrupts listening.
@@ -1625,6 +1701,9 @@ sky.on("ui", async (name, data) => {
         notice({ ...data, progress: 0 });
         $("sheet").dataset.kind = "update";
       }
+      break;
+    case "readback":
+      readBackSheet(data);
       break;
     case "tasks":
       taskSheet(data);

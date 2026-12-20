@@ -188,6 +188,20 @@ contextBridge.exposeInMainWorld("sky", {
       if (spokeShape(args)) ipc.send("spoke", ...args);
       return;
     }
+    // "Read it back": Send with the person's own words, or Cancel. main.js
+    // checks again, and nothing here can approve anything.
+    if (name === "readback") {
+      const [act, text] = args;
+      if (
+        (act === "send" &&
+          args.length === 2 &&
+          typeof text === "string" &&
+          text.length <= 4000) ||
+        (act === "cancel" && args.length === 1)
+      )
+        ipc.send("readback", ...args);
+      return;
+    }
     // The task sheet's buttons (Phase 7A): one act and a task id, nothing
     // else. main.js checks them again.
     if (name === "task") {

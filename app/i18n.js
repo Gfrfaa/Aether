@@ -1806,6 +1806,57 @@ const korean = {
   "There isn’t enough free space.": "여유 공간이 부족합니다.",
   "The file didn’t arrive intact, so Aether threw it away. Nothing was installed.":
     "파일이 온전히 도착하지 않아 Aether가 버렸습니다. 아무것도 설치되지 않았습니다.",
+  "Speech model": "음성 인식 모델",
+  "Pause before sending": "보내기 전 대기 시간",
+  "Read it back before sending": "보내기 전에 들은 내용 확인",
+  "Shows what Aether heard so you can fix it. Nothing is sent until you press Send.":
+    "Aether가 들은 내용을 보여 주어 고칠 수 있습니다. 보내기를 누르기 전에는 아무것도 전송되지 않습니다.",
+  "{service} hears you directly, so word hints, the speech model, the pause and reading it back don’t apply.":
+    "{service}이(가) 직접 들으므로 단어 힌트, 음성 인식 모델, 대기 시간, 들은 내용 확인은 적용되지 않습니다.",
+  "{count} words": "{count}개 단어",
+  None: "없음",
+  Base: "기본",
+  Small: "소형",
+  Medium: "중형",
+  "{seconds} seconds": "{seconds}초",
+  "Add a name or word": "이름이나 단어 추가",
+  Add: "추가",
+  Remove: "제거",
+  "Remove {word}": "{word} 제거",
+  "Use plain words, up to 40 letters. No symbols.":
+    "40자 이하의 일반 단어를 사용하세요. 기호는 쓸 수 없습니다.",
+  "That word is already here.": "이미 있는 단어입니다.",
+  "Names and words Whisper should listen for. Up to 50, kept on {computer} and never sent anywhere. Whisper hears a short hint, so the first ones count most.":
+    "Whisper가 귀 기울여야 할 이름과 단어입니다. 최대 50개이며 {computer}에만 저장되고 어디로도 전송되지 않습니다. Whisper는 짧은 힌트만 듣기 때문에 앞쪽 단어가 가장 중요합니다.",
+  "You have 50 words. Remove one to add another.":
+    "단어가 50개입니다. 하나를 제거해야 추가할 수 있습니다.",
+  "No words yet. Whisper hears as it did before.":
+    "아직 단어가 없습니다. Whisper는 이전처럼 듣습니다.",
+  "Built in. Aether checks the file before it is used.":
+    "내장되어 있습니다. Aether가 사용하기 전에 파일을 확인합니다.",
+  "Larger and slower than Base. Not available yet: Aether can’t check this file.":
+    "Base보다 크고 느립니다. 아직 사용할 수 없음: Aether가 이 파일을 확인할 수 없습니다.",
+  "The largest and slowest. Not available yet: Aether can’t check this file.":
+    "가장 크고 가장 느립니다. 아직 사용할 수 없음: Aether가 이 파일을 확인할 수 없습니다.",
+  "Small and medium stay off until Aether can check their files, so nothing unchecked ever loads. The page below is where they come from.":
+    "Aether가 파일을 확인할 수 있을 때까지 small과 medium은 꺼져 있으므로 확인되지 않은 것은 불러오지 않습니다. 아래 페이지가 파일을 받는 곳입니다.",
+  "Open the download page": "다운로드 페이지 열기",
+  "Wait after you stop talking": "말을 멈춘 뒤 대기",
+  Shorter: "더 짧게",
+  Longer: "더 길게",
+  "After you stop talking, Aether waits this long in case you go on. Shorter is faster, but it may cut you off when you stop to think. A whole command like “scroll down” still runs at once.":
+    "말을 멈춘 뒤 이어서 말할 수 있으므로 Aether가 이만큼 기다립니다. 짧을수록 빠르지만 생각하느라 멈추면 말이 끊길 수 있습니다. “scroll down” 같은 완전한 명령은 그래도 바로 실행됩니다.",
+  "From 0.5 to 0.9 seconds. 0.9 is the usual.":
+    "0.5초에서 0.9초까지. 보통은 0.9초입니다.",
+  "Did Aether hear you right?": "Aether가 제대로 들었나요?",
+  "Fix it if it’s wrong. Nothing is sent until you press Send.":
+    "틀렸다면 고치세요. 보내기를 누르기 전에는 아무것도 전송되지 않습니다.",
+  "What Aether heard": "Aether가 들은 내용",
+  "That’s too long to send. Shorten it.":
+    "너무 길어서 보낼 수 없습니다. 줄여 주세요.",
+  "Nothing to send. Type what you want, or cancel.":
+    "보낼 내용이 없습니다. 원하는 내용을 입력하거나 취소하세요.",
+  "Cancelled. Nothing was sent.": "취소했습니다. 아무것도 전송되지 않았습니다.",
 };
 
 const simplifiedChinese = {
@@ -3555,6 +3606,56 @@ const simplifiedChinese = {
   "There isn’t enough free space.": "可用空间不足。",
   "The file didn’t arrive intact, so Aether threw it away. Nothing was installed.":
     "文件没有完整到达，Aether 已将其丢弃。没有安装任何内容。",
+  "Speech model": "语音识别模型",
+  "Pause before sending": "发送前的停顿",
+  "Read it back before sending": "发送前复述听到的内容",
+  "Shows what Aether heard so you can fix it. Nothing is sent until you press Send.":
+    "显示 Aether 听到的内容，方便你修改。在你按下“发送”之前不会发送任何内容。",
+  "{service} hears you directly, so word hints, the speech model, the pause and reading it back don’t apply.":
+    "{service} 会直接听取你的声音，因此词语提示、语音识别模型、停顿时间和复述确认都不适用。",
+  "{count} words": "{count} 个词语",
+  None: "无",
+  Base: "基础",
+  Small: "小型",
+  Medium: "中型",
+  "{seconds} seconds": "{seconds} 秒",
+  "Add a name or word": "添加名称或词语",
+  Add: "添加",
+  Remove: "移除",
+  "Remove {word}": "移除 {word}",
+  "Use plain words, up to 40 letters. No symbols.":
+    "请使用不超过 40 个字符的普通词语，不能含符号。",
+  "That word is already here.": "该词语已在列表中。",
+  "Names and words Whisper should listen for. Up to 50, kept on {computer} and never sent anywhere. Whisper hears a short hint, so the first ones count most.":
+    "Whisper 应留意的名称和词语。最多 50 个，仅保存在{computer}上，绝不会发送到任何地方。Whisper 只听取一小段提示，因此靠前的词语最重要。",
+  "You have 50 words. Remove one to add another.":
+    "已有 50 个词语。先移除一个才能再添加。",
+  "No words yet. Whisper hears as it did before.":
+    "还没有词语。Whisper 的听取方式和以前一样。",
+  "Built in. Aether checks the file before it is used.":
+    "内置。Aether 会在使用前检查该文件。",
+  "Larger and slower than Base. Not available yet: Aether can’t check this file.":
+    "比 Base 更大、更慢。暂不可用：Aether 还无法检查此文件。",
+  "The largest and slowest. Not available yet: Aether can’t check this file.":
+    "最大也最慢。暂不可用：Aether 还无法检查此文件。",
+  "Small and medium stay off until Aether can check their files, so nothing unchecked ever loads. The page below is where they come from.":
+    "在 Aether 能检查其文件之前，small 和 medium 保持关闭，因此不会加载任何未经检查的文件。下方页面是它们的来源。",
+  "Open the download page": "打开下载页面",
+  "Wait after you stop talking": "停止说话后等待",
+  Shorter: "缩短",
+  Longer: "延长",
+  "After you stop talking, Aether waits this long in case you go on. Shorter is faster, but it may cut you off when you stop to think. A whole command like “scroll down” still runs at once.":
+    "你停止说话后，Aether 会等待这么久，以防你继续说。越短越快，但你停下来思考时可能会被打断。像“scroll down”这样的完整命令仍会立即执行。",
+  "From 0.5 to 0.9 seconds. 0.9 is the usual.":
+    "0.5 到 0.9 秒。通常为 0.9 秒。",
+  "Did Aether hear you right?": "Aether 听对了吗？",
+  "Fix it if it’s wrong. Nothing is sent until you press Send.":
+    "如有错误请修改。在你按下“发送”之前不会发送任何内容。",
+  "What Aether heard": "Aether 听到的内容",
+  "That’s too long to send. Shorten it.": "内容太长，无法发送。请缩短。",
+  "Nothing to send. Type what you want, or cancel.":
+    "没有可发送的内容。请输入你想说的，或取消。",
+  "Cancelled. Nothing was sent.": "已取消。没有发送任何内容。",
 };
 
 const traditionalChinese = {
@@ -5306,6 +5407,56 @@ const traditionalChinese = {
   "There isn’t enough free space.": "可用空間不足。",
   "The file didn’t arrive intact, so Aether threw it away. Nothing was installed.":
     "檔案沒有完整抵達，Aether 已將其丟棄。沒有安裝任何內容。",
+  "Speech model": "語音辨識模型",
+  "Pause before sending": "傳送前的停頓",
+  "Read it back before sending": "傳送前複述聽到的內容",
+  "Shows what Aether heard so you can fix it. Nothing is sent until you press Send.":
+    "顯示 Aether 聽到的內容，方便你修改。在你按下「傳送」之前不會傳送任何內容。",
+  "{service} hears you directly, so word hints, the speech model, the pause and reading it back don’t apply.":
+    "{service} 會直接聆聽你的聲音，因此詞語提示、語音辨識模型、停頓時間和複述確認都不適用。",
+  "{count} words": "{count} 個詞語",
+  None: "無",
+  Base: "基礎",
+  Small: "小型",
+  Medium: "中型",
+  "{seconds} seconds": "{seconds} 秒",
+  "Add a name or word": "新增名稱或詞語",
+  Add: "新增",
+  Remove: "移除",
+  "Remove {word}": "移除 {word}",
+  "Use plain words, up to 40 letters. No symbols.":
+    "請使用不超過 40 個字元的一般詞語，不能含符號。",
+  "That word is already here.": "該詞語已在清單中。",
+  "Names and words Whisper should listen for. Up to 50, kept on {computer} and never sent anywhere. Whisper hears a short hint, so the first ones count most.":
+    "Whisper 應留意的名稱和詞語。最多 50 個，僅儲存在{computer}上，絕不會傳送到任何地方。Whisper 只會讀取一小段提示，因此排在前面的詞語最重要。",
+  "You have 50 words. Remove one to add another.":
+    "已有 50 個詞語。先移除一個才能再新增。",
+  "No words yet. Whisper hears as it did before.":
+    "尚未新增詞語。Whisper 的聆聽方式和以前一樣。",
+  "Built in. Aether checks the file before it is used.":
+    "內建。Aether 會在使用前檢查該檔案。",
+  "Larger and slower than Base. Not available yet: Aether can’t check this file.":
+    "比 Base 更大、更慢。暫不可用：Aether 還無法檢查此檔案。",
+  "The largest and slowest. Not available yet: Aether can’t check this file.":
+    "最大也最慢。暫不可用：Aether 還無法檢查此檔案。",
+  "Small and medium stay off until Aether can check their files, so nothing unchecked ever loads. The page below is where they come from.":
+    "在 Aether 能檢查其檔案之前，small 和 medium 保持關閉，因此不會載入任何未經檢查的檔案。下方頁面是它們的來源。",
+  "Open the download page": "開啟下載頁面",
+  "Wait after you stop talking": "停止說話後等待",
+  Shorter: "縮短",
+  Longer: "延長",
+  "After you stop talking, Aether waits this long in case you go on. Shorter is faster, but it may cut you off when you stop to think. A whole command like “scroll down” still runs at once.":
+    "你停止說話後，Aether 會等待這麼久，以防你繼續說。越短越快，但你停下來思考時可能會被打斷。像「scroll down」這樣的完整指令仍會立即執行。",
+  "From 0.5 to 0.9 seconds. 0.9 is the usual.":
+    "0.5 到 0.9 秒。通常為 0.9 秒。",
+  "Did Aether hear you right?": "Aether 聽對了嗎？",
+  "Fix it if it’s wrong. Nothing is sent until you press Send.":
+    "如有錯誤請修改。在你按下「傳送」之前不會傳送任何內容。",
+  "What Aether heard": "Aether 聽到的內容",
+  "That’s too long to send. Shorten it.": "內容太長，無法傳送。請縮短。",
+  "Nothing to send. Type what you want, or cancel.":
+    "沒有可傳送的內容。請輸入你想說的，或取消。",
+  "Cancelled. Nothing was sent.": "已取消。沒有傳送任何內容。",
 };
 
 const translations = {

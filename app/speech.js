@@ -24,6 +24,12 @@ function isLoud(data) {
 function noTranscript(client) {
   // Clear any provisional words so they don't look like an accepted command.
   client.partial?.("");
+  // The person looked at what was heard and chose not to send it.
+  if (client.speech?.readBackCancelled) {
+    client.speech.readBackCancelled = false;
+    const said = "Cancelled. Nothing was sent.";
+    return client.done(client.tr?.(said) ?? said);
+  }
   if (client.missed) return client.missed();
   const message = "Whisper didn’t recognize a command. Try again or type it.";
   client.done(client.tr?.(message) ?? message);
@@ -40,6 +46,13 @@ function pauseBlocksFor(ms) {
     : thinkingBlocks;
 }
 let chosenPause = () => undefined;
+// "Read it back" (app/readback.js, PRODUCT VOICE-17): main.js gives one
+// function that shows what was heard and returns the words to use, or null
+// when the person cancelled. None, and nothing changes.
+let readBackWith;
+function useReadBack(fn) {
+  readBackWith = typeof fn === "function" ? fn : undefined;
+}
 function useSpeechPause(read) {
   chosenPause = typeof read === "function" ? read : () => undefined;
 }
@@ -91,9 +104,25 @@ class Speech {
       });
   }
   async transcript(audio, signal, pending) {
+    this.readBackCancelled = false;
     const text = await this.recognizeOnce(audio, signal, pending);
     this.timing?.heard();
-    return text;
+    // A whole built-in command runs at once, as before. Anything else waits
+    // for the person to see it, when they asked to. Words they left alone
+    // are still only heard words: they approve nothing.
+    if (
+      !text ||
+      !readBackWith ||
+      this.readBack === false ||
+      this.complete?.(text)
+    )
+      return text;
+    const used = await readBackWith(text, signal);
+    if (used === null) {
+      this.readBackCancelled = true;
+      return "";
+    }
+    return used;
   }
   async recognizeOnce(audio, signal, pending) {
     if (pending) {
@@ -231,5 +260,6 @@ module.exports = {
   isLoud,
   noTranscript,
   useSpeechPause,
+  useReadBack,
   pauseBlocksFor,
 };

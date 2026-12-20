@@ -5546,6 +5546,9 @@
         `<span class="where" role="group">${l.map(([v, t]) => `<button data-seg="${k}:${v}" aria-pressed="${now === v}">${t}</button>`).join("")}</span>`;
       const page = (t, body, back = "main") =>
         `<div class="glass sheet"><div class="ph2"><button data-pg="${back}" aria-label="Back">${I.back}</button>${t}<button class="x" data-m="idle" aria-label="Close">${I.close}</button></div><div class="set in">${body}</div></div>`;
+      const words = () => S.words ?? ["Priya", "Aether", "Kubernetes"];
+      const pauseText = () =>
+        ((S.set.pause ?? 900) / 1000).toFixed(2).replace(/0$/, "") + " seconds";
       const PAGES = {
         main() {
           const bad = off("mic") || off("ctl") || off("scr");
@@ -5631,7 +5634,59 @@
                     ),
                   )
                 : `<p class="tip">${S.live ? `${S.ai} hears you directly while Live conversation is on.` : `Speech is turned into text on ${here()}. The sound is never saved or sent.`}</p>`
+            }${
+              S.live || (S.ai === "ChatGPT" && S.set.away)
+                ? `<p class="tip">${S.ai} hears you directly, so word hints, the speech model, the pause and reading it back don’t apply.</p>`
+                : `${link("Word hints", words().length ? words().length + (words().length === 1 ? " word" : " words") : "None", "", 'data-pg="speechwords"')}${link("Speech model", "Base", "", 'data-pg="speechmodel"')}${link("Pause before sending", pauseText(), "", 'data-pg="speechpause"')}${line("Read it back before sending", "Shows what Aether heard so you can fix it. Nothing is sent until you press Send.", sw(S.set.readback, "readback", "Read it back before sending"))}`
             }`,
+          );
+        },
+        // Settings, Voice: words Whisper should listen for. Up to 50, kept on
+        // this PC and never sent anywhere. Add and Remove save at once.
+        speechwords() {
+          const l = words();
+          const full = l.length >= 50;
+          const note = S.wordsNote
+            ? `<p class="tip w" role="alert">${S.wordsNote}</p>`
+            : "";
+          return page(
+            "Word hints",
+            `<p class="tip">Names and words Whisper should listen for. Up to 50, kept on ${here()} and never sent anywhere. Whisper hears a short hint, so the first ones count most.</p><input class="find" placeholder="Add a name or word" aria-label="Add a name or word" value="${S.wordsDraft}" maxlength="40"${full ? " disabled" : ""}>${note}<div class="two" style="padding:8px 0">${b1("Add", full ? "disabled" : 'data-word="add"')}</div>${
+              full
+                ? `<p class="tip">You have 50 words. Remove one to add another.</p>`
+                : ""
+            }${
+              l.length
+                ? l
+                    .map((w) =>
+                      line(
+                        w,
+                        "",
+                        `<button class="btn sec sm" data-word="remove:${w}" aria-label="Remove ${w}">Remove</button>`,
+                      ),
+                    )
+                    .join("")
+                : `<p class="tip">No words yet. Whisper hears as it did before.</p>`
+            }`,
+            "voice",
+          );
+        },
+        // Only a model whose file Aether can check can be chosen. The others
+        // say so and point at the fixed download page.
+        speechmodel() {
+          return page(
+            "Speech model",
+            `<div class="mds" role="radiogroup" aria-label="Speech model"><button class="md" role="radio" aria-pressed="true"><i></i><span>Base<small>Built in. Aether checks the file before it is used.</small></span><em>In use</em></button><button class="md" role="radio" aria-pressed="false" disabled><i></i><span>Small<small>Larger and slower than Base. Not available yet: Aether can’t check this file.</small></span></button><button class="md" role="radio" aria-pressed="false" disabled><i></i><span>Medium<small>The largest and slowest. Not available yet: Aether can’t check this file.</small></span></button></div><p class="tip">Small and medium stay off until Aether can check their files, so nothing unchecked ever loads. The page below is where they come from.</p><div class="two" style="padding:4px 0 8px">${b1("Open the download page", 'data-a="setuplink"')}</div>`,
+            "voice",
+          );
+        },
+        // 500 to 900 ms in steps of 20. Shorter is faster but can cut in.
+        speechpause() {
+          const ms = S.set.pause ?? 900;
+          return page(
+            "Pause before sending",
+            `${line("Wait after you stop talking", pauseText(), "")}<div class="two" style="padding:4px 0 8px"><button class="btn sec" data-step="-20"${ms <= 500 ? " disabled" : ""}>Shorter</button><button class="btn sec" data-step="20"${ms >= 900 ? " disabled" : ""}>Longer</button></div><p class="tip">After you stop talking, Aether waits this long in case you go on. Shorter is faster, but it may cut you off when you stop to think. A whole command like “scroll down” still runs at once.</p><p class="tip">From 0.5 to 0.9 seconds. 0.9 is the usual.</p>`,
+            "voice",
           );
         },
         lang() {
@@ -6594,6 +6649,33 @@
         if (b.dataset.seg) {
           const [k, v] = b.dataset.seg.split(":");
           S.set[k] = v;
+          return V.daily("settings");
+        }
+        if (b.dataset.step) {
+          const next = (S.set.pause ?? 900) + +b.dataset.step;
+          S.set.pause = Math.min(900, Math.max(500, next));
+          return V.daily("settings");
+        }
+        if (b.dataset.word) {
+          const [act, ...rest] = b.dataset.word.split(":");
+          const list = words();
+          if (act === "remove")
+            S.words = list.filter((w) => w !== rest.join(":"));
+          else {
+            const typed = (
+              document.querySelector(".set .find")?.value || ""
+            ).trim();
+            S.wordsDraft = typed;
+            if (!/^[\p{L}\p{N}][\p{L}\p{N} .'&+-]{0,39}$/u.test(typed))
+              S.wordsNote = "Use plain words, up to 40 letters. No symbols.";
+            else if (list.some((w) => w.toLowerCase() === typed.toLowerCase()))
+              S.wordsNote = "That word is already here.";
+            else {
+              S.words = [...list, typed];
+              S.wordsDraft = "";
+              S.wordsNote = "";
+            }
+          }
           return V.daily("settings");
         }
         if (b.dataset.flip) {
@@ -7704,6 +7786,76 @@
               "win",
             ],
             [
+              "pill-readback",
+              "Read it back",
+              "Off until the person turns it on in Settings, Voice. After speech becomes text, the bar shows what was heard in a field. The person fixes it by typing and presses Send, or Cancel. Heard words approve nothing, and no timer ever sends them. Stop, hiding the bar and the emergency stop cancel it. “Stop” said aloud and whole built-in commands still run at once.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("idle"),
+                    psheet(
+                      "Did Aether hear you right?",
+                      '<p class="sp2">Fix it if it’s wrong. Nothing is sent until you press Send.</p><input class="find" aria-label="What Aether heard" value="Open my budget sheet">',
+                      pbtn1("Cancel") + pbtn2("Send", "thinking"),
+                    ),
+                  ),
+                ),
+              "win",
+            ],
+            [
+              "pill-readback-empty",
+              "Read it back: nothing left",
+              "With the field empty Send is off and the bar says so. Cancel still works.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("idle"),
+                    psheet(
+                      "Did Aether hear you right?",
+                      '<p class="sp2">Fix it if it’s wrong. Nothing is sent until you press Send.</p><input class="find" aria-label="What Aether heard" value=""><p class="tip w" role="status">Nothing to send. Type what you want, or cancel.</p>',
+                      pbtn1("Cancel") +
+                        '<button class="btn pri" disabled>Send</button>',
+                    ),
+                  ),
+                ),
+              "win",
+            ],
+            [
+              "pill-readback-long",
+              "Read it back: too long",
+              "Over 4,000 characters, Send is off and the bar says to shorten it. Nothing is sent.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("idle"),
+                    psheet(
+                      "Did Aether hear you right?",
+                      '<p class="sp2">Fix it if it’s wrong. Nothing is sent until you press Send.</p><input class="find" aria-label="What Aether heard" value="Write to the whole team about the budget, the schedule, the …"><p class="tip w" role="status">That’s too long to send. Shorten it.</p>',
+                      pbtn1("Cancel") +
+                        '<button class="btn pri" disabled>Send</button>',
+                    ),
+                  ),
+                ),
+              "win",
+            ],
+            [
+              "pill-readback-cancelled",
+              "Read it back: cancelled",
+              "After Cancel, Stop or hiding the bar. Nothing was sent, and the bar says so.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("idle"),
+                    psheet(
+                      "Cancelled",
+                      '<p class="sp2">Cancelled. Nothing was sent.</p><p class="cap">You can say it again or type it.</p>',
+                      pbtn2("OK"),
+                    ),
+                  ),
+                ),
+              "win",
+            ],
+            [
               "pill-failure",
               "Stopped",
               "The window changed, so it stopped. It says why and does not try again by itself.",
@@ -8087,6 +8239,58 @@
               () => {
                 google();
                 sett("voice");
+              },
+            ],
+            [
+              "settings-voice-words",
+              "Voice: word hints",
+              "Names and words Whisper should listen for. Add and Remove save at once.",
+              () => sett("speechwords"),
+            ],
+            [
+              "settings-voice-words-empty",
+              "Voice: no word hints",
+              "Nothing added: Whisper hears as it did before.",
+              () => {
+                S.words = [];
+                sett("speechwords");
+              },
+            ],
+            [
+              "settings-voice-words-error",
+              "Voice: a word that can’t be used",
+              "Symbols and long words are refused before anything is saved, and the list stays as it was.",
+              () => {
+                S.wordsDraft = "Priya; rm";
+                S.wordsNote = "Use plain words, up to 40 letters. No symbols.";
+                sett("speechwords");
+              },
+            ],
+            [
+              "settings-voice-words-full",
+              "Voice: fifty words",
+              "At 50 the field is off and says why. Remove one to add another.",
+              () => {
+                S.words = Array.from(
+                  { length: 50 },
+                  (_, i) => "Word " + (i + 1),
+                );
+                sett("speechwords");
+              },
+            ],
+            [
+              "settings-voice-model",
+              "Voice: speech model",
+              "Only a model Aether can check can be chosen. Small and medium say they aren’t available yet and point at the download page.",
+              () => sett("speechmodel"),
+            ],
+            [
+              "settings-voice-pause",
+              "Voice: pause before sending",
+              "Shorter or longer in 20 ms steps from 0.5 to 0.9 seconds. Shorter is faster but may cut you off.",
+              () => {
+                S.set.pause = 740;
+                sett("speechpause");
               },
             ],
             [
@@ -8555,6 +8759,9 @@
           dataEmpty: false,
           dataNote: "",
           setup: "",
+          words: null,
+          wordsDraft: "",
+          wordsNote: "",
         });
         $("#over").innerHTML = "";
         clearPill();

@@ -85,7 +85,7 @@ const {
   warmWhisper,
   WhisperUnavailable,
 } = require("./local-services");
-const { WhisperServer, modelFor } = require("./whisper");
+const { WhisperServer, modelFor, listModels } = require("./whisper");
 const { Subscription, Server } = require("./codex");
 const { OpenRouter, OpenRouterText, catalog } = require("./openrouter");
 const { OpenAI, Google } = require("./openai");
@@ -126,7 +126,8 @@ const { Updates } = require("./updates");
 const { writeAtomic, readJson } = require("./atomic-file");
 const { perf, readMetrics } = require("./perf");
 const { voiceTiming } = require("./voice-timing");
-const { useSpeechPause } = require("./speech");
+const { useSpeechPause, useReadBack } = require("./speech");
+const { createReadBack } = require("./readback");
 const { EmergencyStop, warning: stopNotice } = require("./emergency");
 const { migrateUserData } = require("./migrate");
 const { ClaudeCode } = require("./intelligence/claude-code");
@@ -1885,6 +1886,13 @@ function settings() {
         direct: hearsDirectly(),
       }),
     packagedVoice: !!whisper,
+    // Settings, Voice: word hints, the speech model, the pause after a
+    // sentence and "read it back". The page only shows and sets them.
+    speechWords: config.speechWords ?? [],
+    speechModel: config.speechModel ?? "base",
+    speechPause: config.speechPause ?? 900,
+    speechModels: listModels(),
+    readBack: config.readBack === true,
     onboarded: !!config.onboarded,
     setupStep: config.setupStep || "",
     platform: process.platform,
@@ -2705,6 +2713,8 @@ function personStop() {
   recording.stop();
   // A learned run waiting for its blanks drops what was typed (LEARN-27).
   replayWire?.cancel();
+  // Heard words waiting to be read back are dropped: nothing is sent.
+  readBack.cancel();
 }
 // Aether started again: from the taskbar's jump list (--stop, --settings) or
 // by the person. The jump list's Stop is the person's own.
@@ -4571,6 +4581,7 @@ ipcMain.on("quit", (event) => {
 ipcMain.on("hide", (event) => {
   if (!fromBar(event)) return;
   stop();
+  readBack.cancel();
   // Its indicator would be hidden, so a recording ends too, and the Device
   // sheet stops reading facts.
   recording.cancel("hidden");
@@ -4903,6 +4914,20 @@ async function waitKeys(lifted, { signal, window, ...options }) {
   if (!now || (window && now !== window))
     throw Error("Paused · The target changed. Ask again.");
 }
+// "Read it back" (app/readback.js): the bar shows what was heard, the person
+// may fix it, and only a real Send from the bar goes on. The answer is used
+// as heard words, never as a typed command, so it can't start a mode, a
+// recording or a schedule. There is no timer, and Stop or hiding cancels.
+const readBack = createReadBack({ show: (view) => ui("readback", view) });
+useReadBack((text, signal) =>
+  config.readBack === true && !stopCommand(text, config.language)
+    ? readBack.ask(text, signal)
+    : text,
+);
+ipcMain.on("readback", (event, act, text) => {
+  if (!fromBar(event)) return;
+  readBack.answer(act, text);
+});
 ipcMain.on("command", (event, input) => {
   if (!fromBar(event) || typeof input !== "string") return;
   if (!input.trim() || input.length > 4000) return;
