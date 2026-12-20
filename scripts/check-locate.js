@@ -4,7 +4,7 @@
 // wide map 20 times, then checks the same target as a step's expected
 // outcome 20 times, and prints how long each took (p50 and p95). It sends no
 // input, captures no picture, stores nothing and prints no name it read: only
-// the route, the confidence and the times. An app SkyFall leaves alone
+// the route, the confidence and the times. An app Aether leaves alone
 // (app/exclusions.js defaults) is refused before anything is read.
 const { setTimeout: wait } = require("node:timers/promises");
 const windows = require("../app/controls/windows");

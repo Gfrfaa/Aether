@@ -6,7 +6,7 @@ sky.on("ui", (name, data) => {
     if (!prefs) {
       setPlatform(data.platform);
       setUiLanguage(data.locale);
-      document.title = "SkyFall · " + tr("Settings");
+      document.title = "Aether · " + tr("Settings");
     }
     applyPrefs(data);
     if (requestedPage !== undefined) {

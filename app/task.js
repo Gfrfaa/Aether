@@ -319,10 +319,10 @@ const endings = {
   [S.FAILED]: "The task failed.",
   [S.CANCELLED]: "Stopped.",
 };
-// How a task ends when its steps acted but SkyFall's own checks didn't
+// How a task ends when its steps acted but Aether's own checks didn't
 // confirm every one of them (Phase 4A). It replaces any other reason for
 // COMPLETED, so nothing can claim more than the evidence.
-const unconfirmed = "Finished, but SkyFall couldn’t confirm the result.";
+const unconfirmed = "Finished, but Aether couldn’t confirm the result.";
 function ending(value, next) {
   if (value === undefined || value === null) return null;
   if (typeof value === "string") return value.slice(0, 300);
@@ -332,7 +332,7 @@ function ending(value, next) {
 // What a resumed task (P4b, app/checkpoint.js) takes from its checkpoint:
 // whether an uncertain input step or open locks input or opens (the coarse
 // D5 rule, since fingerprints don't outlive the process), the rounds spent,
-// the program it was working in, and, only within one run of SkyFall, the
+// the program it was working in, and, only within one run of Aether, the
 // parent's step prints. Nothing else, so nothing can lift a lock.
 function inherit(from) {
   if (!from || typeof from !== "object") return null;
@@ -577,7 +577,7 @@ class Task {
     )
       throw new TaskError(
         "changed",
-        "The app in front isn’t the one this task was paused in, so SkyFall won’t carry on. Ask again.",
+        "The app in front isn’t the one this task was paused in, so Aether won’t carry on. Ask again.",
       );
     if (this.rounds <= 0)
       throw new TaskError("budget", "No reasoning rounds are left.");
@@ -640,10 +640,10 @@ class Task {
     );
   }
   // Why a resumed task may not run `step` yet, or null: it changes something
-  // and SkyFall hasn't looked at the screen since the task was resumed.
+  // and Aether hasn't looked at the screen since the task was resumed.
   unseen(step) {
     if (this.seen || !changes.has(step?.action)) return null;
-    return "SkyFall looks at the screen again before it carries on.";
+    return "Aether looks at the screen again before it carries on.";
   }
   // After an uncertain open, another open (by name in this task; any open
   // after a resume, since names aren't kept).
@@ -660,9 +660,9 @@ class Task {
   // plain words, or null. Used by propose(), start() and recovery.allow().
   blocked(step) {
     if (inputs.has(step?.action) && this.locked)
-      return "An earlier step may already have happened, so SkyFall won't send more input in this task. Check the screen and ask again.";
+      return "An earlier step may already have happened, so Aether won't send more input in this task. Check the screen and ask again.";
     if (step?.action === "open" && this.openLocked(target(step.text)))
-      return "That may already have opened, so SkyFall won't open it again.";
+      return "That may already have opened, so Aether won't open it again.";
     if (this.matchesUncertain(step))
       return "This step may already have happened, so it won't run again.";
     return null;
@@ -708,12 +708,12 @@ class Task {
     if (inputs.has(step.action) && this.locked)
       throw new TaskError(
         "repeat",
-        "An earlier step may already have happened, so SkyFall won't send more input in this task.",
+        "An earlier step may already have happened, so Aether won't send more input in this task.",
       );
     if (step.action === "open" && this.openLocked(step.target))
       throw new TaskError(
         "repeat",
-        "That may already have opened, so SkyFall won't open it again.",
+        "That may already have opened, so Aether won't open it again.",
       );
     if (
       this.steps.some((done) => done.uncertain && overlaps(done, step)) ||
@@ -744,7 +744,7 @@ class Task {
       this.prints.delete(id);
       throw new TaskError(
         "checkpoint",
-        "SkyFall couldn’t save where this task is, so it didn’t run that step.",
+        "Aether couldn’t save where this task is, so it didn’t run that step.",
       );
     }
   }
@@ -805,7 +805,7 @@ class Task {
     this.updated = this.now();
     return true;
   }
-  // What SkyFall's own checks say about the result (Phase 4A), from the
+  // What Aether's own checks say about the result (Phase 4A), from the
   // verdicts of app/verify.js only; a model's words never count. Only the
   // steps a model proposed that sent input or opened something are counted.
   // `level`: "none" when there are none, "confirmed" when each was verified,
@@ -1192,7 +1192,7 @@ class Tasks {
       let task;
       try {
         task = this.make({
-          objective: "SkyFall restarted",
+          objective: "Aether restarted",
           id: record.id,
           lane: record.lane === "background" ? "background" : "foreground",
           priority: Number.isInteger(record.priority) ? record.priority : 0,
@@ -1203,7 +1203,7 @@ class Tasks {
       }
       task.restored = true;
       task.to(S.PLANNING);
-      task.to(S.PAUSED, "Paused · SkyFall restarted.");
+      task.to(S.PAUSED, "Paused · Aether restarted.");
       this.queue.push(task);
       out.push(task);
     }

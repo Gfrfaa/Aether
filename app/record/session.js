@@ -1,6 +1,6 @@
 const exclusions = require("../exclusions");
 
-// One recording of the person showing SkyFall how they do something (Phase
+// One recording of the person showing Aether how they do something (Phase
 // 8A, PRODUCT.md LEARN-1 to LEARN-9). It is the only place recorded events
 // are held, and it holds them in memory only:
 //
@@ -199,7 +199,7 @@ function createRecording({
   }
 
   function front(event) {
-    if (event.app === "skyfall") return;
+    if (event.app === "aether") return;
     if (event.app === null) {
       pause("excluded", false);
       return pause("secure", true);
@@ -309,7 +309,7 @@ function createRecording({
     cancel: (cause = "emergency") =>
       finish(cause === "stop" || cause === "limit" ? "emergency" : cause),
     // The person's own pause and carry on. Carrying on never clears a pause
-    // SkyFall made for safety.
+    // Aether made for safety.
     pause: () => phase === "watching" && pause("owner", true),
     resume: () => phase === "watching" && pause("owner", false),
     active: () => phase !== "idle",

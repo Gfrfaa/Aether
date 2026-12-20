@@ -7,7 +7,7 @@
 // says can make, change or start one: there is no registry tool for any of
 // that, and save() and edit() refuse every origin but "typed".
 //
-// A run shows the whole list in the approval window first, in SkyFall's own
+// A run shows the whole list in the approval window first, in Aether's own
 // words. Only its Allow starts it. Then each step still goes its own way:
 // reads read, Tier 1 changes through app/device/changes.js, and Tier 2
 // operations show their own frozen plan and ask again (app/device/tier2.js).
@@ -50,7 +50,7 @@ const freeze = (book) =>
     builtin: true,
     steps: Object.freeze(book.steps.map((step) => Object.freeze(step))),
   });
-// Shipped with SkyFall: observe, make the smallest change, check again.
+// Shipped with Aether: observe, make the smallest change, check again.
 const builtins = Object.freeze(
   [
     {
@@ -250,7 +250,7 @@ const planNames = {
   performance: "High performance",
   saver: "Power saver",
 };
-// Each step in SkyFall's own words. One sentence per value, so every one can
+// Each step in Aether's own words. One sentence per value, so every one can
 // be translated whole.
 function describeStep(step, tr) {
   switch (step.tool) {
@@ -459,7 +459,7 @@ async function runPlaybook(
               : await second(call);
       } catch {
         result = {
-          text: tr("SkyFall couldn’t do that step."),
+          text: tr("Aether couldn’t do that step."),
           outcome: "failed",
         };
       }

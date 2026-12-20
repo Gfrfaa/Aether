@@ -105,7 +105,7 @@ test("closing an app is a frozen plan: the approval window's id, once, within 60
   assert.deepEqual(prepared.ask, {
     title: "Close Notepad (2 windows)?",
     details:
-      "SkyFall asks it to close, as its close button does. It may ask you to save first.",
+      "Aether asks it to close, as its close button does. It may ask you to save first.",
     yes: "Allow",
     no: "Don’t change",
   });
@@ -157,7 +157,7 @@ test("what the helper finds changed since the preview is skipped and said, never
   assert.equal(result.outcome, "skipped");
   assert.equal(
     result.text,
-    "Spotify changed since you saw it, so SkyFall left it.",
+    "Spotify changed since you saw it, so Aether left it.",
   );
   // One read for the plan, one call: no second lookup by name.
   assert.deepEqual(
@@ -167,7 +167,7 @@ test("what the helper finds changed since the preview is skipped and said, never
   assert.equal(helper.log.changes.length, 1);
 });
 
-test("an app SkyFall can't see, an empty bin and nothing to clean change nothing", async () => {
+test("an app Aether can't see, an empty bin and nothing to clean change nothing", async () => {
   const { helper, t2 } = setup();
   const none = await t2.prepare(
     { tool: "apps.close", args: { app: "Photoshop" } },
@@ -176,7 +176,7 @@ test("an app SkyFall can't see, an empty bin and nothing to clean change nothing
   assert.equal(none.outcome, "refused");
   assert.equal(
     none.text,
-    "SkyFall doesn’t see an app called that with a window open.",
+    "Aether doesn’t see an app called that with a window open.",
   );
   helper.state.bin = { items: 0, bytes: 0 };
   assert.equal(
@@ -216,7 +216,7 @@ test("emptying the bin and cleaning temp files say how much first, and act only 
   assert.deepEqual(helper.log.changes.at(-1), ["cleantemp", "p1"]);
   assert.equal(
     cleaned.text,
-    "38 files went to the Recycle Bin. SkyFall left 2 that were in use or had changed.",
+    "38 files went to the Recycle Bin. Aether left 2 that were in use or had changed.",
   );
 });
 
@@ -252,7 +252,7 @@ test("the allow switch skips the question only for the person's own words and ne
   assert.equal(restart.allowable, false);
 });
 
-test("an elevated SkyFall, a non-Tier-2 call and an odd value change nothing", async () => {
+test("an elevated Aether, a non-Tier-2 call and an odd value change nothing", async () => {
   const { helper, t2 } = setup();
   helper.state.elevated = true;
   const refused = await t2.prepare({ tool: "power.sleep", args: {} }, owner);
@@ -338,4 +338,79 @@ test("Tier 2 settings with no supported way here open their page (Q13 a, plan DM
     assert.equal(settingsUri(page), "ms-settings:" + page);
     assert.equal(registry.check(call.tool, call.args).ok, true, input);
   }
+});
+
+// Final review 1, finding 2: the temp plan names its folder, and a folder
+// that isn't Windows' own temp folder, or a drive whose Recycle Bin is off,
+// is refused before anything is asked.
+test("the temp question names the folder; an unsafe folder or a bin that is off is refused before asking", async () => {
+  const { helper, t2 } = setup();
+  helper.state.temp = {
+    plan: "p1",
+    items: 40,
+    bytes: 120_000_000,
+    folder: "C:\\Users\\Sam\\AppData\\Local\\Temp",
+  };
+  const temp = await t2.prepare({ tool: "temp.clean", args: {} }, owner);
+  assert.equal(
+    temp.ask.details,
+    "40 files older than a day, 120 MB, in C:\\Users\\Sam\\AppData\\Local\\Temp, go to the Recycle Bin. Files in use are left.",
+  );
+  helper.state.temp = { refused: "folder" };
+  const folder = await t2.prepare({ tool: "temp.clean", args: {} }, owner);
+  assert.equal(folder.plan, undefined);
+  assert.equal(
+    folder.text,
+    "Aether cleans only your own Windows temp folder, and it couldn’t confirm that folder safely, so it changed nothing.",
+  );
+  helper.state.temp = { refused: "bin" };
+  const bin = await t2.prepare({ tool: "temp.clean", args: {} }, owner);
+  assert.equal(bin.plan, undefined);
+  assert.equal(
+    bin.text,
+    "The Recycle Bin is off for that drive, so the files would be deleted for good. Aether changed nothing.",
+  );
+  assert.deepEqual(helper.log.changes, []);
+});
+
+// Finding 3: files that left the folder but not into the Recycle Bin are
+// never reported as recycled.
+test("files that were removed but may not be in the Recycle Bin are said honestly", async () => {
+  const { helper, t2 } = setup();
+  const temp = await t2.prepare({ tool: "temp.clean", args: {} }, owner);
+  t2.approve(temp.plan);
+  helper.state.answers.cleantemp = { state: "removed", done: 5, skipped: 0 };
+  const cleaned = await t2.perform(temp.plan);
+  assert.equal(
+    cleaned.text,
+    "Aether removed 5 files, but Windows didn’t put all of them in the Recycle Bin. Some may be deleted for good.",
+  );
+  assert.equal(cleaned.outcome, "done");
+});
+
+// Finding 4: the emergency stop cancels Aether's own restart or shut down.
+test("stop() cancels a restart or shut down Aether started, once, and nothing else", async () => {
+  const { helper, t2, tick } = setup();
+  await t2.stop();
+  assert.deepEqual(helper.log.changes, []);
+  const restart = await t2.prepare({ tool: "power.restart", args: {} }, owner);
+  t2.approve(restart.plan);
+  await t2.perform(restart.plan);
+  await t2.stop();
+  assert.deepEqual(helper.log.changes, [
+    ["power", "restart"],
+    ["power", "cancel"],
+  ]);
+  await t2.stop();
+  assert.equal(helper.log.changes.length, 2);
+  // After Windows' own minute it is gone, so nothing is sent.
+  const shutdown = await t2.prepare(
+    { tool: "power.shutdown", args: {} },
+    owner,
+  );
+  t2.approve(shutdown.plan);
+  await t2.perform(shutdown.plan);
+  tick(61_000);
+  await t2.stop();
+  assert.equal(helper.log.changes.length, 3);
 });

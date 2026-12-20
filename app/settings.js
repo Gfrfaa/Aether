@@ -105,10 +105,10 @@ const claudeStates = {
   notInstalled: ["Not installed", "Claude Code isn’t on {computer} yet"],
   otherSignIn: [
     "Signed in another way",
-    "SkyFall only uses your Claude subscription sign-in",
+    "Aether only uses your Claude subscription sign-in",
   ],
   limitReached: ["Limit reached", "It comes back when your plan resets"],
-  disconnected: ["Not connected", "SkyFall isn’t using Claude"],
+  disconnected: ["Not connected", "Aether isn’t using Claude"],
   unavailable: ["Can’t tell", "Claude Code didn’t give a clear answer"],
 };
 const claudeState = () => claudeStates[prefs.claude] || ["Checking…", ""];
@@ -139,7 +139,7 @@ function claudeRows({ choosing = false } = {}) {
   if (state === "notSignedIn" || state === "disconnected") {
     // Shown only while the sign-in waits. It ends `claude auth login`.
     const cancel = btn(
-      "sec",
+      "sec.sm",
       tr("Cancel"),
       quietly(() => sky.invoke("cancelClaudeLogin")),
       { hidden: true },
@@ -193,7 +193,7 @@ function claudeRows({ choosing = false } = {}) {
     rows.push(
       tip(
         tr(
-          "Claude Code signs you in on its own page in your browser. SkyFall never sees your password.",
+          "Claude Code signs you in on its own page in your browser. Aether never sees your password.",
         ),
       ),
     );
@@ -277,7 +277,7 @@ function speakingVoice() {
   const note = tip("");
   note.hidden = true;
   const test = btn("sec", tr("Test voice"), () => {
-    const text = tr("This is how SkyFall sounds.");
+    const text = tr("This is how Aether sounds.");
     const pick = speak.voiceFor(windowsVoices(), {
       text,
       name: prefs.speechVoice || "",
@@ -364,6 +364,118 @@ globalThis.speechSynthesis?.addEventListener?.("voiceschanged", () => {
   $("settings").scrollTop = top;
 });
 
+// The Set up page asks main for its rows each time it opens (app/setup-items.js)
+// and again while a download runs. Every word and link comes from main's fixed
+// list; the page only draws them and reports which button was pressed.
+const setupView = { rows: null, note: "", timer: 0 };
+const setupGroups = {
+  accounts: "Claude and ChatGPT",
+  voice: "Voice",
+  local: "On this PC",
+  windows: "Windows",
+  laptop: "On the laptop",
+};
+const setupStates = {
+  done: "Done",
+  unavailable: "Not available yet",
+  optional: "Optional",
+};
+const setupGb = (bytes) => (bytes / 1e9).toFixed(1) + " GB";
+function redrawSetup() {
+  if (page !== "setup") return;
+  const top = $("settings").scrollTop;
+  const [title, back] = titles.setup;
+  draw1(title, back, pages.setup());
+  $("settings").scrollTop = top;
+}
+async function loadSetup() {
+  clearTimeout(setupView.timer);
+  try {
+    setupView.rows = await sky.invoke("setupItems", "list");
+    setupView.note = "";
+  } catch {
+    setupView.rows = null;
+    setupView.note = tr("Couldn’t read the setup items.");
+  }
+  redrawSetup();
+  if (setupView.rows?.some((r) => ["getting", "checking"].includes(r.state)))
+    setupView.timer = setTimeout(() => page === "setup" && loadSetup(), 1000);
+}
+async function setupAct(act, id) {
+  try {
+    setupView.rows = await sky.invoke("setupItems", act, id);
+    setupView.note = "";
+  } catch (error) {
+    setupView.note = tr(reason(error));
+  }
+  redrawSetup();
+  if (setupView.rows?.some((r) => ["getting", "checking"].includes(r.state)))
+    setupView.timer = setTimeout(() => page === "setup" && loadSetup(), 1000);
+}
+function setupButton(item) {
+  const press = (fn) => () => fn().catch(fail);
+  if (item.action === "download")
+    return btn(
+      "sec.sm",
+      item.state === "failed"
+        ? tr("Try again")
+        : item.state === "cancelled"
+          ? tr("Carry on")
+          : tr("Download {size}", { size: setupGb(item.size) }),
+      () => setupAct("download", item.id),
+    );
+  if (item.action === "cancel")
+    return btn("sec.sm", tr("Cancel"), () => setupAct("cancel", item.id));
+  if (item.link)
+    return btn("sec.sm", tr("Open page"), () => setupAct("open", item.link));
+  const run = {
+    claudeInstall: () =>
+      prefs.claudeInstall && sky.invoke("openLink", prefs.claudeInstall),
+    chatgptSetup: () => sky.invoke("openSetup", "chatgpt"),
+    microphone: () => sky.invoke("permissions", "mic"),
+    page: async () => go(item.id === "hints" ? "instructions" : "claude"),
+  }[item.action];
+  if (!run || (item.action === "claudeInstall" && !prefs.claudeInstall)) return;
+  return btn(
+    "sec.sm",
+    tr(item.action === "chatgptSetup" ? "Sign in" : "Open"),
+    press(async () => run()),
+  );
+}
+function setupRow(item) {
+  const label =
+    item.state === "getting"
+      ? tr("Downloading {done} of {size}", {
+          done: setupGb(item.done || 0),
+          size: setupGb(item.size),
+        })
+      : tr(item.detail);
+  const right = setupButton(item) || tr(setupStates[item.state] || "");
+  return [
+    row(
+      tr(item.title),
+      label,
+      right,
+      item.state === "done"
+        ? "ok"
+        : item.state === "missing" || item.state === "failed"
+          ? "no"
+          : "",
+    ),
+    item.state === "getting" &&
+      h(
+        ".prog",
+        {
+          role: "progressbar",
+          "aria-valuenow": Math.round(((item.done || 0) / item.size) * 100),
+        },
+        h("i", {
+          style: `width:${Math.round(((item.done || 0) / item.size) * 100)}%`,
+        }),
+      ),
+  ];
+}
+
 // The Stored data pages ask main for what is kept each time they open, and
 // again after a delete or an export. They never hold a stored value of their
 // own and can't write one (app/stored-data.js).
@@ -372,7 +484,7 @@ const storedAvailable = () =>
   separateSettings && typeof sky.store === "function";
 const unreadable = () =>
   Object.assign(storedView, {
-    note: tr("Couldn’t read what SkyFall keeps."),
+    note: tr("Couldn’t read what Aether keeps."),
     warn: true,
   });
 const storedNote = () =>
@@ -468,12 +580,19 @@ const pages = {
           prefs.talkKeysLabels?.join(" ") || tr("Not set"),
           { warn: prefs.talkKeysState === "taken" },
         ),
+      separateSettings &&
+        prefs.platform === "win32" &&
+        section(
+          "setup",
+          tr("Set up"),
+          tr("Claude, voice, local models and what this PC still needs"),
+        ),
       prefs.platform !== "linux" &&
         row(
-          tr("Show SkyFall in"),
+          tr("Show Aether in"),
           "",
           segments(
-            tr("Show SkyFall in"),
+            tr("Show Aether in"),
             [
               ["bar", tr(places[0])],
               ["dock", tr(places[1])],
@@ -666,7 +785,7 @@ const pages = {
       section("language", tr("Language"), languageName(prefs.language)),
       prefs.voice &&
         toggles(
-          tr("Start listening when SkyFall opens"),
+          tr("Start listening when Aether opens"),
           prefs.hears === "ai" &&
             tr(
               "Your voice and screen go to {service} until you stop. This can cost money.",
@@ -692,7 +811,7 @@ const pages = {
       ),
       tip(
         tr(
-          "SkyFall says its reply with Windows’ own voice on {computer}. Nothing is sent or saved.",
+          "Aether says its reply with Windows’ own voice on {computer}. Nothing is sent or saved.",
           { computer: here() },
         ),
       ),
@@ -769,7 +888,7 @@ const pages = {
           {
             value: "never",
             title: tr("Never"),
-            detail: tr("SkyFall acts without checking with you."),
+            detail: tr("Aether acts without checking with you."),
           },
         ],
         prefs.reviewMode,
@@ -809,13 +928,13 @@ const pages = {
       return [
         tip(
           tr(
-            "Your desktop doesn’t let apps set this. Add a shortcut in its keyboard settings that opens SkyFall.",
+            "Your desktop doesn’t let apps set this. Add a shortcut in its keyboard settings that opens Aether.",
           ),
         ),
       ];
     return [
       caps(prefs.shortcutKeys),
-      tip(tr("Opens and hides SkyFall from any app.")),
+      tip(tr("Opens and hides Aether from any app.")),
       two(btn("sec", tr("Change"), () => recordShortcut())),
     ];
   },
@@ -853,9 +972,9 @@ const pages = {
       section(
         "instructions",
         tr("Instructions"),
-        tr("How SkyFall should work with you"),
+        tr("How Aether should work with you"),
       ),
-      // Elsewhere SkyFall has its own pointer, so there is nothing to pause.
+      // Elsewhere Aether has its own pointer, so there is nothing to pause.
       prefs.platform === "linux" &&
         row(
           tr("Pause when I move the mouse"),
@@ -950,6 +1069,29 @@ const pages = {
   },
   // Stored data (P5-screen, PRODUCT STORE-8 to STORE-12): what the local
   // store keeps, counted per collection. Each opens its list.
+  setup() {
+    const rows = setupView.rows;
+    if (!rows)
+      return [
+        setupView.note ? tip(setupView.note, "warn") : tip(tr("Looking…")),
+      ];
+    const out = [setupView.note && tip(setupView.note, "warn")];
+    let group = "";
+    for (const item of rows) {
+      if (item.group !== group)
+        out.push(tip(tr(setupGroups[(group = item.group)])));
+      out.push(...setupRow(item));
+    }
+    if (rows.some((r) => r.state === "cancelled"))
+      out.push(
+        tip(
+          tr(
+            "Download cancelled. What arrived is kept, so Carry on continues from there.",
+          ),
+        ),
+      );
+    return out;
+  },
   data() {
     const summary = storedView.summary;
     if (!summary) return [storedNote() || tip(tr("Looking…"))];
@@ -981,7 +1123,7 @@ const pages = {
       ),
     ];
   },
-  // One collection, newest first, in SkyFall's own words. Delete on each row
+  // One collection, newest first, in Aether's own words. Delete on each row
   // asks first in the approval window; the device journal goes all together.
   datalist() {
     const list = storedView.list;
@@ -1034,7 +1176,7 @@ const pages = {
   },
   updates() {
     return [
-      row("SkyFall " + prefs.version, prefs.updateProgress, ""),
+      row("Aether " + prefs.version, prefs.updateProgress, ""),
       prefs.packaged &&
         toggles(
           tr(prefs.updatesItself ? "Update automatically" : "Check every day"),
@@ -1053,6 +1195,7 @@ const pages = {
   },
 };
 const titles = {
+  setup: ["Set up", "main"],
   data: ["Stored data", "main"],
   // The collection that is open, by its own name.
   get datalist() {
@@ -1129,7 +1272,7 @@ async function onShortcutKey(event) {
   if (!result?.error) return go(page);
   const names = {
     input: tr("switching keyboards"),
-    open: tr("The shortcut that opens SkyFall"),
+    open: tr("The shortcut that opens Aether"),
     stop: tr("The emergency stop"),
     talk: tr("Push to talk"),
   };
@@ -1202,7 +1345,7 @@ async function recordShortcut(page = "shortcut") {
           : "Use Ctrl or Alt with another key.",
       ),
     ),
-    two(btn("sec", tr("Cancel"), cancelRecording)),
+    two(btn("sec.sm", tr("Cancel"), cancelRecording)),
   );
   window.addEventListener("keydown", onShortcutKey, true);
 }
@@ -1247,6 +1390,10 @@ function go(next) {
   // Ask Claude Code again when its page opens. The answer redraws it.
   if ((next === "ai" && prefs.provider === "claude") || next === "claude")
     checkClaude();
+  if (next === "setup") {
+    setupView.rows = null;
+    loadSetup();
+  }
   // Stored data reads what is kept each time its page opens.
   if (next === "data") {
     Object.assign(storedView, { note: "", warn: false });

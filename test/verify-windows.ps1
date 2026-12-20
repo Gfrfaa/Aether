@@ -5,7 +5,7 @@ $fixture = Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString())
 $native = 'resources\app.asar.unpacked\node_modules\@koromix\koffi-win32-x64\win32_x64\koffi.node'
 $koffi = Join-Path $fixture $native
 $speech = 'resources\whisper\whisper-server.exe'
-$publisher = 'SkyFall Test Publisher'
+$publisher = 'Aether Test Publisher'
 
 function Get-AuthenticodeSignature([string]$LiteralPath) {
   $kind = Get-Content -LiteralPath $LiteralPath
@@ -34,7 +34,7 @@ try {
   [IO.Directory]::CreateDirectory((Split-Path $koffi)) | Out-Null
   [IO.Directory]::CreateDirectory((Join-Path $fixture (Split-Path $speech))) | Out-Null
   [IO.Directory]::CreateDirectory((Join-Path $fixture 'resources\llama')) | Out-Null
-  foreach ($name in 'SkyFall.exe', 'dxcompiler.dll', 'ffmpeg.dll', 'SkyFall_wer.dll',
+  foreach ($name in 'Aether.exe', 'dxcompiler.dll', 'ffmpeg.dll', 'Aether_wer.dll',
                      'vk_swiftshader.dll', 'vulkan-1.dll', $speech,
                      'resources\whisper\whisper-server-compat.exe',
                      'resources\llama\llama-server.exe', $native) {
@@ -42,14 +42,14 @@ try {
   }
   Set-Content -LiteralPath (Join-Path $fixture 'd3dcompiler_47.dll') -Value 'Vendor'
   & $verify -Path $fixture -Publisher $publisher
-  & $verify -Path (Join-Path $fixture 'SkyFall.exe') -Publisher $publisher
+  & $verify -Path (Join-Path $fixture 'Aether.exe') -Publisher $publisher
   $nested = Join-Path $fixture 'resources\d3dcompiler_47.dll'
   Set-Content -LiteralPath $nested -Value 'Vendor'
-  Expect-Failure 'SkyFall Test Publisher.*d3dcompiler_47'
+  Expect-Failure 'Aether Test Publisher.*d3dcompiler_47'
   Remove-Item -LiteralPath $nested
   foreach ($kind in 'Unsigned', 'Untimed', 'Vendor') {
     Set-Content -LiteralPath $koffi -Value $kind
-    Expect-Failure 'SkyFall Test Publisher.*koffi.node'
+    Expect-Failure 'Aether Test Publisher.*koffi.node'
   }
   Set-Content -LiteralPath $koffi -Value 'Valid'
   Remove-Item -LiteralPath (Join-Path $fixture $speech)

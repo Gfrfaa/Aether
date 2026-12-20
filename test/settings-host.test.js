@@ -469,7 +469,7 @@ test("the Settings window gets only the Settings calls", async (t) => {
 // frame only. Delete asks in the approval window; no keeps it.
 test("only the Settings window reaches the stored data, and delete asks first", async (t) => {
   const os = require("node:os");
-  const out = fs.mkdtempSync(path.join(os.tmpdir(), "skyfall-export-"));
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), "aether-export-"));
   t.after(() => fs.rmSync(out, { recursive: true, force: true }));
   const answers = [false, true];
   const saves = [];
@@ -498,7 +498,7 @@ test("only the Settings window reaches the stored data, and delete asks first", 
   );
   const summary = await call("summary");
   assert.equal(summary.total, 2);
-  // No, then yes, both through the approval window with SkyFall's words.
+  // No, then yes, both through the approval window with Aether's words.
   assert.equal((await call("delete", "procedures", id)).reason, "kept");
   assert.ok(store.get("procedures", id));
   assert.equal((await call("delete", "procedures", id)).ok, true);

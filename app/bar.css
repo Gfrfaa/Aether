@@ -343,3 +343,10 @@
 .settings-window :focus-visible {
   outline-color: var(--color-iris);
 }
+#auto {
+  white-space: nowrap;
+}
+.windows #command #auto {
+  border-radius: var(--radius-control);
+  font-size: var(--size-caption);
+}

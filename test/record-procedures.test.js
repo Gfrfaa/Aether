@@ -17,7 +17,7 @@ const fakeTitle = "Quarterly plan - Notepad";
 const fakeFile = "Budget 2027.xlsx";
 
 function tempStore() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "skyfall-learn-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aether-learn-"));
   return { dir, store: createStore({ dir }) };
 }
 function fakeTimers() {

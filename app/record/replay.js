@@ -84,7 +84,7 @@ const refuse = (reason, step) => ({
 });
 
 // A stored procedure as a plan to run, or why not. `step` is the 1-based
-// step a refusal is about. Reasons: "invalid" (the record isn't one SkyFall
+// step a refusal is about. Reasons: "invalid" (the record isn't one Aether
 // wrote), "long", "last" (a last-resort step), "unnamed" (only a developer
 // id), "refused" (the registry said no). `tools` is the registry; a test
 // passes another.
@@ -166,7 +166,7 @@ function planOf(record, { tools = registry } = {}) {
     if (tiers.indexOf(step.tier) > tiers.indexOf(tier)) tier = step.tier;
     steps.push(Object.freeze(step));
   }
-  // A blank no step types into is a record SkyFall didn't write.
+  // A blank no step types into is a record Aether didn't write.
   if (blanks.some((b) => !used.has(b.key))) return refuse("invalid");
   // The desktop steps themselves, with a stand-in for each blank, through the
   // same checks every batch passes (validate() and the registry).
@@ -271,8 +271,16 @@ function resolver(plan, { front, window, field, pause, same = () => true }) {
       return null;
     }
   };
-  return async (step, check) => {
+  // The typing step resolved last, for beforeTyping() below.
+  let typing = null;
+  const fits = (focused, planned) =>
+    !!focused &&
+    focused.password === false &&
+    focused.enabled === true &&
+    focused.kind === planned.role;
+  const resolve = async (step, check) => {
     const i = index++;
+    typing = null;
     const planned = plan.steps[i];
     if (!planned) throw new ReplayStop("changed", i + 1);
     if (!same()) throw new ReplayStop("changed", i + 1);
@@ -298,18 +306,30 @@ function resolver(plan, { front, window, field, pause, same = () => true }) {
         focused = await field();
       } catch {}
       await check();
-      if (
-        !focused ||
-        focused.password !== false ||
-        focused.enabled !== true ||
-        focused.kind !== planned.role
-      )
-        throw new ReplayStop("field", i + 1);
+      if (!fits(focused, planned)) throw new ReplayStop("field", i + 1);
     }
     seen[i] = at(window);
+    if (kind === "type") typing = { i, planned, window: seen[i] };
     if (!same()) throw new ReplayStop("changed", i + 1);
     return step;
   };
+  // Final review 1, finding 5: execute() calls this after the approval
+  // question and just before the keys are sent (guard.before's
+  // beforeTyping). The field is read again; a different program, window or
+  // field, or a password field, stops the step before anything is typed.
+  resolve.beforeTyping = async () => {
+    if (!typing) throw new ReplayStop("field", index);
+    const { i, planned } = typing;
+    if (!same()) throw new ReplayStop("changed", i + 1);
+    if (at(front) !== plan.app) throw new ReplayStop("app", i + 1);
+    if (at(window) !== typing.window) throw new ReplayStop("field", i + 1);
+    let focused = null;
+    try {
+      focused = await field();
+    } catch {}
+    if (!fits(focused, planned)) throw new ReplayStop("field", i + 1);
+  };
+  return resolve;
 }
 
 // A dry run: each click's target looked for in the window in front, found

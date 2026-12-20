@@ -13,7 +13,7 @@ const checkpoint = require("../app/checkpoint");
 const { capture, restore, createCheckpoints } = checkpoint;
 
 function folder(t) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "skyfall-fixes-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aether-fixes-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   return dir;
 }

@@ -9,7 +9,7 @@ Each entry gives the options, a recommendation and the safe, reversible choice t
 **Options.**
 
 - (a) No tools: Claude returns JSON steps via `--json-schema`, and the image goes over stdin stream-json.
-- (b) An MCP server run by SkyFall that exposes a `desktop` tool and a `screenshot` tool.
+- (b) An MCP server run by Aether that exposes a `desktop` tool and a `screenshot` tool.
 
 **Recommendation.** (a). It has the smallest surface and gives Claude no tools at all.
 
@@ -19,9 +19,9 @@ Each entry gives the options, a recommendation and the safe, reversible choice t
 
 **Background.** The docs say it will, and bare mode ignores the subscription sign-in. No opt-out is documented.
 
-**Taken meanwhile.** SkyFall never passes `--bare`, strips `CLAUDE_CODE_SIMPLE`, and stops with a plain message if a run isn't on the subscription. If the default changes, Claude requests will stop working rather than bill an API key. Nothing needs deciding now.
+**Taken meanwhile.** Aether never passes `--bare`, strips `CLAUDE_CODE_SIMPLE`, and stops with a plain message if a run isn't on the subscription. If the default changes, Claude requests will stop working rather than bill an API key. Nothing needs deciding now.
 
-## Q3 · Should SkyFall's duplicate-prevention also stop other providers' steps?
+## Q3 · Should Aether's duplicate-prevention also stop other providers' steps?
 
 **Background.** D5's task rule refuses every input step after an input step ends `unverified`. The verifier can't read field values yet, so typing often ends `unverified`. Enforced for every AI, it would stop each existing provider's "type, then press Enter" (test/windows-handover.test.js shows it).
 
@@ -37,7 +37,7 @@ Each entry gives the options, a recommendation and the safe, reversible choice t
 
 ## Q4 · Spoken "stop" on the OpenAI Realtime voice path
 
-**Background.** With an OpenAI Realtime key, audio goes straight to OpenAI and SkyFall gets no transcript, so it can't recognise a spoken "stop" locally. A fix was built: ask OpenAI for input transcription and hold each voice action until the transcript arrives.
+**Background.** With an OpenAI Realtime key, audio goes straight to OpenAI and Aether gets no transcript, so it can't recognise a spoken "stop" locally. A fix was built: ask OpenAI for input transcription and hold each voice action until the transcript arrives.
 
 **Why it was reverted** (`1cb23ee`, reverted). The transcription is billed extra, and every voice action waited up to 2 seconds.
 
@@ -137,7 +137,7 @@ From [08-plan-7-8-9-device.md](../prompts/08-plan-7-8-9-device.md), 2026-12-20. 
 **Options.**
 
 - (a) Claude's yes makes a step verified.
-- (b) Claude's answer can only lower confidence or add a note ("Claude thinks this worked"); the verdict and the D5 lock stay SkyFall's.
+- (b) Claude's answer can only lower confidence or add a note ("Claude thinks this worked"); the verdict and the D5 lock stay Aether's.
 
 **Recommendation.** (b).
 
@@ -192,12 +192,12 @@ From [08-plan-7-8-9-device.md](../prompts/08-plan-7-8-9-device.md), 2026-12-20. 
 
 ## Q16 · What the researcher may read
 
-**Background.** Reading "content I point it at" sends that content to Claude. Fetching a web page would also be a new network destination for SkyFall.
+**Background.** Reading "content I point it at" sends that content to Claude. Fetching a web page would also be a new network destination for Aether.
 
 **Options.**
 
 - (a) Text you paste or a file you pick in a file dialog, with a size cap.
-- (b) Also web pages SkyFall fetches itself.
+- (b) Also web pages Aether fetches itself.
 
 **Recommendation.** (a). Its reply is text only and can never become steps.
 
@@ -205,7 +205,7 @@ From [08-plan-7-8-9-device.md](../prompts/08-plan-7-8-9-device.md), 2026-12-20. 
 
 ## Q17 · Speed test
 
-**Background.** A speed test sends traffic to a server. SkyFall has no such destination today.
+**Background.** A speed test sends traffic to a server. Aether has no such destination today.
 
 **Options.**
 
@@ -221,17 +221,17 @@ From [08-plan-7-8-9-device.md](../prompts/08-plan-7-8-9-device.md), 2026-12-20. 
 
 **Background.** winget needs source and licence agreements accepted, and many installers raise Windows' own prompt.
 
-**Recommendation.** Show the agreement link in the preview and pass the accept flags only after you approve that install. If an installer raises the administrator prompt, you answer it; SkyFall does not touch it and reports the result afterwards.
+**Recommendation.** Show the agreement link in the preview and pass the accept flags only after you approve that install. If an installer raises the administrator prompt, you answer it; Aether does not touch it and reports the result afterwards.
 
 **Taken meanwhile.** That.
 
 ## Q19 · Windows Task Scheduler
 
-**Background.** "Use Windows' own scheduling" could mean entries in Task Scheduler that start SkyFall. That is a new thing left on your system.
+**Background.** "Use Windows' own scheduling" could mean entries in Task Scheduler that start Aether. That is a new thing left on your system.
 
 **Options.**
 
-- (a) Schedules run only while SkyFall is running (it starts at sign-in), using Windows' wake, charger and unlock events.
+- (a) Schedules run only while Aether is running (it starts at sign-in), using Windows' wake, charger and unlock events.
 - (b) Also register Task Scheduler entries.
 
 **Recommendation.** (a).
@@ -252,7 +252,7 @@ From [08-plan-7-8-9-device.md](../prompts/08-plan-7-8-9-device.md), 2026-12-20. 
 
 **Options.**
 
-- (a) Store the request's words, as given to SkyFall.
+- (a) Store the request's words, as given to Aether.
 - (b) Store only tool names and outcomes.
 
 **Recommendation.** (a), with private sessions left to Phase 5, and never text typed into other apps.
@@ -287,7 +287,7 @@ From [08-plan-7-8-9-device.md](../prompts/08-plan-7-8-9-device.md), 2026-12-20. 
 
 **Background.** Section 04 of the Phases 7 to 9 prompt says a foreground task asks for the lease and waits while you type, move the mouse or have a full-screen app in front. The builder kept today's rule for your own request: it doesn't wait, typing while it works is a takeover, and a full-screen app never holds back a command you asked for. The wait (0.4 seconds of quiet in a row, LEASE-3) is wired for queued tasks (7A) only. Found in the T1 and T3 review.
 
-**Recommendation.** Keep it. You just asked, so waiting for you to stop typing would mostly wait for the words you typed to SkyFall; a takeover already stops it the moment you type into another app.
+**Recommendation.** Keep it. You just asked, so waiting for you to stop typing would mostly wait for the words you typed to Aether; a takeover already stops it the moment you type into another app.
 
 **Taken meanwhile.** That.
 
@@ -328,3 +328,45 @@ From [08-plan-7-8-9-device.md](../prompts/08-plan-7-8-9-device.md), 2026-12-20. 
 **Taken meanwhile.** (a), with SECURITY.md noting that (b) is a precondition for Tier 2 schedules.
 
 **Built (A1, 2026-12-20).** (b), slightly stricter: only a schedule whose every tool only reads keeps the task-sheet button; anything else (Tier 1 included) is approved in the review window with the same hash (PRODUCT SCHEDASK-1 to 3).
+
+## Q29 · An autonomous mode that works without asking (owner, 2026-12-20)
+
+The owner asked: "add an autonomous mode where it works without asking me." Not built: prompt 15 allows no new features until steps 1 to 7 are done, and it collides with the standing rules (mandatory reviews stay; no timer, model reply or synthetic event can approve; no automatic replay of clicks or typing; D5).
+
+Proposed design for the owner to accept, change or refuse:
+
+- **Only the person turns it on**, by typing it, for one named task or for a time they choose (for example 30 minutes), with a visible always-on indicator and Stop that ends it at once. It ends on its own at the limit, on sleep, on restart and on any takeover.
+- **What it may do without a question:** reads, Tier 1 changes, and steps in the person's own saved procedures and playbooks that they listed when turning it on.
+- **What it never skips, in any mode:** Tier 2 and Tier 3 operations, send, delete, pay and sign-in type steps, passwords, UAC and Windows Security, anything marked last-resort, an ambiguous target, an unexpected window, the emergency stop, and the NEVER-list.
+- **Safety:** each step is still checked, located and rechecked just before input; the first failure stops it; nothing is retried; every step goes in the journal; text from the screen, files or the web can never turn it on or widen it.
+- Slot: after the build is proven on the laptop, with its own prompt, review and laptop row.
+
+### Q29 owner answer, 2026-12-20
+
+"I want autonomous mode to not ask me for permission unless absolutely absolutely necessary, not some small thing like accessing an app or writing an email or downloading something."
+
+Accepted as the direction. Updated design, for the owner to confirm once:
+- **No question in autonomous mode:** opening and using apps, reading, drafting and saving (including writing an email as a draft), downloading a file to the Downloads folder without running it, Tier 1 changes, steps from the person's own procedures and playbooks, and anything reversible that stays on this computer.
+- **Still asks, always ("absolutely necessary"):** sending anything to another person or service (send the email, post, submit a form), spending money, deleting or overwriting files that cannot be recovered, running a downloaded installer or any software install outside winget, the Store or Windows Update, passwords, sign-in, UAC and Windows Security, Tier 2 power operations (restart, shut down, sign out), Tier 3 admin operations, last-resort or ambiguous targets, an unexpected window, and the NEVER-list. These cannot be turned off, because they are the hard rules (consent, no automatic approval, D5).
+- Stays: only the person turns it on, with a visible indicator, a time limit, Stop, and a journal of everything it did; text from the screen, files or the web can never turn it on or widen it.
+- Build slot: first new feature after the laptop results (prompt 15, step 8), with its own prompt, review and laptop row.
+
+## Voice, owner feedback 2026-12-20
+
+"It mishears me and the voice is slow." Plan: add a voice check to the laptop kit that records a few of the owner's phrases and times the whole path (end of speech to text on screen, and to first spoken word), run `scripts/voice-measure.js` on the owner's recordings for `base`, `small` and `medium`, then pick the model and fix the slow step from the numbers (D22). No accuracy or speed claim before it is measured.
+
+### Q29 owner update, 2026-12-20 (second message)
+
+"Let it send stuff to other people. It can't spend money, it can't delete stuff, it can download, it can sign in, it can't shut down and etc., yes, retry and let it."
+
+Applied to the autonomous-mode design:
+- **Allowed without a question:** sending to other people (email, messages, posts, forms), downloading (not running installers), plus everything in the earlier allowed list. Each send goes in the journal with the recipient name and a time, never the body, and the person can set a cap per run.
+- **Never, in any mode:** spending money; deleting or overwriting what cannot be recovered; shutting down, restarting, signing out; installs outside winget, the Store or Windows Update; Tier 3 admin operations; the NEVER-list.
+- **Sign-in (needs the owner's confirmation):** the app can use apps and sites the person is already signed in to and can open a sign-in page. It cannot type or store passwords, read saved passwords, or click UAC, Windows Security or sign-in prompts: that is the owner's own rule from the Phases 7 to 9 prompt. Say so if this is to change, knowing that any password the app typed would pass through its helpers and logs.
+- **Retry (needs the owner's confirmation):** AGENTS.md says no automatic retries of clicks or typing. Proposed: it may re-read the screen, re-locate a target and re-plan with Claude after a failure, and retry read-only steps, but never repeats a click, a keystroke or a send by itself, because a repeat could double-send or double-click something real.
+
+### Q29 decided, 2026-12-20
+
+The owner confirmed both open points ("Yes"): (1) sign-in stays as proposed: the app uses what the person is already signed in to and may open a sign-in page, but never types or stores passwords and never clicks UAC, Windows Security or sign-in prompts; (2) retry stays as proposed: it may re-read the screen, locate again, re-plan with Claude and retry read-only steps, but never repeats a click, keystroke or send by itself. Q29 is decided. Build slot: first new feature after the laptop results, with its own prompt, review and laptop row.
+
+**Built 2026-12-20:** `app/autonomy.js` and its wiring, PRODUCT.md AUTO-1 to AUTO-9, LAPTOP.md rows 98 to 101. Untested on Windows.

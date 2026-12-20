@@ -6,7 +6,7 @@ const { basename, join } = require("node:path");
 const { setTimeout: delay } = require("node:timers/promises");
 const { wave } = require("./speech");
 
-// Models SkyFall may load, each pinned by the SHA-256 of its file. Only the
+// Models Aether may load, each pinned by the SHA-256 of its file. Only the
 // base model is verified. A `null` digest is a place held for a larger model
 // (DECISIONS D22): it refuses to load until the owner's own numbers from
 // scripts/voice-measure.js show it is better and the real digest is added here.
@@ -33,7 +33,7 @@ function modelFor(name = defaultModel) {
 // scripts/whisper.js builds these files for the installer.
 const { file: model, digest: modelDigest } = models[defaultModel];
 // The hint Whisper hears before a clip (DECISIONS D22 step 3). It is made only
-// from words the person added in Settings and SkyFall's own list of app
+// from words the person added in Settings and Aether's own list of app
 // names. It takes nothing else: screen text, file names, history and replies
 // never reach it. Each word is short and plain, so it can't read as a command.
 const hintLimit = 300;
@@ -90,7 +90,7 @@ function freePort() {
   });
 }
 
-// Runs a packaged server for as long as SkyFall is open. It starts on first
+// Runs a packaged server for as long as Aether is open. It starts on first
 // use, and a later request restarts it if it has stopped.
 class PackagedServer {
   constructor(
@@ -112,7 +112,7 @@ class PackagedServer {
   }
   // Resolves to the address of a server that has already proved it works.
   start() {
-    if (this.closed) return Promise.reject(Error("SkyFall is closing."));
+    if (this.closed) return Promise.reject(Error("Aether is closing."));
     // A process that was told to stop is dead, even if Windows hasn't said so
     // yet. Never hand out its address.
     if (this.url && this.child?.killed) this.url = null;
@@ -134,18 +134,18 @@ class PackagedServer {
           this.programs = this.programs.slice(1);
       }
     }
-    throw failure ?? Error("SkyFall is closing.");
+    throw failure ?? Error("Aether is closing.");
   }
   async open(program) {
     const port = await freePort();
-    if (this.closed) throw Error("SkyFall is closing.");
+    if (this.closed) throw Error("Aether is closing.");
     // Web pages can send requests to a local port, so the path is a secret.
     const path = "/" + randomBytes(16).toString("hex");
     const url = "http://127.0.0.1:" + port + path;
     const child = this.spawn(join(this.dir, program), this.args(port, path), {
       cwd: this.folder(),
       windowsHide: true,
-      // The server exits when this pipe closes, even if SkyFall crashes.
+      // The server exits when this pipe closes, even if Aether crashes.
       stdio: ["pipe", "ignore", "ignore"],
     });
     this.child = child;
@@ -215,11 +215,11 @@ class WhisperServer extends PackagedServer {
   constructor(dir, { speechModel, file, words, apps, ...options } = {}) {
     super(dir, options);
     // The person's own words (a function, so a change in Settings applies at
-    // once) and SkyFall's app names. See hintFor.
+    // once) and Aether's app names. See hintFor.
     this.words = typeof words === "function" ? words : () => words ?? [];
     this.apps = Array.isArray(apps) ? apps : [];
     // `file` is for scripts/voice-measure.js only: a plain name in this folder
-    // that isn't pinned. SkyFall itself passes `speechModel`.
+    // that isn't pinned. Aether itself passes `speechModel`.
     if (file !== undefined) {
       if (
         typeof file !== "string" ||

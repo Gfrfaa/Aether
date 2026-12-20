@@ -22,6 +22,7 @@ const calls = [
   "connectClaude",
   "disconnectClaude",
   "cancelClaudeLogin",
+  "setupItems",
 ];
 const storeActs = ["summary", "list", "delete", "clear", "export"];
 contextBridge.exposeInMainWorld("sky", {

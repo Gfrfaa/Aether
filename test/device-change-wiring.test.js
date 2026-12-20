@@ -108,7 +108,7 @@ test("off Windows nothing changes, and the stop and quit end the change helper",
   await untilEnded(linux);
   assert.match(
     JSON.stringify(lastEnd(linux)),
-    /SkyFall changes device settings on Windows only\./,
+    /Aether changes device settings on Windows only\./,
   );
   assert.deepEqual(changer.log.changes, []);
   assert.deepEqual(linux.opened, []);

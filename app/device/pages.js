@@ -1,4 +1,4 @@
-// The Settings pages SkyFall may open (DM2, DEVICE-12), by their ms-settings:
+// The Settings pages Aether may open (DM2, DEVICE-12), by their ms-settings:
 // name. Fixed: a page is picked from this table, never built from what a
 // request says. Each value is where the page is in Settings, in Windows' own
 // words. Pure, and required by app/tools/builtin.js, so it loads nothing.
@@ -16,7 +16,7 @@ module.exports = Object.freeze({
   bluetooth: "Settings › Bluetooth & devices",
   "network-wifi": "Settings › Network & internet › Wi-Fi",
   "network-mobilehotspot": "Settings › Network & internet › Mobile hotspot",
-  // DM3: Tier 2 settings SkyFall doesn't change itself (Q13 a, plan DM3 e).
+  // DM3: Tier 2 settings Aether doesn't change itself (Q13 a, plan DM3 e).
   startupapps: "Settings › Apps › Startup",
   dateandtime: "Settings › Time & language › Date & time",
   regionformatting: "Settings › Time & language › Language & region",

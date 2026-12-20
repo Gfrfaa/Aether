@@ -10,9 +10,9 @@ const { names } = require("./store");
 //
 // It can read, delete and export. It can't add or change a record, so no
 // window, page, file, screen text or model reply can write to the store
-// through it (MEMORY-1). A list shows SkyFall's own words for the codes it
+// through it (MEMORY-1). A list shows Aether's own words for the codes it
 // stores, a time and an id; never a stored value it didn't choose words for.
-// Delete asks first through the approval window, with SkyFall's own words;
+// Delete asks first through the approval window, with Aether's own words;
 // no, Stop, a timeout, a closed window or a question already open keeps
 // everything. Export writes to a file the person picks in Windows's own save
 // dialog: the page never names a path and never learns it.
@@ -32,11 +32,14 @@ const labels = {
   suggestions: "Suggestion history",
   // DM6: the person's own playbooks.
   playbooks: "Playbooks",
+  // DM7: the apps a mode closes, and the mode on now.
+  modes: "Modes",
+  modeOn: "Mode on",
   notes: "Notes",
 };
 // The fields a list reads, per collection. Each is a code or a count, except
 // a procedure's name, which the person typed themselves (LEARN-12), and a
-// schedule's procedure and a journal entry's tool, which are SkyFall's own
+// schedule's procedure and a journal entry's tool, which are Aether's own
 // tool names.
 const shown = Object.freeze({
   tasks: ["status", "steps"],
@@ -46,10 +49,17 @@ const shown = Object.freeze({
   journal: ["tool", "outcome"],
   suggestions: ["kind", "outcome"],
   playbooks: ["name", "steps"],
+  modes: ["mode"],
+  modeOn: ["mode"],
   // A note's own words are shown by the Memory screen (M2); this list shows
   // only what kind it is.
   notes: ["kind"],
 });
+const modeWords = {
+  gaming: "Gaming",
+  presentation: "Presentation",
+  quiet: "Quiet",
+};
 const statusWords = {
   done: "Done",
   failed: "Failed",
@@ -92,13 +102,13 @@ const outcomeWords = {
 };
 const results = {
   kept: "Nothing deleted.",
-  busy: "SkyFall is working. Try again when it’s done.",
+  busy: "Aether is working. Try again when it’s done.",
   failed: "Couldn’t delete. Nothing changed.",
   missing: "That’s already gone.",
   together: "Device changes are deleted all together.",
   empty: "There’s nothing to delete.",
   cancelled: "Nothing exported.",
-  refused: "Pick a file outside SkyFall’s own folder.",
+  refused: "Pick a file outside Aether’s own folder.",
   exportFailed: "Couldn’t export. Nothing was saved.",
 };
 
@@ -178,6 +188,11 @@ function createStoredData({
           Array.isArray(record.steps) ? record.steps.length : undefined,
         );
         break;
+      // Which mode, in Aether's words (DM7).
+      case "modes":
+      case "modeOn":
+        out.title = tr(modeWords[record.mode] ?? "Modes");
+        break;
     }
     return out;
   }
@@ -256,9 +271,9 @@ function createStoredData({
     const yes = await ask(
       name === "all"
         ? {
-            title: tr("Delete everything SkyFall keeps?"),
+            title: tr("Delete everything Aether keeps?"),
             details: tr(
-              "{count} entries in task history, schedules, saved procedures, device changes and suggestions. This can’t be undone.",
+              "{count} entries in task history, schedules, saved procedures and their earlier versions, playbooks, device changes, suggestions and notes. This can’t be undone.",
               { count },
             ),
             yes: tr("Delete"),
@@ -286,7 +301,7 @@ function createStoredData({
     const day = new Date(now()).toISOString().slice(0, 10);
     let file;
     try {
-      file = await saveTo("skyfall-" + name + "-" + day + ".json");
+      file = await saveTo("aether-" + name + "-" + day + ".json");
     } catch {
       file = null;
     }

@@ -130,7 +130,7 @@ test("a recording starts only from the person's own command", async () => {
   const result = await r.begin();
   assert.deepEqual(result, { ok: true, app: "notepad" });
   assert.equal(r.recording.view().state, "recording");
-  // The helper was told SkyFall's own process, so it never picks the bar.
+  // The helper was told Aether's own process, so it never picks the bar.
   assert.deepEqual(r.desk.asked[0], { id: 1, kind: "watch", self: 77 });
   // A second start while one runs is refused.
   assert.equal((await r.recording.start({ origin: "owner" })).reason, "busy");
@@ -497,7 +497,7 @@ test("main.js starts a recording only from the bar's typed command, and ends it 
     main,
     /resources\.own\("recording", \(\) => recording\.cancel\("quit"\)\)/,
   );
-  // SkyFall's own input never runs while it is recording the person.
+  // Aether's own input never runs while it is recording the person.
   assert.match(inBody("runBatch"), /recording\.active\(\)/);
 });
 

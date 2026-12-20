@@ -32,7 +32,7 @@ const keys = () =>
     .splice(0)
     .map((b) => ({ vk: b.readUInt16LE(8), up: !!(b.readUInt32LE(12) & 2) }));
 
-test("nothing is sent when SkyFall holds nothing", () => {
+test("nothing is sent when Aether holds nothing", () => {
   sent.length = 0;
   driver.releaseHeld();
   assert.deepEqual(sent, []);

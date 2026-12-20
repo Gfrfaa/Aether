@@ -10,7 +10,7 @@ permissions:
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   desktop:
@@ -58,8 +58,35 @@ jobs:
         shell: bash
         run: |
           case "$RUNNER_OS" in
-            macOS) folder=(dist/mac*/SkyFall.app/Contents/Resources/whisper) ;;
+            macOS) folder=(dist/mac*/Aether.app/Contents/Resources/whisper) ;;
             Windows) folder=(dist/win-unpacked/resources/whisper) ;;
           esac
           npm run test:whisper -- "${folder[0]}"
           npm run test:llama -- "$(dirname "${folder[0]}")/llama"
+      - name: Build the unsigned personal Windows installer and zip
+        # No certificate, no publishing, no secrets. The result is for one
+        # person's own laptop. Windows SmartScreen will warn about it.
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
+        run: |
+          npx electron-builder --win nsis zip --x64 --publish never
+          $files = Get-ChildItem dist -File | Where-Object { $_.Name -match '^Aether-.*-win-x64(-Setup\.exe|\.zip)$' }
+          if (@($files | Where-Object Extension -eq '.exe').Count -ne 1) { throw "Expected one installer" }
+          $files | Get-FileHash -Algorithm SHA256 |
+            ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } |
+            Set-Content -Encoding ascii dist/SHA256SUMS.txt
+          Get-Content dist/SHA256SUMS.txt
+      - name: Upload the unsigned Windows package
+        if: runner.os == 'Windows'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: aether-windows-x64-unsigned
+          retention-days: 14
+          compression-level: 0
+          if-no-files-found: error
+          path: |
+            dist/Aether-*-win-x64-Setup.exe
+            dist/Aether-*-win-x64.zip
+            dist/SHA256SUMS.txt

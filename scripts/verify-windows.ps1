@@ -1,5 +1,5 @@
 # Verify one installer or a complete extracted Windows x64 package.
-# -Publisher is the name on SkyFall's own code-signing certificate. It has
+# -Publisher is the name on Aether's own code-signing certificate. It has
 # no default, so a release is never checked against someone else's name.
 param(
   [Parameter(Mandatory)][string]$Path,
@@ -48,11 +48,11 @@ if (!$item.PSIsContainer) {
 $root = $item.FullName
 $required = @{}
 foreach ($name in @(
-  'SkyFall.exe',
+  'Aether.exe',
   'dxcompiler.dll',
   'd3dcompiler_47.dll',
   'ffmpeg.dll',
-  'SkyFall_wer.dll',
+  'Aether_wer.dll',
   'vk_swiftshader.dll',
   'vulkan-1.dll',
   'resources\whisper\whisper-server.exe',

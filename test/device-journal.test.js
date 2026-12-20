@@ -8,7 +8,7 @@ const { createJournal, outcomes } = require("../app/device/journal");
 const { createChanges } = require("../app/device/changes");
 
 function folder(t) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "skyfall-journal-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aether-journal-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   return dir;
 }
@@ -93,7 +93,7 @@ test("an intended entry with no outcome is marked unknown at start, once (S5)", 
   journal.intend({ tool: "display.set_brightness", tier: 1 });
   const kept = journal.intend({ tool: "sound.set_mute", tier: 1 });
   journal.finish(kept, { outcome: "done", undoable: true });
-  // SkyFall crashed between the change and its outcome. Next start:
+  // Aether crashed between the change and its outcome. Next start:
   const again = createJournal(createStore({ dir }));
   assert.equal(again.settle(), 1);
   assert.equal(again.settle(), 0, "only once");

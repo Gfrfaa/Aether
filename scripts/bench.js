@@ -10,7 +10,7 @@
 // sends the local commands "scroll down" and "scroll up" to whatever window
 // is in front, so keep a harmless page or an empty document open.
 // Nothing is sent anywhere. The result stays in the file you choose.
-process.env.SKYFALL_PERF = "1";
+process.env.AETHER_PERF = "1";
 const { app, BrowserWindow } = require("electron");
 const fs = require("node:fs");
 const os = require("node:os");
@@ -30,11 +30,11 @@ const skipped = new Set(option("--skip", "").split(",").filter(Boolean));
 const out = path.resolve(
   option(
     "--out",
-    "skyfall-bench-" + new Date().toISOString().replace(/[:.]/g, "-") + ".json",
+    "aether-bench-" + new Date().toISOString().replace(/[:.]/g, "-") + ".json",
   ),
 );
 
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), "skyfall-bench-"));
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aether-bench-"));
 app.setPath("userData", dir);
 if (!setupOnly)
   fs.writeFileSync(
@@ -55,7 +55,7 @@ const notes = {};
 const gpu = {};
 const processes = {};
 
-// Windows only: the GPU engines' utilisation for SkyFall's processes, read
+// Windows only: the GPU engines' utilisation for Aether's processes, read
 // from the system's performance counters for five seconds. Untested until it
 // runs on the target laptop; a failure is recorded, never fatal.
 function gpuUtilisation() {

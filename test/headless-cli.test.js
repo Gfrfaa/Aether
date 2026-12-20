@@ -924,7 +924,7 @@ test("typing aimed at the terminal that approves it sends nothing", async () => 
   });
   assert.equal(await run.code, 1);
   assert.deepEqual(d.log, []);
-  assert.match(run.stderr(), /type into the terminal running SkyFall/);
+  assert.match(run.stderr(), /type into the terminal running Aether/);
 });
 
 test("focus moving away mid-batch stops the remaining typing", async () => {
@@ -989,7 +989,7 @@ test("a launcher that leaves the terminal focused gets no typing", async () => {
   assert.deepEqual(launched, ["notes"]);
   assert.deepEqual(typedInto(d), []);
   assert.deepEqual(review.shown[1], [{ action: "type", text: "hunter2" }]);
-  assert.match(run.stderr(), /type into the terminal running SkyFall/);
+  assert.match(run.stderr(), /type into the terminal running Aether/);
 });
 
 test("an unreadable focus after approval sends no typing", async () => {
@@ -1600,7 +1600,7 @@ test("the pointer is checked again after the last look at the target", async () 
 // The sensitive-app rule. The CLI has no settings, so the defaults apply.
 const keepass = { id: "C:\\Program Files\\KeePass\\KeePass.exe" };
 const notepad = { id: "C:\\Windows\\notepad.exe", name: "Notepad" };
-const refusedKeePass = "SkyFall doesn’t look at or control KeePass.\n";
+const refusedKeePass = "Aether doesn’t look at or control KeePass.\n";
 
 test("--exclude is repeated and checked before anything runs", async () => {
   assert.deepEqual(
@@ -1649,7 +1649,7 @@ test("in front of an excluded app no input is sent, a built-in command's include
   });
   assert.equal(await mac.code, 1);
   assert.deepEqual(mac.acts, []);
-  assert.equal(mac.stderr(), "SkyFall doesn’t look at or control Bitwarden.\n");
+  assert.equal(mac.stderr(), "Aether doesn’t look at or control Bitwarden.\n");
   // A model batch is refused whole before its first step and its prompt.
   const model = harness({
     argv: ["fill", "the", "form"],
@@ -1741,7 +1741,7 @@ test("an app added with --exclude is left alone too", async () => {
   });
   assert.equal(await run.code, 1);
   assert.deepEqual(run.acts, []);
-  assert.equal(run.stderr(), "SkyFall doesn’t look at or control Notepad.\n");
+  assert.equal(run.stderr(), "Aether doesn’t look at or control Notepad.\n");
   const other = harness({
     argv: ["scroll", "down"],
     platform: "win32",

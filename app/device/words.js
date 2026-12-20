@@ -11,7 +11,7 @@ const {
 const { fits } = require("../controls/device-change");
 
 // Settings Windows gives no supported way to change (Q7 default (a)): the
-// words name the setting, and SkyFall opens its page. Never a registry write.
+// words name the setting, and Aether opens its page. Never a registry write.
 const unsupported = [
   [
     /^(?:turn|switch) (?:on|off) (?:the )?night ?light$|^night ?light(?: on| off)?$/,
@@ -58,7 +58,7 @@ const unsupported = [
     "sound",
     "The default sound device",
   ],
-  // DM3: Tier 2 settings SkyFall opens rather than changes. A start-up
+  // DM3: Tier 2 settings Aether opens rather than changes. A start-up
   // switch is an undocumented value in your registry (Q13 a); the time zone
   // and region are left to Windows' own page; Windows has no supported way
   // for an app to unpair a device.

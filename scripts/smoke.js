@@ -551,7 +551,7 @@ app
       check(
         `$("sheet").dataset.kind === "notice" && $("sheet").innerText.includes(${JSON.stringify(text)})`,
       );
-    // SkyFall says that it updates itself before it asks GitHub anything. The
+    // Aether says that it updates itself before it asks GitHub anything. The
     // message never covers Settings or what someone is typing.
     {
       const shown = `!$("sheet").hidden && $("sheet").dataset.kind === "offer"`;
@@ -707,7 +707,7 @@ app
         return inside && visible;
       })`),
     );
-    // SkyFall's own pointer: one at a time, with its tip on the exact place.
+    // Aether's own pointer: one at a time, with its tip on the exact place.
     overlay.webContents.send("mark", { action: "pointer", x: 100, y: 100 });
     overlay.webContents.send("mark", { action: "pointer", x: 500, y: 400 });
     overlay.webContents.send("mark", { action: "tap" });
@@ -1340,7 +1340,7 @@ app
         await until(() => displayAnswers.length === 3, "a refusal");
         assert.equal(displayAnswers[2], null);
         await check(
-          'window.shareError === "SkyFall couldn’t see the screen." && !opening',
+          'window.shareError === "Aether couldn’t see the screen." && !opening',
         );
       } finally {
         desktopCapturer.getSources = getSources;
@@ -1428,7 +1428,7 @@ app
     }
     // The bar and its settings follow the language of the computer.
     // The Windows bar asks without the ellipsis the other platforms use.
-    const ask = process.platform === "win32" ? "Ask SkyFall" : "Ask SkyFall…";
+    const ask = process.platform === "win32" ? "Ask Aether" : "Ask Aether…";
     for (const [locale, language] of [
       ["ko-KR", "ko"],
       ["zh-Hans", "zh-Hans"],
@@ -1454,7 +1454,7 @@ app
       entries({ tr: (text) => text, keys: [], settings: true }).at(-1).id,
       "quit",
     );
-    // Every window has to close first. One that refuses keeps SkyFall running.
+    // Every window has to close first. One that refuses keeps Aether running.
     const quitting = new Promise((resolve) =>
       app.once("will-quit", (event) => {
         event.preventDefault();

@@ -173,10 +173,10 @@ const screens = {
       copy(
         tr("Your computer, by voice"),
         tr(
-          "Say what you want, or type it. SkyFall sees your screen and does the clicking.",
+          "Say what you want, or type it. Aether sees your screen and does the clicking.",
         ),
       ),
-      foot(primary(tr("Set up SkyFall"), after)),
+      foot(primary(tr("Set up Aether"), after)),
     );
     demo(text, canvas, mark, stop);
   },
@@ -213,12 +213,12 @@ const screens = {
             tr("The microphone is off"),
             tr(
               mac()
-                ? "Wrong button? Easy to fix. macOS only asks once, so the switch is now in System Settings. SkyFall takes you straight to it."
-                : "Windows keeps the switch in Settings. SkyFall takes you straight to it.",
+                ? "Wrong button? Easy to fix. macOS only asks once, so the switch is now in System Settings. Aether takes you straight to it."
+                : "Windows keeps the switch in Settings. Aether takes you straight to it.",
             ),
           )
         : copy(
-            tr("Let SkyFall hear you"),
+            tr("Let Aether hear you"),
             tr(
               mac()
                 ? "Press the button, then choose Allow when your Mac asks. Your speech turns into text right on this Mac."
@@ -375,7 +375,7 @@ const screens = {
     show(
       copy(
         tr("Connecting ChatGPT"),
-        tr("SkyFall handles each of these for you."),
+        tr("Aether handles each of these for you."),
         true,
       ),
       h(".card.in.d2", null, add, progress, sign, pick),
@@ -416,7 +416,7 @@ const screens = {
       pick.state("ok", modelName(best.id));
       view.querySelector("h1").textContent = tr("ChatGPT is connected");
       $("sub").textContent = tr(
-        "SkyFall picked {model}. You can change it in Settings.",
+        "Aether picked {model}. You can change it in Settings.",
         { model: modelName(best.id) },
       );
       next.disabled = false;
@@ -506,7 +506,7 @@ const screens = {
         );
         if (!state.supported) {
           $("sub").textContent = tr(
-            "This needs the SkyFall app for macOS or Windows. Connect Ollama or another server instead.",
+            "This needs the Aether app for macOS or Windows. Connect Ollama or another server instead.",
           );
           next.textContent = tr("Choose another way");
           next.onclick = () => go("ai");
@@ -604,7 +604,7 @@ const screens = {
               )
             : service
               ? tr(
-                  "Encrypted on {computer}. Only ever sent to {service}, never to SkyFall.",
+                  "Encrypted on {computer}. Only ever sent to {service}, never to Aether.",
                   { computer: here(), service: service.name },
                 )
               : tr(
@@ -652,7 +652,7 @@ const screens = {
           ".from",
           null,
           known.unknown
-            ? tr("SkyFall doesn’t recognize this key. It works with keys from")
+            ? tr("Aether doesn’t recognize this key. It works with keys from")
             : tr("Works with keys from these. Choose one to get a key."),
           h(
             ".chips",
@@ -676,7 +676,7 @@ const screens = {
       copy(
         tr("Paste your API key"),
         tr(
-          "SkyFall works out who it’s from and suggests a model. You’ll find more in Settings.",
+          "Aether works out who it’s from and suggests a model. You’ll find more in Settings.",
         ),
         true,
       ),
@@ -905,7 +905,7 @@ const screens = {
     const heading = all
       ? [
           "You’re in control",
-          "Say or press Stop at any time to end what SkyFall is doing.",
+          "Say or press Stop at any time to end what Aether is doing.",
         ]
       : trouble === "later"
         ? [
@@ -913,9 +913,9 @@ const screens = {
             "You can turn it on now, or carry on and do it later.",
           ]
         : [
-            "Let SkyFall help on screen",
+            "Let Aether help on screen",
             mac()
-              ? "macOS asks you to allow two things. Drag SkyFall into each list and you’re done."
+              ? "macOS asks you to allow two things. Drag Aether into each list and you’re done."
               : "Your desktop asks once. Pick a screen, turn on remote interaction, then press Share.",
           ];
     show(
@@ -928,14 +928,14 @@ const screens = {
           tr("Click and type"),
           tr("Only when you ask for something"),
           input,
-          tr("Off. SkyFall can explain and point, but can’t click."),
+          tr("Off. Aether can explain and point, but can’t click."),
         ),
         row(
           "scr",
           tr("See your screen"),
           tr("To find the right button, and to check its work"),
           screen,
-          tr("Off. SkyFall can’t find things on your screen."),
+          tr("Off. Aether can’t find things on your screen."),
         ),
       ),
       all
@@ -1045,7 +1045,7 @@ const screens = {
         keys.length > 0 && on(keys.join(mac() ? " " : " + ")),
       ),
       copy(
-        tr("SkyFall is ready"),
+        tr("Aether is ready"),
         keys.length
           ? tr(
               mac()
@@ -1057,7 +1057,7 @@ const screens = {
       ),
       foot(
         prefs.startAtLoginAvailable && toggle,
-        primary(tr("Start using SkyFall"), () => sky.invoke("setup", "finish")),
+        primary(tr("Start using Aether"), () => sky.invoke("setup", "finish")),
       ),
     );
   },
@@ -1214,14 +1214,14 @@ const tasks = [
   {
     ask: "How do I make text bigger?",
     text: "Ask how, and it shows you where to click.",
-    done: ["There it is", "Click it yourself, or ask SkyFall to do it."],
+    done: ["There it is", "Click it yourself, or ask Aether to do it."],
   },
   {
     ask: "Put my screenshots in a folder",
     text: "Before it moves, sends or buys anything, it checks with you.",
     done: [
       "That’s all it takes",
-      "SkyFall always asks before a step like that.",
+      "Aether always asks before a step like that.",
     ],
   },
 ];

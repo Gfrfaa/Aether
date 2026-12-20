@@ -259,6 +259,7 @@ contextBridge.exposeInMainWorld("sky", {
         "connectClaude",
         "disconnectClaude",
         "cancelClaudeLogin",
+        "setupItems",
       ].includes(name)
     )
       return ipc.invoke(name, ...args);

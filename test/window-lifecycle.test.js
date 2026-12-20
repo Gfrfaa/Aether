@@ -19,7 +19,7 @@ test("showing a window over full-screen apps keeps the Dock icon", () => {
   assert.deepEqual(calls, [
     [true, { visibleOnFullScreen: true, skipTransformProcessType: true }],
   ]);
-  // Without that option, macOS turns SkyFall into an app without a Dock icon
+  // Without that option, macOS turns Aether into an app without a Dock icon
   // each time a window is made. So nothing may call it directly.
   const folder = path.join(__dirname, "../app");
   const direct = fs
@@ -217,19 +217,19 @@ test("what the app says before the bar can listen arrives once it can", () => {
   page.send = (...args) => got.push(args);
   const send = mail(page);
   // The bar can be painted, and shown, before its scripts run.
-  send("ui", "offer", { title: "SkyFall asks less now" });
+  send("ui", "offer", { title: "Aether asks less now" });
   send("ui", "opened");
   assert.deepEqual(got, []);
   page.emit("did-finish-load");
   send("ui", "busy", true);
   assert.deepEqual(got, [
-    ["ui", "offer", { title: "SkyFall asks less now" }],
+    ["ui", "offer", { title: "Aether asks less now" }],
     ["ui", "opened"],
     ["ui", "busy", true],
   ]);
 });
 
-test("Windows keeps SkyFall above a full-screen app, not behind the taskbar", () => {
+test("Windows keeps Aether above a full-screen app, not behind the taskbar", () => {
   // Electron puts every level below this one behind the taskbar.
   for (const [platform, level] of [
     ["win32", "pop-up-menu"],

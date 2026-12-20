@@ -1,6 +1,6 @@
-// SkyFall shows its own pointer and leaves the person's mouse alone. macOS and
+// Aether shows its own pointer and leaves the person's mouse alone. macOS and
 // Windows have one real pointer and send a click to whatever is under it. So
-// SkyFall borrows it for a few hundredths of a second and puts it back where
+// Aether borrows it for a few hundredths of a second and puts it back where
 // the hand would have left it.
 const { setTimeout: wait } = require("node:timers/promises");
 
@@ -58,7 +58,7 @@ class Pointer {
   }
 }
 
-// SkyFall checks that nothing changed at a target before it clicks, and its own
+// Aether checks that nothing changed at a target before it clicks, and its own
 // pointer is right there. macOS and Windows 11 leave it out of pictures of the
 // screen. Windows 10 can't do that for a see-through window, so it fades there
 // until the picture is taken.

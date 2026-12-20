@@ -1,10 +1,10 @@
 #!/usr/bin/env node
-// Prints what SkyFall detects about Claude Code on this computer:
+// Prints what Aether detects about Claude Code on this computer:
 //
 //   node scripts/claude-detect.js
 //
 // It runs only `claude --version` and `claude auth status`, exactly as
-// SkyFall does. It never prints the output of `claude auth status`. From it
+// Aether does. It never prints the output of `claude auth status`. From it
 // it prints only the sign-in method, when that sign-in ends and the *names*
 // of the fields Claude Code answered with, never their values, so a change
 // in Claude Code's format can be reported without sharing account details.

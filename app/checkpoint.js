@@ -2,8 +2,8 @@ const { createHash } = require("node:crypto");
 const { limits } = require("./task");
 
 // Checkpoints (P4b): a task kept up to its last verified step, so it can be
-// paused and carried on, even after SkyFall restarts. Only the person carries
-// a task on, from SkyFall's own bar (Carry on); a model's reply or text on
+// paused and carried on, even after Aether restarts. Only the person carries
+// a task on, from Aether's own bar (Carry on); a model's reply or text on
 // the screen can't, and nothing is carried on at start-up.
 //
 // A checkpoint is a record in the local store's `tasks` collection
@@ -17,7 +17,7 @@ const { limits } = require("./task");
 // - looks at the screen before any step that changes something (Task#look);
 // - keeps the lock: any uncertain input step locks all input, and any
 //   uncertain open locks every open. Fingerprints use a key that lives only
-//   in one run of SkyFall, so across a restart the lock can't be narrower.
+//   in one run of Aether, so across a restart the lock can't be narrower.
 //   Within one run, the parent's prints are carried too (prints());
 // - sends input only to the program it was paused in, and none at all when
 //   that program couldn't be told (appKey(), UNKNOWN_APP);
@@ -48,7 +48,7 @@ function expectedCode(action) {
     return "clicked";
   return "none";
 }
-// What SkyFall observed, as a code, from the verdict.
+// What Aether observed, as a code, from the verdict.
 const observedCodes = {
   verified: "result-seen",
   failed: "result-missing",
@@ -247,7 +247,7 @@ function restore(record, { now = Date.now, hours = DEFAULT_HOURS } = {}) {
   };
 }
 
-// The parent's step prints, for a resume within the same run of SkyFall
+// The parent's step prints, for a resume within the same run of Aether
 // (they mean nothing in another run). Hashes and names only.
 function prints(task) {
   // A step that failed is held like one that may have happened: the same
@@ -264,12 +264,12 @@ function prints(task) {
 }
 
 // What happened before the pause, for the model's first round after Carry on,
-// in SkyFall's own fixed words: never a step's text or anyone's words.
+// in Aether's own fixed words: never a step's text or anyone's words.
 const said = {
-  verified: "ran, and SkyFall confirmed the result.",
+  verified: "ran, and Aether confirmed the result.",
   changed:
-    "ran and changed the screen, but SkyFall couldn't confirm the result.",
-  unverified: "ran, but SkyFall couldn't check it.",
+    "ran and changed the screen, but Aether couldn't confirm the result.",
+  unverified: "ran, but Aether couldn't check it.",
   failed: "ran, but the expected result didn't happen.",
   interrupted: "was interrupted, so it may or may not have happened.",
 };
@@ -280,11 +280,11 @@ function report(checkpoint) {
   );
   if (checkpoint.lock.input)
     parts.push(
-      "An earlier step may already have happened, so SkyFall won't send more input in this task.",
+      "An earlier step may already have happened, so Aether won't send more input in this task.",
     );
   if (checkpoint.lock.open)
     parts.push(
-      "An app may already have opened, so SkyFall won't open apps in this task.",
+      "An app may already have opened, so Aether won't open apps in this task.",
     );
   return parts.join(" ");
 }
@@ -455,8 +455,8 @@ function createCheckpoints({
       }
       return found;
     },
-    // At start-up: a task that was running when SkyFall stopped is paused,
-    // with "SkyFall restarted". Nothing is carried on and no task is made.
+    // At start-up: a task that was running when Aether stopped is paused,
+    // with "Aether restarted". Nothing is carried on and no task is made.
     recover() {
       let count = 0;
       for (const record of store.list("tasks"))

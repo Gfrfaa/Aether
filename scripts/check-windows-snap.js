@@ -9,7 +9,7 @@ const { app, BrowserWindow, screen } = require("electron");
 const { BarBounds, compact } = require("../app/bar-bounds");
 const { snapOnRelease } = require("../app/windows-snap");
 
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), "skyfall-placement-"));
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aether-placement-"));
 app.setPath("userData", dir);
 app.on("quit", () => {
   try {

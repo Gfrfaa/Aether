@@ -16,10 +16,10 @@ const {
 } = require("./schedule");
 
 // Schedules (Phase 7D) over the local store: one timer to the next due time,
-// the events main.js hears from Windows (wake, charger, SkyFall's own start
+// the events main.js hears from Windows (wake, charger, Aether's own start
 // at sign-in), and the person's own approvals. Only main.js holds this
 // object, and only the person's typed request (shown back, then approved in
-// SkyFall's own window) can add a schedule: no registry tool, model reply,
+// Aether's own window) can add a schedule: no registry tool, model reply,
 // screen, file or web text reaches propose() or approve().
 //
 // What it may start with nobody there is app/schedule.js classify(): only

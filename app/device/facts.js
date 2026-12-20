@@ -48,7 +48,7 @@ const known = {
   zoom: "Zoom",
   steam: "Steam",
   steamwebhelper: "Steam",
-  skyfall: "SkyFall",
+  aether: "Aether",
   whatsapp: "WhatsApp",
   notepad: "Notepad",
 };
@@ -212,9 +212,7 @@ const sayers = {
 // The answer for one kind of fact. `facts` null means nothing could be read.
 function say(kind, facts, tr) {
   if (!facts || !Object.hasOwn(sayers, kind))
-    return tr(
-      "SkyFall couldn’t read that from Windows. Try again in a moment.",
-    );
+    return tr("Aether couldn’t read that from Windows. Try again in a moment.");
   return sayers[kind](facts, tr).join(" ");
 }
 

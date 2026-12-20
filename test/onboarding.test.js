@@ -72,7 +72,7 @@ test("ChatGPT local voice is opt-in and survives switching providers", () => {
     false,
   );
 });
-test("SkyFall listens when it opens, unless sound would leave the computer", () => {
+test("Aether listens when it opens, unless sound would leave the computer", () => {
   const here = { voiceHere: true, direct: false };
   assert.equal(listensOnOpen({}, here), true);
   // A live conversation also sends the screen, so that stays a choice.
@@ -371,15 +371,15 @@ test("an old Mac permission is removed once, and only for this app", async () =>
         return text;
       },
     );
-  const old = make(plist("app.skyfall.desktop"));
+  const old = make(plist("app.aether.desktop"));
   assert.equal(await old.clear("input"), true);
   assert.equal(await old.clear("input"), false);
   assert.equal(await old.clear("screen"), true);
   assert.equal(await old.clear("constructor"), false);
   const reset = ["/usr/bin/tccutil", "reset"];
   assert.deepEqual(calls, [
-    [...reset, "Accessibility", "app.skyfall.desktop"],
-    [...reset, "ScreenCapture", "app.skyfall.desktop"],
+    [...reset, "Accessibility", "app.aether.desktop"],
+    [...reset, "ScreenCapture", "app.aether.desktop"],
   ]);
   // Without its own ID, it must not run at all. That would reset every app.
   calls.length = 0;
@@ -387,7 +387,7 @@ test("an old Mac permission is removed once, and only for this app", async () =>
     assert.equal(await make(text).clear("mic"), false);
   assert.equal(calls.length, 0);
   assert.equal(
-    await make(plist("app.skyfall.desktop"), Error("failed")).clear("mic"),
+    await make(plist("app.aether.desktop"), Error("failed")).clear("mic"),
     false,
   );
 });

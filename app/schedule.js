@@ -138,7 +138,7 @@ function needsReview(plan, registry) {
   });
 }
 
-// The review window's words for a schedule: SkyFall's own, from the
+// The review window's words for a schedule: Aether's own, from the
 // proposal's codes and the names main.js gives (never a model's or the
 // screen's words). `tr` translates.
 function reviewAsk(proposal, { name, when, tr }) {

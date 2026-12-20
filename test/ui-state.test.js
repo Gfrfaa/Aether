@@ -530,7 +530,7 @@ const flows = {
     ["record", 10, { busy: true, recording: true }, "recording"],
     ["end", { kind: "done" }, { result: { kind: "done" } }, "done"],
   ],
-  "showing SkyFall how": [
+  "showing Aether how": [
     ["watch", { state: "choosing" }, { watch: "choosing" }, "recording"],
     ["watch", { state: "recording" }, { watch: "recording" }, "recording"],
     ["watch", { state: "paused" }, { watch: "paused" }, "recording"],

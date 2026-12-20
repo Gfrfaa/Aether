@@ -1,4 +1,4 @@
-// What SkyFall says aloud. Pure: no Electron, no timers, no network. The main
+// What Aether says aloud. Pure: no Electron, no timers, no network. The main
 // process cleans a reply with `forSpeech` and sends the text to the bar, which
 // splits it with `sentences` and says it with Windows' own voices
 // (speechSynthesis, local voices only). Review text is never passed here.
@@ -385,7 +385,7 @@ const speakModule = (() => {
       },
       // At once, and for good: nothing restarts by itself afterwards. A
       // reply that was being said is reported "ended" once, so the main
-      // process stops treating SkyFall as speaking (Chromium's late events
+      // process stops treating Aether as speaking (Chromium's late events
       // for it are ignored). For a reply main silenced itself, the number
       // has already moved on there and the report changes nothing.
       cancel() {
@@ -405,19 +405,19 @@ const speakModule = (() => {
     };
   }
 
-  // Barge-in (Phase 3B). While SkyFall speaks, the bar passes every 20 ms
+  // Barge-in (Phase 3B). While Aether speaks, the bar passes every 20 ms
   // microphone block here. Its own voice can come back through the
   // microphone, so the level that counts as the person is higher than for an
   // ordinary request (speech.js: 380) and stays `margin` above the loudest of
-  // SkyFall's own voice heard so far; and it must last `run` blocks in a row.
+  // Aether's own voice heard so far; and it must last `run` blocks in a row.
   // Windows' voices may not pass through Chromium's echo canceller, so on
-  // laptop speakers SkyFall can still interrupt itself. Headphones avoid it.
+  // laptop speakers Aether can still interrupt itself. Headphones avoid it.
   const bargeIn = Object.freeze({
-    // Blocks at the start that only learn how loud SkyFall itself is (300 ms).
+    // Blocks at the start that only learn how loud Aether itself is (300 ms).
     learn: 15,
     // The least root-mean-square level that can interrupt (about -30 dBFS).
     floor: 1000,
-    // How far above SkyFall's own loudest level the person must be (+6 dB).
+    // How far above Aether's own loudest level the person must be (+6 dB).
     margin: 2,
     // How many loud blocks in a row interrupt (100 ms; fires 80 ms after the
     // first one arrives).
@@ -432,7 +432,7 @@ const speakModule = (() => {
     cutGuard: 15,
     // After that, loud blocks in a row that show the person goes on; only
     // then is what was held passed on. Loud means speech.js's level, or after
-    // a cut, the barge-in level learnt from SkyFall's own voice.
+    // a cut, the barge-in level learnt from Aether's own voice.
     confirm: 4,
     // How long after the guard to wait for that before letting go (500 ms).
     window: 25,
@@ -486,7 +486,7 @@ const speakModule = (() => {
   }
 
   // `push(block, at)` returns { after } (milliseconds from the first loud
-  // block of the run to this one) when the person is speaking over SkyFall,
+  // block of the run to this one) when the person is speaking over Aether,
   // and null otherwise. `reset()` when a new reply starts to be heard.
   function createBargeIn(options = {}) {
     const c = { ...bargeIn, ...options };
@@ -494,7 +494,7 @@ const speakModule = (() => {
       peak = 0,
       run = 0,
       first = 0,
-      // SkyFall's own loudest level this reply, kept after firing.
+      // Aether's own loudest level this reply, kept after firing.
       echo = 0;
     const learn = (value) => (echo = peak = Math.max(peak * c.decay, value));
     return {
@@ -529,9 +529,9 @@ const speakModule = (() => {
   // first `guard` blocks (`cutGuard` after a cut) are dropped. Then blocks are held until the person
   // shows they are talking (`confirm` loud blocks in a row), and passed on
   // together; or dropped after `window` blocks of nothing. After a cut,
-  // "loud" must also be `margin` above SkyFall's own learnt level (`echo`).
+  // "loud" must also be `margin` above Aether's own learnt level (`echo`).
   // This makes its voice or echo unlikely to become a request, but it cannot
-  // tell a tail that is long and loud from a person. Words said over SkyFall
+  // tell a tail that is long and loud from a person. Words said over Aether
   // while it spoke are dropped too: their first moment is lost.
   function createHandover(options = {}) {
     const c = { ...bargeIn, ...options };
@@ -545,7 +545,7 @@ const speakModule = (() => {
       get holding() {
         return holding;
       },
-      // `cut`: the reply was cut off. `echo`: SkyFall's own learnt level.
+      // `cut`: the reply was cut off. `echo`: Aether's own learnt level.
       begin({ cut = false, echo = 0 } = {}) {
         holding = true;
         seen = loud = 0;

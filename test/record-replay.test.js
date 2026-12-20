@@ -21,7 +21,7 @@ const builtin = require("../app/tools/builtin");
 // every step looks again just before input. Fake drivers only.
 
 function tempStore() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "skyfall-replay-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aether-replay-"));
   return createStore({ dir });
 }
 const record = (plan, inputs = [], extra = {}) => ({
@@ -464,4 +464,47 @@ test("an edited procedure's plan says what changed and the old one is refused", 
   assert.notEqual(learned.revOf(id), first.plan.rev);
   learned.remove(id);
   assert.equal(learned.revOf(id), null);
+});
+
+// Final review 1, finding 5: the field is read again after the approval
+// question and just before typing; any change stops the step.
+test("a typing step reads the field again after the question, just before typing", async () => {
+  const { plan } = planOf(saveNotes);
+  const { steps } = fill(plan, ["Hi", "notes.txt"], { origin: "owner" });
+  const stopped = async (fn, code) => {
+    await assert.rejects(fn, (e) => e instanceof ReplayStop && e.code === code);
+  };
+  const ok = { kind: "document", password: false, enabled: true };
+  let d = desk({ field: ok });
+  let resolved = resolver(plan, d.deps);
+  assert.equal(typeof resolved.beforeTyping, "function");
+  assert.equal(await resolved(steps[0], d.check), steps[0]);
+  // Unchanged: it passes.
+  await resolved.beforeTyping();
+  // Focus moved to a password field while the question was open.
+  d = desk({ field: ok });
+  resolved = resolver(plan, d.deps);
+  await resolved(steps[0], d.check);
+  d.state.field = { kind: "document", password: true, enabled: true };
+  await stopped(() => resolved.beforeTyping(), "field");
+  // Another kind of field, nothing focused, or a different window in front.
+  for (const change of [
+    (s) => (s.field = { kind: "edit", password: false, enabled: true }),
+    (s) => (s.field = null),
+    (s) => (s.window = "w9"),
+    (s) => (s.app = "excel.exe"),
+  ]) {
+    d = desk({ field: ok });
+    resolved = resolver(plan, d.deps);
+    await resolved(steps[0], d.check);
+    change(d.state);
+    await assert.rejects(
+      () => resolved.beforeTyping(),
+      (e) => e instanceof ReplayStop,
+    );
+  }
+  // Before any typing step was resolved there is nothing to type into.
+  d = desk({ field: ok });
+  resolved = resolver(plan, d.deps);
+  await stopped(() => resolved.beforeTyping(), "field");
 });

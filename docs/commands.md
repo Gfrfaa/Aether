@@ -52,7 +52,7 @@ Opensky stores names and step templates as plain text in `workflows.json` in its
 
 ## Schedule a check or a workflow (Windows)
 
-Type the line in the bar; SkyFall shows it back in the task list and keeps it only when you press **Schedule**. Spoken schedule words are not taken.
+Type the line in the bar; Aether shows it back in the task list and keeps it only when you press **Schedule**. Spoken schedule words are not taken.
 
 ```text
 schedule battery check daily at 9:00

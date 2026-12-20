@@ -82,14 +82,14 @@ test("the probe refuses to run without the consent flag and starts nothing", asy
   assert.equal(fake.calls.length, 0);
   const text = lines.join("\n");
   // It says what it would do before anything else.
-  assert.match(lines[0], /SkyFall Claude probe/);
+  assert.match(lines[0], /Aether Claude probe/);
   assert.match(text, /ONE short request/);
   assert.match(text, new RegExp(consent));
   assert.match(text, /Not run/);
 });
 
 test("run as a program without the flag, it exits 2 and never runs claude", async () => {
-  const bin = fs.mkdtempSync(path.join(os.tmpdir(), "skyfall-probe-"));
+  const bin = fs.mkdtempSync(path.join(os.tmpdir(), "aether-probe-"));
   const marker = path.join(bin, "ran");
   const fakeClaude = path.join(bin, "claude");
   fs.writeFileSync(

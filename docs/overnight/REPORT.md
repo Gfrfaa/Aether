@@ -8,20 +8,20 @@ Phase 1 is done: the 1A review fixes, then 1B, then 1C. There are 118 commits si
 
 ### Phase 1A review fixes (your four items, plus the macOS CI failure)
 
-| Item | What changed | Main commits |
-| --- | --- | --- |
-| 1. Stop shortcut never fails silently | A notice appears if the keys moved or none could be registered. The state is in settings data. | `6fc2f69`, `04b63e5` |
-| 2. Stop and open-bar shortcuts can't clash | The stop is registered first, synchronously, and avoids the bar's keys. | `5471bf2`, `547a5a9` |
-| 3. Upstream publisher removed | Updates need SkyFall's own repository and publisher. Signature checks are kept. | `7d4838e`, `decc450` |
-| 4. Claude detection fails safe | Covered by `scripts/claude-detect.js`. | `ddda613`, `36b1f26` |
-| macOS CI | The real cause was slow window start-up on hosted Macs. Diagnostics were added and the fix is based on evidence. | `3a0bb2b`, `f49a274`, `6bd0ee1` |
+| Item                                       | What changed                                                                                                     | Main commits                    |
+| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- | ------------------------------- |
+| 1. Stop shortcut never fails silently      | A notice appears if the keys moved or none could be registered. The state is in settings data.                   | `6fc2f69`, `04b63e5`            |
+| 2. Stop and open-bar shortcuts can't clash | The stop is registered first, synchronously, and avoids the bar's keys.                                          | `5471bf2`, `547a5a9`            |
+| 3. Upstream publisher removed              | Updates need Aether's own repository and publisher. Signature checks are kept.                                   | `7d4838e`, `decc450`            |
+| 4. Claude detection fails safe             | Covered by `scripts/claude-detect.js`.                                                                           | `ddda613`, `36b1f26`            |
+| macOS CI                                   | The real cause was slow window start-up on hosted Macs. Diagnostics were added and the fix is based on evidence. | `3a0bb2b`, `f49a274`, `6bd0ee1` |
 
 ### Phase 1B
 
 - **Claude through your signed-in Claude Code** (`e74829f` and others, then the review fixes).
   - It uses `claude -p` with no tools.
-  - Claude only proposes steps. SkyFall checks every value, then runs the steps through its own approvals and guard.
-  - SkyFall never touches credentials, never uses `--bare`, and passes no API-key variables to Claude Code.
+  - Claude only proposes steps. Aether checks every value, then runs the steps through its own approvals and guard.
+  - Aether never touches credentials, never uses `--bare`, and passes no API-key variables to Claude Code.
   - Each round's text goes as one JSON object, so injected text can't pose as your request.
 - **Settings** (`2611364`..`9b82910`): Claude can be chosen only once it is ready. Connect, Cancel sign-in, Install, Check again and Disconnect are available, built from existing components only.
 - **Task record, verifier and bounded recovery, wired into the app** (`a7bd8c6`..`ba7a6c5`).
@@ -44,7 +44,7 @@ Phase 1 is done: the 1A review fixes, then 1B, then 1C. There are 118 commits si
   - Four entries can't be removed.
   - The CLI has the same rules (`12fa9fd`).
 - **Capture lifecycle**: the stream is released on every exit path, and nothing captures at idle.
-- **Quit**: one registry ends every helper SkyFall starts.
+- **Quit**: one registry ends every helper Aether starts.
 - **Frame dedupe** through a shared helper for Codex and Gemini.
 - **Multiple monitors** behind `multiDisplay`, which is off by default. With it off, the numbers are proved identical to before.
 - **Interface state model and channel**, ready for Phase 2. The bar's look is unchanged.
@@ -60,13 +60,13 @@ Phase 1 is done: the 1A review fixes, then 1B, then 1C. There are 118 commits si
 
 ## 3. Skipped or reverted
 
-| What | Why |
-| --- | --- |
-| Reverted: frame dedupe for chat-completions providers (`a664ea6`) | Measured 141 bytes larger, not smaller. |
-| Reverted: spoken "stop" for OpenAI Realtime (`cf2659a`) | It added billed transcription and up to 2 s of delay per voice action (Q4). |
-| Not done: enforcing duplicate prevention for non-Claude providers | It would have broken "type, then press Enter" (Q3). |
-| Not done: screenshots to Claude | Off until the laptop probe proves an image reaches it. Until then Claude answers and opens apps or folders only. |
-| Not done: settings pages for the stop shortcut, sensitive apps, `lowResource` and `multiDisplay` | They need a Phase 2 design. |
+| What                                                                                             | Why                                                                                                              |
+| ------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| Reverted: frame dedupe for chat-completions providers (`a664ea6`)                                | Measured 141 bytes larger, not smaller.                                                                          |
+| Reverted: spoken "stop" for OpenAI Realtime (`cf2659a`)                                          | It added billed transcription and up to 2 s of delay per voice action (Q4).                                      |
+| Not done: enforcing duplicate prevention for non-Claude providers                                | It would have broken "type, then press Enter" (Q3).                                                              |
+| Not done: screenshots to Claude                                                                  | Off until the laptop probe proves an image reaches it. Until then Claude answers and opens apps or folders only. |
+| Not done: settings pages for the stop shortcut, sensitive apps, `lowResource` and `multiDisplay` | They need a Phase 2 design.                                                                                      |
 
 Codex: its branch `codex/skyfall-local-verification` had no commits of its own when work resumed, and none arrived on our branch overnight, so there was nothing to merge.
 

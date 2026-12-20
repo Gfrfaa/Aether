@@ -39,13 +39,13 @@ const renameWords = [
   /^이름을\s*(.+?)\s*(?:으로|로)\s*(?:바꾸기|바꿔|바꿔줘|변경)$/u,
   /^(?:重命名为|重新命名為|改名为|改名為)\s*(.+)$/u,
 ];
-// Why a procedure can't run, in SkyFall's own words.
+// Why a procedure can't run, in Aether's own words.
 const refusals = {
-  last: "Step {step} can only be found by where it was, and SkyFall never guesses a position. Delete it in Edit, then run again. Nothing ran.",
+  last: "Step {step} can only be found by where it was, and Aether never guesses a position. Delete it in Edit, then run again. Nothing ran.",
   unnamed:
-    "Step {step} has no name SkyFall can find it by. Delete it in Edit, then run again. Nothing ran.",
+    "Step {step} has no name Aether can find it by. Delete it in Edit, then run again. Nothing ran.",
   long: "This procedure is too long to run. Nothing ran.",
-  refused: "SkyFall can’t run a step of this procedure. Nothing ran.",
+  refused: "Aether can’t run a step of this procedure. Nothing ran.",
   invalid: "This procedure can’t be run. Nothing ran.",
 };
 const editProblems = {
@@ -54,7 +54,7 @@ const editProblems = {
   name: "Use a short name with letters, numbers, spaces or hyphens.",
   taken: "A procedure with that name already exists.",
   asks: "This step always asks first.",
-  refused: "SkyFall can’t run a step of this procedure. Nothing ran.",
+  refused: "Aether can’t run a step of this procedure. Nothing ran.",
 };
 const tryWords = {
   found: "Found here and outlined.",
@@ -167,7 +167,7 @@ function createReplayWiring({
         note(
           done.ok
             ? tr("Renamed. Press Save to keep it.")
-            : tr(editProblems[done.reason] ?? "SkyFall couldn’t save that."),
+            : tr(editProblems[done.reason] ?? "Aether couldn’t save that."),
         );
         refresh(true);
         return true;
@@ -209,7 +209,7 @@ function createReplayWiring({
       if (learned.editView()?.id !== id) return refresh(false);
       const done = learned.saveEdit({ origin: "owner" });
       if (!done.ok)
-        note(tr(editProblems[done.reason] ?? "SkyFall couldn’t save that."));
+        note(tr(editProblems[done.reason] ?? "Aether couldn’t save that."));
       else if (!done.unchanged) note(tr("Saved. The earlier version is kept."));
       return refresh(true);
     }
@@ -254,7 +254,7 @@ function createReplayWiring({
       note(
         done.ok
           ? tr("Restored. The version it replaced is kept.")
-          : tr("SkyFall couldn’t restore that version."),
+          : tr("Aether couldn’t restore that version."),
       );
       return refresh(true);
     }

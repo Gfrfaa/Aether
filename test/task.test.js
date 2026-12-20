@@ -1278,7 +1278,7 @@ test("a malformed step is refused, not matched loosely", () => {
   assert.ok(task.propose({ action: "click", x: null, y: undefined }));
 });
 
-// Phase 4A: what the record can say about the result, from SkyFall's own
+// Phase 4A: what the record can say about the result, from Aether's own
 // verdicts only.
 function ran(task, steps) {
   for (const [action, outcome, extra = {}] of steps) {
@@ -1294,7 +1294,7 @@ function ran(task, steps) {
   }
   return task;
 }
-const unconfirmed = "Finished, but SkyFall couldn’t confirm the result.";
+const unconfirmed = "Finished, but Aether couldn’t confirm the result.";
 
 test("evidence: none, confirmed, partial and unconfirmed for every mix of outcomes", () => {
   const fresh = () => at(S.PLANNING);

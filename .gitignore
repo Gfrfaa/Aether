@@ -17,3 +17,6 @@ preferences.json
 
 # Local voice recordings for scripts/voice-measure.js (never committed)
 voice-samples/
+
+# First-hour kit results on the laptop (scripts/first-hour.js); sent back by hand
+results/

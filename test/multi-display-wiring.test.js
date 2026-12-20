@@ -69,7 +69,7 @@ function screenOf(list, { cursor = { x: 10, y: 10 }, nearest } = {}) {
   return fake;
 }
 
-// A desktop whose pointer goes where it is moved, so on Linux, where SkyFall
+// A desktop whose pointer goes where it is moved, so on Linux, where Aether
 // moves the only pointer there is, nobody seems to take over.
 const follows = (screen, extra = {}) =>
   desk({
@@ -399,10 +399,7 @@ test("the pointer-outside message names the primary display only when it is the 
   });
   let { seen } = await during(t, { platform: "linux", screen, then: tryClick });
   assert.equal(seen.aim, 2);
-  assert.equal(
-    seen.error,
-    "Pointer outside the display SkyFall is working on.",
-  );
+  assert.equal(seen.error, "Pointer outside the display Aether is working on.");
   assert.doesNotMatch(seen.error, /primary/);
   // The pointer is on display 2; the target is the primary display.
   screen = screenOf(pair(), {

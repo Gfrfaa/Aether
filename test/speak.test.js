@@ -254,7 +254,7 @@ function feed(detector, levels, start = 0) {
 const learnt = (detector, level = 600) =>
   feed(detector, Array(speak.bargeIn.learn).fill(level));
 
-test("a loud run over SkyFall's own voice interrupts it within 150 ms", () => {
+test("a loud run over Aether's own voice interrupts it within 150 ms", () => {
   const detector = speak.createBargeIn();
   assert.equal(learnt(detector), null);
   const fired = feed(detector, Array(20).fill(6000), 1000);
@@ -263,7 +263,7 @@ test("a loud run over SkyFall's own voice interrupts it within 150 ms", () => {
   assert.equal(fired.index, speak.bargeIn.run - 1);
 });
 
-test("one loud block, a short burst and SkyFall's own steady level never interrupt", () => {
+test("one loud block, a short burst and Aether's own steady level never interrupt", () => {
   const detector = speak.createBargeIn();
   learnt(detector, 1500);
   // Its own voice through the speakers, rising and falling around one level.
@@ -278,21 +278,21 @@ test("one loud block, a short burst and SkyFall's own steady level never interru
 
 test("before it has heard its own voice, and below the floor, nothing interrupts", () => {
   const detector = speak.createBargeIn();
-  // The first blocks only learn how loud SkyFall itself is.
+  // The first blocks only learn how loud Aether itself is.
   assert.equal(feed(detector, Array(speak.bargeIn.learn).fill(9000)), null);
   const quiet = speak.createBargeIn();
   learnt(quiet, 0);
-  // Ordinary speech level is not enough while SkyFall speaks.
+  // Ordinary speech level is not enough while Aether speaks.
   assert.equal(feed(quiet, Array(50).fill(speak.bargeIn.floor - 1)), null);
 });
 
-test("the barge-in level stays a margin above SkyFall's own loudest moments", () => {
+test("the barge-in level stays a margin above Aether's own loudest moments", () => {
   const detector = speak.createBargeIn();
   learnt(detector, 3000);
   // Twice its own peak is needed; a little under that never interrupts.
   const under = Math.floor(3000 * speak.bargeIn.margin * 0.95);
   assert.equal(feed(detector, Array(50).fill(under)), null);
-  // A level under the margin is learnt as SkyFall's own, which raises it.
+  // A level under the margin is learnt as Aether's own, which raises it.
   assert.equal(
     feed(detector, Array(50).fill(3000 * speak.bargeIn.margin * 1.2)),
     null,
@@ -308,7 +308,7 @@ test("after speech ends, the echo is held back and only words that go on are pas
     levels.flatMap((level) => gate.push(block(level))).length;
   // Nothing was said: everything passes at once.
   assert.equal(passed([500, 500]), 2);
-  // SkyFall's echo right after it stops, then quiet: none of it passes.
+  // Aether's echo right after it stops, then quiet: none of it passes.
   gate.begin();
   assert.equal(passed(Array(speak.bargeIn.guard).fill(4000)), 0);
   assert.equal(passed(Array(speak.bargeIn.window).fill(100)), 0);
@@ -393,12 +393,12 @@ test("the speaker says which reply it is on", () => {
   assert.equal(it.id, 0);
 });
 
-test("after a cut, 300 ms is dropped and only a voice louder than SkyFall's own is passed", () => {
+test("after a cut, 300 ms is dropped and only a voice louder than Aether's own is passed", () => {
   assert.equal(speak.bargeIn.cutGuard, 15);
   const gate = speak.createHandover();
   const passed = (levels) =>
     levels.flatMap((level) => gate.push(block(level))).length;
-  // SkyFall's own voice lingers at its learnt level for 400 ms after a cut:
+  // Aether's own voice lingers at its learnt level for 400 ms after a cut:
   // more than the old 100 ms guard and long enough to pass the old confirm.
   gate.begin({ cut: true, echo: 1500 });
   assert.equal(passed(Array(20).fill(1500)), 0);
@@ -433,7 +433,7 @@ test("the speaker says whether the last reply was cut or ended by itself", () =>
   assert.equal(it.cut, true);
 });
 
-test("barge-in remembers SkyFall's own level after it fires, until the next reply", () => {
+test("barge-in remembers Aether's own level after it fires, until the next reply", () => {
   const detector = speak.createBargeIn();
   learnt(detector, 1500);
   assert.equal(detector.echo, 1500);

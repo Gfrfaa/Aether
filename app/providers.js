@@ -90,7 +90,7 @@ const defaults = {
   studio: "",
   minicpm: "MiniCPM-o 4.5",
   chatgpt: "",
-  // Claude Code chooses its own model. SkyFall never passes one.
+  // Claude Code chooses its own model. Aether never passes one.
   claude: "",
 };
 

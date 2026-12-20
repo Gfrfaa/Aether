@@ -6,7 +6,7 @@ const path = require("node:path");
 const { writeAtomic, readJson } = require("../app/atomic-file");
 
 function folder() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), "skyfall-atomic-"));
+  return fs.mkdtempSync(path.join(os.tmpdir(), "aether-atomic-"));
 }
 
 test("a write replaces the whole file and leaves no temporary file", () => {

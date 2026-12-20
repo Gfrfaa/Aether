@@ -42,7 +42,7 @@ const readMethods = Object.freeze([
   "waitForEnterRelease",
 ]);
 // The Linux drivers' session helpers (GNOME's portal, Hyprland, app
-// launching). Some of them act on the desktop without the lease; SkyFall is
+// launching). Some of them act on the desktop without the lease; Aether is
 // built for Windows 11 only (D11), so they pass through for the Linux build
 // and smoke test and are not part of LEASE-1.
 const linuxMethods = Object.freeze([
@@ -66,7 +66,7 @@ const linuxMethods = Object.freeze([
 const messages = {
   held: "Paused · Another action is pending.",
   waiting: "Waiting for you · This needs the mouse and keyboard.",
-  busy: "Paused · You were using the computer, so SkyFall did nothing. Ask again.",
+  busy: "Paused · You were using the computer, so Aether did nothing. Ask again.",
   // A holder that ended: the stop, takeover or error that ended it says why.
   ended: "Cancelled",
   stopped: "Cancelled",
@@ -94,11 +94,11 @@ function createLease({
   const down = new Map();
   // Whether a holder pinned the pointer and hasn't unpinned it. Unpinning is
   // ClipCursor(NULL) on Windows, which frees any clip, a game's included, so
-  // only a pin of SkyFall's own is ever removed (and everything on the
+  // only a pin of Aether's own is ever removed (and everything on the
   // emergency stop).
   let pinned = false;
 
-  // Every key SkyFall holds goes up, then the driver lets go of its own, then
+  // Every key Aether holds goes up, then the driver lets go of its own, then
   // the pointer is free again. One failure doesn't stop the rest.
   function releaseHeld(force = false) {
     for (const code of [...down.keys()].reverse()) {

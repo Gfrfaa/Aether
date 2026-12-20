@@ -121,3 +121,48 @@ test("off Windows a Tier 2 request changes nothing", async (t) => {
   assert.match(said(main), /on Windows only/);
   assert.deepEqual(tier2.log.reads, []);
 });
+
+// Final review 1, finding 4.
+test("the emergency stop cancels a restart Aether started", async (t) => {
+  const tier2 = fakeTier2();
+  const main = loadMain(t, { platform: "win32", driver: desk(), tier2 });
+  main.command("restart my computer");
+  await untilEnded(main);
+  assert.deepEqual(tier2.log.changes, [["power", "restart"]]);
+  main.hooks.emergencyStop();
+  for (let i = 0; i < 50 && tier2.log.changes.length < 2; i++)
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  assert.deepEqual(tier2.log.changes, [
+    ["power", "restart"],
+    ["power", "cancel"],
+  ]);
+});
+
+// Final review 1, finding 1: no device question opens while a batch is
+// sending input, so none of its clicks can land on Allow.
+test("a device question never opens while a batch is executing", async (t) => {
+  const tier2 = fakeTier2();
+  const held = Promise.withResolvers();
+  const started = Promise.withResolvers();
+  let calls = 0;
+  const driver = desk({
+    scroll: async (dy) => {
+      driver.log.scrolls.push(dy);
+      if (calls++ === 0) {
+        started.resolve();
+        await held.promise;
+      }
+    },
+  });
+  const main = loadMain(t, { platform: "win32", driver, tier2 });
+  const first = main.command("scroll down");
+  await started.promise;
+  assert.notEqual(main.hooks.inside.now().executing, undefined);
+  main.command("empty the recycle bin");
+  for (let i = 0; i < 40; i++)
+    await new Promise((resolve) => setTimeout(resolve, 5));
+  assert.equal(main.approvals.includes("device"), false);
+  assert.deepEqual(tier2.log.changes, []);
+  held.resolve();
+  await first;
+});

@@ -26,7 +26,7 @@ Whisper needed no code change: `app/local-services.js` already sends `language=h
 See [LAPTOP.md](LAPTOP.md#phase-3-voice-rows-11-to-18):
 
 - **Rows 11 and 16:** a reply is heard; Settings → Voice lists the installed voices and whether a Hindi voice exists. The Hindi language pack with speech is added by the owner in Windows Settings.
-- **Rows 12, 13, 17:** interrupting on speakers and headphones, real time to silence (trace span `speech.cancel`), whether SkyFall's own voice interrupts itself. This is the main risk of the phase; no number is claimed.
+- **Rows 12, 13, 17:** interrupting on speakers and headphones, real time to silence (trace span `speech.cancel`), whether Aether's own voice interrupts itself. This is the main risk of the phase; no number is claimed.
 - **Row 14, 18:** push-to-talk keys and the microphone indicator.
 - **Row 15:** Hindi, English and Hinglish requests with the language set to Hindi and to automatic. Whisper `base` quality for Hindi and Hinglish is **not measured**; with Hindi it tends to write Devanagari, with automatic it guesses one language per utterance, so mixed sentences may be wrong. Needs the owner's recordings.
 - How natural the voices sound, and whether the Test voice button is audible next to an open microphone.

@@ -466,7 +466,7 @@ eachPlatform(
     const driver = desk({ typing: () => touched });
     driver.scroll = async (dy) => {
       driver.log.scrolls.push(dy);
-      // The person starts typing while SkyFall scrolls.
+      // The person starts typing while Aether scrolls.
       touched = true;
     };
     const main = loadMain(t, {
@@ -826,7 +826,7 @@ eachPlatform(
     });
     main.setVerify(async () => ({
       verdict: "unverified",
-      reason: "SkyFall could not check the result.",
+      reason: "Aether could not check the result.",
     }));
     main.command("Show me what I downloaded");
     await untilEnded(main);
@@ -835,7 +835,7 @@ eachPlatform(
     assert.equal(lastEnd(main).kind, "notice");
     assert.equal(
       told(main),
-      "SkyFall didn’t repeat a step it couldn’t confirm.",
+      "Aether didn’t repeat a step it couldn’t confirm.",
     );
     const { task } = main.created.at(-1);
     assert.equal(task.steps.length, 1);
@@ -863,7 +863,7 @@ eachPlatform(
     // Nothing confirmed the opens, so the pill doesn't say Done (Phase 4A).
     assert.deepEqual(lastEnd(main), {
       kind: "done",
-      text: "Finished, but SkyFall couldn’t confirm the result.",
+      text: "Finished, but Aether couldn’t confirm the result.",
     });
     // The step the record would refuse goes unrecorded and is counted.
     assert.equal(main.created.at(-1).task.steps.length, 1);
@@ -1047,13 +1047,13 @@ eachPlatform(
     assert.equal(main.claude.requests.length, 2);
     assert.equal(
       told(main),
-      "SkyFall didn’t repeat a step it couldn’t confirm.",
+      "Aether didn’t repeat a step it couldn’t confirm.",
     );
   },
 );
 
 eachPlatform(
-  "Claude: after two other ways, SkyFall stops and says so",
+  "Claude: after two other ways, Aether stops and says so",
   async (t, platform) => {
     const driver = desk();
     const main = loadMain(t, {
@@ -1079,7 +1079,7 @@ eachPlatform(
     assert.equal(main.created.at(-1).task.status, "FAILED");
     assert.match(
       JSON.stringify(lastEnd(main)),
-      /SkyFall tried other ways and stopped\./,
+      /Aether tried other ways and stopped\./,
     );
   },
 );
@@ -1182,7 +1182,7 @@ function failing(main, where, make) {
     return task;
   };
 }
-const notRunText = "SkyFall didn’t run that step. Ask again.";
+const notRunText = "Aether didn’t run that step. Ask again.";
 
 eachPlatform(
   "Claude: any mistake in the record stops the batch, whatever its kind",
@@ -1338,7 +1338,7 @@ eachPlatform(
     assert.match(observed, /Step 2 \(open\) did not run\./);
     assert.match(observed, /Step 3 \(open\) did not run\./);
     assert.match(observed, /different approach/);
-    // Only SkyFall's own words: never the folder Claude named.
+    // Only Aether's own words: never the folder Claude named.
     assert.doesNotMatch(observed, /downloads|documents|pictures/);
     assert.equal(task.status, "COMPLETED");
   },
@@ -1359,7 +1359,7 @@ eachPlatform(
     const { observed } = main.claude.requests[1].input.history[0];
     assert.equal(
       observed,
-      "Step 1 (open) ran, but SkyFall couldn't check it. Step 2 (wait) ran.",
+      "Step 1 (open) ran, but Aether couldn't check it. Step 2 (wait) ran.",
     );
   },
 );
@@ -1393,7 +1393,7 @@ eachPlatform(
     assert.equal(main.claude.requests.length, 3);
     assert.equal(
       told(main),
-      "SkyFall didn’t repeat a step it couldn’t confirm.",
+      "Aether didn’t repeat a step it couldn’t confirm.",
     );
   },
 );
@@ -1421,7 +1421,7 @@ eachPlatform(
     assert.deepEqual(main.opened, ["downloads", "documents"]);
     assert.equal(
       told(main),
-      "SkyFall didn’t repeat a step it couldn’t confirm.",
+      "Aether didn’t repeat a step it couldn’t confirm.",
     );
   },
 );
@@ -1524,11 +1524,11 @@ eachPlatform(
     assert.ok(!states.includes("FAILED"));
     assert.equal(main.claude.requests.length, 4);
     // Claude's own answer, not "That didn't work". Nothing was verified, so
-    // it comes after SkyFall's own sentence (Phase 4A), never as Done.
+    // it comes after Aether's own sentence (Phase 4A), never as Done.
     assert.equal(lastEnd(main).kind, "reply");
     assert.match(
       lastEnd(main).text,
-      /^Finished, but SkyFall couldn’t confirm the result\.\n\nFinished\./,
+      /^Finished, but Aether couldn’t confirm the result\.\n\nFinished\./,
     );
     assert.equal(task.evidence().level, "unconfirmed");
   },
@@ -1590,7 +1590,7 @@ eachPlatform(
   },
 );
 
-// Checkpoints (P4b). A fake AI types once, SkyFall can't confirm it, and the
+// Checkpoints (P4b). A fake AI types once, Aether can't confirm it, and the
 // person takes over. Carry on resumes from the checkpoint.
 const storeFile = (main) => path.join(main.directory, "store.json");
 const stored = (main) =>
@@ -1636,15 +1636,15 @@ eachPlatform(
     await untilEnded(main, 2);
     const resumed = main.created.at(-1).task;
     assert.ok(resumed.resumed);
-    // The model is told what happened, in SkyFall's own words.
+    // The model is told what happened, in Aether's own words.
     assert.match(
       asked[1],
-      /Step 1 \(open\) ran, but SkyFall couldn't check it\./,
+      /Step 1 \(open\) ran, but Aether couldn't check it\./,
     );
     assert.match(asked[1], /Show me what I downloaded$/);
     // No look, no change: nothing scrolled.
     assert.deepEqual(driver.log.scrolls, []);
-    assert.equal(told(main), "SkyFall didn’t run that step. Ask again.");
+    assert.equal(told(main), "Aether didn’t run that step. Ask again.");
 
     main.next("carry");
     await untilEnded(main, 3);
@@ -1653,7 +1653,7 @@ eachPlatform(
     assert.deepEqual(main.opened, ["downloads"]);
     assert.equal(
       told(main),
-      "SkyFall carried on, but it can’t ask you about that step, so it didn’t run it. Do it yourself or ask again.",
+      "Aether carried on, but it can’t ask you about that step, so it didn’t run it. Do it yourself or ask again.",
     );
     // Rounds carried over, and the record still holds the uncertain open.
     const last = main.created.at(-1).task;
@@ -1745,7 +1745,7 @@ function heldDesk() {
   });
   return { driver, held, started };
 }
-// SkyFall crashed while a model's type step was on its way: the store holds a
+// Aether crashed while a model's type step was on its way: the store holds a
 // running checkpoint with the step written ahead as interrupted.
 function crashedWhileTyping() {
   const { createStore } = require("../app/store");
@@ -2185,7 +2185,7 @@ eachPlanPlatform(
 );
 
 eachPlanPlatform(
-  "Claude: an input step SkyFall can't confirm still locks the input after it (D5)",
+  "Claude: an input step Aether can't confirm still locks the input after it (D5)",
   async (t, platform) => {
     const driver = planDesk();
     const main = loadMain(t, {
@@ -2215,7 +2215,7 @@ eachPlanPlatform(
 );
 
 eachPlanPlatform(
-  "Claude: a target that isn't there ends the plan, goes back to Claude in SkyFall's words, then to the person",
+  "Claude: a target that isn't there ends the plan, goes back to Claude in Aether's words, then to the person",
   async (t, platform) => {
     const driver = planDesk();
     const main = loadMain(t, {
@@ -2239,7 +2239,7 @@ eachPlanPlatform(
     const observed = main.claude.requests[1].input.history[0].observed;
     assert.match(
       observed,
-      /Step 2 \(click\) did not run: SkyFall couldn't find its target on the screen\./,
+      /Step 2 \(click\) did not run: Aether couldn't find its target on the screen\./,
     );
     assert.match(observed, /Step 3 \(click\) did not run\./);
     // The second miss in the same task is the person's to sort out.
@@ -2249,7 +2249,7 @@ eachPlanPlatform(
     );
     assert.equal(
       told(main),
-      "SkyFall couldn’t find the control that step names, so nothing was clicked. Ask again.",
+      "Aether couldn’t find the control that step names, so nothing was clicked. Ask again.",
     );
   },
 );

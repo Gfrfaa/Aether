@@ -1,4 +1,5 @@
 // The renderer sends 20 ms mono PCM16 blocks at the provider’s native rate.
+const { voiceTiming } = require("./voice-timing");
 function wave(data, rate = 24000) {
   const h = Buffer.alloc(44);
   h.write("RIFF");
@@ -31,6 +32,17 @@ function noTranscript(client) {
 // Only local speech can wait this long, because it knows the words by then and
 // doesn't keep a finished command waiting.
 const thinkingBlocks = 45;
+// The person may choose a shorter pause in steps of 20 ms, 0.5 to 0.9
+// seconds (`speechPause`, PRODUCT.md, Voice). Anything else keeps 0.9.
+function pauseBlocksFor(ms) {
+  return Number.isInteger(ms) && ms >= 500 && ms <= 900 && ms % 20 === 0
+    ? ms / 20
+    : thinkingBlocks;
+}
+let chosenPause = () => undefined;
+function useSpeechPause(read) {
+  chosenPause = typeof read === "function" ? read : () => undefined;
+}
 class Speech {
   constructor(start, submit, prepare, rate = 24000) {
     this.rate = rate;
@@ -39,6 +51,8 @@ class Speech {
     this.prepare = prepare;
     this.start = start;
     this.submit = submit;
+    // Durations only (app/voice-timing.js).
+    this.timing = voiceTiming;
     this.reset();
   }
   // `complete` says whether these words are a whole built-in command. It must
@@ -77,6 +91,11 @@ class Speech {
       });
   }
   async transcript(audio, signal, pending) {
+    const text = await this.recognizeOnce(audio, signal, pending);
+    this.timing?.heard();
+    return text;
+  }
+  async recognizeOnce(audio, signal, pending) {
     if (pending) {
       const text = await pending.result;
       signal.throwIfAborted();
@@ -84,8 +103,12 @@ class Speech {
       // A timed-out clip already used the full Whisper budget. Other failures
       // get one more try.
       if (error && (last || error.cause?.name === "TimeoutError")) throw error;
-      if (text || last) return text;
+      if (text || last) {
+        this.timing?.early(true);
+        return text;
+      }
     }
+    this.timing?.early(false);
     return this.recognize(audio, signal);
   }
   // Turn what was said so far into text, on this computer only.
@@ -133,8 +156,9 @@ class Speech {
     const { pending } = this;
     this.pending = null;
     const audio = wave(Buffer.concat(this.parts), this.rate);
+    this.timing?.speechEnded(this.quiet * 20);
     this.reset();
-    // The bar leaves the picture only now. Until here it shows that SkyFall is
+    // The bar leaves the picture only now. Until here it shows that Aether is
     // still listening, with Stop in reach.
     if (!command) this.prepare?.();
     this.submit(audio, pending);
@@ -192,11 +216,20 @@ class Speech {
         this.attempts++;
         this.hear(false);
       }
-      const limit = this.recognize ? thinkingBlocks : this.pauseBlocks;
+      const limit = this.recognize
+        ? pauseBlocksFor(chosenPause())
+        : this.pauseBlocks;
       if ((!loud && this.quiet >= limit) || this.parts.length >= 1500)
         this.end();
       else if (this.recognize) this.decide();
     }
   }
 }
-module.exports = { Speech, wave, isLoud, noTranscript };
+module.exports = {
+  Speech,
+  wave,
+  isLoud,
+  noTranscript,
+  useSpeechPause,
+  pauseBlocksFor,
+};

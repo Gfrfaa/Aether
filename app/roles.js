@@ -12,7 +12,7 @@ const { createHash } = require("node:crypto");
 // - doer: the existing Claude round (app/intelligence/claude-client.js).
 //   It is the only role whose reply may hold steps, and those steps go
 //   through every check, review and the input lease as before.
-// - checker: when the doer says it has finished but SkyFall's own checks
+// - checker: when the doer says it has finished but Aether's own checks
 //   could not confirm every step, it looks at a fresh screenshot and says
 //   yes, no or unclear. That is a note for the person (QUESTIONS.md Q11 b):
 //   it never makes a step verified and never answers a question for them.

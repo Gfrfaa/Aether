@@ -1,6 +1,6 @@
 // The Device sheet (DM4, PRODUCT.md DEVICE-27 to DEVICE-31): the six facts,
-// what SkyFall changed since it started (from the device journal, with Undo
-// on the last change while Windows still shows the value SkyFall set), the
+// what Aether changed since it started (from the device journal, with Undo
+// on the last change while Windows still shows the value Aether set), the
 // journal's earlier history, and the playbooks (DM6).
 //
 // Facts are read only while the sheet says it is showing: the bar sends
@@ -8,7 +8,7 @@
 // when it closes or is hidden. Stop (the emergency stop, hiding the bar,
 // quitting) ends the reading at once. Nothing is read ahead of time.
 //
-// The view holds SkyFall's own labels, outcome words, times and the facts in
+// The view holds Aether's own labels, outcome words, times and the facts in
 // plain words; never a journal value, a network or app name, a path or a
 // helper's error. Undo and Run are handed back to main.js as the person's
 // own request, which runs them with every review it always has; nothing here
@@ -43,7 +43,7 @@ const screenActs = Object.freeze([
   "play-run",
   "play-delete",
 ]);
-// The journal's tools in SkyFall's own words.
+// The journal's tools in Aether's own words.
 const toolLabels = {
   "sound.set_volume": "Volume",
   "sound.set_mute": "Sound mute",
@@ -78,7 +78,7 @@ const outcomeWords = {
   undone: "Put back",
   asked: "Asked you first",
   skipped: "Skipped",
-  unknown: "Unknown: SkyFall stopped before it heard back",
+  unknown: "Unknown: Aether stopped before it heard back",
 };
 const months = [
   "Jan",
@@ -183,7 +183,7 @@ function createDeviceScreen({
         detail: parts.join(" · "),
       };
       if (entry.createdAt >= startedAt) {
-        // Undo is offered on the newest change of the tool SkyFall can still
+        // Undo is offered on the newest change of the tool Aether can still
         // put back, and only there.
         if (
           !undoShown &&
@@ -246,9 +246,9 @@ function createDeviceScreen({
       hint:
         platform === "win32"
           ? rows.error
-            ? tr("SkyFall couldn’t read its journal. Nothing was changed.")
+            ? tr("Aether couldn’t read its journal. Nothing was changed.")
             : ""
-          : tr("SkyFall reads device facts on Windows only."),
+          : tr("Aether reads device facts on Windows only."),
     };
     return result;
   };
@@ -279,7 +279,7 @@ function createDeviceScreen({
           typeof words === "string" && words
             ? words
             : tr(
-                "SkyFall couldn’t read that from Windows. Try again in a moment.",
+                "Aether couldn’t read that from Windows. Try again in a moment.",
               ),
         );
       }

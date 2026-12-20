@@ -19,7 +19,7 @@ function clock(start = 1_000_000) {
   return now;
 }
 function folder() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), "skyfall-queue-"));
+  return fs.mkdtempSync(path.join(os.tmpdir(), "aether-queue-"));
 }
 const ids = (list) => list.map((task) => task.objective);
 

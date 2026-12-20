@@ -22,7 +22,7 @@ test("the CLI's list is the defaults plus valid --exclude names", () => {
 test("an excluded app refuses capture and input with the desktop's message", () => {
   const check = createExclusion({ front: () => keepass, platform: "win32" });
   for (const kind of ["capture", "input"])
-    assert.equal(check(kind), "SkyFall doesn’t look at or control KeePass.");
+    assert.equal(check(kind), "Aether doesn’t look at or control KeePass.");
   const ok = createExclusion({
     front: () => ({ id: "C:\\Windows\\notepad.exe" }),
     platform: "win32",

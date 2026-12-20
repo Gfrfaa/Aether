@@ -21,7 +21,7 @@ const { Perf } = require("../app/perf");
 // Phase 7C: planner and checker requests to Claude. Fake processes only.
 const pixel =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==";
-const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "skyfall-roles-"));
+const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), "aether-roles-"));
 test.after(() => fs.rmSync(tmpRoot, { recursive: true, force: true }));
 const readyExec = async (file, args) =>
   args[0] === "--version"

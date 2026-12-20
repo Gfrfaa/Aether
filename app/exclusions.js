@@ -1,5 +1,5 @@
-// Apps SkyFall never looks at or controls. While one of them is in front,
-// SkyFall captures nothing and sends no input, and a request is refused with a
+// Apps Aether never looks at or controls. While one of them is in front,
+// Aether captures nothing and sends no input, and a request is refused with a
 // plain message. The check runs before every capture and every input batch.
 //
 // An app is named by its program file on Windows (`keepass.exe`) and by its
@@ -106,7 +106,7 @@ const basename = (id) => fold(id.split(/[\\/]/).at(-1));
 //   Six keeps short look-alikes apart: keepalive.exe is not keepass.exe, and
 //   dash.exe is not dashlane.exe. The cost is that an unrelated program which
 //   happens to start with a listed name (consentual.exe, keepassword.exe) is
-//   excluded too, which only ever errs towards SkyFall not looking;
+//   excluded too, which only ever errs towards Aether not looking;
 // - a short name such as KEEPAS~1.EXE whose part before the ~ is at least
 //   six characters and starts the listed name (with its spaces and dots
 //   taken out, as Windows does when it makes a short name).
@@ -189,7 +189,7 @@ function mustRefuse(result, { strict = false } = {}) {
 // caller, which then puts the app's name in place of `{name}`.
 function reason(name) {
   return {
-    template: "SkyFall doesn’t look at or control {name}.",
+    template: "Aether doesn’t look at or control {name}.",
     name: String(name ?? ""),
   };
 }

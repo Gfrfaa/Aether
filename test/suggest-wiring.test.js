@@ -31,7 +31,7 @@ const none =
   "HKEY_CURRENT_USER\\x\r\n    LastUsedTimeStop    REG_QWORD    0x1d9a3b2c4d5e6f7\r\n\r\nEnd of search: 1 match(es) found.\r\n";
 
 function setup(t, { config = {}, reg = () => none, facts = calm } = {}) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "skyfall-sugwire-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aether-sugwire-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const clock = { now: new Date(2026, 11, 21, 10, 0).getTime() };
   const store = createStore({ dir, now: () => clock.now });
@@ -135,12 +135,12 @@ test("a shown suggestion: generic toast, fixed sentences, reg.exe argv", async (
   s.repeats();
   await s.wire.poke("start");
   assert.deepEqual(s.log.toasts, [
-    "T:SkyFall has a suggestion. Open Tasks to see it.",
+    "T:Aether has a suggestion. Open Tasks to see it.",
   ]);
   const [item] = s.wire.view().suggest.pending;
   assert.equal(
     item.text,
-    "T:You’ve done the same 3 steps 3 times. Show SkyFall once and keep them as a procedure?",
+    "T:You’ve done the same 3 steps 3 times. Show Aether once and keep them as a procedure?",
   );
   assert.equal(
     item.why,
