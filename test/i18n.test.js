@@ -155,3 +155,18 @@ test("data that is shown later is translated too", () => {
     for (const text of shown)
       assert.ok(Object.hasOwn(table, text), locale + ": " + text);
 });
+
+test("the voice row and its honest notes are translated into Korean and Chinese", () => {
+  for (const text of [
+    "Voice that speaks",
+    "Windows, on this computer",
+    "Test voice",
+    "This is how SkyFall sounds.",
+    "No voice on this computer can say this. Add one in Windows Settings under Time & language.",
+    "Windows lists no voice on this computer yet. Replies stay on screen.",
+    "No Hindi voice is installed, so Hindi replies stay on screen. Add Hindi with speech in Windows Settings under Time & language.",
+    "Some languages have no voice on this computer, so those replies stay on screen. Add one in Windows Settings under Time & language.",
+  ])
+    for (const locale of ["ko", "zh-Hans", "zh-Hant"])
+      assert.notEqual(translate(locale, text), text, locale + ": " + text);
+});

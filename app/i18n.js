@@ -1,4 +1,16 @@
 const korean = {
+  "Voice that speaks": "말하는 음성",
+  "Windows, on this computer": "이 컴퓨터의 Windows",
+  "Test voice": "음성 테스트",
+  "This is how SkyFall sounds.": "SkyFall은 이런 소리로 말합니다.",
+  "No voice on this computer can say this. Add one in Windows Settings under Time & language.":
+    "이 컴퓨터에는 이 말을 할 수 있는 음성이 없습니다. Windows 설정의 시간 및 언어에서 추가하세요.",
+  "Windows lists no voice on this computer yet. Replies stay on screen.":
+    "Windows가 아직 이 컴퓨터의 음성을 알려주지 않았습니다. 답변은 화면에만 표시됩니다.",
+  "No Hindi voice is installed, so Hindi replies stay on screen. Add Hindi with speech in Windows Settings under Time & language.":
+    "힌디어 음성이 설치되어 있지 않아 힌디어 답변은 화면에만 표시됩니다. Windows 설정의 시간 및 언어에서 음성이 포함된 힌디어를 추가하세요.",
+  "Some languages have no voice on this computer, so those replies stay on screen. Add one in Windows Settings under Time & language.":
+    "일부 언어는 이 컴퓨터에 음성이 없어 해당 답변은 화면에만 표시됩니다. Windows 설정의 시간 및 언어에서 추가하세요.",
   Speaking: "말하는 중",
   "Speak replies": "답변 말하기",
   "When I spoke the request": "내가 말로 요청했을 때",
@@ -879,6 +891,18 @@ const korean = {
 };
 
 const simplifiedChinese = {
+  "Voice that speaks": "朗读使用的声音",
+  "Windows, on this computer": "本机的 Windows",
+  "Test voice": "试听声音",
+  "This is how SkyFall sounds.": "这就是 SkyFall 的声音。",
+  "No voice on this computer can say this. Add one in Windows Settings under Time & language.":
+    "此电脑上没有能朗读这段话的声音。请在 Windows 设置的“时间和语言”中添加。",
+  "Windows lists no voice on this computer yet. Replies stay on screen.":
+    "Windows 尚未列出此电脑上的声音。回复只会显示在屏幕上。",
+  "No Hindi voice is installed, so Hindi replies stay on screen. Add Hindi with speech in Windows Settings under Time & language.":
+    "未安装印地语声音，因此印地语回复只会显示在屏幕上。请在 Windows 设置的“时间和语言”中添加带语音的印地语。",
+  "Some languages have no voice on this computer, so those replies stay on screen. Add one in Windows Settings under Time & language.":
+    "部分语言在此电脑上没有声音，这些回复只会显示在屏幕上。请在 Windows 设置的“时间和语言”中添加。",
   Speaking: "正在朗读",
   "Speak replies": "朗读回复",
   "When I spoke the request": "我用语音提出请求时",
@@ -1761,6 +1785,18 @@ const simplifiedChinese = {
 };
 
 const traditionalChinese = {
+  "Voice that speaks": "朗讀使用的聲音",
+  "Windows, on this computer": "本機的 Windows",
+  "Test voice": "試聽聲音",
+  "This is how SkyFall sounds.": "這就是 SkyFall 的聲音。",
+  "No voice on this computer can say this. Add one in Windows Settings under Time & language.":
+    "此電腦上沒有能朗讀這段話的聲音。請在 Windows 設定的「時間與語言」中新增。",
+  "Windows lists no voice on this computer yet. Replies stay on screen.":
+    "Windows 尚未列出此電腦上的聲音。回覆只會顯示在螢幕上。",
+  "No Hindi voice is installed, so Hindi replies stay on screen. Add Hindi with speech in Windows Settings under Time & language.":
+    "未安裝印地語聲音，因此印地語回覆只會顯示在螢幕上。請在 Windows 設定的「時間與語言」中新增含語音的印地語。",
+  "Some languages have no voice on this computer, so those replies stay on screen. Add one in Windows Settings under Time & language.":
+    "部分語言在此電腦上沒有聲音，這些回覆只會顯示在螢幕上。請在 Windows 設定的「時間與語言」中新增。",
   Speaking: "正在朗讀",
   "Speak replies": "朗讀回覆",
   "When I spoke the request": "我用語音提出請求時",

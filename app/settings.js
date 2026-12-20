@@ -252,6 +252,101 @@ const connect = (connection, model) =>
 const section = (name, title, detail, props) =>
   opens(title, detail, () => go(name), { ...props, "data-page": name });
 
+// The voices Windows has on this computer. Only local ones are listed, so
+// nothing said here can reach a cloud voice.
+const windowsVoices = () =>
+  (globalThis.speechSynthesis?.getVoices?.() || []).filter(
+    (voice) => voice.localService === true,
+  );
+// The Windows voice that speaks (Phase 3D): the choice, a Test button that says
+// one fixed sentence, and which languages have no voice on this computer.
+function speakingVoice() {
+  const voices = windowsVoices();
+  const note = tip("");
+  note.hidden = true;
+  const test = btn("sec", tr("Test voice"), () => {
+    const text = tr("This is how SkyFall sounds.");
+    const pick = speak.voiceFor(windowsVoices(), {
+      text,
+      name: prefs.speechVoice || "",
+      setting: prefs.language,
+      lang: prefs.locale || navigator.language,
+    });
+    globalThis.speechSynthesis?.cancel();
+    note.hidden = !!pick;
+    note.className = "tip warn";
+    if (!pick) {
+      note.textContent = tr(
+        "No voice on this computer can say this. Add one in Windows Settings under Time & language.",
+      );
+      return;
+    }
+    const said = new SpeechSynthesisUtterance(text);
+    said.voice = pick;
+    said.lang = pick.lang;
+    globalThis.speechSynthesis.speak(said);
+  });
+  const missing = speak.missingVoices(voices, ["hi", "en", "ko", "zh"]);
+  const want = (prefs.language || "auto").split("-")[0];
+  const lacking = voices.length
+    ? ["hi", "ko", "zh"].filter(
+        (code) => missing.includes(code) && (code === want || want === "auto"),
+      )
+    : [];
+  return [
+    choices(
+      tr("Voice that speaks"),
+      [
+        {
+          value: "",
+          title: tr("Automatic"),
+          detail: tr("Windows, on this computer"),
+        },
+        ...voices.map((voice) => ({
+          value: voice.name,
+          title: voice.name,
+          detail: voice.lang,
+        })),
+      ],
+      voices.some((voice) => voice.name === prefs.speechVoice)
+        ? prefs.speechVoice
+        : "",
+      attempt((name) => set("speechVoice", name)),
+    ),
+    !voices.length &&
+      tip(
+        tr(
+          "Windows lists no voice on this computer yet. Replies stay on screen.",
+        ),
+        "warn",
+      ),
+    lacking.includes("hi") &&
+      tip(
+        tr(
+          "No Hindi voice is installed, so Hindi replies stay on screen. Add Hindi with speech in Windows Settings under Time & language.",
+        ),
+        "warn",
+      ),
+    lacking.some((code) => code !== "hi") &&
+      tip(
+        tr(
+          "Some languages have no voice on this computer, so those replies stay on screen. Add one in Windows Settings under Time & language.",
+        ),
+        "warn",
+      ),
+    two(test),
+    note,
+  ];
+}
+// Windows may list its voices after this page opened: draw the row again.
+globalThis.speechSynthesis?.addEventListener?.("voiceschanged", () => {
+  if (page !== "voice" || recording) return;
+  const top = $("settings").scrollTop;
+  const [title, back] = titles.voice || [];
+  draw1(title, back, pages.voice());
+  $("settings").scrollTop = top;
+});
+
 const pages = {
   main() {
     const off = accessRows().some((r) => r.off);
@@ -511,6 +606,7 @@ const pages = {
           { computer: here() },
         ),
       ),
+      ...speakingVoice(),
     ];
   },
   language() {
