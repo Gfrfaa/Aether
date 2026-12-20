@@ -35,10 +35,10 @@ const labelTools = {
   "wait for": "workflow.wait_for",
   expect: "workflow.expect",
 };
-function registered(step) {
+function registered(step, tools = registry) {
   const { action, field: _field, ...args } = step;
   const name = labelTools[action] ?? "desktop." + action;
-  const result = registry.check(
+  const result = tools.check(
     name,
     labelTools[action] ? args : { effect: "none", ...args },
     step,
@@ -46,7 +46,8 @@ function registered(step) {
   if (!result.ok) throw Error("Unknown workflow step.");
 }
 
-function compile(lines) {
+// `tools` is the registry; a test passes one without some tool.
+function compile(lines, tools = registry) {
   if (!Array.isArray(lines) || !lines.length || lines.length > maxSteps)
     throw Error("Expected 1–" + maxSteps + " workflow steps.");
   const fields = new Set();
@@ -56,7 +57,7 @@ function compile(lines) {
     const command = line.trim();
     if (/^wait$/i.test(command)) {
       const step = { action: "wait" };
-      registered(step);
+      registered(step, tools);
       return step;
     }
     const target = /^(click|wait for|expect) (.+)$/i.exec(command);
@@ -64,7 +65,7 @@ function compile(lines) {
       ? { action: target[1].toLowerCase(), text: target[2].trim() }
       : local(command, "auto");
     if (!step) throw Error("Unknown workflow step.");
-    if (target) registered(step);
+    if (target) registered(step, tools);
     const field = /^\{\{([a-z][a-z0-9_]{0,31})\}\}$/i.exec(step.text || "");
     if (field && (target || step.action === "type")) {
       fields.add(field[1]);
@@ -74,7 +75,7 @@ function compile(lines) {
     }
     if (!target) {
       validate([step]);
-      registered(step);
+      registered(step, tools);
     }
     return step;
   });

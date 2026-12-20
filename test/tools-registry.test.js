@@ -290,6 +290,23 @@ test("workflows resolve every step through the registry", () => {
     () => compile(["type {{query}}", "shell.run calc"]),
     /Unknown workflow step/,
   );
+  // The registry decides, not local(): the same line fails against a
+  // registry without its tool.
+  const builtin = require("../app/tools/builtin");
+  const without = (name) =>
+    createRegistry(builtin.filter((tool) => tool.name !== name));
+  assert.doesNotThrow(() => compile(["open notepad"], registry));
+  for (const [line, name] of [
+    ["open notepad", "desktop.open"],
+    ["wait", "desktop.wait"],
+    ["click Save", "workflow.click_named"],
+    ["scroll down", "desktop.scroll"],
+  ])
+    assert.throws(
+      () => compile([line], without(name)),
+      /Unknown workflow step/,
+      line,
+    );
   // Registered steps still compile exactly as before.
   const { steps, fields } = compile([
     "open notepad",
@@ -340,11 +357,21 @@ test("a reserved system key is refused unless the caller holds the trusted step"
     registry.check("desktop.press", args, { action: "press", text: key }).ok,
     false,
   );
-  const step = local(key.replace(/^/, "press "), "auto", process.platform);
-  if (step) {
-    const copy = { ...step };
-    assert.equal(registry.check("desktop.press", args, copy).ok, false);
-  }
+  // A system key the person's own words made, on Windows.
+  const step = local("volume up", "auto", "win32");
+  assert.deepEqual(step, { action: "press", text: "volumeup" });
+  const own = { text: step.text, effect: "none" };
+  // The very object local() returned passes.
+  assert.equal(registry.check("desktop.press", own, step).ok, true);
+  // A copy of it doesn't.
+  assert.equal(registry.check("desktop.press", own, { ...step }).ok, false);
+  // Nor does the object once it names another system key.
+  const other = systemKeys.find((name) => name !== step.text);
+  step.text = other;
+  assert.equal(
+    registry.check("desktop.press", { text: other, effect: "none" }, step).ok,
+    false,
+  );
 });
 
 // REG-1 and REG-2 on the act() path: a model's or a quick command's steps
