@@ -1042,6 +1042,21 @@
         font-size: var(--size-caption);
         flex: none;
       }
+      .pill.wk {
+        padding-right: var(--space-4);
+      }
+      .pill.wk .wl {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-width: 0;
+        line-height: 1.2;
+      }
+      .pill.wk .wl > * {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
       .pill .n {
         flex: none;
         color: var(--color-text-2);
@@ -5250,6 +5265,18 @@
         }[kind]();
         return `<div class="pill glass ${kind === "idle" ? "rest" : ""} ${kind}" style="--w:${o.w || PW[kind]}" role="group" aria-label="Aether">${img}${inner}<span class="vh" role="status" aria-live="polite">${text || { listen: "Listening", speak: "Speaking", wait: "Waiting for you" }[kind] || ""}</span></div>`;
       }
+      /* The working indicator (WORK-1 to WORK-7): its own click-through window
+       where the pill hangs, shown only while the pill is out of the way for a
+       task. It names the state in Aether's fixed words and the stop keys. It has
+       no button: nothing in it can be clicked, and clicks go to the app under it. */
+      function pwork(kind, text, step = "") {
+        const st = {
+          working: '<span class="st go" aria-hidden="true"></span>',
+          waiting: '<span class="st" aria-hidden="true"></span>',
+          paused: '<span class="st no" aria-hidden="true"></span>',
+        }[kind];
+        return `<div class="pill glass wk ${kind === "working" ? "think" : ""}" style="--w:320" role="status" aria-live="polite" aria-label="Aether">${kind === "working" ? '<i class="shim"></i>' : ""}${img}${st}<span class="wl"><span class="t">${text}${step ? ` · ${step}` : ""}</span><span class="n">Ctrl + Alt + Shift + S stops</span></span></div>`;
+      }
       /* a sheet that hangs below the pill: header, a body that scrolls, then the buttons */
       const psheet = (title, body, btns = "", cls = "") =>
         `<div class="psheet glass ${cls}" role="group" aria-label="${title}"><div class="ph"><b class="sh">${title}</b><button class="rnd" data-pill="close" aria-label="Close">${I.close}</button></div><div class="pb">${body}</div>${btns ? `<div class="pf">${btns}</div>` : ""}</div>`;
@@ -7554,6 +7581,37 @@
                     { w: 400 },
                   ),
                 ),
+              "win",
+            ],
+            [
+              "pill-working",
+              "Working, with the pill out of the way",
+              "While Aether clicks or looks at the screen the pill steps aside. A glass strip stays in its place with a slow light, the state and the stop keys. Clicks go through it, and it is left out of every picture Aether takes.",
+              () => pillScene(pwork("working", "Working", "Step 2 of 4")),
+              "win",
+            ],
+            [
+              "pill-working-waiting",
+              "Working, waiting for you",
+              "A question is open in its own window. The strip says so and stays still.",
+              () => pillScene(pwork("waiting", "Waiting for you")),
+              "win",
+            ],
+            [
+              "pill-working-paused",
+              "Working, paused",
+              "The task is held. The strip says Paused and the keys that stop it. Carry on is in the pill, never here.",
+              () => pillScene(pwork("paused", "Paused")),
+              "win",
+            ],
+            [
+              "pill-working-still",
+              "Working with reduced motion",
+              "Windows animations off: no light crosses the glass and the circle steps slowly.",
+              () =>
+                pillScene(pwork("working", "Working", "Step 2 of 4"), {
+                  rmo: true,
+                }),
               "win",
             ],
             [

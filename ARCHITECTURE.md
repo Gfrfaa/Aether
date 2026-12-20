@@ -182,6 +182,8 @@ Stop, Esc, the emergency stop and a takeover raise the `epoch`, as before. Stop 
 
 Autonomous mode (Q29, PRODUCT.md AUTO-1 to AUTO-9): `app/autonomy.js` is a pure policy. The bar's typed `autonomous …` starts it (`autoWords()` in `main.js`); in step 6 the approval call asks `autonomy.decide()` and skips the question only for a decision the policy made while the mode is live. Every other check in steps 5 to 7 is unchanged. `execute()`'s caller ends the mode on any thrown error; Stop, the emergency stop and the power monitor's `suspend`, `lock-screen` and `shutdown` end it too. No input goes to a point inside a visible Aether window other than the parked bar.
 
+Working indicator (PRODUCT.md WORK-1 to WORK-8): `app/working.js` owns one click-through, focus-less, content-protected window (`working.html`, its own one-way preload). `stateChanged()` passes it the presentation state and whether a task is in progress; the bar's `show` and `hide` events say whether the bar is on screen; it shows only for a task with the bar away, placed at the bar's top center on the bar's display (`placeBy`). `media()` runs every picture through `working.look()`; `overOwnWindow()` passes over it; `stop()`, `finish()` and `cleanup()` destroy it.
+
 Not yet confirmed on a real laptop: Claude Code's real output with Aether's flags, image input, `claude auth login` without a terminal, two displays with different scaling, and which program fronts Windows Security ([docs/overnight/LAPTOP.md](docs/overnight/LAPTOP.md)).
 
 ## 2. Proposed target architecture
