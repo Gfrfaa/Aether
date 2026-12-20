@@ -1274,6 +1274,18 @@ Not built yet: device alerts (disk nearly full, battery health, a new start-up a
 
 Type `autonomous` in the bar and Aether works without asking for 30 minutes, except where asking is absolutely necessary. `autonomous 45m`, `autonomous for 2 hours` or `autonomous for this task` choose the time (1 minute to 4 hours); `autonomous off` or Stop end it. Korean `자율 모드` and Chinese `自主模式` work too.
 
+<table>
+<tr>
+<td align="center" width="33%"><img src="design/screens/pill-autonomous-on.jpg" width="280" alt="Autonomous mode on"><br>Autonomous mode on<br><code>pill-autonomous-on</code></td>
+<td align="center" width="33%"><img src="design/screens/pill-autonomous.jpg" width="280" alt="Autonomous mode working"><br>Autonomous mode working<br><code>pill-autonomous</code></td>
+<td align="center" width="33%"><img src="design/screens/pill-autonomous-asks.jpg" width="280" alt="A step that still asks"><br>A step that still asks<br><code>pill-autonomous-asks</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/pill-autonomous-limit.jpg" width="280" alt="Ended by its limit"><br>Ended by its limit<br><code>pill-autonomous-limit</code></td>
+<td align="center" width="33%"><img src="design/screens/pill-autonomous-stopped.jpg" width="280" alt="Ended by Stop"><br>Ended by Stop<br><code>pill-autonomous-stopped</code></td>
+</tr>
+</table>
+
 - **AUTO-1 · Only you turn it on, by typing.** Only the bar's typed command starts it (`app/autonomy.js` `start()` needs the origin `typed`, passed in one place). Voice, a model reply, text on the screen, a file, a web page, a schedule, a suggestion or a timer can't start it or make it last longer.
 - **AUTO-2 · It never outlives what you chose.** It ends at its limit (default 30 minutes, at most 4 hours), on Stop, on the emergency stop, when you take over, when the computer sleeps, locks or shuts down, and on the first step that fails. It lives in memory only, so after a restart it is off.
 - **AUTO-3 · What goes without a question.** Opening and using apps, reading, typing and drafting, saving, downloading to the Downloads folder without running anything, Tier 1 changes, your own procedures and playbooks, other changes that stay on this computer and can be undone, and sending to other people (email, messages, posts, forms).
