@@ -112,6 +112,7 @@ In build order. O = Opus, S = Sonnet. Owner questions Q5 to Q24 are in docs/over
 - [x] P5-screen · Stored data list: view, delete, export (S). `app/stored-data.js`, the Settings window's `data` and `datalist` pages, one `store` invoke (five acts, Settings window only), delete through the approval window, export through the save dialog; PRODUCT STORE-8 to STORE-12, MEMORY-1 to MEMORY-3; laptop row 38 open. The fuller Phase 5 memory (remember on request, edit, private sessions, off switch) remains
 - [ ] DM4 · The Device screen, drawn first (S)
 - [x] 7D · Schedules and notifications (O and S). `app/schedule.js`, `app/scheduler.js`, `app/notify.js`, task sheet rows; Q9 (b); app-open/close triggers, Settings rows for battery level and quiet hours, and Tier 2 procedures remain; laptop row 30 open
+- [x] A1 · Schedule approval in the review window (Q28 b) (O). `app/schedule.js` `needsReview`, `reviewAsk`; `app/scheduler.js` `confirm`; `main.js` `scheduleReview`; screen `ask-schedule`; SCHEDASK-1 to 3; laptop row 40 open
 - [ ] DM6 · Fix-it playbooks as data (S)
 - [ ] DM7 · Modes with leave (S and O)
 - [ ] DM8 · Health check and comparison (S)

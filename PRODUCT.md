@@ -1152,6 +1152,14 @@ Times: `at 9:00` (once, today or `tomorrow`), `daily at`, `every day at`, `weekl
 | **SCHEDASK-2** | Only **Allow** in that window, by click or key, stores it. **Don’t schedule**, Stop, a closed window, another question already open and no answer within the window’s wait all keep nothing. Voice can’t approve it. |
 | **SCHEDASK-3** | What the window approves is the same hash as SCHED-3. If the procedure changes while the window is open, nothing is stored; if it changes later, the schedule waits for you. A tool that can never be allowed for good is never in the set that runs with nobody there, even in a record written by hand. |
 
+### Screens
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="design/screens/ask-schedule.jpg" width="280" alt="A schedule that changes something"><br>A schedule that changes something<br><code>ask-schedule</code></td>
+</tr>
+</table>
+
 Not built yet: schedules for saved procedures with Tier 2 steps (no saved procedure can hold one yet; their approval is already in the review window, SCHEDASK-1), app-open and app-close triggers (they need a UI Automation event from the Windows helper), Settings rows for the battery level and quiet hours (set them in `preferences.json` for now), and the health check (DM8).
 
 **Code and tests.** [schedule.js](app/schedule.js) (pure: `nextRun`, `latestDue`, `classify`, `approvalOf`, `needsReview`, `reviewAsk`, `decide`, `powerOk`, `quietNow`, `parse`), [scheduler.js](app/scheduler.js) (the timer, events, proposals, `approve` and `confirm`, Run now), [notify.js](app/notify.js), [workflows.js](app/workflows.js) (`savedPlan`), [main.js](app/main.js) (`schedules`, `startSchedules`, `scheduledCheck`, `schedulePower`, `scheduleAction`, `scheduleReview`, `scheduleView`), [bar.js](app/bar.js) (`taskSheet`). Tests: [schedule](test/schedule.test.js), [scheduler](test/scheduler.test.js), [notify](test/notify.test.js), [schedule wiring](test/schedule-wiring.test.js).
