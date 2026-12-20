@@ -120,6 +120,13 @@ class Speech {
     } else if (last || error?.cause?.name === "TimeoutError") this.end();
     else this.hear(true);
   }
+  // Push-to-talk, second press: what was said so far is the request, without
+  // the pause. Nothing happens if nothing was said.
+  finish() {
+    if (!this.active) return false;
+    this.end();
+    return true;
+  }
   end(command) {
     if (this.pending?.stale) this.discardTranscript();
     // The submitted turn now owns cancellation of the local request.
