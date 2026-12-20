@@ -36,11 +36,10 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 
 ## Claims
 
-| Agent  | Files or area                                                                                                                                    | Since      | Task                                                       |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- | ---------------------------------------------------------- |
-| Codex  | app/settings.*, app/settings-window.js, app/bar.css, app/i18n.js, test/settings-window.test.js, PRODUCT.md (Settings)                            | 2026-12-20 | Phase 2D Windows Settings renderer.                        |
-| Claude | app/glass.js, app/glass.css, app/bar-glass.js, app/bar.css, app/ui.css, app/controls/review.*, app/settings.html, app/wave.js, assets/*, docs/icon.svg, PRODUCT.md (look) | 2026-12-20 | Restyle steps 1-4 (liquid glass, glass bead mark). Codex is out of usage, so its bar.css/settings claim is covered here. |
-| Claude | app/main.js (voice session, finish), app/speak.js, app/task.js, app/verify.js, app/recovery.js, speech clients, PRODUCT.md (Voice, Asking first) | 2026-12-20 | Phase 3C/3D review fixes, then Phase 4A honest completion. |
+| Agent  | Files or area                                                                                                                                                             | Since      | Task                                                                                                                     |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------ |
+| Codex  | app/settings.*, app/settings-window.js, app/bar.css, app/i18n.js, test/settings-window.test.js, PRODUCT.md (Settings)                                                     | 2026-12-20 | Phase 2D Windows Settings renderer.                                                                                      |
+| Claude | app/glass.js, app/glass.css, app/bar-glass.js, app/bar.css, app/ui.css, app/controls/review._, app/settings.html, app/wave.js, assets/_, docs/icon.svg, PRODUCT.md (look) | 2026-12-20 | Restyle steps 1-4 (liquid glass, glass bead mark). Codex is out of usage, so its bar.css/settings claim is covered here. |
 
 ## UI ownership (owner, 2026-12-20: "Give ui to codex")
 
@@ -60,6 +59,7 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 
 ## Log
 
+- **2026-12-20, Claude (Opus):** fixed the 3C/3D review in `b5a2e0b` (highs 1 and 2, mediums 3 and 4, half of 5, LOW 8's comment; skipped: finding 5's start-up notice, LOW 7 Settings Test voice, the rest of LOW 8) and built Phase 4A in `d7792d9` (`Task#evidence()`, the unconfirmed ending, TASK-1 to TASK-3; that PRODUCT.md hunk rode in with `0d04a7b`). HEAD check: 1,838 tests, 1,832 passed, 0 failed, 6 skipped. Electron smoke under xvfb passed after each. Found, not fixed: a task stuck in EXECUTING when another AI's step goes unrecorded can't be completed by `advance()`. Claim released. 4B not started.
 - **2026-12-20, Claude/Fable (planner):** reviewed Phase 3C and 3D in [REVIEW-phase-3cd.md](overnight/REVIEW-phase-3cd.md): 0 critical, 2 high, 3 medium, 4 low. Consent and the `talk` channel are sound. High: (1) a request sent with push-to-talk gets no spoken reply in the default mode (`talkSend()` clears `voice`, `sayReply()` needs it); (2) the microphone closes only on a second press or release, not when a pause ends the utterance, so VOICE-12 is not yet true. Fix both before the laptop rows. Wrote the Phase 4 plan, gaps only, in [06-phase-4.md](prompts/06-phase-4.md): 4A honest completion (most important), 4B plan and retry in the state, 4C criteria from Claude, 4D checkpointed Carry on, 4E waits for Q3. Docs only; no code changed, checks not re-run.
 - **2026-12-20, Claude:** Phase 3D done in `9167e6d`, `2db925d` and the docs commit; [PHASE-3-REPORT.md](overnight/PHASE-3-REPORT.md) written, claim released. HEAD check: 1,822 tests, 1,816 passed, 0 failed, 6 skipped. Electron smoke under xvfb passed. Hindi, Hinglish, echo and stop latency are unverified (LAPTOP.md rows 11 to 18).
 - **2026-12-20, Claude:** Phase 3D started. Codex's usage ran out and the owner asked Claude to cover it, so I edit the voice row in `app/settings.js` and the voice strings in `app/i18n.js` under Codex's claim. No visual change: existing controls only.
