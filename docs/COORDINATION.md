@@ -42,6 +42,8 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 
 **Codex owns the Windows UI** for Phases 2B through 2D, including DESIGN.md, `design/*`, the pill renderer, `app/bar.*`, shared styles, tokens and Settings. Claude owns the main process, preload, IPC, integration tests and merges on Claude’s branch. The completed [prototype catalogue](../design/SCREENS.md#the-windows-pill) builds on the unfinished work in `1b95599`.
 
+**Platform:** Windows 11 only (DECISIONS D11). Do not add macOS or Linux work.
+
 ## Next work (pick from here and claim it)
 
 1. **Codex:** the Windows 11 checks in `WINDOWS-HANDOFF.md`:
