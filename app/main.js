@@ -2847,6 +2847,9 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
   let touching = false;
   const check = async (reviewed = false) => {
     if (token !== epoch) throw Error("Cancelled");
+    // Every last-moment check, the guard's own before a native press
+    // included, needs the live lease (LEASE-1).
+    input.assert();
     if (aimMoved()) throw Error("Cancelled");
     if (touching) keepOut("input");
     // The question just closed. Its app may not have the keyboard back yet.
@@ -3154,6 +3157,8 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
     }
     if (a === "open") {
       begin();
+      // Opening brings a window to the front without the driver.
+      input.assert();
       await openProgram(s.text);
       if (!localOnly) await delay(220);
       await verify();

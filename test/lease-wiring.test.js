@@ -440,3 +440,31 @@ test("a release refused by the lease pauses instead of carrying on", async (t) =
   const result = await main.inside.release();
   assert.equal(typeof result.forced, "boolean");
 });
+
+// Every last-moment check needs the live lease, so a lease that ended
+// without a new epoch (an uncaught error) stops input that doesn't go
+// through the driver, such as opening an app.
+test("a lease that ended mid-batch stops the next step, even an open", async (t) => {
+  const launched = [];
+  let main;
+  const driver = desk({
+    launch: async (name) => launched.push(name),
+  });
+  driver.scroll = async (dy) => {
+    driver.log.scrolls.push(dy);
+    main.inside.inputLease.revoke("crash");
+  };
+  main = loadMain(t, {
+    driver,
+    client: fakeClient((client) =>
+      client.act([
+        { action: "scroll", dy: 300 },
+        { action: "open", text: "notepad" },
+      ]),
+    ),
+  });
+  main.command("Scroll, then open Notepad");
+  await untilEnded(main);
+  assert.deepEqual(driver.log.scrolls, [300]);
+  assert.deepEqual(launched, []);
+});
