@@ -41,18 +41,21 @@ The app runs with a fresh test profile, so your own settings are left alone. The
 
 ## The checklist
 
-| #   | Check                                   | What you do                                                                                                 |
-| --- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| 1   | App starts, pill appears, glass renders | Say whether you see the pill. A striped background opens behind it: say whether the stripes show through it |
-| 2   | Emergency stop works                    | Press the keys it shows (normally Ctrl + Alt + Shift + S) and say whether the pill showed Stopped           |
-| 3   | Claude Code detected                    | Nothing. It runs `claude --version` and `claude auth status` only                                           |
-| 4   | One real Claude request                 | Say yes to send one small request. Skipped without `--yes-use-my-subscription`                              |
-| 5   | UI Automation helper reads a window     | Click the small test form within 5 seconds                                                                  |
-| 6   | Volume change and its undo              | Open Settings > System > Sound. Watch the slider go to 30 and back                                          |
-| 7   | A Windows notification                  | Turn Do Not Disturb off. Say whether "First hour check" appeared                                            |
-| 8   | Start and stop a recording              | Click the test form, type a few letters, then press Stop in the pill                                        |
-| 9   | The Device screen shows real numbers    | Open Task Manager > Performance and compare                                                                 |
-| 10  | Idle CPU and memory after 5 minutes     | Close Task Manager and leave the computer alone. Target: CPU below 1%, memory below 300 MB                  |
+| #   | Check                                   | What you do                                                                                                                                               |
+| --- | --------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | App starts, pill appears, glass renders | Say whether you see the pill. A striped background opens behind it: say whether the stripes show through it                                               |
+| 2   | Emergency stop works                    | Press the keys it shows (normally Ctrl + Alt + Shift + S) and say whether the pill showed Stopped                                                         |
+| 3   | Claude Code detected                    | Nothing. It runs `claude --version` and `claude auth status` only                                                                                         |
+| 4   | One real Claude request                 | Say yes to send one small request. Skipped without `--yes-use-my-subscription`                                                                            |
+| 5   | UI Automation helper reads a window     | Click the small test form within 5 seconds                                                                                                                |
+| 6   | Volume change and its undo              | Open Settings > System > Sound. Watch the slider go to 30 and back                                                                                        |
+| 7   | A Windows notification                  | Turn Do Not Disturb off. Say whether "First hour check" appeared                                                                                          |
+| 8   | Start and stop a recording              | Click the test form, type a few letters, then press Stop in the pill                                                                                      |
+| 9   | The Device screen shows real numbers    | Open Task Manager > Performance and compare                                                                                                               |
+| 10  | Voice: five phrases                     | For each phrase shown, click the microphone in the pill, say it and wait for the reply. Then type what you really said (Enter if it was the phrase shown) |
+| 11  | Idle CPU and memory after 5 minutes     | Close Task Manager and leave the computer alone. Target: CPU below 1%, memory below 300 MB                                                                |
+
+The voice check uses the bundled Whisper model the app is set to (with a fresh profile, `base`). For each phrase it keeps the time from the end of your speech to the text and to the first spoken word, and the word error rate (WER) of what Whisper heard against the words you typed. The audio and the words are never kept or written: the words heard stay in the app's memory until they are compared, and the words you type pass through the kit's temporary control folder, which is deleted. The WER is only a number for comparing models and settings; no accuracy is claimed from it. If the pill can't listen with the fresh profile, the check fails with "Whisper heard 0 of 5 phrases": send it anyway.
 
 To run some checks again: `node scripts/first-hour.js --only stop,notify`. The idle check's length: `--idle-minutes 5`.
 

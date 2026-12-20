@@ -8,7 +8,11 @@
 //   - says yes or no to a fixed question about the pill's text (the text
 //     itself never leaves this process),
 //   - shows one test notification through the app's own notifier,
-//   - reads the app's own CPU and memory, as scripts/bench.js does.
+//   - reads the app's own CPU and memory, as scripts/bench.js does,
+//   - for the voice check, keeps the last words Whisper heard in memory only
+//     and returns their word error rate against the words the person typed,
+//     with the voice timings (app/voice-timing.js). No audio, and no words
+//     leave this process.
 // It opens no network connection of its own, and your settings, prompts and
 // windows are never read.
 const {
@@ -23,7 +27,7 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { setTimeout: wait } = require("node:timers/promises");
-const { ALLOWED_COMMANDS } = require("./first-hour-lib");
+const { ALLOWED_COMMANDS, voiceRow } = require("./first-hour-lib");
 
 const argv = process.argv.slice(2);
 const option = (name) => {
@@ -63,8 +67,19 @@ globalShortcut.register = (accelerator, callback) =>
     }
   });
 
+// The last transcript, for the voice check. Memory only, and cleared once read.
+let lastHeard;
+const { Speech } = require("../app/speech");
+const transcript = Speech.prototype.transcript;
+Speech.prototype.transcript = async function (...args) {
+  const text = await transcript.apply(this, args);
+  lastHeard = text;
+  return text;
+};
+
 require("../app/main");
-const { readMetrics, summary } = require("../app/perf");
+const { readMetrics, summary, perf } = require("../app/perf");
+const { defaultModel } = require("../app/whisper");
 const { defaults: stopKeys } = require("../app/emergency");
 const { normalise } = require("../app/hotkey");
 const { createNotifier } = require("../app/notify");
@@ -211,6 +226,7 @@ async function idle(seconds) {
   };
 }
 
+let voiceSince = {};
 const handlers = {
   async status() {
     const gpu = await app
@@ -249,6 +265,24 @@ const handlers = {
     };
   },
   idle: ({ seconds }) => idle(seconds),
+  // Before each phrase: forget the last words and note how many times exist.
+  voiceMark() {
+    lastHeard = undefined;
+    voiceSince = Object.fromEntries(
+      [...perf.series].map(([name, list]) => [name, list.length]),
+    );
+    return { model: defaultModel };
+  },
+  voiceResult({ reference, final }) {
+    const row = voiceRow({
+      reference: String(reference ?? ""),
+      heard: lastHeard,
+      series: perf.series,
+      since: voiceSince,
+    });
+    if (final) lastHeard = undefined;
+    return row;
+  },
   quit: () => ({ quitting: true }),
 };
 
