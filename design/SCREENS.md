@@ -302,7 +302,7 @@
 
 ### Idle
 
-`pill-idle` · Windows · 240 by 42 capsule: mark, “Ask SkyFall” and the microphone.
+`pill-idle` · Windows · A 240 by 42 capsule holds the mark, “Ask SkyFall” and the microphone.
 
 <img src="screens/pill-idle.jpg" width="500" alt="Idle" />
 
@@ -314,7 +314,7 @@
 
 ### Listening
 
-`pill-listening` · Windows · A waveform from the real microphone level, and Stop at the trailing end.
+`pill-listening` · Windows · Sample levels illustrate microphone activity. Stop stays at the trailing end.
 
 <img src="screens/pill-listening.jpg" width="500" alt="Listening" />
 
@@ -332,7 +332,7 @@
 
 ### Speaking
 
-`pill-speaking` · Windows · Playback, not the microphone. Until Phase 3 a synthetic fixture drives it.
+`pill-speaking` · Windows · A synthetic playback waveform shows what speaking will look like in Phase 3.
 
 <img src="screens/pill-speaking.jpg" width="500" alt="Speaking" />
 
@@ -368,7 +368,7 @@
 
 ### Reply
 
-`pill-reply` · Windows · A sheet at least 352 wide with its header and exit fixed and the body scrolling.
+`pill-reply` · Windows · A reply sheet keeps its title and exit visible while the body scrolls.
 
 <img src="screens/pill-reply.jpg" width="500" alt="Reply" />
 

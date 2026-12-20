@@ -14,9 +14,24 @@ Every component needs a hover, pressed, focused and disabled state, and works wi
 | [Reply](#reply) | [Card](#card) | [Segmented control](#segmented-control) | |
 | [Settings page](#settings-page) | [Key or address field](#key-or-address-field) | [Choice list](#choice-list) | |
 | [Menu](#menu) | [Key caps](#key-caps) | [Progress line](#progress-line) | |
-| | [Permission helper](#permission-helper) | [Privacy line](#privacy-line) | |
+| [Windows pill](#windows-pill) | [Permission helper](#permission-helper) | [Privacy line](#privacy-line) | |
 | | [Practice coach](#practice-coach) | | |
 | | [Summary chips](#summary-chips) | | |
+
+## Windows pill
+
+`.pill` · `.pillhost` · `.psheet` · `.rv` · `.pset` · see `pill-idle`, `pill-executing`, `pill-reply`, `pill-waiting`, `pill-settings`
+
+The [Windows prototype](prototype.html#pill-idle) follows the [SkyFall design](../DESIGN.md). The original bar below remains the reference for inherited screens.
+
+| Part | Behavior |
+| --- | --- |
+| Capsule | Start at 240 × 42 DIP, 7 below the work area. Expand to 320 when typing and up to 400 for status at normal scale. Use the capsule radius and the neutral smoke surface tokens. |
+| Middle | Use Segoe UI Variable with Segoe UI and system fallbacks. Keep space for the 28 DIP mark and trailing 30 DIP action. Use a single polite status region. |
+| Activity | Sample microphone and playback levels have different labels and glyphs. With reduced motion, hold the levels and progress cue still. The idle pill parks the prototype’s animation loop. |
+| Reply or recovery | The 352 DIP sheet has a fixed header and reachable actions. Its body scrolls and wraps as text grows. Preserve the draft on close. |
+| Review | A separate sample question shows the destination, message, countdown and safe choice. The pill can stop the example. Only the separate question presents Allow. |
+| Settings | A separate 400 DIP window contains labelled switches, a single Tab stop per row and an exit back to the pill. Changes are local to the example. |
 
 ## Bar
 

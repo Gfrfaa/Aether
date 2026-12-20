@@ -403,6 +403,51 @@ SkyFall checks the Windows Shell notification state before the bar takes focus. 
 | **BAR-7** | Everything in it works with the keyboard and has a name for screen readers. |
 | **BAR-8** | The bar, the pointer and questions stay above other windows, also above a full-screen one and the taskbar. |
 
+### Windows pill prototype
+
+[Try the Windows prototype](design/prototype.html#pill-idle) or [follow the example paths](design/FLOWS.md#skyfall-on-windows--prototype). These are design examples. The prototype uses sample levels and a fictional budget. No voice, desktop data or message leaves the page. The app still uses its existing renderer.
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="design/screens/pill-idle.jpg" width="280" alt="Idle"><br>Idle<br><code>pill-idle</code></td>
+<td align="center" width="33%"><img src="design/screens/pill-typing.jpg" width="280" alt="Typing"><br>Typing<br><code>pill-typing</code></td>
+<td align="center" width="33%"><img src="design/screens/pill-listening.jpg" width="280" alt="Listening"><br>Listening<br><code>pill-listening</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/pill-thinking.jpg" width="280" alt="Thinking"><br>Thinking<br><code>pill-thinking</code></td>
+<td align="center" width="33%"><img src="design/screens/pill-executing.jpg" width="280" alt="Executing"><br>Executing<br><code>pill-executing</code></td>
+<td align="center" width="33%"><img src="design/screens/pill-speaking.jpg" width="280" alt="Speaking"><br>Speaking<br><code>pill-speaking</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/pill-waiting.jpg" width="280" alt="Waiting for you"><br>Waiting for you<br><code>pill-waiting</code></td>
+<td align="center" width="33%"><img src="design/screens/pill-paused.jpg" width="280" alt="Paused"><br>Paused<br><code>pill-paused</code></td>
+<td align="center" width="33%"><img src="design/screens/pill-completed.jpg" width="280" alt="Completed"><br>Completed<br><code>pill-completed</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/pill-error.jpg" width="280" alt="Error"><br>Error<br><code>pill-error</code></td>
+<td align="center" width="33%"><img src="design/screens/pill-recording.jpg" width="280" alt="Recording"><br>Recording<br><code>pill-recording</code></td>
+<td align="center" width="33%"><img src="design/screens/pill-reply.jpg" width="280" alt="Reply"><br>Reply<br><code>pill-reply</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/pill-settings.jpg" width="280" alt="Settings"><br>Settings<br><code>pill-settings</code></td>
+<td align="center" width="33%"><img src="design/screens/pill-refusal.jpg" width="280" alt="Said no"><br>Said no<br><code>pill-refusal</code></td>
+<td align="center" width="33%"><img src="design/screens/pill-timeout.jpg" width="280" alt="No answer"><br>No answer<br><code>pill-timeout</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/pill-failure.jpg" width="280" alt="Stopped"><br>Stopped<br><code>pill-failure</code></td>
+<td align="center" width="33%"><img src="design/screens/pill-over-light.jpg" width="280" alt="Over white"><br>Over white<br><code>pill-over-light</code></td>
+<td align="center" width="33%"><img src="design/screens/pill-over-dark.jpg" width="280" alt="Over black"><br>Over black<br><code>pill-over-dark</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/pill-opaque.jpg" width="280" alt="Solid surface"><br>Solid surface<br><code>pill-opaque</code></td>
+<td align="center" width="33%"><img src="design/screens/pill-reduced-motion.jpg" width="280" alt="Reduced motion"><br>Reduced motion<br><code>pill-reduced-motion</code></td>
+<td align="center" width="33%"><img src="design/screens/pill-focus.jpg" width="280" alt="Keyboard focus"><br>Keyboard focus<br><code>pill-focus</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/pill-large-text.jpg" width="280" alt="200% text"><br>200% text<br><code>pill-large-text</code></td>
+</tr>
+</table>
+
 ### Screens
 
 <table>

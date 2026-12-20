@@ -171,6 +171,24 @@ Stop works from every state and goes straight to Idle.
 | Done | It worked and there’s nothing to say | After 2 seconds | `bar-done` |
 | Reply | There’s an answer | They ask again or hide it | `bar-reply`, `bar-long` |
 
+### SkyFall on Windows · prototype
+
+Open [the Windows pill](prototype.html#pill-idle) or pick any state in the catalogue. These examples use local sample data. They never use a microphone, capture a screen, send a message or change Windows settings.
+
+| Start | Interaction and outcome | Screen |
+| --- | --- | --- |
+| Ready | Hover or focus to reveal Settings. Type to replace the microphone with Send. | `pill-idle`, `pill-typing` |
+| Listen | Select the microphone to see sample levels. Type to return to the editor. Stop ends the animation. | `pill-listening` |
+| Submit | Send or Enter shows work, then a sample budget reply. Stop cancels the transition. | `pill-thinking`, `pill-reply` |
+| Act | Show the current action and known progress. Carry on resumes the example. Stop returns to idle. | `pill-executing`, `pill-paused` |
+| Hear or record | A speaker marks sample playback. Recording shows elapsed time and a separate Stop action. | `pill-speaking`, `pill-recording` |
+| Review | The pill waits while a separate sample question opens on the safe choice. Decline, Escape or Stop keeps the draft. Silence cancels after 24 seconds. Review again opens a new question. | `pill-waiting`, `pill-refusal`, `pill-timeout` |
+| Recover | Type instead keeps the field. A changed window stops the task until an explicit retry. | `pill-error`, `pill-failure` |
+| Finish | A brief result clears after two seconds. A reply stays until dismissed. | `pill-completed` |
+| Settings | Open the gear or tray and try a sample switch. Close to return to the draft. | `pill-settings` |
+| Check contrast | Compare on bright and dark desktops, then switch off transparency. | `pill-over-light`, `pill-over-dark`, `pill-opaque` |
+| Check accessibility | Inspect stationary waveform levels, visible outlines and doubled text with wrapping. | `pill-reduced-motion`, `pill-focus`, `pill-large-text` |
+
 ### Asking first
 
 | Action | Asks by default | What the question shows | Screen |

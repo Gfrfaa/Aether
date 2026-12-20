@@ -1,6 +1,6 @@
 # Phase 2 · Windows 11 floating pill
 
-Claude builds one small change at a time. Codex reviews. Follow [standing rules](README.md), [claims](../COORDINATION.md), [brief §§13–16](00-project-brief.md) and the revised [DESIGN.md](../../DESIGN.md). **Prioritize 2A and 2B.** If budget runs short, finish the current tested change, record the next step and pause at the limit. Keep existing behavior on other platforms.
+Codex owns the Windows UI for 2B through 2D. Claude owns main-process wiring, preload and IPC. Coordinate each change in the shared log. Follow [standing rules](README.md), [claims](../COORDINATION.md), [brief §§13–16](00-project-brief.md) and the revised [DESIGN.md](../../DESIGN.md). **Prioritize 2A and 2B.** If budget runs short, finish the current tested change, record the next step and pause at the limit. Keep existing behavior on other platforms.
 
 ## 2A · Keep controls reachable
 

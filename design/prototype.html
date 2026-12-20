@@ -702,7 +702,30 @@
       /* the Windows pill: a capsule, 42 high, a mark, a middle and one 30 action */
       #dock.pillhost,
       .win #dock.pillhost {
+        transition: none;
         top: 7px;
+      }
+      .pillhost,
+      .rv,
+      .pset {
+        font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+      }
+      #dock.pillhost .glass,
+      .rv.glass,
+      .pset.glass {
+        background: linear-gradient(
+          var(--color-smoke-top),
+          var(--color-smoke-bottom)
+        );
+        backdrop-filter: blur(24px) saturate(0.8);
+        box-shadow:
+          inset 0 1px 0 var(--color-fill-hover),
+          0 0 0 1px var(--color-line),
+          0 12px 28px -10px var(--color-shadow);
+      }
+      .pillhost .btn.pri,
+      .rv .btn.pri {
+        box-shadow: none;
       }
       .pill {
         display: flex;
@@ -720,7 +743,7 @@
       .pill > img {
         width: 28px;
         height: 28px;
-        border-radius: var(--radius-small);
+        border-radius: var(--radius-capsule);
         flex: none;
       }
       .pill .t {
@@ -732,6 +755,7 @@
         letter-spacing: -0.01em;
       }
       .pill input.t {
+        width: 40px;
         background: none;
         border: 0;
         outline: 0;
@@ -741,7 +765,7 @@
         height: 30px;
       }
       .pill input.t::placeholder {
-        color: var(--color-text-3);
+        color: var(--color-text-2);
       }
       .pill .rnd {
         width: 30px;
@@ -751,26 +775,39 @@
       .pill .rnd svg {
         width: 16px;
       }
+      .pill .rnd.mic,
       .pill .snd {
-        background: linear-gradient(
-          160deg,
-          var(--color-ice),
-          var(--color-sky) 60%,
-          var(--color-indigo)
-        );
+        background: var(--color-primary);
+        color: var(--color-on-light);
+      }
+      .pill .rnd:hover {
+        background: var(--color-text-2);
+        color: var(--color-on-light);
+      }
+      .pill .rnd:active {
+        transform: scale(0.96);
+      }
+      .pill.rest:is(:hover, :focus-within) {
+        width: 320px;
+      }
+      .pill .t {
+        font-variant-numeric: tabular-nums;
       }
       .pill .st {
         width: 20px;
         height: 20px;
       }
       .pill .st.go {
-        -webkit-mask: radial-gradient(circle, transparent 6.5px, #000 7px);
-        mask: radial-gradient(circle, transparent 6.5px, #000 7px);
-      }
-      .pill canvas {
-        width: 72px;
-        height: 26px;
-        flex: none;
+        -webkit-mask: radial-gradient(
+          circle,
+          transparent 6.5px,
+          var(--color-primary) 7px
+        );
+        mask: radial-gradient(
+          circle,
+          transparent 6.5px,
+          var(--color-primary) 7px
+        );
       }
       .pill .btn {
         height: 30px;
@@ -793,13 +830,14 @@
         font-size: var(--size-caption);
         font-weight: 600;
       }
+      .pill .ind.mic {
+        color: var(--color-text);
+      }
+      .pill .ind.mic svg {
+        color: var(--color-ice);
+      }
       .pill .ind svg {
         width: 16px;
-      }
-      .pill .ind.mic {
-        padding: 3px 9px 3px 6px;
-        border-radius: var(--radius-capsule);
-        box-shadow: inset 0 0 0 1.5px var(--color-ice);
       }
       .pill .warn {
         flex: none;
@@ -812,25 +850,35 @@
       .pill .lvl {
         display: inline-flex;
         align-items: center;
-        gap: 3px;
+        gap: 2px;
+        width: 76px;
         height: 26px;
-        width: 72px;
         flex: none;
       }
       .pill .lvl i {
         flex: 1;
         height: calc(var(--h) * 1%);
+        background: var(--color-ice);
         border-radius: var(--radius-capsule);
+      }
+      .pill.speak .lvl i {
         background: var(--color-text);
       }
-      .pill .static {
-        display: none;
+      @keyframes voiceLevel {
+        to {
+          transform: scaleY(0.35);
+        }
       }
-      .rmo .pill canvas {
-        display: none;
+      @media (prefers-reduced-motion: no-preference) {
+        html:not(.shots) #stage:not(.rmo) .pill .lvl i {
+          animation: voiceLevel 0.42s ease-in-out var(--delay) infinite
+            alternate;
+        }
       }
-      .rmo .pill .static {
-        display: inline-flex;
+      .shots .pill *,
+      .shots .pill {
+        animation: none !important;
+        transition: none !important;
       }
       .rmo .pill .st.go {
         animation: none;
@@ -848,18 +896,19 @@
           margin 0.3s var(--ease-out),
           opacity 0.2s;
       }
-      .pill.rest .gearb {
+      #dock .pill.rest .gearb {
         width: 0;
         margin-left: -8px;
         opacity: 0;
         overflow: hidden;
       }
-      .pill.rest:hover .gearb,
-      .pill.rest:focus-within .gearb {
+      #dock .pill.rest:hover .gearb,
+      #dock .pill.rest:focus-within .gearb {
         width: 30px;
         margin-left: 0;
         opacity: 1;
       }
+      .pset :focus-visible,
       .pill :focus-visible,
       .pill .kf,
       .psheet :focus-visible,
@@ -868,6 +917,14 @@
       .rv .kf {
         outline: 2px solid var(--color-ice);
         outline-offset: 3px;
+      }
+      .pset :focus-visible {
+        outline-offset: -3px;
+      }
+      #stage .pill input.t:is(:focus-visible, .kf) {
+        outline: 2px solid var(--color-ice);
+        outline-offset: 3px;
+        border-radius: var(--radius-small);
       }
       .vh {
         position: absolute;
@@ -994,7 +1051,7 @@
       .pset .tbar img {
         width: 16px;
         height: 16px;
-        border-radius: 3px;
+        border-radius: var(--radius-small);
       }
       .pset .tbar .rnd {
         margin-left: auto;
@@ -1028,50 +1085,66 @@
       .pset .set button.ln .r .sw {
         margin: 0;
       }
-      .opq .glass,
-      .opq .pill,
-      .opq #dock .glass {
-        background: var(--color-surface-solid) !important;
-        backdrop-filter: none !important;
-        box-shadow:
-          0 0 0 1.5px var(--color-outline),
-          0 8px 24px -10px var(--color-shadow);
+      .opq #dock.pillhost .glass {
+        background: var(--color-smoke-solid);
+        backdrop-filter: none;
+      }
+      @media (prefers-reduced-transparency: reduce),
+        (prefers-contrast: more),
+        (forced-colors: active) {
+        #dock.pillhost .glass,
+        .rv.glass,
+        .pset.glass {
+          background: var(--color-smoke-solid);
+          backdrop-filter: none;
+          outline: 1px solid var(--color-outline);
+        }
       }
       .xl .pill,
-      .xl .psheet,
-      .xl .rv {
+      .xl .psheet {
         font-size: calc(var(--size-label) * 2);
+        width: 480px;
+        max-width: 480px;
       }
       .xl .pill {
-        --w: 400;
-        align-items: flex-start;
         border-radius: var(--radius-sheet);
       }
       .xl .pill .t {
         white-space: normal;
-        overflow: visible;
+        overflow-wrap: anywhere;
       }
       .xl .psheet {
-        max-height: 520px;
+        max-height: 460px;
       }
       .xl .psheet .sh {
         font-size: calc(var(--size-heading) * 2);
       }
       .xl .pf .btn {
         height: auto;
-        min-height: 44px;
+        min-height: 50px;
+        padding: var(--space-2);
+        white-space: normal;
+      }
+      .xl .pb .sp2,
+      .xl .pf .btn {
         font-size: inherit;
       }
-      .xl .pill .n,
-      .xl .pill .btn {
+      .xl .pb .cap,
+      .xl .pill .n {
         font-size: calc(var(--size-caption) * 2);
       }
-      .rv.glass,
-      .pset.glass {
-        background: var(--surface);
+      .psheet .pb > * + *,
+      .rv .pb > * + * {
+        margin-top: var(--space-3);
       }
-      .pill .t {
-        font-variant-numeric: tabular-nums;
+      .pset .set {
+        overflow-y: auto;
+      }
+      .pset .set .ln:is(:hover, :focus-visible) {
+        background: var(--color-fill);
+      }
+      .pset .set .tip {
+        color: var(--color-text-2);
       }
       /* menu bar, tray, Dock */
       #tray {
@@ -3679,7 +3752,14 @@
           g.fill();
         });
       }
+      // The Windows prototype uses only state-specific CSS motion. Park the
+      // original setup renderer while the pill is displayed.
+      let parkedFrame = false;
       function frame(t) {
+        if ($("#dock").classList.contains("pillhost")) {
+          parkedFrame = true;
+          return;
+        }
         const target = talk
           ? 0.45 + 0.55 * Math.abs(Math.sin(t / 170) * Math.sin(t / 71))
           : $(".rw")
@@ -4280,7 +4360,7 @@
             timeout: () =>
               dock(
                 note(
-                  "No answer, so nothing was sent",
+                  "Message cancelled",
                   "Opensky waits 24 seconds, then cancels to be safe.",
                   b1("Discard", 'data-m="idle"') +
                     b2("Ask me again", 'data-m="approve"'),
@@ -4426,8 +4506,9 @@
       const pstop = (label = "Stop") =>
         `<button class="rnd stop" data-a="stop" aria-label="${label}">${I.stop}</button>`;
       const pcap = `<span class="ind" role="img" aria-label="SkyFall is looking at your screen" title="Looking at your screen">${PI.eye}</span>`;
-      const pwave = (hs) =>
-        `<canvas class="rw" aria-hidden="true"></canvas><span class="lvl static" aria-hidden="true">${hs.map((h) => `<i style="--h:${h}"></i>`).join("")}</span>`;
+      // Fixed synthetic samples keep the catalogue deterministic.
+      const pwave = (levels) =>
+        `<span class="lvl" aria-hidden="true">${levels.map((h, i) => `<i style="--h:${h};--delay:${-((i * 173) % 800)}ms"></i>`).join("")}</span>`;
       const pgear =
         '<button class="rnd gearb" data-a="settings" aria-label="Settings">' +
         I.gear +
@@ -4445,22 +4526,22 @@
         rec: 360,
         err: 352,
       };
-      /* kind is one of the nine presentation states from app/ui-state.js (type,
-   rec and err are the typing, recording and draft-kept variants) */
+      // Compact and expanded fixtures for the presentation states in app/ui-state.js.
       function pill(kind, text = "", o = {}) {
+        text = plain(text);
         const inner = {
           idle: () =>
-            `<input class="t ask1" aria-label="Ask SkyFall" placeholder="${text || "Ask SkyFall"}" autocomplete="off" spellcheck="false">${pgear}<button class="rnd mic" data-a="mic" aria-label="Start listening">${I.mic}</button>`,
+            `<input class="t" aria-label="Ask SkyFall" placeholder="${text || "Ask SkyFall"}" autocomplete="off" spellcheck="false">${pgear}<button class="rnd mic" data-a="mic" aria-label="Start listening">${I.mic}</button>`,
           type: () =>
-            `<input class="t ask1" aria-label="Ask SkyFall" value="${text}" autocomplete="off" spellcheck="false">${pgear}<button class="rnd snd" data-a="send" aria-label="Send">${I.send}</button>`,
+            `<input class="t" aria-label="Ask SkyFall" value="${text}" autocomplete="off" spellcheck="false">${pgear}<button class="rnd snd" data-a="send" aria-label="Send">${I.send}</button>`,
           listen: () =>
-            `<span class="ind mic">${I.mic}Listening</span><span class="t"></span>${pwave([30, 55, 85, 60, 40, 70, 35])}${pstop()}`,
+            `<span class="ind mic">${I.mic}Listening</span><span class="t"></span>${pwave([14, 25, 37, 22, 58, 94, 68, 35, 48, 78, 56, 23, 41, 28, 14])}${pstop()}`,
           think: () =>
             `${pcap}<span class="t">${text}</span><span class="st go"></span>${pstop()}`,
           exec: () =>
             `${pcap}<span class="t">${text}</span><span class="n">${o.step || ""}</span><span class="st go"></span>${pstop()}`,
           speak: () =>
-            `<span class="ind">${PI.spk}</span><span class="t">${text || "Speaking"}</span>${pwave([25, 45, 70, 50, 80, 55, 30])}${pstop("Stop speaking")}`,
+            `<span class="ind">${PI.spk}</span><span class="t">${text || "Speaking"}</span>${pwave([13, 26, 61, 80, 56, 27, 45, 70, 94, 69, 41, 59, 38, 25, 14])}${pstop("Stop speaking")}`,
           wait: () =>
             `<span class="warn">${PI.clock}</span><span class="t">${text || "Waiting for you"}</span>${pstop()}`,
           hold: () =>
@@ -4470,20 +4551,20 @@
           rec: () =>
             `<span class="rdot"></span><span class="t">${text}</span>${pstop("Stop recording")}`,
           err: () =>
-            `<span class="warn">${PI.alert}</span><input class="t ask1" aria-label="Ask SkyFall. Your request is kept" value="${text}" autocomplete="off" spellcheck="false"><button class="rnd snd" data-a="send" aria-label="Send">${I.send}</button>`,
+            `<span class="warn">${PI.alert}</span><input class="t" aria-label="Ask SkyFall. Your request is kept" value="${text}" autocomplete="off" spellcheck="false"><button class="rnd snd" data-a="send" aria-label="Send">${I.send}</button>`,
         }[kind]();
-        return `<div class="pill glass ${kind === "idle" ? "rest" : ""} ${kind} ${o.cls || ""}" style="--w:${o.w || PW[kind]}" role="group" aria-label="SkyFall">${img}${inner}<span class="vh" role="status" aria-live="polite">${o.say ?? text}</span></div>`;
+        return `<div class="pill glass ${kind === "idle" ? "rest" : ""} ${kind}" style="--w:${o.w || PW[kind]}" role="group" aria-label="SkyFall">${img}${inner}<span class="vh" role="status" aria-live="polite">${text || { listen: "Listening", speak: "Speaking", wait: "Waiting for you" }[kind] || ""}</span></div>`;
       }
       /* a sheet that hangs below the pill: header, a body that scrolls, then the buttons */
       const psheet = (title, body, btns = "", cls = "") =>
-        `<div class="psheet glass ${cls}" role="group" aria-label="${title}"><div class="ph"><b class="sh">${title}</b><button class="rnd" data-m="idle" aria-label="Close">${I.close}</button></div><div class="pb">${body}</div>${btns ? `<div class="pf">${btns}</div>` : ""}</div>`;
+        `<div class="psheet glass ${cls}" role="group" aria-label="${title}"><div class="ph"><b class="sh">${title}</b><button class="rnd" data-pill="close" aria-label="Close">${I.close}</button></div><div class="pb">${body}</div>${btns ? `<div class="pf">${btns}</div>` : ""}</div>`;
       /* the trusted question: its own window, never drawn inside the pill */
       const preview = (h, to, text, no, focus = "no") =>
-        `<div class="rv glass" role="alertdialog" aria-labelledby="rvh" aria-describedby="rvd"><div class="ph"><b class="sh" id="rvh">${h}</b></div><div class="pb" id="rvd"><div class="to">${to}</div><div class="draft">${text}</div><div class="tm"><span>Closes in</span><b>0:18</b><span class="up1"><i style="width:75%"></i></span></div><p class="cap">Only this window can allow it. Voice, the pill and the clock can’t.</p></div><div class="pf"><button class="btn sec ${focus === "no" ? "kf" : ""}" id="no">${no}</button><button class="btn pri" id="yes">Allow</button></div></div>`;
-      const pbtn1 = (l, a = 'data-m="idle"') =>
-        `<button class="btn sec" ${a}>${l}</button>`;
-      const pbtn2 = (l, a = 'data-m="idle"') =>
-        `<button class="btn pri" ${a}>${l}</button>`;
+        `<div class="rv glass" role="alertdialog" aria-labelledby="rvh" aria-describedby="rvd"><div class="ph"><b class="sh" id="rvh">${h}</b></div><div class="pb" id="rvd"><div class="to">${to}</div><div class="draft">${text}</div><div class="tm"><span>Closes in</span><b>0:18</b><span class="up1"><i style="width:75%"></i></span></div><p class="cap">If you don’t answer, SkyFall cancels the message.</p></div><div class="pf"><button class="btn sec ${focus === "no" ? "kf" : ""}" data-pill="refusal" id="no">${no}</button><button class="btn pri" data-pill="allow" id="yes">Allow</button></div></div>`;
+      const pbtn1 = (l, a = "idle") =>
+        `<button class="btn sec" data-pill="${a}">${l}</button>`;
+      const pbtn2 = (l, a = "idle") =>
+        `<button class="btn pri" data-pill="${a}">${l}</button>`;
       /* the person's desktop with the pill docked at the top. o.bg is "light" or
    "dark", o.opq the opaque fallback, o.rmo reduced motion, o.xl 200% text */
       function pillScene(html, o = {}) {
@@ -4491,23 +4572,135 @@
         V.daily("idle");
         const st = $("#stage").classList;
         st.toggle("opq", !!o.opq);
-        st.toggle("rmo", !!o.rmo);
+        st.toggle("rmo", still || !!o.rmo);
         st.toggle("xl", !!o.xl);
         if (o.bg) {
           $("#wall").style.display = "none";
           $("#night").style.display = "none";
-          $("#daily").style.background = o.bg === "light" ? "#fff" : "#000";
+          $("#daily").style.background =
+            o.bg === "light"
+              ? "var(--color-primary)"
+              : "var(--color-smoke-bottom)";
           $("#desk").innerHTML = "";
         }
         $("#dock").classList.add("pillhost");
         dock(html);
         talk = false;
         if (o.over) $("#over").innerHTML = o.over;
+        pillTimers();
       }
       const pstack = (...p) => `<div class="pstack">${p.join("")}</div>`;
       /* a settings row that is its own switch: one action, one Tab stop */
       const prow = (a, b, on) =>
         `<button class="ln" role="switch" aria-checked="${on}"><div>${a}${b ? `<small>${b}</small>` : ""}</div><span class="r"><span class="sw ${on ? "on" : ""}"></span></span></button>`;
+      // Navigation is local to the prototype. No command, audio or review
+      // message leaves this page. Discard pending transitions on navigation.
+      let pillTimer;
+      function clearPill() {
+        if (!$("#dock").classList.contains("pillhost")) return;
+        clearTimeout(pillTimer);
+        $("#dock").classList.remove("pillhost");
+        $("#stage").classList.remove("opq", "rmo", "xl");
+        $("#daily").style.background = "";
+        $("#wall").style.display = $("#night").style.display = "";
+      }
+      const pillPage = (name) => openScreen("pill-" + name);
+      function editPill(draft) {
+        pillPage("idle");
+        const field = $(".pill input");
+        field.value = draft;
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+        field.focus({ preventScroll: true });
+      }
+      function sendSample(input) {
+        if (!input.value.trim()) return input.focus();
+        if (input.closest(".err") && $(".pillhost [data-pill='waiting']"))
+          return pillPage("waiting");
+        pillPage("thinking");
+        pillTimer = setTimeout(() => pillPage("reply"), 1400);
+      }
+      function pillAction(button) {
+        if (button.matches('[role="switch"]')) {
+          const on = button.getAttribute("aria-checked") !== "true";
+          button.setAttribute("aria-checked", String(on));
+          $(".pset .tip").textContent = on
+            ? "On for this preview."
+            : "Off for this preview.";
+          button.querySelector(".sw").classList.toggle("on", on);
+          return;
+        }
+        if (button.dataset.tip) {
+          $(".pset .tip").textContent = button.dataset.tip;
+          return;
+        }
+        const action = button.dataset.pill || button.dataset.a;
+        if (action === "send")
+          return sendSample(button.closest(".pill").querySelector("input"));
+        if (action === "edit") return editPill($(".pill input").value);
+        if (action === "close") {
+          const field = $(".pill input");
+          return field ? editPill(field.value) : pillPage("idle");
+        }
+        if (action === "mic") return pillPage("listening");
+        if (action === "carry") return pillPage("executing");
+        if (action === "stop" && $(".rv")) return pillPage("refusal");
+        if (action === "settings") {
+          const draft = $(".pill input")?.value;
+          pillPage("settings");
+          if (draft) {
+            const field = $(".pill input");
+            field.value = draft;
+            field.dispatchEvent(new Event("input", { bubbles: true }));
+          }
+          return;
+        }
+        if (button.closest(".pset")) return editPill($(".pill input").value);
+        if (action === "allow") {
+          // An illustration of a confirmed outcome, with no actual delivery.
+          if (button.disabled) return;
+          pillPage("completed");
+          $(".pill .t").textContent = $(".pill .vh").textContent =
+            "Demo complete";
+          return;
+        }
+        return pillPage(action === "stop" ? "idle" : action || "idle");
+      }
+      document.addEventListener("input", (e) => {
+        if (!e.target.matches(".pill input")) return;
+        const host = e.target.closest(".pill");
+        if (host.classList.contains("err")) return;
+        const typed = !!e.target.value.trim();
+        host.classList.toggle("rest", !typed);
+        host.style.setProperty("--w", typed ? PW.type : PW.idle);
+        const action = host.querySelector(".snd,.rnd.mic");
+        action.className = typed ? "rnd snd" : "rnd mic";
+        action.dataset.a = typed ? "send" : "mic";
+        action.setAttribute("aria-label", typed ? "Send" : "Start listening");
+        action.innerHTML = typed ? I.send : I.mic;
+      });
+      function pillTimers() {
+        if (document.documentElement.classList.contains("shots")) return;
+        if ($(".pill.ok")) pillTimer = setTimeout(() => pillPage("idle"), 2000);
+        const question = $(".rv");
+        if (!question) return;
+        const button = question.querySelector("#yes");
+        button.disabled = true;
+        question.querySelector("#no").focus({ preventScroll: true });
+        const deadline = performance.now() + 24000;
+        function tick() {
+          const seconds = Math.ceil((deadline - performance.now()) / 1000);
+          if (seconds <= 0) return pillPage("timeout");
+          question.querySelector(".tm b").textContent =
+            "0:" + String(seconds).padStart(2, "0");
+          question.querySelector(".tm i").style.width =
+            (seconds / 24) * 100 + "%";
+          pillTimer = setTimeout(tick, 1000);
+        }
+        tick();
+        setTimeout(() => {
+          if (button.isConnected) button.disabled = false;
+        }, 400);
+      }
       const inBar = () => S.where !== "dock",
         inDock = () => S.where !== "bar";
       const state = () =>
@@ -5279,6 +5472,11 @@
         $("#stage").classList.toggle("linux", o === "linux");
       }
       function show(id, sub = 0) {
+        if (parkedFrame) {
+          parkedFrame = false;
+          requestAnimationFrame(frame);
+        }
+        clearPill();
         tok++;
         talk = false;
         S.step = id;
@@ -5557,6 +5755,9 @@
           if (!$("#menu").hidden && !e.target.closest("#menu")) V.daily(S.mode);
           return;
         }
+        if (b.closest(".pillhost, .rv, .pset")) return pillAction(b);
+        if ($(".pillhost") && b.id === "tray") return pillPage("settings");
+        if ($(".pillhost") && b.id === "tb") return pillPage("idle");
         if (b.dataset.s) {
           S.sv = 0;
           return show(b.dataset.s);
@@ -5676,6 +5877,32 @@
         }
       });
       document.addEventListener("keydown", (e) => {
+        if ($(".pillhost") && e.isComposing) return;
+        if ($(".pillhost")) {
+          if (e.key === "Escape") {
+            e.preventDefault();
+            if ($(".rv")) return pillPage("refusal");
+            const field = $(".pill input");
+            if (field && ($(".pset") || $(".psheet")))
+              return editPill(field.value);
+            return pillPage("idle");
+          }
+          if (e.key === "Enter" && e.target.matches(".pill input")) {
+            e.preventDefault();
+            return sendSample(e.target);
+          }
+          if (
+            $(".pill.listen") &&
+            e.key.length === 1 &&
+            !e.ctrlKey &&
+            !e.metaKey &&
+            !e.altKey &&
+            !e.target.closest("#ctrl")
+          ) {
+            e.preventDefault();
+            return editPill(e.key);
+          }
+        }
         if (e.key === "Escape" && !$("#menu").hidden) return V.daily(S.mode);
         if (
           e.key === "Enter" &&
@@ -6177,7 +6404,7 @@
             [
               "pill-idle",
               "Idle",
-              "240 by 42 capsule: mark, “Ask SkyFall” and the microphone.",
+              "A 240 by 42 capsule holds the mark, “Ask SkyFall” and the microphone.",
               () => pillScene(pill("idle")),
               "win",
             ],
@@ -6191,7 +6418,7 @@
             [
               "pill-listening",
               "Listening",
-              "A waveform from the real microphone level, and Stop at the trailing end.",
+              "Sample levels illustrate microphone activity. Stop stays at the trailing end.",
               () => pillScene(pill("listen")),
               "win",
             ],
@@ -6215,7 +6442,7 @@
             [
               "pill-speaking",
               "Speaking",
-              "Playback, not the microphone. Until Phase 3 a synthetic fixture drives it.",
+              "A synthetic playback waveform shows what speaking will look like in Phase 3.",
               () => pillScene(pill("speak")),
               "win",
             ],
@@ -6258,8 +6485,9 @@
                     pill("err", "Where did I go over?"),
                     psheet(
                       "SkyFall can’t hear you",
-                      '<p class="sp2">Microphone access is off for SkyFall in Windows Settings. You can still type, and your request is kept.</p><p class="cap">Windows asks you before it changes this, not SkyFall.</p>',
-                      pbtn1("Type instead") + pbtn2("Open Windows Settings"),
+                      '<p class="sp2">Microphone access is off in Windows. You can still type.</p><p class="cap">Your request is saved in the field.</p>',
+                      pbtn1("Type instead", "edit") +
+                        pbtn2("Open Settings", "settings"),
                     ),
                   ),
                 ),
@@ -6275,14 +6503,14 @@
             [
               "pill-reply",
               "Reply",
-              "A sheet at least 352 wide with its header and exit fixed and the body scrolling.",
+              "A reply sheet keeps its title and exit visible while the body scrolls.",
               () => {
                 pillScene(
                   pstack(
                     pill("idle", "Ask a follow-up"),
                     psheet(
                       "Your budget",
-                      '<p class="sp2">You’re <b>$205 over</b> this month. Nearly all of it is groceries and eating out.</p><ol style="padding-left:20px"><li>Groceries: $742 against $600.</li><li>Eating out: $391 against $250.</li></ol><p class="sp2">Transport and fun came in $78 under, which hides some of it.</p>',
+                      '<p class="sp2">You’re <b>$205 over budget</b> this month.</p><div class="draft">Groceries went $142 over budget.<br>Eating out went $141 over.</div><p class="sp2">Transport and fun came in $78 under, bringing the total overrun down to $205.</p>',
                     ),
                   ),
                 );
@@ -6299,7 +6527,7 @@
               "Its own window, reached from the pill and the tray. The task and the pill stay as they were.",
               () =>
                 pillScene(pill("idle"), {
-                  over: `<div class="pset glass" role="dialog" aria-label="SkyFall settings"><div class="tbar">${img}<span>SkyFall Settings</span><button class="rnd" aria-label="Close settings">${I.close}</button></div><div class="phd"><button class="rnd" aria-label="Back to SkyFall">${I.back}</button><b class="sh">Settings</b></div><div class="set">${link("Ask SkyFall with", "Press it anywhere", "Ctrl + Space", "")}${prow("Listen when SkyFall opens", "Off. It never listens at sign-in.", false)}${prow("Open at sign-in", "SkyFall waits in the tray.", true)}${link("Microphone", "", "Built-in microphone", "")}${link("Your AI", "Claude, through Claude Code on this PC", "", "")}${link("Move the pill back to the top", "If you have dragged it somewhere else", "Reset", "")}<p class="tip">Transparency follows Windows. SkyFall uses a solid surface when Windows asks for less.</p></div></div>`,
+                  over: `<div class="pset glass" role="dialog" aria-label="SkyFall settings"><div class="tbar">${img}<span>SkyFall Settings</span><button class="rnd" aria-label="Close settings">${I.close}</button></div><div class="phd"><button class="rnd" aria-label="Back to SkyFall">${I.back}</button><b class="sh">Settings</b></div><div class="set">${link("Ask SkyFall with", "Press it anywhere", "Ctrl + Space", 'data-tip="Use Ctrl + Space to bring SkyFall forward."')}${prow("Listen when SkyFall opens", "SkyFall never listens at sign-in.", false)}${prow("Open at sign-in", "SkyFall waits in the tray.", true)}${link("Microphone", "", "Built-in microphone", 'data-tip="This sample uses the built-in microphone. No audio is captured."')}${link("Your AI", "Claude, through Claude Code on this PC", "", 'data-tip="This preview uses sample answers. No request leaves this page."')}${link("Move the pill back to the top", "If you have dragged it somewhere else", "Reset", 'data-tip="The pill is at the top center of the screen."')}<p class="tip" role="status">Transparency follows Windows. SkyFall uses a solid surface when Windows asks for less.</p></div></div>`,
                 }),
               "win",
             ],
@@ -6313,8 +6541,8 @@
                     pill("err", "Tell Sam we’re over budget"),
                     psheet(
                       "Not sent",
-                      '<p class="sp2">You chose Don’t send, so nothing left this PC.</p><div class="draft">“We’re $205 over this month. Let’s cook at home this week?”</div><p class="cap">Your request is still in the field.</p>',
-                      pbtn1("Discard") + pbtn2("Review again"),
+                      '<p class="sp2">You chose Don’t send. Your draft is still here.</p><div class="draft">“We’re $205 over this month. Let’s cook at home this week?”</div><p class="cap">Your request is still in the field.</p>',
+                      pbtn1("Discard") + pbtn2("Review again", "waiting"),
                     ),
                   ),
                 ),
@@ -6329,9 +6557,9 @@
                   pstack(
                     pill("err", "Tell Sam we’re over budget"),
                     psheet(
-                      "No answer, so nothing was sent",
-                      '<p class="sp2">SkyFall waited 24 seconds, then cancelled to be safe. Silence never counts as yes.</p><p class="cap">Your request is still in the field.</p>',
-                      pbtn1("Discard") + pbtn2("Review again"),
+                      "Message cancelled",
+                      '<p class="sp2">No answer after 24 seconds. Nothing was sent.</p><p class="cap">Your request is still in the field.</p>',
+                      pbtn1("Discard") + pbtn2("Review again", "waiting"),
                     ),
                   ),
                 ),
@@ -6347,8 +6575,8 @@
                     pill("err", "Add a January column"),
                     psheet(
                       "SkyFall stopped",
-                      '<p class="sp2">The budget window changed while SkyFall was working, so it stopped before it clicked anything else.</p><p class="sp2">Your request is kept. Check the window, then choose.</p>',
-                      pbtn1("Close") + pbtn2("Try again"),
+                      '<p class="sp2">The budget window changed. SkyFall stopped before the next click.</p><p class="sp2">Check the window before trying again.</p>',
+                      pbtn1("Close", "close") + pbtn2("Try again", "thinking"),
                     ),
                   ),
                 ),
@@ -6389,11 +6617,11 @@
               () =>
                 pillScene(
                   pstack(
-                    pill("exec", "Opening the spreadsheet", { step: "2 of 4" }),
+                    pill("err", "Tell Sam we’re over budget"),
                     psheet(
                       "Not sent",
-                      '<p class="sp2">You chose Don’t send, so nothing left this PC.</p>',
-                      pbtn1("Discard") + pbtn2("Review again"),
+                      '<p class="sp2">You chose Don’t send. Your draft is still here.</p>',
+                      pbtn1("Discard") + pbtn2("Review again", "waiting"),
                     ),
                   ),
                   { opq: true },
@@ -6440,9 +6668,9 @@
                   pstack(
                     pill("exec", "Opening the spreadsheet", { step: "2 of 4" }),
                     psheet(
-                      "SkyFall can’t hear you",
-                      '<p class="sp2">Microphone access is off for SkyFall in Windows Settings. You can still type, and your request is kept.</p><p class="cap">Windows asks you before it changes this, not SkyFall.</p>',
-                      pbtn1("Type instead") + pbtn2("Open Windows Settings"),
+                      "Your budget",
+                      '<p class="sp2">SkyFall is opening your December budget.</p><p class="cap">You can stop here or wait for the spreadsheet to open. Your request will stay in the field.</p>',
+                      pbtn1("Close") + pbtn2("Stop"),
                     ),
                   ),
                   { xl: true },
@@ -6955,10 +7183,7 @@
           page: "main",
         });
         $("#over").innerHTML = "";
-        $("#dock").classList.remove("pillhost");
-        $("#stage").classList.remove("opq", "rmo", "xl");
-        $("#daily").style.background = "";
-        $("#wall").style.display = $("#night").style.display = "";
+        clearPill();
         setOS(x.os || (S.os === "linux" ? "mac" : S.os));
         const slow = /^(win-)?welcome$/.test(id);
         FAST = !slow;

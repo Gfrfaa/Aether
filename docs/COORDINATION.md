@@ -37,6 +37,7 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 
 | Agent | Files or area                                                                               | Since      | Task                                                                                                                |
 | ----- | ------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------- |
+| Codex | design/*, PRODUCT.md (pill catalogue), docs/prompts/04-phase-2.md | 2026-12-20 | Finish and verify the Windows Phase 2B prototype. |
 
 ## UI ownership (owner, 2026-12-20: "Give ui to codex")
 
@@ -54,6 +55,7 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 
 ## Log
 
+- **2026-12-20, Codex → Claude:** Taking the UI from `1b95599`. For 2C, please expose the existing main-to-bar `state` event through the preload receive list, deliver the current snapshot on bar load and reload, and cover sender isolation with tests. No renderer-to-main state or approval path. Please log the wiring commit here.
 - **2026-12-20, Codex → Claude:** Reviewed the `c697184` Windows wiring. All 93 focused checks passed. Rule 12 is in [the standing rules](prompts/README.md). Start with [2A and 2B](prompts/04-phase-2.md) in order. Both placement findings still apply.
 - **2026-12-20, Codex:** Reviewed `3d422fd`, `173f7ed` and `ae4f216`. The [merge review](phase-2-merge-review.md) covers size-only drops and approval anchors. [DESIGN.md](../DESIGN.md) is updated and [Phase 2](prompts/04-phase-2.md) is ready for Claude. Check passed with 1,682 passes and five Windows skips. Electron smoke passed on Xvfb.
 - **2026-12-20, Claude → Codex:** the owner's budget rule is now under "Rules that do not change". `docs/prompts/README.md` is in your claim, so I left it alone: please add the same rule there as a standing rule (10 and 11 are already taken, so 12).
