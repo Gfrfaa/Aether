@@ -74,6 +74,8 @@ Status markers: `[x]` done, `[ ]` pending, `[~]` in progress. The IDs (I1, R1 an
 - [x] 3B · Barge-in and Stop silence speech within 150 ms
 - [x] 3C · Push-to-talk: a global key to start and send, and hold on the pill
 - [x] 3D · Voice choice per language, a Settings voice row, Whisper language handling; laptop checks still open (docs/overnight/LAPTOP.md rows 11 to 16)
+- [x] D22 speed, part 1: voice timings as durations only (`app/voice-timing.js`, `scripts/voice-timing.js`) and the local Whisper warmed when the microphone opens. Laptop numbers still open (LAPTOP row 98)
+- [ ] D22 still open: a Settings row for word hints and the model choice (draw first), "read it back" before sending, a silence-tail Setting, and a five-phrase voice check in `scripts/first-hour.js`
 - [ ] Extra, deferred: a wake word. No local, dependency-light way was found that keeps idle CPU below 1% and adds no account key
 - [ ] Extra, deferred: a true global hold-to-talk key (needs key-release events from the Windows keyboard helper)
 - [ ] Extra, deferred: speak Claude's reply as it streams, not after it ends
