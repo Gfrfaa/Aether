@@ -1,0 +1,512 @@
+const fs = require("node:fs");
+const path = require("node:path");
+const { randomUUID } = require("node:crypto");
+const { writeAtomic, readJson } = require("./atomic-file");
+
+// One local store for what SkyFall remembers about its own work: task
+// history, schedules, saved procedures, the device journal and suggestion
+// history. One file under the user data folder, written whole or not at all.
+//
+// It holds only what a schema names. A record with any other key is
+// refused, and so is anything that looks like a password, a token, typed
+// text, a screenshot, a window title or a file path. Only main-process code
+// requires this module: no window can write to it. It makes no network
+// call and starts no program; nothing in it is ever sent anywhere.
+
+const VERSION = 1;
+const FILE = "store.json";
+const MAX_FILE_BYTES = 8 * 1024 * 1024;
+const KEEP_ASIDE = 3;
+
+const tool = { t: "str", max: 64, re: /^[a-z][a-z0-9_.:-]*$/ };
+const key = { t: "str", max: 64, re: /^[A-Za-z0-9_.:-]+$/ };
+const time = { t: "int", min: 0, max: 8.64e15 };
+const count = { t: "int", min: 0, max: 100000 };
+
+// `cap` is the most records kept. `full` says what happens at the cap: the
+// oldest are dropped and counted, or the new record is refused (for what the
+// person made on purpose: dropping a schedule would be silent loss).
+const collections = {
+  tasks: {
+    cap: 500,
+    full: "drop",
+    fields: {
+      status: {
+        t: "enum",
+        values: ["done", "failed", "stopped", "refused", "paused"],
+        required: true,
+      },
+      rung: { t: "int", min: 0, max: 7 },
+      tools: { t: "list", max: 40, of: tool },
+      steps: count,
+      startedAt: { ...time, required: true },
+      endedAt: time,
+    },
+  },
+  schedules: {
+    cap: 100,
+    full: "refuse",
+    fields: {
+      procedure: { ...key, required: true },
+      repeat: {
+        t: "enum",
+        values: ["once", "daily", "weekly"],
+        required: true,
+      },
+      at: { ...time, required: true },
+      enabled: { t: "bool", required: true },
+      lastRunAt: time,
+      lastOutcome: { t: "enum", values: ["done", "failed", "skipped"] },
+    },
+  },
+  procedures: {
+    cap: 200,
+    full: "refuse",
+    fields: {
+      name: { t: "str", max: 80, plain: true, required: true },
+      source: { t: "enum", values: ["saved", "learned"], required: true },
+      tools: { t: "list", max: 40, of: tool },
+      steps: count,
+      approved: { t: "bool", required: true },
+    },
+  },
+  journal: {
+    cap: 5000,
+    full: "drop",
+    fields: {
+      tool: { ...tool, required: true },
+      tier: { t: "int", min: 0, max: 3, required: true },
+      outcome: {
+        t: "enum",
+        values: ["done", "failed", "refused", "undone"],
+        required: true,
+      },
+      undoable: { t: "bool" },
+    },
+  },
+  suggestions: {
+    cap: 1000,
+    full: "drop",
+    fields: {
+      kind: { ...key, required: true },
+      outcome: {
+        t: "enum",
+        values: ["shown", "accepted", "dismissed", "snoozed"],
+        required: true,
+      },
+    },
+  },
+};
+const names = Object.freeze(Object.keys(collections));
+
+// Names that must never be a field, whatever a schema says, compared with
+// case and punctuation removed.
+const forbiddenKey =
+  /pass(word|wd|phrase)|token|secret|apikey|credential|cookie|authoriz|bearer|privatekey|screenshot|image|pixel|buffer|bitmap|frame|typed|text|keystroke|clipboard|windowtitle|title|path|filename|url|prompt|request|transcript|content|body|message/;
+// Values that look like a secret or a picture, wherever they sit.
+const secretValue =
+  /(^|[^a-z])(sk-[a-z0-9_-]{8,}|ghp_[A-Za-z0-9]{8,}|gho_[A-Za-z0-9]{8,}|xox[abp]-[A-Za-z0-9-]{8,}|AKIA[0-9A-Z]{12,})|eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{5,}|bearer\s+\S{8,}|^data:|[A-Za-z0-9+/]{120,}={0,2}/i;
+const controlChars = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/;
+
+function normalizeKey(name) {
+  return name.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+function isBinary(value) {
+  return (
+    Buffer.isBuffer(value) ||
+    ArrayBuffer.isView(value) ||
+    value instanceof ArrayBuffer ||
+    (typeof SharedArrayBuffer !== "undefined" &&
+      value instanceof SharedArrayBuffer)
+  );
+}
+
+function checkString(spec, value) {
+  if (typeof value !== "string") return "type";
+  if (value.length > spec.max) return "too-long";
+  if (controlChars.test(value)) return "control";
+  if (secretValue.test(value)) return "secret-shaped";
+  if (spec.re && !spec.re.test(value)) return "format";
+  return null;
+}
+
+function checkValue(spec, value) {
+  if (isBinary(value)) return "binary";
+  switch (spec.t) {
+    case "str":
+      return checkString(spec, value);
+    case "int":
+      return Number.isSafeInteger(value) &&
+        value >= spec.min &&
+        value <= spec.max
+        ? null
+        : "range";
+    case "bool":
+      return typeof value === "boolean" ? null : "type";
+    case "enum":
+      return typeof value === "string" && spec.values.includes(value)
+        ? null
+        : "enum";
+    case "list": {
+      if (!Array.isArray(value)) return "type";
+      if (value.length > spec.max) return "too-long";
+      for (const item of value) {
+        const problem = checkString(spec.of, item);
+        if (problem) return problem;
+      }
+      return null;
+    }
+  }
+  return "type";
+}
+
+// Check one record against its collection's schema. Returns null when it may
+// be stored, or a short reason. Extra keys, forbidden names and unsafe
+// values are all refused, never quietly removed.
+function validate(collection, record) {
+  const schema = Object.hasOwn(collections, collection)
+    ? collections[collection]
+    : null;
+  if (!schema) return "unknown-collection";
+  if (
+    record === null ||
+    typeof record !== "object" ||
+    Array.isArray(record) ||
+    isBinary(record) ||
+    (Object.getPrototypeOf(record) !== Object.prototype &&
+      Object.getPrototypeOf(record) !== null)
+  )
+    return "not-a-record";
+  const keys = Object.getOwnPropertyNames(record);
+  for (const name of keys) {
+    if (forbiddenKey.test(normalizeKey(name))) return "forbidden-field:" + name;
+  }
+  for (const name of keys) {
+    if (!Object.hasOwn(schema.fields, name)) return "unknown-field:" + name;
+    const descriptor = Object.getOwnPropertyDescriptor(record, name);
+    if (!("value" in descriptor)) return "invalid:" + name + ":accessor";
+    const problem = checkValue(schema.fields[name], descriptor.value);
+    if (problem) return "invalid:" + name + ":" + problem;
+  }
+  for (const [name, spec] of Object.entries(schema.fields)) {
+    if (spec.required && !keys.includes(name)) return "missing:" + name;
+  }
+  return null;
+}
+
+// What the store adds itself. A caller can't set either.
+function checkStored(collection, record) {
+  const { id, createdAt, ...rest } = record ?? {};
+  if (typeof id !== "string" || !/^[0-9a-f-]{36}$/.test(id))
+    return "invalid:id";
+  if (!Number.isSafeInteger(createdAt) || createdAt < 0)
+    return "invalid:createdAt";
+  return validate(collection, rest);
+}
+
+function emptyData() {
+  const data = { version: VERSION, collections: {} };
+  for (const name of names)
+    data.collections[name] = { records: [], dropped: 0 };
+  return data;
+}
+
+// Is parsed file content exactly the shape this version writes?
+function checkData(data) {
+  if (data === null || typeof data !== "object" || Array.isArray(data))
+    return "not-an-object";
+  const top = Object.keys(data);
+  if (
+    top.length !== 2 ||
+    !top.includes("version") ||
+    !top.includes("collections")
+  )
+    return "top-level-keys";
+  const group = data.collections;
+  if (group === null || typeof group !== "object" || Array.isArray(group))
+    return "collections";
+  const found = Object.keys(group);
+  if (found.length !== names.length || !names.every((n) => found.includes(n)))
+    return "collection-names";
+  for (const name of names) {
+    const entry = group[name];
+    if (
+      entry === null ||
+      typeof entry !== "object" ||
+      Object.keys(entry).sort().join() !== "dropped,records" ||
+      !Array.isArray(entry.records) ||
+      !Number.isSafeInteger(entry.dropped) ||
+      entry.dropped < 0 ||
+      entry.records.length > collections[name].cap
+    )
+      return "collection:" + name;
+    for (const record of entry.records) {
+      const problem = checkStored(name, record);
+      if (problem) return name + ":" + problem;
+    }
+  }
+  return null;
+}
+
+// `migrations[n]` turns a version-n file into a version n+1 file. A file from
+// a newer SkyFall is never rewritten: it is kept aside and the store starts
+// empty, so going back to an older build can't damage it.
+function createStore({
+  dir,
+  io = fs,
+  now = Date.now,
+  id = randomUUID,
+  version = VERSION,
+  migrations = {},
+  onProblem = () => {},
+} = {}) {
+  if (typeof dir !== "string" || !dir)
+    throw new Error("A store needs a folder.");
+  const file = path.join(dir, FILE);
+  let data = emptyData();
+  let loaded = false;
+
+  function keepAside(reason) {
+    onProblem(reason);
+    const kept = file + ".corrupt-" + now();
+    try {
+      io.renameSync(file, kept);
+    } catch {
+      // Left in place; the next write replaces it only after this one is aside.
+      try {
+        io.copyFileSync(file, kept);
+      } catch {
+        // Nothing more can be done; the store still starts empty.
+      }
+    }
+    pruneAside();
+  }
+
+  function asideFiles() {
+    try {
+      return io
+        .readdirSync(dir)
+        .filter((name) => name.startsWith(FILE + ".corrupt-"))
+        .sort(
+          (a, b) =>
+            Number(b.slice(b.lastIndexOf("-") + 1)) -
+            Number(a.slice(a.lastIndexOf("-") + 1)),
+        );
+    } catch {
+      return [];
+    }
+  }
+
+  function pruneAside() {
+    for (const name of asideFiles().slice(KEEP_ASIDE))
+      io.rmSync(path.join(dir, name), { force: true });
+  }
+
+  function load() {
+    if (loaded) return;
+    loaded = true;
+    // A crash between writing and renaming leaves a temporary file behind.
+    try {
+      for (const name of io.readdirSync(dir)) {
+        if (name.startsWith(FILE + ".") && name.endsWith(".tmp"))
+          io.rmSync(path.join(dir, name), { force: true });
+      }
+    } catch {
+      // No folder yet: nothing to clean.
+    }
+    let size = 0;
+    try {
+      size = io.statSync(file).size;
+    } catch {
+      return;
+    }
+    if (size > MAX_FILE_BYTES) {
+      keepAside("too-large");
+      return;
+    }
+    const read = readJson(file, { io, now });
+    if (read.kept) {
+      onProblem("unreadable");
+      pruneAside();
+    }
+    if (read.error) return;
+    let parsed = read.value;
+    if (parsed === undefined) return;
+    const found = parsed && typeof parsed === "object" ? parsed.version : null;
+    if (!Number.isSafeInteger(found) || found < 1 || found > version) {
+      keepAside("version");
+      return;
+    }
+    try {
+      for (let v = found; v < version; v++) {
+        if (typeof migrations[v] !== "function") throw new Error("no step");
+        parsed = migrations[v](parsed);
+        parsed.version = v + 1;
+      }
+    } catch {
+      keepAside("migration");
+      return;
+    }
+    const problem = checkData(parsed);
+    if (problem) {
+      keepAside("invalid:" + problem);
+      return;
+    }
+    data = parsed;
+    if (found < version) save(data);
+  }
+
+  function save(next) {
+    try {
+      io.mkdirSync(dir, { recursive: true, mode: 0o700 });
+      writeAtomic(file, JSON.stringify(next), { io });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  // Run a change on a copy, write it, and only then keep it.
+  function commit(change) {
+    load();
+    const next = structuredClone(data);
+    const result = change(next);
+    if (result.ok === false) return result;
+    if (!save(next)) return { ok: false, reason: "write-failed" };
+    data = next;
+    return result;
+  }
+
+  function known(collection) {
+    return Object.hasOwn(collections, collection);
+  }
+
+  return {
+    names,
+
+    // Add a record. The store gives it an id and a time; a caller who sets
+    // either is refused like any other extra key.
+    add(collection, record) {
+      const problem = validate(collection, record);
+      if (problem) return { ok: false, reason: problem };
+      return commit((next) => {
+        const bucket = next.collections[collection];
+        const schema = collections[collection];
+        if (bucket.records.length >= schema.cap) {
+          if (schema.full === "refuse") return { ok: false, reason: "full" };
+          const extra = bucket.records.length - schema.cap + 1;
+          bucket.records.splice(0, extra);
+          bucket.dropped += extra;
+        }
+        const stored = { id: id(), createdAt: now(), ...record };
+        bucket.records.push(stored);
+        return { ok: true, id: stored.id };
+      });
+    },
+
+    list(collection) {
+      load();
+      return known(collection)
+        ? structuredClone(data.collections[collection].records)
+        : [];
+    },
+
+    get(collection, recordId) {
+      load();
+      if (!known(collection)) return undefined;
+      const found = data.collections[collection].records.find(
+        (r) => r.id === recordId,
+      );
+      return found ? structuredClone(found) : undefined;
+    },
+
+    // Change fields of a stored record. The result is checked as a whole.
+    update(collection, recordId, changes) {
+      if (!known(collection))
+        return { ok: false, reason: "unknown-collection" };
+      return commit((next) => {
+        const records = next.collections[collection].records;
+        const index = records.findIndex((r) => r.id === recordId);
+        if (index < 0) return { ok: false, reason: "not-found" };
+        const { id: keep, createdAt, ...body } = records[index];
+        const merged = { ...body, ...changes };
+        const problem = validate(collection, merged);
+        if (problem) return { ok: false, reason: problem };
+        records[index] = { id: keep, createdAt, ...merged };
+        return { ok: true };
+      });
+    },
+
+    remove(collection, recordId) {
+      if (!known(collection))
+        return { ok: false, reason: "unknown-collection" };
+      return commit((next) => {
+        const records = next.collections[collection].records;
+        const index = records.findIndex((r) => r.id === recordId);
+        if (index < 0) return { ok: false, reason: "not-found" };
+        records.splice(index, 1);
+        return { ok: true, removed: 1 };
+      });
+    },
+
+    // Delete everything in one collection, and its dropped count.
+    clear(collection) {
+      if (!known(collection))
+        return { ok: false, reason: "unknown-collection" };
+      return commit((next) => {
+        const bucket = next.collections[collection];
+        const removed = bucket.records.length;
+        bucket.records = [];
+        bucket.dropped = 0;
+        return { ok: true, removed };
+      });
+    },
+
+    // Delete everything, including copies kept aside after a damaged file.
+    clearAll() {
+      load();
+      let removed = 0;
+      for (const name of names)
+        removed += data.collections[name].records.length;
+      const next = emptyData();
+      if (!save(next)) return { ok: false, reason: "write-failed" };
+      data = next;
+      for (const name of asideFiles())
+        io.rmSync(path.join(dir, name), { force: true });
+      return { ok: true, removed };
+    },
+
+    counts() {
+      load();
+      const out = {};
+      for (const name of names) {
+        const bucket = data.collections[name];
+        out[name] = { records: bucket.records.length, dropped: bucket.dropped };
+      }
+      return out;
+    },
+
+    // Exactly what is stored, as text, for one collection or all of them.
+    exportJson(collection) {
+      load();
+      if (collection !== undefined && !known(collection))
+        return { ok: false, reason: "unknown-collection" };
+      const picked = collection === undefined ? names : [collection];
+      const out = { version, exportedAt: now(), collections: {} };
+      for (const name of picked)
+        out.collections[name] = structuredClone(data.collections[name]);
+      return { ok: true, json: JSON.stringify(out, null, 2) };
+    },
+  };
+}
+
+module.exports = {
+  createStore,
+  validate,
+  collections,
+  names,
+  VERSION,
+  FILE,
+  MAX_FILE_BYTES,
+};

@@ -95,7 +95,7 @@ test("passwords, tokens, typed text, images and similar never reach disk", () =>
   ];
   for (const extra of forbidden) {
     for (const n of names) {
-      const r = store.add(n, { ...journal, ...extra });
+      const r = store.add(n, extra);
       assert.equal(r.ok, false);
       assert.match(r.reason, /^forbidden-field:/);
     }
@@ -318,7 +318,7 @@ test("no more than three damaged copies are kept", () => {
   const dir = folder();
   for (let i = 0; i < 6; i++) {
     fs.writeFileSync(file(dir), "{" + i);
-    open(dir).list("journal");
+    open(dir, { now: () => 5000 + i }).list("journal");
   }
   assert.equal(
     fs.readdirSync(dir).filter((n) => n.includes(".corrupt-")).length,
