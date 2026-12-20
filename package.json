@@ -3,7 +3,16 @@
   "productName": "Aether",
   "version": "0.9.2",
   "private": true,
-  "description": "A personal desktop assistant for Windows, by voice or text. Based on Opensky.",
+  "description": "A personal Windows 11 desktop assistant you talk to or type to. Claude is the brain, and every real click or keystroke goes through your approval.",
+  "keywords": [
+    "desktop-assistant",
+    "windows",
+    "electron",
+    "claude",
+    "voice",
+    "accessibility",
+    "ui-automation"
+  ],
   "author": "Aether contributors, based on Opensky by Saad Kamal and Opensky contributors",
   "main": "app/main.js",
   "scripts": {
@@ -46,7 +55,7 @@
     "npmRebuild": false,
     "publish": {
       "provider": "generic",
-      "url": "https://github.com/Gfrfaa/SkyFall/releases/latest/download/"
+      "url": "https://github.com/Gfrfaa/Aether/releases/latest/download/"
     },
     "mac": {
       "extraResources": [
@@ -187,11 +196,11 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "https://github.com/Gfrfaa/SkyFall.git"
+    "url": "https://github.com/Gfrfaa/Aether.git"
   },
-  "homepage": "https://github.com/Gfrfaa/SkyFall",
+  "homepage": "https://github.com/Gfrfaa/Aether",
   "bugs": {
-    "url": "https://github.com/Gfrfaa/SkyFall/issues"
+    "url": "https://github.com/Gfrfaa/Aether/issues"
   },
   "engines": {
     "node": ">=22.13.0"

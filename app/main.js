@@ -2276,7 +2276,7 @@ handle("permissions", async (action) => {
     shell.openExternal("ms-settings:privacy-microphone");
   if (action === "help" && linux)
     shell.openExternal(
-      "https://github.com/Gfrfaa/SkyFall/blob/main/docs/linux.md",
+      "https://github.com/Gfrfaa/Aether/blob/main/docs/linux.md",
     );
   return permissionState();
 });
@@ -4479,7 +4479,7 @@ const links = {
     "https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys&title=AI+Gateway+API+Keys",
   deepseek: "https://platform.deepseek.com/api_keys",
   trustedrouter: "https://trustedrouter.com/console/api-keys",
-  voiceGuide: "https://github.com/Gfrfaa/SkyFall/blob/main/docs/linux.md",
+  voiceGuide: "https://github.com/Gfrfaa/Aether/blob/main/docs/linux.md",
 };
 handle("getKey", (id) => {
   if (Object.hasOwn(links, id)) return shell.openExternal(links[id]);
