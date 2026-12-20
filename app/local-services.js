@@ -1,5 +1,6 @@
 const { whisperLanguage } = require("./languages");
 const { translate } = require("./i18n");
+const { perf } = require("./perf");
 // The only configurable part of a local endpoint is its TCP port. Never follow
 // redirects, send API credentials or route local requests through a hosted fallback.
 const ports = { studio: 8080, whisper: 8178, minicpm: 9060, ollama: 11434 };
@@ -15,6 +16,22 @@ function endpoint(name, env = process.env) {
 let packaged = null;
 function usePackagedWhisper(server) {
   packaged = server;
+}
+// Start the packaged speech server now, so the first words don't wait for the
+// model to load (PRODUCT.md, Voice). Called when the microphone is armed. It
+// sends no audio of the person; a failure is quiet and the next clip tries
+// again the usual way.
+async function warmWhisper() {
+  const server = packaged;
+  if (!server || server.incomplete) return false;
+  const done = perf.start("voice.whisper.warm");
+  try {
+    await server.start();
+    done();
+    return true;
+  } catch {
+    return false;
+  }
 }
 class WhisperUnavailable extends Error {
   constructor(
@@ -236,9 +253,11 @@ async function transcribe(wav, request, signal, language, tr) {
     );
   // Start the server before the time limit for this clip begins.
   const server = packaged;
+  const readyDone = perf.start("voice.whisper.ready");
   const url = server
     ? await ready("whisper", request, signal)
     : endpoint("whisper");
+  readyDone();
   const form = new FormData();
   form.append(
     "file",
@@ -265,6 +284,7 @@ async function transcribe(wav, request, signal, language, tr) {
       "Local Whisper took more than {seconds} seconds. Try a shorter command or a smaller Whisper model.",
       tr,
     );
+  const runDone = perf.start("voice.whisper.run");
   const res = await request(url + "/inference", {
     method: "POST",
     body: form,
@@ -288,6 +308,7 @@ async function transcribe(wav, request, signal, language, tr) {
   });
   const text = data?.text;
   if (typeof text !== "string") throw Error("Missing local transcript.");
+  runDone();
   const trimmed = text
     .trim()
     .replace(/[.!?。]+$/u, "")
@@ -302,6 +323,7 @@ async function transcribe(wav, request, signal, language, tr) {
 module.exports = {
   WhisperUnavailable,
   usePackagedWhisper,
+  warmWhisper,
   studioId,
   endpoint,
   localModel,

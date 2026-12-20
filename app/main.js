@@ -82,6 +82,7 @@ const {
   transcribe,
   endpoint,
   usePackagedWhisper,
+  warmWhisper,
   WhisperUnavailable,
 } = require("./local-services");
 const { WhisperServer, modelFor } = require("./whisper");
@@ -124,6 +125,7 @@ const { normalizeBaseUrl } = require("./gateway-url");
 const { Updates } = require("./updates");
 const { writeAtomic, readJson } = require("./atomic-file");
 const { perf, readMetrics } = require("./perf");
+const { voiceTiming } = require("./voice-timing");
 const { EmergencyStop, warning: stopNotice } = require("./emergency");
 const { migrateUserData } = require("./migrate");
 const { ClaudeCode } = require("./intelligence/claude-code");
@@ -2316,7 +2318,7 @@ handle("permissions", async (action) => {
     shell.openExternal("ms-settings:privacy-microphone");
   if (action === "help" && linux)
     shell.openExternal(
-      "https://github.com/Gfrfaa/SkyFall/blob/main/docs/linux.md",
+      "https://github.com/Gfrfaa/Aether/blob/main/docs/linux.md",
     );
   return permissionState();
 });
@@ -4545,7 +4547,7 @@ const links = {
     "https://vercel.com/d?to=%2F%5Bteam%5D%2F%7E%2Fai-gateway%2Fapi-keys&title=AI+Gateway+API+Keys",
   deepseek: "https://platform.deepseek.com/api_keys",
   trustedrouter: "https://trustedrouter.com/console/api-keys",
-  voiceGuide: "https://github.com/Gfrfaa/SkyFall/blob/main/docs/linux.md",
+  voiceGuide: "https://github.com/Gfrfaa/Aether/blob/main/docs/linux.md",
 };
 handle("getKey", (id) => {
   if (Object.hasOwn(links, id)) return shell.openExternal(links[id]);
@@ -4706,6 +4708,8 @@ async function startListening(requested, automatic) {
   }
   voice = true;
   typedRequest = false;
+  // Load the speech model while the person starts to talk (voice-timing.js).
+  if (client.speech?.recognize) void warmWhisper();
   // A voice session works on the primary display.
   aim = null;
   // The bar opens the screen stream itself for a voice session that shares
@@ -5064,6 +5068,7 @@ ipcMain.on("spoke", (event, id, what, ...more) => {
     return silence();
   }
   const now = what === "started" ? id : 0;
+  if (now && spokenRequest) voiceTiming.spoke();
   if (now === speakingNow) return;
   speakingNow = now;
   stateChanged();

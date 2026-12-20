@@ -9,7 +9,7 @@ Each entry gives the options, a recommendation and the safe, reversible choice t
 **Options.**
 
 - (a) No tools: Claude returns JSON steps via `--json-schema`, and the image goes over stdin stream-json.
-- (b) An MCP server run by SkyFall that exposes a `desktop` tool and a `screenshot` tool.
+- (b) An MCP server run by Aether that exposes a `desktop` tool and a `screenshot` tool.
 
 **Recommendation.** (a). It has the smallest surface and gives Claude no tools at all.
 
@@ -19,9 +19,9 @@ Each entry gives the options, a recommendation and the safe, reversible choice t
 
 **Background.** The docs say it will, and bare mode ignores the subscription sign-in. No opt-out is documented.
 
-**Taken meanwhile.** SkyFall never passes `--bare`, strips `CLAUDE_CODE_SIMPLE`, and stops with a plain message if a run isn't on the subscription. If the default changes, Claude requests will stop working rather than bill an API key. Nothing needs deciding now.
+**Taken meanwhile.** Aether never passes `--bare`, strips `CLAUDE_CODE_SIMPLE`, and stops with a plain message if a run isn't on the subscription. If the default changes, Claude requests will stop working rather than bill an API key. Nothing needs deciding now.
 
-## Q3 · Should SkyFall's duplicate-prevention also stop other providers' steps?
+## Q3 · Should Aether's duplicate-prevention also stop other providers' steps?
 
 **Background.** D5's task rule refuses every input step after an input step ends `unverified`. The verifier can't read field values yet, so typing often ends `unverified`. Enforced for every AI, it would stop each existing provider's "type, then press Enter" (test/windows-handover.test.js shows it).
 
@@ -37,7 +37,7 @@ Each entry gives the options, a recommendation and the safe, reversible choice t
 
 ## Q4 · Spoken "stop" on the OpenAI Realtime voice path
 
-**Background.** With an OpenAI Realtime key, audio goes straight to OpenAI and SkyFall gets no transcript, so it can't recognise a spoken "stop" locally. A fix was built: ask OpenAI for input transcription and hold each voice action until the transcript arrives.
+**Background.** With an OpenAI Realtime key, audio goes straight to OpenAI and Aether gets no transcript, so it can't recognise a spoken "stop" locally. A fix was built: ask OpenAI for input transcription and hold each voice action until the transcript arrives.
 
 **Why it was reverted** (`1cb23ee`, reverted). The transcription is billed extra, and every voice action waited up to 2 seconds.
 
@@ -137,7 +137,7 @@ From [08-plan-7-8-9-device.md](../prompts/08-plan-7-8-9-device.md), 2026-12-20. 
 **Options.**
 
 - (a) Claude's yes makes a step verified.
-- (b) Claude's answer can only lower confidence or add a note ("Claude thinks this worked"); the verdict and the D5 lock stay SkyFall's.
+- (b) Claude's answer can only lower confidence or add a note ("Claude thinks this worked"); the verdict and the D5 lock stay Aether's.
 
 **Recommendation.** (b).
 
@@ -192,12 +192,12 @@ From [08-plan-7-8-9-device.md](../prompts/08-plan-7-8-9-device.md), 2026-12-20. 
 
 ## Q16 · What the researcher may read
 
-**Background.** Reading "content I point it at" sends that content to Claude. Fetching a web page would also be a new network destination for SkyFall.
+**Background.** Reading "content I point it at" sends that content to Claude. Fetching a web page would also be a new network destination for Aether.
 
 **Options.**
 
 - (a) Text you paste or a file you pick in a file dialog, with a size cap.
-- (b) Also web pages SkyFall fetches itself.
+- (b) Also web pages Aether fetches itself.
 
 **Recommendation.** (a). Its reply is text only and can never become steps.
 
@@ -205,7 +205,7 @@ From [08-plan-7-8-9-device.md](../prompts/08-plan-7-8-9-device.md), 2026-12-20. 
 
 ## Q17 · Speed test
 
-**Background.** A speed test sends traffic to a server. SkyFall has no such destination today.
+**Background.** A speed test sends traffic to a server. Aether has no such destination today.
 
 **Options.**
 
@@ -221,17 +221,17 @@ From [08-plan-7-8-9-device.md](../prompts/08-plan-7-8-9-device.md), 2026-12-20. 
 
 **Background.** winget needs source and licence agreements accepted, and many installers raise Windows' own prompt.
 
-**Recommendation.** Show the agreement link in the preview and pass the accept flags only after you approve that install. If an installer raises the administrator prompt, you answer it; SkyFall does not touch it and reports the result afterwards.
+**Recommendation.** Show the agreement link in the preview and pass the accept flags only after you approve that install. If an installer raises the administrator prompt, you answer it; Aether does not touch it and reports the result afterwards.
 
 **Taken meanwhile.** That.
 
 ## Q19 · Windows Task Scheduler
 
-**Background.** "Use Windows' own scheduling" could mean entries in Task Scheduler that start SkyFall. That is a new thing left on your system.
+**Background.** "Use Windows' own scheduling" could mean entries in Task Scheduler that start Aether. That is a new thing left on your system.
 
 **Options.**
 
-- (a) Schedules run only while SkyFall is running (it starts at sign-in), using Windows' wake, charger and unlock events.
+- (a) Schedules run only while Aether is running (it starts at sign-in), using Windows' wake, charger and unlock events.
 - (b) Also register Task Scheduler entries.
 
 **Recommendation.** (a).
@@ -252,7 +252,7 @@ From [08-plan-7-8-9-device.md](../prompts/08-plan-7-8-9-device.md), 2026-12-20. 
 
 **Options.**
 
-- (a) Store the request's words, as given to SkyFall.
+- (a) Store the request's words, as given to Aether.
 - (b) Store only tool names and outcomes.
 
 **Recommendation.** (a), with private sessions left to Phase 5, and never text typed into other apps.
@@ -287,7 +287,7 @@ From [08-plan-7-8-9-device.md](../prompts/08-plan-7-8-9-device.md), 2026-12-20. 
 
 **Background.** Section 04 of the Phases 7 to 9 prompt says a foreground task asks for the lease and waits while you type, move the mouse or have a full-screen app in front. The builder kept today's rule for your own request: it doesn't wait, typing while it works is a takeover, and a full-screen app never holds back a command you asked for. The wait (0.4 seconds of quiet in a row, LEASE-3) is wired for queued tasks (7A) only. Found in the T1 and T3 review.
 
-**Recommendation.** Keep it. You just asked, so waiting for you to stop typing would mostly wait for the words you typed to SkyFall; a takeover already stops it the moment you type into another app.
+**Recommendation.** Keep it. You just asked, so waiting for you to stop typing would mostly wait for the words you typed to Aether; a takeover already stops it the moment you type into another app.
 
 **Taken meanwhile.** That.
 
@@ -334,6 +334,7 @@ From [08-plan-7-8-9-device.md](../prompts/08-plan-7-8-9-device.md), 2026-12-20. 
 The owner asked: "add an autonomous mode where it works without asking me." Not built: prompt 15 allows no new features until steps 1 to 7 are done, and it collides with the standing rules (mandatory reviews stay; no timer, model reply or synthetic event can approve; no automatic replay of clicks or typing; D5).
 
 Proposed design for the owner to accept, change or refuse:
+
 - **Only the person turns it on**, by typing it, for one named task or for a time they choose (for example 30 minutes), with a visible always-on indicator and Stop that ends it at once. It ends on its own at the limit, on sleep, on restart and on any takeover.
 - **What it may do without a question:** reads, Tier 1 changes, and steps in the person's own saved procedures and playbooks that they listed when turning it on.
 - **What it never skips, in any mode:** Tier 2 and Tier 3 operations, send, delete, pay and sign-in type steps, passwords, UAC and Windows Security, anything marked last-resort, an ambiguous target, an unexpected window, the emergency stop, and the NEVER-list.

@@ -1,6 +1,6 @@
 # Report for the owner (draft)
 
-Written 2026-12-20 for steps 4 and 5 of [prompt 15](../prompts/15-prove-then-finish.md). A skeleton to turn into the final report. Nothing here is marked passed unless it was run; each number names the commit it ran on. Repository: `Gfrfaa/aether` on GitHub (the old name `SkyFall` redirects). Branch: `claude/clever-bell-vd6zqr`.
+Written 2026-12-20 for steps 4 and 5 of [prompt 15](../prompts/15-prove-then-finish.md). A skeleton to turn into the final report. Nothing here is marked passed unless it was run; each number names the commit it ran on. Repository: `Gfrfaa/aether` on GitHub (the old repository name redirects). Branch: `claude/clever-bell-vd6zqr`.
 
 ## 1. What Aether is
 
@@ -30,8 +30,8 @@ In short:
 | Windows CI, job "Desktop · windows-latest", Node 24 (`npm run check`) | `e81a4d9`                                  | completed, success: 2,533 tests, 2,527 passed, 0 failed, 6 skipped. Native-desktop smoke, signature checks, packaging and Whisper and llama on the package also passed |
 | Windows CI, same job                                                  | `dc9bdc0`, `97f637e`, `ea3a59d`, `a499324` | each completed, success                                                                                                                                                |
 | `npm run check` on a clean copy, Linux, Node 22.23.5 (not 24)         | `948a158`                                  | Prettier clean; 2,549 tests, 2,539 passed, 0 failed, 10 skipped. The app code is the same at `d7c9932` (it adds the CI package step and INSTALL-WINDOWS.md only)       |
-| Windows CI                                                            | `948a158`                                  | in progress when this was written. **Not counted.** (It carries the first-hour kit)                                                                                    |
-| Windows CI                                                            | `d7c9932`                                  | queued when this was written. **Not counted.** (It carries the unsigned package step)                                                                                  |
+| Windows CI, same job                                                  | `948a158`                                  | completed, success (finished 15:06 UTC; it carries the first-hour kit and its tests; the package step was not in this run)                                             |
+| Windows CI, same job                                                  | `d7c9932`                                  | completed, cancelled (replaced by a newer push). **Not counted**; the unsigned package step has not yet run to the end on any commit                                   |
 | Earlier heads in the log (`fe13204`, `531e7b6` and others)            |                                            | cancelled (by a newer push, before the "do not cancel" fix, or replaced in the queue). They tested nothing                                                             |
 | The Linux Electron smoke (`xvfb-run -a npm run smoke`)                |                                            | **not run** on this head by the writer; the log records passes at earlier heads only                                                                                   |
 | The first-hour kit's own driver                                       |                                            | run once under xvfb on Linux by its builder; the picture over a real background is unproven until Windows                                                              |
@@ -72,7 +72,7 @@ The baseline count ran today on the unpacked baseline with this branch's `node_m
 
 ### Changed
 
-- The name: Opensky, then SkyFall, now Aether. Settings and stored data carry over.
+- The name: Opensky, then an earlier name (D23), now Aether. Settings and stored data carry over.
 - The look: Opensky's sky, mountains and blue are gone; the glass look replaces them.
 - The platform: Windows 11 only ([D11](../../DECISIONS.md)). The macOS and Linux code from Opensky is still in the tree but gets no new work and none of the new features were tried there.
 - Updates are off until Aether has its own publisher and releases ([D9, D10](../../DECISIONS.md)).

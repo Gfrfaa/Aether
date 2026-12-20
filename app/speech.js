@@ -1,4 +1,5 @@
 // The renderer sends 20 ms mono PCM16 blocks at the provider’s native rate.
+const { voiceTiming } = require("./voice-timing");
 function wave(data, rate = 24000) {
   const h = Buffer.alloc(44);
   h.write("RIFF");
@@ -39,6 +40,8 @@ class Speech {
     this.prepare = prepare;
     this.start = start;
     this.submit = submit;
+    // Durations only (app/voice-timing.js).
+    this.timing = voiceTiming;
     this.reset();
   }
   // `complete` says whether these words are a whole built-in command. It must
@@ -77,6 +80,11 @@ class Speech {
       });
   }
   async transcript(audio, signal, pending) {
+    const text = await this.recognizeOnce(audio, signal, pending);
+    this.timing?.heard();
+    return text;
+  }
+  async recognizeOnce(audio, signal, pending) {
     if (pending) {
       const text = await pending.result;
       signal.throwIfAborted();
@@ -84,8 +92,12 @@ class Speech {
       // A timed-out clip already used the full Whisper budget. Other failures
       // get one more try.
       if (error && (last || error.cause?.name === "TimeoutError")) throw error;
-      if (text || last) return text;
+      if (text || last) {
+        this.timing?.early(true);
+        return text;
+      }
     }
+    this.timing?.early(false);
     return this.recognize(audio, signal);
   }
   // Turn what was said so far into text, on this computer only.
@@ -133,6 +145,7 @@ class Speech {
     const { pending } = this;
     this.pending = null;
     const audio = wave(Buffer.concat(this.parts), this.rate);
+    this.timing?.speechEnded(this.quiet * 20);
     this.reset();
     // The bar leaves the picture only now. Until here it shows that Aether is
     // still listening, with Stop in reach.

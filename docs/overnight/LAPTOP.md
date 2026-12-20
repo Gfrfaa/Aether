@@ -236,6 +236,14 @@ Do this once on the Windows 11 laptop ([plan](../prompts/14-plan-remaining.md), 
 | --- | -------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 92  | Run `npm run test:whisper` | It ends with "A stopped server restarts on the next request". For each program it prints a line "exit seen after N ms (code …, signal …); restarted and transcribed in N ms". Write down both lines and the CPU. If it still fails, send the output: the exit time and code say whether Windows reports the exit late |
 
+## Voice timing (row 98)
+
+On the Windows 11 laptop, in PowerShell in the repository folder. It opens the microphone and keeps only durations; nothing is uploaded.
+
+| #   | Check | Pass when |
+| --- | ----- | --------- |
+| 98  | Run `$env:AETHER_PERF=1; npm start`, say five requests (two built-in commands such as "scroll down", three questions), wait for each spoken reply, quit Aether, then run `node scripts/voice-timing.js` | It prints the pause waited, end of speech to text, end of speech to first spoken word, the Whisper warm, ready and run times, and the early-transcript counts. Write down the lines and the CPU. "wait for Whisper before a clip" should be a few milliseconds once "Whisper start while the mic opened" has a number |
+
 ## Memory notes (row 58)
 
 Do this once the Memory screen (M2) is built; M1 has no screen of its own. Nothing here goes to Claude or sends input.
