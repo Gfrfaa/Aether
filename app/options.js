@@ -21,6 +21,10 @@ const options = {
   // (app/displays.js). Off until it has been checked on real mixed-DPI
   // displays (docs/overnight/LAPTOP.md).
   multiDisplay: flag,
+  // How long a paused task can still be carried on (app/checkpoint.js), in
+  // hours. 24 when unset.
+  checkpointHours: (value) =>
+    Number.isInteger(value) && value >= 1 && value <= 168,
   // Whether replies are said aloud (app/speak.js): never, when the request
   // was spoken, or always. And which Windows voice says them ("" picks one).
   speak: (value) => ["off", "voice", "always"].includes(value),

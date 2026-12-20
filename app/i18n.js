@@ -856,6 +856,18 @@ const korean = {
     "일시 중지 · Claude가 20번 시도했지만 끝내지 못했습니다. 계속하려면 요청하세요.",
   "Paused · SkyFall didn’t repeat a step it couldn’t confirm.":
     "일시 중지 · SkyFall은 결과를 확인할 수 없었던 단계를 반복하지 않았습니다.",
+  "Paused · SkyFall carried on, but it can’t ask you about that step, so it didn’t run it. Do it yourself or ask again.":
+    "일시 중지 · SkyFall이 이어서 진행했지만 그 단계는 물어볼 수 없어 실행하지 않았습니다. 직접 하거나 다시 요청하세요.",
+  "Paused · The app in front changed since the task was paused. Ask again.":
+    "일시 중지 · 작업이 일시 중지된 뒤 앞에 있는 앱이 바뀌었습니다. 다시 요청하세요.",
+  "Paused · SkyFall started again with a task paused after step {count}. Carry on? SkyFall looks first and asks before it changes anything.":
+    "일시 중지 · SkyFall이 다시 시작되었고, 작업이 {count}단계 뒤에 일시 중지되어 있습니다. 계속할까요? SkyFall은 먼저 화면을 보고, 무엇이든 바꾸기 전에 물어봅니다.",
+  "Type what you were doing, and SkyFall will carry on from where it stopped. It looks first and asks before it changes anything.":
+    "하던 일을 입력하면 SkyFall이 멈춘 곳부터 이어서 합니다. 먼저 화면을 보고, 무엇이든 바꾸기 전에 물어봅니다.",
+  "That task was paused too long ago, so SkyFall won’t carry it on. Ask again.":
+    "그 작업은 너무 오래전에 일시 중지되어 SkyFall이 이어서 하지 않습니다. 다시 요청하세요.",
+  "SkyFall couldn’t tell where that task stopped, so it won’t carry it on. Ask again.":
+    "SkyFall이 그 작업이 어디서 멈췄는지 알 수 없어 이어서 하지 않습니다. 다시 요청하세요.",
   "Paused · SkyFall didn’t run that step. Ask again.":
     "일시 중지 · SkyFall이 그 단계를 실행하지 않았습니다. 다시 요청하세요.",
   "SkyFall tried other ways and stopped.":
@@ -1826,6 +1838,18 @@ const simplifiedChinese = {
     "已暂停 · Claude 进行了 20 轮仍未完成。如需继续，请再次发出指令。",
   "Paused · SkyFall didn’t repeat a step it couldn’t confirm.":
     "已暂停 · SkyFall 没有重复一个无法确认结果的步骤。",
+  "Paused · SkyFall carried on, but it can’t ask you about that step, so it didn’t run it. Do it yourself or ask again.":
+    "已暂停 · SkyFall 继续了任务，但无法就这一步询问你，所以没有执行。请自己完成或重新提出请求。",
+  "Paused · The app in front changed since the task was paused. Ask again.":
+    "已暂停 · 任务暂停后，前台的应用已改变。请重新提出请求。",
+  "Paused · SkyFall started again with a task paused after step {count}. Carry on? SkyFall looks first and asks before it changes anything.":
+    "已暂停 · SkyFall 已重新启动，有一个任务在第 {count} 步后暂停。要继续吗？SkyFall 会先查看屏幕，并在更改任何内容前询问你。",
+  "Type what you were doing, and SkyFall will carry on from where it stopped. It looks first and asks before it changes anything.":
+    "输入你刚才在做的事，SkyFall 会从停下的地方继续。它会先查看屏幕，并在更改任何内容前询问你。",
+  "That task was paused too long ago, so SkyFall won’t carry it on. Ask again.":
+    "该任务暂停得太久了，SkyFall 不会继续它。请重新提出请求。",
+  "SkyFall couldn’t tell where that task stopped, so it won’t carry it on. Ask again.":
+    "SkyFall 无法确定该任务停在哪里，所以不会继续它。请重新提出请求。",
   "Paused · SkyFall didn’t run that step. Ask again.":
     "已暂停 · SkyFall 没有执行该步骤。请再次发出指令。",
   "SkyFall tried other ways and stopped.":
@@ -2787,6 +2811,18 @@ const traditionalChinese = {
     "已暫停 · Claude 進行了 20 輪仍未完成。如需繼續，請再次發出指令。",
   "Paused · SkyFall didn’t repeat a step it couldn’t confirm.":
     "已暫停 · SkyFall 沒有重複一個無法確認結果的步驟。",
+  "Paused · SkyFall carried on, but it can’t ask you about that step, so it didn’t run it. Do it yourself or ask again.":
+    "已暫停 · SkyFall 繼續了任務，但無法就這一步詢問你，所以沒有執行。請自己完成或重新提出要求。",
+  "Paused · The app in front changed since the task was paused. Ask again.":
+    "已暫停 · 任務暫停後，前景的應用程式已改變。請重新提出要求。",
+  "Paused · SkyFall started again with a task paused after step {count}. Carry on? SkyFall looks first and asks before it changes anything.":
+    "已暫停 · SkyFall 已重新啟動，有一個任務在第 {count} 步後暫停。要繼續嗎？SkyFall 會先查看螢幕，並在變更任何內容前詢問你。",
+  "Type what you were doing, and SkyFall will carry on from where it stopped. It looks first and asks before it changes anything.":
+    "輸入你剛才在做的事，SkyFall 會從停下的地方繼續。它會先查看螢幕，並在變更任何內容前詢問你。",
+  "That task was paused too long ago, so SkyFall won’t carry it on. Ask again.":
+    "該任務暫停得太久了，SkyFall 不會繼續它。請重新提出要求。",
+  "SkyFall couldn’t tell where that task stopped, so it won’t carry it on. Ask again.":
+    "SkyFall 無法確定該任務停在哪裡，所以不會繼續它。請重新提出要求。",
   "Paused · SkyFall didn’t run that step. Ask again.":
     "已暫停 · SkyFall 沒有執行該步驟。請再次發出指令。",
   "SkyFall tried other ways and stopped.":

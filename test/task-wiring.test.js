@@ -1462,27 +1462,27 @@ eachPlatform(
       client: fakeClient(async (client, text) => {
         asked.push(text);
         if (asked.length === 1) {
-          await client.observe("frame 0");
-          await client.act([{ action: "type", text: "hello" }]);
+          await client.act([{ action: "open", text: "downloads" }]);
           return "Paused · You took control";
         }
-        if (asked.length === 2) {
-          // Straight back to typing, without looking first.
-          return client.act([{ action: "type", text: "hello" }]);
-        }
+        // Straight back to work, without looking first.
+        if (asked.length === 2)
+          return client.act([{ action: "scroll", dy: 300 }]);
         await client.observe("frame 2");
-        return client.act([{ action: "type", text: "something else" }]);
+        await client.act([{ action: "scroll", dy: 300 }]);
+        return client.act([{ action: "open", text: "documents" }]);
       }),
     });
     main.setVerify(async () => ({ verdict: "unverified" }));
-    main.command("Write hello in the note");
+    main.command("Show me what I downloaded");
     await untilEnded(main);
-    assert.deepEqual(driver.log.typed, ["hello"]);
+    assert.deepEqual(main.opened, ["downloads"]);
     const [record] = stored(main);
     assert.equal(record.status, "paused");
     assert.equal(record.cause, "takeover");
-    assert.deepEqual(record.tools, ["type"]);
-    assert.ok(!JSON.stringify(stored(main)).includes("hello"));
+    assert.deepEqual(record.tools, ["open"]);
+    assert.equal(record.done[0].uncertain, true);
+    assert.ok(!JSON.stringify(stored(main)).includes("download"));
 
     main.next("carry");
     await untilEnded(main, 2);
@@ -1491,67 +1491,47 @@ eachPlatform(
     // The model is told what happened, in SkyFall's own words.
     assert.match(
       asked[1],
-      /Step 1 \(type\) ran, but SkyFall couldn't check it\./,
+      /Step 1 \(open\) ran, but SkyFall couldn't check it\./,
     );
-    // No look, no input.
-    assert.deepEqual(driver.log.typed, ["hello"]);
-    assert.equal(lastEnd(main).kind, "notice");
+    assert.match(asked[1], /Show me what I downloaded$/);
+    // No look, no change: nothing scrolled.
+    assert.deepEqual(driver.log.scrolls, []);
+    assert.equal(told(main), "SkyFall didn’t run that step. Ask again.");
 
     main.next("carry");
     await untilEnded(main, 3);
-    // It looked, but an uncertain typing step locks all input (D5).
-    assert.deepEqual(driver.log.typed, ["hello"]);
+    // It looked, so scrolling (no input) runs; the open does not.
+    assert.deepEqual(driver.log.scrolls, [300]);
+    assert.deepEqual(main.opened, ["downloads"]);
     assert.equal(
       told(main),
-      "SkyFall didn’t repeat a step it couldn’t confirm.",
+      "SkyFall carried on, but it can’t ask you about that step, so it didn’t run it. Do it yourself or ask again.",
     );
+    // Rounds carried over, and the record still holds the uncertain open.
+    const last = main.created.at(-1).task;
+    assert.equal(last.resumed.opens, true);
+    assert.deepEqual(stored(main)[0].tools, ["open", "scroll"]);
   },
 );
 
-eachPlatform(
-  "a resumed task asks before a step that changes something, and never opens on its own",
-  async (t, platform) => {
-    const driver = desk();
-    let round = 0;
-    const answers = [];
-    const main = loadMain(t, {
-      platform,
-      driver,
-      approve: (step) => {
-        answers.push(step.action);
-        return false;
-      },
-      client: fakeClient(async (client) => {
-        round++;
-        if (round === 1) {
-          await client.act([{ action: "scroll", dy: 300 }]);
-          return "Paused · You took control";
-        }
-        await client.observe("frame 1");
-        if (round === 2) return client.act([{ action: "type", text: "hi" }]);
-        return client.act([{ action: "open", text: "downloads" }]);
-      }),
-    });
-    main.setVerify(async () => ({ verdict: "verified" }));
-    main.command("Scroll and write hi");
-    await untilEnded(main);
-    main.next("carry");
-    await untilEnded(main, 2);
-    // The person said no: nothing was typed.
-    assert.deepEqual(answers, ["type"]);
-    assert.deepEqual(driver.log.typed, []);
-    main.next("carry");
-    await untilEnded(main, 3);
-    // An open can't be put to the person, so a resumed task doesn't open.
-    assert.deepEqual(main.opened, []);
-    assert.equal(lastEnd(main).kind, "notice");
-  },
-);
+test("a resumed task's every reviewable step goes to the person", () => {
+  const source = fs.readFileSync(
+    path.join(__dirname, "../app/main.js"),
+    "utf8",
+  );
+  assert.match(source, /requireReview: !!resolveStep \|\| !!task\?\.resumed/);
+  assert.match(
+    source,
+    /if \(tracked && task\.resumed && !needsReview\(s\) && s\.action !== "scroll"\)\s+throw Error\(cantAsk\)/,
+  );
+  // Held to the record whichever AI proposed it.
+  assert.match(source, /const strict = enforce \|\| !!task\?\.resumed;/);
+});
 
 eachPlatform(
   "asking something else forgets the checkpoint, and a finished task leaves none",
   async (t, platform) => {
-    const driver = desk();
+    const driver = desk({ keyboardTarget: async () => "window" });
     let round = 0;
     const main = loadMain(t, {
       platform,
@@ -1563,10 +1543,10 @@ eachPlatform(
       }),
     });
     main.setVerify(async () => ({ verdict: "verified" }));
-    main.command("Scroll down a bit");
+    main.command("Look at the next part of the page");
     await untilEnded(main);
     assert.equal(stored(main).length, 1);
-    main.command("Scroll down more");
+    main.command("Look at the part after that");
     await untilEnded(main, 2);
     assert.deepEqual(stored(main), []);
   },

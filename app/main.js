@@ -143,6 +143,8 @@ const {
   unconfirmed: unconfirmedEnding,
 } = require("./task");
 const recovery = require("./recovery");
+const checkpoint = require("./checkpoint");
+const { createStore } = require("./store");
 const {
   verify: verifyOutcome,
   capture: captureBefore,
@@ -540,7 +542,48 @@ let request = "",
   acted = false;
 // The task record (app/task.js), and the person's words for the request in
 // progress.
-const tasks = new Tasks();
+// Every move, step start and verdict of a task also keeps its checkpoint
+// (P4b, app/checkpoint.js) in the local store. A checkpoint that can't be
+// written changes nothing about the task.
+// Only a model's steps are kept, so a quick command or a saved workflow
+// never opens the store.
+const tasks = new Tasks({
+  moved: (task) => {
+    if (
+      checkpoints ||
+      task.resumed ||
+      task.steps.some((step) => !step.own) ||
+      (task.step && !task.step.own)
+    )
+      quietly(() => marks().moved(task));
+  },
+});
+let checkpoints = null;
+// The checkpointHours setting (app/options.js), checked again here: a
+// hand-edited preferences file can't make a checkpoint last for ever.
+function checkpointHours() {
+  const hours = config.checkpointHours;
+  return Number.isInteger(hours) && hours >= 1 && hours <= 168
+    ? hours
+    : checkpoint.DEFAULT_HOURS;
+}
+// Made on first use, after start-up has moved the user data folder.
+function marks() {
+  checkpoints ??= checkpoint.createCheckpoints({
+    store: createStore({ dir: app.getPath("userData") }),
+    hours: checkpointHours,
+    // The program in front, as a bare file name ("notepad.exe"). Null when
+    // it can't be told.
+    front: () => frontApp()?.id ?? null,
+    onProblem: (reason) => console.warn("Checkpoint: " + reason),
+  });
+  return checkpoints;
+}
+// The checkpoint the person chose to carry on (the bar's Carry on, and only
+// that). The next request takes it; anything else forgets it.
+let resuming = null;
+// SkyFall restarted with a task paused: the bar says so once, when it opens.
+let restartNotice = false;
 let objective = "";
 // Claude's last batch: its task, its steps' actions, how far it got, each
 // tracked step's verdict and the last decision recovery made about one of
@@ -1059,6 +1102,27 @@ function tellNews() {
   if (waylandOnly || !config.onboarded || setup?.active) return;
   // They’ve read enough when setup closes. It waits for the next time.
   if (quietOpen) return void (quietOpen = false);
+  // A task was paused when SkyFall stopped. Only the person's Carry on
+  // resumes it (P4b); Stop leaves it, and the next request forgets it.
+  if (restartNotice) {
+    restartNotice = false;
+    let found;
+    try {
+      found = marks().latest();
+    } catch {
+      found = { ok: false };
+    }
+    if (found.ok)
+      return end(
+        "notice",
+        paused(
+          tr(
+            "Paused · SkyFall started again with a task paused after step {count}. Carry on? SkyFall looks first and asks before it changes anything.",
+            { count: found.checkpoint.next },
+          ),
+        ),
+      );
+  }
   if (config.asksLess === false)
     return ui("offer", {
       title: tr("SkyFall asks less now"),
@@ -2417,9 +2481,33 @@ function endTask(message) {
 // A new task for a new request. Whatever was there before is cancelled by
 // Tasks.create, which refuses only while a task is moving the pointer or
 // typing; every caller cancels that one first (cancel() above).
-function newTask(text) {
+// With `resume` (a checkpoint the person chose to carry on), the new task
+// carries on its record and its D5 lock. Without, any paused checkpoint is
+// forgotten: only the last paused task can be carried on.
+function newTask(text, resume = null) {
   if (typeof text === "string" && text.trim()) objective = text;
-  return book(() => tasks.create({ objective: objective || "Spoken request" }));
+  const parent = tasks.current;
+  // Within this run of SkyFall, the parent's step prints come along too.
+  const inherited =
+    resume &&
+    parent &&
+    (resume.id ? book(() => marks().owns(parent, resume.id)) : true)
+      ? [...(parent.resumed?.prints ?? []), ...checkpoint.prints(parent)]
+      : [];
+  if (resume && parent && !parent.controlling)
+    quietly(() => marks().release(parent));
+  const task = book(() =>
+    tasks.create({
+      objective: objective || "Spoken request",
+      resumedFrom: resume ? { ...resume, prints: inherited } : null,
+    }),
+  );
+  if (task && resume) quietly(() => marks().adopt(task, resume));
+  else if (task) {
+    resuming = null;
+    quietly(() => checkpoints?.forget(task));
+  }
+  return task;
 }
 // The task a batch belongs to. Model steps join the request's task. A command
 // of the person's own (a quick command, a number) is a task by itself, unless
@@ -2553,6 +2641,12 @@ async function checkStep(step, { startedAt, changed, captured, fromModel }) {
 const notRepeated =
   "Paused · SkyFall didn’t repeat a step it couldn’t confirm.";
 const notRun = "Paused · SkyFall didn’t run that step. Ask again.";
+// A resumed task (P4b): a step it can't put to the person, and a desktop
+// that no longer matches the checkpoint.
+const cantAsk =
+  "Paused · SkyFall carried on, but it can’t ask you about that step, so it didn’t run it. Do it yourself or ask again.";
+const appChanged =
+  "Paused · The app in front changed since the task was paused. Ask again.";
 // Under `enforce` it fails closed: any refusal or mistake in the record, of
 // whatever kind, stops the batch before the step's input.
 function refuse(error, enforce) {
@@ -2792,6 +2886,9 @@ function pointerGrid(area, point) {
 }
 async function execute(steps, localOnly, resolveStep, options = {}) {
   const { task, judged = false, enforce = false, input } = options;
+  // A resumed task (P4b) is held to the record whichever AI proposed it:
+  // its checkpoint's lock and its fresh look fail closed.
+  const strict = enforce || !!task?.resumed;
   const pointer = pointerFor(input);
   // A model proposed these steps, rather than the person choosing them.
   const fromModel = !options.own;
@@ -2912,6 +3009,11 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       begun = false,
       startedAt,
       captured;
+    // A resumed task asks the person before each step that changes
+    // something. An open or a key the guard doesn't review can't be asked
+    // about, so it isn't run (P4b).
+    if (tracked && task.resumed && !needsReview(s) && s.action !== "scroll")
+      throw Error(cantAsk);
     if (tracked) {
       const { id: _id, replanOf: _replanOf, ...plain } = s;
       if (replacing != null) {
@@ -2946,12 +3048,19 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
           consequence: consequenceOf(s),
           expected: expectation(s),
           own: !fromModel,
+          // Input goes only to the program a resumed task was paused in.
+          ...(task.resumed ? { app: frontApp()?.id ?? null } : {}),
         });
       } catch (error) {
-        refuse(error, enforce);
+        if (error?.code === "changed") {
+          // The checkpoint no longer matches the desktop: it is dropped.
+          quietly(() => marks().invalidate(task.resumed?.id));
+          throw Error(appChanged);
+        }
+        refuse(error, strict);
         perf.record("task.bookkeeping", 1);
       }
-      if (enforce && (typeof stepId !== "string" || !stepId))
+      if (strict && (typeof stepId !== "string" || !stepId))
         throw Error(notRun);
     }
     // From here on the step counts as sent, even if nobody learns what it did.
@@ -2962,7 +3071,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       try {
         task.start(stepId);
       } catch (error) {
-        refuse(error, enforce);
+        refuse(error, strict);
         perf.record("task.bookkeeping", 1);
       }
     };
@@ -3043,7 +3152,8 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
     const before = localOnly
       ? {}
       : await guard.before(s, check, {
-          requireReview: !!resolveStep,
+          // A resumed task asks before every step it can ask about (P4b).
+          requireReview: !!resolveStep || !!task?.resumed,
           onInput,
           beforeTyping,
         });
@@ -3404,8 +3514,13 @@ function connect() {
       newTask(text);
       return isWorkflow(text) ? runWorkflow(text, true) : undefined;
     },
-    observe: (frame, share = true) =>
-      guard.observe(frame, share && config.shareControls === true),
+    // A fresh screenshot for the task's next round: a resumed task may change
+    // something only after one (P4b).
+    observe: (frame, share = true) => {
+      const task = tasks.current;
+      if (task && !task.done) task.look();
+      return guard.observe(frame, share && config.shareControls === true);
+    },
     // Pointing reads the names of the controls in the window in front.
     point: (text) => {
       try {
@@ -3851,19 +3966,95 @@ ipcMain.on("next", (event, act) => {
   if (act.startsWith("setup:")) return setup.open(act.slice(6));
   if (act === "listen") return ui("listen");
   if (act !== "retry" && act !== "carry") return;
-  // A live conversation has no words to repeat.
-  if (!request) return ui("listen");
+  resuming = null;
   const local =
-    shortcuts.match(request, config.language) || isWorkflow(request);
+    !!request &&
+    (shortcuts.match(request, config.language) || isWorkflow(request));
+  // Carry on takes the paused task's checkpoint (P4b), if it has one: the
+  // person's press of the button is the only thing that ever resumes a task.
+  if (act === "carry" && !local) {
+    let found;
+    try {
+      found = marks().latest();
+    } catch {
+      found = { ok: false, reason: "invalid" };
+    }
+    // Nothing stored (a write failed, or it was refused before): the paused
+    // task in memory still holds its steps and its lock.
+    if (!found.ok && found.reason === "none") found = held(tasks.current);
+    if (!found.ok && found.reason !== "none") return refuseCarry(found.reason);
+    if (found.ok) resuming = found.checkpoint;
+  }
+  // A live conversation, or SkyFall restarted: no words to repeat.
+  if (!request) {
+    if (resuming)
+      end(
+        "note",
+        tr(
+          "Type what you were doing, and SkyFall will carry on from where it stopped. It looks first and asks before it changes anything.",
+        ),
+      );
+    return ui("listen");
+  }
   run(
-    act === "retry" || local
+    act === "retry" || local || resuming
       ? request
       : "Carry on with this request. Part of it may already be done, so look at the screen first: " +
           request,
   );
 });
+// The checkpoint of a paused or stopped task still in memory, dated when it
+// last moved, so the age limit holds here too.
+function held(task) {
+  const none = { ok: false, reason: "none" };
+  if (
+    !task ||
+    !["PAUSED", "CANCELLED"].includes(task.status) ||
+    task.reason === "Replaced by a new request." ||
+    !task.steps.some((step) => !step.own)
+  )
+    return none;
+  try {
+    return checkpoint.restore(
+      checkpoint.capture(task, { cause: "paused", now: () => task.updated }),
+      { hours: checkpointHours() },
+    );
+  } catch {
+    return { ok: false, reason: "invalid" };
+  }
+}
+// A checkpoint that is too old, or whose parts don't agree, is never carried
+// on. The person asks again.
+function refuseCarry(reason) {
+  end("notice", {
+    title: tr("Paused"),
+    text:
+      reason === "stale"
+        ? tr(
+            "That task was paused too long ago, so SkyFall won’t carry it on. Ask again.",
+          )
+        : tr(
+            "SkyFall couldn’t tell where that task stopped, so it won’t carry it on. Ask again.",
+          ),
+    right: { label: tr("OK"), act: "dismiss" },
+  });
+}
+// The request a resumed task sends to the model: what happened before the
+// pause in SkyFall's own words (app/checkpoint.js report()), then the
+// person's request.
+function carryWords(text, from) {
+  return (
+    "Carry on with this request. SkyFall paused it, and part of it may already be done. " +
+    checkpoint.report(from) +
+    " Look at the screen first and check whether the next step already happened. Don't repeat a step that may have happened: " +
+    text
+  );
+}
 async function run(input) {
   acted = false;
+  // Taken once, by this request only.
+  const resume = resuming;
+  resuming = null;
   const command = numberCommand(input, numbers.active, config.language);
   if (command === undefined) numbers.clear();
   const step =
@@ -3874,6 +4065,10 @@ async function run(input) {
     command === undefined && !step && deviceQuestion(input, config.language);
   const target = !step && !device && pointTarget(input, config.language);
   const saved = !device && isWorkflow(input);
+  // Only a request a model serves carries on from a checkpoint.
+  const resumed =
+    resume && !step && !device && !saved && !target ? resume : null;
+  if (resumed) input = carryWords(input, resumed);
   // File operations stay local on GNOME. Replay still requests sharing.
   const localWorkflow = driver.gnome && saved && managesWorkflows(input);
   if (!saved && !step && !device && !configured() && !target) {
@@ -3889,7 +4084,7 @@ async function run(input) {
   if (!numbered) dropAim();
   // A new task for every request, after the old one was cancelled, so only
   // one is ever in control.
-  newTask(input);
+  newTask(input, resumed);
   timeCommand(saved ? "workflow" : step || device ? "local" : "model");
   watchEscape();
   clearTimeout(idleTimer);
@@ -3979,7 +4174,7 @@ async function run(input) {
       const request = client.ask(input);
       // Some clients interrupt themselves as they start, which cancels the
       // request's task. It is the same request.
-      if (!tasks.current || tasks.current.done) newTask(input);
+      if (!tasks.current || tasks.current.done) newTask(input, resumed);
       // Realtime starts its own epoch synchronously inside ask().
       const requestEpoch = epoch;
       await request.catch((e) => {
@@ -4321,6 +4516,12 @@ else
     process.on("exit", () => quietly(() => inputLease.revoke("exit")));
     // Bring settings over from the folder used before the rename.
     migrateUserData({ app });
+    // A task that was running when SkyFall stopped is now paused with
+    // "SkyFall restarted" (P4b). Nothing is carried on: the bar offers it.
+    quietly(() => {
+      marks().recover();
+      restartNotice = marks().latest().ok;
+    });
     // Milliseconds since the process started.
     perf.record("startup.ready", perf.now());
     // Resource sampling is for diagnostics only: SKYFALL_PERF=1.
