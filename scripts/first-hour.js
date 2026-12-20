@@ -31,6 +31,8 @@ const {
   resultNames,
   writeResults,
   scrub,
+  VOICE_PHRASES,
+  voiceSummary,
 } = require("./first-hour-lib");
 
 const root = path.resolve(__dirname, "..");
@@ -580,6 +582,44 @@ const run = {
       why: "The Device sheet showed no numbers.",
       person: [{ question, answer: await ask(question) }],
       measurements: { sheetShowedNumbers: numbers },
+    };
+  },
+
+  // Five phrases through the real microphone and the bundled Whisper. The
+  // times and the word error rate against what the person typed are kept;
+  // the audio and the words are not (scripts/first-hour-app.js).
+  async voice() {
+    const rows = [];
+    let model = null;
+    for (const [i, phrase] of VOICE_PHRASES.entries()) {
+      if (
+        !(await ready(
+          `Phrase ${i + 1} of ${VOICE_PHRASES.length}. Press Enter, then click the microphone in the pill and say: "${phrase}". Wait for the reply.`,
+        ))
+      )
+        return rows.length
+          ? { ...skippedByYou, measurements: voiceSummary(rows) }
+          : skippedByYou;
+      model = (await call("voiceMark")).model;
+      let heard = false;
+      for (let t = 0; t < 60 && !heard; t++) {
+        await wait(500);
+        heard = (await call("voiceResult", { reference: "" })).heard;
+      }
+      // Give a spoken reply a few seconds to start.
+      if (heard) await wait(4000);
+      const typed = await readLine(
+        `  Type what you really said, or press Enter if it was "${phrase}": `,
+      );
+      if (closed) throw new Quit();
+      const reference = typed.trim() || phrase;
+      rows.push(await call("voiceResult", { reference, final: true }));
+    }
+    const result = voiceSummary(rows);
+    return {
+      automatic: result.heard === rows.length,
+      why: `Whisper heard ${result.heard} of ${rows.length} phrases.`,
+      measurements: { model, ...result },
     };
   },
 

@@ -17,6 +17,8 @@ const {
   renderText,
   stamp,
   writeResults,
+  VOICE_PHRASES,
+  voiceSummary,
 } = require("../scripts/first-hour-lib");
 
 const where = {
@@ -38,6 +40,7 @@ test("the checks run riskiest first and each has a title and steps", () => {
       "notify",
       "record",
       "device",
+      "voice",
       "idle",
     ],
   );
@@ -302,7 +305,7 @@ test("buildResults lists every check, unrun ones as skipped, and counts", () => 
   assert.equal(results.checks[0].status, "pass");
   assert.equal(results.checks[1].status, "skipped");
   assert.equal(results.checks[1].reason, "Not run.");
-  assert.deepEqual(results.summary, { pass: 1, fail: 0, skipped: 9 });
+  assert.deepEqual(results.summary, { pass: 1, fail: 0, skipped: 10 });
   assert.equal(results.app.commit, "abc1234");
   assert.equal(results.kit, 1);
 });
@@ -367,4 +370,69 @@ test("stamp and writeResults write one json and one txt", () => {
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
+});
+
+test("the voice check shows five fixed phrases", () => {
+  assert.equal(VOICE_PHRASES.length, 5);
+  for (const phrase of VOICE_PHRASES) assert.match(phrase, /^[\p{L} ]+$/u);
+});
+
+test("the voice summary keeps numbers only and WER over all words", () => {
+  const summary = voiceSummary([
+    { errors: 1, words: 4, endToText: 400, endToFirstWord: 1200 },
+    { errors: 0, words: 2, endToText: 300, endToFirstWord: null },
+    { heard: false },
+  ]);
+  assert.deepEqual(summary, {
+    phrases: 3,
+    heard: 2,
+    words: 6,
+    wer: 0.167,
+    endToTextMedianMs: 300,
+    endToTextMaxMs: 400,
+    endToFirstWordMedianMs: 1200,
+    endToFirstWordMaxMs: 1200,
+  });
+  assert.deepEqual(voiceSummary([]), {
+    phrases: 0,
+    heard: 0,
+    words: 0,
+    wer: null,
+    endToTextMedianMs: null,
+    endToTextMaxMs: null,
+    endToFirstWordMedianMs: null,
+    endToFirstWordMaxMs: null,
+  });
+  // Text that slips into a row is never copied into the summary.
+  const leaked = voiceSummary([
+    { errors: 0, words: 1, endToText: 1, heardText: "secret", reference: "x" },
+  ]);
+  assert.doesNotMatch(JSON.stringify(leaked), /secret/);
+});
+
+test("one voice row: errors against the typed words, new times only", () => {
+  const { voiceRow } = require("../scripts/first-hour-lib");
+  const series = new Map([
+    ["voice.endToText", [900, 410]],
+    ["voice.endToFirstWord", [2000]],
+  ]);
+  const since = { "voice.endToText": 1, "voice.endToFirstWord": 1 };
+  const row = voiceRow({
+    reference: "volume thoda kam karo",
+    heard: "volume thoda come karo",
+    series,
+    since,
+  });
+  // The words themselves are not in the row.
+  assert.deepEqual(row, {
+    heard: true,
+    errors: 1,
+    words: 4,
+    endToText: 410,
+    endToFirstWord: null,
+  });
+  assert.deepEqual(
+    voiceRow({ reference: "x", heard: undefined, series, since }),
+    { heard: false },
+  );
 });
