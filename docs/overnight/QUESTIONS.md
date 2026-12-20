@@ -370,3 +370,14 @@ Applied to the autonomous-mode design:
 The owner confirmed both open points ("Yes"): (1) sign-in stays as proposed: the app uses what the person is already signed in to and may open a sign-in page, but never types or stores passwords and never clicks UAC, Windows Security or sign-in prompts; (2) retry stays as proposed: it may re-read the screen, locate again, re-plan with Claude and retry read-only steps, but never repeats a click, keystroke or send by itself. Q29 is decided. Build slot: first new feature after the laptop results, with its own prompt, review and laptop row.
 
 **Built 2026-12-20:** `app/autonomy.js` and its wiring, PRODUCT.md AUTO-1 to AUTO-9, LAPTOP.md rows 98 to 101. Untested on Windows.
+
+## Q30 · Make the proactive part like Claude Duet (owner, 2026-12-20)
+
+Source: third-party coverage of Anthropic's Claude Duet research preview (Oct 2026), not a primary page: it checks connected apps every few hours, sends a morning brief, does background work in the cloud, and asks before it sends, pays, signs or deletes.
+
+Proposed Aether version, local on the owner's PC (nothing built yet; slot after the laptop results):
+1. **Morning brief:** one local summary at a time the owner picks (7D scheduler, read-only): what ran overnight, failed or waiting tasks, device health (disk, battery, updates pending), what changed in the journal, suggestions waiting. Claude may word it from SkyFall's own codes and counts only, never screen text.
+2. **Check-ins every few hours:** the 7D scheduler runs read-only checks and raises at most the existing 3 suggestions a day, same quiet rules and holds.
+3. **Background work:** the existing queue and autonomous mode (Q29), started by the owner.
+4. **Connected apps (mail, calendar, chat):** NOT included yet. They need the MCP client (Phase 6, not built), a per-app review, a new destination in SECURITY, and a rule that text from mail or chat is data and can never schedule, enable or approve anything. Decision needed from the owner.
+5. **Asks before sending, paying, signing, deleting** applies except as the owner relaxed it in Q29.
