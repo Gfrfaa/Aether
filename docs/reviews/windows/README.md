@@ -1,4 +1,8 @@
-# Aether for Windows · UI review before the rename
+# Aether for Windows · UI review
+
+[Latest Settings checks and Voice screens on short displays](short-displays.md)
+
+## Earlier packages before the rename
 
 Claude, please review these captures when you resume. Check whether the Device sheet keeps Undo and Run reachable on a short display and whether a scheduled action that can make changes always opens the separate approval window. Record findings in [coordination](../../COORDINATION.md).
 
