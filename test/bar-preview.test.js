@@ -970,3 +970,15 @@ test("after a cut, SkyFall's own voice lingering at its level is never passed on
   for (let i = 0; i < 20; i++) bar.heard(1500);
   assert.equal(bar.audio(), 0);
 });
+
+test("the bar asks Windows for its voices as soon as it loads", () => {
+  const synth = fakeSynth();
+  let asked = 0,
+    listening = false;
+  const list = synth.getVoices;
+  synth.getVoices = () => (asked++, list());
+  synth.addEventListener = (name) => (listening ||= name === "voiceschanged");
+  loadBar({ synth });
+  assert.ok(asked >= 1);
+  assert.equal(listening, true);
+});

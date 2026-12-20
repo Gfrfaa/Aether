@@ -130,6 +130,54 @@ const speakModule = (() => {
       started = false,
       // Whether the last reply was cut off rather than finished.
       cut = false;
+    // Chromium often lists no voices until it has loaded them, then fires
+    // voiceschanged. Ask at once so loading starts, and keep listening. A
+    // reply sent before the list arrives waits for it (bounded by the bar's
+    // watchdog); once loaded, an empty list means there is no voice.
+    let loaded = false,
+      waiting = null;
+    const canWait = typeof synth?.addEventListener === "function";
+    const voices = () => {
+      const list = synth?.getVoices?.();
+      if (Array.isArray(list) && list.length) loaded = true;
+      return list;
+    };
+    voices();
+    if (canWait)
+      synth.addEventListener("voiceschanged", () => {
+        voices();
+        loaded = true;
+        const reply = waiting;
+        waiting = null;
+        if (!reply || current !== reply.id) return;
+        if (!queue(reply.id, reply.parts)) done(reply.id, true);
+      });
+    // Queues the sentences with a local voice; false when there is none.
+    const queue = (id, parts) => {
+      const voice = pickVoice(voices(), choose());
+      if (!voice) return false;
+      parts.forEach((part, index) => {
+        const next = utterance(part);
+        next.voice = voice;
+        next.lang = voice.lang;
+        if (index === 0)
+          next.onstart = () => {
+            if (current !== id) return;
+            started = true;
+            report(id, "started");
+          };
+        // The last sentence ends the reply. A sentence that fails ends it
+        // too: the rest is not said.
+        next.onend = () => index === parts.length - 1 && done(id);
+        next.onerror = () => {
+          if (current !== id) return;
+          synth.cancel?.();
+          done(id, true);
+        };
+        synth.speak(next);
+      });
+      return true;
+    };
     const done = (id, failed = false) => {
       if (current !== id) return;
       current = 0;
@@ -169,31 +217,19 @@ const speakModule = (() => {
       // local voice, or nothing worth saying.
       say({ id, text }) {
         this.cancel();
-        const voice = pickVoice(synth?.getVoices?.(), choose());
+        waiting = null;
         const parts = sentences(text).slice(0, 40);
-        if (!voice || !parts.length) return false;
+        if (!parts.length) return false;
+        const list = voices();
+        if (!loaded && canWait) {
+          // No voices listed yet: say it once they load.
+          current = id;
+          waiting = { id, parts };
+          return true;
+        }
+        if (!pickVoice(list, choose())) return false;
         current = id;
-        parts.forEach((part, index) => {
-          const next = utterance(part);
-          next.voice = voice;
-          next.lang = voice.lang;
-          if (index === 0)
-            next.onstart = () => {
-              if (current !== id) return;
-              started = true;
-              report(id, "started");
-            };
-          // The last sentence ends the reply. A sentence that fails ends it
-          // too: the rest is not said.
-          next.onend = () => index === parts.length - 1 && done(id);
-          next.onerror = () => {
-            if (current !== id) return;
-            synth.cancel?.();
-            done(id, true);
-          };
-          synth.speak(next);
-        });
-        return true;
+        return queue(id, parts);
       },
       // At once, and for good: nothing restarts by itself afterwards. A
       // reply that was being said is reported "ended" once, so the main

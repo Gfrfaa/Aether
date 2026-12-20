@@ -442,3 +442,71 @@ test("barge-in remembers SkyFall's own level after it fires, until the next repl
   detector.reset();
   assert.equal(detector.echo, 0);
 });
+
+// Chromium often lists no voices until it has loaded them, then fires
+// voiceschanged. The first reply must still be said.
+function lateVoices() {
+  const { synth, reports, made } = speaker([]);
+  const listeners = [];
+  let calls = 0;
+  let list = [];
+  synth.getVoices = () => {
+    calls++;
+    return list;
+  };
+  synth.addEventListener = (name, fn) =>
+    name === "voiceschanged" && listeners.push(fn);
+  const it = speak.createSpeaker({
+    synth,
+    utterance: (text) => {
+      const u = { text };
+      made.push(u);
+      return u;
+    },
+    report: (...args) => reports.push(args),
+    choose: () => ({ lang: "en" }),
+  });
+  return {
+    synth,
+    reports,
+    made,
+    it,
+    calls: () => calls,
+    load: (voices) => {
+      list = voices;
+      for (const fn of listeners) fn();
+    },
+  };
+}
+
+test("voices are asked for at once, and the first reply waits for them to load", () => {
+  const late = lateVoices();
+  assert.ok(late.calls() >= 1, "getVoices was primed when the bar loaded");
+  assert.equal(late.it.say({ id: 1, text: "Hello there." }), true);
+  assert.equal(late.it.speaking, true);
+  assert.equal(late.synth.spoken.length, 0);
+  late.load([local]);
+  assert.deepEqual(
+    late.synth.spoken.map((u) => u.text),
+    ["Hello there."],
+  );
+  assert.equal(late.synth.spoken[0].voice, local);
+});
+
+test("voices that load with none local, or a reply cancelled while waiting, say nothing", () => {
+  const cloud = { name: "C", lang: "en-US", localService: false };
+  const late = lateVoices();
+  late.it.say({ id: 2, text: "Hello there." });
+  late.load([cloud]);
+  assert.equal(late.synth.spoken.length, 0);
+  assert.equal(late.it.speaking, false);
+  assert.deepEqual(late.reports, [[2, "ended"]]);
+  // Once the list has loaded, an empty or cloud-only list never waits again.
+  assert.equal(late.it.say({ id: 3, text: "Again." }), false);
+  const other = lateVoices();
+  other.it.say({ id: 4, text: "Hello there." });
+  other.it.cancel();
+  other.load([local]);
+  assert.equal(other.synth.spoken.length, 0);
+  assert.equal(other.it.speaking, false);
+});
