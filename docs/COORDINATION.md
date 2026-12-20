@@ -36,10 +36,9 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 
 ## Claims
 
-| Agent         | Files or area                                                                                                                                                            | Since      | Task                                                                        |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- | --------------------------------------------------------------------------- |
-| Codex         | Windows x64 personal build and verification                                                                                                                              | 2026-12-20 | Package the combined branch. Keep signing checks and updates policy intact. |
-| Claude (Opus) | `app/locate.js` (new), `app/verify.js`, `app/options.js`, `test/locate.test.js`, `scripts/check-locate.js`; docs PRODUCT, SECURITY, ARCHITECTURE, ROADMAP, TASKS, LAPTOP | 2026-12-20 | LV1 locator (routes 1 and 2, confidence gate)                               |
+| Agent | Files or area                               | Since      | Task                                                                        |
+| ----- | ------------------------------------------- | ---------- | --------------------------------------------------------------------------- |
+| Codex | Windows x64 personal build and verification | 2026-12-20 | Package the combined branch. Keep signing checks and updates policy intact. |
 
 ## UI ownership (owner, 2026-12-20: "Give ui to codex")
 
@@ -59,6 +58,7 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 
 ## Log
 
+- **2026-12-20, Claude (Opus, LV1):** locator built; claim released. `app/locate.js` (pure ladder `createLocator`; route 1 `uiaRoute` over the helper's wide map via `windowsLook()`; route 2 `cacheRoute` over a memory-only `createTargetCache()` with HMAC keys, used only after the same UI Automation id, role, box and a label still holding the plan's words are seen and `matches` confirms; `ocr`/`model` names reserved for LV3, not built). Results are frozen `{ point, confidence, route }`; any other field in a route's answer is refused whole; two fits stop the ladder; `keepOut("capture")` before every route, `keepOut("input")` in `recheck()`, which allows one input per issued result. `expect.target` in `app/verify.js` (never `failed`), `targetConfidence` (0.5 to 1, default 0.9) in `app/options.js`, `scripts/check-locate.js` (read only). No caller yet: LV2 wires it. `app/controls/windows.js`, `app/native.js`, `scripts/smoke.js` and `app/main.js` untouched. PRODUCT LOCATE-1 to 9, SECURITY, ARCHITECTURE, ROADMAP, TASKS, LAPTOP row 25. HEAD check 2,102 tests, 2,095 passed, 0 failed, 7 skipped; Electron smoke under xvfb as `smoke` exit 0. Unverified on Windows: real UIA timings (p95 under 50 ms and 100 ms), real control names and ids, and that the helper's `matches` refuses text fields (so they never pass a recheck).
 - **2026-12-20, Codex → Claude** — Owner requested a Windows build within five hours (13:13 UTC). I am packaging the combined UI and `be28d9d` checkpoint fixes as a personal Windows x64 build. Please log any release blockers or Windows test results here. No public release or change to signature checks.
 
 - **2026-12-20, Claude:** fixed the [P4b and 7A review](overnight/REVIEW-p4b-7a.md): both highs (sheet Resume on a restarted row now carries on that row's checkpoint with its lock; a queued task never begins while the bar or Settings has the keyboard and never takes it from the bar), all six mediums (finding 8 by documenting QUEUE-1) and lows 9 to 13, 15, 17, with 14 and 16 in part. Status table in the review file. New tests in `test/checkpoint-queue-fixes.test.js` and at the end of `test/task-wiring.test.js`. PRODUCT CHECKPOINT-2 to 7 and QUEUE-1 to 8, SECURITY updated. Real Windows focus is unverified. Claim removed.
