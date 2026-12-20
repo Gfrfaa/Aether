@@ -157,3 +157,157 @@
 .head [role="heading"]:focus {
   outline: none;
 }
+
+/* Windows 11. Keep the capsule and sheets within their native hit area. */
+#bar.windows {
+  --surface: linear-gradient(var(--color-smoke-top), var(--color-smoke-bottom));
+  font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  border-radius: var(--radius-capsule);
+  max-width: 100%;
+  background: var(--surface);
+  box-shadow:
+    inset 0 1px 0 var(--color-fill-hover),
+    inset 0 0 0 1px var(--color-line);
+  transition:
+    width var(--motion-quick) var(--ease-out),
+    border-radius var(--motion-quick) var(--ease-out);
+}
+#bar.windows:has(:is(#settings, #sheet):not([hidden])) {
+  border-radius: var(--radius-sheet);
+}
+.windows #command {
+  gap: var(--space-2);
+}
+.windows #command img {
+  border-radius: var(--radius-capsule);
+}
+.windows #prompt {
+  height: 30px;
+  border-radius: var(--radius-small);
+}
+.windows #prompt::placeholder {
+  color: var(--color-text-2);
+}
+.windows #command :focus-visible {
+  outline: 2px solid var(--color-ice);
+  outline-offset: 3px;
+}
+.windows #gear {
+  margin-left: calc(-1 * var(--space-2));
+}
+.windows.wide #gear,
+.windows #gear:focus-visible {
+  margin-left: 0;
+}
+.windows #go {
+  background: var(--color-primary);
+  color: var(--color-on-light);
+}
+.windows :is(#go, #stop):hover {
+  background: var(--color-text-2);
+}
+.windows #command button:active {
+  transform: scale(0.96);
+}
+.windows #command #carry {
+  border-radius: var(--radius-control);
+  font-size: var(--size-caption);
+}
+.windows #command #wave {
+  width: 76px;
+  flex: 0 1 76px;
+  min-width: 40px;
+}
+.windows.listening:not(.heard) #words {
+  font-weight: 600;
+  font-size: var(--size-caption);
+}
+.windows :is(#micActive, #screenActive, #signal) {
+  display: grid;
+  place-items: center;
+  flex: none;
+  color: var(--color-ice);
+}
+.windows :is(#micActive, #screenActive, #signal) svg {
+  width: 16px;
+  height: 16px;
+}
+.windows #signal:not([data-icon="speaker"]) {
+  color: var(--color-warn);
+}
+.windows #progress {
+  flex: none;
+  max-width: 40%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--color-text-2);
+  font-size: var(--size-caption);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.windows #words {
+  font-variant-numeric: tabular-nums;
+}
+.windows #sheet,
+.windows #settings {
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.windows .reply {
+  max-height: 222px;
+  scrollbar-width: thin;
+}
+.windows .replyHead {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding-bottom: var(--space-2);
+}
+.windows .replyHead .sh {
+  flex: 1;
+}
+.windows #settings .head {
+  position: sticky;
+  top: -4px;
+  z-index: 1;
+  background: var(--color-smoke-solid);
+}
+.windows #settings .head [role="heading"] {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.windows #settings .head .rnd {
+  width: 38px;
+  height: 38px;
+}
+.windows.concealed .st.go {
+  animation: none;
+}
+.windows #settings .ln {
+  min-height: 38px;
+}
+.windows #settings .ln:focus-visible {
+  outline-offset: -3px;
+}
+@media (prefers-reduced-transparency: reduce),
+  (prefers-contrast: more),
+  (forced-colors: active) {
+  #bar.windows {
+    background: var(--color-smoke-solid);
+    outline: 1px solid var(--color-outline);
+    outline-offset: -1px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #bar.windows,
+  .windows #command * {
+    transition: none !important;
+    animation: none !important;
+  }
+  .windows .st.go {
+    background: conic-gradient(var(--color-text) 75%, transparent 0);
+  }
+}

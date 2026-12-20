@@ -9,6 +9,12 @@ const icon = (body) => {
   return svg;
 };
 const icons = {
+  screen:
+    '<path d="M2 12s4-6.5 10-6.5S22 12 22 12s-4 6.5-10 6.5S2 12 2 12Z"/><circle cx="12" cy="12" r="2.75"/>',
+  waiting: '<circle cx="12" cy="12" r="9"/><path d="M12 6.5V12l3.5 2"/>',
+  warning: '<circle cx="12" cy="12" r="9"/><path d="M12 7v6m0 3v.1"/>',
+  speaker:
+    '<path d="M4 10v4h3.5L12 18V6l-4.5 4zM15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/>',
   go: '<path d="m9.5 6 6 6-6 6"/>',
   mic: '<rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>',
   back: '<path d="m14.5 6-6 6 6 6"/>',

@@ -2,6 +2,8 @@ const $ = (id) => document.getElementById(id);
 const input = $("prompt");
 const panel = $("bar");
 const wave = new Wave($("wave"));
+$("micActive").append(draw("mic"));
+$("screenActive").append(draw("screen"));
 $("go").append(draw("mic"));
 $("stop").append(draw("stop"));
 
@@ -28,6 +30,109 @@ let prefs,
 const video = document.createElement("video");
 video.muted = true;
 
+// Snapshots describe presentation only. They cannot authorize a command,
+// choose a recovery action, open a stream or replace a draft or a reply.
+const onWindows = () => prefs?.platform === "win32";
+const activeStates = [
+  "thinking",
+  "executing",
+  "awaitingApproval",
+  "listening",
+  "speaking",
+];
+const recoveryIds = [
+  "retry",
+  "dismiss",
+  "listen",
+  "openSettings",
+  "microphone",
+  "carryOn",
+];
+let presentation;
+function validPresentation(value) {
+  if (!value || typeof value !== "object") return false;
+  const { state, text, title, progress, canStop, heard, recovery } = value;
+  if (
+    !["idle", "completed", "paused", "error", ...activeStates].includes(
+      state,
+    ) ||
+    typeof text !== "string" ||
+    (title !== undefined && typeof title !== "string") ||
+    typeof canStop !== "boolean" ||
+    (activeStates.includes(state) && !canStop) ||
+    typeof heard !== "boolean" ||
+    !Array.isArray(recovery) ||
+    !recovery.every((id) => recoveryIds.includes(id))
+  )
+    return false;
+  return (
+    progress === null ||
+    (["executing", "awaitingApproval"].includes(state) &&
+      !!progress &&
+      Number.isSafeInteger(progress.step) &&
+      Number.isSafeInteger(progress.of) &&
+      progress.step >= 1 &&
+      progress.step <= progress.of)
+  );
+}
+
+sky.on("state", (value) => {
+  if (!validPresentation(value)) return;
+  // The snapshot can arrive before the initial preferences.
+  presentation = value;
+  if (onWindows() && activeStates.includes(value.state))
+    clearTimeout(doneTimer);
+  if (onWindows()) refresh();
+});
+
+function pillState() {
+  // Review and recording have dedicated lifetimes and controls.
+  if (mode === "waiting") return "awaitingApproval";
+  if (mode === "recording") return "executing";
+  if (presentation) return presentation.state;
+  if (mode === "working") return "thinking";
+  if (mode === "done") return "completed";
+  if (mode === "idle" && $("sheet").dataset.kind === "notice") return "error";
+  return mode;
+}
+
+function pillLabel(state) {
+  if (mode === "recording") return said;
+  if (state === "awaitingApproval") return tr("Waiting for you");
+  if (state === "listening")
+    return (mode === "listening" && said) || tr("Listening");
+  if (state === "speaking") return tr("Speaking");
+  if (state === "error") return presentation?.title || presentation?.text || "";
+  if (state === "thinking" || state === "executing")
+    return (
+      presentation?.text ||
+      (mode === "working" && said) ||
+      (state === "thinking" ? tr("Thinking") : tr("Working"))
+    );
+  if (state === "completed") return mode === "done" ? said : tr("Done");
+  if (state === "paused") return presentation?.text || said || tr("Paused");
+  return "";
+}
+
+function updateIndicators() {
+  function indicator(id, source, label) {
+    const node = $(id);
+    node.hidden = !onWindows() || !source;
+    if (!node.hidden) {
+      node.title = label;
+      node.setAttribute("aria-label", label);
+    }
+  }
+  indicator("micActive", stream, tr("Microphone"));
+  indicator("screenActive", display, tr("Looking at your screen"));
+}
+function paintWave() {
+  panel.classList.toggle("concealed", !!document.hidden);
+  if (!$("wave").hidden && !document.hidden) wave.start();
+  else wave.stop();
+}
+document.addEventListener?.("visibilitychange", paintWave);
+
 // The window is transparent, so it must never be larger than what is drawn.
 // Grow it before the bar grows and shrink it after, or the edges are cut off.
 let size = { width: 240, height: 42 },
@@ -35,6 +140,17 @@ let size = { width: 240, height: 42 },
 const measure = document.createElement("canvas").getContext("2d");
 function wantedWidth() {
   if (!$("sheet").hidden || !$("settings").hidden) return 352;
+  if (onWindows()) {
+    const state = pillState();
+    if (state === "listening") return said ? 352 : 280;
+    if (state === "speaking") return 280;
+    if (state === "awaitingApproval") return 280;
+    if (mode === "recording") return 360;
+    if (state === "executing" || state === "paused") return 400;
+    if (state === "thinking") return 320;
+    if (state === "completed" && mode === "done") return 260;
+    if (state === "error" && presentation?.text) return 352;
+  }
   if (mode === "idle" && (!hint || input.value))
     return over || input.value ? 320 : 240;
   if (mode === "listening" && !said) return 190;
@@ -59,67 +175,133 @@ function fit() {
   panel.style.width = width + "px";
   const height = panel.offsetHeight;
   if (!height) return;
-  resize(Math.max(width, size.width), Math.max(height, size.height));
   clearTimeout(shrink);
-  shrink = setTimeout(() => resize(width, panel.offsetHeight || height), 430);
+  if (onWindows() && (document.hidden || wave.still?.matches))
+    return resize(width, height);
+  resize(Math.max(width, size.width), Math.max(height, size.height));
+  // The observer also fires during width transitions. Once they settle,
+  // shrink immediately so transparent space cannot intercept clicks.
+  shrink = setTimeout(
+    () => resize(width, panel.offsetHeight || height),
+    onWindows() ? 220 : 430,
+  );
 }
 new ResizeObserver(fit).observe(panel);
+panel.ontransitionend = (event) => {
+  if (onWindows() && event.target === panel && event.propertyName === "width") {
+    clearTimeout(shrink);
+    resize(wantedWidth(), panel.offsetHeight);
+  }
+};
 // Long pages scroll inside the sheet, so the bar stays in reach.
+let roomHeight;
 function setRoom() {
+  roomHeight = screen.availHeight;
   const room = Math.max(160, (screen.availHeight || 800) - 24);
-  $("settings").style.maxHeight = room + "px";
+  const header = onWindows() && !panel.classList.contains("paged") ? 42 : 0;
+  $("settings").style.maxHeight = room - header + "px";
   $("sheet").style.maxHeight = room - 42 + "px";
 }
 setRoom();
+// Windows can move the window between monitors without a renderer reload.
+screen.onchange = () => {
+  if (onWindows()) setRoom();
+};
+globalThis.addEventListener?.("resize", () => {
+  if (onWindows() && roomHeight !== screen.availHeight) setRoom();
+});
 
 function announce(text) {
   if ($("live").textContent !== text) $("live").textContent = text;
 }
 function refresh() {
   const typed = !!input.value.trim();
-  const idle = mode === "idle";
-  const running = voice || busy || ["listening", "working"].includes(mode);
+  const windows = onWindows();
+  const state = windows ? pillState() : mode;
   const recording = mode === "recording";
+  const replyOpen = !$("sheet").hidden && $("sheet").dataset.kind === "reply";
+  const listening = state === "listening" && (!windows || !replyOpen);
+  const working = windows
+    ? ["thinking", "executing"].includes(state) && !recording
+    : mode === "working";
+  const done = mode === "done" && (!windows || state === "completed");
+  const idle = windows
+    ? state === "idle" ||
+      state === "error" ||
+      (state === "completed" && !done) ||
+      (replyOpen && state === "listening")
+    : mode === "idle";
+  const running =
+    voice ||
+    busy ||
+    ["listening", "working"].includes(mode) ||
+    (windows &&
+      (presentation?.canStop ||
+        activeStates.includes(state) ||
+        state === "paused"));
+  const label = windows ? pillLabel(state) : said;
+  panel.classList.toggle("windows", windows);
+  panel.dataset.state = state;
   panel.classList.toggle(
     "wide",
     idle && (over || typed || !$("settings").hidden),
   );
-  panel.classList.toggle("listening", mode === "listening");
-  panel.classList.toggle("heard", mode === "listening" && !!said);
+  panel.classList.toggle("listening", listening);
+  panel.classList.toggle("heard", listening && !!said);
   input.hidden = !idle;
-  input.placeholder =
-    !$("sheet").hidden && $("sheet").dataset.kind === "reply"
-      ? tr("Ask a follow-up…")
-      : hint || tr("Ask SkyFall…");
-  $("words").hidden = idle || (mode === "listening" && !said);
-  $("words").textContent = said;
+  input.placeholder = replyOpen
+    ? tr("Ask a follow-up…")
+    : hint ||
+      (windows && state === "error" && $("sheet").hidden && label) ||
+      (windows ? tr("Ask SkyFall") : tr("Ask SkyFall…"));
+  $("words").hidden = idle || (!windows && listening && !said);
+  $("words").textContent = label;
   $("rec").hidden = !recording;
-  $("wave").hidden = mode !== "listening";
+  $("wave").hidden = !listening;
+  wave.pill = windows;
+  if (windows) {
+    const progress =
+      state === "executing" && !recording && presentation?.progress;
+    $("progress").hidden = !progress;
+    $("progress").textContent = progress
+      ? tr("Step {now} of {total}", { now: progress.step, total: progress.of })
+      : "";
+    const glyph = {
+      awaitingApproval: "waiting",
+      paused: "warning",
+      error: "warning",
+      speaking: "speaker",
+    }[state];
+    $("signal").hidden = !glyph;
+    if (glyph && $("signal").dataset.icon !== glyph) {
+      $("signal").replaceChildren(draw(glyph));
+      $("signal").dataset.icon = glyph;
+    }
+    if (!idle && label && !recording && !replyOpen) announce(label);
+  }
+  updateIndicators();
   $("gear").hidden = !idle || !!prefs?.wayland;
   const open = !$("settings").hidden;
   $("gear").replaceChildren(draw(open ? "close" : "gear"));
   $("gear").title = tr(open ? "Close" : "Settings");
   $("gear").setAttribute("aria-label", $("gear").title);
-  $("carry").hidden = mode !== "paused";
-  $("mark").hidden = !["working", "done"].includes(mode);
-  $("mark").className = "st " + (mode === "done" ? "ok" : "go");
+  $("carry").hidden = mode !== "paused" || state !== "paused";
+  $("mark").hidden = !(working || done);
+  $("mark").className = "st " + (done ? "ok" : "go");
   $("stop").hidden = !(running || recording);
   // Typing works without a microphone. The button then sends what's written.
   const voiceOff = prefs?.wayland || prefs?.voice === false;
-  $("go").hidden =
-    running || recording || ["paused", "done"].includes(mode)
-      ? true
-      : voiceOff && !typed;
+  $("go").hidden = running || recording || !idle ? true : voiceOff && !typed;
   $("go").classList.toggle("mic", !typed);
   $("go").classList.toggle("stop", typed);
   $("go").replaceChildren(draw(typed ? "send" : "mic"));
   $("go").title = tr(typed ? "Send" : "Start listening");
   $("go").setAttribute("aria-label", $("go").title);
-  if (mode === "listening") wave.start();
-  else wave.stop();
+  paintWave();
   fit();
 }
 function show(next, text = "") {
+  presentation = undefined;
   clearTimeout(doneTimer);
   clearInterval(recordTimer);
   mode = next;
@@ -136,6 +318,7 @@ function closeSheet() {
 }
 function openSheet(kind, ...nodes) {
   if (!$("settings").hidden) closeSettings();
+  if (onWindows()) setRoom();
   $("sheet").replaceChildren(...nodes.filter(Boolean));
   $("sheet").dataset.kind = kind;
   $("sheet").hidden = false;
@@ -184,10 +367,36 @@ function reply(text) {
 }
 // Keep the scroll container and unchanged paragraphs while the answer grows.
 // Replacing the sheet on each update drops keyboard focus and text selection.
+let replyDismissed = false;
+function dismissReply() {
+  replyDismissed = mode === "working";
+  closeSheet();
+  refresh();
+  if (!input.hidden) input.focus();
+}
 function showReply(text) {
+  if (replyDismissed) return;
   const next = reply(text);
   const current = document.querySelector("#sheet .reply");
-  if (!current) return openSheet("reply", next);
+  if (!current) {
+    const header =
+      onWindows() &&
+      h(
+        ".replyHead",
+        null,
+        h("b.sh", { role: "heading", "aria-level": "1" }, tr("Reply")),
+        h(
+          "button.rnd",
+          {
+            type: "button",
+            "aria-label": tr("Close"),
+            onclick: dismissReply,
+          },
+          draw("close"),
+        ),
+      );
+    return openSheet("reply", header, next);
+  }
   const top = current.scrollTop;
   const focused = current.contains(document.activeElement);
   current.lang = next.lang;
@@ -206,6 +415,8 @@ function showReply(text) {
 // A problem or a decision. The main process sends the words and names the
 // action behind each button. Nothing here can approve anything.
 function notice({ title, text, left, right, progress }) {
+  clearTimeout(doneTimer);
+  presentation = undefined;
   mode = "idle";
   said = "";
   const button = (kind, b) =>
@@ -251,6 +462,7 @@ function fail(e) {
   });
 }
 function finish({ kind, text, notice: problem }) {
+  presentation = undefined;
   clearTimeout(startErrorTimer);
   if (kind === "notice") return notice(problem);
   if (kind === "paused") return show("paused", text);
@@ -265,6 +477,10 @@ function finish({ kind, text, notice: problem }) {
   }
   if (kind === "reply") {
     show(voice ? "listening" : "idle");
+    if (replyDismissed) {
+      replyDismissed = false;
+      return;
+    }
     showReply(text);
     return announce(text);
   }
@@ -303,11 +519,14 @@ function releaseDisplay() {
   if (recorder?.state === "recording") recorder.stop();
   display?.getTracks().forEach((t) => t.stop());
   display = null;
+  updateIndicators();
   video.srcObject = null;
   frameCanvas.width = 0;
   opening = null;
 }
 function reset() {
+  replyDismissed = false;
+  presentation = undefined;
   release();
   clearTimeout(audioTimer);
   context?.close();
@@ -337,6 +556,7 @@ async function startVoice(automatic) {
     return;
   }
   stream = mic;
+  updateIndicators();
   function audioFailed() {
     if (v !== version) return;
     sky.send("stop", "microphone");
@@ -433,7 +653,17 @@ async function listenOnOpen() {
 // Typing instead of speaking goes into the bar and stops listening.
 function typeInstead(e) {
   const paused = mode === "paused";
-  if (!waiting && !paused && !(mode === "listening" && !said)) return;
+  if (onWindows()) {
+    if (!$("settings").hidden) return;
+    const state = pillState();
+    if (!(
+      state === "listening" ||
+      (state === "paused" && paused) ||
+      (state === "idle" && waiting) ||
+      (state === "completed" && voice && mode === "listening")
+    ))
+      return;
+  } else if (!waiting && !paused && !(mode === "listening" && !said)) return;
   if (e.metaKey || e.ctrlKey || e.altKey || [...e.key].length !== 1) return;
   if (e.key === " " && e.target.closest?.("button")) return;
   e.preventDefault();
@@ -455,6 +685,7 @@ document.onkeydown = (e) => {
   if (!$("settings").hidden) settingsBack();
   else if (!$("sheet").hidden) {
     const { kind } = $("sheet").dataset;
+    if (onWindows() && kind === "reply") return dismissReply();
     if (kind === "notice") sky.send("next", "dismiss");
     if (kind === "offer" && closing) sky.send("next", closing);
     closeSheet();
@@ -476,6 +707,7 @@ function capture() {
       throw Error("Cancelled");
     }
     display = s;
+    updateIndicators();
     s.getVideoTracks()[0].onended = () => {
       if (s === display) sky.send("stop");
     };
@@ -591,7 +823,8 @@ sky.on("ui", async (name, data) => {
     case "review":
       // The question has its own window, right on top of the bar.
       if (data) show("waiting", tr("Waiting for you"));
-      else if (mode === "waiting") show(voice ? "listening" : "working");
+      else if (mode === "waiting")
+        show(voice && !onWindows() ? "listening" : "working");
       break;
     case "status":
       clearTimeout(startErrorTimer);
@@ -605,6 +838,7 @@ sky.on("ui", async (name, data) => {
     case "answering": {
       clearTimeout(startErrorTimer);
       // A reply that is still being written.
+      presentation = undefined;
       mode = "working";
       said = tr("Answering");
       showReply(data);
@@ -625,6 +859,10 @@ sky.on("ui", async (name, data) => {
       break;
     case "busy":
       busy = data;
+      if (busy) replyDismissed = false;
+      presentation = undefined;
+      if (busy && onWindows() && ["idle", "done"].includes(mode))
+        show("working", tr("Thinking"));
       if (!busy && ["working", "recording", "waiting"].includes(mode))
         show(voice ? "listening" : "idle");
       refresh();

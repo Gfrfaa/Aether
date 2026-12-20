@@ -15,7 +15,14 @@
     <main id="bar" class="surface">
       <form id="command">
         <img src="../assets/icon.svg" alt="" title="Drag to move SkyFall" />
-        <canvas id="wave" hidden></canvas>
+        <span id="micActive" role="img" aria-label="Microphone" hidden></span>
+        <span
+          id="screenActive"
+          role="img"
+          aria-label="Looking at your screen"
+          hidden
+        ></span>
+        <span id="signal" aria-hidden="true" hidden></span>
         <i id="rec" hidden></i>
         <input
           id="prompt"
@@ -26,6 +33,8 @@
           aria-label="Ask SkyFall"
         />
         <span id="words" dir="auto" hidden></span>
+        <canvas id="wave" aria-hidden="true" hidden></canvas>
+        <span id="progress" hidden></span>
         <i id="mark" class="st" hidden></i>
         <button id="carry" type="button" class="btn pri sm" hidden>
           Carry on

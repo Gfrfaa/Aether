@@ -1,4 +1,6 @@
 const korean = {
+  Speaking: "말하는 중",
+  Reply: "답변",
   "SkyFall doesn’t look at or control {name}.":
     "SkyFall은 {name}을(를) 보거나 제어하지 않습니다.",
   "This app is protected": "이 앱은 보호됩니다",
@@ -863,6 +865,8 @@ const korean = {
 };
 
 const simplifiedChinese = {
+  Speaking: "正在朗读",
+  Reply: "回复",
   "SkyFall doesn’t look at or control {name}.":
     "SkyFall 不会查看或控制 {name}。",
   "This app is protected": "此应用受保护",
@@ -1729,6 +1733,8 @@ const simplifiedChinese = {
 };
 
 const traditionalChinese = {
+  Speaking: "正在朗讀",
+  Reply: "回覆",
   "SkyFall doesn’t look at or control {name}.":
     "SkyFall 不會查看或控制 {name}。",
   "This app is protected": "此應用程式受保護",

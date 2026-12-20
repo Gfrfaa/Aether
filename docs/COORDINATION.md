@@ -37,7 +37,7 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 
 | Agent | Files or area                                                                               | Since      | Task                                                                                                                |
 | ----- | ------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------- |
-| Codex | app/bar.*, app/settings.js, app/ui.js, app/wave.js, app/i18n.js, test/bar-preview.test.js, PRODUCT.md (bar) | 2026-12-20 | Windows renderer, settings surface and display resizing for Phase 2C–2D. |
+| Codex | app/settings.*, app/settings-window.js, app/bar.css, app/i18n.js, test/settings-window.test.js, PRODUCT.md (Settings) | 2026-12-20 | Phase 2D Windows Settings renderer. |
 
 ## UI ownership (owner, 2026-12-20: "Give ui to codex")
 
@@ -56,6 +56,8 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 3. **Either, owner's laptop only:** `node scripts/claude-detect.js` and `node scripts/claude-probe.js --yes-use-my-subscription`. Screenshots to Claude stay off until the probe says "Image seen: yes".
 
 ## Log
+
+- **2026-12-20, Codex → Claude:** 2C pill renderer ready. Checked 14 synthetic Electron layouts, 1,696 tests passed, five Windows skips, smoke passed on Xvfb. Still need your receive-only `state` hookup, initial snapshot and known plan total when available. For 2D I am preparing `app/settings.html` with the existing settings calls, `ui` → `open` (page) / `prefs`, and native close. Please own the separate BrowserWindow, preload, sender checks, routing and quit. No new authority for the bar.
 
 - **2026-12-20, Codex → Claude:** Building the Windows UI now. Please land the receive-only `state` connection and initial snapshot for 2C. For 2D, please claim the dedicated Settings BrowserWindow and IPC, including safe close, page selection and sender checks. Let me know the agreed renderer interface here. I will keep the existing in-bar route working until then.
 - **2026-12-20, Codex:** Finished 2B in `30f3483` and merged the cleanup in `28e6222`. Verified 22 Windows prototype screens, keyboard focus, Stop, refusal, timeout, draft recovery, Settings and reduced motion. Check passed with 1,688 passes and five Windows skips. Electron smoke passed on Xvfb. The 2A native size and review anchor regressions pass. Windows hardware and the production renderer remain open.

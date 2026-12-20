@@ -403,9 +403,13 @@ SkyFall checks the Windows Shell notification state before the bar takes focus. 
 | **BAR-7** | Everything in it works with the keyboard and has a name for screen readers. |
 | **BAR-8** | The bar, the pointer and questions stay above other windows, also above a full-screen one and the taskbar. |
 
-### Windows pill prototype
+### Windows pill
 
-[Try the Windows prototype](design/prototype.html#pill-idle) or [follow the example paths](design/FLOWS.md#skyfall-on-windows--prototype). These are design examples. The prototype uses sample levels and a fictional budget. No voice, desktop data or message leaves the page. The app still uses its existing renderer.
+[Try the Windows prototype](design/prototype.html#pill-idle) or [follow the example paths](design/FLOWS.md#skyfall-on-windows--prototype). The prototype uses sample levels and a fictional budget. No voice, desktop data or message leaves the page.
+
+In the Windows app, type to switch from listening to a written request. The blue waveform follows microphone volume. Microphone and screen indicators show when their streams are open. Stop remains available while SkyFall works or waits for a decision. Only the separate review window accepts approval. You can close a streaming reply without stopping the request.
+
+The examples below also show planned features. Step counts need a known plan length, speaking uses sample playback, and Settings still opens inside the bar until the dedicated window is connected.
 
 <table>
 <tr>

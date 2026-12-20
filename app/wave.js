@@ -21,11 +21,14 @@ function ridge(x, seed) {
   }
   return value;
 }
-function drawWave(canvas, level, time) {
+function drawWave(canvas, level, time, pill = false) {
   const ratio = Math.min(2, devicePixelRatio) || 1;
   const { clientWidth: width, clientHeight: height } = canvas;
   if (!width) return;
-  if (canvas.width !== Math.round(width * ratio)) {
+  if (
+    canvas.width !== Math.round(width * ratio) ||
+    canvas.height !== Math.round(height * ratio)
+  ) {
     canvas.width = Math.round(width * ratio);
     canvas.height = Math.round(height * ratio);
   }
@@ -33,6 +36,27 @@ function drawWave(canvas, level, time) {
   const style = getComputedStyle(canvas);
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
   context.clearRect(0, 0, width, height);
+  if (pill) {
+    // Keep silence flat. The envelope follows live audio even when the
+    // moving phase is disabled by Windows reduced motion.
+    context.fillStyle = style.getPropertyValue("--color-ice");
+    const stride = width / 15;
+    for (let i = 0; i < 15; i++) {
+      const edge = Math.sin((Math.PI * (i + 0.5)) / 15);
+      const amplitude = 0.25 + 0.75 * noise(i * 1.8 + time / 190);
+      const h = 3 + (height - 3) * level * edge * amplitude;
+      context.beginPath();
+      context.roundRect(
+        i * stride + 1,
+        (height - h) / 2,
+        Math.max(1, stride - 2),
+        h,
+        stride / 2,
+      );
+      context.fill();
+    }
+    return;
+  }
   const base = height - 1.5;
   for (const [name, alpha, pace, stretch] of [
     ["--color-ice", 0.35, 1.7, 1.12],
@@ -70,7 +94,12 @@ class Wave {
     if (this.frame) return;
     const step = (time) => {
       this.level += (this.target - this.level) * 0.22;
-      drawWave(this.canvas, this.level, this.still.matches ? 0 : time);
+      drawWave(
+        this.canvas,
+        this.level,
+        this.still.matches ? 0 : time,
+        this.pill,
+      );
       this.frame = requestAnimationFrame(step);
     };
     this.frame = requestAnimationFrame(step);

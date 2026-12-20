@@ -839,6 +839,7 @@ async function recordShortcut() {
 function draw1(title, back, ...nodes) {
   const main = !title;
   panel.classList.toggle("paged", !main);
+  if (onWindows()) setRoom();
   $("settings").replaceChildren(
     ...(main
       ? []
@@ -892,6 +893,7 @@ function closeSettings() {
   $("settings").hidden = true;
   $("settings").replaceChildren();
   panel.classList.remove("paged");
+  if (onWindows()) setRoom();
   page = "";
   refresh();
   input.focus();

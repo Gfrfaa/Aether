@@ -10,7 +10,7 @@ function loadBar(options = {}) {
   const elements = new Map();
   const sent = [];
   const processors = [];
-  let emit;
+  let emit, present;
   function element(id, children = []) {
     const classes = new Set();
     const attributes = {};
@@ -119,6 +119,7 @@ function loadBar(options = {}) {
           name === "voice" ? { rate: 24000, capture: false } : {}),
       on: (name, fn) => {
         if (name === "ui") emit = fn;
+        if (name === "state") present = fn;
       },
     },
     tr: (text, values) => translate("en", text, values),
@@ -127,6 +128,8 @@ function loadBar(options = {}) {
   };
   const source = fs.readFileSync(path.join(__dirname, "../app/bar.js"), "utf8");
   vm.runInNewContext(source, sandbox, { filename: "bar.js" });
+  if (options.windows)
+    vm.runInNewContext('prefs = { platform:"win32" }; refresh()', sandbox);
   if (options.autoListen)
     vm.runInNewContext(
       'settled = true; prefs = { onboarded:true, configured:true, autoListen:true, permissions:{mic:"ready"} }',
@@ -144,6 +147,8 @@ function loadBar(options = {}) {
     // The two buttons under a message.
     buttons: () => get("sheet").children.at(-1).children,
     ui: (name, data) => emit(name, data),
+    state: (value) => present(value),
+    screen: sandbox.screen,
     key: (event) => sandbox.document.onkeydown(event),
     submit: () => get("command").onsubmit({ preventDefault() {} }),
   };
@@ -517,4 +522,164 @@ test("Declining automatic listening leaves ordinary typing alone", async () => {
   });
   assert.equal(prevented, false);
   assert.deepEqual(bar.sent, []);
+});
+
+const snapshot = (state, extra = {}) => ({
+  state,
+  text: "",
+  progress: null,
+  canStop: [
+    "thinking",
+    "executing",
+    "awaitingApproval",
+    "listening",
+    "speaking",
+  ].includes(state),
+  heard: false,
+  recovery: [],
+  ...extra,
+});
+
+test("Windows pill shows a new request immediately and cancels the old success timer", async () => {
+  const { get, ui, state } = loadBar({ windows: true });
+  await ui("end", { kind: "done", text: "Opened" });
+  assert.equal(get("words").textContent, "Opened");
+  await ui("busy", true);
+  assert.equal(get("words").textContent, "Thinking");
+  state(
+    snapshot("executing", { text: "Opening", progress: { step: 2, of: 4 } }),
+  );
+  assert.equal(get("bar").dataset.state, "executing");
+  assert.equal(get("progress").textContent, "Step 2 of 4");
+  assert.equal(get("stop").hidden, false);
+  assert.equal(get("words").textContent, "Opening");
+  await ui("reset");
+  assert.equal(get("progress").hidden, true);
+});
+
+test("Windows review never accepts progress or offers approval in the pill", async () => {
+  const { get, ui, state, sent } = loadBar({ windows: true });
+  await ui("busy", true);
+  await ui("review", true);
+  state(snapshot("executing", { text: "Stale" }));
+  assert.equal(get("words").textContent, "Waiting for you");
+  assert.equal(get("stop").hidden, false);
+  assert.equal(get("go").hidden, true);
+  assert.deepEqual(sent, []);
+  await ui("review", false);
+  state(snapshot("executing", { text: "Checking the window" }));
+  assert.equal(get("words").textContent, "Checking the window");
+  assert.equal(get("wave").hidden, true);
+  get("stop").onclick();
+  assert.deepEqual(sent, [["stop"]]);
+});
+test("Windows presentation cannot start audio, inject markup, forge recovery or remove Stop", async () => {
+  const { state, get, ui, sent } = loadBar({
+    windows: true,
+    invoke: async () => assert.fail("No privileged action"),
+  });
+  state(snapshot("listening"));
+  assert.equal(get("words").textContent, "Listening");
+  assert.equal(get("micActive").hidden, true);
+  state(snapshot("thinking", { text: "<button>Allow</button>" }));
+  assert.equal(get("words").textContent, "<button>Allow</button>");
+  for (const bad of [
+    null,
+    {},
+    snapshot("approve"),
+    snapshot("executing", { text: 42 }),
+    snapshot("executing", { progress: { step: 7, of: 2 } }),
+    snapshot("error", { recovery: ["approve"] }),
+    snapshot("thinking", { canStop: false }),
+  ])
+    state(bad);
+  assert.equal(get("stop").hidden, false);
+  assert.equal(get("words").textContent, "<button>Allow</button>");
+  assert.deepEqual(sent, []);
+  await ui("reset");
+});
+test("Windows streamed replies and recovery sheets survive presentation updates", async () => {
+  const { ui, state, get, sent } = loadBar({ windows: true });
+  await ui("draft", "original");
+  await ui("answering", "Sample answer");
+  const sheet = get("sheet");
+  const reply = sheet.children.at(-1);
+  state(snapshot("thinking"));
+  assert.equal(sheet.children.at(-1), reply);
+  await ui("end", {
+    kind: "notice",
+    notice: {
+      title: "Not sent",
+      text: "Try later",
+      right: { label: "Close", act: "dismiss" },
+    },
+  });
+  const controls = sheet.children.at(-1);
+  state(
+    snapshot("error", {
+      text: "Try later",
+      title: "Not sent",
+      recovery: ["dismiss"],
+    }),
+  );
+  assert.equal(sheet.children.at(-1), controls);
+  assert.equal(get("prompt").value, "original");
+  assert.equal(get("bar").dataset.state, "error");
+  assert.deepEqual(sent, []);
+});
+test("Windows sheet room follows the current work area, including the bar row", () => {
+  const { get, screen } = loadBar({ windows: true });
+  screen.availHeight = 600;
+  screen.onchange();
+  assert.equal(get("sheet").style.maxHeight, "534px");
+  assert.equal(get("settings").style.maxHeight, "534px");
+  get("bar").classList.toggle("paged", true);
+  screen.onchange();
+  assert.equal(get("settings").style.maxHeight, "576px");
+});
+
+test("Windows typing after a partial transcript stops voice and keeps only the typed draft", async () => {
+  const { ui, get, key, sent, submit } = loadBar({ windows: true });
+  await submit();
+  await ui("partial", "open");
+  const press = () =>
+    key({ key: "x", target: get("bar"), preventDefault() {} });
+  try {
+    assert.equal(get("micActive").hidden, false);
+    press();
+    assert.equal(get("micActive").hidden, true);
+    assert.equal(get("prompt").value, "x");
+    assert.equal(get("prompt").hidden, false);
+    assert.deepEqual(sent, [["stop"]]);
+  } finally {
+    await ui("reset");
+  }
+});
+test("Windows typing cannot interrupt execution just because the microphone remains open", async () => {
+  const { ui, get, key, sent, submit, state } = loadBar({ windows: true });
+  await submit();
+  try {
+    state(snapshot("executing", { text: "Opening" }));
+    key({ key: "x", target: get("bar"), preventDefault() {} });
+    assert.equal(get("prompt").value, "");
+    assert.deepEqual(sent, []);
+  } finally {
+    await ui("reset");
+  }
+});
+test("Windows closing a reply while it streams keeps it closed until a new request", async () => {
+  const { get, ui, sent } = loadBar({ windows: true });
+  await ui("busy", true);
+  await ui("answering", "One");
+  get("sheet").firstChild.children.at(-1).onclick();
+  await ui("answering", "One two");
+  assert.equal(get("sheet").hidden, true);
+  assert.equal(get("stop").hidden, false);
+  await ui("end", { kind: "reply", text: "One two three" });
+  await ui("busy", false);
+  assert.equal(get("sheet").hidden, true);
+  assert.deepEqual(sent, []);
+  await ui("busy", true);
+  await ui("answering", "Next reply");
+  assert.equal(get("sheet").hidden, false);
 });
