@@ -404,7 +404,7 @@
 
 ### Device
 
-`pill-device` · Windows · Opened by typing “device” or from Tasks. The six facts update every 10 seconds only while this is showing; hidden, closed or stopped, SkyFall stops asking Windows. What SkyFall changed since it started has Undo on the last change while Windows still shows the value SkyFall set. History lists earlier journal entries without values. Playbooks show whole before they run.
+`pill-device` · Windows · Opened by typing “device” or “playbooks” in the bar. The six facts update every 10 seconds only while this is showing; hidden, closed or stopped, SkyFall stops asking Windows. What SkyFall changed since it started has Undo on the last change while Windows still shows the value SkyFall set. History lists earlier journal entries without values. Playbooks show whole before they run.
 
 <img src="screens/pill-device.jpg" width="500" alt="Device" />
 

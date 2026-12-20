@@ -55,9 +55,12 @@ const deviceViews = (main) =>
   on(main.sent, "ui")
     .filter(([name]) => name === "device")
     .map(([, view]) => view);
-const stored = (main) =>
-  JSON.parse(fs.readFileSync(path.join(main.directory, "store.json"), "utf8"))
-    .collections;
+const stored = (main) => {
+  const file = path.join(main.directory, "store.json");
+  return fs.existsSync(file)
+    ? JSON.parse(fs.readFileSync(file, "utf8")).collections
+    : { playbooks: { records: [] }, journal: { records: [] } };
+};
 const settle = async () => {
   for (let i = 0; i < 20; i++) await new Promise((r) => setImmediate(r));
 };
@@ -129,7 +132,10 @@ test("a playbook runs only after the approval window's Allow, step by step throu
       ["sound.set_mic_mute", "done"],
     ],
   );
-  assert.doesNotMatch(JSON.stringify(journal), /true,|"value"|"before"/);
+  assert.doesNotMatch(
+    JSON.stringify(journal),
+    /"value"|"before"|"after"|"on"|"level"/,
+  );
 });
 
 test("no in the approval window runs nothing", async (t) => {
@@ -189,6 +195,7 @@ test("only typed words make a playbook; heard words are told to type it", async 
 test("Undo on the sheet runs the person's own undo of the last change", async (t) => {
   const changer = fakeChanger();
   const main = loadMain(t, { platform: "win32", driver: desk(), changer });
+  main.command("device");
   // Nothing to undo yet: the button does nothing.
   main.send("task", "dev-undo", "last");
   await settle();

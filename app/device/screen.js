@@ -115,8 +115,7 @@ function deviceScreenCommand(input) {
 }
 
 function createDeviceScreen({
-  read,
-  say,
+  fact,
   journal,
   lastChange,
   playbooks,
@@ -270,7 +269,7 @@ function createDeviceScreen({
         if (!live || !open || mine !== epoch) return;
         let words;
         try {
-          words = say(kind, await read(kind), tr);
+          words = await fact(kind);
         } catch {
           words = null;
         }

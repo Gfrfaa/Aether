@@ -51,11 +51,10 @@ function setup({ entries = [], last = null, books, platform = "win32" } = {}) {
     },
   };
   const screen = createDeviceScreen({
-    read: async (kind) => {
+    fact: async (kind) => {
       log.reads.push(kind);
-      return { kind };
+      return kind + " words.";
     },
-    say: (kind) => kind + " words.",
     journal: { list: () => entries },
     lastChange: () => last,
     playbooks,
@@ -153,10 +152,9 @@ test("facts appear in SkyFall's words; a failed read says so", async () => {
   );
   assert.equal(facts[0].label, "T:Processor");
   const broken = createDeviceScreen({
-    read: async () => {
+    fact: async () => {
       throw Error("boom C:\\Users\\me\\secret.txt");
     },
-    say: () => "never",
     journal: { list: () => [] },
     lastChange: () => null,
     playbooks: { list: () => [], remove: () => ({ ok: false }) },
