@@ -859,6 +859,20 @@ test("Windows field facts ignore stale answers, time out and can be cancelled", 
   assert.equal(slow.killed, true);
 });
 
+test("Windows pairs the field identity with the value even if focus moves", async () => {
+  const desk = bridge();
+  const read = facts(desk.adapter);
+  const value = read.fieldValue();
+  desk.view({ window, field });
+  assert.equal(await value, field.value);
+  const id = read.fieldId();
+  assert.equal(desk.asked.length, 1);
+  assert.equal(await id, field.id);
+  const next = read.fieldId();
+  desk.view({ window, field: null });
+  assert.equal(await next, null);
+});
+
 test("Windows gives the verifier its facts from the field answer", async () => {
   const answer = async (reply, ask) => {
     const desk = bridge();

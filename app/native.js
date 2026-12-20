@@ -148,12 +148,30 @@ function quartz() {
 }
 function windows() {
   const lib = ffi.load("user32.dll");
+  // The shell distinguishes exclusive Direct3D from an ordinary maximised
+  // window, presentation mode or quiet time. Bind on demand so a missing
+  // shell API cannot stop input from loading.
+  let notificationState;
+  function fullScreen() {
+    try {
+      notificationState ??= ffi
+        .load("shell32.dll")
+        .func(
+          "int32_t __stdcall SHQueryUserNotificationState(_Out_ int32_t *)",
+        );
+      const state = [0];
+      return notificationState(state) === 0 && state[0] === 3; // QUNS_RUNNING_D3D_FULL_SCREEN
+    } catch {
+      return false;
+    }
+  }
   const move = lib.func("int SetCursorPos(int, int)");
   const mouse = lib.func(
     "void mouse_event(uint32_t, uint32_t, uint32_t, uint32_t, uintptr_t)",
   );
   const send = lib.func("uint32_t SendInput(uint32_t, const void *, int)");
   const active = lib.func("void *GetForegroundWindow()");
+  const rect = lib.func("int GetWindowRect(void *, void *)");
   const focus = lib.func("int SetForegroundWindow(void *)");
   const classOf = lib.func("int GetClassNameW(void *, void *, int)");
   const held = countPresses(lib.func("int16_t GetAsyncKeyState(int)"));
@@ -193,6 +211,27 @@ function windows() {
   }
   return {
     active,
+    fullScreen,
+    // Physical coordinates in the virtual desktop, including negative origins.
+    foregroundBounds() {
+      const window = active();
+      const box = Buffer.alloc(16);
+      if (
+        !window ||
+        passing(window) ||
+        !rect(window, box) ||
+        active() !== window
+      )
+        return null;
+      const x = box.readInt32LE(0),
+        y = box.readInt32LE(4);
+      return {
+        x,
+        y,
+        width: box.readInt32LE(8) - x,
+        height: box.readInt32LE(12) - y,
+      };
+    },
     focus,
     passing,
     // Minimise, maximise or restore the window that has the keyboard. The

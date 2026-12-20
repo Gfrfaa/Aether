@@ -401,6 +401,8 @@ function opening(emergency, { visible, waylandOnly = false, target } = {}) {
     stop() {},
     guard: { access: {}, signal: { aborted: false } },
     // The resource policy as it is with nothing running.
+    gameInFront: () => false,
+    fullScreenAtOpen: false,
     resourceState: () => ({ mode: "idle", warmHelpers: true }),
     reviewing: () => false,
     ui: (name) => sent.push(name),

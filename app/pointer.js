@@ -18,10 +18,11 @@ class Pointer {
     throw Error("Paused · You took control");
   }
   // `act` sends the input. It runs at most once, right after the last check.
-  async borrow(target, check, act) {
+  async borrow(target, check, act, physical) {
     await this.free(check);
     const home = this.cursor();
-    const place = this.toScreen(target);
+    // A mixed-DPI display can address pixels between two whole DIP points.
+    const place = physical ?? this.toScreen(target);
     await this.driver.move(place);
     try {
       // Windows can keep it there, whatever the hand does.

@@ -1,5 +1,7 @@
 # Tasks
 
+Development currently targets Windows 11. See the [Windows handoff](WINDOWS-HANDOFF.md) for the latest local changes, test evidence and outstanding hardware checks.
+
 Status markers: `[x]` done, `[ ]` pending, `[~]` in progress. The IDs (I1, R1 and so on) refer to [AUDIT.md](AUDIT.md). The D numbers refer to [DECISIONS.md](DECISIONS.md).
 
 ## Phase 0 · Audit and baseline ✅
@@ -37,12 +39,13 @@ Status markers: `[x]` done, `[ ]` pending, `[~]` in progress. The IDs (I1, R1 an
 - [x] 03 · Upstream publisher removed from the build. Updates need a repository and SkyFall's own publisher, and on Windows the packaged list must match (D10)
 - [x] 04 · `claude auth status` parsing fails safe. "Ready" needs exit code 0 and `authMethod` exactly `claude.ai`. Anything else is not signed in, signed in another way, or "an answer SkyFall doesn't recognise". `scripts/claude-detect.js` prints what SkyFall detects (run it on the laptop, above)
 
-## Phase 1B · Next (not started)
+## Phase 1B · Implemented, Windows validation pending
 
-- [ ] Claude requests through `claude -p --output-format stream-json`: built-in tools off, SkyFall's validated tool set only, cancel wired to stop. Check for `--bare` becoming the default
-- [ ] "Connect Claude" (`claude auth login`) and "Disconnect" in settings
-- [ ] Claude timings: process start, first streamed token, total
-- [ ] Local execution, Windows UIA helper, task state, semantic verification, bounded recovery (D5)
+- [x] Claude requests through `claude -p --output-format stream-json` with built-in tools disabled, validated steps and cancellation. [Provider tests](test/claude-request.test.js)
+- [x] Claude status, Connect, Cancel and Disconnect in [Settings](app/settings.js). [Integration tests](test/claude-wiring.test.js)
+- [x] Claude timings for process start, first streamed token and total time. Measure real latency separately on the laptop.
+- [x] Local execution, Windows UI Automation, task state, step verification and bounded recovery. Windows checks the target again after slow verifier reads. [Regression tests](test/verify-facts-wiring.test.js)
+- [ ] Confirm the installed Claude Code version’s login and input behavior on Windows with the owner’s permission, including whether it now defaults to `--bare`. Image transfer remains disabled by default. See D3 in [Decisions](DECISIONS.md).
 
 ## Phase 1C · Wiring the capture, exclusion, resource and state modules
 
@@ -52,12 +55,13 @@ Status markers: `[x]` done, `[ ]` pending, `[~]` in progress. The IDs (I1, R1 an
 - [x] The interface state (`app/ui-state.js`) is sent to the bar on one `state` channel after every message that changes the bar's mode. The bar doesn't listen yet. A test replays the app's flows and checks the state agrees with the bar's mode each time
 - [ ] Known gaps between the state and the bar: in a voice session the bar shows listening as soon as a question closes while the step is still being sent (state: executing), and it keeps "done" for two seconds when a new request starts at once (state: thinking). Decide in Phase 2 which one the new interface follows
 - [x] The resource policy (`app/resources.js`) is worked out in one place. `resourceMode` is in the settings data and the resource samples (`hidden/idle`). A validated `lowResource` setting skips the optional warm-ups that exist: Claude's check at start, starting the AI while someone types (Codex), and warming the Windows keyboard helper when the bar opens. There is no OCR pool or on-device model preloaded today
-- [ ] Full-screen exclusive app detection for the gaming mode (needs Windows)
+- [x] Windows gaming mode uses the Shell’s full-screen Direct3D signal. Skip optional warm-ups and automatic listening, including when a game starts during setup of the voice client. The low-resource setting reaches the same gates, automatic listening included, on every system; the emergency stop, the apps left alone and takeover checks are never skipped. See [the bar](PRODUCT.md#the-bar) and [simulated checks](test/resource-wiring.test.js).
+- [ ] **On Windows 11:** compare a full-screen Direct3D game, a maximized window and a borderless game. Confirm the resource mode, manual activation and return to normal after leaving the game. Detection depends on what the Shell reports.
 - [ ] A Settings row for the low-resource setting (needs a design, Phase 2)
 - [ ] Settings page rows for the excluded apps: add, remove, restore a default (needs a design per DESIGN.md first, Phase 2)
-- [x] Multiple monitors (Phase 1C §02): `app/displays.js` maps the 0–1000 grid to DIP and physical pixels for any display. A validated `multiDisplay` setting, **off by default**, makes a typed request a model serves work on the display that holds the window in front (the Windows focus helper's window, else the display nearest the pointer, else the primary), fixed for the task. Capture, the guard bounds, the click maths and the overlay use it, and a change of arrangement stops the task. Off, or on with the primary display as the target, every number is the same as before (`test/multi-display-wiring.test.js`). Level 1 commands, voice sessions, GNOME and other compositors stay as they were
+- [x] Multiple monitors (Phase 1C §02): `app/displays.js` maps the 0–1000 grid to DIP and physical pixels for any display. A validated `multiDisplay` setting, **off by default**, makes a typed request a model serves, and a control map from `show numbers` with its numbered choices, work on the display that holds the window in front, fixed for the task. On Windows with more than one display that is the display holding most of the foreground window's own rect, strictly: a tie, a missing or off-screen window, or a display without a unique id refuses the request (Codex's foreground targeting, merged from `skyfall-continuation`). Elsewhere it is the display nearest the pointer, else the primary. Capture, the screen source (named sources only, off the primary display), the guard bounds, the control map, the click maths, physical pointer input on a non-primary Windows target and the overlay use it. A change of arrangement, or on Windows the window in front moving to another display, stops the task. Off, or on with the primary display as the target, every number is the same as before (`test/multi-display-wiring.test.js`, `test/display-wiring.test.js`). Other Level 1 commands, voice sessions, GNOME and other compositors stay as they were
 - [ ] A Settings row for `multiDisplay` (in the settings data already; needs a design, Phase 2)
-- [ ] **On the laptop:** two monitors with different scales before `multiDisplay` is turned on by default (docs/overnight/LAPTOP.md row 10)
+- [ ] **On the laptop:** two monitors with different scales before `multiDisplay` is turned on by default (docs/overnight/LAPTOP.md row 10). On Windows 11: put a 150% monitor to the left of a 100% main screen, turn `multiDisplay` on, focus a sample window there and check numbered labels and an approved harmless click. Move the window to the other display during approval and confirm that the click is cancelled. Repeat with the second display above the main one
 - [ ] `multiDisplay` in a voice session: the bar's stream stays open across the session's requests, so the display would have to be chosen when the session starts. Voice stays on the primary display for now
 - [ ] `displays.gridToDip()` floors where main.js has always rounded, so main.js keeps its own sum and uses `gridToDip()` only to decide whether a point has a place. Decide whether `app/displays.js` should round, then use it directly
 - [ ] **On the laptop:** check which program is in front for Windows Security (`SecurityHealthUI.exe` or `SecHealthUI.exe`) and the UAC and sign-in prompts, and that a frame is never captured while one of them is in front

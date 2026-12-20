@@ -129,8 +129,8 @@ An AI has one tool, called `desktop`, and these are the only things it can do wi
 | Action | What it does | Limits |
 | --- | --- | --- |
 | `open` | Opens an app or one of five folders | Only names on [the list](app/commands.js). Nothing else can be started |
-| `move` | Points the mouse somewhere, for menus that open on hover | Inside the main screen |
-| `click`, `double_click`, `right_click` | Clicks | Inside the main screen |
+| `move` | Points the mouse somewhere, for menus that open on hover | Inside the selected screen |
+| `click`, `double_click`, `right_click` | Clicks | Inside the selected screen |
 | `scroll` | Scrolls up or down | 3,000 at most |
 | `press` | Presses keys, such as Command + C | Only keys on a fixed list |
 | `type` | Types text | 5,000 characters |
@@ -373,6 +373,10 @@ The bar is Opensky, most of the time. It’s a small strip near the top of the s
 
 Press <kbd>Ctrl</kbd> + <kbd>Space</kbd> (<kbd>⌃</kbd> <kbd>Space</kbd> on a Mac) and it opens and starts listening. Talk, or just type and it stops listening. Drag it where you like.
 
+**Full-screen games on Windows.** When Windows reports a full-screen Direct3D application, SkyFall skips its optional Claude startup check, keyboard helper warm-up and AI warm-up while you type. Opening the bar during a game leaves the microphone off. Press the microphone to start voice yourself. Commands you request still work. The same limits apply with the low-resource setting enabled, on every system. The emergency stop, the apps it leaves alone and the checks for you taking over are never skipped.
+
+SkyFall checks the Windows Shell notification state before the bar takes focus. It keeps that decision while the bar has focus, since switching away from a game can change what Windows reports. This check does not read a window title or take a screenshot. Borderless games and other graphics APIs may not produce this signal.
+
 | The bar is | When | Until |
 | --- | --- | --- |
 | Idle | It’s open with nothing to do | You speak, type or hide it |
@@ -438,7 +442,7 @@ On a Mac and on Windows, voice works as soon as you install Opensky. A speech pr
 | --- | --- |
 | **VOICE-1** | **Settings → Voice** always says who hears you. If it isn’t only your computer, Opensky names the company. |
 | **VOICE-2** | If speech is turned into text here and that fails, voice stops. Your sound is never sent to an AI instead. |
-| **VOICE-3** | Opening the bar starts listening. Hiding it stops listening. You can turn the first part off. |
+| **VOICE-3** | Opening the bar can start listening if enabled. With the low-resource setting on, or a full-screen Direct3D game in front on Windows, it doesn’t. Hiding the bar stops listening. |
 | **VOICE-4** | When an AI hears you directly, opening the bar doesn’t start listening, unless you turned that on yourself. |
 | **VOICE-5** | Opening at login never turns on the microphone. |
 | **VOICE-6** | Opensky never saves your voice. |
@@ -514,21 +518,27 @@ Opensky understands many short requests by itself. They run at once, don’t nee
 
 ## Seeing the screen
 
-Your AI needs to see the screen to help with it. Opensky takes a picture of your main screen when you ask for something, and another one after each batch of steps, so the AI can check what happened. Pictures are made smaller first: 1,440 pixels on the longest side.
+Your AI needs to see the screen to help with it. SkyFall takes a picture of the selected screen when you ask for something, and another one after each batch of steps, so the AI can check what happened. Pictures are made smaller first: 1,440 pixels on the longest side.
+
+**More than one display.** SkyFall uses your main screen by default. The `multiDisplay` setting, off by default and not in Settings yet, lets an AI’s typed request work on the display you’re using instead. To try it, quit SkyFall, add `"multiDisplay": true` to `preferences.json` in SkyFall’s data folder (`%APPDATA%\SkyFall` on Windows) and start it again. Remove it to go back.
+
+Focus the window you want to use before opening the bar. When the bar gives focus back, SkyFall picks one display for the task. On Windows with more than one display, it’s the display that holds the largest part of the window in front. On a Mac and on Linux, it’s the display nearest the pointer. **The whole display can appear in screenshots sent to your AI**, including other windows and notifications. The control map from `show numbers`, approval previews, marks and pointer actions use the same display, and a numbered choice keeps the display of its list. The person’s other built-in commands, such as `screenshot` and `record`, and voice sessions still use the main screen.
+
+On Windows, if two displays tie, the window can’t be located or the screen source for that display can’t be identified, SkyFall won’t guess: the request stops with “The target changed. Ask again.” and nothing is shared. If the window in front moves to another display, or the displays change, during the task, it stops too. Make a new request there.
 
 ### Rules
 
 | Rule | What must stay true |
 | --- | --- |
-| **SEE-1** | Only the main screen is shared. If Opensky can’t tell which one that is, it shares nothing. The one exception is the `multiDisplay` setting, off by default and not in Settings yet: then an AI’s typed request uses one display, chosen once for the task, and only that display is shared. On Windows it’s the display that holds the window in front. On a Mac, on Linux, and on Windows when it can’t tell where that window is, it’s the display nearest the pointer. Marks and the pointer show on that display. If the displays change during the task, it stops. |
+| **SEE-1** | Only one screen is shared at a time: the main screen, the screen chosen in GNOME’s portal, or, with the `multiDisplay` setting on, the one display chosen for an AI’s typed request or a control map. If Opensky can’t tell which source is that screen, it shares nothing. On Windows the display is the one that holds the window in front, and a tie, a window it can’t place or a display it can’t name refuses the request. On a Mac and on Linux it’s the display nearest the pointer. Marks, numbers and the pointer show on that display. If the displays change, or on Windows the window in front moves to another display, during the task, it stops. |
 | **SEE-2** | Without a live conversation, a picture goes to the AI only when you ask for something and while that request runs. |
 | **SEE-3** | A live conversation keeps sharing while it listens, even when you’re quiet. Opensky says so before it starts, and Stop ends it. |
 | **SEE-4** | Pictures for the AI are never saved to disk by Opensky. |
 | **SEE-5** | While a question is open, no new picture goes to the AI. |
 | **SEE-6** | Opensky’s own pointer isn’t in the pictures. |
-| **SEE-7** | Opensky can read the names of buttons in the window in front, to aim better. The names stay on your computer unless you turn on **Share button names**. It also looks up which box has the keyboard and where it is, and that never leaves your computer. It never reads what’s inside a password field. On Windows, to check whether an AI’s typing worked, it reads the text box that has the keyboard before and after, and keeps only a count, a length and a scrambled fingerprint of it. That text is never saved, shown or sent. |
+| **SEE-7** | Opensky can read the names of buttons in the window in front, to aim better. The names stay on your computer unless you turn on **Share button names**. It also looks up which box has the keyboard and where it is, and that never leaves your computer. It never reads what’s inside a password field. On Windows, to check whether an AI’s typing worked, it reads the text box that has the keyboard before and after, and keeps only a count, a length and a scrambled fingerprint of it. The text and that box’s identity come from one UI Automation reply, and the text is read only for this check. That text is never saved, shown or sent. |
 
-**Code and tests.** [share.js](app/share.js) picks the screen. The `capture` and `media` functions in [main.js](app/main.js) take the pictures. [map.js](app/controls/map.js) turns button names into a list and leaves out anything that looks private. [platform.js](app/controls/platform.js) reads them through [mac.js](app/controls/mac.js), [windows.js](app/controls/windows.js) or [linux.js](app/controls/linux.js), in a separate [worker](app/controls/worker.js). Tests: [share](test/share.test.js), [control guard](test/control-guard.test.js), [Mac](test/mac-controls.test.js), [Windows](test/windows-controls.test.js) and [Linux](test/linux-controls.test.js) controls.
+**Code and tests.** [share.js](app/share.js) picks the screen. The `capture` and `media` functions in [main.js](app/main.js) take the pictures. [map.js](app/controls/map.js) turns button names into a list and leaves out anything that looks private. [platform.js](app/controls/platform.js) reads them through [mac.js](app/controls/mac.js), [windows.js](app/controls/windows.js) or [linux.js](app/controls/linux.js), in a separate [worker](app/controls/worker.js). Tests: [share](test/share.test.js), [Windows display targeting](test/display-wiring.test.js), [control guard](test/control-guard.test.js), [Mac](test/mac-controls.test.js), [Windows](test/windows-controls.test.js) and [Linux](test/linux-controls.test.js) controls.
 
 ## Apps it leaves alone
 
@@ -563,6 +573,8 @@ On Linux there’s only one pointer, so Opensky moves yours.
 **Before every click**, Opensky checks that you haven’t taken over, that the window is still the same and that the spot still looks the way it did. **After every click**, it looks again. If nothing changed near the click, it skips the remaining steps that depended on it.
 
 **Before it types or presses a key**, Opensky checks where the keys would go: the same window, the same box in the same place, and nothing in that box has changed. A video or a clock elsewhere doesn’t matter. If it can’t tell which box has the keyboard, or that box fills most of the window, the whole window has to look the same. If it can’t tell that either, the whole screen does. If you clicked something yourself since Opensky last looked, such as another chat in the same app, the whole window has to look the same too. Keys that only move around, such as Tab and the arrows, skip this picture check.
+
+**On Windows**, the local verifier reads a typing target after any required approval. SkyFall checks focus and the screen again after that read, before sending the first character. A click or keystroke during the read stops the step. A model’s scroll also stops if the foreground window changes while SkyFall checks the scroll position or moves the pointer.
 
 **After its own clicks, keys and opening an app**, it gives the screen up to about a second, or two for an app, to finish drawing. If more steps follow an app that hasn’t shown its window yet, it waits up to about five seconds for it, and skips those steps if it doesn’t come. What it sees then is what the next step is compared with.
 
@@ -845,7 +857,7 @@ Settings open inside the bar, one page at a time. There’s no Save button, exce
 | **More → Updates** | Automatic updates, and **Check now** | On |
 | **More → Set up again** | Opens setup | |
 
-**Saved, but not in Settings yet.** SkyFall keeps a few more settings that have no row until they have a design: `stopShortcut` (the [emergency stop](#stopping-and-taking-over) keys), `excludedApps` and `excludedAppsRemoved` ([apps it leaves alone](#apps-it-leaves-alone)), `lowResource`, which starts nothing ahead of time (no Claude check at start and no warm helpers), and `multiDisplay`, off, which lets an AI’s typed request work on a display other than the main one ([SEE-1](#seeing-the-screen)). `claudeDisconnected` is set by **Disconnect** on the Claude row of **Your AI**.
+**Saved, but not in Settings yet.** SkyFall keeps a few more settings that have no row until they have a design: `stopShortcut` (the [emergency stop](#stopping-and-taking-over) keys), `excludedApps` and `excludedAppsRemoved` ([apps it leaves alone](#apps-it-leaves-alone)), `lowResource`, which starts nothing ahead of time (no Claude check at start, no warm helpers and no listening when the bar opens), and `multiDisplay`, off, which lets an AI’s typed request or a control map work on a display other than the main one ([SEE-1](#seeing-the-screen)). `claudeDisconnected` is set by **Disconnect** on the Claude row of **Your AI**.
 
 ### Rules
 
@@ -1173,7 +1185,7 @@ Things we know about. [The roadmap](ROADMAP.md) says what comes next, and [the o
 | The tile you drag into System Settings stays at the bottom of the screen. It should follow the window | [Permissions](#permissions) |
 | The cursor and highlight ring from the design aren’t built. The pointer mark does both jobs | [Pointing things out](#pointing-things-out) |
 | Numbers, and finding a button by its name, don’t work on Wayland | [Numbers](#numbers) |
-| Only the main screen is supported. The `multiDisplay` setting is off until it’s tried on two real displays with different scaling | [Seeing the screen](#seeing-the-screen) |
+| One screen per request. The `multiDisplay` setting is off until it’s tried on two real displays with different scaling | [Seeing the screen](#seeing-the-screen) |
 | Claude can’t see the screen until a picture is confirmed to reach it, and nothing has been tried with a real signed-in Claude Code yet | [Claude](#claude-through-claude-code) |
 | Settings rows for the stop shortcut, the apps left alone, low resource use and more than one display need a design first | [Settings](#settings) |
 | Apps left alone can’t be named on Linux | [Apps it leaves alone](#apps-it-leaves-alone) |

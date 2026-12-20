@@ -77,7 +77,9 @@ You need two monitors, ideally the laptop panel at 150% or 125% and an external 
 7. With Paint on the second display but the pointer left on the primary, ask "Click where my pointer is". It must refuse with "Pointer outside the display SkyFall is working on." and not click.
 8. Ask something with Paint in front on the second display, then, in the same minute, type a quick command such as "scroll down" with Notepad in front on the primary. The quick command must act on the primary display.
 9. Turn on "Share control names" if it is off and repeat step 4 with a Paint button as the target ("Click the Fill tool"). The click must land on the button: this checks the Windows helper's physical rects against the second display.
-10. Remove `"multiDisplay": true` again when done.
+10. With Paint on the second display, type "show numbers". The numbers must appear over Paint on the second display. Move Paint to the primary display and type "click 1": nothing may be clicked, and the bar must say "The target changed. Ask again."
+11. Drag Paint so it straddles the two displays as evenly as you can and ask something. SkyFall may refuse with "The target changed. Ask again."; it must never click on the display Paint mostly isn't on.
+12. Remove `"multiDisplay": true` again when done.
 
 Send back, for each step, what you saw, each display's resolution, scale and position (left of, above, ...), and any offsets in pixels. Also note whether the screen-sharing picture SkyFall took showed the right display (step 4): with some graphics drivers Windows doesn't name the display of each screen, and then SkyFall shares nothing on the second display rather than guess.
 

@@ -148,7 +148,7 @@ const {
 } = require("./controls/review");
 const { paste } = require("./paste");
 const { portalDisplay, portalSource } = require("./gnome");
-const { createShare, primarySource } = require("./share");
+const { createShare, primarySource, displaySource } = require("./share");
 const displays = require("./displays");
 const exclusions = require("./exclusions");
 const frames = require("./frames");
@@ -501,21 +501,58 @@ const primary = () => screen.getPrimaryDisplay();
 // The display a model's task works on, with the arrangement of displays it
 // was chosen in (the multiDisplay setting, off by default). Null means the
 // primary display, as before the setting existed: for Level 1 commands, voice
-// sessions, GNOME, other compositors, and whenever the setting is off.
+// sessions, GNOME, other compositors, and whenever the setting is off. A
+// control map ("show numbers") and the numbered choices made from it share
+// one target.
 let aim = null;
 const target = () => aim?.display ?? primary();
 const toScreenRect = (rect) => screen.dipToScreenRect(null, rect);
-// Picked at the start of a typed request a model serves, once the window the
-// person came from has the keyboard back: the display that holds that
-// window. On Windows the focus helper says where the window is; elsewhere,
-// or when it can't say, the display nearest the pointer. Failing both, the
-// primary display.
+const targetChanged = "Paused · The target changed. Ask again.";
+// On Windows the display that holds the window in front, by its physical
+// rect from the input driver. Strict: a window that is missing, off every
+// display, split evenly between two, or on a display without a usable frame
+// or a unique id picks nothing, and the request is refused rather than
+// guessed.
+function windowDisplay(list) {
+  const options = { physical: true, strict: true, toScreenRect };
+  const display = displays.targetDisplay(
+    list,
+    driver.foregroundBounds(),
+    options,
+  );
+  const frame = displays.frame(display, options);
+  if (
+    !frame ||
+    !Number.isSafeInteger(display.id) ||
+    display.id === -1 ||
+    list.filter((d) => d.id === display.id).length !== 1
+  )
+    throw Error(targetChanged);
+  return { display, frame, arrangement: displays.arrangement(list) };
+}
+// Picked at the start of a typed request a model serves (or a control map),
+// once the window the person came from has the keyboard back: the display
+// that holds that window. On Windows with more than one display, the input
+// driver's rect of the window in front decides, strictly (windowDisplay);
+// without that driver call, the focus helper says where the window is.
+// Elsewhere, or when the helper can't say, the display nearest the pointer.
+// Failing both, the primary display.
 async function pickAim() {
   aim = null;
   if (config.multiDisplay !== true || driver.gnome || compositor || waylandOnly)
     return;
   const all = screen.getAllDisplays();
   const main = primary();
+  if (
+    process.platform === "win32" &&
+    typeof driver.foregroundBounds === "function" &&
+    all.length > 1
+  ) {
+    // The bar still has the keyboard: the window in front is SkyFall's own.
+    if (bar.isFocused()) throw Error(targetChanged);
+    aim = { ...windowDisplay(all), foreground: true };
+    return;
+  }
   let display = null;
   if (process.platform === "win32" && access.focus)
     try {
@@ -549,6 +586,25 @@ function aimMoved() {
   if (aimHolds()) return false;
   stop(tr("Display changed. Ask again."));
   return true;
+}
+// A Windows target chosen by the window in front holds only while that
+// window is still on the same display, with the same frame. Checked before
+// every capture and input step (keepOut) and when a picture comes back.
+function aimInFront() {
+  if (!aim?.foreground) return;
+  const now = windowDisplay(screen.getAllDisplays());
+  if (
+    now.display.id !== aim.display.id ||
+    JSON.stringify(now.frame.physical) !== JSON.stringify(aim.frame.physical) ||
+    !displays.sameArrangement(now.arrangement, aim.arrangement)
+  )
+    throw Error(targetChanged);
+}
+// Lets go of the target, and of a share still being answered for it.
+function dropAim() {
+  if (!aim) return;
+  aim = null;
+  sharing.end();
 }
 // On GNOME the person picks which display to share.
 const shared = () => {
@@ -653,6 +709,7 @@ function refuseFor({ template, name }) {
 function keepOut(kind) {
   const reason = excludedNow(kind);
   if (reason) throw refuseFor(reason);
+  aimInFront();
 }
 // Steps that send input to the app in front. Volume and media keys from the
 // person's own command go to the system, so they still work in front of an
@@ -692,6 +749,9 @@ const guard = new Guard({
       (mac && !systemPreferences.isTrustedAccessibilityClient(false))
     )
       return null;
+    // A Windows target chosen by the window in front keeps the very frame
+    // it was chosen with.
+    if (aim?.frame) return aim.frame.physical;
     const display = target();
     if (mac) return display.bounds;
     if (linux && display.scaleFactor !== 1) return null;
@@ -713,7 +773,11 @@ const guard = new Guard({
       allowed = await approve(proposal, tr, {
         locale,
         display: shared(),
-        anchor: driver.gnome ? undefined : layout.anchor(),
+        // The bar's own place is on the primary display.
+        anchor:
+          driver.gnome || target().id !== primary().id
+            ? undefined
+            : layout.anchor(),
         globalKeys: !driver.gnome,
         listen: spoken ? listenForAnswer : undefined,
         onEnd: (why, question) => {
@@ -801,11 +865,12 @@ function listenForAnswer({ words, answer: reply, level }) {
 }
 const numbers = new Numbers({
   guard,
-  size: () => primary().bounds,
+  size: () => target().bounds,
   show: (points) => mark({ action: "numbers", points }),
   hide: clearOverlay,
   click: (step) => act([step], false, { own: true }),
   expire: () => {
+    if (!busy) dropAim();
     if (!busy && !voice) globalShortcut.unregister("Escape");
     if (!busy) end("note", tr("Numbers hidden."));
   },
@@ -1074,7 +1139,7 @@ resources.own("model-client", () => {
   auth = null;
 });
 let claudeStatus = null;
-async function checkClaude() {
+async function detectClaude() {
   const done = perf.start("claude.detect");
   claudeStatus = await claude.status();
   done();
@@ -1085,8 +1150,14 @@ const claudeState = () => claudeStatus?.state || "";
 // Whether Claude was chosen, or connected or disconnected in Settings before.
 const claudeWanted = () =>
   provider() === "claude" || typeof config.claudeDisconnected === "boolean";
+// A game or a settings change can arrive during the startup delay.
+// Explicit checks in Settings still run on request.
+async function checkClaude() {
+  if (claudeWanted() && resourceState().proactiveChecks && !resources.closed)
+    return detectClaude();
+}
 async function refreshClaude() {
-  const status = await checkClaude();
+  const status = await detectClaude();
   refreshSettings();
   return { state: status.state };
 }
@@ -1098,7 +1169,7 @@ handle("connectClaude", async () => {
   claude.connect();
   if (config.claudeDisconnected)
     write(setOption(config, "claudeDisconnected", false));
-  const status = await checkClaude();
+  const status = await detectClaude();
   // Stop or Cancel ending the sign-in is the person's choice, not an error.
   if (status.state === "notSignedIn")
     await claude.login().catch((error) => {
@@ -1228,7 +1299,7 @@ handle("connect", async (choice) => {
   // Claude Code says it is ready; until then nothing is saved, and Settings
   // shows Claude's state with its Connect or Install action.
   if (connection === "claude") {
-    const status = await checkClaude();
+    const status = await detectClaude();
     if (status.state !== "ready") {
       refreshSettings();
       throw Error(
@@ -1465,7 +1536,10 @@ async function show({ listen = true } = {}) {
   const opened =
     listen && !bar.isVisible() && !visibility?.parked && !setup?.active;
   if (visibility) visibility.parked = false;
+  // Taking focus can make Windows leave exclusive mode immediately.
+  const fullScreen = gameInFront();
   if (!bar.isFocused()) {
+    fullScreenAtOpen = fullScreen;
     if (waylandOnly) {
       if (busy) stop();
       const { signal } = guard;
@@ -1474,11 +1548,11 @@ async function show({ listen = true } = {}) {
       previous = target;
     } else previous = driver.active?.();
   }
+  const warm = resourceState(fullScreen).warmHelpers;
   bar.show();
   bar.focus();
-  // The Windows keyboard helper takes a few seconds to start. Not with the
-  // low-resource setting on.
-  if (resourceState().warmHelpers) guard.access.warm?.();
+  // Only warm the keyboard helper when the pre-focus policy allows it.
+  if (warm) guard.access.warm?.();
   ui("focus");
   // The stop keys are told only when the bar really opens. A bar that is
   // already up may have Settings open, and a notice would close it. A
@@ -1595,19 +1669,23 @@ function clearOverlay() {
   }
 }
 const sharing = createShare(async () => {
+  const chosen = aim;
   const selected = driver.gnome && driver.portal.bounds;
   if (driver.gnome && !selected) return null;
   const sources = await desktopCapturer.getSources({
     types: ["screen"],
     thumbnailSize: { width: 0, height: 0 },
   });
+  // The task's target changed or was let go of while the screens were found.
+  if (chosen !== aim) return null;
   if (!driver.gnome) {
-    // Windows can only name the primary display's number.
+    aimInFront();
     const display = target();
-    const number =
-      display.id === primary().id ? driver.primaryScreen : undefined;
     streamDisplay = aim ? display.id : null;
-    return primarySource(sources, display.id, number);
+    // Another display than the primary one is shared only by its own name.
+    // Windows can only name the primary display's number.
+    if (display.id !== primary().id) return displaySource(sources, display.id);
+    return primarySource(sources, display.id, driver.primaryScreen);
   }
   return selected === driver.portal.bounds
     ? portalSource(sources, screen.getAllDisplays(), selected)
@@ -1687,7 +1765,8 @@ function listeningTip() {
 }
 function finish(message, kind = "done") {
   timeEnd();
-  aim = null;
+  // A control map keeps its target for the numbered choices made from it.
+  if (!numbers.active) dropAim();
   // A task that waits for the person keeps waiting.
   const task = tasks.current;
   if (task && task.status !== taskStates.PAUSED)
@@ -1812,10 +1891,18 @@ function media(kind, arg) {
   if (aimMoved()) return Promise.reject(Error("Cancelled"));
   // A recording lasts as long as asked, so only still captures are timed.
   const done = kind === "record" ? () => {} : perf.start("capture." + kind);
-  const taken =
-    unseen && kind !== "record"
-      ? unseen.read(() => takeMedia(kind, arg))
-      : takeMedia(kind, arg);
+  // Hiding the pointer and opening a stream can each take time. Never
+  // start a delayed read on another display or return a stale picture.
+  const held = aim;
+  const take = async () => {
+    if (held !== aim) throw Error("Cancelled");
+    if (held && unseen?.needed) keepOut("capture");
+    const result = await takeMedia(kind, arg);
+    if (held !== aim) throw Error("Cancelled");
+    if (held) keepOut("capture");
+    return result;
+  };
+  const taken = unseen && kind !== "record" ? unseen.read(take) : take();
   return taken.finally(done);
 }
 // The app in front can change while a picture is taken. It is looked at
@@ -2117,10 +2204,10 @@ function expectation({ action, text }) {
 let verifyStep = verifyOutcome;
 // On Windows a model's step is also checked with UI Automation
 // (app/controls/windows.js facts()): the window in front, the focused field,
-// its scroll position and its value. Each is one read-only request to the
-// helper, under the helper's own 1850 ms timeout, asked only before typing or
-// scrolling (capture) and after a step (verify), never between them and the
-// input. A fact that throws, or hasn't answered after `factWait` ms, reads as
+// its scroll position and its value. The value and field id share one
+// read-only reply. The helper has its own 1850 ms timeout. It is asked
+// only before typing or scrolling (capture) and after a step (verify).
+// A fact that throws, or hasn't answered after `factWait` ms, reads as
 // unavailable, and the verifier falls back. The person's own commands and
 // workflows never ask, so they keep their speed. The field's value is handed
 // straight to app/verify.js, which keeps only a count, a length and a keyed
@@ -2425,16 +2512,22 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
   // sensitive app in front.
   if (steps.some((step) => sendsInput(step, localOnly))) keepOut("input");
   const { signal } = guard;
-  // The display the grid is on: the task's target for a model's steps, the
-  // primary display for the person's own commands.
-  const display = fromModel ? target() : primary();
+  // The display the grid is on: the task's target for a model's steps and
+  // for a numbered choice made from a control map on it, the primary display
+  // for the person's other commands.
+  const display = fromModel || aim ? target() : primary();
   const area = compositor
     ? { dip: await driver.monitor() }
     : displays.frame(display);
   // A display that has no usable place can't take a point. Nothing runs.
   if (!area && steps.some((step) => step?.x != null))
-    throw Error("Paused · The target changed. Ask again.");
+    throw Error(targetChanged);
   if (aimMoved()) throw Error("Cancelled");
+  // On Windows a target chosen by the window in front takes physical pixels
+  // for the pointer: a mixed-DPI display can address pixels between two
+  // whole DIP points. The primary display keeps main.js's own sums.
+  const physicalFrame =
+    !compositor && aim?.frame && display.id !== primary().id ? aim.frame : null;
   let last = await cursor(),
     result = "";
   // Whether the step being checked sends input to the app in front. Each
@@ -2478,7 +2571,13 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
     // Approval may move the pointer. Preserve the original destination for
     // model clicks that omitted a position. Explicit built-in commands keep
     // their existing behavior, including the local scroll shortcut.
-    if (!localOnly && a.includes("click") && s.x == null) {
+    // On a task's target display, a model's scroll without a place also
+    // needs the pointer on that display: it scrolls what is under it.
+    if (
+      !localOnly &&
+      s.x == null &&
+      (a.includes("click") || (aim && pointerInput))
+    ) {
       const at = pointerGrid(area, last);
       if (!at)
         throw Error(
@@ -2593,19 +2692,47 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       if (tracked) advance(task, taskStates.EXECUTING);
       begin();
     };
+    const measure = stepId != null && (a === "type" || a === "scroll");
+    const windowsRead = measure && fromModel && process.platform === "win32";
+    let checkHands, scrollWindow;
+    const captureFacts = async () => {
+      if (windowsRead) {
+        await check();
+        const hands = guard.hands();
+        const window = frontNow();
+        if (!window || (target && window !== target))
+          throw Error(targetChanged);
+        // A short click or key can be over before the helper replies.
+        if (a === "scroll") scrollWindow = window;
+        checkHands = () => {
+          if (token !== epoch) throw Error("Cancelled");
+          const now = guard.hands();
+          if (hands.clicks !== now.clicks || hands.strokes !== now.strokes)
+            throw Error("Paused · You took control");
+        };
+      }
+      captured = await captureBefore(s, readFacts(false, fromModel)).catch(
+        () => undefined,
+      );
+      if (windowsRead) {
+        await check();
+        checkHands();
+        if ((target ?? scrollWindow) !== frontNow()) throw Error(targetChanged);
+      }
+    };
+    // No verifier wait may separate the final typing check from the input.
+    const beforeTyping =
+      windowsRead && a === "type" && !localOnly ? captureFacts : undefined;
     const before = localOnly
       ? {}
       : await guard.before(s, check, {
           requireReview: !!resolveStep,
           onInput,
+          beforeTyping,
         });
     if (token !== epoch) throw Error("Cancelled");
     if (tracked) advance(task, taskStates.EXECUTING);
-    // Typing and scrolling are judged against what was there before.
-    if (stepId != null && (a === "type" || a === "scroll"))
-      captured = await captureBefore(s, readFacts(false, fromModel)).catch(
-        () => undefined,
-      );
+    if (measure && !beforeTyping) await captureFacts();
     if (token !== epoch) throw Error("Cancelled");
     let arrived = false;
     // What the person does from here on isn't part of this step. `own` is what
@@ -2727,7 +2854,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       throw Error("Allow Accessibility in Settings to control apps.");
     const p =
       s.x != null && (a === "move" || pointerInput) && gridPoint(area, s);
-    if (p === null) throw Error("Paused · The target changed. Ask again.");
+    if (p === null) throw Error(targetChanged);
     if (ownPointer && (a === "move" || pointerInput)) {
       // Without a place, it means where the person is pointing.
       const at = p || (await check());
@@ -2738,18 +2865,26 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       if (a.includes("click") && !localOnly) await guard.recheck(before, s);
       begin();
       const send = (place) => {
-        if (a === "scroll") return driver.scroll(s.dy);
+        if (a === "scroll") {
+          checkHands?.();
+          if (scrollWindow && scrollWindow !== frontNow())
+            throw Error(targetChanged);
+          return driver.scroll(s.dy);
+        }
         tapPointer();
         return clicking(place);
       };
+      const physical =
+        (p && physicalFrame && displays.gridToPhysical(physicalFrame, s)) ||
+        undefined;
       if (p && pointerInput) {
-        await pointer.borrow(at, check, send);
+        await pointer.borrow(at, check, send, physical);
         arrived = true;
       } else {
         await pointer.free(check);
         // Hovering only works while the real pointer stays there.
         if (pointerInput) await send(pointer.toScreen(at));
-        else await driver.move(pointer.toScreen(at));
+        else await driver.move(physical ?? pointer.toScreen(at));
       }
     } else if (p) {
       const start = last;
@@ -2829,6 +2964,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
         async () => {
           await check();
           await stays?.();
+          if (!begun) checkHands?.();
           begin();
         },
         (ms) => {
@@ -3094,6 +3230,12 @@ ipcMain.handle("voice", async (event, automatic = false) => {
 async function startListening(requested, automatic) {
   if (waylandOnly) throw Error(localOnlyMessage);
   if (config.voice === false) return;
+  // Automatic listening is off in gaming conditions: the low-resource
+  // setting, or a full-screen Direct3D game in front on Windows. A request
+  // the person makes still listens.
+  const skipAutomatic = () =>
+    automatic && !resourceState().voiceWithoutPushToTalk;
+  if (skipAutomatic()) return;
   if (!configured()) {
     setup.open("ai");
     return;
@@ -3112,6 +3254,13 @@ async function startListening(requested, automatic) {
   request = "";
   const client = connect();
   if (requested !== epoch) return;
+  // A voice session works on the primary display. A control map on another
+  // display is cleared first; a task under way there is refused.
+  if (aim) {
+    if (busy) throw Error(targetChanged);
+    numbers.clear();
+    dropAim();
+  }
   if (!client.speech?.recognize) numbers.clear();
   if (client.voiceReady) {
     watchEscape();
@@ -3157,6 +3306,12 @@ async function startListening(requested, automatic) {
   // people came from has the keyboard. A later refocus still interrupts.
   if (forced && (!target || bar.isFocused() || driver.active() !== target)) {
     stop("Paused · Click the window you want to use, then try again.");
+    return;
+  }
+  // Preparing a speech client can take seconds. Check again before the
+  // bar gets permission to open the microphone or screen stream.
+  if (skipAutomatic()) {
+    stop();
     return;
   }
   voice = true;
@@ -3346,8 +3501,10 @@ async function run(input) {
   }
   if (live) live.interrupt();
   else cancel();
-  // A new request picks its own display, if any.
-  aim = null;
+  // A new request picks its own display, if any. A numbered choice stays
+  // on the display of the control map it was made from.
+  const numbered = numbers.active && command !== "show" && !voice;
+  if (!numbered) dropAim();
   // A new task for every request, after the old one was cancelled, so only
   // one is ever in control.
   newTask(input);
@@ -3377,7 +3534,12 @@ async function run(input) {
       });
       if (token !== epoch) return;
     }
-
+    // A typed control map works on the display in front, like a model's
+    // task, and its numbered choices stay there.
+    if (step?.action === "numbers" && command === "show" && !voice) {
+      await pickAim();
+      if (token !== epoch) return;
+    }
     if (saved) {
       await delay(35);
       if (token !== epoch) return;
@@ -3559,14 +3721,25 @@ function emergencyStop() {
   done();
   end("note", tr("Stopped."));
 }
-// How much SkyFall may do now (app/resources.js), worked out in this one
-// place. For now it only decides the warm-ups above and is reported in the
-// settings data and resource samples. Full-screen apps aren't detected yet.
-function resourceState() {
+// Ask only when making a resource decision. No polling, screenshots,
+// window names or process list. A failed query leaves the manual setting
+// in charge.
+let fullScreenAtOpen = false;
+function gameInFront() {
+  if (process.platform !== "win32") return false;
+  try {
+    return driver.fullScreen?.() === true;
+  } catch {
+    return false;
+  }
+}
+function resourceState(fullScreen = gameInFront()) {
+  const visible = !!bar && !bar.isDestroyed() && bar.isVisible();
   return resourcePolicy({
     task: busy || executing !== undefined,
     voice,
-    barVisible: !!bar && !bar.isDestroyed() && bar.isVisible(),
+    barVisible: visible,
+    fullScreen: fullScreen || (fullScreenAtOpen && visible && bar.isFocused()),
     lowResource: config.lowResource === true,
   });
 }
@@ -3724,6 +3897,10 @@ else
     if (waylandOnly)
       bar.on("blur", () => {
         previous = undefined;
+      });
+    if (process.platform === "win32")
+      bar.on("blur", () => {
+        fullScreenAtOpen = false;
       });
     bar.on("focus", barFocused);
     bar.webContents.on("before-input-event", (_, input) => barTyped(input));

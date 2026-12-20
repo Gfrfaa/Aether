@@ -93,18 +93,26 @@ function primaryOf(displays, primary) {
 // `rect` is in DIP unless `physical` is set, in which case each display's
 // physical rect (from `toScreenRect` or scale maths) is compared instead.
 // Ties go to the primary display, then to the first one listed. With no
-// usable rect or no overlap, the primary display.
+// usable rect or no overlap, the primary display. Strict selection for sharing
+// refuses ambiguous placement, missing conversions and unknown windows.
 function targetDisplay(displays, rect, options = {}) {
-  const { primary, physical = false } = options;
+  const { primary, physical = false, strict = false } = options;
   const fallback = primaryOf(displays, primary);
   const window = rectOf(rect);
-  if (!window) return fallback;
+  if (!window) return strict ? null : fallback;
   let best = null,
     most = 0;
   for (const display of valid(displays)) {
     const f = physical ? frame(display, options) : null;
-    if (physical && !f) continue;
+    if (physical && !f) {
+      if (strict) return null;
+      continue;
+    }
     const area = overlap(window, physical ? f.physical : display.bounds);
+    if (strict && area === most) {
+      best = null;
+      continue;
+    }
     if (
       area > most ||
       (area === most && area > 0 && fallback && display.id === fallback.id)
@@ -113,7 +121,7 @@ function targetDisplay(displays, rect, options = {}) {
       most = area;
     }
   }
-  return best || fallback;
+  return strict ? best : best || fallback;
 }
 
 // The display a DIP point is on, by half-open containment.
