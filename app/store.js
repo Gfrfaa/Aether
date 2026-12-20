@@ -202,18 +202,33 @@ const collections = {
       },
     },
   },
+  // The device journal (app/device/journal.js): which tool, its tier, what
+  // came of it and whether it can be undone. Never a value, a name or a path.
+  // Append-only: an entry is never edited (08-plan S5). A change is written
+  // ahead as "intended"; its outcome is a second entry that names it.
   journal: {
     cap: 5000,
     full: "drop",
+    appendOnly: true,
     fields: {
       tool: { ...tool, required: true },
       tier: { t: "int", min: 0, max: 3, required: true },
       outcome: {
         t: "enum",
-        values: ["done", "failed", "refused", "undone"],
+        values: [
+          "intended",
+          "done",
+          "failed",
+          "refused",
+          "undone",
+          "asked",
+          "skipped",
+          "unknown",
+        ],
         required: true,
       },
       undoable: { t: "bool" },
+      intent: { t: "str", max: 36, re: /^[0-9a-f-]{36}$/ },
     },
   },
   // Phase 9 (app/suggest.js, PRODUCT PROACT-1 to PROACT-12): which kind,
@@ -602,6 +617,8 @@ function createStore({
     update(collection, recordId, changes) {
       if (!known(collection))
         return { ok: false, reason: "unknown-collection" };
+      if (collections[collection].appendOnly)
+        return { ok: false, reason: "append-only" };
       return commit((next) => {
         const records = next.collections[collection].records;
         const index = records.findIndex((r) => r.id === recordId);

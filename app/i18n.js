@@ -1109,6 +1109,86 @@ const korean = {
   "Windows didn’t open Settings. SkyFall didn’t try again.":
     "Windows가 설정을 열지 않았습니다. SkyFall은 다시 시도하지 않았습니다.",
   "Settings is open at {place}.": "설정에서 {place}을(를) 열었습니다.",
+  "Your AI asked for this change. Nothing changes unless you allow it.":
+    "AI가 이 변경을 요청했습니다. 허용하지 않으면 아무것도 바뀌지 않습니다.",
+  "Don’t change": "바꾸지 않기",
+  "Not changed.": "바꾸지 않았습니다.",
+  "Windows is connecting to that saved network.":
+    "Windows가 저장된 그 네트워크에 연결하는 중입니다.",
+  "Windows has no saved network with exactly that name. Settings › Network & internet › Wi-Fi lists them.":
+    "Windows에 정확히 그 이름으로 저장된 네트워크가 없습니다. 설정 › 네트워크 및 인터넷 › Wi-Fi에서 목록을 볼 수 있습니다.",
+  "Windows doesn’t offer that display setting for this screen.":
+    "Windows가 이 화면에 그 디스플레이 설정을 제공하지 않습니다.",
+  "Windows doesn’t report this screen’s display settings.":
+    "Windows가 이 화면의 디스플레이 설정을 알려 주지 않습니다.",
+  "Wi-Fi is already on.": "Wi-Fi가 이미 켜져 있습니다.",
+  "Wi-Fi is on.": "Wi-Fi를 켰습니다.",
+  "Wi-Fi is already off.": "Wi-Fi가 이미 꺼져 있습니다.",
+  "Wi-Fi is off.": "Wi-Fi를 껐습니다.",
+  "Bluetooth is already on.": "Bluetooth가 이미 켜져 있습니다.",
+  "Bluetooth is on.": "Bluetooth를 켰습니다.",
+  "Bluetooth is already off.": "Bluetooth가 이미 꺼져 있습니다.",
+  "Bluetooth is off.": "Bluetooth를 껐습니다.",
+  "Your mobile hotspot is already on.": "모바일 핫스폿이 이미 켜져 있습니다.",
+  "Your mobile hotspot is on.": "모바일 핫스폿을 켰습니다.",
+  "Your mobile hotspot is already off.": "모바일 핫스폿이 이미 꺼져 있습니다.",
+  "Your mobile hotspot is off.": "모바일 핫스폿을 껐습니다.",
+  "The power plan is already {after}.": "전원 관리 옵션이 이미 {after}입니다.",
+  "The power plan is now {after}. It was {before}.":
+    "전원 관리 옵션이 이제 {after}입니다. 이전에는 {before}였습니다.",
+  "Your screens already use {after}.":
+    "화면이 이미 {after}(으)로 설정되어 있습니다.",
+  "Your screens now use {after}. It was {before}.":
+    "화면이 이제 {after}(으)로 설정되었습니다. 이전에는 {before}였습니다.",
+  "The display is already {after}.": "디스플레이가 이미 {after}입니다.",
+  "The display is now {after}. It was {before}.":
+    "디스플레이가 이제 {after}입니다. 이전에는 {before}였습니다.",
+  "The refresh rate is already {after} Hz.":
+    "새로 고침 빈도가 이미 {after}Hz입니다.",
+  "The refresh rate is now {after} Hz. It was {before} Hz.":
+    "새로 고침 빈도가 이제 {after}Hz입니다. 이전에는 {before}Hz였습니다.",
+  "{hz} Hz": "{hz}Hz",
+  "Windows doesn’t let SkyFall switch {what} here.":
+    "Windows가 SkyFall이 여기서 {what}을(를) 전환하도록 허용하지 않습니다.",
+  "Keep this display setting?": "이 디스플레이 설정을 유지할까요?",
+  "{after} now. SkyFall puts back {before} in {seconds} seconds unless you keep it.":
+    "지금은 {after}입니다. 유지하지 않으면 SkyFall이 {seconds}초 후에 {before}(으)로 되돌립니다.",
+  Keep: "유지",
+  "Put back": "되돌리기",
+  "Windows didn’t keep it for after a restart.":
+    "Windows가 다시 시작한 뒤에도 유지되도록 저장하지 않았습니다.",
+  "The display is {before} again.": "디스플레이가 다시 {before}입니다.",
+  "Windows didn’t put the display back.":
+    "Windows가 디스플레이를 되돌리지 않았습니다.",
+  "Use Settings › System › Display.":
+    "설정 › 시스템 › 디스플레이를 사용하세요.",
+  "SkyFall couldn’t note this change in its journal, so it changed nothing.":
+    "SkyFall이 이 변경을 기록에 남기지 못해 아무것도 바꾸지 않았습니다.",
+  "Turn on Wi-Fi?": "Wi-Fi를 켤까요?",
+  "Turn off Wi-Fi?": "Wi-Fi를 끌까요?",
+  "Turn on Bluetooth?": "Bluetooth를 켤까요?",
+  "Turn off Bluetooth?": "Bluetooth를 끌까요?",
+  "Turn on your mobile hotspot?": "모바일 핫스폿을 켤까요?",
+  "Turn off your mobile hotspot?": "모바일 핫스폿을 끌까요?",
+  "Switch to the {plan} power plan?": "{plan} 전원 관리 옵션으로 바꿀까요?",
+  "Set your screens to {mode}?": "화면을 {mode}(으)로 설정할까요?",
+  "Set the display to {size}?": "디스플레이를 {size}(으)로 설정할까요?",
+  "Set the refresh rate to {hz} Hz?": "새로 고침 빈도를 {hz}Hz로 설정할까요?",
+  "Connect to the saved Wi-Fi network “{name}”?":
+    "저장된 Wi-Fi 네트워크 “{name}”에 연결할까요?",
+  Balanced: "균형 조정",
+  "High performance": "고성능",
+  "Power saver": "절전",
+  "PC screen only": "PC 화면만",
+  Duplicate: "복제",
+  Extend: "확장",
+  "Second screen only": "두 번째 화면만",
+  "the mobile hotspot": "모바일 핫스폿",
+  "the power plan": "전원 관리 옵션",
+  "how your screens are used": "화면 사용 방식",
+  "Connecting a Bluetooth device": "Bluetooth 장치 연결",
+  "Wi-Fi": "Wi-Fi",
+  Bluetooth: "Bluetooth",
   "That is not a change SkyFall can make.":
     "SkyFall이 할 수 있는 변경이 아닙니다.",
   "{what} has no supported way for SkyFall to change it.":
@@ -2340,6 +2420,82 @@ const simplifiedChinese = {
   "Windows didn’t open Settings. SkyFall didn’t try again.":
     "Windows 没有打开设置。SkyFall 没有再试。",
   "Settings is open at {place}.": "已在设置中打开 {place}。",
+  "Your AI asked for this change. Nothing changes unless you allow it.":
+    "你的 AI 请求了这项更改。除非你允许，否则不会有任何更改。",
+  "Don’t change": "不更改",
+  "Not changed.": "未更改。",
+  "Windows is connecting to that saved network.":
+    "Windows 正在连接到该已保存的网络。",
+  "Windows has no saved network with exactly that name. Settings › Network & internet › Wi-Fi lists them.":
+    "Windows 没有名称完全相同的已保存网络。可在“设置 › 网络和 Internet › WLAN”中查看列表。",
+  "Windows doesn’t offer that display setting for this screen.":
+    "Windows 不为此屏幕提供该显示设置。",
+  "Windows doesn’t report this screen’s display settings.":
+    "Windows 不报告此屏幕的显示设置。",
+  "Wi-Fi is already on.": "WLAN 已经打开。",
+  "Wi-Fi is on.": "WLAN 已打开。",
+  "Wi-Fi is already off.": "WLAN 已经关闭。",
+  "Wi-Fi is off.": "WLAN 已关闭。",
+  "Bluetooth is already on.": "蓝牙已经打开。",
+  "Bluetooth is on.": "蓝牙已打开。",
+  "Bluetooth is already off.": "蓝牙已经关闭。",
+  "Bluetooth is off.": "蓝牙已关闭。",
+  "Your mobile hotspot is already on.": "移动热点已经打开。",
+  "Your mobile hotspot is on.": "移动热点已打开。",
+  "Your mobile hotspot is already off.": "移动热点已经关闭。",
+  "Your mobile hotspot is off.": "移动热点已关闭。",
+  "The power plan is already {after}.": "电源计划已经是“{after}”。",
+  "The power plan is now {after}. It was {before}.":
+    "电源计划现在是“{after}”。之前是“{before}”。",
+  "Your screens already use {after}.": "你的屏幕已经设为“{after}”。",
+  "Your screens now use {after}. It was {before}.":
+    "你的屏幕现在设为“{after}”。之前是“{before}”。",
+  "The display is already {after}.": "显示器已经是 {after}。",
+  "The display is now {after}. It was {before}.":
+    "显示器现在是 {after}。之前是 {before}。",
+  "The refresh rate is already {after} Hz.": "刷新率已经是 {after} Hz。",
+  "The refresh rate is now {after} Hz. It was {before} Hz.":
+    "刷新率现在是 {after} Hz。之前是 {before} Hz。",
+  "{hz} Hz": "{hz} Hz",
+  "Windows doesn’t let SkyFall switch {what} here.":
+    "Windows 不允许 SkyFall 在这里切换{what}。",
+  "Keep this display setting?": "保留此显示设置吗？",
+  "{after} now. SkyFall puts back {before} in {seconds} seconds unless you keep it.":
+    "现在是 {after}。除非你保留，否则 SkyFall 会在 {seconds} 秒后改回 {before}。",
+  Keep: "保留",
+  "Put back": "改回",
+  "Windows didn’t keep it for after a restart.":
+    "Windows 没有将其保存到重启之后。",
+  "The display is {before} again.": "显示器已改回 {before}。",
+  "Windows didn’t put the display back.": "Windows 没有改回显示设置。",
+  "Use Settings › System › Display.": "请使用“设置 › 系统 › 屏幕”。",
+  "SkyFall couldn’t note this change in its journal, so it changed nothing.":
+    "SkyFall 无法在日志中记下这项更改，因此没有做任何更改。",
+  "Turn on Wi-Fi?": "打开 WLAN 吗？",
+  "Turn off Wi-Fi?": "关闭 WLAN 吗？",
+  "Turn on Bluetooth?": "打开蓝牙吗？",
+  "Turn off Bluetooth?": "关闭蓝牙吗？",
+  "Turn on your mobile hotspot?": "打开移动热点吗？",
+  "Turn off your mobile hotspot?": "关闭移动热点吗？",
+  "Switch to the {plan} power plan?": "切换到“{plan}”电源计划吗？",
+  "Set your screens to {mode}?": "将屏幕设为“{mode}”吗？",
+  "Set the display to {size}?": "将显示器设为 {size} 吗？",
+  "Set the refresh rate to {hz} Hz?": "将刷新率设为 {hz} Hz 吗？",
+  "Connect to the saved Wi-Fi network “{name}”?":
+    "连接到已保存的 WLAN 网络“{name}”吗？",
+  Balanced: "平衡",
+  "High performance": "高性能",
+  "Power saver": "节能",
+  "PC screen only": "仅电脑屏幕",
+  Duplicate: "复制",
+  Extend: "扩展",
+  "Second screen only": "仅第二屏幕",
+  "the mobile hotspot": "移动热点",
+  "the power plan": "电源计划",
+  "how your screens are used": "屏幕的使用方式",
+  "Connecting a Bluetooth device": "连接蓝牙设备",
+  "Wi-Fi": "WLAN",
+  Bluetooth: "蓝牙",
   "That is not a change SkyFall can make.": "这不是 SkyFall 可以进行的更改。",
   "{what} has no supported way for SkyFall to change it.":
     "{what} 没有可供 SkyFall 更改的受支持方式。",
@@ -3563,6 +3719,82 @@ const traditionalChinese = {
   "Windows didn’t open Settings. SkyFall didn’t try again.":
     "Windows 沒有開啟設定。SkyFall 沒有再試。",
   "Settings is open at {place}.": "已在設定中開啟 {place}。",
+  "Your AI asked for this change. Nothing changes unless you allow it.":
+    "你的 AI 要求了這項變更。除非你允許，否則不會有任何變更。",
+  "Don’t change": "不變更",
+  "Not changed.": "未變更。",
+  "Windows is connecting to that saved network.":
+    "Windows 正在連線到該已儲存的網路。",
+  "Windows has no saved network with exactly that name. Settings › Network & internet › Wi-Fi lists them.":
+    "Windows 沒有名稱完全相同的已儲存網路。可在「設定 › 網路和網際網路 › Wi-Fi」中查看清單。",
+  "Windows doesn’t offer that display setting for this screen.":
+    "Windows 不為此螢幕提供該顯示設定。",
+  "Windows doesn’t report this screen’s display settings.":
+    "Windows 不回報此螢幕的顯示設定。",
+  "Wi-Fi is already on.": "Wi-Fi 已經開啟。",
+  "Wi-Fi is on.": "Wi-Fi 已開啟。",
+  "Wi-Fi is already off.": "Wi-Fi 已經關閉。",
+  "Wi-Fi is off.": "Wi-Fi 已關閉。",
+  "Bluetooth is already on.": "藍牙已經開啟。",
+  "Bluetooth is on.": "藍牙已開啟。",
+  "Bluetooth is already off.": "藍牙已經關閉。",
+  "Bluetooth is off.": "藍牙已關閉。",
+  "Your mobile hotspot is already on.": "行動熱點已經開啟。",
+  "Your mobile hotspot is on.": "行動熱點已開啟。",
+  "Your mobile hotspot is already off.": "行動熱點已經關閉。",
+  "Your mobile hotspot is off.": "行動熱點已關閉。",
+  "The power plan is already {after}.": "電源計劃已經是「{after}」。",
+  "The power plan is now {after}. It was {before}.":
+    "電源計劃現在是「{after}」。之前是「{before}」。",
+  "Your screens already use {after}.": "你的螢幕已經設為「{after}」。",
+  "Your screens now use {after}. It was {before}.":
+    "你的螢幕現在設為「{after}」。之前是「{before}」。",
+  "The display is already {after}.": "顯示器已經是 {after}。",
+  "The display is now {after}. It was {before}.":
+    "顯示器現在是 {after}。之前是 {before}。",
+  "The refresh rate is already {after} Hz.": "重新整理頻率已經是 {after} Hz。",
+  "The refresh rate is now {after} Hz. It was {before} Hz.":
+    "重新整理頻率現在是 {after} Hz。之前是 {before} Hz。",
+  "{hz} Hz": "{hz} Hz",
+  "Windows doesn’t let SkyFall switch {what} here.":
+    "Windows 不允許 SkyFall 在這裡切換{what}。",
+  "Keep this display setting?": "保留此顯示設定嗎？",
+  "{after} now. SkyFall puts back {before} in {seconds} seconds unless you keep it.":
+    "現在是 {after}。除非你保留，否則 SkyFall 會在 {seconds} 秒後改回 {before}。",
+  Keep: "保留",
+  "Put back": "改回",
+  "Windows didn’t keep it for after a restart.":
+    "Windows 沒有將其保存到重新啟動之後。",
+  "The display is {before} again.": "顯示器已改回 {before}。",
+  "Windows didn’t put the display back.": "Windows 沒有改回顯示設定。",
+  "Use Settings › System › Display.": "請使用「設定 › 系統 › 螢幕」。",
+  "SkyFall couldn’t note this change in its journal, so it changed nothing.":
+    "SkyFall 無法在日誌中記下這項變更，因此沒有做任何變更。",
+  "Turn on Wi-Fi?": "開啟 Wi-Fi 嗎？",
+  "Turn off Wi-Fi?": "關閉 Wi-Fi 嗎？",
+  "Turn on Bluetooth?": "開啟藍牙嗎？",
+  "Turn off Bluetooth?": "關閉藍牙嗎？",
+  "Turn on your mobile hotspot?": "開啟行動熱點嗎？",
+  "Turn off your mobile hotspot?": "關閉行動熱點嗎？",
+  "Switch to the {plan} power plan?": "切換到「{plan}」電源計劃嗎？",
+  "Set your screens to {mode}?": "將螢幕設為「{mode}」嗎？",
+  "Set the display to {size}?": "將顯示器設為 {size} 嗎？",
+  "Set the refresh rate to {hz} Hz?": "將重新整理頻率設為 {hz} Hz 嗎？",
+  "Connect to the saved Wi-Fi network “{name}”?":
+    "連線到已儲存的 Wi-Fi 網路「{name}」嗎？",
+  Balanced: "平衡",
+  "High performance": "高效能",
+  "Power saver": "省電",
+  "PC screen only": "僅電腦螢幕",
+  Duplicate: "複製",
+  Extend: "延伸",
+  "Second screen only": "僅第二螢幕",
+  "the mobile hotspot": "行動熱點",
+  "the power plan": "電源計劃",
+  "how your screens are used": "螢幕的使用方式",
+  "Connecting a Bluetooth device": "連線藍牙裝置",
+  "Wi-Fi": "Wi-Fi",
+  Bluetooth: "藍牙",
   "That is not a change SkyFall can make.": "這不是 SkyFall 可以進行的變更。",
   "{what} has no supported way for SkyFall to change it.":
     "{what} 沒有可供 SkyFall 變更的受支援方式。",

@@ -720,6 +720,19 @@ Night light, dark mode, Do not disturb, focus, display scaling, airplane mode, d
 | **DEVICE-13** | Undo puts back the last change only while Windows still reports the value SkyFall set. If you or anything else changed it since, SkyFall leaves it and says so. Locking and opening a page have no undo.                                                                                                                                                                                                                                            |
 | **DEVICE-14** | When SkyFall runs as administrator it changes nothing and says to start it normally. The helper that makes changes starts on the first one, never ahead of time, and leaves after a minute without one, on the emergency stop and when SkyFall quits.                                                                                                                                                                                               |
 
+### Screens
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="design/screens/ask-device.jpg" width="280" alt="A device change your AI asked for"><br>A device change your AI asked for<br><code>ask-device</code></td>
+<td align="center" width="33%"><img src="design/screens/ask-keep-display.jpg" width="280" alt="Keep a display setting"><br>Keep a display setting<br><code>ask-keep-display</code></td>
+<td align="center" width="33%"><img src="design/screens/ask-keep-display-back.jpg" width="280" alt="Display put back"><br>Display put back<br><code>ask-keep-display-back</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/ask-keep-display-failed.jpg" width="280" alt="Display not put back"><br>Display not put back<br><code>ask-keep-display-failed</code></td>
+</tr>
+</table>
+
 **Code and tests.** [controls/device.js](app/controls/device.js) for the helper, [device/facts.js](app/device/facts.js) for the words, [commands.js](app/commands.js) `deviceQuestion()` for the phrases, [tools/builtin.js](app/tools/builtin.js) for the tools, [controls/device-change.js](app/controls/device-change.js) for the change helper, [device/changes.js](app/device/changes.js) for the change phrases, words and undo, [device/pages.js](app/device/pages.js) for the Settings pages. Tests: [device helper](test/device-helper.test.js) (the real script runs on Windows in CI), [device facts](test/device-facts.test.js), [device questions](test/device-router.test.js), [change helper](test/device-change.test.js), [changes](test/device-changes.test.js), [changes in main](test/device-change-wiring.test.js).
 
 ## Seeing the screen

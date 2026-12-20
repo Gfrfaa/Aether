@@ -1,164 +1,171 @@
-// Tier 1 device changes (DM2, PRODUCT.md DEVICE-8 to DEVICE-14): what the
-// person's own words ask for, who may start a change without a question
-// (QUESTIONS.md Q8), and running one checked registry call through the change
-// helper (app/controls/device-change.js) or the fixed Settings page table.
-// No process, file or network of its own: main hands it the helper, the
-// function that opens a Settings page and the journal.
+// Tier 1 device changes (DM2, PRODUCT.md DEVICE-8 to DEVICE-15): who may
+// start a change without a question (QUESTIONS.md Q8), and running one
+// checked registry call through the change helper
+// (app/controls/device-change.js) or the fixed Settings page table. The words
+// that ask for a change are in ./words.js. No process, file or network of its
+// own: main hands it the helper, the function that opens a Settings page,
+// the journal (./journal.js) and the keep-or-revert question.
 
-const { registry } = require("../tools/registry");
-const { spoken } = require("../commands");
+const { registry: builtinRegistry } = require("../tools/registry");
+const { fits: valueFits } = require("../controls/device-change");
+const { deviceChange } = require("./words");
 
 const pages = require("./pages");
 const settingsUri = (page) =>
   Object.hasOwn(pages, page) ? "ms-settings:" + page : null;
 
-// Each Tier 1 tool, the helper kind it changes and the input that carries the
-// value. Undo is the same tool with the value Windows reported before.
+// How long the display waits for "Keep" before it is put back (DEVICE-15).
+const keepSeconds = 15;
+
+const fieldOf = (field) => (reading) => reading?.[field] ?? null;
+const sizeOf = (reading) =>
+  reading && reading.width !== null && reading.height !== null
+    ? { width: reading.width, height: reading.height }
+    : null;
+
+// Each Tier 1 tool: the helper kind it changes, the input that carries the
+// value, the read kind and field that report it now, the Settings page that
+// opens when Windows gives no supported way, whether the new value waits for
+// "Keep" (a display), and whether it is kept for after a restart only once
+// kept. Undo is the same tool with the value Windows reported before.
 const tools = Object.freeze({
-  "sound.set_volume": { kind: "volume", input: "level", read: "sound" },
-  "sound.set_mute": { kind: "mute", input: "on", read: "sound" },
-  "sound.set_mic_mute": { kind: "micmute", input: "on", read: "sound" },
+  "sound.set_volume": {
+    kind: "volume",
+    input: "level",
+    read: "sound",
+    now: fieldOf("volume"),
+  },
+  "sound.set_mute": {
+    kind: "mute",
+    input: "on",
+    read: "sound",
+    now: fieldOf("muted"),
+  },
+  "sound.set_mic_mute": {
+    kind: "micmute",
+    input: "on",
+    read: "sound",
+    now: fieldOf("micMuted"),
+  },
   "display.set_brightness": {
     kind: "brightness",
     input: "level",
     read: "screen",
+    now: fieldOf("level"),
   },
+  // DM2b.
+  "network.set_wifi": {
+    kind: "wifi",
+    input: "on",
+    read: "radios",
+    now: fieldOf("wifi"),
+    fallback: "network-wifi",
+    what: "Wi-Fi",
+    exact: true,
+  },
+  "bluetooth.set_radio": {
+    kind: "bluetooth",
+    input: "on",
+    read: "radios",
+    now: fieldOf("bluetooth"),
+    fallback: "bluetooth",
+    what: "Bluetooth",
+    exact: true,
+  },
+  "network.set_hotspot": {
+    kind: "hotspot",
+    input: "on",
+    read: "tethering",
+    now: fieldOf("on"),
+    fallback: "network-mobilehotspot",
+    what: "the mobile hotspot",
+    exact: true,
+  },
+  "power.set_plan": {
+    kind: "plan",
+    input: "plan",
+    read: "power",
+    now: fieldOf("plan"),
+    fallback: "powersleep",
+    what: "the power plan",
+    exact: true,
+  },
+  "display.set_projection": {
+    kind: "projection",
+    input: "mode",
+    read: "display",
+    now: fieldOf("projection"),
+    fallback: "display",
+    what: "how your screens are used",
+    exact: true,
+    keep: true,
+  },
+  "display.set_resolution": {
+    kind: "resolution",
+    inputs: ["width", "height"],
+    read: "display",
+    now: sizeOf,
+    keep: true,
+    persist: true,
+  },
+  "display.set_refresh": {
+    kind: "refresh",
+    input: "hz",
+    read: "display",
+    now: fieldOf("hz"),
+    keep: true,
+    persist: true,
+  },
+  // No value is read or kept: Windows only says whether it started to
+  // connect. An AI's connect always asks (Q8).
+  "network.connect_wifi": { kind: "wificonnect", input: "name", ask: true },
   "session.lock": { kind: "lock" },
   "changes.undo": { undo: true },
   "settings.open": { page: true },
 });
-// Where a read kind keeps the value a change kind sets.
-const current = {
-  volume: (sound) => sound?.volume ?? null,
-  mute: (sound) => sound?.muted ?? null,
-  micmute: (sound) => sound?.micMuted ?? null,
-  brightness: (screen) => screen?.level ?? null,
-};
-
-// Settings Windows gives no supported way to change (Q7 default (a)): the
-// words name the setting, and SkyFall opens its page. Never a registry write.
-const unsupported = [
-  [
-    /^(?:turn|switch) (?:on|off) (?:the )?night ?light$|^night ?light(?: on| off)?$/,
-    "nightlight",
-    "Night light",
-  ],
-  [
-    /^(?:turn|switch) (?:on|off) dark mode$|^(?:turn|switch) (?:on|off) light mode$|^(?:use |switch to )?(?:dark|light) (?:mode|theme)$/,
-    "colors",
-    "Dark and light mode",
-  ],
-  [
-    /^(?:turn|switch) (?:on|off) do not disturb$|^do not disturb(?: on| off)?$/,
-    "notifications",
-    "Do not disturb",
-  ],
-  [
-    /^(?:start|stop|turn on|turn off) (?:a )?focus(?: session)?$/,
-    "quiethours",
-    "Focus",
-  ],
-  [
-    /^(?:change|set) (?:the )?(?:display |screen )?scaling$|^(?:make )?(?:text|everything) (?:bigger|smaller)$/,
-    "display",
-    "Display scaling",
-  ],
-  [
-    /^(?:turn|switch) (?:on|off) (?:airplane|aeroplane|flight) mode$|^(?:airplane|aeroplane|flight) mode(?: on| off)?$/,
-    "network-airplanemode",
-    "Airplane mode",
-  ],
-  [
-    /^(?:change|set) (?:my |the )?default (?:apps?|browser)$/,
-    "defaultapps",
-    "Default apps",
-  ],
-  [
-    /^(?:turn|switch) (?:on|off) (?:the )?(?:battery|energy) saver$|^(?:battery|energy) saver(?: on| off)?$/,
-    "batterysaver",
-    "Energy saver",
-  ],
-  [
-    /^(?:change|switch) (?:my |the )?(?:default )?(?:speakers?|headphones|sound output|audio device|output device)$/,
-    "sound",
-    "The default sound device",
-  ],
-];
-// Pages asked for by name.
-const named = [
-  [/^open (?:the )?(?:night ?light) settings$/, "nightlight"],
-  [/^open (?:the )?(?:display|screen) settings$/, "display"],
-  [/^open (?:the )?(?:sound|audio) settings$/, "sound"],
-  [/^open (?:the )?bluetooth settings$/, "bluetooth"],
-  [/^open (?:the )?(?:wi-?fi|wireless) settings$/, "network-wifi"],
-  [/^open (?:the )?(?:mobile )?hotspot settings$/, "network-mobilehotspot"],
-  [/^open (?:the )?(?:power|battery) settings$/, "powersleep"],
-  [/^open (?:the )?notifications? settings$/, "notifications"],
-  [/^open (?:the )?(?:colou?r|theme|personali[sz]ation) settings$/, "colors"],
-  [/^open (?:the )?default apps? settings$/, "defaultapps"],
-];
-
-// The person's own words, the way the built-in commands read them (CMD-2).
-function words(input) {
-  return spoken(input.replaceAll("’", "'"));
-}
-const percent = /(\d{1,3})(?: ?%| percent)?/.source;
-const volumeWords = new RegExp(
-  `^(?:set (?:the )?volume (?:to )?|(?:turn |put )?(?:the )?volume (?:to |at )?)${percent}$`,
-);
-const brightnessWords = new RegExp(
-  `^(?:set (?:the )?(?:screen )?brightness (?:to )?|(?:turn |put )?(?:the )?(?:screen )?brightness (?:to |at )?)${percent}$`,
-);
-const mic = "(?:my |the )?(?:mic|microphone)";
-const muteMic = new RegExp(`^(?:mute ${mic}|turn off ${mic}|turn ${mic} off)$`);
-const unmuteMic = new RegExp(
-  `^(?:unmute ${mic}|turn on ${mic}|turn ${mic} on)$`,
-);
-const unmute =
-  /^(?:unmute|unmute (?:the )?(?:sound|volume|audio)|turn (?:the )?sound (?:back )?on|sound on)$/;
-const lock =
-  /^(?:lock (?:my |the |this )?(?:computer|pc|laptop|screen)|lock windows)$/;
-const undo =
-  /^(?:undo (?:that|the last|my last) (?:device |settings? )?change|put (?:it|that) back(?: how it was)?|change (?:it|that) back)$/;
-
-// A Tier 1 change the person asked for in their own words, as a registry
-// call, or undefined. The whole sentence has to match (DEVICE-4).
-function deviceChange(input) {
-  if (typeof input !== "string" || input.length > 200) return;
-  const text = words(input);
-  let match;
-  if ((match = volumeWords.exec(text))) {
-    const level = Number(match[1]);
-    if (level <= 100) return { tool: "sound.set_volume", args: { level } };
-    return;
-  }
-  if ((match = brightnessWords.exec(text))) {
-    const level = Number(match[1]);
-    if (level <= 100)
-      return { tool: "display.set_brightness", args: { level } };
-    return;
-  }
-  if (muteMic.test(text))
-    return { tool: "sound.set_mic_mute", args: { on: true } };
-  if (unmuteMic.test(text))
-    return { tool: "sound.set_mic_mute", args: { on: false } };
-  if (unmute.test(text)) return { tool: "sound.set_mute", args: { on: false } };
-  if (lock.test(text)) return { tool: "session.lock", args: {} };
-  if (undo.test(text)) return { tool: "changes.undo", args: {} };
-  for (const [pattern, page] of named)
-    if (pattern.test(text)) return { tool: "settings.open", args: { page } };
-  for (const [pattern, page, what] of unsupported)
-    if (pattern.test(text))
-      return { tool: "settings.open", args: { page }, unsupported: what };
-}
+const valueOf = (tool, args) =>
+  tool.kind === "lock"
+    ? true
+    : tool.inputs
+      ? { width: args.width, height: args.height }
+      : args[tool.input];
+const same = (a, b) =>
+  a !== null &&
+  b !== null &&
+  (typeof a === "object"
+    ? a.width === b.width && a.height === b.height
+    : a === b);
+// The helper's own value checks, on top of the registry's: a network name
+// with a control or formatting character never fits.
+const fitting = (tool, args) =>
+  !tool.kind ||
+  tool.kind === "lock" ||
+  valueFits(tool.kind, valueOf(tool, args));
 
 // Q8 (b): no question when the person's own words map to the tool here, or
 // when an AI proposes it in a task that has read no outside text. Otherwise
 // one question. A task whose reading isn't known counts as having read some.
-function needsQuestion({ source, tainted } = {}) {
+// An AI's network connect always asks: the name is its own text.
+function needsQuestion({ source, tainted, tool } = {}) {
   if (source === "owner") return false;
+  if (typeof tool === "string" && Object.hasOwn(tools, tool) && tools[tool].ask)
+    return true;
   return tainted !== false;
 }
+
+const planNames = {
+  balanced: "Balanced",
+  performance: "High performance",
+  saver: "Power saver",
+};
+// Windows + P's own names.
+const projectionNames = {
+  internal: "PC screen only",
+  clone: "Duplicate",
+  extend: "Extend",
+  external: "Second screen only",
+};
+const sizeWords = (value) => value.width + " × " + value.height;
 
 // What a change said, in plain words (DEVICE-10).
 function said(name, args, result, tr) {
@@ -171,6 +178,16 @@ function said(name, args, result, tr) {
     return state === "done"
       ? tr("Your computer is locked.")
       : tr("Windows didn’t lock the computer.");
+  if (name === "network.connect_wifi")
+    return state === "done"
+      ? tr("Windows is connecting to that saved network.")
+      : state === "missing"
+        ? tr(
+            "Windows has no saved network with exactly that name. Settings › Network & internet › Wi-Fi lists them.",
+          )
+        : tr("Windows didn’t make that change. SkyFall didn’t try again.");
+  if (state === "unlisted")
+    return tr("Windows doesn’t offer that display setting for this screen.");
   if (state === "missing")
     return {
       "sound.set_volume": tr(
@@ -183,16 +200,22 @@ function said(name, args, result, tr) {
       "display.set_brightness": tr(
         "Windows doesn’t let SkyFall change this screen’s brightness. Use the screen’s own buttons or Settings › System › Display.",
       ),
+      "display.set_resolution": tr(
+        "Windows doesn’t report this screen’s display settings.",
+      ),
+      "display.set_refresh": tr(
+        "Windows doesn’t report this screen’s display settings.",
+      ),
     }[name];
-  if (state === "failed")
+  if (state === "failed" || state === "unsupported")
     return tr("Windows didn’t make that change. SkyFall didn’t try again.");
-  const same = state === "same";
+  const was = state === "same";
   if (name === "sound.set_volume")
-    return same
+    return was
       ? tr("The volume is already {after}%.", { after })
       : tr("The volume is now {after}%. It was {before}%.", { after, before });
   if (name === "display.set_brightness")
-    return same
+    return was
       ? tr("The screen brightness is already {after}%.", { after })
       : tr("The screen brightness is now {after}%. It was {before}%.", {
           after,
@@ -200,45 +223,145 @@ function said(name, args, result, tr) {
         });
   if (name === "sound.set_mute")
     return after
-      ? same
+      ? was
         ? tr("The sound is already muted.")
         : tr("The sound is muted.")
-      : same
+      : was
         ? tr("The sound is already on.")
         : tr("The sound is on again.");
-  return after
-    ? same
-      ? tr("Your microphone is already muted.")
-      : tr("Your microphone is muted.")
-    : same
-      ? tr("Your microphone is already on.")
-      : tr("Your microphone is on again.");
+  if (name === "sound.set_mic_mute")
+    return after
+      ? was
+        ? tr("Your microphone is already muted.")
+        : tr("Your microphone is muted.")
+      : was
+        ? tr("Your microphone is already on.")
+        : tr("Your microphone is on again.");
+  if (name === "network.set_wifi")
+    return after
+      ? was
+        ? tr("Wi-Fi is already on.")
+        : tr("Wi-Fi is on.")
+      : was
+        ? tr("Wi-Fi is already off.")
+        : tr("Wi-Fi is off.");
+  if (name === "bluetooth.set_radio")
+    return after
+      ? was
+        ? tr("Bluetooth is already on.")
+        : tr("Bluetooth is on.")
+      : was
+        ? tr("Bluetooth is already off.")
+        : tr("Bluetooth is off.");
+  if (name === "network.set_hotspot")
+    return after
+      ? was
+        ? tr("Your mobile hotspot is already on.")
+        : tr("Your mobile hotspot is on.")
+      : was
+        ? tr("Your mobile hotspot is already off.")
+        : tr("Your mobile hotspot is off.");
+  if (name === "power.set_plan")
+    return was
+      ? tr("The power plan is already {after}.", {
+          after: tr(planNames[after]),
+        })
+      : tr("The power plan is now {after}. It was {before}.", {
+          after: tr(planNames[after]),
+          before: tr(planNames[before]),
+        });
+  if (name === "display.set_projection")
+    return was
+      ? tr("Your screens already use {after}.", {
+          after: tr(projectionNames[after]),
+        })
+      : tr("Your screens now use {after}. It was {before}.", {
+          after: tr(projectionNames[after]),
+          before: tr(projectionNames[before]),
+        });
+  if (name === "display.set_resolution")
+    return was
+      ? tr("The display is already {after}.", { after: sizeWords(after) })
+      : tr("The display is now {after}. It was {before}.", {
+          after: sizeWords(after),
+          before: sizeWords(before),
+        });
+  return was
+    ? tr("The refresh rate is already {after} Hz.", { after })
+    : tr("The refresh rate is now {after} Hz. It was {before} Hz.", {
+        after,
+        before,
+      });
+}
+// A value in words, for the keep-or-revert question and its answer.
+function valueWords(name, value, tr) {
+  if (name === "display.set_resolution") return sizeWords(value);
+  if (name === "display.set_refresh") return tr("{hz} Hz", { hz: value });
+  return tr(projectionNames[value]);
 }
 
 const identity = (text, values = {}) =>
   text.replace(/\{([a-z]+)\}/g, (token, key) =>
     Object.hasOwn(values, key) ? String(values[key]) : token,
   );
+// Waits for the answer, or for the stop, whichever comes first. Only true
+// keeps; anything else, a failure or a stop puts the display back.
+function answer(confirm, question, signal) {
+  return new Promise((resolve) => {
+    if (signal?.aborted) return resolve(false);
+    const stop = () => resolve(false);
+    signal?.addEventListener("abort", stop, { once: true });
+    Promise.resolve()
+      .then(() => confirm(question, { signal }))
+      .then(
+        (value) => resolve(value === true),
+        () => resolve(false),
+      )
+      .finally(() => signal?.removeEventListener("abort", stop));
+  });
+}
+// The journal as main hands it over (./journal.js), or a plain function for
+// a record of outcomes only (older callers and tests).
+function journalOf(journal) {
+  if (typeof journal === "function")
+    return {
+      intend: (entry) => entry,
+      finish: (entry, { outcome, undoable = false }) =>
+        journal({ tool: entry.tool, tier: entry.tier, outcome, undoable }),
+    };
+  return journal;
+}
 
 // `helper` is createChanger() (read, change, close). `openSettings(uri)`
-// opens one ms-settings: page. `journal(entry)` keeps one record in the local
-// store ({ tool, tier, outcome, undoable }); a journal that fails changes
-// nothing. The before and after values live in memory only, for one undo.
+// opens one ms-settings: page. `journal` is createJournal() (./journal.js):
+// a change is written ahead as intended, and one that can't be written
+// changes nothing. `confirm(question)` shows the keep-or-revert question
+// ({ title, details, seconds, yes, no }) and resolves true only when the
+// person chose Keep; without it a display change is always put back. The
+// before and after values live in memory only, for one undo.
+// `registry` is the app's own; a test may hand in another to prove that a
+// tool it doesn't call tier 1 never runs.
 function createChanges({
   helper,
   openSettings,
   journal = () => {},
+  confirm = async () => false,
   tr = identity,
+  registry = builtinRegistry,
 }) {
+  const notes = journalOf(journal);
   // The last change that can be undone: { tool, kind, before, after }.
   let last = null;
-  const keep = (entry) => {
-    try {
-      journal(Object.freeze({ ...entry }));
-    } catch {}
-  };
 
-  async function change(name, args, signal) {
+  async function open(page) {
+    try {
+      await openSettings(settingsUri(page));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  async function change(name, args, signal, { keeping = true } = {}) {
     const tool = tools[name];
     if (tool.page) {
       const uri = settingsUri(args.page);
@@ -247,14 +370,11 @@ function createChanges({
           text: tr("SkyFall can’t open that page."),
           outcome: "refused",
         };
-      try {
-        await openSettings(uri);
-      } catch {
+      if (!(await open(args.page)))
         return {
           text: tr("Windows didn’t open Settings. SkyFall didn’t try again."),
           outcome: "failed",
         };
-      }
       return {
         text: tr("Settings is open at {place}.", {
           place: tr(pages[args.page]),
@@ -262,7 +382,7 @@ function createChanges({
         outcome: "done",
       };
     }
-    const value = tool.kind === "lock" ? true : args[tool.input];
+    const value = valueOf(tool, args);
     // Checked once more just before the change leaves (AGENTS.md).
     if (signal?.aborted) return { text: null, outcome: "refused" };
     const result = await helper.change(tool.kind, value, { signal });
@@ -272,8 +392,38 @@ function createChanges({
         text: tr("Windows didn’t make that change. SkyFall didn’t try again."),
         outcome: "failed",
       };
+    // No supported way here: its Settings page instead (Q7), tried once.
+    if (result.state === "unsupported" && tool.fallback) {
+      if (!(await open(tool.fallback)))
+        return {
+          text: tr("Windows didn’t open Settings. SkyFall didn’t try again."),
+          outcome: "failed",
+        };
+      return {
+        text:
+          tr("Windows doesn’t let SkyFall switch {what} here.", {
+            what: tr(tool.what),
+          }) +
+          " " +
+          tr("Settings is open at {place}.", {
+            place: tr(pages[tool.fallback]),
+          }) +
+          " " +
+          tr("Change it there."),
+        outcome: "done",
+        noted: "skipped",
+      };
+    }
+    // A switch or choice Windows reports as other than asked wasn't made.
+    if (result.state === "done" && tool.exact && result.after !== value)
+      return {
+        text: tr("Windows didn’t make that change. SkyFall didn’t try again."),
+        outcome: "failed",
+      };
     const text = said(name, args, result, tr);
-    if (result.state === "done" && tool.kind !== "lock")
+    if (result.state === "done" && tool.keep && keeping)
+      return keepOrRevert(name, result, text, signal);
+    if (result.state === "done" && tool.now)
       return {
         text,
         outcome: "done",
@@ -293,6 +443,95 @@ function createChanges({
     return { text, outcome };
   }
 
+  // A new display setting stays only when the person keeps it within 15
+  // seconds; otherwise, on a stop and when the question can't be asked, it
+  // is put back (DEVICE-15). The put back runs even after a stop: it
+  // restores what Windows reported before.
+  async function keepOrRevert(name, result, text, signal) {
+    const tool = tools[name];
+    const kept = await answer(
+      confirm,
+      {
+        title: tr("Keep this display setting?"),
+        details: tr(
+          "{after} now. SkyFall puts back {before} in {seconds} seconds unless you keep it.",
+          {
+            after: valueWords(name, result.after, tr),
+            before: valueWords(name, result.before, tr),
+            seconds: keepSeconds,
+          },
+        ),
+        seconds: keepSeconds,
+        yes: tr("Keep"),
+        no: tr("Put back"),
+      },
+      signal,
+    );
+    if (kept) {
+      const undo = {
+        tool: name,
+        kind: tool.kind,
+        before: result.before,
+        after: result.after,
+      };
+      if (!tool.persist) return { text, outcome: "done", undo };
+      const saved = await helper.change("keepdisplay", true);
+      return {
+        text:
+          saved?.state === "done"
+            ? text
+            : text + " " + tr("Windows didn’t keep it for after a restart."),
+        outcome: "done",
+        undo,
+      };
+    }
+    const back = await helper.change(tool.kind, result.before);
+    if (back && ["done", "same"].includes(back.state))
+      return {
+        text:
+          tr("Put back.") +
+          " " +
+          tr("The display is {before} again.", {
+            before: valueWords(name, result.before, tr),
+          }),
+        outcome: "undone",
+      };
+    const opened = await open("display");
+    return {
+      text:
+        tr("Windows didn’t put the display back.") +
+        " " +
+        (opened
+          ? tr("Settings is open at {place}.", { place: tr(pages.display) })
+          : tr("Use Settings › System › Display.")),
+      outcome: "failed",
+    };
+  }
+
+  // One change, written ahead in the journal and then its outcome. A
+  // journal that can't take the first entry changes nothing.
+  async function noted(name, run) {
+    let intent;
+    try {
+      intent = notes.intend({ tool: name, tier: 1 });
+    } catch {
+      return {
+        text: tr(
+          "SkyFall couldn’t note this change in its journal, so it changed nothing.",
+        ),
+        outcome: "failed",
+      };
+    }
+    const done = await run();
+    try {
+      notes.finish(intent, {
+        outcome: done.noted ?? (done.text === null ? "refused" : done.outcome),
+        undoable: !!done.undo,
+      });
+    } catch {}
+    return done;
+  }
+
   return {
     // One call. `source` is "owner" for the person's own words, "model" for
     // an AI's step; `tainted` says whether the task has read outside text;
@@ -308,26 +547,26 @@ function createChanges({
       if (
         !checked.ok ||
         checked.tier !== "1" ||
-        !Object.hasOwn(tools, checked.name)
+        !Object.hasOwn(tools, checked.name) ||
+        !fitting(tools[checked.name], checked.args)
       )
         return {
           text: tr("That is not a change SkyFall can make."),
           outcome: "refused",
         };
-      if (needsQuestion({ source, tainted }) && approved !== true)
+      if (
+        needsQuestion({ source, tainted, tool: checked.name }) &&
+        approved !== true
+      )
         return {
           ask: preview(checked.name, checked.args, tr),
           outcome: "asked",
         };
       if (tools[checked.name].undo) return this.undo({ signal });
-      const done = await change(checked.name, checked.args, signal);
+      const done = await noted(checked.name, () =>
+        change(checked.name, checked.args, signal),
+      );
       if (done.text === null) return done;
-      keep({
-        tool: checked.name,
-        tier: 1,
-        outcome: done.outcome,
-        undoable: !!done.undo,
-      });
       if (done.undo) last = done.undo;
       // An unsupported setting says so first (Q7).
       if (call.unsupported && done.outcome === "done")
@@ -351,7 +590,7 @@ function createChanges({
           outcome: "refused",
         };
       const tool = tools[entry.tool];
-      const now = current[tool.kind](await helper.read(tool.read, { signal }));
+      const now = tool.now(await helper.read(tool.read, { signal }));
       if (signal?.aborted) return { text: null, outcome: "refused" };
       if (now === null)
         return {
@@ -360,7 +599,7 @@ function createChanges({
           ),
           outcome: "failed",
         };
-      if (now !== entry.after) {
+      if (!same(now, entry.after)) {
         last = null;
         return {
           text: tr(
@@ -371,27 +610,33 @@ function createChanges({
       }
       // Undo is the same registry call at the same tier, with the value
       // Windows reported before.
-      const checked = registry.check(entry.tool, {
-        [tool.input]: entry.before,
-      });
+      const args = tool.inputs
+        ? { width: entry.before.width, height: entry.before.height }
+        : { [tool.input]: entry.before };
+      const checked = registry.check(entry.tool, args);
       if (!checked.ok)
         return {
           text: tr("That is not a change SkyFall can make."),
           outcome: "refused",
         };
-      const done = await change(checked.name, checked.args, signal);
-      if (done.text === null) return done;
-      const undone = done.outcome === "done";
-      keep({
-        tool: entry.tool,
-        tier: 1,
-        outcome: undone ? "undone" : done.outcome,
-        undoable: false,
+      // Putting back a display setting needs no keep-or-revert: it is the
+      // one Windows had before.
+      const done = await noted(entry.tool, async () => {
+        const result = await change(checked.name, checked.args, signal, {
+          keeping: false,
+        });
+        if (result.outcome === "done" && result.undo && tool.persist)
+          await helper.change("keepdisplay", true);
+        return result.outcome === "done"
+          ? { ...result, outcome: "undone", undo: undefined }
+          : result;
       });
+      if (done.text === null) return done;
+      const undone = done.outcome === "undone";
       if (undone) last = null;
       return {
         text: undone ? tr("Put back.") + " " + done.text : done.text,
-        outcome: undone ? "undone" : done.outcome,
+        outcome: done.outcome,
       };
     },
     // Forgets the last change (emergency stop, quit) and ends the helper.
@@ -403,7 +648,7 @@ function createChanges({
 }
 
 // The question shown before an AI's change in a task that read outside text:
-// what will change, in plain words (Q8).
+// what will change, in plain words (Q8). A network's name is shown as data.
 function preview(name, args, tr = identity) {
   if (name === "sound.set_volume")
     return tr("Set the volume to {level}%?", { level: args.level });
@@ -415,6 +660,30 @@ function preview(name, args, tr = identity) {
     return args.on
       ? tr("Mute your microphone?")
       : tr("Turn your microphone on?");
+  if (name === "network.set_wifi")
+    return args.on ? tr("Turn on Wi-Fi?") : tr("Turn off Wi-Fi?");
+  if (name === "bluetooth.set_radio")
+    return args.on ? tr("Turn on Bluetooth?") : tr("Turn off Bluetooth?");
+  if (name === "network.set_hotspot")
+    return args.on
+      ? tr("Turn on your mobile hotspot?")
+      : tr("Turn off your mobile hotspot?");
+  if (name === "power.set_plan")
+    return tr("Switch to the {plan} power plan?", {
+      plan: tr(planNames[args.plan]),
+    });
+  if (name === "display.set_projection")
+    return tr("Set your screens to {mode}?", {
+      mode: tr(projectionNames[args.mode]),
+    });
+  if (name === "display.set_resolution")
+    return tr("Set the display to {size}?", { size: sizeWords(args) });
+  if (name === "display.set_refresh")
+    return tr("Set the refresh rate to {hz} Hz?", { hz: args.hz });
+  if (name === "network.connect_wifi")
+    return tr("Connect to the saved Wi-Fi network “{name}”?", {
+      name: args.name,
+    });
   if (name === "session.lock") return tr("Lock your computer?");
   if (name === "changes.undo") return tr("Undo SkyFall’s last change?");
   return tr("Open {place}?", { place: tr(pages[args.page]) });
@@ -423,6 +692,8 @@ function preview(name, args, tr = identity) {
 module.exports = {
   createChanges,
   deviceChange,
+  fitting,
+  keepSeconds,
   needsQuestion,
   preview,
   pages,

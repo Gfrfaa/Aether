@@ -280,6 +280,21 @@ class ClaudeClient {
         if (signal.aborted) return;
         const { answer = "", steps = [] } = reply || {};
         const blind = reply?.sawScreen !== true;
+        // DM2b: one device change, checked by the provider and again by
+        // SkyFall's device code, which asks per QUESTIONS.md Q8. The task
+        // has read outside text once Claude saw the screen, controls or an
+        // earlier round's results. Only SkyFall's own words are shown.
+        const device = Array.isArray(reply?.device) ? reply.device : [];
+        if (device.length) {
+          if (steps.length || device.length > 1 || !this.device)
+            throw new ProviderError(errors.badReply, "Device change");
+          const said = await this.device(device[0], {
+            tainted: !blind || history.length > 0 || !!hints,
+          });
+          if (signal.aborted) return;
+          this.done(typeof said === "string" ? said : this.tr("Stopped."));
+          return;
+        }
         if (!Array.isArray(steps) || !steps.length) {
           if (typeof answer !== "string" || !answer.trim())
             throw new ProviderError(errors.badReply, "Empty answer");

@@ -2,7 +2,7 @@
 
 # Every screen
 
-139 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+143 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
@@ -10,7 +10,7 @@
 - [Practice](#practice) (5)
 - [The bar](#the-bar) (11)
 - [The Windows pill](#the-windows-pill) (33)
-- [Asking first](#asking-first) (8)
+- [Asking first](#asking-first) (12)
 - [On screen marks](#on-screen-marks) (4)
 - [Settings](#settings) (18)
 - [Menus](#menus) (6)
@@ -547,6 +547,30 @@
 `ask-timeout` · Silence is a no.
 
 <img src="screens/ask-timeout.jpg" width="500" alt="No answer" />
+
+### A device change your AI asked for
+
+`ask-device` · SkyFall’s own words for the change. Needs a click or a key.
+
+<img src="screens/ask-device.jpg" width="500" alt="A device change your AI asked for" />
+
+### Keep a display setting
+
+`ask-keep-display` · Put back in 15 seconds unless kept. Silence puts it back.
+
+<img src="screens/ask-keep-display.jpg" width="500" alt="Keep a display setting" />
+
+### Display put back
+
+`ask-keep-display-back` · After Put back, the countdown or Stop.
+
+<img src="screens/ask-keep-display-back.jpg" width="500" alt="Display put back" />
+
+### Display not put back
+
+`ask-keep-display-failed` · Windows refused. Settings opens so you can choose it yourself.
+
+<img src="screens/ask-keep-display-failed.jpg" width="500" alt="Display not put back" />
 
 ## On screen marks
 

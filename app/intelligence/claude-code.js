@@ -6,6 +6,8 @@ const path = require("node:path");
 const { states, errors, ProviderError } = require("./provider");
 const { tool, planSteps } = require("../commands");
 const { checkSteps } = require("../tools/steps");
+const { registry } = require("../tools/registry");
+const { tools: deviceTools, fitting } = require("../device/changes");
 const { effects } = require("../controls/cost");
 const { claudePrompt, rolePrompt, blindActions } = require("./claude-prompt");
 const { checkRoleReply, outlineLimits, whyLimit } = require("../roles");
@@ -328,10 +330,49 @@ const replySchema = Object.freeze({
         },
       },
     },
+    // DM2b: at most one Tier 1 device change, by registry name with typed
+    // values. SkyFall checks it like a step and asks per QUESTIONS.md Q8.
+    device: {
+      type: "array",
+      description:
+        "At most one change to this computer's settings, only when the person asked for it. Empty otherwise. Never together with steps.",
+      minItems: 0,
+      maxItems: 1,
+      items: {
+        type: "object",
+        properties: {
+          tool: { type: "string", enum: Object.keys(deviceTools) },
+          args: { type: "object" },
+        },
+        required: ["tool", "args"],
+        additionalProperties: false,
+      },
+    },
   },
   required: ["answer", "steps"],
   additionalProperties: false,
 });
+
+// One device change Claude proposed, rebuilt from checked values only: a
+// registered Tier 1 change with exactly its own typed inputs (REG-2). Throws
+// for anything else. SkyFall's device code checks it again before it runs.
+function checkDevice(device) {
+  if (!Array.isArray(device) || device.length > 1) throw Error("Bad device");
+  return device.map((call) => {
+    if (!isObject(call)) throw Error("Bad device call");
+    const keys = Reflect.ownKeys(call);
+    if (keys.length !== 2 || !keys.includes("tool") || !keys.includes("args"))
+      throw Error("Bad device call");
+    const { tool: name, args } = call;
+    if (typeof name !== "string" || !Object.hasOwn(deviceTools, name))
+      throw Error("Not a device change");
+    const checked = registry.check(name, args);
+    if (!checked.ok || checked.tier !== "1") throw Error("Not a device change");
+    if (!fitting(deviceTools[name], checked.args))
+      throw Error("Invalid device value");
+    return { tool: checked.name, args: { ...checked.args } };
+  });
+}
 
 // One prompt for each input mode: "text" (Claude can't see the screen) and
 // "image" (it sees this round's screenshot).
@@ -704,6 +745,25 @@ function checkReply(output, { sawScreen }) {
     throw bad(
       "Claude’s answer wasn’t in the agreed form, so SkyFall ignored it. Nothing was done.",
     );
+  if (Object.hasOwn(output, "device") && !Array.isArray(output.device))
+    throw bad(
+      "Claude’s answer wasn’t in the agreed form, so SkyFall ignored it. Nothing was done.",
+    );
+  const proposed = output.device ?? [];
+  if (proposed.length) {
+    // A device change comes alone, never with desktop steps.
+    let device;
+    try {
+      if (raw.length) throw Error("Device and steps");
+      device = checkDevice(proposed);
+    } catch (error) {
+      throw bad(
+        "Claude proposed steps that fail SkyFall’s checks, so none of them were run.",
+        { reason: error.message },
+      );
+    }
+    return { answer, steps: [], device };
+  }
   if (!raw.length) {
     if (!answer.trim())
       throw bad("Claude gave an empty answer. Nothing was done.");

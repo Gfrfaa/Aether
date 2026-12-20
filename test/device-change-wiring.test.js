@@ -63,14 +63,23 @@ test("set volume to 40 changes it here, with no AI request and no input", async 
   const file = path.join(main.directory, "store.json");
   const journal = JSON.parse(fs.readFileSync(file, "utf8")).collections.journal
     .records;
-  assert.equal(journal.length, 1);
-  const { id, createdAt, ...entry } = journal[0];
-  assert.ok(id && createdAt);
-  assert.deepEqual(entry, {
+  // Written ahead as intended, then its outcome naming it (DM2b, S5).
+  assert.equal(journal.length, 2);
+  const [intended, outcome] = journal.map(({ id, createdAt, ...entry }) => {
+    assert.ok(id && createdAt);
+    return entry;
+  });
+  assert.deepEqual(intended, {
+    tool: "sound.set_volume",
+    tier: 1,
+    outcome: "intended",
+  });
+  assert.deepEqual(outcome, {
     tool: "sound.set_volume",
     tier: 1,
     outcome: "done",
     undoable: true,
+    intent: journal[0].id,
   });
   // Put back while nobody changed it since.
   main.command("undo that change");
