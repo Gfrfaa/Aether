@@ -64,17 +64,17 @@ Checked by running: the seven test files for this phase (134 pass), and two smal
 
 ## The `speak.bargeIn` constants
 
-| Constant | Value | View |
-| --- | --- | --- |
-| `learn` | 15 blocks (300 ms) | Reasonable. A voice that starts softly teaches a low peak, but blocks under the threshold keep teaching afterwards, so it recovers. |
-| `floor` | RMS 1000 (about −30 dBFS) | Sensible and cautious: 2.6 times the ordinary speech level of 380. With Chromium's default gain control normal speech clears it. Quiet speakers will not (finding 7). |
-| `margin` | 2 (+6 dB) | Reasonable for a steady echo. Speech varies by far more than 6 dB between blocks, so on loud speakers without echo cancellation it will either self-interrupt or be impossible to talk over. Only the laptop can tell which. |
-| `run` | 5 blocks (fires at 80 ms) | Good. It leaves 70 ms of the 150 ms budget for the worklet and for Windows to go quiet. Do not raise above 6. |
-| `decay` | 0.99 per block (halves in 1.4 s) | Fine. |
-| `guard` | 5 blocks (100 ms) | Too short to justify "never" (finding 3). 250 to 300 ms after a cut would be safer and costs little, since those words are already lost. |
-| `confirm` | 4 blocks at 380 | Too easy for a lingering voice to satisfy. Tie it to the learnt level, or raise to 6. |
-| `window` | 25 blocks (500 ms) | Fine. It bounds the hold, so the handover itself cannot stick. |
-| `quiet` | 380 | Matches `speech.js`. |
+| Constant  | Value                            | View                                                                                                                                                                                                                         |
+| --------- | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `learn`   | 15 blocks (300 ms)               | Reasonable. A voice that starts softly teaches a low peak, but blocks under the threshold keep teaching afterwards, so it recovers.                                                                                          |
+| `floor`   | RMS 1000 (about −30 dBFS)        | Sensible and cautious: 2.6 times the ordinary speech level of 380. With Chromium's default gain control normal speech clears it. Quiet speakers will not (finding 7).                                                        |
+| `margin`  | 2 (+6 dB)                        | Reasonable for a steady echo. Speech varies by far more than 6 dB between blocks, so on loud speakers without echo cancellation it will either self-interrupt or be impossible to talk over. Only the laptop can tell which. |
+| `run`     | 5 blocks (fires at 80 ms)        | Good. It leaves 70 ms of the 150 ms budget for the worklet and for Windows to go quiet. Do not raise above 6.                                                                                                                |
+| `decay`   | 0.99 per block (halves in 1.4 s) | Fine.                                                                                                                                                                                                                        |
+| `guard`   | 5 blocks (100 ms)                | Too short to justify "never" (finding 3). 250 to 300 ms after a cut would be safer and costs little, since those words are already lost.                                                                                     |
+| `confirm` | 4 blocks at 380                  | Too easy for a lingering voice to satisfy. Tie it to the learnt level, or raise to 6.                                                                                                                                        |
+| `window`  | 25 blocks (500 ms)               | Fine. It bounds the hold, so the handover itself cannot stick.                                                                                                                                                               |
+| `quiet`   | 380                              | Matches `speech.js`.                                                                                                                                                                                                         |
 
 All of these are guesses until measured on the laptop with speakers and with headphones. The code and the log say so; PRODUCT.md should keep saying so.
 
