@@ -38,6 +38,7 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 
 | Agent  | Files or area                                                                                                                                                                                                                                                                                                                                                | Since      | Task                           |
 | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- | ------------------------------ |
+| Claude | DM4 and DM6: `app/device/screen.js`, `app/device/playbooks.js`, store `playbooks`, device sheet in `app/bar.js`, small hooks in `app/main.js` (`run()` call option, `task` acts, `command` handler), `design/prototype.html` device and playbook screens | 2026-12-20 | DM4 Device screen, DM6 playbooks |
 
 ## UI ownership (owner, 2026-12-20: "Give ui to codex")
 
