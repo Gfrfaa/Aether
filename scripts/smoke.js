@@ -1380,16 +1380,19 @@ app
       console.log("Revoked access shows in Settings");
     }
     // The bar and its settings follow the language of the computer.
-    for (const [locale, ask, language] of [
-      ["ko-KR", "SkyFall에 요청하세요…", "ko"],
-      ["zh-Hans", translate("zh-Hans", "Ask SkyFall…"), "zh-Hans"],
-      ["zh-Hant", translate("zh-Hant", "Ask SkyFall…"), "zh-Hant"],
+    // The Windows bar asks without the ellipsis the other platforms use.
+    const ask = process.platform === "win32" ? "Ask SkyFall" : "Ask SkyFall…";
+    for (const [locale, language] of [
+      ["ko-KR", "ko"],
+      ["zh-Hans", "zh-Hans"],
+      ["zh-Hant", "zh-Hant"],
     ]) {
+      const wanted = translate(language, ask);
       await run(
         `setUiLanguage("${locale}"); prefs.locale = "${locale}"; applyPrefs(prefs)`,
       );
       await check(
-        `document.documentElement.lang === "${language}" && input.placeholder === ${JSON.stringify(ask)}`,
+        `document.documentElement.lang === "${language}" && input.placeholder === ${JSON.stringify(wanted)}`,
       );
       await run('openSettings("main")');
       await check(
