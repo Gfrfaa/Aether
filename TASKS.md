@@ -70,7 +70,7 @@ Status markers: `[x]` done, `[ ]` pending, `[~]` in progress. The IDs (I1, R1 an
 
 - [ ] 3A · Spoken replies through Windows' own voices
 - [ ] 3B · Barge-in and Stop silence speech within 150 ms
-- [ ] 3C · Push-to-talk: a global key to start and send, and hold on the pill
+- [x] 3C · Push-to-talk: a global key to start and send, and hold on the pill
 - [ ] 3D · Voice choice for Hindi and English, Settings rows, laptop checks (docs/overnight/LAPTOP.md rows 11 to 16)
 - [ ] Extra, deferred: a wake word. No local, dependency-light way was found that keeps idle CPU below 1% and adds no account key
 - [ ] Extra, deferred: a true global hold-to-talk key (needs key-release events from the Windows keyboard helper)

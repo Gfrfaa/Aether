@@ -508,7 +508,7 @@ On a Mac and on Windows, voice works as soon as you install SkyFall. A speech pr
 | --- | --- |
 | **VOICE-1** | **Settings → Voice** always says who hears you. If it isn’t only your computer, SkyFall names the company. |
 | **VOICE-2** | If speech is turned into text here and that fails, voice stops. Your sound is never sent to an AI instead. |
-| **VOICE-3** | Opening the bar can start listening if enabled. With the low-resource setting on, or a full-screen Direct3D game in front on Windows, it doesn’t. Hiding the bar stops listening. |
+| **VOICE-3** | Opening the bar can start listening if enabled and no push-to-talk key is chosen ([VOICE-11](#voice)). With the low-resource setting on, or a full-screen Direct3D game in front on Windows, it doesn’t. Hiding the bar stops listening. |
 | **VOICE-4** | When an AI hears you directly, opening the bar doesn’t start listening, unless you turned that on yourself. |
 | **VOICE-5** | Opening at login never turns on the microphone. |
 | **VOICE-6** | SkyFall never saves your voice. |
@@ -516,6 +516,14 @@ On a Mac and on Windows, voice works as soon as you install SkyFall. A speech pr
 | **VOICE-8** | If the microphone delivers nothing for 5 seconds, for example because it was unplugged, listening ends. A quiet room is fine. |
 | **VOICE-9** | Voice is never the only way. Anything you can say, you can type. |
 | **VOICE-10** | While you pause in the middle of a request, the bar keeps listening and Stop stays in reach. Nothing goes to an AI until the pause is over. A live voice connection hears you the whole time, and decides by itself when you’re done. |
+| **VOICE-11** | With a push-to-talk key chosen, opening the bar never starts listening by itself. Only the key, the microphone button or Space on the bar do, and each is your own request, so a game in front or the low-resource setting doesn’t block them. |
+| **VOICE-12** | When a push-to-talk utterance is sent, the microphone closes at once, and the request goes on without it. Stop and Esc discard what was said: nothing is sent. |
+| **VOICE-13** | A push-to-talk press never answers a question, approves, cancels or types. While a question is open or a task is running, it does nothing at all. |
+| **VOICE-14** | The push-to-talk key can’t be the key that opens SkyFall or the emergency stop, and has no default. A clash, with those or with another app, is refused with a message, and the old keys keep working. |
+
+### Push to talk
+
+**Settings → Push to talk** picks one global key ([talk.js](app/talk.js), [Phase 3C](docs/prompts/05-phase-3.md)); there is none until you pick it. It is the same key recorder as **Shortcut**, with the same messages when the keys are taken. **Press once to start talking and press again to send.** The second press ends the request at once, without the pause SkyFall normally waits for, and closes the microphone. A press with nothing said closes the microphone and sends nothing. **It can’t be a true hold:** Windows tells an app when global keys go down and never when they come up, so a held global key needs a native keyboard helper (an extra in [TASKS.md](TASKS.md)). **On the bar a hold works:** hold the microphone button, or <kbd>Space</kbd> on an empty text box, and let go to send; slide off the button to discard. A tap shorter than 0.4 seconds only starts listening, as the button always did. A second press sends the words only when SkyFall itself waits for the pause (speech turned into text here, or a chat AI that takes recordings); a live voice connection decides by itself when you’re done, so there a second press closes the microphone and Stop discards. While you record new keys the old ones are let go of. Stored value: `talkKeys` (a shortcut such as `Control+Alt+T`, checked like the others; empty or missing means push-to-talk is off). It holds no audio and no text.
 
 ### Spoken replies
 
@@ -929,6 +937,7 @@ Settings open inside the bar, one page at a time. There’s no Save button, exce
 | **Ask before** | [When SkyFall asks](#asking-first) | Only when it matters |
 | **Access** | [Each permission](#permissions), and one test for all of them | |
 | **Shortcut** | The keys that open SkyFall | Ctrl + Space |
+| **Push to talk** | One key to start and send a spoken request | No key |
 | **Show SkyFall in** | Menu bar or tray, Dock or taskbar, or both | Both |
 | **Open at login** | Whether it starts with your computer | Off |
 | **More → What you can say** | Nothing. It’s a list to try | |

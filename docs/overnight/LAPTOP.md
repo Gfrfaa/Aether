@@ -85,7 +85,7 @@ Send back, for each step, what you saw, each display's resolution, scale and pos
 
 Voice sessions, GNOME (which keeps the display picked in its own dialog) and other Wayland compositors stay on the primary display whatever the setting says.
 
-## Phase 3 voice (rows 11 to 17)
+## Phase 3 voice (rows 11 to 18)
 
 Do these once Phase 3 is built ([plan](../prompts/05-phase-3.md)). Use a short, harmless request such as "What time is it?". Nothing here needs a new account or key. Send back what you saw and heard for each row.
 
@@ -98,5 +98,6 @@ Do these once Phase 3 is built ([plan](../prompts/05-phase-3.md)). Use a short, 
 | 15  | One request each in English, Hindi and Hinglish, with the language set to Hindi and then to automatic         | Write down what SkyFall heard, word for word, and which voice spoke. Wrong text is a useful result                         |
 | 16  | Settings → Voice                                                                                              | It names Windows as the speaker and lists your voices. Note whether a Hindi voice is listed                                |
 | 17  | On the laptop speakers, type one letter mid-sentence and delete it, say nothing for 5 seconds, then ask again | Speech stops, the pill leaves Speaking, none of SkyFall's own words show up as a transcript, and your new request is heard |
+| 18  | Settings → Push to talk: pick keys. Try the open shortcut's keys, the emergency stop's, and a key another app holds. Then press, speak, press; and hold Space on the empty bar | Each clash is refused with a message and the old keys keep working. One send per second press. Hold-and-release sends. The microphone indicator is off right after sending, and Stop mid-sentence sends nothing |
 
 The microphone indicator must be visible whenever the microphone is open, in every row. Say so if it ever is not.
