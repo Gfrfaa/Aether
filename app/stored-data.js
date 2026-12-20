@@ -30,6 +30,7 @@ const labels = {
   suggestions: "Suggestion history",
   // DM6: the person's own playbooks.
   playbooks: "Playbooks",
+  notes: "Notes",
 };
 // The fields a list reads, per collection. Each is a code or a count, except
 // a procedure's name, which the person typed themselves (LEARN-12), and a
@@ -42,6 +43,9 @@ const shown = Object.freeze({
   journal: ["tool", "outcome"],
   suggestions: ["kind", "outcome"],
   playbooks: ["name", "steps"],
+  // A note's own words are shown by the Memory screen (M2); this list shows
+  // only what kind it is.
+  notes: ["kind"],
 });
 const statusWords = {
   done: "Done",

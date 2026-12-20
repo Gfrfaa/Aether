@@ -11,6 +11,7 @@ const korean = {
   "Suggestions use only SkyFall’s own task history and procedures, never your screen or files. At most {count} a day.":
     "제안은 SkyFall 자체의 작업 기록과 절차만 사용하며, 화면이나 파일은 절대 사용하지 않습니다. 하루에 최대 {count}개입니다.",
   "Suggestion history": "제안 기록",
+  Notes: "메모",
   "SkyFall has a suggestion. Open Tasks to see it.":
     "SkyFall에 제안이 있습니다. 작업을 열어 확인하세요.",
   "Comes when SkyFall can run learned procedures":
@@ -1582,6 +1583,7 @@ const simplifiedChinese = {
   "Suggestions use only SkyFall’s own task history and procedures, never your screen or files. At most {count} a day.":
     "建议只使用 SkyFall 自己的任务记录和流程，绝不使用你的屏幕或文件。每天最多 {count} 条。",
   "Suggestion history": "建议记录",
+  Notes: "备注",
   "SkyFall has a suggestion. Open Tasks to see it.":
     "SkyFall 有一条建议。打开任务查看。",
   "Comes when SkyFall can run learned procedures":
@@ -3108,6 +3110,7 @@ const traditionalChinese = {
   "Suggestions use only SkyFall’s own task history and procedures, never your screen or files. At most {count} a day.":
     "建議只使用 SkyFall 自己的任務記錄和流程，絕不使用你的螢幕或檔案。每天最多 {count} 則。",
   "Suggestion history": "建議記錄",
+  Notes: "備註",
   "SkyFall has a suggestion. Open Tasks to see it.":
     "SkyFall 有一則建議。開啟工作查看。",
   "Comes when SkyFall can run learned procedures":

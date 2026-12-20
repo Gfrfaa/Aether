@@ -49,10 +49,18 @@ async function main() {
         `${program} started in ${startup} ms and transcribed 11 s in ${elapsed} ms`,
       );
       const child = server.child;
+      // For the Windows restart finding (TASKS.md): the program, how long the
+      // exit took to arrive, the exit code and how long the restart took.
+      const killed = performance.now();
       child.kill();
       while (server.url) await delay(20);
+      const exitMs = Math.round(performance.now() - killed);
+      const restart = performance.now();
       assert.match(await transcribe(clip, fetch, signal, "en"), /ask not/i);
       assert.notEqual(server.child.pid, child.pid);
+      console.log(
+        `${program} exit seen after ${exitMs} ms (code ${child.exitCode}, signal ${child.signalCode}); restarted and transcribed in ${Math.round(performance.now() - restart)} ms`,
+      );
     } finally {
       server.close();
     }

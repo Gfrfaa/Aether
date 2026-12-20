@@ -21,7 +21,7 @@ const journal = { tool: "volume.set", tier: 1, outcome: "done" };
 const task = { status: "done", startedAt: 5, tools: ["volume.set"], steps: 1 };
 const file = (dir) => path.join(dir, "store.json");
 
-test("the six collections exist and start empty", () => {
+test("the seven collections exist and start empty", () => {
   const store = open(folder());
   assert.deepEqual(store.names, [
     "tasks",
@@ -30,6 +30,7 @@ test("the six collections exist and start empty", () => {
     "journal",
     "suggestions",
     "playbooks",
+    "notes",
   ]);
   for (const n of store.names) assert.deepEqual(store.list(n), []);
 });
@@ -523,8 +524,8 @@ test("the store reaches no network or program, and no window or preload can reac
   }
 });
 
-// DM6: the playbooks collection came after the first stores were written. A
-// file from before it keeps every record and gains an empty collection; a
+// DM6: the playbooks collection (and M1's notes) came after the first stores
+// were written. A file from before them keeps every record and gains an empty collection; a
 // playbook step holds only a tool and one typed value.
 test("a store written before playbooks existed loads whole and gains them", () => {
   const dir = folder();
@@ -532,10 +533,12 @@ test("a store written before playbooks existed loads whole and gains them", () =
   assert.equal(a.add("journal", journal).ok, true);
   const raw = JSON.parse(fs.readFileSync(file(dir), "utf8"));
   delete raw.collections.playbooks;
+  delete raw.collections.notes;
   fs.writeFileSync(file(dir), JSON.stringify(raw));
   const b = open(dir);
   assert.equal(b.list("journal").length, 1);
   assert.deepEqual(b.list("playbooks"), []);
+  assert.deepEqual(b.list("notes"), []);
   assert.equal(
     fs.readdirSync(dir).some((name) => name.includes(".corrupt-")),
     false,
