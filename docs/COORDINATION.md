@@ -37,6 +37,7 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 | Agent | Files or area | Since | Task |
 | ----- | ------------- | ----- | ---- |
 | Claude | `app/main.js`, `test/windows-snap-wiring.test.js`, `test/fixtures/main-harness.js`, PRODUCT.md (bar placement) | 2026-12-20 | Wire `snapOnRelease` into the Windows bar setup |
+| Codex | DESIGN.md, docs/prompts/04-phase-2.md, docs/prompts/README.md, docs/phase-2-merge-review.md | 2026-12-20 | Review the merges and prepare the Windows pill design and build plan. Claude owns app code including the snap hook. |
 
 ## Next work (pick from here and claim it)
 
