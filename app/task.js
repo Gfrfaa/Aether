@@ -1,5 +1,6 @@
 const { createHmac, randomBytes, randomUUID } = require("node:crypto");
 const { appName, folders, normalizeShortcut, programs } = require("./commands");
+const { roleNames } = require("./roles");
 
 // One task record per request: what the person asked for, where it is and
 // what has already happened on their desktop. It is pure bookkeeping. It
@@ -470,6 +471,14 @@ class Task {
     this.seen = !this.resumed;
     // Screenshots sent to Claude for this task (LV2): counted, never kept.
     this.screenshots = 0;
+    // The role whose Claude request is in flight (7C, app/roles.js), for
+    // the task sheet only. It decides nothing.
+    this.role = null;
+  }
+  working(role) {
+    if (role != null && !roleNames.includes(role))
+      throw new TaskError("type", "Unknown role.");
+    this.role = this.done ? null : (role ?? null);
   }
   // One screenshot went to Claude for this task.
   screenshot() {
@@ -524,6 +533,7 @@ class Task {
       text = unconfirmed;
     this.status = next;
     this.reason = text;
+    if (terminal.has(next)) this.role = null;
     this.updated = this.now();
     if (terminal.has(next) && !this.signal.aborted)
       this.controller.abort(new TaskError(next.toLowerCase(), next));
@@ -1221,6 +1231,7 @@ class Tasks {
         lane: task.lane,
         status: task.status,
         reason: task.reason,
+        role: task.role,
         can: {
           stop: !task.done,
           pause:

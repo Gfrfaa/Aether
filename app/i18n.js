@@ -1064,6 +1064,20 @@ const korean = {
   Schedule: "예약",
   Schedules: "예약",
   "Run now": "지금 실행",
+  "Planning…": "계획 중…",
+  "Planner at work": "계획 담당이 작업 중",
+  "Doer at work": "실행 담당이 작업 중",
+  "Checker looking": "확인 담당이 보는 중",
+  "Claude’s checker looked at the screen and thinks it’s done.":
+    "Claude 확인 담당이 화면을 보고 끝난 것 같다고 합니다.",
+  "Claude’s checker looked at the screen and thinks it isn’t done.":
+    "Claude 확인 담당이 화면을 보고 아직 끝나지 않은 것 같다고 합니다.",
+  "Claude’s checker looked at the screen and can’t tell.":
+    "Claude 확인 담당이 화면을 봤지만 판단할 수 없다고 합니다.",
+  "Paused · This task made as many requests to Claude as it may. Ask to carry on.":
+    "일시 중지 · 이 작업은 Claude에 보낼 수 있는 요청을 모두 사용했습니다. 계속하려면 요청하세요.",
+  "Paused · This task took as long as it may. Ask to carry on.":
+    "일시 중지 · 이 작업은 허용된 시간을 모두 사용했습니다. 계속하려면 요청하세요.",
   Delete: "삭제",
   "To make a schedule, type it in the bar.": "예약을 만들려면 바에 입력하세요.",
   "Workflow {name}": "워크플로 {name}",
@@ -2176,6 +2190,20 @@ const simplifiedChinese = {
   Schedule: "计划",
   Schedules: "计划",
   "Run now": "立即运行",
+  "Planning…": "正在规划…",
+  "Planner at work": "规划者正在工作",
+  "Doer at work": "执行者正在工作",
+  "Checker looking": "检查者正在查看",
+  "Claude’s checker looked at the screen and thinks it’s done.":
+    "Claude 的检查者看了屏幕，认为已经完成。",
+  "Claude’s checker looked at the screen and thinks it isn’t done.":
+    "Claude 的检查者看了屏幕，认为还没有完成。",
+  "Claude’s checker looked at the screen and can’t tell.":
+    "Claude 的检查者看了屏幕，但无法判断。",
+  "Paused · This task made as many requests to Claude as it may. Ask to carry on.":
+    "已暂停 · 此任务已用完可发给 Claude 的请求次数。如需继续，请再次发出指令。",
+  "Paused · This task took as long as it may. Ask to carry on.":
+    "已暂停 · 此任务已用完允许的时间。如需继续，请再次发出指令。",
   Delete: "删除",
   "To make a schedule, type it in the bar.": "要创建计划，请在栏中输入。",
   "Workflow {name}": "工作流 {name}",
@@ -3285,6 +3313,20 @@ const traditionalChinese = {
   Schedule: "排程",
   Schedules: "排程",
   "Run now": "立即執行",
+  "Planning…": "正在規劃…",
+  "Planner at work": "規劃者正在工作",
+  "Doer at work": "執行者正在工作",
+  "Checker looking": "檢查者正在查看",
+  "Claude’s checker looked at the screen and thinks it’s done.":
+    "Claude 的檢查者看了螢幕，認為已經完成。",
+  "Claude’s checker looked at the screen and thinks it isn’t done.":
+    "Claude 的檢查者看了螢幕，認為還沒有完成。",
+  "Claude’s checker looked at the screen and can’t tell.":
+    "Claude 的檢查者看了螢幕，但無法判斷。",
+  "Paused · This task made as many requests to Claude as it may. Ask to carry on.":
+    "已暫停 · 此任務已用完可傳給 Claude 的請求次數。如需繼續，請再次發出指令。",
+  "Paused · This task took as long as it may. Ask to carry on.":
+    "已暫停 · 此任務已用完允許的時間。如需繼續，請再次發出指令。",
   Delete: "刪除",
   "To make a schedule, type it in the bar.": "要建立排程，請在列中輸入。",
   "Workflow {name}": "工作流程 {name}",

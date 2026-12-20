@@ -330,8 +330,11 @@ test("the queue's view for the task sheet: running, waiting, scheduled, finished
     "lane",
     "objective",
     "reason",
+    "role",
     "status",
   ]);
+  // Which role's Claude request is in flight (7C): none here.
+  assert.equal(row.role, null);
   assert.deepEqual(row.can, {
     stop: true,
     pause: true,

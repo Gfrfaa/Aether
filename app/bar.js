@@ -417,6 +417,13 @@ function showReply(text) {
 // buttons only name a task and an act; nothing here can approve a step. It
 // opens only when the person asked for it ("tasks"), and refreshes while it
 // is showing. Built from the sheet, rows and buttons the bar already has.
+// Which role's Claude request is in flight (Phase 7C), in words. It
+// decides nothing; it only says who is working.
+const roleLabels = {
+  planner: "Planner at work",
+  doer: "Doer at work",
+  checker: "Checker looking",
+};
 const taskGroups = [
   ["running", "Running"],
   ["waiting", "Waiting"],
@@ -483,7 +490,12 @@ function taskSheet(view) {
       sections.push(
         row(
           task.objective || tr("A task from before SkyFall restarted"),
-          typeof task.reason === "string" ? task.reason : "",
+          [
+            Object.hasOwn(roleLabels, task.role) && tr(roleLabels[task.role]),
+            typeof task.reason === "string" && task.reason,
+          ]
+            .filter(Boolean)
+            .join(" · "),
           controls(task),
         ),
       );
