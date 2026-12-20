@@ -7007,6 +7007,38 @@
               "win",
             ],
             [
+              "pill-learned",
+              "What SkyFall learned",
+              "After Stop, the task list shows the steps in words and the tier. Only the person’s own typed “save this as” and a name keeps it; Discard, the emergency stop or ten minutes drop it. Saved procedures list below with Delete.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("type", "save this as Save notes"),
+                    psheet(
+                      "Tasks",
+                      '<p class="sp2">New procedure</p><div class="ln"><div>Learned in notepad · 4 steps<small>Tier 1: clicks and types</small></div><span class="r"><button class="btn sec" data-pill="idle">Discard</button></span></div><p class="sp2">1. Type into a field: you fill this in each time.</p><p class="sp2">2. Click “File”.</p><p class="sp2">3. Click “Save as”. Then wait for a dialog.</p><p class="sp2">4. Click “Save”. Then wait for it to close.</p><p class="sp2">Type “save this as” and a name to keep it.</p><p class="sp2">Procedures</p><div class="ln"><div>Weekly report<small>6 steps in excel · Tier 1: clicks and types</small></div><span class="r"><button class="btn sec" data-pill="idle">Delete</button></span></div>',
+                    ),
+                  ),
+                ),
+              "win",
+            ],
+            [
+              "pill-learned-nothing",
+              "Nothing to repeat",
+              "A recording with only focus moves, or one stopped by the emergency stop, keeps nothing and says so.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("idle"),
+                    psheet(
+                      "SkyFall",
+                      '<p class="sp2">Nothing SkyFall can repeat was recorded. Nothing was saved.</p>',
+                    ),
+                  ),
+                ),
+              "win",
+            ],
+            [
               "pill-reply",
               "Reply",
               "A reply sheet keeps its title and exit visible while the body scrolls.",

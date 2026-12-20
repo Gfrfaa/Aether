@@ -2,14 +2,14 @@
 
 # Every screen
 
-135 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+137 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
 - [Permissions](#permissions) (5)
 - [Practice](#practice) (5)
 - [The bar](#the-bar) (11)
-- [The Windows pill](#the-windows-pill) (29)
+- [The Windows pill](#the-windows-pill) (31)
 - [Asking first](#asking-first) (8)
 - [On screen marks](#on-screen-marks) (4)
 - [Settings](#settings) (18)
@@ -377,6 +377,18 @@
 `pill-watching-paused` · Windows · Paused by itself for a password field, an excluded app or a Windows prompt, and says which. Stop stays.
 
 <img src="screens/pill-watching-paused.jpg" width="500" alt="Watching, paused" />
+
+### What SkyFall learned
+
+`pill-learned` · Windows · After Stop, the task list shows the steps in words and the tier. Only the person’s own typed “save this as” and a name keeps it; Discard, the emergency stop or ten minutes drop it. Saved procedures list below with Delete.
+
+<img src="screens/pill-learned.jpg" width="500" alt="What SkyFall learned" />
+
+### Nothing to repeat
+
+`pill-learned-nothing` · Windows · A recording with only focus moves, or one stopped by the emergency stop, keeps nothing and says so.
+
+<img src="screens/pill-learned-nothing.jpg" width="500" alt="Nothing to repeat" />
 
 ### Reply
 

@@ -25,6 +25,27 @@ const count = { t: "int", min: 0, max: 100000 };
 const yes = { t: "bool", required: true };
 // What a step's outcome was (app/task.js verdicts, and "interrupted").
 const outcomes = ["verified", "failed", "unverified", "changed", "interrupted"];
+// Kinds of control, as the recording helper names them (app/record/watch.js
+// `roles`; test/record-compile.test.js holds the two equal).
+const controlRoles = [
+  "button",
+  "link",
+  "tab",
+  "checkbox",
+  "radio",
+  "menuitem",
+  "menu",
+  "edit",
+  "document",
+  "combobox",
+  "list",
+  "listitem",
+  "tree",
+  "treeitem",
+  "window",
+  "toolbar",
+  "other",
+];
 
 // `cap` is the most records kept. `full` says what happens at the cap: the
 // oldest are dropped and counted, or the new record is refused (for what the
@@ -144,6 +165,41 @@ const collections = {
       tools: { t: "list", max: 40, of: tool },
       steps: count,
       approved: { t: "bool", required: true },
+      // A learned procedure (Phase 8C, app/record/procedures.js, LEARN-17):
+      // version 2 steps, the program's bare file name and the tier. Per step
+      // only its tool, the control's kind, short name and developer id, the
+      // input it fills ("input1"), its expected outcome and whether it asks
+      // or is a last resort. Never typed text, a title, a path or a time.
+      v: { t: "int", min: 1, max: 2 },
+      app: { t: "str", max: 64, re: /^[a-z0-9][a-z0-9_.-]{0,63}$/ },
+      tier: { t: "enum", values: ["read", "1", "2", "3"] },
+      plan: {
+        t: "rows",
+        max: 40,
+        of: {
+          tool: { ...tool, required: true },
+          role: { t: "enum", values: controlRoles, required: true },
+          name: { t: "str", max: 96 },
+          auto: { t: "str", max: 64, re: /^[A-Za-z0-9_.-]{1,64}$/ },
+          field: { t: "str", max: 6, re: /^input[1-9]$/ },
+          expect: { t: "enum", values: ["dialog", "window", "closed"] },
+          ask: { t: "bool" },
+          last: { t: "bool" },
+        },
+      },
+      inputs: {
+        t: "rows",
+        max: 9,
+        of: {
+          key: { t: "str", max: 6, re: /^input[1-9]$/, required: true },
+          role: {
+            t: "enum",
+            values: ["edit", "document", "combobox"],
+            required: true,
+          },
+          name: { t: "str", max: 96 },
+        },
+      },
     },
   },
   journal: {

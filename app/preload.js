@@ -118,7 +118,8 @@ function noticeTime(value) {
   );
 }
 
-// The task sheet's acts, and its schedule rows' (Phase 7D). main.js keeps
+// The task sheet's acts, its schedule rows' (Phase 7D) and the learned
+// preview's and procedures' (Phase 8C). main.js keeps
 // the same list and checks again.
 const taskActs = [
   "list",
@@ -134,6 +135,8 @@ const taskActs = [
   "sched-resume",
   "sched-delete",
   "sched-run",
+  "learn-discard",
+  "proc-delete",
 ];
 
 contextBridge.exposeInMainWorld("sky", {

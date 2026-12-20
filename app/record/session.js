@@ -19,8 +19,8 @@ const exclusions = require("../exclusions");
 //   end it, and the raw events are wiped at once. Stop and the limit hand
 //   back a draft (the meaning of what was done, no process ids, no timings
 //   finer than a tenth of a second) for the person to review; nothing here
-//   saves it, and there is no way to save from this module (8C does that,
-//   only after the person has seen it).
+//   saves it, and there is no way to save from this module (8C does that in
+//   ./procedures.js, only after the person has seen it).
 // - No picture is ever taken unless the person switched pictures on for this
 //   one recording, and then they live and die with the raw events.
 
@@ -82,6 +82,9 @@ function createRecording({
   clock = Date.now,
   timers = { setTimeout, clearTimeout },
   onChange = () => {},
+  // Stop and the time limit hand the draft here too (8C's preview), so a
+  // recording that ends by itself is not lost before the person sees it.
+  onDraft = () => {},
 } = {}) {
   let phase = "idle",
     app = null,
@@ -179,6 +182,10 @@ function createRecording({
     } catch {}
     app = null;
     changed({ ended: cause, steps: draft ? draft.events.length : 0 });
+    if (draft)
+      try {
+        onDraft(draft);
+      } catch {}
     return draft;
   }
 
