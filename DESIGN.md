@@ -4,7 +4,7 @@
 
 SkyFall stays near the edge of the desktop. At rest, the pill holds a small mark, a field labelled “Ask SkyFall” and a microphone button. Press Ctrl + Space to bring it forward. Typing works with the microphone off. As a task progresses, the middle of the pill changes from a request to a short account of what is happening. Stop stays at the trailing end.
 
-This is the Phase 2 design target from [the project brief, sections 13–15](docs/prompts/00-project-brief.md). The [screen catalogue](design/SCREENS.md) records the current prototype. Until each Windows screen is redrawn, use it for behavior and content. Preserve existing setup, provider choices, built-in commands, translations, replies, recording and recovery. The [original Opensky guide](docs/upstream/DESIGN.md) documents inherited surfaces outside the Windows redesign.
+This is the Phase 2 design target from [the project brief, sections 13–15](docs/prompts/00-project-brief.md). The [screen catalogue](design/SCREENS.md) records the current prototype. Until each Windows screen is redrawn, use it for behavior and content. Preserve existing setup, provider choices, built-in commands, translations, replies, recording and recovery. The [original Opensky guide](docs/upstream/DESIGN.md) documents inherited surfaces outside the Windows redesign. They keep the old look until the restyle in [RESTYLE.md](docs/overnight/RESTYLE.md) is built. The glass is ported from [glisse](THIRD-PARTY-NOTICES.md) (decision D12).
 
 ## Rules
 
@@ -33,7 +33,60 @@ Keep these numbers stable for reviews. The [product rules](PRODUCT.md) and [secu
 | Approval | Use the separate review window with the same material and aligned edges. Put the real action and consequence first. Preserve the refusal button, timer, long-text reading guard and trusted input checks. |
 | Settings | A separate, keyboard-accessible window with a clear title and back path. Preserve edits, pending permissions and shortcut recording. Closing it must leave the task and chosen pill position intact. |
 
-Use a neutral smoked-glass surface, a fine light rim and restrained depth. Keep surrounding desktop detail subdued. One muted accent may show activity. Reserve warning, recording and success colors for their meanings. Avoid decorative gradients, glows and animated backgrounds. Test over white, black, a busy wallpaper and a full-screen app. When transparency is unavailable, contrast is insufficient or the person requests less transparency, use an opaque surface. Respect Windows forced colors.
+## Liquid glass
+
+SkyFall is made of one material: **smoked liquid glass**. It is dark enough that white text passes over a white desktop (7 to 1 for the main text) and clear enough that the rim, the light and the motion read as glass. It replaces the inherited Opensky look (sky blue, clouds, mountains, the blue paper-plane mark). Nothing in the Windows design may use those colours, pictures or names. The one accent is `iris`, a soft violet used for activity, listening level and focus. The mark is a glass bead.
+
+The brief (section 13) wins over this file: minimal, soft transparency, subtle depth, natural springs, monochrome with a restrained accent. Do not add neon, big gradients or decorative animation.
+
+### What glass is made of
+
+Build every surface in this order. Names are in [tokens.json](design/tokens.json).
+
+| Layer | How | Tokens |
+| --- | --- | --- |
+| Frost | Blur and saturate what is behind. In the app Windows acrylic does this for separate windows. The capsule uses a plain tint if acrylic cannot be shaped | `glass-blur`, `glass-saturate`, `glass-bright` |
+| Tint | A top-to-bottom smoke gradient. Deeper at the bottom so the pill looks thick | `glass-top`, `glass-bottom` |
+| Rim | A 1.25 px ring lit from the top left. Its reflection lights the bottom right. A patch of it follows the pointer | `glass-rim`, `glass-rim-soft`, `glass-rim` width |
+| Edge | A 1 px line so glass is visible over black, and a faint warm and cool fringe on opposite edges | `glass-edge`, `glass-chroma-a`, `glass-chroma-b` |
+| Thickness | A soft inner glow at the edge, a lighter lower edge, a long drop shadow and a tight contact shadow | `glass-sheen`, `glass-drop`, `glass-contact` |
+| Specular | A soft highlight that rests at the top left and follows the pointer | `glass-spec` |
+| Lens | A bezel that bends the content **inside the window** by Snell’s law: the level wave, switch thumbs, slider knobs and the selected segment | `glass-bezel`, `glass-refraction`, `glass-curvature`, `glass-chroma`, `glass-specular` |
+
+### What glass cannot do
+
+A filter bends only what its own window draws. A transparent Electron window **cannot refract the desktop behind it**, and SkyFall never captures the desktop to fake it. So:
+
+- The capsule and sheets show frost, tint, rim, edge, thickness and light. They do not bend the desktop. Do not promise or draw refraction of the desktop.
+- Real refraction is used where the content is ours: the listening and speaking wave bends at the pill’s rim, and thumbs bend the track under them.
+- On Windows 11 the separate Settings and review windows may ask for `backgroundMaterial: "acrylic"`. It blurs the real desktop but fills the whole window rectangle with Windows’ own 8 DIP corners. It cannot be shaped into a capsule. Whether a capsule can use it is unproven: measure it on hardware. If not, the capsule uses the tint only and a higher tint.
+- Chromium supports `backdrop-filter: url(#filter)` with `feDisplacementMap`. Safari and Firefox do not matter here.
+
+### How glass reacts
+
+| Reaction | What happens | Stops |
+| --- | --- | --- |
+| Pointer light | The specular and the rim patch follow the pointer, updated at most once a frame | When the pointer leaves, the light settles at the top left |
+| Press | The control grows 6 px along its longer side, a ring spreads from the touch point (`ripple`, 520 ms) and it springs back a little past rest | After the spring settles |
+| Drag | While dragged the pill stretches along its way, up to 6%, and trails the pointer a few pixels. On release it springs back | After the spring settles |
+| Change of shape | The window jumps to its final size at once. The glass stretches along the move (up to 6%) and settles with a spring (stiffness 600, damping 46). Margins stay click-through | After the spring settles |
+| `listening` | The glass fills like a liquid. The wave rises to the right of the label and its height is the real microphone level. A flat line means silence | When listening ends |
+| `thinking` | A slow light crosses the glass inside it, one pass every 2.6 s, in iris | When thinking ends |
+| `executing` | Steady. A faint iris glow at the edge and no motion | |
+| `error` and refusal | A warm tint and two small swings of 4 px, 360 ms. The tint stays while the error does | After the swings |
+| Hover and focus | Hover lights the specular. Focus draws the 2 DIP iris outline, 3 DIP away | |
+
+One frame loop serves all springs. It runs only while something moves, at 60 frames per second at most, and stops when the window is hidden. At rest SkyFall draws nothing and uses almost no processor time. Animate only transform, opacity and the `scale` and `translate` properties. Never animate blur, filters or layout.
+
+### When glass steps back
+
+- **Reduced motion** (Windows animations off): static glass. No springs, no ring, no swings, no shimmer. The wave shows the level as a still shape and the tint still marks an error.
+- **Transparency off, more contrast or forced colors:** a solid `smoke-solid` surface with a 1 px outline. No blur, rim, light or lens.
+- **Light and dark desktops:** the tint is dark enough on both. Check white, black and a busy picture, and keep text at 4.5 to 1 (7 to 1 for the main text) over all three.
+- **Keyboard:** focus needs no hover. Press feedback also plays for Enter and Space, at least 120 ms.
+- **200% text:** the capsule grows into a rounded sheet. The glass layers stay inside the corners.
+
+Reduced motion, transparency and contrast are read from Windows at startup and when they change.
 
 The existing Windows `pill` radius is 8 DIP, so the floating capsule uses its own `capsule` token (fully rounded ends on every system). Keep regular Windows sheets and buttons on their own radii. Use the existing 4 DIP spacing scale, `label` for status, `caption` for secondary detail and `heading` for sheets. Use tabular digits for changing counts. Draw crisp, rounded icons on the existing 24-unit grid.
 
@@ -61,8 +114,8 @@ For example, “Open my budget” can become “Finding your budget”, “Openi
 - Snap once on release within 16 DIP of a work-area edge. Leave 7 DIP where space permits. Near the top center, align to the center too. Drag away to release the anchor. Keep a free placement free.
 - Recompute bounds on expansion, contraction, taskbar changes and monitor loss. Use the monitor containing the bar and account for negative origins. A fully disconnected placement returns to the primary work area. Moving the pill never chooses the screen to capture or control.
 - Show review on the task’s display. Align it to the pill only if both occupy the same display. Otherwise use the target’s top center. Clamp to the work area, including near the bottom.
-- The first visible response must appear within 100 ms of interaction. Aim for 60 frames per second. Start the new state immediately, then settle the shape with a short, damped spring. Let a new state interrupt motion. Never delay Stop, hide, focus restoration or revocation while waiting for animation.
-- Honor reduced motion at startup and when it changes. Switch directly between shapes, show a static activity cue and represent voice level without traveling motion. Stop drawing when hidden, paused or idle. Tear down active animation callbacks and listeners when their owner closes.
+- The first visible response must appear within 100 ms of interaction. Aim for 60 frames per second. Start the new state immediately, then settle the shape with the glass spring. Let a new state interrupt motion. Never delay Stop, hide, focus restoration or revocation while waiting for animation.
+- Honor reduced motion at startup and when it changes. Switch directly between shapes, show a static activity cue and represent voice level without traveling motion. Stop drawing when hidden, paused or idle. [Liquid glass](#liquid-glass) says what moves and what stops. Tear down active animation callbacks and listeners when their owner closes.
 
 ## Accessibility and language
 

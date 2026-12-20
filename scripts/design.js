@@ -7,7 +7,7 @@ const path = require("node:path");
 const root = path.join(__dirname, "..");
 const file = (...parts) => path.join(root, "design", ...parts);
 const read = (...parts) => fs.readFileSync(file(...parts), "utf8");
-const groups = ["color", "size", "space", "radius", "motion", "ease"];
+const groups = ["color", "size", "space", "radius", "motion", "ease", "glass"];
 
 function css(tokens) {
   const base = [];

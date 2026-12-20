@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Opensky design prototype</title>
+    <title>SkyFall design prototype</title>
     <style>
       /* tokens:start */
       /* Generated from design/tokens.json by `npm run design`. Do not edit. */
@@ -38,6 +38,21 @@
         --color-key-side: #7f9fc6;
         --color-daylight: #eef6ff;
         --color-on-light-2: #2b4a76;
+        --color-glass-top: #1c2030e0;
+        --color-glass-bottom: #0e111be4;
+        --color-glass-rim: #ffffffd9;
+        --color-glass-rim-soft: #ffffff40;
+        --color-glass-edge: #ffffff29;
+        --color-glass-sheen: #ffffff14;
+        --color-glass-spec: #ffffff66;
+        --color-glass-chroma-a: #7fe6ff8c;
+        --color-glass-chroma-b: #ff9ce68c;
+        --color-glass-drop: #02030a80;
+        --color-glass-contact: #02030a5c;
+        --color-glass-error: #ff8d8538;
+        --color-iris: #cbc1ff;
+        --color-iris-soft: #cbc1ff33;
+        --color-iris-deep: #6f5bd6;
         --size-display: 36px;
         --size-title: 26px;
         --size-heading: 17px;
@@ -65,7 +80,28 @@
         --motion-move: 400ms;
         --motion-arrive: 700ms;
         --motion-climb: 1400ms;
+        --motion-shimmer: 2600ms;
+        --motion-ripple: 520ms;
+        --motion-shake: 360ms;
         --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+        --ease-spring: cubic-bezier(0.34, 1.4, 0.64, 1);
+        --glass-blur: 24px;
+        --glass-saturate: 1.7;
+        --glass-bright: 1.06;
+        --glass-rim: 1.25px;
+        --glass-bezel: 12px;
+        --glass-refraction: 28;
+        --glass-curvature: 4;
+        --glass-chroma: 0.37;
+        --glass-specular: 1;
+        --glass-press-stiffness: 418;
+        --glass-press-damping: 29;
+        --glass-release-stiffness: 230;
+        --glass-release-damping: 24;
+        --glass-morph-stiffness: 600;
+        --glass-morph-damping: 46;
+        --glass-grow: 6;
+        --glass-squash: 0.06;
       }
       .win {
         --radius-window: 8px;
@@ -710,18 +746,221 @@
       .pset {
         font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
       }
+      /* liquid glass: smoked tint, a lit rim, a thick edge and light that follows the pointer */
       #dock.pillhost .glass,
       .rv.glass,
-      .pset.glass {
-        background: linear-gradient(
-          var(--color-smoke-top),
-          var(--color-smoke-bottom)
-        );
-        backdrop-filter: blur(24px) saturate(0.8);
+      .pset.glass,
+      .pmenu.glass,
+      .psheet.glass {
+        isolation: isolate;
+        background:
+          linear-gradient(var(--color-glass-sheen), transparent 48%),
+          linear-gradient(var(--color-glass-top), var(--color-glass-bottom));
+        backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate))
+          brightness(var(--glass-bright));
         box-shadow:
-          inset 0 1px 0 var(--color-fill-hover),
-          0 0 0 1px var(--color-line),
-          0 12px 28px -10px var(--color-shadow);
+          inset 0 0 0 1px var(--color-glass-edge),
+          inset 1.5px 1.5px 1px -1px var(--color-glass-chroma-a),
+          inset -1.5px -1.5px 1px -1px var(--color-glass-chroma-b),
+          inset 0 0 14px -3px var(--color-glass-rim-soft),
+          inset 0 -9px 12px -9px var(--color-glass-rim-soft),
+          0 16px 30px -12px var(--color-glass-drop),
+          0 2px 5px var(--color-glass-contact);
+      }
+      /* the rim: light from the top left, its reflection at the bottom right, and the pointer */
+      #dock.pillhost .glass::before,
+      .rv.glass::before,
+      .pset.glass::before,
+      .pmenu.glass::before,
+      .psheet.glass::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        padding: var(--glass-rim);
+        pointer-events: none;
+        z-index: 2;
+        background:
+          radial-gradient(
+            90px 60px at var(--lg-x, 18%) var(--lg-y, 0%),
+            var(--color-glass-rim),
+            transparent 72%
+          ),
+          linear-gradient(
+            135deg,
+            var(--color-glass-rim),
+            transparent 30%,
+            transparent 64%,
+            var(--color-glass-rim-soft)
+          );
+        -webkit-mask:
+          linear-gradient(#000 0 0) content-box,
+          linear-gradient(#000 0 0);
+        -webkit-mask-composite: xor;
+        mask:
+          linear-gradient(#000 0 0) content-box exclude,
+          linear-gradient(#000 0 0);
+      }
+      /* the specular: a soft highlight that rests top left and follows the pointer */
+      #dock.pillhost .glass::after,
+      .rv.glass::after,
+      .pset.glass::after,
+      .pmenu.glass::after,
+      .psheet.glass::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        pointer-events: none;
+        z-index: -1;
+        opacity: 0.35;
+        background: radial-gradient(
+          140px 70px at var(--lg-x, 18%) var(--lg-y, 0%),
+          var(--color-glass-spec),
+          transparent 70%
+        );
+        transition: opacity var(--motion-quick) var(--ease-out);
+      }
+      #dock.pillhost .glass[data-lit]::after,
+      .rv.glass[data-lit]::after,
+      .pset.glass[data-lit]::after,
+      .pmenu.glass[data-lit]::after,
+      .psheet.glass[data-lit]::after,
+      .pill.lit::after {
+        opacity: 1;
+      }
+      #dock.pillhost .glass,
+      .pmenu.glass,
+      .psheet.glass {
+        position: relative;
+      }
+      /* states: thinking shimmers inside, executing holds steady, errors tint and shake */
+      .pill .shim {
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        overflow: hidden;
+        pointer-events: none;
+        z-index: -1;
+      }
+      .pill .shim::before {
+        content: "";
+        position: absolute;
+        inset: 0 -50%;
+        background: linear-gradient(
+          100deg,
+          transparent 36%,
+          color-mix(in srgb, var(--color-iris) 42%, transparent) 50%,
+          transparent 64%
+        );
+        transform: translateX(0);
+      }
+      #dock.pillhost .pill.exec,
+      #dock.pillhost .pill.think {
+        box-shadow:
+          inset 0 0 0 1px var(--color-glass-edge),
+          inset 0 0 18px -4px var(--color-iris-soft),
+          inset 1.5px 1.5px 1px -1px var(--color-glass-chroma-a),
+          inset -1.5px -1.5px 1px -1px var(--color-glass-chroma-b),
+          0 16px 30px -12px var(--color-glass-drop),
+          0 2px 5px var(--color-glass-contact);
+      }
+      #dock.pillhost .pill.err {
+        background:
+          linear-gradient(var(--color-glass-error), var(--color-glass-error)),
+          linear-gradient(var(--color-glass-top), var(--color-glass-bottom));
+      }
+      @keyframes lgshake {
+        20% {
+          translate: -4px 0;
+        }
+        40% {
+          translate: 3px 0;
+        }
+        60% {
+          translate: -2px 0;
+        }
+        80% {
+          translate: 1px 0;
+        }
+      }
+      @keyframes lgring {
+        from {
+          transform: translate(-50%, -50%) scale(0.2);
+          opacity: 0.5;
+        }
+        to {
+          transform: translate(-50%, -50%) scale(1);
+          opacity: 0;
+        }
+      }
+      @media (prefers-reduced-motion: no-preference) {
+        html:not(.shots) .lg-shake {
+          animation: lgshake var(--motion-shake) var(--ease-out);
+        }
+        html:not(.shots) #stage:not(.rmo) .pill.think .shim::before {
+          animation: lgslide var(--motion-shimmer) ease-in-out infinite
+            alternate;
+        }
+      }
+      @keyframes lgslide {
+        from {
+          transform: translateX(-30%);
+        }
+        to {
+          transform: translateX(30%);
+        }
+      }
+      /* a press rings out from the point of contact */
+      .lg-rip {
+        position: absolute;
+        left: var(--lg-px, 50%);
+        top: var(--lg-py, 50%);
+        width: 140%;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        pointer-events: none;
+        background: radial-gradient(
+          circle,
+          transparent 52%,
+          var(--ring, var(--color-glass-spec)) 62%,
+          transparent 72%
+        );
+        transform: translate(-50%, -50%) scale(0.2);
+        opacity: 0;
+        animation: lgring var(--motion-ripple) var(--ease-out);
+      }
+      .snd,
+      .mic,
+      .stop,
+      .btn.pri {
+        --ring: color-mix(in srgb, var(--color-on-light) 45%, transparent);
+      }
+      .lg-rip.hold {
+        transform: translate(-50%, -50%) scale(0.6);
+        opacity: 0.9;
+        animation: none;
+      }
+      /* the level wave: drawn in the glass and bent at its rim */
+      .pill .lgw {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        border-radius: inherit;
+        pointer-events: none;
+        z-index: -1;
+      }
+      .pill .lgw .w1 {
+        fill: var(--color-iris);
+        fill-opacity: 0.34;
+        stroke: var(--color-iris);
+        stroke-width: 1.2px;
+        vector-effect: non-scaling-stroke;
+      }
+      .pill .lgw .w2 {
+        fill: var(--color-text);
+        fill-opacity: 0.12;
       }
       .pillhost .btn.pri,
       .rv .btn.pri {
@@ -826,7 +1065,7 @@
         display: inline-flex;
         align-items: center;
         gap: 5px;
-        color: var(--color-ice);
+        color: var(--color-iris);
         font-size: var(--size-caption);
         font-weight: 600;
       }
@@ -834,7 +1073,7 @@
         color: var(--color-text);
       }
       .pill .ind.mic svg {
-        color: var(--color-ice);
+        color: var(--color-iris);
       }
       .pill .ind svg {
         width: 16px;
@@ -858,7 +1097,7 @@
       .pill .lvl i {
         flex: 1;
         height: calc(var(--h) * 1%);
-        background: var(--color-ice);
+        background: var(--color-iris);
         border-radius: var(--radius-capsule);
       }
       .pill.speak .lvl i {
@@ -915,14 +1154,14 @@
       .psheet .kf,
       .rv :focus-visible,
       .rv .kf {
-        outline: 2px solid var(--color-ice);
+        outline: 2px solid var(--color-iris);
         outline-offset: 3px;
       }
       .pset :focus-visible {
         outline-offset: -3px;
       }
       #stage .pill input.t:is(:focus-visible, .kf) {
-        outline: 2px solid var(--color-ice);
+        outline: 2px solid var(--color-iris);
         outline-offset: 3px;
         border-radius: var(--radius-small);
       }
@@ -938,6 +1177,205 @@
         display: grid;
         justify-items: center;
         gap: var(--space-2);
+      }
+      /* glass controls: a lens that bends the track it sits on */
+      .pset .sw {
+        width: 52px;
+        height: 30px;
+        border-radius: var(--radius-capsule);
+        background: var(--color-glass-edge);
+        box-shadow:
+          inset 0 1px 3px var(--color-glass-contact),
+          0 0 0 1px var(--color-glass-edge);
+        transition: background var(--motion-move) var(--ease-out);
+      }
+      .pset .sw.on {
+        background: var(--color-iris-deep);
+      }
+      .pset .sw::after {
+        display: none;
+      }
+      .th {
+        position: absolute;
+        top: 2px;
+        left: 3px;
+        width: 38px;
+        height: 26px;
+        border-radius: var(--radius-capsule);
+        background: color-mix(in srgb, var(--color-text) 30%, transparent);
+        box-shadow:
+          inset 0 0 0 1px var(--color-glass-rim-soft),
+          inset 1px 1.5px 1px -1px var(--color-glass-rim),
+          inset -1px -1.5px 1px -1px var(--color-glass-chroma-b),
+          0 3px 7px -2px var(--color-glass-drop);
+        transition: transform var(--motion-move) var(--ease-spring);
+      }
+      .sw.on .th {
+        transform: translateX(11px);
+      }
+      .sld {
+        position: relative;
+        height: 30px;
+        margin: var(--space-1) 0;
+      }
+      .sld .tr {
+        position: absolute;
+        left: 0;
+        right: 0;
+        top: 12px;
+        height: 6px;
+        border-radius: var(--radius-capsule);
+        background: var(--color-glass-edge);
+        box-shadow: inset 0 1px 2px var(--color-glass-contact);
+      }
+      .sld .tr i {
+        display: block;
+        height: 100%;
+        width: calc(var(--v) * 1%);
+        border-radius: inherit;
+        background: var(--color-iris);
+      }
+      .sld .th {
+        top: 2px;
+        left: calc((100% - 38px) * var(--v) / 100);
+        width: 38px;
+        height: 26px;
+      }
+      .sg {
+        position: relative;
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        height: 36px;
+        border-radius: var(--radius-capsule);
+        background: var(--color-glass-contact);
+        box-shadow: inset 0 0 0 1px var(--color-glass-edge);
+        padding: 3px;
+      }
+      .sg span {
+        position: relative;
+        z-index: 1;
+        display: grid;
+        place-items: center;
+        font-size: var(--size-label);
+        color: var(--color-text-2);
+      }
+      .sg span.on {
+        color: var(--color-text);
+        font-weight: 600;
+      }
+      .sg .th {
+        top: 3px;
+        left: 3px;
+        width: calc((100% - 6px) / 3);
+        height: 30px;
+        transform: translateX(calc(var(--at) * 100%));
+      }
+      .pmenu {
+        width: 220px;
+        padding: var(--space-2) var(--space-1);
+        border-radius: var(--radius-sheet);
+        display: grid;
+        gap: 2px;
+        font-size: var(--size-label);
+      }
+      .pmenu div {
+        position: relative;
+        padding: 7px var(--space-3);
+        border-radius: var(--radius-control);
+        color: var(--color-text);
+      }
+      .pmenu div.on {
+        background: color-mix(in srgb, var(--color-text) 16%, transparent);
+        box-shadow:
+          inset 0 0 0 1px var(--color-glass-rim-soft),
+          inset 1px 1.5px 1px -1px var(--color-glass-rim);
+      }
+      .pmenu hr {
+        border: 0;
+        height: 1px;
+        margin: 3px var(--space-2);
+        background: var(--color-line);
+      }
+      .pset.gl .phd {
+        padding: var(--space-3) var(--space-4) 0;
+      }
+      .gl .grp {
+        display: grid;
+        gap: var(--space-2);
+      }
+      .gl .row {
+        display: flex;
+        align-items: center;
+        gap: var(--space-3);
+        justify-content: space-between;
+      }
+      .gl .cap {
+        font-size: var(--size-caption);
+        color: var(--color-text-2);
+      }
+      .gl .btns {
+        display: flex;
+        gap: var(--space-2);
+      }
+      .gl .btns .btn {
+        flex: 1;
+        height: 36px;
+        font-size: var(--size-label);
+        border-radius: var(--radius-capsule);
+        position: relative;
+        overflow: hidden;
+      }
+      .gl .btn.dng {
+        background: var(--color-glass-error);
+        color: var(--color-stop);
+        box-shadow: inset 0 0 0 1px var(--color-glass-edge);
+      }
+      .ghost {
+        position: absolute;
+        left: 280px;
+        top: 7px;
+        width: 240px;
+        height: 42px;
+        border-radius: var(--radius-capsule);
+        outline: 1.5px dashed var(--color-text-2);
+        z-index: 19;
+      }
+      .cursor {
+        filter: drop-shadow(0 1px 2px var(--color-glass-drop));
+      }
+      .pillhost .btn.sec,
+      .rv .btn.sec {
+        background: color-mix(in srgb, var(--color-text) 14%, transparent);
+        box-shadow:
+          inset 0 0 0 1px var(--color-glass-edge),
+          inset 1px 1.5px 1px -1px var(--color-glass-rim);
+      }
+      .pillhost .btn.pri,
+      .rv .btn.pri {
+        box-shadow:
+          inset 0 1px 0 var(--color-text),
+          inset 0 -5px 8px -5px var(--color-key-side),
+          0 4px 10px -4px var(--color-glass-drop);
+      }
+      .pillhost .rnd.mic,
+      .pillhost .rnd.snd,
+      .pillhost .rnd.stop {
+        box-shadow:
+          inset 0 1px 0 var(--color-text),
+          inset 0 -5px 8px -5px var(--color-key-side),
+          0 3px 8px -3px var(--color-glass-drop);
+      }
+      .pill,
+      .pillhost .btn,
+      .pillhost .rnd,
+      .pset .ln {
+        transform-origin: center;
+      }
+      .pill .rnd,
+      .pillhost .btn,
+      .pset .ln {
+        position: relative;
+        overflow: hidden;
       }
       /* sheets that hang below the pill, and the separate windows */
       .psheet,
@@ -1085,19 +1523,40 @@
       .pset .set button.ln .r .sw {
         margin: 0;
       }
-      .opq #dock.pillhost .glass {
+      .opq #dock.pillhost .glass,
+      .opq .pmenu.glass,
+      .opq .psheet.glass,
+      .opq .rv.glass,
+      .opq .pset.glass {
         background: var(--color-smoke-solid);
         backdrop-filter: none;
+        box-shadow:
+          inset 0 0 0 1px var(--color-outline),
+          0 6px 16px -8px var(--color-glass-drop);
+      }
+      .opq .glass::before,
+      .opq .glass::after,
+      .opq .pill .shim,
+      .opq .pill .lgw {
+        display: none;
       }
       @media (prefers-reduced-transparency: reduce),
         (prefers-contrast: more),
         (forced-colors: active) {
         #dock.pillhost .glass,
         .rv.glass,
-        .pset.glass {
+        .pset.glass,
+        .pmenu.glass,
+        .psheet.glass {
           background: var(--color-smoke-solid);
           backdrop-filter: none;
           outline: 1px solid var(--color-outline);
+        }
+        .glass::before,
+        .glass::after,
+        .pill .shim,
+        .pill .lgw {
+          display: none;
         }
       }
       .xl .pill,
@@ -1998,11 +2457,11 @@
       .ring {
         position: absolute;
         inset: -9px;
-        border: 3px solid var(--color-sky);
+        border: 3px solid var(--color-iris);
         border-radius: var(--radius-card);
         box-shadow:
-          0 0 0 5px #268bff33,
-          0 0 30px #268bff88;
+          0 0 0 5px var(--color-iris-soft),
+          0 0 24px var(--color-iris-soft);
         animation: ring 0.6s var(--ease-out);
         pointer-events: none;
         z-index: 3;
@@ -3387,7 +3846,7 @@
     <div id="fit">
       <div id="stage">
         <div id="menubar">
-          <b class="m">Opensky</b><span class="m">File</span
+          <b class="m">SkyFall</b><span class="m">File</span
           ><span class="m">Edit</span><span class="m">View</span
           ><span class="w" style="--c: #58b6ff"></span
           ><span class="w" style="--c: #e9eef6"></span
@@ -3397,9 +3856,9 @@
             class="w"
             id="tb"
             data-a="openbar"
-            aria-label="Opensky in the taskbar"
+            aria-label="SkyFall in the taskbar"
           ></button
-          ><button id="tray" data-a="tray" aria-label="Opensky menu">
+          ><button id="tray" data-a="tray" aria-label="SkyFall menu">
             <svg viewBox="14 22 98 78">
               <path fill="#fff" d="M18 87 65 29q4-5 7 1l37 57-38-24z" />
               <path fill="#ffffffa6" d="m38 95 33-24 23 17-24-6z" />
@@ -3438,6 +3897,7 @@
       </div>
       <div id="modes"></div>
     </div>
+    <script src="glass.js"></script>
     <script>
       // What someone typed shows as it is, never as markup.
       const plain = (value) =>
@@ -3447,7 +3907,7 @@
       const ICON =
         "data:image/svg+xml," +
         encodeURIComponent(
-          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs><linearGradient id="s" x2=".8" y2="1"><stop stop-color="#66d7ff"/><stop offset=".55" stop-color="#268bff"/><stop offset="1" stop-color="#3844df"/></linearGradient></defs><rect width="128" height="128" rx="32" fill="url(#s)"/><path fill="#fff" d="M18 87 65 29q4-5 7 1l37 57-38-24z"/><path fill="#b8ebff" d="m38 95 33-24 23 17-24-6z"/></svg>',
+          '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><defs><radialGradient id="g" cx=".32" cy=".26" r=".9"><stop stop-color="#fff"/><stop offset=".42" stop-color="#e4defe"/><stop offset="1" stop-color="#6f5bd6"/></radialGradient><linearGradient id="r" x2="1" y2="1"><stop stop-color="#fff" stop-opacity=".95"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".5"/></linearGradient></defs><circle cx="64" cy="64" r="60" fill="url(#g)"/><circle cx="64" cy="64" r="59" fill="none" stroke="url(#r)" stroke-width="2.5"/><ellipse cx="46" cy="36" rx="25" ry="13" fill="#fff" opacity=".6" transform="rotate(-28 46 36)"/></svg>',
         );
       const img = `<img src="${ICON}" alt="">`;
       const I = {
@@ -3773,7 +4233,7 @@
 
       /* ---------- pieces ---------- */
       const bar = (st, txt = "", o = {}) =>
-        `<div class="bar glass ${st}" style="--w:${o.w || (st === "listen" ? 264 : 300)}">${img}${st === "listen" ? `<canvas class="rw"></canvas><span class="t"></span><button class="rnd stop" data-a="stop" aria-label="Stop">${I.stop}</button>` : st === "talk" ? `<span class="t caret">${txt}</span><canvas class="rw" style="width:76px"></canvas>` : st === "work" ? `<span class="t">${txt}</span><span class="st go"></span><button class="rnd stop" data-a="stop" aria-label="Stop">${I.stop}</button>` : st === "rec" ? `<span class="rdot"></span><span class="t">${txt}</span><button class="rnd stop" data-a="stop" aria-label="Stop recording">${I.stop}</button>` : st === "hold" ? `<span class="t">${txt}</span><button class="btn pri" data-m="${o.m || "work"}">${o.b || "Carry on"}</button>` : st === "miss" ? `<span class="t">${txt}</span><button class="rnd mic" data-a="mic" aria-label="Start listening">${I.mic}</button>` : st === "wait" ? `<span class="t">${txt}</span>${S.voice ? '<canvas class="rw" style="width:76px"></canvas>' : ""}<button class="rnd stop" data-a="stop" aria-label="Stop">${I.stop}</button>` : st === "ok" ? `<span class="t">${txt}</span><span class="st ok" style="margin-right:8px"></span>` : `<input class="t ask1" aria-label="Ask Opensky" placeholder="${txt || "Ask Opensky…"}" autocomplete="off" spellcheck="false">${o.close ? `<button class="rnd" data-m="idle" aria-label="Close">${I.close}</button>` : ""}${o.gear ? `<button class="rnd gearb" data-a="settings" aria-label="Settings">${I.gear}</button>` : ""}<button class="rnd mic" data-a="mic" aria-label="Start listening">${I.mic}</button>`}</div>`;
+        `<div class="bar glass ${st}" style="--w:${o.w || (st === "listen" ? 264 : 300)}">${img}${st === "listen" ? `<canvas class="rw"></canvas><span class="t"></span><button class="rnd stop" data-a="stop" aria-label="Stop">${I.stop}</button>` : st === "talk" ? `<span class="t caret">${txt}</span><canvas class="rw" style="width:76px"></canvas>` : st === "work" ? `<span class="t">${txt}</span><span class="st go"></span><button class="rnd stop" data-a="stop" aria-label="Stop">${I.stop}</button>` : st === "rec" ? `<span class="rdot"></span><span class="t">${txt}</span><button class="rnd stop" data-a="stop" aria-label="Stop recording">${I.stop}</button>` : st === "hold" ? `<span class="t">${txt}</span><button class="btn pri" data-m="${o.m || "work"}">${o.b || "Carry on"}</button>` : st === "miss" ? `<span class="t">${txt}</span><button class="rnd mic" data-a="mic" aria-label="Start listening">${I.mic}</button>` : st === "wait" ? `<span class="t">${txt}</span>${S.voice ? '<canvas class="rw" style="width:76px"></canvas>' : ""}<button class="rnd stop" data-a="stop" aria-label="Stop">${I.stop}</button>` : st === "ok" ? `<span class="t">${txt}</span><span class="st ok" style="margin-right:8px"></span>` : `<input class="t ask1" aria-label="Ask SkyFall" placeholder="${txt || "Ask SkyFall…"}" autocomplete="off" spellcheck="false">${o.close ? `<button class="rnd" data-m="idle" aria-label="Close">${I.close}</button>` : ""}${o.gear ? `<button class="rnd gearb" data-a="settings" aria-label="Settings">${I.gear}</button>` : ""}<button class="rnd mic" data-a="mic" aria-label="Start listening">${I.mic}</button>`}</div>`;
       const dock = (h) => {
         const d = $("#dock");
         if (h == null) return d.classList.add("up");
@@ -3821,7 +4281,7 @@
       const V = {
         welcome() {
           view(
-            `<div class="demo in" style="display:grid;place-items:center"><div id="wb">${bar("talk", "Put my screenshots in a folder", { w: 420 })}</div></div>${copy("Your computer,<br>by voice", "Say what you want, or type it. Opensky sees your screen and does the clicking.")}${foot('<button class="btn pri" data-a="next">Set up Opensky</button>', false)}`,
+            `<div class="demo in" style="display:grid;place-items:center"><div id="wb">${bar("talk", "Put my screenshots in a folder", { w: 420 })}</div></div>${copy("Your computer,<br>by voice", "Say what you want, or type it. SkyFall sees your screen and does the clicking.")}${foot('<button class="btn pri" data-a="next">Set up SkyFall</button>', false)}`,
           );
           go(async () => {
             for (;;)
@@ -3859,7 +4319,7 @@
             );
           const no = off("mic") && mac();
           view(
-            `<div class="demo in" style="display:grid;place-items:center"><button class="micbig ${no ? "no" : ""}" data-a="${no ? "micset" : "askmic"}" aria-label="Turn on microphone">${I.mic}</button></div>${no ? copy("The microphone is off", "Wrong button? Easy to fix. macOS only asks once, so the switch is now in System Settings. Opensky will take you straight to it.") : copy("Let Opensky hear you", mac() ? "Press the button, then choose Allow when your Mac asks. Your speech turns into text right on this Mac." : "Press the button and start talking. Your speech turns into text right on this PC.")}${foot(`<button class="link" data-a="novoice" style="margin-right:10px">${no ? "Type instead" : "Continue without voice"}</button><button class="btn pri" data-a="${no ? "micset" : "askmic"}">${no ? "Open Microphone Settings" : "Turn on microphone"}</button>`)}`,
+            `<div class="demo in" style="display:grid;place-items:center"><button class="micbig ${no ? "no" : ""}" data-a="${no ? "micset" : "askmic"}" aria-label="Turn on microphone">${I.mic}</button></div>${no ? copy("The microphone is off", "Wrong button? Easy to fix. macOS only asks once, so the switch is now in System Settings. SkyFall will take you straight to it.") : copy("Let SkyFall hear you", mac() ? "Press the button, then choose Allow when your Mac asks. Your speech turns into text right on this Mac." : "Press the button and start talking. Your speech turns into text right on this PC.")}${foot(`<button class="link" data-a="novoice" style="margin-right:10px">${no ? "Type instead" : "Continue without voice"}</button><button class="btn pri" data-a="${no ? "micset" : "askmic"}">${no ? "Open Microphone Settings" : "Turn on microphone"}</button>`)}`,
           );
         },
         listen() {
@@ -3878,7 +4338,7 @@
           const row = (id, n, s) =>
             `<div class="ln"><span class="st" id="${id}"></span><div>${n}<small>${s}</small></div><span class="r" id="${id}r"></span></div>`;
           view(
-            `${copy("Connecting ChatGPT", "Opensky handles each of these for you.", "top")}<div class="card glass in d2">${row("a", "Add the ChatGPT connector", "A small helper from OpenAI")}${row("b", "Sign in", "Opens in your browser")}${row("c", "Pick the best model on your plan", "Needs to see the screen and answer quickly")}</div>${foot('<button class="btn pri" id="nx" data-a="next" disabled>Continue</button>')}`,
+            `${copy("Connecting ChatGPT", "SkyFall handles each of these for you.", "top")}<div class="card glass in d2">${row("a", "Add the ChatGPT connector", "A small helper from OpenAI")}${row("b", "Sign in", "Opens in your browser")}${row("c", "Pick the best model on your plan", "Needs to see the screen and answer quickly")}</div>${foot('<button class="btn pri" id="nx" data-a="next" disabled>Continue</button>')}`,
           );
           go(async () => {
             await sleep(500);
@@ -3905,7 +4365,7 @@
           S.liveOk = S.live = false;
           $("#view h1").textContent = "ChatGPT is connected";
           $("#view .sub").textContent =
-            "Opensky picked Terra. If a better fit appears on your plan, you’ll get a suggestion.";
+            "SkyFall picked Terra. If a better fit appears on your plan, you’ll get a suggestion.";
           $("#nx").disabled = false;
         },
         local() {
@@ -3935,7 +4395,7 @@
         },
         key() {
           view(
-            `${copy("Paste your API key", "Opensky works out who it’s from and suggests a model. You’ll find more in Settings.", "top")}<div class="card glass in d2"><div class="keyw"><input class="key" id="k" aria-label="API key" placeholder="Paste a key" autocomplete="off" spellcheck="false"><span class="tag" id="tag"></span></div><div class="safe" id="safe"></div><div id="kb"></div></div><div class="foot in d3"><button class="back" data-a="back" aria-label="Back">${I.back}</button>${[
+            `${copy("Paste your API key", "SkyFall works out who it’s from and suggests a model. You’ll find more in Settings.", "top")}<div class="card glass in d2"><div class="keyw"><input class="key" id="k" aria-label="API key" placeholder="Paste a key" autocomplete="off" spellcheck="false"><span class="tag" id="tag"></span></div><div class="safe" id="safe"></div><div id="kb"></div></div><div class="foot in d3"><button class="back" data-a="back" aria-label="Back">${I.back}</button>${[
               ["Google", "AIza-sample-key"],
               ["OpenAI", "sk-proj-sample-key"],
               ["OpenRouter", "sk-or-sample-key"],
@@ -4014,7 +4474,7 @@
             return `<${tag} class="ln" ${on ? "" : `data-p="${k}"`} style="padding:20px 0"><span class="st ${on ? "ok" : P[k] === false ? "no" : ""}" style="width:30px;height:30px"></span><div style="font-size:var(--size-heading);font-weight:600">${t}<small style="font-weight:450">${P[k] === false ? x : d}</small></div><span class="r">${on ? "On" : '<span class="btn sec sm">Turn on</span>'}</span></${tag}>`;
           };
           view(
-            `${copy(all ? "You’re in control" : some ? "Some access is still off" : "Let Opensky help on screen", all ? "Say or press Stop at any time to end what Opensky is doing." : some ? "You can turn it on now, or carry on and do it later." : mac() ? "macOS asks you to allow two things. Drag Opensky into each list and you’re done." : "Your desktop asks once. Pick a screen, turn on remote interaction, then press Share.", "top")}<div class="card glass in d2">${r("ctl", "Click and type", "Only when you ask for something", "Off. Opensky can explain and point, but can’t click.")}${r("scr", "See your screen", "To find the right button, and to check its work", "Off. Opensky can’t find things on your screen.")}</div>${foot(all ? next : some ? '<button class="btn sec" data-a="next">Continue for now</button>' : '<button class="link" data-a="noaccess" style="margin-right:10px">Not now</button><button class="btn pri" data-a="sys">' + (mac() ? "Open System Settings" : "Choose a screen") + "</button>")}`,
+            `${copy(all ? "You’re in control" : some ? "Some access is still off" : "Let SkyFall help on screen", all ? "Say or press Stop at any time to end what SkyFall is doing." : some ? "You can turn it on now, or carry on and do it later." : mac() ? "macOS asks you to allow two things. Drag SkyFall into each list and you’re done." : "Your desktop asks once. Pick a screen, turn on remote interaction, then press Share.", "top")}<div class="card glass in d2">${r("ctl", "Click and type", "Only when you ask for something", "Off. SkyFall can explain and point, but can’t click.")}${r("scr", "See your screen", "To find the right button, and to check its work", "Off. SkyFall can’t find things on your screen.")}</div>${foot(all ? next : some ? '<button class="btn sec" data-a="next">Continue for now</button>' : '<button class="link" data-a="noaccess" style="margin-right:10px">Not now</button><button class="btn pri" data-a="sys">' + (mac() ? "Open System Settings" : "Choose a screen") + "</button>")}`,
           );
         },
         shortcut() {
@@ -4072,7 +4532,7 @@
             dock(
               sheet(
                 bar("idle"),
-                `<b style="font-size:var(--size-heading)">${see ? "Opensky can’t see your screen" : "Opensky isn’t allowed to click"}</b><p style="color:var(--color-text-2);margin:4px 0 16px">Turn on “${see ? "See your screen" : "Click and type"}” and it will finish this for you.</p><div style="display:flex;gap:9px"><button class="btn sec" style="flex:1" data-a="later">Not now</button><button class="btn pri" style="flex:1" data-p="${miss}">Turn on</button></div>`,
+                `<b style="font-size:var(--size-heading)">${see ? "SkyFall can’t see your screen" : "SkyFall isn’t allowed to click"}</b><p style="color:var(--color-text-2);margin:4px 0 16px">Turn on “${see ? "See your screen" : "Click and type"}” and it will finish this for you.</p><div style="display:flex;gap:9px"><button class="btn sec" style="flex:1" data-a="later">Not now</button><button class="btn pri" style="flex:1" data-p="${miss}">Turn on</button></div>`,
               ),
             );
             return;
@@ -4108,7 +4568,7 @@
               '<span class="ring"><b>Click this one</b></span>',
             );
             dock(bar("ok", "It’s on the left", { w: 270 }));
-            c = ["There it is", "Click it yourself, or ask Opensky to do it."];
+            c = ["There it is", "Click it yourself, or ask SkyFall to do it."];
           }
           if (p === 2) {
             dock(bar("work", "Finding your screenshots", { w: 380 }));
@@ -4162,7 +4622,7 @@
         ready() {
           dock();
           view(`<img class="logo" src="${ICON}" alt="">
-  <div class="sum in d3">${S.voice ? `<span><i class="st ok"></i>Voice ${S.live ? "through " + S.ai : "on " + here()}</span>` : '<button data-a="fixvoice"><i class="st no"></i>Voice is off. <u>Turn on</u></button>'}<span><i class="st ok"></i>${S.ai || "ChatGPT"}</span>${S.os === "win" ? "" : off("ctl") || off("scr") ? `<button data-p="${off("ctl") ? "ctl" : "scr"}"><i class="st no"></i>Screen access is off. <u>Turn on</u></button>` : '<span><i class="st ok"></i>Screen access</span>'}<span><i class="st ok"></i>${keyName()}</span></div>${copy("Opensky is ready", `Press ${mac() ? "Control" : "Ctrl"} + Space whenever you need it. It’s also in your ${mac() ? "menu bar and Dock" : "tray and taskbar"}.`)}${foot(`<button class="tog" data-a="login" role="switch" aria-checked="${S.login}"><span class="sw ${S.login ? "on" : ""}"></span>Open at login</button><button class="btn pri" data-a="next" style="margin-left:10px">Start using Opensky</button>`)}`);
+  <div class="sum in d3">${S.voice ? `<span><i class="st ok"></i>Voice ${S.live ? "through " + S.ai : "on " + here()}</span>` : '<button data-a="fixvoice"><i class="st no"></i>Voice is off. <u>Turn on</u></button>'}<span><i class="st ok"></i>${S.ai || "ChatGPT"}</span>${S.os === "win" ? "" : off("ctl") || off("scr") ? `<button data-p="${off("ctl") ? "ctl" : "scr"}"><i class="st no"></i>Screen access is off. <u>Turn on</u></button>` : '<span><i class="st ok"></i>Screen access</span>'}<span><i class="st ok"></i>${keyName()}</span></div>${copy("SkyFall is ready", `Press ${mac() ? "Control" : "Ctrl"} + Space whenever you need it. It’s also in your ${mac() ? "menu bar and Dock" : "tray and taskbar"}.`)}${foot(`<button class="tog" data-a="login" role="switch" aria-checked="${S.login}"><span class="sw ${S.login ? "on" : ""}"></span>Open at login</button><button class="btn pri" data-a="next" style="margin-left:10px">Start using SkyFall</button>`)}`);
         },
         daily(m = "idle") {
           const k = { traymenu: "tray", dockmenu: "dock" }[m];
@@ -4233,7 +4693,7 @@
               dock(
                 sheet(
                   bar("idle"),
-                  `<b style="font-size:var(--size-heading)">Opensky can’t hear you</b><p style="color:var(--color-text-2);margin:4px 0 16px">The microphone was turned off in ${mac() ? "System Settings" : "Windows Settings"}. You can still type.</p><div style="display:flex;gap:9px"><button class="btn sec" style="flex:1" data-m="idle">Type instead</button><button class="btn pri" style="flex:1" data-a="micset">Turn on</button></div>`,
+                  `<b style="font-size:var(--size-heading)">SkyFall can’t hear you</b><p style="color:var(--color-text-2);margin:4px 0 16px">The microphone was turned off in ${mac() ? "System Settings" : "Windows Settings"}. You can still type.</p><div style="display:flex;gap:9px"><button class="btn sec" style="flex:1" data-m="idle">Type instead</button><button class="btn pri" style="flex:1" data-a="micset">Turn on</button></div>`,
                 ),
               ),
             settings: () => dock(PAGES[S.page || "main"]()),
@@ -4253,7 +4713,7 @@
             getting: () =>
               dock(
                 note(
-                  "Getting Opensky 0.10",
+                  "Getting SkyFall 0.10",
                   "You can keep working.",
                   "",
                   '<div class="up1"><i style="width:42%"></i></div>',
@@ -4262,7 +4722,7 @@
             asksless: () =>
               dock(
                 note(
-                  "Opensky asks less now",
+                  "SkyFall asks less now",
                   "It checks with you only when it matters, like before paying or deleting. You can go back to approving every step.",
                   b1("Change", 'data-go="settings:ask"') +
                     b2("OK", 'data-m="idle"'),
@@ -4271,7 +4731,7 @@
             checks: () =>
               dock(
                 note(
-                  "Opensky keeps itself up to date",
+                  "SkyFall keeps itself up to date",
                   "Once a day, it gets new versions from GitHub and installs them when you quit. GitHub sees your internet address, but nothing you say or do.",
                   b1("Turn off", 'data-checks="off"') +
                     b2("Keep on", 'data-checks="on"'),
@@ -4280,7 +4740,7 @@
             update: () =>
               dock(
                 note(
-                  "Opensky 0.10 is ready",
+                  "SkyFall 0.10 is ready",
                   "It restarts in a few seconds and keeps your settings.",
                   b1("Later", 'data-m="idle"') + b2("Restart", 'data-m="idle"'),
                 ),
@@ -4288,7 +4748,7 @@
             elsewhere: () =>
               dock(
                 note(
-                  "Opensky 0.10 is available",
+                  "SkyFall 0.10 is available",
                   "This copy can’t update itself. Download the new one.",
                   b1("Later", 'data-m="idle"') +
                     b2("View release", 'data-m="idle"'),
@@ -4344,7 +4804,7 @@
               dock(
                 note(
                   "Did that work?",
-                  "Opensky clicked, but nothing on screen changed. It stopped so it doesn’t click twice.",
+                  "SkyFall clicked, but nothing on screen changed. It stopped so it doesn’t click twice.",
                   b1("Stop", 'data-m="idle"') +
                     b2("Look again", 'data-m="work"'),
                 ),
@@ -4353,7 +4813,7 @@
               dock(
                 note(
                   "Windows protects this window",
-                  "It’s running as administrator, so Opensky can’t click here. You can do this step, then carry on.",
+                  "It’s running as administrator, so SkyFall can’t click here. You can do this step, then carry on.",
                   b1("Stop", 'data-m="idle"') + b2("Carry on", 'data-m="work"'),
                 ),
               ),
@@ -4361,7 +4821,7 @@
               dock(
                 note(
                   "Message cancelled",
-                  "Opensky waits 24 seconds, then cancels to be safe.",
+                  "SkyFall waits 24 seconds, then cancels to be safe.",
                   b1("Discard", 'data-m="idle"') +
                     b2("Ask me again", 'data-m="approve"'),
                 ),
@@ -4370,7 +4830,7 @@
               go(() =>
                 yesno(
                   "Share this sheet with Sam?",
-                  "Opensky will click “Send” in Google Sheets. Sam will be able to edit.",
+                  "SkyFall will click “Send” in Google Sheets. Sam will be able to edit.",
                   "Cancel",
                   '<div class="pic"><u>Send<span class="ring"></span></u></div>',
                   "Shared with Sam",
@@ -4513,6 +4973,8 @@
         '<button class="rnd gearb" data-a="settings" aria-label="Settings">' +
         I.gear +
         "</button>";
+      const pwaveglass = (level) =>
+        `<svg class="lgw" viewBox="0 0 280 42" preserveAspectRatio="none" aria-hidden="true" data-level="${level}"><path class="w2"/><path class="w1"/></svg>`;
       const PW = {
         idle: 240,
         type: 320,
@@ -4535,13 +4997,13 @@
           type: () =>
             `<input class="t" aria-label="Ask SkyFall" value="${text}" autocomplete="off" spellcheck="false">${pgear}<button class="rnd snd" data-a="send" aria-label="Send">${I.send}</button>`,
           listen: () =>
-            `<span class="ind mic">${I.mic}Listening</span><span class="t"></span>${pwave([14, 25, 37, 22, 58, 94, 68, 35, 48, 78, 56, 23, 41, 28, 14])}${pstop()}`,
+            `${pwaveglass(0.7)}<span class="ind mic">${I.mic}Listening</span><span class="t"></span>${pstop()}`,
           think: () =>
-            `${pcap}<span class="t">${text}</span><span class="st go"></span>${pstop()}`,
+            `<i class="shim"></i>${pcap}<span class="t">${text}</span><span class="st go"></span>${pstop()}`,
           exec: () =>
             `${pcap}<span class="t">${text}</span><span class="n">${o.step || ""}</span><span class="st go"></span>${pstop()}`,
           speak: () =>
-            `<span class="ind">${PI.spk}</span><span class="t">${text || "Speaking"}</span>${pwave([13, 26, 61, 80, 56, 27, 45, 70, 94, 69, 41, 59, 38, 25, 14])}${pstop("Stop speaking")}`,
+            `${pwaveglass(0.55)}<span class="ind">${PI.spk}</span><span class="t">${text || "Speaking"}</span>${pstop("Stop speaking")}`,
           wait: () =>
             `<span class="warn">${PI.clock}</span><span class="t">${text || "Waiting for you"}</span>${pstop()}`,
           hold: () =>
@@ -4567,6 +5029,17 @@
         `<button class="btn pri" data-pill="${a}">${l}</button>`;
       /* the person's desktop with the pill docked at the top. o.bg is "light" or
    "dark", o.opq the opaque fallback, o.rmo reduced motion, o.xl 200% text */
+      const arrow =
+        '<svg class="cursor" viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 2l15 11-7 1-3 7z" fill="#fff" stroke="#000" stroke-width="1.5" stroke-linejoin="round"/></svg>';
+      const glassWin = () =>
+        `<div class="pset gl glass" role="dialog" aria-label="Glass controls" style="margin-left:-370px;top:64px"><div class="phd"><b class="sh">Glass controls</b></div><div class="pb"><div class="grp"><div class="row"><span>Switch, off and on</span><span style="display:flex;gap:12px"><span class="sw"><i class="th"></i></span><span class="sw on"><i class="th"></i></span></span></div><div class="row"><span>Voice volume</span><span class="cap">62%</span></div><div class="sld" style="--v: 62"><span class="tr"><i></i></span><i class="th"></i></div><div class="row"><span>Replies</span></div><div class="sg" style="--at: 1"><i class="th"></i><span>Short</span><span class="on">Default</span><span>Full</span></div><div class="btns"><button class="btn sec">Cancel</button><button class="btn pri">Save</button><button class="btn dng">Delete</button></div><p class="cap">Switches, sliders and the selected segment are lenses: they bend the track under them.</p></div></div></div><div class="pmenu glass" role="menu" aria-label="Pill menu" style="position:absolute;left:450px;top:64px;z-index:21"><div role="menuitem">Ask SkyFall</div><div role="menuitem" class="on">Start listening</div><hr><div role="menuitem">Settings</div><div role="menuitem">Move to the top</div><hr><div role="menuitem">Quit SkyFall</div></div>`;
+      const WALLS = {
+        bloom:
+          "radial-gradient(60% 70% at 16% 18%, #7a5cff 0, transparent 62%), radial-gradient(55% 60% at 88% 22%, #14b8c4 0, transparent 64%), radial-gradient(75% 70% at 58% 100%, #ff6f9a 0, transparent 62%), #16132e",
+        light: "#ffffff",
+        dark: "#000000",
+        busy: "repeating-conic-gradient(from 20deg at 30% 40%, #f2c14e 0 12deg, #2a9d8f 12deg 24deg, #e76f51 24deg 36deg, #264653 36deg 48deg)",
+      };
       function pillScene(html, o = {}) {
         at("daily");
         V.daily("idle");
@@ -4574,25 +5047,52 @@
         st.toggle("opq", !!o.opq);
         st.toggle("rmo", still || !!o.rmo);
         st.toggle("xl", !!o.xl);
-        if (o.bg) {
-          $("#wall").style.display = "none";
-          $("#night").style.display = "none";
-          $("#daily").style.background =
-            o.bg === "light"
-              ? "var(--color-primary)"
-              : "var(--color-smoke-bottom)";
-          $("#desk").innerHTML = "";
-        }
+        // The sky is gone: every scene is a plain Windows wallpaper.
+        $("#wall").style.display = "none";
+        $("#night").style.display = "none";
+        $("#daily").style.background = WALLS[o.bg || "bloom"];
+        if (o.bg) $("#desk").innerHTML = "";
         $("#dock").classList.add("pillhost");
         dock(html);
         talk = false;
         if (o.over) $("#over").innerHTML = o.over;
         pillTimers();
+        pillGlass(o);
+      }
+      // Behaviour of the glass: light follows the pointer, controls answer a press,
+      // the level wave bends at the rim. All of it stops when nothing moves.
+      function pillGlass(o) {
+        $$(".pillhost .glass, .rv, .pset").forEach(SkyGlass.light);
+        $$(".pill .rnd, .pillhost .btn, .rv .btn, .pset .ln").forEach(
+          SkyGlass.press,
+        );
+        $$(".pset .th").forEach((th) =>
+          SkyGlass.lens(th, { behind: true, scale: 0.5 }),
+        );
+        $$(".pill .lgw").forEach((svg) => {
+          SkyGlass.wave(svg, +svg.dataset.level, 0.6);
+          SkyGlass.lens(svg, { scale: 0.5 });
+        });
+        if (o.lit) {
+          const p = $(".pill");
+          p.dataset.lit = "";
+          p.style.setProperty("--lg-x", o.lit[0]);
+          p.style.setProperty("--lg-y", o.lit[1]);
+        }
+        if (o.press) {
+          const b = $(o.press);
+          b.dataset.pressed = "";
+          b.style.setProperty("--lg-px", "70%");
+          b.style.setProperty("--lg-py", "60%");
+          b.insertAdjacentHTML("beforeend", '<i class="lg-rip hold"></i>');
+          b.style.scale = "1.12";
+        }
+        if (o.squash) $(".pill").style.scale = o.squash;
       }
       const pstack = (...p) => `<div class="pstack">${p.join("")}</div>`;
       /* a settings row that is its own switch: one action, one Tab stop */
       const prow = (a, b, on) =>
-        `<button class="ln" role="switch" aria-checked="${on}"><div>${a}${b ? `<small>${b}</small>` : ""}</div><span class="r"><span class="sw ${on ? "on" : ""}"></span></span></button>`;
+        `<button class="ln" role="switch" aria-checked="${on}"><div>${a}${b ? `<small>${b}</small>` : ""}</div><span class="r"><span class="sw ${on ? "on" : ""}"><i class="th"></i></span></span></button>`;
       // Navigation is local to the prototype. No command, audio or review
       // message leaves this page. Discard pending transitions on navigation.
       let pillTimer;
@@ -4734,7 +5234,7 @@
             .map((c) => `<span style="--c:${c}"></span>`)
             .join("") +
           (inDock()
-            ? `<button id="dk1" data-a="openbar" aria-label="Opensky in the Dock">${img}</button>`
+            ? `<button id="dk1" data-a="openbar" aria-label="SkyFall in the Dock">${img}</button>`
             : "") +
           '<span style="--c:linear-gradient(#c8d2e0,#8593a8)"></span>';
         for (const e of [$("#tray"), $("#tb"), $("#dk1")])
@@ -4754,10 +5254,10 @@
             `<button data-a="${a}">${l}${x ? `<span>${x}</span>` : ""}</button>`;
         m.innerHTML =
           (k === "tray"
-            ? `<div class="top">${img}<div><b>Opensky</b><small style="--f:${f}">${t}</small></div></div>${off("mic") ? '<button class="fix" data-a="micset">Turn on microphone</button>' : ""}`
+            ? `<div class="top">${img}<div><b>SkyFall</b><small style="--f:${f}">${t}</small></div></div>${off("mic") ? '<button class="fix" data-a="micset">Turn on microphone</button>' : ""}`
             : "") +
           (busy ? it("stop", "Stop") : "") +
-          it("openbar", "Ask Opensky", keyName()) +
+          it("openbar", "Ask SkyFall", keyName()) +
           (S.mode === "listen"
             ? it("stop", "Stop listening")
             : busy || off("mic")
@@ -4767,7 +5267,7 @@
           it("settings", "Settings…", mac() ? "⌘ ," : "") +
           (k === "tray" ? it("upd", "Check for updates") : "") +
           "<hr>" +
-          it("quit", "Quit Opensky", mac() && k === "tray" ? "⌘ Q" : "");
+          it("quit", "Quit SkyFall", mac() && k === "tray" ? "⌘ Q" : "");
         m.hidden = false;
         const b = $(
             k === "tray" ? "#tray" : mac() ? "#dk1" : "#tb",
@@ -4794,7 +5294,7 @@
       }
       function gnome() {
         $("#over").innerHTML =
-          `<div class="sheetbg"><div class="gno"><b>Share your screen</b><p>Opensky wants to see and control your screen.</p><div class="sc1"><button aria-pressed="true"><i></i>Built-in display</button><button aria-pressed="false" disabled style="opacity:.5"><i style="opacity:.4"></i>No second display</button></div><label>Allow Remote Interaction<button class="sw on" id="ri" aria-label="Allow Remote Interaction"></button></label><div class="two">${b1("Cancel", 'data-a="gno"')}${b2("Share", 'data-a="gyes"')}</div></div></div>`;
+          `<div class="sheetbg"><div class="gno"><b>Share your screen</b><p>SkyFall wants to see and control your screen.</p><div class="sc1"><button aria-pressed="true"><i></i>Built-in display</button><button aria-pressed="false" disabled style="opacity:.5"><i style="opacity:.4"></i>No second display</button></div><label>Allow Remote Interaction<button class="sw on" id="ri" aria-label="Allow Remote Interaction"></button></label><div class="two">${b1("Cancel", 'data-a="gno"')}${b2("Share", 'data-a="gyes"')}</div></div></div>`;
         $("#ri").onclick = (e) => {
           e.stopPropagation();
           e.currentTarget.classList.toggle("on");
@@ -4863,9 +5363,9 @@
         main() {
           const bad = off("mic") || off("ctl") || off("scr");
           return `<div class="glass sheet">${bar("idle", "", { close: 1 })}<div class="set in">${link("Your AI", S.ai + ", " + plain(S.model), "", 'data-pg="ai"')}${link("Voice", !S.voice ? "Off" : S.live || (S.ai === "ChatGPT" && S.set.away) ? "Heard by " + S.ai : "Turned into text on " + here(), "", 'data-pg="voice"')}${link("Ask before", ["Moving, sending, buying, deleting", "Every click and keystroke", "Never asks"][S.set.ask || 0], "", 'data-pg="ask"')}${link("Access", bad ? '<span style="color:var(--color-warn)">Something is off</span>' : "Everything is on", "", 'data-pg="access"')}${link("Shortcut", S.set.keys || keyName(), "", 'data-pg="keys"')}${line(
-            "Show Opensky in",
+            "Show SkyFall in",
             "",
-            `<span class="where" role="group" aria-label="Show Opensky in">${[
+            `<span class="where" role="group" aria-label="Show SkyFall in">${[
               ["bar", mac() ? "Menu bar" : "Tray"],
               ["dock", mac() ? "Dock" : "Taskbar"],
               ["both", "Both"],
@@ -4930,7 +5430,7 @@
         voice() {
           return page(
             "Voice",
-            `${line("Voice", S.voice ? "Say it instead of typing" : "You can still type", sw(S.voice, "voice", "Voice"))}${link("Language", ["Automatic", "English", "日本語", "Español", "العربية"][S.set.lang || 0], "", 'data-pg="lang"')}${line("Start listening when Opensky opens", "", sw(S.set.auto !== false, "auto", "Start listening when Opensky opens"))}${
+            `${line("Voice", S.voice ? "Say it instead of typing" : "You can still type", sw(S.voice, "voice", "Voice"))}${link("Language", ["Automatic", "English", "日本語", "Español", "العربية"][S.set.lang || 0], "", 'data-pg="lang"')}${line("Start listening when SkyFall opens", "", sw(S.set.auto !== false, "auto", "Start listening when SkyFall opens"))}${
               S.ai === "ChatGPT"
                 ? line(
                     `Turn speech into text on ${here()}`,
@@ -4974,7 +5474,7 @@
                 "Suggested",
               ],
               ["Every click and keystroke", "Slower. You approve each step."],
-              ["Never", "Opensky acts without checking with you."],
+              ["Never", "SkyFall acts without checking with you."],
             ])}<p class="tip ${a === 2 ? "w" : ""}">${a === 2 ? "A wrong click could send, buy or delete something. Stop still works at any time." : "You can always say or press Stop."}</p>`,
           );
         },
@@ -4997,7 +5497,7 @@
               .map((x) => `<b>${x}</b>`)
               .join(
                 "",
-              )}</div><p class="tip" style="text-align:center">Opens and hides Opensky from any app.</p><div class="two" style="padding:6px 0 8px">${b1("Change", 'data-pg="keysrec"')}</div>`,
+              )}</div><p class="tip" style="text-align:center">Opens and hides SkyFall from any app.</p><div class="two" style="padding:6px 0 8px">${b1("Change", 'data-pg="keysrec"')}</div>`,
           );
         },
         keysrec() {
@@ -5017,7 +5517,7 @@
         more() {
           return page(
             "More",
-            `${link("What you can say", "Quick commands that skip your AI", "", 'data-pg="cmds"')}${link("Instructions", "How Opensky should work with you", "", 'data-pg="inst"')}${line("Slower mouse", "So you can follow along", sw(S.set.slow, "slow", "Slower mouse"))}${line("Share button names", "Helps your AI find things. Names can include private text.", sw(S.set.names, "names", "Share button names"))}${link("Updates", "Up to date", "", 'data-pg="upd"')}${link("Set up again", "", "", 'data-go="welcome"')}`,
+            `${link("What you can say", "Quick commands that skip your AI", "", 'data-pg="cmds"')}${link("Instructions", "How SkyFall should work with you", "", 'data-pg="inst"')}${line("Slower mouse", "So you can follow along", sw(S.set.slow, "slow", "Slower mouse"))}${line("Share button names", "Helps your AI find things. Names can include private text.", sw(S.set.names, "names", "Share button names"))}${link("Updates", "Up to date", "", 'data-pg="upd"')}${link("Set up again", "", "", 'data-go="welcome"')}`,
           );
         },
         cmds() {
@@ -5050,14 +5550,14 @@
         upd() {
           return page(
             "Updates",
-            `${line("Opensky 0.9", "Checked today", '<span style="color:var(--color-ok)">Up to date</span>')}${line("Update automatically", "", sw(S.set.daily !== false, "daily", "Update automatically"))}<div class="two" style="padding:10px 0 8px">${b1("Check now", 'data-a="upd"')}</div>`,
+            `${line("SkyFall 0.9", "Checked today", '<span style="color:var(--color-ok)">Up to date</span>')}${line("Update automatically", "", sw(S.set.daily !== false, "daily", "Update automatically"))}<div class="two" style="padding:10px 0 8px">${b1("Check now", 'data-a="upd"')}</div>`,
             "more",
           );
         },
       };
       function browser() {
         $("#over").innerHTML =
-          `<div class="sheetbg"><div class="browser"><div class="tb"><i></i><i></i><i></i><span>Your browser</span></div><div class="pg"><h2>Connect Opensky to ChatGPT?</h2><p>Sign-in happens on OpenAI’s own page.<br>Opensky never sees your password.</p><button data-a="signed">Approve</button><button data-a="nosign" style="background:none;color:#56637a;margin-top:6px">Cancel</button></div></div></div>`;
+          `<div class="sheetbg"><div class="browser"><div class="tb"><i></i><i></i><i></i><span>Your browser</span></div><div class="pg"><h2>Connect SkyFall to ChatGPT?</h2><p>Sign-in happens on OpenAI’s own page.<br>SkyFall never sees your password.</p><button data-a="signed">Approve</button><button data-a="nosign" style="background:none;color:#56637a;margin-top:6px">Cancel</button></div></div></div>`;
       }
       function coach(h, p, b, done) {
         const c = $("#coach");
@@ -5247,7 +5747,7 @@
         $("#kb").innerHTML =
           v.startsWith("sk-") && v.length > 8
             ? `<div class="from">A few services use keys like this. Which one is yours from?<div class="chips">${["OpenAI", "DeepSeek"].map((n) => `<button data-from="${n}">${n}</button>`).join("")}</div></div>`
-            : `<div class="from">${v.length > 8 ? "Opensky doesn’t recognize this key. It works with keys from" : "Works with keys from"}<div class="chips">${["OpenAI", "Google", "OpenRouter", "Vercel", "DeepSeek", "TrustedRouter"].map((n) => `<span>${n}</span>`).join("")}</div></div>`;
+            : `<div class="from">${v.length > 8 ? "SkyFall doesn’t recognize this key. It works with keys from" : "Works with keys from"}<div class="chips">${["OpenAI", "Google", "OpenRouter", "Vercel", "DeepSeek", "TrustedRouter"].map((n) => `<span>${n}</span>`).join("")}</div></div>`;
       }
       function addr() {
         const u = $("#u").value.trim(),
@@ -5386,7 +5886,7 @@
             )
             .join(
               "",
-            )}${mic ? `<button class="app ask2" data-a="micon">${img}Opensky<span class="sw" id="nsw"></span></button>` : ""}</div></div></div><div class="helper glass">${mic ? `<div class="tile" style="cursor:default">${img}</div>` : `<button class="tile" id="tile" aria-label="Add Opensky to the list">${img}<span class="gh">${img}</span></button>`}<div><b id="ht">${mic ? "Turn on Opensky in the list" : "Drag Opensky into the list"}</b><p id="hp">${mic ? "Opensky will notice and carry on." : `This turns on “${T[2]}”. Your Mac may ask for Touch ID.`}</p></div><button class="link" data-a="nosys">Not now</button>${mic ? "" : `<span class="pips"><i class="${S.perm.ctl ? "on" : ""}"></i><i class="${S.perm.scr ? "on" : ""}"></i></span>`}</div></div>`;
+            )}${mic ? `<button class="app ask2" data-a="micon">${img}SkyFall<span class="sw" id="nsw"></span></button>` : ""}</div></div></div><div class="helper glass">${mic ? `<div class="tile" style="cursor:default">${img}</div>` : `<button class="tile" id="tile" aria-label="Add SkyFall to the list">${img}<span class="gh">${img}</span></button>`}<div><b id="ht">${mic ? "Turn on SkyFall in the list" : "Drag SkyFall into the list"}</b><p id="hp">${mic ? "SkyFall will notice and carry on." : `This turns on “${T[2]}”. Your Mac may ask for Touch ID.`}</p></div><button class="link" data-a="nosys">Not now</button>${mic ? "" : `<span class="pips"><i class="${S.perm.ctl ? "on" : ""}"></i><i class="${S.perm.scr ? "on" : ""}"></i></span>`}</div></div>`;
         if (mic) return;
         const t = $("#tile");
         let s = null;
@@ -5446,7 +5946,7 @@
         $(".helper .link").style.visibility = "hidden";
         $("#ls").insertAdjacentHTML(
           "beforeend",
-          `<div class="app new">${img}Opensky<span class="sw" id="nsw"></span></div>`,
+          `<div class="app new">${img}SkyFall<span class="sw" id="nsw"></span></div>`,
         );
         await sleep(420);
         $("#nsw").classList.add("on");
@@ -5456,7 +5956,7 @@
         $("#ht").textContent = all ? "All set" : "That’s on";
         $("#hp").textContent =
           k === "scr"
-            ? "Opensky reopens itself and picks up where you were."
+            ? "SkyFall reopens itself and picks up where you were."
             : S.step === "access" && !all
               ? "Opening the second list."
               : "Taking you back.";
@@ -5585,7 +6085,7 @@
             return V.listen();
           }
           $("#over").innerHTML =
-            `<div class="sheetbg"><div class="alert" role="dialog">${img}<b>“Opensky” would like to access the microphone.</b><p>Opensky listens while voice control is active.</p><div><button data-a="nomic">Don’t Allow</button><button class="y" data-a="mic1">Allow</button></div></div></div>`;
+            `<div class="sheetbg"><div class="alert" role="dialog">${img}<b>“SkyFall” would like to access the microphone.</b><p>SkyFall listens while voice control is active.</p><div><button data-a="nomic">Don’t Allow</button><button class="y" data-a="mic1">Allow</button></div></div></div>`;
         },
         nomic() {
           S.perm.mic = false;
@@ -5657,7 +6157,7 @@
             $("#nsw").classList.add("on");
             S.perm.mic = true;
             S.voice = true;
-            $("#ht").textContent = "Opensky can hear you";
+            $("#ht").textContent = "SkyFall can hear you";
             $("#hp").textContent = "Taking you back.";
             await sleep(1200);
             closeSys();
@@ -5929,7 +6429,7 @@
       $("#jump").innerHTML = STEPS.map(
         (s) => `<button data-s="${s[0]}">${s[1]}</button>`,
       ).join("");
-      /* Every screen in Opensky. DESIGN.md, the pictures and the tests are built from this list. */
+      /* Every screen in SkyFall. DESIGN.md, the pictures and the tests are built from this list. */
       const press = (q) => {
         const e = $(q);
         if (!e) throw Error("No " + q);
@@ -5968,7 +6468,7 @@
             [
               "welcome",
               "Welcome",
-              "Shows what Opensky does before asking for anything.",
+              "Shows what SkyFall does before asking for anything.",
               () => at("welcome"),
             ],
             [
@@ -6043,7 +6543,7 @@
             [
               "chatgpt",
               "ChatGPT: sign in",
-              "Opensky installs the connector, then opens the browser.",
+              "SkyFall installs the connector, then opens the browser.",
               async () => {
                 at("ai");
                 A.chatgpt();
@@ -6094,7 +6594,7 @@
                 A.local();
                 $("#view h1").textContent = "The download stopped";
                 $("#view .sub").textContent =
-                  "The connection dropped. Opensky kept the first 1.1 GB and can carry on from there.";
+                  "The connection dropped. SkyFall kept the first 1.1 GB and can carry on from there.";
                 $("#d").className = "st no";
                 $("#p").style.width = "58%";
                 $("#dr").textContent = "1.1 of 1.9 GB";
@@ -6227,7 +6727,7 @@
             ],
             [
               "access-drag",
-              "Drag Opensky into the list",
+              "Drag SkyFall into the list",
               "A helper floats under System Settings.",
               () => {
                 at("access");
@@ -6354,7 +6854,7 @@
             [
               "bar-pointer",
               "Its own pointer",
-              "Opensky shows where it acts. Your mouse stays yours.",
+              "SkyFall shows where it acts. Your mouse stays yours.",
               async () => {
                 mode("work");
                 await cur($("#over1"), 0.5, 0.5);
@@ -6381,7 +6881,7 @@
             [
               "bar-recording",
               "Recording",
-              "The only red in Opensky.",
+              "The only red in SkyFall.",
               () => mode("rec"),
             ],
             [
@@ -6611,6 +7111,61 @@
               "win",
             ],
             [
+              "pill-pointer",
+              "Light follows the pointer",
+              "The specular highlight and a patch of the rim light up under the pointer. Away from it they rest at the top left.",
+              () =>
+                pillScene(pill("idle"), {
+                  lit: ["86%", "55%"],
+                  over: `<div style="position:absolute;left:497px;top:26px;z-index:30">${arrow}</div>`,
+                }),
+              "win",
+            ],
+            [
+              "pill-press",
+              "Press",
+              "A pressed control grows, a ring spreads from the touch point and it springs back past rest.",
+              () =>
+                pillScene(pill("type", "Where did I go over?"), {
+                  press: ".pill .snd",
+                }),
+              "win",
+            ],
+            [
+              "pill-morph",
+              "Changing shape",
+              "While the pill widens it stretches along the move, then settles. The dashed line is where it was.",
+              () =>
+                pillScene(
+                  pill("exec", "Opening the spreadsheet", { step: "2 of 4" }),
+                  {
+                    squash: "1.05 0.95",
+                    over: '<div class="ghost"></div>',
+                  },
+                ),
+              "win",
+            ],
+            [
+              "pill-glass",
+              "Glass controls",
+              "Switch, slider, segmented control, buttons and menu. The moving parts are lenses.",
+              () => pillScene(pill("idle"), { over: glassWin() }),
+              "win",
+            ],
+            [
+              "pill-over-busy",
+              "Over a busy picture",
+              "Text stays readable over stripes of bright colour, and the rim keeps the shape.",
+              () =>
+                pillScene(
+                  pstack(pill("listen"), pill("think", "Finding your budget")),
+                  {
+                    bg: "busy",
+                  },
+                ),
+              "win",
+            ],
+            [
               "pill-opaque",
               "Solid surface",
               "When Windows asks for less transparency or more contrast.",
@@ -6738,7 +7293,7 @@
             [
               "mark-label",
               "Pointer",
-              "Opensky’s own arrow. Never covers the target.",
+              "SkyFall’s own arrow. Never covers the target.",
               () => mode("label"),
             ],
             ["mark-box", "Box", "For an area.", () => mode("box")],
@@ -6930,7 +7485,7 @@
             [
               "menu-taskbar",
               "Windows taskbar menu",
-              "For people who keep Opensky on the taskbar.",
+              "For people who keep SkyFall on the taskbar.",
               () => mode("dockmenu"),
               "win",
             ],
@@ -6942,7 +7497,7 @@
             [
               "off-mic",
               "Pressed Don’t Allow",
-              "The Mac won’t ask again, so Opensky opens the switch.",
+              "The Mac won’t ask again, so SkyFall opens the switch.",
               () => {
                 at("voice");
                 press("[data-a=askmic]");
@@ -6953,7 +7508,7 @@
             [
               "off-mic-settings",
               "Microphone switch",
-              "Opensky notices and carries on.",
+              "SkyFall notices and carries on.",
               () => {
                 at("voice");
                 S.perm.mic = false;
@@ -7081,7 +7636,7 @@
             [
               "update-daily",
               "Automatic updates",
-              "Names GitHub before Opensky contacts it for the first time.",
+              "Names GitHub before SkyFall contacts it for the first time.",
               () => mode("checks"),
             ],
             [

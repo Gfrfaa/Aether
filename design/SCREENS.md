@@ -2,14 +2,14 @@
 
 # Every screen
 
-128 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+133 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
 - [Permissions](#permissions) (5)
 - [Practice](#practice) (5)
 - [The bar](#the-bar) (11)
-- [The Windows pill](#the-windows-pill) (22)
+- [The Windows pill](#the-windows-pill) (27)
 - [Asking first](#asking-first) (8)
 - [On screen marks](#on-screen-marks) (4)
 - [Settings](#settings) (18)
@@ -22,7 +22,7 @@
 
 ### Welcome
 
-`welcome` · Shows what Opensky does before asking for anything.
+`welcome` · Shows what SkyFall does before asking for anything.
 
 <img src="screens/welcome.jpg" width="500" alt="Welcome" />
 
@@ -78,7 +78,7 @@
 
 ### ChatGPT: sign in
 
-`chatgpt` · Opensky installs the connector, then opens the browser.
+`chatgpt` · SkyFall installs the connector, then opens the browser.
 
 <img src="screens/chatgpt.jpg" width="500" alt="ChatGPT: sign in" />
 
@@ -174,11 +174,11 @@
 
 <img src="screens/access.jpg" width="500" alt="Two permissions" />
 
-### Drag Opensky into the list
+### Drag SkyFall into the list
 
 `access-drag` · macOS · A helper floats under System Settings.
 
-<img src="screens/access-drag.jpg" width="500" alt="Drag Opensky into the list" />
+<img src="screens/access-drag.jpg" width="500" alt="Drag SkyFall into the list" />
 
 ### Both on
 
@@ -258,7 +258,7 @@
 
 ### Its own pointer
 
-`bar-pointer` · Opensky shows where it acts. Your mouse stays yours.
+`bar-pointer` · SkyFall shows where it acts. Your mouse stays yours.
 
 <img src="screens/bar-pointer.jpg" width="500" alt="Its own pointer" />
 
@@ -282,7 +282,7 @@
 
 ### Recording
 
-`bar-recording` · The only red in Opensky.
+`bar-recording` · The only red in SkyFall.
 
 <img src="screens/bar-recording.jpg" width="500" alt="Recording" />
 
@@ -408,6 +408,36 @@
 
 <img src="screens/pill-over-dark.jpg" width="500" alt="Over black" />
 
+### Light follows the pointer
+
+`pill-pointer` · Windows · The specular highlight and a patch of the rim light up under the pointer. Away from it they rest at the top left.
+
+<img src="screens/pill-pointer.jpg" width="500" alt="Light follows the pointer" />
+
+### Press
+
+`pill-press` · Windows · A pressed control grows, a ring spreads from the touch point and it springs back past rest.
+
+<img src="screens/pill-press.jpg" width="500" alt="Press" />
+
+### Changing shape
+
+`pill-morph` · Windows · While the pill widens it stretches along the move, then settles. The dashed line is where it was.
+
+<img src="screens/pill-morph.jpg" width="500" alt="Changing shape" />
+
+### Glass controls
+
+`pill-glass` · Windows · Switch, slider, segmented control, buttons and menu. The moving parts are lenses.
+
+<img src="screens/pill-glass.jpg" width="500" alt="Glass controls" />
+
+### Over a busy picture
+
+`pill-over-busy` · Windows · Text stays readable over stripes of bright colour, and the rim keeps the shape.
+
+<img src="screens/pill-over-busy.jpg" width="500" alt="Over a busy picture" />
+
 ### Solid surface
 
 `pill-opaque` · Windows · When Windows asks for less transparency or more contrast.
@@ -486,7 +516,7 @@
 
 ### Pointer
 
-`mark-label` · Opensky’s own arrow. Never covers the target.
+`mark-label` · SkyFall’s own arrow. Never covers the target.
 
 <img src="screens/mark-label.jpg" width="500" alt="Pointer" />
 
@@ -652,7 +682,7 @@
 
 ### Windows taskbar menu
 
-`menu-taskbar` · Windows · For people who keep Opensky on the taskbar.
+`menu-taskbar` · Windows · For people who keep SkyFall on the taskbar.
 
 <img src="screens/menu-taskbar.jpg" width="500" alt="Windows taskbar menu" />
 
@@ -660,13 +690,13 @@
 
 ### Pressed Don’t Allow
 
-`off-mic` · macOS · The Mac won’t ask again, so Opensky opens the switch.
+`off-mic` · macOS · The Mac won’t ask again, so SkyFall opens the switch.
 
 <img src="screens/off-mic.jpg" width="500" alt="Pressed Don’t Allow" />
 
 ### Microphone switch
 
-`off-mic-settings` · macOS · Opensky notices and carries on.
+`off-mic-settings` · macOS · SkyFall notices and carries on.
 
 <img src="screens/off-mic-settings.jpg" width="500" alt="Microphone switch" />
 
@@ -752,7 +782,7 @@
 
 ### Automatic updates
 
-`update-daily` · Names GitHub before Opensky contacts it for the first time.
+`update-daily` · Names GitHub before SkyFall contacts it for the first time.
 
 <img src="screens/update-daily.jpg" width="500" alt="Automatic updates" />
 

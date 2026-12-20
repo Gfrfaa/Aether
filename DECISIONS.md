@@ -145,3 +145,13 @@ So simply removing the name would make a future Windows update install **without
 ## D11 · Windows 11 only · Accepted · 2026-12-20
 
 The owner said "ONLY WINDOWS" and then "NOTHING BUT WINDOWS". Every new feature, design and test targets Windows 11. CI now runs on `windows-latest` only: the Ubuntu and macOS jobs are removed from `ci.yml` at the owner's instruction. Agents still run the tests on Linux in their own containers, because that is the only place they can. Existing macOS and Linux code stays until a later task removes it; it is not extended and is not a reason to hold back a Windows change. The upstream release workflows for Mac and Linux downloads are untouched, since SkyFall publishes no releases.
+
+## D12 · Liquid glass ported from glisse (MIT) · Accepted · 2026-12-20
+
+**Context.** The owner wants SkyFall to look like proper liquid glass that reacts, and nothing that looks like Opensky. [glisse](https://github.com/0kzh/glisse) (MIT, Kelvin Zhang) is a web implementation of Apple’s liquid glass: Snell’s-law bezel refraction, per-shape displacement maps, springs, press and stretch behaviour.
+
+**Decision.** We vendor a small port, [design/glass.js](design/glass.js), in plain JavaScript with the MIT notice kept in the file and in [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md). We do not add the npm package: it is React and built with a bundler, and SkyFall is plain CommonJS Electron. The look is specified in [DESIGN.md](DESIGN.md) (Liquid glass), and the tokens are in `design/tokens.json`.
+
+**Limits.** A filter bends only what its own window draws. A transparent Electron window cannot refract the desktop, and SkyFall does not capture the desktop to imitate it. The pill and sheets therefore get frost, tint, rim light and shadows. Real refraction applies to our own content: the level wave, switch thumbs, slider knobs and the selected segment.
+
+**What changes in what is stored or installed.** Nothing. No new dependency, no stored value, no permission and no network destination. The glass reads only the pointer position inside our own windows and the audio level SkyFall already has.

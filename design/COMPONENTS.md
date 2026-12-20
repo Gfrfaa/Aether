@@ -20,13 +20,20 @@ Every component needs a hover, pressed, focused and disabled state, and works wi
 
 ## Windows pill
 
-`.pill` · `.pillhost` · `.psheet` · `.rv` · `.pset` · see `pill-idle`, `pill-executing`, `pill-reply`, `pill-waiting`, `pill-settings`
+`.pill` · `.pillhost` · `.psheet` · `.rv` · `.pset` · `.shim` · `.lgw` · `.th` · `.sld` · `.sg` · `.pmenu` · `.lg-rip` · `.ghost` · see `pill-idle`, `pill-executing`, `pill-reply`, `pill-waiting`, `pill-settings`, `pill-glass`, `pill-pointer`, `pill-press`, `pill-morph`, `pill-over-busy`
 
 The [Windows prototype](prototype.html#pill-idle) follows the [SkyFall design](../DESIGN.md). The original bar below remains the reference for inherited screens.
 
 | Part | Behavior |
 | --- | --- |
-| Capsule | Start at 240 × 42 DIP, 7 below the work area. Expand to 320 when typing and up to 400 for status at normal scale. Use the capsule radius and the neutral smoke surface tokens. |
+| Capsule | Start at 240 × 42 DIP, 7 below the work area. Expand to 320 when typing and up to 400 for status at normal scale. Use the capsule radius and the liquid-glass layers in [DESIGN.md](../DESIGN.md#liquid-glass). |
+| Glass | Every surface (`.glass`) has tint, a lit rim (`::before`), a specular that follows the pointer (`::after`), an edge line with a warm and a cool fringe, an inner glow and two shadows. Use the `glass-*` tokens. Under reduced transparency or more contrast it becomes `smoke-solid` with a 1 px outline and loses every layer. See `pill-over-busy`, `pill-opaque`. |
+| Light | `--lg-x` and `--lg-y` (percent) place the specular and the rim patch. They follow the pointer, one update a frame, and rest at the top left. See `pill-pointer`. |
+| Press | Controls grow 6 px, ring out from the touch point (`.lg-rip`) and spring back past rest. See `pill-press`. |
+| Change of shape | The surface stretches up to 6% along a resize or drag and settles with a spring. `.ghost` marks where it was in the picture only. See `pill-morph`. |
+| Level wave | `.lgw` is two filled waves behind the label. Height is the real microphone level, a flat line is silence. Its rim is bent by a lens. See `pill-listening`, `pill-speaking`. |
+| Shimmer | `.shim` is one slow band of iris light while thinking. Executing is steady. An error tints the glass and swings it twice. See `pill-thinking`, `pill-error`. |
+| Lens parts | `.th` is the lens on a switch, a slider (`.sld`) and the selected segment of `.sg`. It bends the track under it. `.pmenu` selects with a glass blob. Buttons keep one white primary. See `pill-glass`. |
 | Middle | Use Segoe UI Variable with Segoe UI and system fallbacks. Keep space for the 28 DIP mark and trailing 30 DIP action. Use a single polite status region. |
 | Activity | Sample microphone and playback levels have different labels and glyphs. With reduced motion, hold the levels and progress cue still. The idle pill parks the prototype’s animation loop. |
 | Reply or recovery | The 352 DIP sheet has a fixed header and reachable actions. Its body scrolls and wraps as text grows. Preserve the draft on close. |
@@ -37,7 +44,7 @@ The [Windows prototype](prototype.html#pill-idle) follows the [SkyFall design](.
 
 `.bar` · see `bar`, `bar-typing`, `bar-listening`, `bar-working`
 
-Opensky’s home. Everything in daily use grows out of it and returns to it.
+SkyFall’s home. Everything in daily use grows out of it and returns to it.
 
 ```
 [ logo 28 ] 9 [ words or voice shape ] 9 [ state ] [ round button 30 ]
@@ -54,7 +61,7 @@ Opensky’s home. Everything in daily use grows out of it and returns to it.
 
 | State | Middle | Right side |
 | --- | --- | --- |
-| Idle | “Ask Opensky…” in `text-3` | Microphone |
+| Idle | “Ask SkyFall…” in `text-3` | Microphone |
 | Pointed at or typing | Their words | Settings, microphone |
 | Listening | Voice shape | Stop |
 | Working | What it’s doing, such as “Reading your budget” | Spinner, stop |
@@ -65,7 +72,7 @@ Opensky’s home. Everything in daily use grows out of it and returns to it.
 
 **Behavior.** Width changes in `move` from the center, so the middle never jumps. The settings button has no size until it’s needed, but is always in the Tab order. The stop button replaces the microphone in the same spot, so a second click there always stops.
 
-**Accessibility.** The field is labelled “Ask Opensky”. State changes go to one polite live region.
+**Accessibility.** The field is labelled “Ask SkyFall”. State changes go to one polite live region.
 
 **In the app.** `app/bar.html`, `app/bar.js`, `app/bar-bounds.js`. Resize the window before growing and after shrinking, so nothing is cut off during the animation. Transparent areas must let clicks through.
 
@@ -100,17 +107,17 @@ A sheet that asks one question.
 
 1. **The question**, `heading`. It names the action and what it touches: “Send this to Sam?”, “Pay $95.00?”
 2. **Exactly what**, `label` in `text-2`. The real words, amount or place. Never a summary by the AI of its own plan.
-3. **A picture**, 104 high, when Opensky will click something whose name might mislead. It’s a crop of the real screen with the target ringed.
+3. **A picture**, 104 high, when SkyFall will click something whose name might mislead. It’s a crop of the real screen with the target ringed.
 4. **Two buttons**, equal width. The way out is on the left and says what it does: “Don’t send”. **Allow** is on the right.
 5. **What to say**, when voice is on: “Say ‘Allow’ or ‘Don’t send’”. Paying and deleting say “Click Allow to pay. Voice can’t approve this.”
 
-**Behavior.** Focus starts on the way out, so a stray Return can’t approve anything. The buttons ignore clicks for the first 400 ms. Escape and 24 seconds of silence mean no. If what’s on the screen changes while it’s open, the question closes and Opensky looks again.
+**Behavior.** Focus starts on the way out, so a stray Return can’t approve anything. The buttons ignore clicks for the first 400 ms. Escape and 24 seconds of silence mean no. If what’s on the screen changes while it’s open, the question closes and SkyFall looks again.
 
 **Security.** Text from a page or from the AI is shown as plain text, with line breaks and hidden characters made visible. It can’t change the question, the buttons or the size of the sheet. Long text scrolls, and Allow stays off until its end has been reached.
 
 **Accessibility.** `alertdialog`, labelled by the question and described by the details.
 
-**In the app.** `app/controls/review.html`, `review.js` and `question.js`. It’s a separate window that covers the bar, so nothing in the bar can answer. It never takes the keyboard from the app you’re using. Running a command and clicking something Opensky can’t read need a hand too, like paying and deleting.
+**In the app.** `app/controls/review.html`, `review.js` and `question.js`. It’s a separate window that covers the bar, so nothing in the bar can answer. It never takes the keyboard from the app you’re using. Running a command and clicking something SkyFall can’t read need a hand too, like paying and deleting.
 
 ## Notice
 
@@ -140,9 +147,9 @@ A sheet whose first row is a 30 back button, a `heading` title and a 30 close bu
 | Item | 32 high, 10 padding, corner `control`, text `label` |
 | Shortcut hint | `caption` in `text-3`, right aligned |
 | Selected item | `accent` with white text |
-| Top | Logo 32, “Opensky”, and its state with a colored dot |
+| Top | Logo 32, “SkyFall”, and its state with a colored dot |
 
-Order: the fix if something is off, Stop if busy, then Ask Opensky, Start listening, a line, Settings, Check for updates, a line, Quit. Leave out what can’t be used now. Don’t gray it out.
+Order: the fix if something is off, Stop if busy, then Ask SkyFall, Start listening, a line, Settings, Check for updates, a line, Quit. Leave out what can’t be used now. Don’t gray it out.
 
 **Behavior.** Opens next to its icon and stays 10 inside the screen. Closes on a click elsewhere, Escape or a choice. Up, Down, Home, End and the first letter move through it.
 
@@ -215,7 +222,7 @@ Light keys with a side you can see. Labels match the keyboard: “control” and
 
 Floats below System Settings. Left: a 74 tile to drag. Right: the instruction, what it turns on, **Not now** and two dots for the two permissions. A faint copy of the tile flies toward the list every 2.8 seconds until it’s dragged.
 
-**Behavior.** Opensky checks the permission twice a second and moves on by itself. It should follow the System Settings window, and hide if that window closes. Return on the tile shows Opensky in Finder as another way to add it.
+**Behavior.** SkyFall checks the permission twice a second and moves on by itself. It should follow the System Settings window, and hide if that window closes. Return on the tile shows SkyFall in Finder as another way to add it.
 
 **In the app.** `app/helper.html` and `drag` in `app/setup-window.js`, with `webContents.startDrag`. It stays at the bottom of the screen for now. A development copy shows up in the list as Electron, so test this with a packaged app.
 
@@ -289,7 +296,7 @@ Real progress only, with numbers beside it: “0.9 of 1.9 GB”. If there’s no
 
 `.safe` · see `key`, `server-done`
 
-A small lock and one sentence that says who receives what. Green when it stays private. Amber, `.safe.warn`, when others could see it. It sits right below the field it’s about, and its name changes as soon as Opensky knows the service.
+A small lock and one sentence that says who receives what. Green when it stays private. Amber, `.safe.warn`, when others could see it. It sits right below the field it’s about, and its name changes as soon as SkyFall knows the service.
 
 ## Marks
 
@@ -304,7 +311,7 @@ Drawn over other apps, so they need to stand out on any background: `accent` wit
 | Underline | 4 px | Just under the words |
 | Number | 27 square or wider | Beside the target when there’s room, otherwise on its edge |
 
-They appear in 500 ms, take no clicks and are left out of Opensky’s own screenshots. Labels stay on one line up to 280 wide, then wrap.
+They appear in 500 ms, take no clicks and are left out of SkyFall’s own screenshots. Labels stay on one line up to 280 wide, then wrap.
 
 **In the app.** `app/overlay.html`, `app/overlay.js`, `app/label.css`, `app/controls/numbers.js`.
 
@@ -312,11 +319,11 @@ They appear in 500 ms, take no clicks and are left out of Opensky’s own screen
 
 `#cur` · see `practice-1`, `bar-pointer`
 
-The logo’s peak as a pointer, 34 across. Blue and slightly see-through with a glow, so nobody mistakes it for their own. It shows where Opensky is about to act, glides there before the click, and dips as it presses.
+The logo’s peak as a pointer, 34 across. Blue and slightly see-through with a glow, so nobody mistakes it for their own. It shows where SkyFall is about to act, glides there before the click, and dips as it presses.
 
-People keep their own pointer and can use it while Opensky works. Moving the mouse never stops anything. The pointer stays between steps and leaves just after the last one. It’s left out of screenshots. With Reduce Motion it appears in place.
+People keep their own pointer and can use it while SkyFall works. Moving the mouse never stops anything. The pointer stays between steps and leaves just after the last one. It’s left out of screenshots. With Reduce Motion it appears in place.
 
-A Mac and Windows have one real pointer. When a button can’t be pressed directly, Opensky borrows it for a moment, clicks, and puts it back. On Linux it still drives the real one, so there’s no second pointer and moving the mouse pauses.
+A Mac and Windows have one real pointer. When a button can’t be pressed directly, SkyFall borrows it for a moment, clicks, and puts it back. On Linux it still drives the real one, so there’s no second pointer and moving the mouse pauses.
 
 **In the app.** `app/pointer.js`, `app/overlay.js`, `app/label.css`.
 
