@@ -213,13 +213,13 @@ On Mac and Windows, opening the bar turns on the microphone when speech is turne
 
 Every SkyFall window is sandboxed, keeps context isolation and has its own preload, which lists the only channels the page can use. The main process checks again that each message came from that window’s own top frame (`fromWindow` in [ipc-guard.js](app/ipc-guard.js)), never a frame inside it.
 
-| Window            | Preload                                             | Can send or ask                                                            | Only receives                            |
-| ----------------- | --------------------------------------------------- | -------------------------------------------------------------------------- | ---------------------------------------- |
+| Window            | Preload                                             | Can send or ask                                                                             | Only receives                            |
+| ----------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------- | ---------------------------------------- |
 | Bar               | [preload.js](app/preload.js)                        | Its commands, Stop, audio, capture results, `spoke`, `settings:open` and the Settings calls | `ui`, `mark`, `clear`, `state` and `say` |
-| Question          | [review-preload.js](app/controls/review-preload.js) | Its own answer, from a real key or click                                   | The proposal                             |
-| Setup             | [setup-preload.js](app/setup-preload.js)            | Its steps and the setup calls                                              | `setup`                                  |
-| Menu              | [menu-preload.js](app/menu-preload.js)              | The item chosen and its height                                             | `menu:items`                             |
-| Settings, Windows | [settings-preload.js](app/settings-preload.js)      | The Settings calls (the bar’s, without `voice`) and `settings:close`       | `ui` with `prefs` or `open` only         |
+| Question          | [review-preload.js](app/controls/review-preload.js) | Its own answer, from a real key or click                                                    | The proposal                             |
+| Setup             | [setup-preload.js](app/setup-preload.js)            | Its steps and the setup calls                                                               | `setup`                                  |
+| Menu              | [menu-preload.js](app/menu-preload.js)              | The item chosen and its height                                                              | `menu:items`                             |
+| Settings, Windows | [settings-preload.js](app/settings-preload.js)      | The Settings calls (the bar’s, without `voice`) and `settings:close`                        | `ui` with `prefs` or `open` only         |
 
 **`settings:open` is the gear's request (Windows).** The bar's preload sends it with one page name of at most 32 characters; the main handler checks the sender (`fromBar`), the type and the length, and does nothing off Windows. It ends listening, then shows the Settings window on that page (an unknown page becomes the first). If the window can't be made it answers on the existing `ui` message with `open`, so Settings opens in the bar. It carries no data from the bar and gives the Settings window no new call. Tests: [settings-host](test/settings-host.test.js), [preload](test/preload.test.js).
 

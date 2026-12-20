@@ -36,8 +36,8 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 
 ## Claims
 
-| Agent | Files or area                                                                                                         | Since      | Task                                |
-| ----- | --------------------------------------------------------------------------------------------------------------------- | ---------- | ----------------------------------- |
+| Agent | Files or area | Since | Task |
+| ----- | ------------- | ----- | ---- |
 
 ## UI ownership (owner, 2026-12-20: "Give ui to codex")
 
