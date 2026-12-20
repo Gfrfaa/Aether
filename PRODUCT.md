@@ -79,6 +79,7 @@ Some topics have their own document, and this guide links to it instead of repea
 | [Live conversation](#your-ai)                             | ✅  |   ✅    |  ✅   | Google, OpenAI and OpenRouter keys                                                                                    |
 | [Speech included in the app](#voice)                      | ✅  |   🟡    |  ➖   | On Linux, [add Whisper](docs/local.md#add-voice-with-whisper) or let the AI hear you                                  |
 | [Built-in commands](#built-in-commands)                   | ✅  |   ✅    |  ✅   | niri and Sway only have four                                                                                          |
+| [Facts about this computer](#facts-about-this-computer)   | ➖  |   🟡    |  ➖   | Six read-only facts. Not yet checked against Task Manager on a real laptop                                            |
 | [Its own pointer](#clicking-and-typing)                   | ✅  |   ✅    |  ➖   | On Linux it moves your real pointer. On Windows 10 its pointer blinks                                                 |
 | [Asking first](#asking-first)                             | ✅  |   ✅    |  ✅   |                                                                                                                       |
 | [Emergency stop shortcut](#stopping-and-taking-over)      | 🟡  |   🟡    |  🟡   | Not on Wayland-only mode. No Settings row yet                                                                         |
@@ -628,6 +629,28 @@ SkyFall understands many short requests by itself. They run at once, don’t nee
 </table>
 
 **Code and tests.** [commands.js](app/commands.js), [shortcuts.js](app/shortcuts.js) for the phrases, [phrases.json](app/phrases.json) for other languages, and [windows-apps.js](app/windows-apps.js) for apps on Windows. Tests: [shortcuts](test/shortcuts.test.js), [Level 1 commands](test/level1-commands.test.js), [core](test/core.test.js), [Windows apps](test/windows-apps.test.js), [Windows system keys](test/windows-system-keys.test.js).
+
+## Facts about this computer
+
+Ask SkyFall how your computer is doing and it answers by itself, on Windows, without an AI and without looking at the screen: `what's using my memory?`, `cpu usage`, `gpu usage`, `how much disk space do I have?`, `battery`, `how long has my computer been on?`. In Hindi and Hinglish, with the language set to automatic or Hindi: `battery kitni hai`, `बैटरी कितनी है`, `memory kitni use ho rahi hai`, `kitni jagah bachi hai`, `cpu kitna busy hai`, `computer kab se chal raha hai`.
+
+The answer comes in plain words first, then the numbers: “Chrome is using most of your memory, 4.1 GB. 8.0 GB of 16 GB is in use (50%).” Sizes are counted the way Task Manager counts them. When Windows doesn’t report something, such as battery health without administrator rights or a graphics counter a driver lacks, SkyFall says so instead of guessing. If Windows doesn’t answer within 10 seconds, it says it couldn’t read it.
+
+It reads six things, and only when you ask: how busy the processor is and the five programs using it most; memory in use and the five programs using most; how busy the graphics processor is and its memory in use; the size and free space of each local drive, by letter; the battery’s level, whether it is charging, the time left and its health; and how long Windows has been running.
+
+### Rules
+
+| Rule         | What must stay true                                                                                                                                                                                                                                                                                                                   |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **DEVICE-1** | Reading a fact changes nothing on the computer. Each one is a registry tool of tier `read` and lane `background` that takes no input at all. It needs no question and no input lease, and sends no input.                                                                                                                             |
+| **DEVICE-2** | A device question is answered on this computer. No AI request is made, no picture of the screen is taken, and it works with no AI chosen. The facts stay on the computer.                                                                                                                                                             |
+| **DEVICE-3** | Plain words first, numbers second. A value Windows doesn’t report is said to be missing, never guessed, and a reading that fails or takes over 10 seconds ends with “SkyFall couldn’t read that from Windows.”                                                                                                                        |
+| **DEVICE-4** | The whole question has to match, as in CMD-1. “What’s using my memory and close it” is not a device question and goes to your AI in one piece. Hindi and Hinglish phrases match only as whole phrases, and only when the language is automatic or Hindi.                                                                              |
+| **DEVICE-5** | Nothing is watched while SkyFall is idle. The helper that reads the facts starts on the first question, never ahead of time, and leaves after a minute without one, on the emergency stop and when SkyFall quits.                                                                                                                     |
+| **DEVICE-6** | The helper runs a fixed script and accepts only the six fixed kinds of question. Nothing a person, a screen, a file or an AI wrote is ever put into what it runs.                                                                                                                                                                     |
+| **DEVICE-7** | Serial numbers, volume labels, network names, MAC and IP addresses, account names, program paths and command lines are never read. Should a fact ever go to an AI, only numbers, drive letters, a fixed charging word and plain program names go; a name that looks like a file of yours, an address or your account name is dropped. |
+
+**Code and tests.** [controls/device.js](app/controls/device.js) for the helper, [device/facts.js](app/device/facts.js) for the words, [commands.js](app/commands.js) `deviceQuestion()` for the phrases, [tools/builtin.js](app/tools/builtin.js) for the six tools. Tests: [device helper](test/device-helper.test.js) (the real script runs on Windows in CI), [device facts](test/device-facts.test.js), [device questions](test/device-router.test.js).
 
 ## Seeing the screen
 

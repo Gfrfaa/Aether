@@ -15,6 +15,7 @@ SkyFall is a personal AI desktop assistant for Windows 11. It is a fork of [Open
 | Overlay window (click-through, excluded from capture) | `app/overlay.js`, `pointer.js` | SkyFall's own pointer and labels |
 | Worker threads | `label-worker.js` (tesseract-wasm OCR), `controls/worker.js` (macOS AX) | Off-main-thread work |
 | PowerShell helpers (Windows) | `controls/windows.js` (C# compiled with `Add-Type`) | UI Automation snapshot, invoke and focus queries |
+| PowerShell device helper (Windows) | `controls/device.js` (a constant script, no `Add-Type`), started through `windows.js` `openHelper()` | Read-only device facts on demand |
 | Local servers (optional, loopback) | whisper.cpp, llama.cpp (Qwen3-VL-2B) | On-device speech and vision |
 | Codex CLI `app-server` (optional) | `app/codex.js` | ChatGPT sign-in path |
 
@@ -74,7 +75,11 @@ In Opensky 0.9.2, Claude was reachable only through gateways, as `anthropic/clau
 
 ### Tool registry
 
-`app/tools/registry.js` (pure) is the one list of what SkyFall can perform. A tool is `{ name, schema, tier, lane, verify, undo, noAllow }`: typed inputs only (string with a length or enum, number or integer with a range, boolean), a tier (`read`, `1`, `2`, `3`, `never`), a lane (`background` or `input`), a named verifier, and an undo or the reason there is none. Tools are listed once in `app/tools/builtin.js`, sorted by name; the registry is built once and frozen. `check(name, args)` is the only way a call becomes runnable: an unknown tool, an unknown key (including `__proto__`), a wrong type, a value out of range or a missing key is refused before any action, and the result carries the tool's own tier and lane, never one from the input. Registered today: the 14 `desktop` actions (their existing `validate()`, guard, cost and review rules unchanged) and the three label steps saved workflows use. `app/workflows.js` `compile()` refuses any step that is not a registered tool. Claude's reply path still uses `validate()`; routing it through `check()` is LV2.
+`app/tools/registry.js` (pure) is the one list of what SkyFall can perform. A tool is `{ name, schema, tier, lane, verify, undo, noAllow }`: typed inputs only (string with a length or enum, number or integer with a range, boolean), a tier (`read`, `1`, `2`, `3`, `never`), a lane (`background` or `input`), a named verifier, and an undo or the reason there is none. Tools are listed once in `app/tools/builtin.js`, sorted by name; the registry is built once and frozen. `check(name, args)` is the only way a call becomes runnable: an unknown tool, an unknown key (including `__proto__`), a wrong type, a value out of range or a missing key is refused before any action, and the result carries the tool's own tier and lane, never one from the input. Registered today: the 14 `desktop` actions (their existing `validate()`, guard, cost and review rules unchanged) the three label steps saved workflows use, and the six read-only `device.*` facts. `app/workflows.js` `compile()` refuses any step that is not a registered tool. Claude's reply path still uses `validate()`; routing it through `check()` is LV2.
+
+### Device facts
+
+`app/controls/device.js` (DM1, Q6) is a second long-lived instance of the Windows helper style: a constant PowerShell script that reads CIM/WMI classes and .NET's process list, one JSON line per request, an allow-list of six kinds (`cpu`, `memory`, `gpu`, `disks`, `battery`, `uptime`) checked by `requestLine()` and by the script's `Test-Request`. `createDevice()` returns `read(kind, { signal })` and `close()`: one question at a time in a short queue, the answer shape-checked by `factsData()` (null for anything odd), a 10 s timeout that ends a stuck helper, an exit after 60 s idle, nothing started before the first question. `app/device/facts.js` (pure) turns facts into plain words (`say()`) and keeps the safe few for an AI (`forClaude()`, unused yet). The six `device.*` tools in `app/tools/builtin.js` are tier `read`, lane `background`, with an empty schema. `app/commands.js` `deviceQuestion()` recognises whole English, Hindi and Hinglish phrases; `run()` in `app/main.js` checks it before the AI-setup check, calls `deviceAnswer()` (registry `check()`, `deviceHelper.read()`, `say()`) and finishes with the reply: no AI request, capture, input or lease. The helper is owned as `device-helper` and closed by the emergency stop. Merging it into the UI Automation process is a matter of adding the six kinds to that script's allow-list.
 
 ### Input lease
 
@@ -105,7 +110,7 @@ Phase 1A laid the foundations, 1B added Claude and the task loop, and 1C wired c
 | `displays.js` | Pure: which display a task works on, and the 0–1000 grid in DIP and physical pixels for any display |
 | `frames.js` | Pure: frame size and JPEG quality (1440 px, 0.78 today), crop regions on the grid, and unchanged-frame hashes |
 | `exclusions.js` | The sensitive-app list, its validation and the match against the app in front. `excludedNow()` and `keepOut()` in `main.js` apply it before every capture and input |
-| `resources.js` | The resource policy (`idle`, `active`, `background`, `gaming`) and one registry that ends every helper on quit |
+| `resources.js` | The resource policy (`idle`, `active`, `background`, `gaming`) and one registry that ends every helper on quit (the device helper too, as `device-helper`) |
 | `ui-state.js` | Pure: one presentation state for the bar, sent on the `state` channel. The bar doesn't use it yet |
 | `migrate.js` | Copies `preferences.json` and `workflows.json` from the old Opensky data folder once, never overwriting |
 | `atomic-file.js` | Write to a temp file, fsync and rename. A damaged JSON file is kept aside |
