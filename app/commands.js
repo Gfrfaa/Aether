@@ -272,6 +272,123 @@ function local(input, language, platform = process.platform) {
   return quickCommand(input, language);
 }
 
+// Questions about this computer that SkyFall answers itself, with no AI
+// request (PRODUCT.md DEVICE-2). Whole phrases only: anything added to one,
+// such as "and close it", is not a device question and goes the usual way.
+// A question names one read-only tool and carries no arguments.
+const memory = "(?:memory|ram)";
+const cpu = "(?:cpu|processor)";
+const gpu = "(?:gpu|graphics card|graphics processor)";
+const disk = "(?:disk|storage|drive|hard drive|ssd|c drive)";
+const mine = "(?:my |the )?";
+const show = "(?:show|check)(?: me)? " + mine;
+const computer = "(?:computer|pc|laptop|windows)";
+const usingAll =
+  "what(?:'s| is) using (?:(?:all|so much|most) (?:of )?)?" + mine;
+const deviceEnglish = [
+  [
+    "device.memory",
+    [
+      `${memory}(?: usage| use)?`,
+      `${show}${memory}(?: usage| use)?`,
+      `${usingAll}${memory}`,
+      `how much ${memory} (?:is (?:free|used|in use|left)|do i have(?: left| free)?|am i using)`,
+      `what(?:'s| is) ${mine}${memory} usage`,
+    ],
+  ],
+  [
+    "device.cpu",
+    [
+      `${cpu}(?: usage| use| load)?`,
+      `${show}${cpu}(?: usage| use| load)?`,
+      `${usingAll}${cpu}`,
+      `how busy is ${mine}${cpu}`,
+      `what(?:'s| is) ${mine}${cpu} (?:usage|load)`,
+    ],
+  ],
+  [
+    "device.gpu",
+    [
+      `${gpu}(?: usage| use| load)?`,
+      `${show}${gpu}(?: usage| use| load)?`,
+      `${usingAll}${gpu}`,
+      `how busy is ${mine}${gpu}`,
+    ],
+  ],
+  [
+    "device.disks",
+    [
+      `(?:disk|storage|drive) space`,
+      `${show}(?:disk|storage|drive) space`,
+      `how much (?:disk |storage |drive )?space (?:is (?:free|left)|do i have(?: left)?)(?: on ${mine}(?:disk|drive|computer|pc|laptop))?`,
+      `how full is ${mine}${disk}`,
+      `is ${mine}${disk} full`,
+      `are ${mine}drives full`,
+    ],
+  ],
+  [
+    "device.battery",
+    [
+      `battery(?: level| health| status)?`,
+      `${show}battery(?: level| health| status)?`,
+      `how much battery (?:is left|do i have(?: left)?)`,
+      `how(?:'s| is) ${mine}battery(?: health| doing)?`,
+      `what(?:'s| is) ${mine}battery(?: level| health| at)?`,
+      `is ${mine}battery (?:charging|ok|okay|healthy)`,
+    ],
+  ],
+  [
+    "device.uptime",
+    [
+      `uptime`,
+      `${show}uptime`,
+      `how long has (?:my |this |the )?${computer} been (?:on|running|up)`,
+      `when did (?:i|${mine}${computer}) last (?:restart|reboot|start)`,
+    ],
+  ],
+].map(([tool, list]) => [tool, new RegExp("^(?:" + list.join("|") + ")$")]);
+// Hindi and Hinglish, as exact phrases. Unverified until the owner tries
+// them (LAPTOP.md).
+const deviceHindi = new Map(
+  [
+    [
+      "device.memory",
+      [
+        "memory kitni use ho rahi hai",
+        "ram kitni free hai",
+        "मेमोरी कितनी इस्तेमाल हो रही है",
+        "रैम कितनी खाली है",
+      ],
+    ],
+    ["device.cpu", ["cpu kitna busy hai", "सीपीयू कितना व्यस्त है"]],
+    ["device.gpu", ["gpu kitna busy hai"]],
+    [
+      "device.disks",
+      ["kitni jagah bachi hai", "disk mein kitni jagah hai", "कितनी जगह बची है"],
+    ],
+    [
+      "device.battery",
+      [
+        "battery kitni hai",
+        "battery kitni bachi hai",
+        "बैटरी कितनी है",
+        "बैटरी कितनी बची है",
+      ],
+    ],
+    ["device.uptime", ["computer kab se chal raha hai", "कंप्यूटर कब से चल रहा है"]],
+  ].flatMap(([tool, list]) => list.map((text) => [hindi(text), tool])),
+);
+function deviceQuestion(input, language = "auto") {
+  if (typeof input !== "string" || input.length > 200) return;
+  const text = spoken(input.replaceAll("’", "'")).replace(/\?+$/, "");
+  for (const [tool, pattern] of deviceEnglish)
+    if (pattern.test(text)) return { tool, args: {} };
+  if (hindiLanguage(language)) {
+    const tool = deviceHindi.get(hindi(input).replace(/\?+$/u, ""));
+    if (tool) return { tool, args: {} };
+  }
+}
+
 // Only exact, single navigation commands can bypass a ChatGPT turn.
 function navigation(step) {
   return (
@@ -445,6 +562,7 @@ module.exports = {
   normalizeShortcut,
   LocalCommands,
   stopCommand,
+  deviceQuestion,
   programs,
   folders,
   validate,
