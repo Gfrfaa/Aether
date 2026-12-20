@@ -203,6 +203,8 @@ Open [the Windows pill](prototype.html#pill-idle) or pick any state in the catal
 | Pay, order or book | Yes, and not by voice | The amount first, then who and from what | `ask-pay` |
 | Record the screen | Yes | How long, and that there’s no sound | `ask-record` |
 | Type words for someone else to read | Yes, or always with “Every click and keystroke” | The exact words and where | `ask-type` |
+| A device change your AI asked for | When the task read anything from outside, or always for a network connect. Not by voice | The change in SkyFall’s own words, never the AI’s | `ask-device` |
+| A new resolution, refresh rate or screen layout | After it’s made: keep it or it’s put back | The new and the old setting, and the countdown | `ask-keep-display` |
 
 | Answer | Then | Screen |
 | --- | --- | --- |
@@ -210,6 +212,14 @@ Open [the Windows pill](prototype.html#pill-idle) or pick any state in the catal
 | The other button | Stops, keeps the work and offers it again | `ask-cancelled` |
 | Nothing for 24 seconds | Cancels, says nothing was sent | `ask-timeout` |
 | Moving the mouse somewhere else | Nothing. The question stays until it’s answered or times out | |
+
+A display setting asks the other way round, because a screen that went dark can’t be clicked:
+
+| Answer | Then | Screen |
+| --- | --- | --- |
+| **Keep**, by click or keyboard | Keeps it, and only now for after a restart too | `bar-done` |
+| **Put back**, Stop, or nothing for 15 seconds | Puts back the setting Windows had before | `ask-keep-display-back` |
+| Windows refuses to put it back | Says so and opens Settings › System › Display | `ask-keep-display-failed` |
 
 “Allow” counts only when it’s the whole sentence and it was said after the question appeared. Paying and deleting need a click or a key, because a video playing on the computer could say it too. Saying the other button always works.
 

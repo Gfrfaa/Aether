@@ -3410,6 +3410,10 @@
         margin: 4px 0 16px;
         font-size: var(--size-label);
       }
+      /* A countdown: digits keep their width as they change. */
+      .sp2.count {
+        font-variant-numeric: tabular-nums;
+      }
       .two {
         display: flex;
         gap: 9px;
@@ -4871,6 +4875,62 @@
                   "",
                   "Moved to " + (mac() ? "Trash" : "the Recycle Bin"),
                   "Click Allow to delete. Voice can’t approve this.",
+                ),
+              ),
+            // An AI's device change, asked first (QUESTIONS.md Q8). The words
+            // come from SkyFall's fixed list, never from the AI.
+            adevice: () =>
+              go(() =>
+                yesno(
+                  "Turn off Wi-Fi?",
+                  "Your AI asked for this change. Nothing changes unless you allow it.",
+                  "Don’t change",
+                  "",
+                  "Wi-Fi is off",
+                  "Click Allow to change it. Voice can’t approve this.",
+                ),
+              ),
+            // Keep or put back a display setting (DEVICE-15). Silence puts it
+            // back: a screen that went dark can't be clicked.
+            akeep: () =>
+              go(async () => {
+                const m = S.mode;
+                dock(
+                  sheet(
+                    bar("wait", "Waiting for you"),
+                    `<b class="sh">Keep this display setting?</b><p class="sp2">1920 × 1080 now. SkyFall puts back 2560 × 1600 in 15 seconds unless you keep it.</p><p class="sp2 count" role="timer" aria-live="off">Putting back in 15 s</p><div class="two"><button class="btn sec" id="no">Put back</button><button class="btn pri" id="yes">Keep</button></div><div class="hear">Click Keep or press Ctrl + Shift + Enter. Voice can’t keep this.</div>`,
+                  ),
+                );
+                const t = tok;
+                const kept = await new Promise((res, j) => {
+                  const f = (v) => (e) => {
+                    e?.stopPropagation();
+                    t === tok ? res(v) : j("stale");
+                  };
+                  $("#no").onclick = f(false);
+                  $("#yes").onclick = f(true);
+                });
+                if (S.mode !== m) return;
+                if (kept) {
+                  dock(bar("ok", "Kept 1920 × 1080", { w: 270 }));
+                  await sleep(2000);
+                  if (S.mode === m) V.daily("idle");
+                } else mode("akeepback");
+              }),
+            akeepback: () =>
+              dock(
+                note(
+                  "Put back",
+                  "The display is 2560 × 1600 again.",
+                  b2("Done", 'data-m="idle"'),
+                ),
+              ),
+            akeepfail: () =>
+              dock(
+                note(
+                  "Windows didn’t put the display back",
+                  "Settings is open at Settings › System › Display. Choose the setting you had there.",
+                  b2("Done", 'data-m="idle"'),
                 ),
               ),
             label: () => {
@@ -7275,6 +7335,35 @@
               "No answer",
               "Silence is a no.",
               () => mode("timeout"),
+            ],
+            [
+              "ask-device",
+              "A device change your AI asked for",
+              "SkyFall’s own words for the change. Needs a click or a key.",
+              () => mode("adevice"),
+            ],
+            [
+              "ask-keep-display",
+              "Keep a display setting",
+              "Put back in 15 seconds unless kept. Silence puts it back.",
+              () => mode("akeep"),
+            ],
+            [
+              "ask-keep-display-back",
+              "Display put back",
+              "After Put back, the countdown or Stop.",
+              async () => {
+                mode("akeep");
+                await until("#no");
+                press("#no");
+                await until(() => /again/.test($("#dock").textContent));
+              },
+            ],
+            [
+              "ask-keep-display-failed",
+              "Display not put back",
+              "Windows refused. Settings opens so you can choose it yourself.",
+              () => mode("akeepfail"),
             ],
           ],
         ],
