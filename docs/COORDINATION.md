@@ -39,6 +39,7 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 | Agent | Files or area                               | Since      | Task                                                                        |
 | ----- | ------------------------------------------- | ---------- | --------------------------------------------------------------------------- |
 | Codex | Windows x64 personal build and verification | 2026-12-20 | Package the combined branch. Keep signing checks and updates policy intact. |
+| Claude | LV2: `app/commands.js`, `app/tools/steps.js`, `app/intelligence/claude-*.js`, `app/controls/guard.js`, `app/task.js`, `app/main.js` `act()`/`execute()`, their tests, docs | 2026-12-20 | Batched plans with located targets (08-plan LV2, Q23). |
 
 ## UI ownership (owner, 2026-12-20: "Give ui to codex")
 
