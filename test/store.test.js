@@ -434,6 +434,63 @@ test("nothing is loaded or written until the store is used", () => {
   assert.deepEqual(fs.readdirSync(dir), ["store.json"]);
 });
 
+test("a task checkpoint keeps rows of tool names and codes; any other key or a nested value is refused", () => {
+  const dir = folder();
+  const store = open(dir);
+  const row = {
+    tool: "click",
+    outcome: "interrupted",
+    uncertain: true,
+    costly: false,
+    expected: "clicked",
+    observed: "interrupted",
+  };
+  const checkpoint = {
+    status: "running",
+    cause: "restart",
+    startedAt: 5,
+    pausedAt: 6,
+    tools: ["click"],
+    steps: 1,
+    next: 1,
+    roundsUsed: 1,
+    replansUsed: 0,
+    app: "notepad.exe",
+    done: [row],
+  };
+  assert.equal(store.add("tasks", checkpoint).ok, true);
+  assert.equal(open(dir).list("tasks")[0].done[0].outcome, "interrupted");
+  for (const bad of [
+    { ...row, text: "hunter2" },
+    { ...row, typedText: "x" },
+    { ...row, extra: 1 },
+    { ...row, tool: "Click Me" },
+    { ...row, outcome: "maybe" },
+    { ...row, observed: { nested: true } },
+    { ...row, tool: Buffer.from("x") },
+    "click",
+    ["click"],
+  ])
+    assert.equal(
+      store.add("tasks", { ...checkpoint, done: [bad] }).ok,
+      false,
+      JSON.stringify(bad),
+    );
+  const missing = { ...row };
+  delete missing.outcome;
+  assert.equal(
+    store.add("tasks", { ...checkpoint, done: [missing] }).ok,
+    false,
+  );
+  assert.equal(
+    store.add("tasks", { ...checkpoint, done: Array(41).fill(row) }).ok,
+    false,
+  );
+  for (const app of ["C:\\Windows\\notepad.exe", "Untitled - Notepad", ""])
+    assert.equal(store.add("tasks", { ...checkpoint, app }).ok, false, app);
+  assert.equal(store.add("tasks", { ...checkpoint, cause: "model" }).ok, false);
+});
+
 test("the store reaches no network or program, and no window or preload can reach it", () => {
   const source = fs.readFileSync(
     path.join(__dirname, "../app/store.js"),

@@ -100,6 +100,56 @@ test("recovery can't go straight back to EXECUTING", () => {
   assert.throws(() => at(S.PAUSED).to(S.EXECUTING), { code: "illegal" });
 });
 
+test("a task left EXECUTING with no step recorded can be planned again and completed", () => {
+  // Another AI's step that the record refused goes unrecorded (D5 scope), but
+  // the task still moved to EXECUTING for it. It must not stay there.
+  const task = at(S.EXECUTING);
+  assert.equal(task.step, null);
+  assert.ok(task.can(S.PLANNING));
+  task.to(S.PLANNING).to(S.COMPLETED);
+  assert.equal(task.status, S.COMPLETED);
+});
+
+test("leaving EXECUTING for PLANNING with a step running records it as interrupted", () => {
+  const task = at(S.PLANNING);
+  const id = task.propose(
+    { action: "click", x: 1, y: 1 },
+    { consequence: null },
+  );
+  task.to(S.EXECUTING);
+  task.start(id);
+  task.to(S.PLANNING);
+  assert.equal(task.steps[0].outcome, "interrupted");
+  assert.equal(task.locked, true);
+});
+
+test("the owner hears every move, start and verdict, and a failing listener changes nothing", () => {
+  const heard = [];
+  const tasks = new Tasks({
+    moved: (task) => {
+      heard.push(task.status + (task.step?.started ? "+" : ""));
+      throw Error("listener broke");
+    },
+  });
+  const task = tasks.create({ objective: "x" });
+  task.to(S.PLANNING);
+  const id = task.propose({ action: "scroll", dy: 3 }, { consequence: null });
+  task.to(S.EXECUTING);
+  task.start(id);
+  task.to(S.VERIFYING);
+  task.finish(id, "verified");
+  task.to(S.COMPLETED);
+  assert.deepEqual(heard, [
+    "PLANNING",
+    "EXECUTING",
+    "EXECUTING+",
+    "VERIFYING+",
+    "VERIFYING",
+    "COMPLETED",
+  ]);
+  assert.equal(task.status, S.COMPLETED);
+});
+
 test("unknown states throw", () => {
   assert.throws(() => at(S.PLANNING).to("RUNNING"), { code: "illegal" });
 });
