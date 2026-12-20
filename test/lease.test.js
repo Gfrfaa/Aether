@@ -429,3 +429,55 @@ test("the lease lives in memory only and never survives a restart", async () => 
   assert.equal(held.live(), true);
   assert.equal(JSON.stringify(held.token ?? null), "null");
 });
+
+// ClipCursor(NULL) frees whichever clip is set, a game's included, so a lease
+// end frees the pointer only when the lease pinned it.
+for (const why of ["stop", "epoch", "quit", "crash"])
+  test(`a lease end with nothing pinned sends no unpin (${why})`, async () => {
+    const driver = fakeDriver();
+    const lease = createLease({ driver });
+    const input = lease.tryAcquire({ purpose: "task" });
+    input.move({ x: 1, y: 1 });
+    lease.revoke(why);
+    lease.revoke(why);
+    assert.equal(driver.unpinned, 0);
+    const next = lease.tryAcquire({ purpose: "next" });
+    next.release("finished");
+    assert.equal(driver.unpinned, 0);
+  });
+
+test("a pin is unpinned once: by its holder, or at the lease end", async () => {
+  const driver = fakeDriver();
+  const lease = createLease({ driver });
+  const input = lease.tryAcquire({ purpose: "task" });
+  input.pin({ x: 1, y: 1 });
+  input.unpin();
+  assert.equal(driver.unpinned, 1);
+  input.release("finished");
+  assert.equal(driver.unpinned, 1);
+});
+
+test("the emergency stop frees the pointer whether or not anything was pinned", () => {
+  const driver = fakeDriver();
+  const lease = createLease({ driver });
+  lease.revoke("emergency");
+  assert.equal(driver.unpinned, 1);
+});
+
+test("an ended holder's unpin can't reach the driver or free the next holder's pin", async () => {
+  const driver = fakeDriver();
+  const lease = createLease({ driver });
+  const old = lease.tryAcquire({ purpose: "old" });
+  old.pin({ x: 1, y: 1 });
+  lease.revoke("stop");
+  assert.equal(driver.unpinned, 1);
+  const next = lease.tryAcquire({ purpose: "next" });
+  next.pin({ x: 2, y: 2 });
+  old.unpin();
+  assert.equal(driver.unpinned, 1);
+  assert.throws(() => lease.view.pin({ x: 3, y: 3 }), { code: "no-lease" });
+  lease.view.unpin?.();
+  assert.equal(driver.unpinned, 1);
+  next.release("finished");
+  assert.equal(driver.unpinned, 2);
+});

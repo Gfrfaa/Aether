@@ -50,10 +50,15 @@ function createLease({
   let waiter = null;
   // Keys pressed down through a lease and not yet up, oldest first.
   const down = new Map();
+  // Whether a holder pinned the pointer and hasn't unpinned it. Unpinning is
+  // ClipCursor(NULL) on Windows, which frees any clip, a game's included, so
+  // only a pin of SkyFall's own is ever removed (and everything on the
+  // emergency stop).
+  let pinned = false;
 
   // Every key SkyFall holds goes up, then the driver lets go of its own, then
   // the pointer is free again. One failure doesn't stop the rest.
-  function releaseHeld() {
+  function releaseHeld(force = false) {
     for (const code of [...down.keys()].reverse()) {
       try {
         driver.key(code, false, 0);
@@ -62,7 +67,9 @@ function createLease({
       }
     }
     down.clear();
-    for (const step of ["releaseHeld", "unpin"])
+    const steps = pinned || force ? ["releaseHeld", "unpin"] : ["releaseHeld"];
+    pinned = false;
+    for (const step of steps)
       try {
         driver[step]?.();
       } catch {
@@ -79,6 +86,8 @@ function createLease({
     view[name] = () => {
       throw refusal("no-lease");
     };
+  // Freeing the pointer is the lease's own job (see releaseHeld).
+  view.unpin = () => {};
 
   const live = (token) => !!holder && holder.token === token;
   function bind(token) {
@@ -93,7 +102,16 @@ function createLease({
           if (args[1]) down.set(args[0], true);
           else down.delete(args[0]);
         }
+        if (name === "pin") pinned = true;
         return driver[name](...args);
+      };
+    // Only the live holder frees the pointer: an ended holder unwinding after
+    // Stop can't remove the next holder's pin.
+    if (typeof driver.unpin === "function")
+      input.unpin = () => {
+        if (!live(token) || !pinned) return;
+        pinned = false;
+        return driver.unpin();
       };
     Object.assign(input, {
       live: () => live(token),
@@ -176,12 +194,13 @@ function createLease({
   }
   // Stop, the emergency stop, a new request, quit or a crash: whoever holds
   // or waits is ended, and held keys are let go even when nobody held it.
-  function revoke(_why) {
+  function revoke(why) {
     const had = !!holder;
     holder = null;
     if (waiter) waiter.stopped = true;
     waiter = null;
-    releaseHeld();
+    // The emergency stop frees the pointer whatever pinned it, as before.
+    releaseHeld(why === "emergency");
     return had;
   }
   return {

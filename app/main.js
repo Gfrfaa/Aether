@@ -4182,13 +4182,9 @@ async function changeShortcut(value) {
 function emergencyStop() {
   // Before anything else: nobody holds the mouse and keyboard any more, and
   // every key and button SkyFall held is let go (LEASE-6).
+  // That includes freeing the pointer, whatever pinned it.
   inputLease.revoke("emergency");
   const done = perf.start("stop.emergency");
-  try {
-    driver.unpin?.();
-  } catch {
-    // The pin may already be gone.
-  }
   claude.cancel();
   claude.cancelLogin();
   // A device question in progress ends, and its helper with it.

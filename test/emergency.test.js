@@ -101,7 +101,12 @@ test("the emergency stop releases the pointer pin, stops everything and is timed
   );
   const body = source.slice(source.indexOf("function emergencyStop()"));
   const fn = body.slice(0, body.indexOf("\n}\n"));
-  assert.match(fn, /driver\.unpin\?\.\(\)/);
+  // The lease frees the pointer on the emergency stop, whatever pinned it
+  // (test/lease.test.js), and that is the first thing it does.
+  assert.match(
+    fn,
+    /^function emergencyStop\(\) \{\n(?:\s*\/\/.*\n)*\s*inputLease\.revoke\("emergency"\);/,
+  );
   assert.match(fn, /\n  stop\(\);/);
   assert.match(fn, /perf\.start\("stop\.emergency"\)/);
   assert.match(
