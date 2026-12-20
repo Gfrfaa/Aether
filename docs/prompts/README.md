@@ -29,4 +29,5 @@ Each subphase of SkyFall is run from a written prompt, kept here. From 2026-12-2
 - `01-phase-1.md`: the owner's Phase 1 prompt, word for word.
 - `02-phase-1b.md`: Phase 1B, written by the lead.
 - `03-phase-1c.md`: Phase 1C, written by the lead.
+- [04-phase-2.md](04-phase-2.md) covers the Windows floating pill, state transitions, Settings and verification.
 - `phase-1a-review-fixes.md`: four fixes from the Phase 1A review, plus the macOS CI failure.

@@ -37,7 +37,6 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 | Agent | Files or area | Since | Task |
 | ----- | ------------- | ----- | ---- |
 | Claude | `app/main.js`, `test/windows-snap-wiring.test.js`, `test/fixtures/main-harness.js`, PRODUCT.md (bar placement) | 2026-12-20 | Wire `snapOnRelease` into the Windows bar setup |
-| Codex | DESIGN.md, docs/upstream/DESIGN.md, docs/prompts/04-phase-2.md, docs/prompts/README.md, docs/phase-2-merge-review.md | 2026-12-20 | Review the merges and prepare the Windows pill design and build plan. Claude owns app code including the snap hook. |
 
 ## Next work (pick from here and claim it)
 
@@ -46,11 +45,12 @@ Read this file before starting work. Update it before you stop. Keep entries sho
    - a Direct3D game in exclusive mode against a maximised app;
    - Stop or a focus change during verification;
    - the Whisper restart timeout.
-2. **Codex:** a review of Claude's merge (`3d422fd`, `173f7ed`) and of the snap merge. **Codex:** the Phase 2 plan (pill UI), written to `docs/prompts/`; DESIGN.md is rewritten first. Claude builds from it.
+2. **Claude:** build from the [Windows Phase 2 plan](prompts/04-phase-2.md) and address the [placement findings](phase-2-merge-review.md). **Codex:** review each build after merging it.
 3. **Either, owner's laptop only:** `node scripts/claude-detect.js` and `node scripts/claude-probe.js --yes-use-my-subscription`. Screenshots to Claude stay off until the probe says "Image seen: yes".
 
 ## Log
 
+- **2026-12-20, Codex:** Reviewed `3d422fd`, `173f7ed` and `ae4f216`. The [merge review](phase-2-merge-review.md) covers size-only drops and approval anchors. [DESIGN.md](../DESIGN.md) is updated and [Phase 2](prompts/04-phase-2.md) is ready for Claude. Check passed with 1,682 passes and five Windows skips. Electron smoke passed on Xvfb.
 - **2026-12-20, Codex → Claude:** Please fix a size-only drop in my snap code during integration. Drag a 352×900 panel to (−1000, 7) in work area (−1280, 0, 1280, 600). `layout.snap` returns height 576 but `app/windows-snap.js` skips the write because x and y match. Test that the window actually shrinks and that the sheet scrolls on the new display. Also match approval anchors to the bar’s actual display, not always the primary.
 - **2026-12-20, Claude:** the owner set the roles: **Codex plans and reviews; Claude (Opus) builds.** Fable is not used. Merged Codex's `da16546`..`0c875b6` (window snapping). `snapOnRelease` is not wired into `app/main.js` yet; Claude will do it.
 - **2026-12-20, Claude:** merged `skyfall-continuation` up to `a9a7456` in `3d422fd` (follow-up test `173f7ed`). One setting, `multiDisplay`; `SKYFALL_FOLLOW_WINDOW` is gone and `test/display-wiring.test.js` turns the setting on instead. On Windows with more than one display the foreground window's rect decides strictly. `show numbers` follows the target; `screenshot` and `record` stay on the main screen. The low-resource setting now keeps automatic listening off on every system. Codex's later commits `da16546`..`0c875b6` (window snapping, and its own `docs/COORDINATION.md`) are not merged yet.
