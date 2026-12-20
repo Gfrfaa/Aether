@@ -111,6 +111,8 @@ function loadMain(
   t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
   const opened = [];
   const approvals = [];
+  // Each review's step and its wait, when one was given (a device question).
+  const reviews = [];
   const labelWorkers = { closes: 0 };
   // How often every global shortcut was let go of.
   const shortcuts = { unregisteredAll: 0, held: new Map(), taken: [] };
@@ -259,6 +261,7 @@ function loadMain(
     patchMatches: (a, b) => a === b,
     async approve(proposal, _tr, options) {
       approvals.push(proposal.step.action);
+      reviews.push({ step: { ...proposal.step }, wait: options?.wait });
       options?.onVisible?.(true);
       try {
         return approve ? await approve(proposal.step) : true;
@@ -422,6 +425,7 @@ function loadMain(
     inside: hooks.inside,
     opened,
     approvals,
+    reviews,
     tasks,
     guard,
     helpers,

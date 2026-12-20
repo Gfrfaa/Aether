@@ -7,6 +7,7 @@ const {
   nativeImage,
 } = require("electron");
 const { question } = require("./question");
+const { reviewWait } = require("./review-wait");
 const { everywhere, onTop } = require("../visibility");
 
 // Compare the same patch of the proposed and current view. This catches a
@@ -82,7 +83,6 @@ let pending,
   counter = 0;
 const shortcut = "CommandOrControl+Shift+Enter";
 const width = 352;
-const wait = 24000;
 // A click that was already on its way shouldn't answer a new question.
 const settle = 400;
 
@@ -125,6 +125,8 @@ function approve(
     display,
     anchor,
     globalKeys = true,
+    // A shorter wait for a question that must end sooner (review-wait.js).
+    wait,
     listen,
     onClick,
     onShortcut,
@@ -246,7 +248,7 @@ function approve(
     const cancel = () => finish(false);
     pending = panel;
     counter++;
-    const timer = setTimeout(() => finish(false, "timeout"), wait);
+    const timer = setTimeout(() => finish(false, "timeout"), reviewWait(wait));
     signal.addEventListener("abort", cancel, { once: true });
     ipcMain.on("opensky:review", respond);
     ipcMain.on("opensky:painted", painted);

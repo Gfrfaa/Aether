@@ -82,7 +82,15 @@ function question(
       "SkyFall can’t read what this button does. Check the picture first.",
     );
   };
-  if (kind === "pay") {
+  if (action === "device") {
+    // A device change (DM2b): SkyFall's own fixed words for it, built from
+    // typed values, and its own buttons. A network's name is data, shown
+    // with any hidden character visible. Never approved by voice.
+    title = visible(step.title);
+    details = step.details ? visible(step.details) : "";
+    no = typeof step.no === "string" && step.no ? step.no : "Don’t change";
+    hand = true;
+  } else if (kind === "pay") {
     title = tr("Pay for this?");
     details = effect();
     no = "Don’t pay";
@@ -140,6 +148,10 @@ function question(
     : spoken
       ? tr("Say “Allow” or “{no}”", { no })
       : keys && tr("{keys} allows. Esc cancels.", { keys });
-  return { title, details, no, yes: tr("Allow"), how, spoken, click };
+  const yes =
+    action === "device" && typeof step.yes === "string" && step.yes
+      ? step.yes
+      : tr("Allow");
+  return { title, details, no, yes, how, spoken, click };
 }
 module.exports = { question, visible, keyNames };
