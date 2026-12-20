@@ -118,7 +118,23 @@ function noticeTime(value) {
   );
 }
 
-const taskActs = ["list", "stop", "cancel", "pause", "resume", "up", "down"];
+// The task sheet's acts, and its schedule rows' (Phase 7D). main.js keeps
+// the same list and checks again.
+const taskActs = [
+  "list",
+  "stop",
+  "cancel",
+  "pause",
+  "resume",
+  "up",
+  "down",
+  "schedule",
+  "decline",
+  "sched-pause",
+  "sched-resume",
+  "sched-delete",
+  "sched-run",
+];
 
 contextBridge.exposeInMainWorld("sky", {
   on: (name, fn) => {

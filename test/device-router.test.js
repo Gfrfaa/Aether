@@ -155,11 +155,27 @@ test("a device question is answered in main without any AI request", () => {
     /resources\.own\("device-helper", \(\) => deviceHelper\.close\(\)\)/,
   );
   assert.match(body("emergencyStop"), /deviceHelper\.close\(\)/);
+  // Read from deviceAnswer, and (Phase 7D) the battery level alone for the
+  // schedules' battery gate, which keeps the number in main and says nothing.
   assert.equal(
     [...main.matchAll(/deviceHelper\.read\(/g)].length,
-    1,
-    "read only from deviceAnswer",
+    2,
+    "read only from deviceAnswer and the schedules' battery gate",
   );
+  const power = body("schedulePower");
+  assert.equal(
+    [...power.matchAll(/deviceHelper\.read\("battery"\)/g)].length,
+    1,
+  );
+  for (const banned of [
+    /claude/i,
+    /client\./,
+    /\.ask\(/,
+    /ui\(/,
+    /end\(/,
+    /tr\(/,
+  ])
+    assert.doesNotMatch(power, banned, String(banned));
 });
 
 const {

@@ -10,6 +10,7 @@ const {
 } = require("./commands");
 const { findLabel, hit } = require("./controls/map");
 const { registry } = require("./tools/registry");
+const { createHash } = require("node:crypto");
 
 // Reserve these prefixes even on a typo in the arguments. Never forward a
 // malformed definition or a missing workflow's inputs to the model.
@@ -219,6 +220,38 @@ async function replay(steps, { guard, run }) {
     : "Workflow complete";
 }
 
+// A saved workflow as a schedule sees it (Phase 7D, app/scheduler.js): a
+// version (a hash of its saved lines, so any edit changes it), the registry
+// tools its steps call and the inputs it needs. Null when there is no such
+// workflow or the saved file can't be read; nothing is run.
+function savedPlan(directory, name) {
+  if (typeof name !== "string" || !/^[a-z][a-z0-9-]{0,47}$/.test(name))
+    return null;
+  try {
+    const file = path.join(directory, "workflows.json");
+    if (!fs.existsSync(file)) return null;
+    const workflows = json(fs.readFileSync(file, "utf8"));
+    if (!workflows || typeof workflows !== "object" || Array.isArray(workflows))
+      return null;
+    if (!Object.hasOwn(workflows, name)) return null;
+    const lines = workflows[name];
+    const { steps, fields } = compile(lines);
+    const tools = [
+      ...new Set(
+        steps.map(
+          (step) => labelTools[step.action] ?? "desktop." + step.action,
+        ),
+      ),
+    ];
+    const version = createHash("sha256")
+      .update(JSON.stringify(lines))
+      .digest("hex");
+    return { version, tools, fields };
+  } catch {
+    return null;
+  }
+}
+
 async function workflow(text, options) {
   const { directory, voice } = options;
   const line = voice
@@ -265,4 +298,10 @@ async function workflow(text, options) {
   return replay(bind(compile(workflows[name]), argument, single), options);
 }
 
-module.exports = { isWorkflow, managesWorkflows, workflow, _test: { compile } };
+module.exports = {
+  isWorkflow,
+  managesWorkflows,
+  workflow,
+  savedPlan,
+  _test: { compile },
+};
