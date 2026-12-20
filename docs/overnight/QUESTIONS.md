@@ -282,3 +282,19 @@ From [08-plan-7-8-9-device.md](../prompts/08-plan-7-8-9-device.md), 2026-12-20. 
 **Recommendation.** The builder writes a comparison (licence, official source, size, checksum) and the laptop scripts; you run them; the model ships only if it is accurate enough. Until then routes 1 to 3 work and route 4 says "no model chosen yet".
 
 **Taken meanwhile.** That.
+
+## Q25 · Does your own request wait for you to stop typing?
+
+**Background.** Section 04 of the Phases 7 to 9 prompt says a foreground task asks for the lease and waits while you type, move the mouse or have a full-screen app in front. The builder kept today's rule for your own request: it doesn't wait, typing while it works is a takeover, and a full-screen app never holds back a command you asked for. The wait (0.4 seconds of quiet in a row, LEASE-3) is wired for queued tasks (7A) only. Found in the T1 and T3 review.
+
+**Recommendation.** Keep it. You just asked, so waiting for you to stop typing would mostly wait for the words you typed to SkyFall; a takeover already stops it the moment you type into another app.
+
+**Taken meanwhile.** That.
+
+## Q26 · An open approval question and the lease
+
+**Background.** A batch keeps the lease while an approval question waits for you. With one holder at a time that is harmless now. In 7A a queued task, and the bar giving the keyboard back, would be refused for as long as the question waits, and the plan's S6 wants the lease released while a Tier 3 question may be up.
+
+**Recommendation.** When 7A adds holders that wait, release the lease while a question is open and acquire it again, with the same checks, after you answer.
+
+**Taken meanwhile.** Nothing changes until 7A.
