@@ -283,6 +283,13 @@ const pages = {
         prefs.shortcutKeys.join(" ") || tr("Not set"),
         { warn: !prefs.shortcutKeys.length && !prefs.shortcutFixed },
       ),
+      !prefs.wayland &&
+        section(
+          "talk",
+          tr("Push to talk"),
+          prefs.talkKeysLabels?.join(" ") || tr("Not set"),
+          { warn: prefs.talkKeysState === "taken" },
+        ),
       prefs.platform !== "linux" &&
         row(
           tr("Show SkyFall in"),
@@ -626,6 +633,30 @@ const pages = {
       two(btn("sec", tr("Change"), () => recordShortcut())),
     ];
   },
+  talk() {
+    const keys = prefs.talkKeysLabels || [];
+    return [
+      caps(keys),
+      prefs.talkKeysState === "taken"
+        ? tip(tr("Another app already uses these keys. Pick another."), "warn")
+        : tip(
+            tr(
+              "Press to start talking and press again to send. On the bar, hold the microphone button and let go to send.",
+            ),
+          ),
+      two(
+        ...(keys.length
+          ? [
+              btn("sec", tr("Turn off"), async () => {
+                await sky.invoke("shortcut", "clear", "", "talk");
+                go("talk");
+              }),
+            ]
+          : []),
+        btn("pri", tr("Change"), () => recordShortcut("talk")),
+      ),
+    ];
+  },
   more() {
     return [
       section(
@@ -756,13 +787,16 @@ const titles = {
   ask: ["Ask before", "main"],
   access: ["Access", "main"],
   shortcut: ["Shortcut", "main"],
+  talk: ["Push to talk", "main"],
   more: ["More", "main"],
   commands: ["What you can say", "more"],
   instructions: ["Instructions", "more"],
   updates: ["Updates", "more"],
 };
 
-let recording = false;
+let recording = false,
+  // Which keys are being recorded: the open shortcut or push-to-talk.
+  recordingFor = "shortcut";
 function stopRecording() {
   if (!recording) return;
   recording = false;
@@ -797,19 +831,29 @@ async function onShortcutKey(event) {
     event.shiftKey && "Shift",
   ].filter(Boolean);
   stopRecording();
+  const page = recordingFor;
   const result = await sky
-    .invoke("shortcut", "change", [...held, key].join("+"))
+    .invoke(
+      "shortcut",
+      "change",
+      [...held, key].join("+"),
+      page === "talk" ? "talk" : undefined,
+    )
     .catch(() => ({ error: "unsuitable" }));
-  if (!result?.error) return go("shortcut");
+  if (!result?.error) return go(page);
+  const names = {
+    input: tr("switching keyboards"),
+    open: tr("The shortcut that opens SkyFall"),
+    stop: tr("The emergency stop"),
+    talk: tr("Push to talk"),
+  };
   const owner =
-    result.owner === "input"
-      ? tr("switching keyboards")
-      : result.owner === "system" || !result.owner
-        ? ""
-        : result.owner;
+    result.owner === "system" || !result.owner
+      ? ""
+      : (names[result.owner] ?? result.owner);
   draw1(
-    "Shortcut",
-    "shortcut",
+    page === "talk" ? "Push to talk" : "Shortcut",
+    page,
     result.keys?.length ? caps(result.keys) : caps([]),
     tip(
       result.error === "unsuitable"
@@ -822,26 +866,37 @@ async function onShortcutKey(event) {
     two(
       btn(
         "sec",
-        tr("Keep {keys}", { keys: prefs.shortcutKeys.join(" ") }),
-        () => go("shortcut"),
+        tr("Keep {keys}", {
+          keys: (page === "talk"
+            ? prefs.talkKeysLabels
+            : prefs.shortcutKeys
+          ).join(" "),
+        }),
+        () => go(page),
       ),
-      btn("pri", tr("Try again"), () => recordShortcut()),
+      btn("pri", tr("Try again"), () => recordShortcut(page)),
     ),
   );
 }
 function cancelRecording() {
   stopRecording();
   sky.invoke("shortcut", "cancel");
-  go("shortcut");
+  go(recordingFor);
 }
-async function recordShortcut() {
-  await sky.invoke("shortcut", "record");
+async function recordShortcut(page = "shortcut") {
+  recordingFor = page;
+  await sky.invoke(
+    "shortcut",
+    "record",
+    "",
+    page === "talk" ? "talk" : undefined,
+  );
   recording = true;
   const box = caps([], "rec");
   box.append(tr("Press the keys you want"));
   draw1(
-    "Shortcut",
-    "shortcut",
+    page === "talk" ? "Push to talk" : "Shortcut",
+    page,
     box,
     tip(
       tr(

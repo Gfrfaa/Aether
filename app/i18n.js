@@ -433,6 +433,13 @@ const korean = {
   "Everything is on": "모두 켜져 있습니다",
   Shortcut: "단축키",
   "Not set": "설정되지 않음",
+  "Push to talk": "누르고 말하기",
+  "Another app already uses these keys. Pick another.":
+    "다른 앱이 이미 이 키를 사용하고 있습니다. 다른 키를 선택하세요.",
+  "Press to start talking and press again to send. On the bar, hold the microphone button and let go to send.":
+    "누르면 말하기를 시작하고, 다시 누르면 전송합니다. 바에서는 마이크 버튼을 누른 채 말하고 손을 떼면 전송합니다.",
+  "The shortcut that opens SkyFall": "SkyFall을 여는 단축키",
+  "The emergency stop": "긴급 중지",
   "Show SkyFall in": "SkyFall 표시 위치",
   Both: "둘 다",
   "Open at login": "로그인할 때 열기",
@@ -1266,6 +1273,13 @@ const simplifiedChinese = {
   "Everything is on": "全部已打开",
   Shortcut: "快捷键",
   "Not set": "未设置",
+  "Push to talk": "按键通话",
+  "Another app already uses these keys. Pick another.":
+    "其他应用已在使用这些键。请选择其他键。",
+  "Press to start talking and press again to send. On the bar, hold the microphone button and let go to send.":
+    "按一下开始说话，再按一下发送。在栏上按住麦克风按钮，松开即发送。",
+  "The shortcut that opens SkyFall": "打开 SkyFall 的快捷键",
+  "The emergency stop": "紧急停止",
   "Show SkyFall in": "SkyFall 显示在",
   Both: "两者",
   "Open at login": "登录时打开",
@@ -2141,6 +2155,13 @@ const traditionalChinese = {
   "Everything is on": "全部已開啟",
   Shortcut: "快速鍵",
   "Not set": "未設定",
+  "Push to talk": "按鍵通話",
+  "Another app already uses these keys. Pick another.":
+    "其他應用程式已在使用這些按鍵。請選擇其他按鍵。",
+  "Press to start talking and press again to send. On the bar, hold the microphone button and let go to send.":
+    "按一下開始說話，再按一下傳送。在列上按住麥克風按鈕，放開即傳送。",
+  "The shortcut that opens SkyFall": "開啟 SkyFall 的快速鍵",
+  "The emergency stop": "緊急停止",
   "Show SkyFall in": "SkyFall 顯示在",
   Both: "兩者",
   "Open at login": "登入時開啟",

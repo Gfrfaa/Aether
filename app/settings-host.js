@@ -22,6 +22,7 @@ const pages = Object.freeze([
   "ask",
   "access",
   "shortcut",
+  "talk",
   "more",
   "commands",
   "instructions",
