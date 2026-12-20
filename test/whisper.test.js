@@ -207,6 +207,32 @@ test("speech uses the packaged server, restarts it and explains a failure", asyn
   });
 });
 
+test("a server that was just killed restarts on the next request, even before its exit arrives", async () => {
+  // Windows can report the exit of a killed process late. A request in that
+  // gap must start a new server, not be handed the dead one's address.
+  const { server, launched } = fixture();
+  const first = await server.start();
+  launched[0].kill();
+  const second = await server.start();
+  assert.notEqual(second, first);
+  assert.equal(launched.length, 2);
+  // The old process's exit, arriving now, leaves the new server alone.
+  launched[0].emit("exit", 1);
+  assert.equal(await server.start(), second);
+  assert.equal(launched.length, 2);
+  assert.equal(server.child, launched[1]);
+});
+
+test("closing after a kill still stops the new server", async () => {
+  const { server, launched } = fixture();
+  await server.start();
+  launched[0].kill();
+  await server.start();
+  server.close();
+  assert.equal(launched[1].killed, true);
+  await assert.rejects(server.start(), /closing/);
+});
+
 test("an incomplete installation falls back to a separate server", () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "opensky-speech-"));
   try {
