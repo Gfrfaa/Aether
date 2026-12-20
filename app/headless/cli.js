@@ -6,6 +6,7 @@ const { isWorkflow } = require("../workflows");
 const { numberCommand } = require("../controls/numbers");
 const { languageCode, languageInstructions } = require("../languages");
 const { watchMovement } = require("../input-guard");
+const { createLease } = require("../lease");
 const { needsReview } = require("../controls/guard");
 const { supported } = require("./runner");
 const { bindTarget, keyboard } = require("./target");
@@ -214,14 +215,18 @@ function createSession({
     frame: (...args) => (keepOut("capture"), track(captured.frame(...args))),
     crop: (...args) => (keepOut("capture"), track(captured.crop(...args))),
   };
-  // The runner sends every input through these, after its own last checks.
-  const guarded = Object.create(driver);
+  // The runner sends every input through these, after its own last checks,
+  // with the driver a batch's own input lease grants it (LEASE-1). Without
+  // one, the lease's view refuses and nothing is sent.
+  const inputLease = createLease({ driver });
+  let input = inputLease.view;
+  const guarded = Object.create(inputLease.view);
   for (const method of ["move", "click", "scroll", "press", "type"]) {
     if (typeof driver[method] !== "function") continue;
     guarded[method] = (...args) => {
       if (!(method === "press" && ownCommand && systemKey(args[0])))
         keepOut("input");
-      return driver[method](...args);
+      return input[method](...args);
     };
   }
   const runner = createRunner({
@@ -243,6 +248,9 @@ function createSession({
   function settle(request, result) {
     if (!request || request !== current) return;
     current = null;
+    // Done, failed or stopped: nobody holds the mouse and keyboard, and held
+    // keys are let go (LEASE-5).
+    inputLease.revoke("ended");
     disarm();
     request.controller.abort();
     emit(
@@ -321,7 +329,20 @@ function createSession({
       settle(current, { ok: false, message });
     },
   };
+  // One batch holds the lease from its first step to its end. The request is
+  // the person's own, so it doesn't wait for them: typing is a takeover.
   async function perform(steps, localOnly) {
+    if (!current) throw Error("Cancelled");
+    const held = inputLease.tryAcquire({ purpose: "request" });
+    input = held;
+    try {
+      return await performHeld(steps, localOnly);
+    } finally {
+      held.release("finished");
+      if (input === held) input = inputLease.view;
+    }
+  }
+  async function performHeld(steps, localOnly) {
     const request = current;
     if (!request) throw Error("Cancelled");
     disarm();

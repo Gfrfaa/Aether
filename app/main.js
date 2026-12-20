@@ -17,7 +17,16 @@ const {
 // provider handlers or loading saved auto-listen preferences on any fallback.
 const waylandOnly = process.env.OPENSKY_WAYLAND_LOCAL === "1";
 const linux = process.platform === "linux";
-const driver = linux ? require("./linux").linux() : require("./native");
+const desktopDriver = linux ? require("./linux").linux() : require("./native");
+// Input leaves only through the lease (app/lease.js, LEASE-1): `driver` reads
+// the desktop, and each of its input methods throws. A batch sends with the
+// driver its own lease grants it.
+const { createLease } = require("./lease");
+const inputLease = createLease({
+  driver: desktopDriver,
+  activity: () => personActivity(),
+});
+const driver = inputLease.view;
 const { wayland } = driver;
 if (waylandOnly && !wayland) {
   console.error(
@@ -1761,7 +1770,7 @@ function handBack() {
   holding = false;
   if (!bar || bar.isDestroyed() || !bar.isFocused()) return;
   handedBack = performance.now();
-  letGo(bar, previous, driver.focus);
+  withKeyboard((input) => letGo(bar, previous, input.focus));
 }
 // People can click the bar between two spoken requests. Nothing is running then,
 // so it isn't a takeover. The bar keeps the keyboard until they speak again. If
@@ -1793,10 +1802,29 @@ async function release() {
   }
   // Remember the window only if Windows agreed to give it the keyboard.
   let window;
-  const forced = letGo(bar, previous, (target) => {
-    window = driver.focus?.(target) ? target : undefined;
-  });
+  const forced = withKeyboard((input) =>
+    letGo(bar, previous, (target) => {
+      window = input.focus?.(target) ? target : undefined;
+    }),
+  );
   return { forced, window };
+}
+// Giving the keyboard back from SkyFall's own bar to the window people came
+// from is a focus change, so it needs the lease for that moment (LEASE-1).
+// The person just used the bar, so it doesn't wait for them. While a batch
+// holds the lease the bar has nothing to give back, and nothing happens.
+function withKeyboard(fn) {
+  let input;
+  try {
+    input = inputLease.tryAcquire({ purpose: "keyboard back" });
+  } catch {
+    return false;
+  }
+  try {
+    return fn(input);
+  } finally {
+    input.release("finished");
+  }
 }
 function watchEscape() {
   if (!globalShortcut.isRegistered("Escape"))
@@ -1865,6 +1893,7 @@ function cancel() {
   // lands here, right after the target was picked. stop(), finish() and the
   // next run() clear it.
   epoch++;
+  inputLease.revoke("epoch");
   ui("cancel");
   if (!numbers.active) clearOverlay();
 }
@@ -1992,11 +2021,13 @@ const cursor = () =>
 // using their mouse. On Linux it still drives the only one there is, and
 // moving that takes over.
 const ownPointer = !linux;
-const pointer = new Pointer({
-  driver,
-  cursor: () => screen.getCursorScreenPoint(),
-  toScreen: (p) => (mac ? p : screen.dipToScreenPoint(p)),
-});
+// It moves the real pointer, so it takes a batch's own leased driver.
+const pointerFor = (input) =>
+  new Pointer({
+    driver: input,
+    cursor: () => screen.getCursorScreenPoint(),
+    toScreen: (p) => (mac ? p : screen.dipToScreenPoint(p)),
+  });
 const tookMouse = (from, to) =>
   !ownPointer && movedDuringAction(config.pointerMode, from, to);
 let monitor;
@@ -2613,8 +2644,24 @@ async function runBatch(steps, localOnly, resolveStep, options = {}) {
     throw Error("Paused · Another action is pending.");
   const token = (executing = epoch);
   countInput();
-  let plan = null;
+  let plan = null,
+    input;
   try {
+    // One holder of the mouse and keyboard at a time (LEASE-1, LEASE-2). The
+    // person's own request doesn't wait for them: their typing is a takeover,
+    // as before. A holder that asks with `wait` waits until they're done
+    // (LEASE-3).
+    // Without a wait the grant is immediate, so nothing else runs first.
+    input =
+      options.wait === true
+        ? await inputLease.acquire({
+            purpose: "task",
+            wait: true,
+            signal: guard.signal,
+            onWait: (why) => status(waitingFor(why)),
+          })
+        : inputLease.tryAcquire({ purpose: "task" });
+    if (token !== epoch) throw Error("Cancelled");
     const task = options.task ?? taskFor(!!options.own);
     if (task && !resolveStep && Array.isArray(steps)) {
       const tracked = steps.filter((step) => step && mutates(step)).length;
@@ -2623,11 +2670,43 @@ async function runBatch(steps, localOnly, resolveStep, options = {}) {
       if (tracked > 0)
         plan = planned = { task, total: task.steps.length + tracked };
     }
-    return await execute(steps, localOnly, resolveStep, { ...options, task });
+    return await execute(steps, localOnly, resolveStep, {
+      ...options,
+      task,
+      input,
+    });
   } finally {
+    // Finished, failed, stopped or taken over: held keys are let go (LEASE-5).
+    input?.release("finished");
     if (executing === token) executing = undefined;
     if (plan && planned === plan) planned = null;
   }
+}
+// What the pill says while a batch waits for the lease.
+function waitingFor(why) {
+  if (why === "typing") return tr("Waiting until you stop typing…");
+  if (why === "pressing") return tr("Waiting until you let go of the mouse…");
+  if (why === "moving") return tr("Waiting until you stop moving the mouse…");
+  return tr("Waiting until the full-screen app is closed…");
+}
+// What the person is doing now, for a holder that waits (LEASE-3). A pointer
+// counts as moving only against a look taken a moment ago.
+let lastLook = null;
+function personActivity() {
+  if (driver.typing?.()) return "typing";
+  if (driver.pressing?.()) return "pressing";
+  const at = screen.getCursorScreenPoint();
+  const before = lastLook;
+  lastLook = { at, time: performance.now() };
+  if (
+    before &&
+    lastLook.time - before.time < 250 &&
+    (before.at.x !== at.x || before.at.y !== at.y)
+  )
+    return "moving";
+  if (process.platform === "win32" && driver.fullScreen?.() === true)
+    return "fullScreen";
+  return null;
 }
 // The same without waiting, or null. Only Windows can tell at once.
 function frontNow() {
@@ -2672,7 +2751,8 @@ function pointerGrid(area, point) {
   return x >= 0 && y >= 0 && x < 1000 && y < 1000 ? { x, y } : null;
 }
 async function execute(steps, localOnly, resolveStep, options = {}) {
-  const { task, judged = false, enforce = false } = options;
+  const { task, judged = false, enforce = false, input } = options;
+  const pointer = pointerFor(input);
   // A model proposed these steps, rather than the person choosing them.
   const fromModel = !options.own;
   // Only the first step that sends input replaces the earlier one. For
@@ -2882,6 +2962,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
     // A button the guard presses itself counts as sent from just before the
     // press, so a press that is interrupted or times out is in the record.
     const onInput = () => {
+      input.assert();
       if (tracked) advance(task, taskStates.EXECUTING);
       begin();
     };
@@ -2947,7 +3028,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       const double = a === "double_click" ? 2 : 1;
       // Windows tells that a button went down, not how often.
       starts({ clicks: mac ? double : 1 });
-      await driver.click(place, a === "right_click" ? "right" : "left", double);
+      await input.click(place, a === "right_click" ? "right" : "left", double);
       // Look once, so the next press counts by itself.
       driver.clicks?.();
     };
@@ -3062,7 +3143,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
           checkHands?.();
           if (scrollWindow && scrollWindow !== frontNow())
             throw Error(targetChanged);
-          return driver.scroll(s.dy);
+          return input.scroll(s.dy);
         }
         tapPointer();
         return clicking(place);
@@ -3077,7 +3158,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
         await pointer.free(check);
         // Hovering only works while the real pointer stays there.
         if (pointerInput) await send(pointer.toScreen(at));
-        else await driver.move(physical ?? pointer.toScreen(at));
+        else await input.move(physical ?? pointer.toScreen(at));
       }
     } else if (p) {
       const start = last;
@@ -3094,7 +3175,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
           x: Math.round(start.x + ((p.x - start.x) * i) / frames),
           y: Math.round(start.y + ((p.y - start.y) * i) / frames),
         };
-        await driver.move(compositor ? last : screen.dipToScreenPoint(last));
+        await input.move(compositor ? last : screen.dipToScreenPoint(last));
         if (frames > 1) await delay(12);
       }
       if (a.includes("click")) await delay(15);
@@ -3116,7 +3197,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       if (a === "scroll") {
         await check();
         begin();
-        await driver.scroll(s.dy);
+        await input.scroll(s.dy);
       }
     }
     if (a === "press") {
@@ -3129,7 +3210,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       if (sendEscape) globalShortcut.unregister("Escape");
       try {
         begin();
-        await driver.press(s.text, signal);
+        await input.press(s.text, signal);
       } finally {
         if (sendEscape && token === epoch && (busy || voice)) watchEscape();
       }
@@ -3146,14 +3227,14 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
         },
         send: async () => {
           begin();
-          await driver.paste();
+          await input.paste();
           await delay(250);
         },
       });
     else if (a === "type" && process.platform === "win32")
       await typeWindowsText(
         s.text,
-        driver,
+        input,
         async () => {
           await check();
           await stays?.();
@@ -3174,7 +3255,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
           : [s.text]) {
         await checkKeys();
         begin();
-        await driver.type(chunk, signal);
+        await input.type(chunk, signal);
         await delay(12);
       }
     }
@@ -4066,6 +4147,9 @@ async function changeShortcut(value) {
   return result;
 }
 function emergencyStop() {
+  // Before anything else: nobody holds the mouse and keyboard any more, and
+  // every key and button SkyFall held is let go (LEASE-6).
+  inputLease.revoke("emergency");
   const done = perf.start("stop.emergency");
   try {
     driver.unpin?.();
@@ -4140,6 +4224,7 @@ function quietly(fn) {
   }
 }
 function cleanup() {
+  quietly(() => inputLease.revoke("quit"));
   quietly(() => numbers.clear());
   quietly(() => guard.reset());
   epoch++;
@@ -4179,6 +4264,12 @@ if (relaunch) {
   app.quit();
 else
   app.whenReady().then(() => {
+    // A crash or an exit lets go of held keys and buttons too (LEASE-5). The
+    // monitor leaves Electron's own handling of the error as it was.
+    process.on("uncaughtExceptionMonitor", () =>
+      quietly(() => inputLease.revoke("crash")),
+    );
+    process.on("exit", () => quietly(() => inputLease.revoke("exit")));
     // Bring settings over from the folder used before the rename.
     migrateUserData({ app });
     // Milliseconds since the process started.
@@ -4369,6 +4460,7 @@ app.on("will-quit", () => {
   // before any promise settles.
   // closeAll() never throws. Each stop after it is on its own, and the
   // global shortcuts are let go of whatever happens.
+  quietly(() => inputLease.revoke("quit"));
   resources.closeAll();
   try {
     quietly(() => emergency?.close());

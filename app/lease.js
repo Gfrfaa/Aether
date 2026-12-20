@@ -70,8 +70,12 @@ function createLease({
       }
   }
 
+  // Only what the driver has: `driver.focus?.()` still means the same.
+  const methods = inputMethods.filter(
+    (name) => typeof driver[name] === "function",
+  );
   const view = Object.create(driver);
-  for (const name of inputMethods)
+  for (const name of methods)
     view[name] = () => {
       throw refusal("no-lease");
     };
@@ -82,7 +86,7 @@ function createLease({
     const assert = () => {
       if (!live(token)) throw refusal("ended");
     };
-    for (const name of inputMethods)
+    for (const name of methods)
       input[name] = (...args) => {
         assert();
         if (name === "key") {
@@ -99,7 +103,7 @@ function createLease({
         assert();
         return fn();
       },
-      end: (why) => end(token, why),
+      release: (why) => end(token, why),
     });
     return input;
   }

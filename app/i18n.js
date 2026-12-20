@@ -1,4 +1,13 @@
 const korean = {
+  "Waiting until you stop typing…": "입력을 멈출 때까지 기다리는 중…",
+  "Waiting until you let go of the mouse…":
+    "마우스 버튼을 놓을 때까지 기다리는 중…",
+  "Waiting until you stop moving the mouse…":
+    "마우스를 멈출 때까지 기다리는 중…",
+  "Waiting until the full-screen app is closed…":
+    "전체 화면 앱이 닫힐 때까지 기다리는 중…",
+  "Paused · You were using the computer, so SkyFall did nothing. Ask again.":
+    "일시 중지 · 컴퓨터를 사용 중이어서 SkyFall이 아무것도 하지 않았습니다. 다시 요청하세요.",
   "Finished, but SkyFall couldn’t confirm the result.":
     "끝났지만 SkyFall이 결과를 확인하지 못했습니다.",
   "Voice that speaks": "말하는 음성",
@@ -893,6 +902,12 @@ const korean = {
 };
 
 const simplifiedChinese = {
+  "Waiting until you stop typing…": "正在等你停止打字…",
+  "Waiting until you let go of the mouse…": "正在等你松开鼠标…",
+  "Waiting until you stop moving the mouse…": "正在等你停止移动鼠标…",
+  "Waiting until the full-screen app is closed…": "正在等全屏应用关闭…",
+  "Paused · You were using the computer, so SkyFall did nothing. Ask again.":
+    "已暂停 · 你正在使用电脑，所以 SkyFall 什么也没做。请重新发出指令。",
   "Finished, but SkyFall couldn’t confirm the result.":
     "已完成，但 SkyFall 无法确认结果。",
   "Voice that speaks": "朗读使用的声音",
@@ -1789,6 +1804,12 @@ const simplifiedChinese = {
 };
 
 const traditionalChinese = {
+  "Waiting until you stop typing…": "正在等你停止打字…",
+  "Waiting until you let go of the mouse…": "正在等你放開滑鼠…",
+  "Waiting until you stop moving the mouse…": "正在等你停止移動滑鼠…",
+  "Waiting until the full-screen app is closed…": "正在等全螢幕應用程式關閉…",
+  "Paused · You were using the computer, so SkyFall did nothing. Ask again.":
+    "已暫停 · 你正在使用電腦，所以 SkyFall 什麼也沒做。請重新發出指令。",
   "Finished, but SkyFall couldn’t confirm the result.":
     "已完成，但 SkyFall 無法確認結果。",
   "Voice that speaks": "朗讀使用的聲音",

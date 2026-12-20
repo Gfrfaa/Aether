@@ -76,7 +76,7 @@ test("a granted lease sends input, and nothing once it has ended", async () => {
     ["click", { x: 1, y: 2 }, "left", 1],
     ["press", "ctrl+s"],
   ]);
-  input.end("finished");
+  input.release("finished");
   assert.equal(input.live(), false);
   driver.log.length = 0;
   for (const name of inputMethods)
@@ -97,14 +97,14 @@ test("two holders never overlap, and a second requester can't take it", async ()
   // The first is untouched by the attempts.
   assert.equal(first.live(), true);
   first.move({ x: 0, y: 0 });
-  first.end("finished");
+  first.release("finished");
   const second = await lease.acquire({ purpose: "second" });
   assert.equal(second.live(), true);
   assert.equal(first.live(), false);
   // An old token never comes back to life.
   assert.throws(() => first.move({ x: 0, y: 0 }), { code: "ended" });
   // Ending an old token doesn't end the new holder.
-  first.end("again");
+  first.release("again");
   assert.equal(second.live(), true);
 });
 
@@ -144,11 +144,11 @@ test("a background task never gets a token: it waits for you", async () => {
 });
 
 for (const [why, end] of [
-  ["finish", (lease, input) => input.end("finished")],
-  ["a throw", (lease, input) => input.end("error")],
+  ["finish", (lease, input) => input.release("finished")],
+  ["a throw", (lease, input) => input.release("error")],
   ["Stop", (lease) => lease.revoke("stop")],
   ["the emergency stop", (lease) => lease.revoke("emergency")],
-  ["a takeover", (lease, input) => input.end("takeover")],
+  ["a takeover", (lease, input) => input.release("takeover")],
   ["an epoch change", (lease) => lease.revoke("epoch")],
   ["quit", (lease) => lease.revoke("quit")],
   ["a crash", (lease) => lease.revoke("crash")],
@@ -176,7 +176,7 @@ for (const [why, end] of [
     assert.equal(driver.down.size, 0);
     // Ending again sends nothing more.
     driver.log.length = 0;
-    input.end("again");
+    input.release("again");
     assert.deepEqual(driver.log, []);
   });
 

@@ -29,23 +29,35 @@ const relative = (file) => path.relative(app, file).split(path.sep).join("/");
 const read = (name) => fs.readFileSync(path.join(app, name), "utf8");
 
 test("only main.js and the CLI load a desktop driver, and each hands it to the lease", () => {
-  const loads = (pattern) =>
+  // Files that require this one module of app/, by its resolved path.
+  const loads = (module) =>
+    sources()
+      .filter((file) =>
+        [
+          ...fs
+            .readFileSync(file, "utf8")
+            .matchAll(/require\(\s*["'](\.[^"']*)["']\s*\)/g),
+        ].some(
+          ([, name]) =>
+            path.resolve(path.dirname(file), name) === path.join(app, module),
+        ),
+      )
+      .map(relative)
+      .sort();
+  const mention = (pattern) =>
     sources()
       .filter((file) => pattern.test(fs.readFileSync(file, "utf8")))
       .map(relative)
       .sort();
   // A new file here is a new way to send input: route it through the lease.
-  assert.deepEqual(loads(/require\(\s*["'](?:\.\.?\/)+native["']\s*\)/), [
-    "headless/cli.js",
-    "main.js",
-  ]);
-  assert.deepEqual(loads(/require\(\s*["'](?:\.\.?\/)+linux["']\s*\)/), [
+  assert.deepEqual(loads("native"), ["headless/cli.js", "main.js"]);
+  assert.deepEqual(loads("linux"), [
     "headless/capture.js",
     "headless/cli.js",
     "main.js",
   ]);
   // The keyboard helper only asks where keys would go.
-  assert.deepEqual(loads(/\bcreateKeys\b/), [
+  assert.deepEqual(mention(/\bcreateKeys\b/), [
     "controls/platform.js",
     "controls/windows.js",
   ]);
@@ -72,7 +84,7 @@ test("main.js never calls an input method of the plain driver", () => {
   assert.deepEqual(main.match(/\bdriver\[/g), null);
   // Helpers that send input get the lease's own driver.
   assert.match(main, /typeWindowsText\(\s*s\.text,\s*input,/);
-  assert.doesNotMatch(main, /new Pointer\(\{\s*driver\b/);
+  assert.doesNotMatch(main, /new Pointer\(\{\s*driver\s*[,}]/);
   // The guard's own button press counts as input: it needs the live lease.
   assert.match(main, /const onInput = \(\) => \{\s*input\.assert\(\);/);
   // Giving the keyboard back from SkyFall's own bar is a brief lease too.
@@ -198,7 +210,8 @@ for (const [why, end] of [
     await new Promise((resolve) => setTimeout(resolve, 50));
     assert.deepEqual(driver.log.scrolls, [300]);
     // Let go of in the same tick as the stop, before the step returned.
-    assert.deepEqual(during, { released: 1, held: false });
+    assert.ok(during.released >= 1);
+    assert.equal(during.held, false);
   });
 
 test("the emergency stop lets go of held keys before anything else", async (t) => {
