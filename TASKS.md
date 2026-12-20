@@ -110,7 +110,7 @@ In build order. O = Opus, S = Sonnet. Owner questions Q5 to Q24 are in docs/over
 - [ ] DM3 · Journal, previews and Tier 2: processes, files, winget, power, networks (O)
 - [ ] P5-screen · Stored data list: view, delete, export (S)
 - [ ] DM4 · The Device screen, drawn first (S)
-- [ ] 7D · Schedules and notifications (O and S)
+- [x] 7D · Schedules and notifications (O and S). `app/schedule.js`, `app/scheduler.js`, `app/notify.js`, task sheet rows; Q9 (b); app-open/close triggers, Settings rows for battery level and quiet hours, and Tier 2 procedures remain; laptop row 30 open
 - [ ] DM6 · Fix-it playbooks as data (S)
 - [ ] DM7 · Modes with leave (S and O)
 - [ ] DM8 · Health check and comparison (S)

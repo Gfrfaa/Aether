@@ -88,6 +88,7 @@ Some topics have their own document, and this guide links to it instead of repea
 | [Pointing things out](#pointing-things-out)               | ✅  |   ✅    |  ✅   |                                                                                                                       |
 | [Numbers](#numbers)                                       | ✅  |   ✅    |  🟡   | X11 at normal display scaling only                                                                                    |
 | [Workflows](#workflows)                                   | ✅  |   ✅    |  🟡   | Steps that look for a button by name need X11. Not on niri or Sway                                                    |
+| [Schedules](#schedules)                                   | ➖  |   🟡    |  ➖   | Device checks run by themselves; workflows wait for Run now. Not yet tried on a real laptop (wake, charger, toasts)   |
 | [Screenshots and recordings](#screenshots-and-recordings) | ✅  |   ✅    |  🟡   | No recording on niri or Sway                                                                                          |
 | [Menus, shortcut and login](#menus-shortcut-and-login)    | ✅  |   🟡    |  🟡   | On GNOME with Wayland, people add the shortcut in the system settings                                                 |
 | [Automatic updates](#updates)                             | ➖  |   ➖    |  ➖   | Off in SkyFall until it has its own releases and certificate                                                          |
@@ -1025,6 +1026,39 @@ Besides the built-in commands, a workflow can `wait`, `wait for` a button to app
 | **FLOW-6** | The steps are saved as plain text. What you fill in isn’t saved.                                  |
 
 **Code and tests.** [workflows.js](app/workflows.js). Tests: [workflows](test/workflows.test.js), and a [smoke test](scripts/smoke-workflows.js) in a real window. [How to write one](docs/commands.md#save-and-replay-a-workflow)
+
+## Schedules
+
+Have SkyFall check something for you at a set time, or remind you to run a workflow. Type it in the bar:
+
+```text
+schedule battery check daily at 9:00
+schedule disk check every friday at 18:00, if missed run once
+schedule memory check when the laptop wakes
+schedule workflow tidy-desk weekly on monday at 8:30
+```
+
+SkyFall shows it back in the task list (type `tasks`), with what it will do on its own. Press **Schedule** to keep it, or **Cancel**. A check (battery, processor, memory, graphics, disk or uptime) then runs by itself and tells you with a Windows notification. A workflow uses the mouse and keyboard, so at its time SkyFall only tells you it is waiting: press **Run now** when you are ready. Each schedule in the list shows when it runs next and how it went last time, with **Run now**, **Pause** or **Resume**, and **Delete**.
+
+Times: `at 9:00` (once, today or `tomorrow`), `daily at`, `every day at`, `weekly on <day> at`, `every <day> at`. Events: `when I sign in` (SkyFall starting at sign-in), `when the laptop wakes`, `when plugged in`.
+
+### Rules
+
+| Rule        | What must stay true                                                                                                                                                                                                                                                                                                                                                                                            |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **SCHED-1** | Only you make, change or switch on a schedule, in SkyFall’s own windows: your typed words, shown back, then your **Schedule** button. Words heard by voice, a model’s reply, screen, file, web or tool text, a toast and a timer can’t. There is no tool for it in the registry. A proposal you don’t approve within a minute is forgotten.                                                                    |
+| **SCHED-2** | With nobody there, a schedule runs only read-only and Tier 1 tools that don’t need the mouse or keyboard, plus the Tier 2 tools you named when you made it (owner’s choice Q9 b). Anything that needs the mouse or keyboard, Tier 3, a tool that can never be allowed for good, and anything unknown waits for your **Run now**. Run now runs a workflow as your own request, with every review it always has. |
+| **SCHED-3** | What you approve is a hash of the procedure’s version, its inputs, its tools with their tiers, and the Tier 2 tools you named. If any of it changes (you edit the workflow, a later SkyFall changes a tool’s tier) the schedule waits for you instead of running, and says why. A workflow that needs inputs can’t be scheduled.                                                                               |
+| **SCHED-4** | A run missed while the laptop slept or was off (more than 10 minutes late): a check you allowed to `run once` runs once, however many times it was missed; otherwise it is skipped. Anything that needs you is shown as missed and never runs late. Runs missed while a schedule was paused don’t count.                                                                                                       |
+| **SCHED-5** | A schedule never wakes the laptop and never runs on battery below `scheduleBattery` (20% unless you change it, 5 to 100). The battery level is read only when a check would run on battery; if Windows can’t say, it counts as too low and the run is skipped.                                                                                                                                                 |
+| **SCHED-6** | One timer waits for the next due time, at most six hours, then looks again. Wake and charger come from Windows’ own power events; sign-in is SkyFall’s own start at sign-in. An event schedule runs at most once every 30 minutes. Nothing polls.                                                                                                                                                              |
+| **SCHED-7** | A scheduled check is a background task in the queue ([QUEUE-3](#more-than-one-task-the-queue)): no input, no screen capture, no AI request. The emergency stop ends it as failed; nothing is retried.                                                                                                                                                                                                          |
+| **SCHED-8** | Notifications say finished, failed, missed or waiting for you, in SkyFall’s own words with the schedule’s name, never a check’s numbers. They have no buttons; clicking one only opens the task list. Quiet hours (`quietFrom` and `quietTo`, minutes after midnight) and a full-screen app hold them back; Windows’ Do Not Disturb holds back the rest.                                                       |
+| **SCHED-9** | The store keeps, per schedule, what runs (`device.battery` or `workflow:<name>`), when, what a missed run does, the approval hash, the Tier 2 tools named, and the last result as a code. A check’s answer is shown in the list from memory only. At most 100 schedules; a full list refuses a new one rather than dropping one.                                                                               |
+
+Not built yet: schedules for saved procedures with Tier 2 steps (none exist yet), app-open and app-close triggers (they need a UI Automation event from the Windows helper), Settings rows for the battery level and quiet hours (set them in `preferences.json` for now), and the health check (DM8).
+
+**Code and tests.** [schedule.js](app/schedule.js) (pure: `nextRun`, `latestDue`, `classify`, `approvalOf`, `decide`, `powerOk`, `quietNow`, `parse`), [scheduler.js](app/scheduler.js) (the timer, events, proposals, Run now), [notify.js](app/notify.js), [workflows.js](app/workflows.js) (`savedPlan`), [main.js](app/main.js) (`schedules`, `startSchedules`, `scheduledCheck`, `schedulePower`, `scheduleAction`, `scheduleView`), [bar.js](app/bar.js) (`taskSheet`). Tests: [schedule](test/schedule.test.js), [scheduler](test/scheduler.test.js), [notify](test/notify.test.js), [schedule wiring](test/schedule-wiring.test.js).
 
 ## Screenshots and recordings
 
