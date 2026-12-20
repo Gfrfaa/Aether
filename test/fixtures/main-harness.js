@@ -31,6 +31,8 @@ const { createRequire } = require("node:module");
 //   screen    members of Electron's fake `screen` to replace (displays)
 //   dataImage what nativeImage.createFromDataURL() returns for a picture the
 //             bar sent (by default a 1×1 image that isn't empty)
+//   device    the fake device helper (app/controls/device.js createDevice()):
+//             read(kind, options) and close(); by default every read is null
 function loadMain(
   t,
   {
@@ -48,6 +50,7 @@ function loadMain(
     windows = () => ({}),
     screen = {},
     dataImage,
+    device = { read: async () => null, close() {} },
   } = {},
 ) {
   if (platform && platform !== process.platform) {
@@ -221,6 +224,10 @@ function loadMain(
   };
   stub("../../app/controls/platform", { platformAccess: () => helpers });
   stub("../../app/controls/windows", { facts: () => windows() });
+  stub("../../app/controls/device", {
+    ...require("../../app/controls/device"),
+    createDevice: () => device,
+  });
   stub("../../app/controls/front", {
     ...require("../../app/controls/front"),
     frontApp: () => front(),

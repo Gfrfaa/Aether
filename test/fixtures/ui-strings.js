@@ -15,6 +15,7 @@ const scripts = [
   ...files("", ".js"),
   ...files("controls", ".js"),
   ...files("intelligence", ".js"),
+  ...files("device", ".js"),
 ].filter((name) => name !== "i18n.js");
 
 function walk(node, visit, parent) {
