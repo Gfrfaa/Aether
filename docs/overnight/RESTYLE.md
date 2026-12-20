@@ -15,36 +15,36 @@ Windows only (D11). Surfaces that only macOS or Linux show (`menu`, `setup`, Lin
 
 Each line uses `--color-sky`, `ice`, `indigo`, `accent`, `surface-top`, `surface-bottom`, `well`, `glow`, `key-face`, `key-side`, `daylight` or `on-light-2`, or the `--surface` gradient built from them.
 
-| File | Lines |
-| --- | --- |
-| `app/bar.css` | 131 and 229 (`ice` for the mic and signal), 163 (`--surface`), 167, 192 (`ice` focus outline: use `iris`) |
-| `app/ui.css` | 8-15 (surface and well), 67, 90, 144-146 (`sky` in the primary glow), 288, 295, 373, 386, 511-525 |
-| `app/controls/review.css` | 37, 54 (3 px `sky` frame) |
-| `app/label.css` | 20, 65-85, 104-105 (the blue pointer), 127 |
-| `app/menu.css` | 38, 54 |
-| `app/setup.css` | 11-22, 162-186, 245-247 (`sky` gradient), 265, 328-365, 387-389, 426, 495-527 |
+| File                      | Lines                                                                                                     |
+| ------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `app/bar.css`             | 131 and 229 (`ice` for the mic and signal), 163 (`--surface`), 167, 192 (`ice` focus outline: use `iris`) |
+| `app/ui.css`              | 8-15 (surface and well), 67, 90, 144-146 (`sky` in the primary glow), 288, 295, 373, 386, 511-525         |
+| `app/controls/review.css` | 37, 54 (3 px `sky` frame)                                                                                 |
+| `app/label.css`           | 20, 65-85, 104-105 (the blue pointer), 127                                                                |
+| `app/menu.css`            | 38, 54                                                                                                    |
+| `app/setup.css`           | 11-22, 162-186, 245-247 (`sky` gradient), 265, 328-365, 387-389, 426, 495-527                             |
 
 `app/bar.css:163` is the smoke gradient Codex made for the Windows capsule. It has no rim, light, lens or reactions yet.
 
 ## Sky and cloud aesthetics
 
-| File | What |
-| --- | --- |
-| `app/setup.html:16`, `app/setup.css:9` | `<canvas id="sky">`, the setup background |
-| `app/sky.js` | The whole file draws the sky, clouds and altimeter for setup |
-| `app/setup.css:245-247, 387-389` | Blue sky gradients and the rail |
-| `docs/skyline.svg`, `docs/index.html`, `docs/site.css` | The old site: clouds and sky |
-| `docs/wallpapers/` | Sky wallpapers the prototype used for scenes |
-| `demo/` | The earlier look. `AGENTS.md` already says not to copy from it |
+| File                                                   | What                                                           |
+| ------------------------------------------------------ | -------------------------------------------------------------- |
+| `app/setup.html:16`, `app/setup.css:9`                 | `<canvas id="sky">`, the setup background                      |
+| `app/sky.js`                                           | The whole file draws the sky, clouds and altimeter for setup   |
+| `app/setup.css:245-247, 387-389`                       | Blue sky gradients and the rail                                |
+| `docs/skyline.svg`, `docs/index.html`, `docs/site.css` | The old site: clouds and sky                                   |
+| `docs/wallpapers/`                                     | Sky wallpapers the prototype used for scenes                   |
+| `demo/`                                                | The earlier look. `AGENTS.md` already says not to copy from it |
 
 ## Mark and names
 
-| File | What |
-| --- | --- |
-| `assets/icon.svg`, `assets/icon.png`, `assets/tray.png` | The Opensky paper-plane mark (blue square). Used by the bar, tray, setup and menu |
-| `app/bar.html:17`, `app/helper.html:14`, `app/controls/review.html:22`, `app/menu.js:9`, `app/setup.js:182, 1046` | Each draws `assets/icon.svg` |
-| `app/label.js`, `app/label.css:100` | "SkyFall's own pointer": the old logo peak, drawn blue |
-| `app/presence.js:110, 139`, `app/setup-window.js:284` | Tray and window icon files |
+| File                                                                                                              | What                                                                              |
+| ----------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `assets/icon.svg`, `assets/icon.png`, `assets/tray.png`                                                           | The Opensky paper-plane mark (blue square). Used by the bar, tray, setup and menu |
+| `app/bar.html:17`, `app/helper.html:14`, `app/controls/review.html:22`, `app/menu.js:9`, `app/setup.js:182, 1046` | Each draws `assets/icon.svg`                                                      |
+| `app/label.js`, `app/label.css:100`                                                                               | "Aether's own pointer": the old logo peak, drawn blue                             |
+| `app/presence.js:110, 139`, `app/setup-window.js:284`                                                             | Tray and window icon files                                                        |
 
 No visible string in `app/` says "Opensky" any more. These identifiers are not visible and need a deliberate rename with a migration, so leave them for a separate change:
 
@@ -56,7 +56,7 @@ No visible string in `app/` says "Opensky" any more. These identifiers are not v
 
 ## Not yet redrawn in the prototype
 
-`design/prototype.html` still draws the macOS and Linux setup, menu-bar, Dock and old bar screens (`welcome`, `mic`, `bar-*`, `menu-*`, `settings-*` and the rest) in the old blue look. Their text now says SkyFall. Redraw the ones a Windows person can reach, and delete the rest, as part of the restyle. The base `.glass` class (`design/prototype.html`, near `.glass {`) and `#coach`, `#menu` still use the blue gradient.
+`design/prototype.html` still draws the macOS and Linux setup, menu-bar, Dock and old bar screens (`welcome`, `mic`, `bar-*`, `menu-*`, `settings-*` and the rest) in the old blue look. Their text now says Aether. Redraw the ones a Windows person can reach, and delete the rest, as part of the restyle. The base `.glass` class (`design/prototype.html`, near `.glass {`) and `#coach`, `#menu` still use the blue gradient.
 
 ## Open questions for hardware
 

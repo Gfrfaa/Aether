@@ -4,7 +4,7 @@ Aether is an Electron app that can see a desktop and send real input. Keep the u
 
 ## About this fork
 
-Aether is a fork of [Opensky](https://github.com/saadkamal/opensky) 0.9.2 (MIT). It was called SkyFall until [DECISIONS](DECISIONS.md) D23; the repository is still `gfrfaa/skyfall`, and history (DECISIONS, the coordination log, saved prompts and reviews) keeps the old name. Keep its `LICENSE` and copyright notice. The upstream maintainer's contribution process (issues first, bug fixes only until 31 December 2026) applies to upstream, not to this repository. Read [DECISIONS.md](DECISIONS.md) before changing how Aether reaches Claude: it never handles Claude credentials, and it is a personal, single-user build.
+Aether is a fork of [Opensky](https://github.com/saadkamal/opensky) 0.9.2 (MIT). It was called SkyFall until [DECISIONS](DECISIONS.md) D23; the saved prompts in `docs/prompts` and the migration code keep the old name. Keep its `LICENSE` and copyright notice. The upstream maintainer's contribution process (issues first, bug fixes only until 31 December 2026) applies to upstream, not to this repository. Read [DECISIONS.md](DECISIONS.md) before changing how Aether reaches Claude: it never handles Claude credentials, and it is a personal, single-user build.
 
 ## Start small
 

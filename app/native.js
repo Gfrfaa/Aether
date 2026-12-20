@@ -13,7 +13,7 @@ const { normalizeShortcut } = require("./commands");
 const { systemKeys } = require("./shortcuts");
 const mac = process.platform === "darwin";
 const unavailable = "That isn’t available on this computer yet.";
-// What each system key from SkyFall's own commands becomes. Windows has
+// What each system key from Aether's own commands becomes. Windows has
 // virtual keys for volume and media, and sets window states itself, so a
 // maximised window minimises in one go. A Mac sends volume and media keys as
 // a different kind of event, which this driver can't post yet, and has no
@@ -114,7 +114,7 @@ function quartz() {
     pressing: () => [0, 1, 2].some((button) => held(1, button)),
     // How often a mouse button has gone down. Only the difference means something.
     clicks: () => [1, 3, 25].reduce((sum, type) => sum + counter(1, type), 0),
-    // The same for keys. What SkyFall types isn't in here.
+    // The same for keys. What Aether types isn't in here.
     strokes: () => counter(1, 10),
     move: (p) => emit(mouse(null, 5, p, 0)),
     click(p, button, count) {
@@ -191,7 +191,7 @@ function windows() {
   const extended = new Set([
     33, 34, 35, 36, 37, 38, 39, 40, 46, 0xad, 0xae, 0xaf, 0xb0, 0xb1, 0xb3,
   ]);
-  // Keys SkyFall pressed and hasn't let go of, and the buttons of a click
+  // Keys Aether pressed and hasn't let go of, and the buttons of a click
   // Windows took only part of. The input lease lets go of them when it ends
   // (releaseHeld).
   const pressed = new Map();

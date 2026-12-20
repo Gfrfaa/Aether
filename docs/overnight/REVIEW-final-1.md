@@ -2,7 +2,7 @@
 
 Reviewer: Claude/Fable, 2026-12-20. Review only: no app code was changed. Head read: `a499324` on `claude/clever-bell-vd6zqr`, diffed against `da8461a` (P4b): about 15,800 added lines in `app/`. Windows 11 only. Read against AGENTS.md (Desktop control, Consent, Isolation, Data), SECURITY.md and PRODUCT.md (DEVICE-9, DEVICE-16 to 20, STORE-1 to 12, MEMORY-1 to 9). One round, time-boxed.
 
-**Verdict.** Nothing critical. Two high: a device question can be on screen while a model's batch is still clicking, and "clean temporary files" trusts `%TEMP%` as SkyFall inherited it. Both are from reading; neither was probed on Windows. Fix both before the build is used with Tier 2 on.
+**Verdict.** Nothing critical. Two high: a device question can be on screen while a model's batch is still clicking, and "clean temporary files" trusts `%TEMP%` as Aether inherited it. Both are from reading; neither was probed on Windows. Fix both before the build is used with Tier 2 on.
 
 Counts: 0 critical, 2 high, 4 medium, 6 low.
 
@@ -22,7 +22,7 @@ Checked by running, at `a499324` on Linux: `node --test` on `device-tier2-helper
 
 - **IPC.** Every new channel checks its sender: `task`, `procedure`, `settings:open`, `next`, `spoke` use `fromBar(event)`; `store` uses `settingsWindow.owns(event)` (top frame only). `task` takes an act from a closed list and an id of at most 64 characters, checked in the preload and again in main; `procedure` takes an act and an index 0 to 39. The Stored data channel has five acts and none adds or changes a record.
 - **Helper scripts are constant.** `device-tier2.js`, `device-change.js` and `watch.js` each send one JSON line from a closed list of kinds with typed values, checked in Node (`requestLine`) and again in PowerShell (`Test-Request`). No request text reaches `-Command`, a path, `Invoke-Expression` or `Start-Process`. A Wi-Fi name is passed only as a string argument to `WlanDeleteProfile`/`Connect`. `suggest-wiring.js` runs `reg.exe` with constant arguments, no shell, a 3 s timeout and only `SystemRoot` in its environment. Settings pages come from the fixed table in `app/device/pages.js`.
-- **Tier 2.** A plan is frozen from a fresh read, stored under a random id, approved once and performed once within its life (`tier2.js` `approve`, `perform`). The model can't reach Tier 2: `changes.run()` refuses any tier but `1`, and `secondOutcome()` is only called for the person's typed words and playbook steps. `allowable()` is re-read from the registry, so a hand-edited `deviceAllow` can't hold a `noAllow` tool. The helper re-checks process id, start time and path, refuses other sessions, SkyFall's own program and a fixed list, and changes nothing when elevated.
+- **Tier 2.** A plan is frozen from a fresh read, stored under a random id, approved once and performed once within its life (`tier2.js` `approve`, `perform`). The model can't reach Tier 2: `changes.run()` refuses any tier but `1`, and `secondOutcome()` is only called for the person's typed words and playbook steps. `allowable()` is re-read from the registry, so a hand-edited `deviceAllow` can't hold a `noAllow` tool. The helper re-checks process id, start time and path, refuses other sessions, Aether's own program and a fixed list, and changes nothing when elevated.
 - **Heard words.** What the microphone hears goes to the model through the client's `workflow` handler, not through `run()`'s device matching. Schedules, playbooks, recordings, "run <name>", blanks and renames are reached only from the bar's typed `command` handler.
 - **Replay.** `runLearned()` goes through `runBatch()` with a resolver, so `requireReview` is on for every step, the lease is taken, the locator's `recheck()` runs through `guard.before({ confirm })` just before the press, and the resolver stops on a different program in front, a password or wrong-kind field, an edited procedure or a window that didn't appear. A dry run gets no lease and no input. Values typed for blanks are wiped after `fill()`.
 - **Scheduler.** With nobody there it runs only the six read-only device checks (`scheduledCheck()` refuses anything not in `checkNames`). A workflow schedule only ever waits for Run now, which runs it as the person's own request. A proposal that isn't read-only is approved in the review window (`confirm`), not the bar.
@@ -46,13 +46,13 @@ Before 7A and DM3 this couldn't happen: every question was asked inside the batc
 
 Fix: in `deviceReview()` (and any other caller of `approve()` outside a batch) answer no, or wait, while `executing !== undefined`; in `execute()`'s `check()` pause when a question the batch didn't open is showing; and as a second line, refuse a click whose point is inside the review panel's bounds. Add a main-harness test: a batch in progress, a Tier 2 request alongside, assert no panel opens until the batch has ended.
 
-### 2. "Clean temporary files" trusts `%TEMP%` as SkyFall inherited it
+### 2. "Clean temporary files" trusts `%TEMP%` as Aether inherited it
 
 **Fixed:** the helper's root is the known `LocalAppData\Temp` (`Get-TempRoot`), never `GetTempPath()`; refused when missing, a link (the root and each folder above it), a network path, or the profile or a parent of it; the folder is named in the question. Tests: `test/device-tier2.test.js`, `test/device-tier2-helper.test.js` (including a Windows CI run with `TEMP` and `TMP` planted elsewhere).
 
 `app/controls/device-tier2.js:266-270` (`Get-TempPlan`), `app/controls/windows.js:765-780` (`openHelper` passes `TEMP`, `TMP`, `USERPROFILE` from `process.env`), `app/device/tier2.js:148-166` (the question).
 
-The plan's root is `[IO.Path]::GetTempPath()`. That is `TMP`, else `TEMP`, else `USERPROFILE`, else the Windows folder. The only check on it is that it isn't a UNC path. If SkyFall was started with `TEMP`/`TMP` unset (Node then leaves them out of the helper's environment) the root is the person's profile; if a launcher, a dev shell or a portable setup points `TEMP` at a project or data folder, the root is that folder. The helper then walks it recursively and plans up to 2,000 files older than a day and under 64 MB: documents, not temporary files. The question says only "{items} files older than a day, {size}, go to the Recycle Bin", with no folder, so the person can't tell. The root itself is also never tested for a reparse point (`Test-Linked` stops below it).
+The plan's root is `[IO.Path]::GetTempPath()`. That is `TMP`, else `TEMP`, else `USERPROFILE`, else the Windows folder. The only check on it is that it isn't a UNC path. If Aether was started with `TEMP`/`TMP` unset (Node then leaves them out of the helper's environment) the root is the person's profile; if a launcher, a dev shell or a portable setup points `TEMP` at a project or data folder, the root is that folder. The helper then walks it recursively and plans up to 2,000 files older than a day and under 64 MB: documents, not temporary files. The question says only "{items} files older than a day, {size}, go to the Recycle Bin", with no folder, so the person can't tell. The root itself is also never tested for a reparse point (`Test-Linked` stops below it).
 
 DEVICE-18 says "only inside the person's own temp folder"; the code proves only "inside whatever `GetTempPath()` returned".
 
@@ -72,13 +72,13 @@ Fix: before recycling, read the bin's state for the root's drive (`SHQueryRecycl
 
 ### 4. Emergency stop leaves a restart or shut down counting down
 
-**Fixed:** `tier2.stop()` sends `power` `cancel` when SkyFall's own restart or shut down is in its minute, then ends the helper; `emergencyStop()` calls it. Tests: `test/device-tier2.test.js`, `test/device-tier2-wiring.test.js`.
+**Fixed:** `tier2.stop()` sends `power` `cancel` when Aether's own restart or shut down is in its minute, then ends the helper; `emergencyStop()` calls it. Tests: `test/device-tier2.test.js`, `test/device-tier2-wiring.test.js`.
 
 `app/main.js:6087-6118` (`emergencyStop`), `app/controls/device-tier2.js:121` (`Shutdown`, 60 seconds).
 
 After an approved `power.restart` or `power.shutdown`, the emergency stop closes the Tier 2 helper and forgets its plans, but Windows' own countdown goes on. The only way back is to type "cancel the restart" and press Allow on another question, inside the minute. A person who hits the emergency keys because they approved the wrong thing loses their session.
 
-Fix: remember in `app/device/tier2.js` that a restart or shut down of SkyFall's is pending (a time, in memory), and have `emergencyStop()` send `power` `cancel` straight to the helper when one is, before closing it. Cancelling its own restart needs no question. Test: perform restart, emergency stop, assert one `cancel` line was sent.
+Fix: remember in `app/device/tier2.js` that a restart or shut down of Aether's is pending (a time, in memory), and have `emergencyStop()` send `power` `cancel` straight to the helper when one is, before closing it. Cancelling its own restart needs no question. Test: perform restart, emergency stop, assert one `cancel` line was sent.
 
 ### 5. A learned run checks the field before the question, not after it
 
