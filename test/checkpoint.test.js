@@ -36,6 +36,11 @@ function ran(steps, { now = clock(), owner } = {}) {
     );
     task.to("EXECUTING");
     task.start(id);
+    // Leaving EXECUTING with the step running records it as interrupted.
+    if (verdict === "interrupted") {
+      task.to("PLANNING");
+      continue;
+    }
     task.to("VERIFYING");
     task.finish(id, verdict, "Typed hunter2 into the box.");
     task.to("PLANNING");
@@ -618,4 +623,15 @@ test("TaskError codes for the new refusals are plain TaskErrors", () => {
     assert.ok(error instanceof TaskError);
     assert.equal(error.code, "observe");
   }
+});
+
+test("the age limit is a setting from 1 hour to 7 days", () => {
+  const { setOption } = require("../app/options");
+  for (const hours of [1, 24, 168])
+    assert.equal(
+      setOption({}, "checkpointHours", hours).checkpointHours,
+      hours,
+    );
+  for (const hours of [0, 169, 1.5, "24", null, -1])
+    assert.throws(() => setOption({}, "checkpointHours", hours));
 });
