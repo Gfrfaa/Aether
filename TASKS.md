@@ -101,7 +101,7 @@ In build order. O = Opus, S = Sonnet. Owner questions Q5 to Q24 are in docs/over
 - [x] T3 · 7B · Input lease: one holder, enforced at the driver (O). `app/lease.js`; laptop rows 19 and 20 open; the wait is wired but no caller asks for it until 7A
 - [x] P5 · One local store over atomic JSON: tasks, schedules, procedures, journal, suggestions (S). `app/store.js`; no screen and no caller yet (P5-screen, 7A, DM3 use it)
 - [x] P4b · Checkpoints: pause, resume and restart from the last verified step (4D, O)
-- [ ] 7A · Task queue, two lanes, background runner, task sheet (O and S)
+- [x] 7A · Task queue, two lanes, background runner, task sheet (O and S). `app/task.js` `Tasks`; the queued task is the lease's first `wait` caller; the D20 CONTINUE/AMEND sorting, 7C roles and 7D schedules remain; laptop row 24 open
 - [ ] LV1 · Locator: UI Automation, verified cache, confidence setting (O)
 - [ ] LV2 · Batched plans: target by meaning and expected outcome per step (O)
 - [ ] DM1 · The rest of the read-only facts (O and S)
