@@ -126,16 +126,22 @@ const speakModule = (() => {
   // it for the speaking fact. `choose()` returns { name, lang } for pickVoice.
   // Nothing here can approve anything or start a request.
   function createSpeaker({ synth, utterance, report, choose = () => ({}) }) {
-    let current = 0;
+    let current = 0,
+      started = false;
     const done = (id) => {
       if (current !== id) return;
       current = 0;
+      started = false;
       report(id, "ended");
     };
     return {
       // Whether a reply is being said (or about to be).
       get speaking() {
         return current !== 0;
+      },
+      // Whether its first sentence has begun, so its voice can be heard.
+      get started() {
+        return started;
       },
       // Queues a reply's sentences in order. False when nothing was queued: no
       // local voice, or nothing worth saying.
@@ -150,7 +156,11 @@ const speakModule = (() => {
           next.voice = voice;
           next.lang = voice.lang;
           if (index === 0)
-            next.onstart = () => current === id && report(id, "started");
+            next.onstart = () => {
+              if (current !== id) return;
+              started = true;
+              report(id, "started");
+            };
           // The last sentence ends the reply. A sentence that fails ends it
           // too: the rest is not said.
           next.onend = () => index === parts.length - 1 && done(id);
@@ -167,14 +177,146 @@ const speakModule = (() => {
       cancel() {
         if (!current && !synth?.speaking && !synth?.pending) return;
         current = 0;
+        started = false;
         synth?.cancel?.();
+      },
+      // The person spoke over the reply: silenced like cancel, and reported
+      // once as "interrupted". False when nothing was being said.
+      interrupt() {
+        const id = current;
+        if (!id) return false;
+        this.cancel();
+        report(id, "interrupted");
+        return true;
+      },
+    };
+  }
+
+  // Barge-in (Phase 3B). While SkyFall speaks, the bar passes every 20 ms
+  // microphone block here. Its own voice can come back through the
+  // microphone, so the level that counts as the person is higher than for an
+  // ordinary request (speech.js: 380) and stays `margin` above the loudest of
+  // SkyFall's own voice heard so far; and it must last `run` blocks in a row.
+  // Windows' voices may not pass through Chromium's echo canceller, so on
+  // laptop speakers SkyFall can still interrupt itself. Headphones avoid it.
+  const bargeIn = Object.freeze({
+    // Blocks at the start that only learn how loud SkyFall itself is (300 ms).
+    learn: 15,
+    // The least root-mean-square level that can interrupt (about -30 dBFS).
+    floor: 1000,
+    // How far above SkyFall's own loudest level the person must be (+6 dB).
+    margin: 2,
+    // How many loud blocks in a row interrupt (100 ms; fires 80 ms after the
+    // first one arrives).
+    run: 5,
+    // How fast the remembered loudest level fades, per block (halves in 1.4 s).
+    decay: 0.99,
+    // After speech ends, blocks never passed on, for the echo still in the
+    // room and the sound card (100 ms).
+    guard: 5,
+    // After that, loud blocks in a row (at speech.js's level) that show the
+    // person goes on; only then is what was held passed on.
+    confirm: 4,
+    // How long after the guard to wait for that before letting go (500 ms).
+    window: 25,
+    // The ordinary loudness of speech (speech.js isLoud).
+    quiet: 380,
+  });
+
+  // The root mean square of one block of PCM16.
+  function level(block) {
+    const samples =
+      block instanceof Int16Array
+        ? block
+        : new Int16Array(block?.buffer ?? block ?? new ArrayBuffer(0));
+    if (!samples.length) return 0;
+    let power = 0;
+    for (const sample of samples) power += sample * sample;
+    return Math.sqrt(power / samples.length);
+  }
+
+  // `push(block, at)` returns { after } (milliseconds from the first loud
+  // block of the run to this one) when the person is speaking over SkyFall,
+  // and null otherwise. `reset()` when a new reply starts to be heard.
+  function createBargeIn(options = {}) {
+    const c = { ...bargeIn, ...options };
+    let blocks = 0,
+      peak = 0,
+      run = 0,
+      first = 0;
+    const learn = (value) => (peak = Math.max(peak * c.decay, value));
+    return {
+      reset() {
+        blocks = peak = run = 0;
+      },
+      push(block, at) {
+        const value = level(block);
+        if (++blocks <= c.learn) {
+          learn(value);
+          return null;
+        }
+        if (value <= Math.max(c.floor, peak * c.margin)) {
+          run = 0;
+          learn(value);
+          return null;
+        }
+        if (!run) first = at;
+        if (++run < c.run) return null;
+        blocks = peak = run = 0;
+        return { after: at - first };
+      },
+    };
+  }
+
+  // What the bar passes on once speech has ended, for whatever reason. The
+  // first `guard` blocks are dropped. Then blocks are held until the person
+  // shows they are talking (`confirm` loud blocks in a row), and passed on
+  // together; or dropped after `window` blocks of nothing. So SkyFall's own
+  // voice, or its echo, never becomes a request on its own. Words said over
+  // SkyFall while it spoke are dropped too: their first moment is lost.
+  function createHandover(options = {}) {
+    const c = { ...bargeIn, ...options };
+    let holding = false,
+      seen = 0,
+      loud = 0,
+      held = [];
+    return {
+      get holding() {
+        return holding;
+      },
+      begin() {
+        holding = true;
+        seen = loud = 0;
+        held = [];
+      },
+      reset() {
+        holding = false;
+        held = [];
+      },
+      // The blocks to pass on now, in order: often none.
+      push(block) {
+        if (!holding) return [block];
+        if (++seen <= c.guard) return [];
+        held.push(block);
+        loud = level(block) > c.quiet ? loud + 1 : 0;
+        if (loud >= c.confirm) {
+          const out = held;
+          this.reset();
+          return out;
+        }
+        if (seen >= c.guard + c.window) this.reset();
+        return [];
       },
     };
   }
 
   const api = {
+    bargeIn,
     clean,
+    createBargeIn,
+    createHandover,
     createSpeaker,
+    level,
     forSpeech,
     limit,
     pickVoice,
