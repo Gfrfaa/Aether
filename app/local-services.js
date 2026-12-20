@@ -249,7 +249,9 @@ async function transcribe(wav, request, signal, language, tr) {
   form.append("temperature", "0");
   form.append("language", token);
   form.append("translate", "false");
-  const hint = vocabulary[token];
+  const hint = packaged?.hint
+    ? packaged.hint(vocabulary[token])
+    : vocabulary[token];
   if (hint) form.append("prompt", hint);
   const requestSignal = AbortSignal.any([
     signal,

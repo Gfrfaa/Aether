@@ -252,6 +252,21 @@ const collections = {
       },
     },
   },
+  // Phase 5 memory (app/memory.js, PRODUCT MEMORY-4 to MEMORY-9): a short note
+  // the person chose to keep, as a preference or a fact, for one app or for
+  // all. Words the person typed themselves, like a procedure's name; written
+  // only through memory.add() on their own action. A full list refuses a new
+  // note rather than dropping one. `private` notes are never given to a model.
+  notes: {
+    cap: 200,
+    full: "refuse",
+    fields: {
+      note: { t: "str", max: 200, re: /^[^\n\r]+$/, required: true },
+      kind: { t: "enum", values: ["preference", "fact"], required: true },
+      app: { t: "str", max: 40, re: /^[a-z0-9][a-z0-9._-]{0,39}$/ },
+      private: { t: "bool" },
+    },
+  },
 };
 const names = Object.freeze(Object.keys(collections));
 
@@ -700,6 +715,7 @@ module.exports = {
   validate,
   collections,
   names,
+  secretValue,
   VERSION,
   FILE,
   MAX_FILE_BYTES,

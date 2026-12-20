@@ -32,6 +32,41 @@ function modelFor(name = defaultModel) {
 }
 // scripts/whisper.js builds these files for the installer.
 const { file: model, digest: modelDigest } = models[defaultModel];
+// The hint Whisper hears before a clip (DECISIONS D22 step 3). It is made only
+// from words the person added in Settings and SkyFall's own list of app
+// names. It takes nothing else: screen text, file names, history and replies
+// never reach it. Each word is short and plain, so it can't read as a command.
+const hintLimit = 300;
+const maxWords = 50;
+const wordPattern = /^[\p{L}\p{N}][\p{L}\p{N} .'&+-]{0,39}$/u;
+const tidy = (word) =>
+  typeof word === "string" && wordPattern.test(word.trim().replace(/ +/g, " "))
+    ? word.trim().replace(/ +/g, " ")
+    : null;
+function validWords(list) {
+  return (
+    Array.isArray(list) &&
+    list.length <= maxWords &&
+    list.every((word) => tidy(word) !== null)
+  );
+}
+function hintFor({ base = "", words = [], apps = [] } = {}) {
+  const person = Array.isArray(words) ? words : [];
+  if (!person.some((word) => tidy(word) !== null)) return base;
+  const seen = new Set();
+  let hint = base;
+  let count = 0;
+  for (const word of [...person, ...(Array.isArray(apps) ? apps : [])]) {
+    const clean = tidy(word);
+    if (clean === null || seen.has(clean.toLowerCase())) continue;
+    seen.add(clean.toLowerCase());
+    const next = hint + (count ? ", " : hint ? " " : "") + clean;
+    if (next.length + 1 > hintLimit) break;
+    hint = next;
+    count++;
+  }
+  return count ? hint + "." : base;
+}
 function programs(platform) {
   return platform === "win32"
     ? ["whisper-server.exe", "whisper-server-compat.exe"]
@@ -78,6 +113,9 @@ class PackagedServer {
   // Resolves to the address of a server that has already proved it works.
   start() {
     if (this.closed) return Promise.reject(Error("SkyFall is closing."));
+    // A process that was told to stop is dead, even if Windows hasn't said so
+    // yet. Never hand out its address.
+    if (this.url && this.child?.killed) this.url = null;
     if (this.url) return Promise.resolve(this.url);
     this.starting ??= this.launch().finally(() => (this.starting = null));
     return this.starting;
@@ -174,8 +212,12 @@ class PackagedServer {
 }
 
 class WhisperServer extends PackagedServer {
-  constructor(dir, { speechModel, file, ...options } = {}) {
+  constructor(dir, { speechModel, file, words, apps, ...options } = {}) {
     super(dir, options);
+    // The person's own words (a function, so a change in Settings applies at
+    // once) and SkyFall's app names. See hintFor.
+    this.words = typeof words === "function" ? words : () => words ?? [];
+    this.apps = Array.isArray(apps) ? apps : [];
     // `file` is for scripts/voice-measure.js only: a plain name in this folder
     // that isn't pinned. SkyFall itself passes `speechModel`.
     if (file !== undefined) {
@@ -187,6 +229,11 @@ class WhisperServer extends PackagedServer {
         throw Error("The model must be a plain file name.");
       this.model = file;
     } else this.model = modelFor(speechModel).file;
+  }
+  // The prompt for one clip: `base` as it is, unless the person has added
+  // words. App names never turn it on alone.
+  hint(base = "") {
+    return hintFor({ base, words: this.words(), apps: this.apps });
   }
   available() {
     return files(this.platform, this.model).every((name) =>
@@ -231,4 +278,7 @@ module.exports = {
   models,
   defaultModel,
   modelFor,
+  hintFor,
+  hintLimit,
+  validWords,
 };
