@@ -35,7 +35,7 @@ Keep these numbers stable for reviews. The [product rules](PRODUCT.md) and [secu
 
 Use a neutral smoked-glass surface, a fine light rim and restrained depth. Keep surrounding desktop detail subdued. One muted accent may show activity. Reserve warning, recording and success colors for their meanings. Avoid decorative gradients, glows and animated backgrounds. Test over white, black, a busy wallpaper and a full-screen app. When transparency is unavailable, contrast is insufficient or the person requests less transparency, use an opaque surface. Respect Windows forced colors.
 
-The existing Windows `pill` radius is 8 DIP. Give the floating capsule a dedicated token for fully rounded ends. Keep regular Windows sheets and buttons on their own radii. Use the existing 4 DIP spacing scale, `label` for status, `caption` for secondary detail and `heading` for sheets. Use tabular digits for changing counts. Draw crisp, rounded icons on the existing 24-unit grid.
+The existing Windows `pill` radius is 8 DIP, so the floating capsule uses its own `capsule` token (fully rounded ends on every system). Keep regular Windows sheets and buttons on their own radii. Use the existing 4 DIP spacing scale, `label` for status, `caption` for secondary detail and `heading` for sheets. Use tabular digits for changing counts. Draw crisp, rounded icons on the existing 24-unit grid.
 
 ## State and transitions
 
