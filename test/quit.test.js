@@ -29,6 +29,7 @@ const owned = {
     "the AI in use, the Codex app-server, a ChatGPT sign-in (app/codex.js)",
   "desktop-helper": "GNOME's screen-sharing helper (app/gnome.js)",
   "device-helper": "the Windows device facts helper (app/controls/device.js)",
+  recording: "the Windows recording helper (app/record/watch.js)",
 };
 
 test("quitting ends every helper SkyFall owns, all in the first tick", async (t) => {
@@ -147,6 +148,7 @@ const starts = {
   "controls/windows.js": { owned: "windows-helper" },
   "controls/platform.js": { owned: "windows-helper" },
   "controls/device.js": { owned: "device-helper" },
+  "record/watch.js": { owned: "recording" },
   "intelligence/claude-code.js": {
     owned: "claude",
     // `claude --version` and `claude auth status` run with a time limit.
