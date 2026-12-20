@@ -142,6 +142,9 @@ const kinds = Object.freeze([
   "windows-helper",
   // The Windows device facts helper (app/controls/device.js), on demand only.
   "device-helper",
+  // The Windows recording helper (app/record/watch.js), for one recording
+  // the person started (Phase 8A).
+  "recording",
   "desktop-helper",
   "claude",
   "model-client",

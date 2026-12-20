@@ -405,6 +405,27 @@ const korean = {
   "That didn’t work": "잘되지 않았습니다",
   OK: "확인",
   "Recording, {now} of {total}": "녹화 중, {now} / {total}",
+  "Click the window to watch": "볼 창을 클릭하세요",
+  "Recording {app}, {now} of {total}": "{app} 녹화 중, {now} / {total}",
+  "Recording paused": "녹화 일시 중지됨",
+  "Recording paused while {name} is in front":
+    "{name}이(가) 앞에 있는 동안 녹화를 일시 중지했습니다",
+  "Recording paused for a Windows prompt":
+    "Windows 확인 창 때문에 녹화를 일시 중지했습니다",
+  "Recording paused in a password field":
+    "암호 입력란에서는 녹화를 일시 중지합니다",
+  "Recording stopped. Nothing was saved.":
+    "녹화를 멈췄습니다. 아무것도 저장하지 않았습니다.",
+  "Recording stopped at the time limit. Nothing was saved.":
+    "시간 제한에 도달해 녹화를 멈췄습니다. 아무것도 저장하지 않았습니다.",
+  "Recording what you do works on Windows only.":
+    "작업 녹화는 Windows에서만 됩니다.",
+  "Finish or stop the current task first.":
+    "먼저 현재 작업을 끝내거나 멈추세요.",
+  "SkyFall doesn’t record {name}.": "SkyFall은 {name}을(를) 녹화하지 않습니다.",
+  "No window was chosen. Nothing was recorded.":
+    "창을 고르지 않았습니다. 아무것도 녹화하지 않았습니다.",
+  "Recording isn’t available right now.": "지금은 녹화할 수 없습니다.",
   Answering: "답변 중",
   "Press + below the list, then choose SkyFall. Finder shows where it is.":
     "목록 아래의 +를 누르고 SkyFall를 선택하세요. Finder에서 위치를 보여 줍니다.",
@@ -1376,6 +1397,22 @@ const simplifiedChinese = {
   Send: "发送",
   "That didn’t work": "没有成功",
   "Recording, {now} of {total}": "正在录制，{now} / {total}",
+  "Click the window to watch": "点击要观察的窗口",
+  "Recording {app}, {now} of {total}": "正在录制 {app}，{now} / {total}",
+  "Recording paused": "录制已暂停",
+  "Recording paused while {name} is in front": "{name} 在前台时暂停录制",
+  "Recording paused for a Windows prompt": "因 Windows 提示而暂停录制",
+  "Recording paused in a password field": "在密码框中暂停录制",
+  "Recording stopped. Nothing was saved.": "录制已停止。没有保存任何内容。",
+  "Recording stopped at the time limit. Nothing was saved.":
+    "已到时间上限，录制已停止。没有保存任何内容。",
+  "Recording what you do works on Windows only.":
+    "录制你的操作只适用于 Windows。",
+  "Finish or stop the current task first.": "请先完成或停止当前任务。",
+  "SkyFall doesn’t record {name}.": "SkyFall 不会录制 {name}。",
+  "No window was chosen. Nothing was recorded.":
+    "没有选择窗口。没有录制任何内容。",
+  "Recording isn’t available right now.": "现在无法录制。",
   Answering: "正在回答",
   "Press + below the list, then choose SkyFall. Finder shows where it is.":
     "点按列表下方的 +，然后选择 SkyFall。访达会显示它的位置。",
@@ -2376,6 +2413,22 @@ const traditionalChinese = {
   Send: "傳送",
   "That didn’t work": "沒有成功",
   "Recording, {now} of {total}": "正在錄製，{now} / {total}",
+  "Click the window to watch": "點選要觀察的視窗",
+  "Recording {app}, {now} of {total}": "正在錄製 {app}，{now} / {total}",
+  "Recording paused": "錄製已暫停",
+  "Recording paused while {name} is in front": "{name} 在前景時暫停錄製",
+  "Recording paused for a Windows prompt": "因 Windows 提示而暫停錄製",
+  "Recording paused in a password field": "在密碼欄位中暫停錄製",
+  "Recording stopped. Nothing was saved.": "錄製已停止。沒有儲存任何內容。",
+  "Recording stopped at the time limit. Nothing was saved.":
+    "已達時間上限，錄製已停止。沒有儲存任何內容。",
+  "Recording what you do works on Windows only.":
+    "錄製你的操作只適用於 Windows。",
+  "Finish or stop the current task first.": "請先完成或停止目前的工作。",
+  "SkyFall doesn’t record {name}.": "SkyFall 不會錄製 {name}。",
+  "No window was chosen. Nothing was recorded.":
+    "沒有選擇視窗。沒有錄製任何內容。",
+  "Recording isn’t available right now.": "現在無法錄製。",
   Answering: "正在回答",
   "Press + below the list, then choose SkyFall. Finder shows where it is.":
     "按一下列表下方的 +，然後選擇 SkyFall。Finder 會顯示它的位置。",

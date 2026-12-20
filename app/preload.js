@@ -16,6 +16,8 @@ const presentation = [
   "completed",
   "error",
   "paused",
+  "recording",
+  "recordingPaused",
 ];
 const recoveryIds = [
   "retry",
@@ -31,6 +33,8 @@ const stopsAlways = [
   "executing",
   "speaking",
   "awaitingApproval",
+  "recording",
+  "recordingPaused",
 ];
 const keys = ["state", "text", "title", "progress", "canStop", "recovery"];
 // A reply can be long; this only bounds it.

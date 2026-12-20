@@ -20,9 +20,14 @@
 //   text      the status text the bar shows (passed through, never built)
 //   total     how many steps the current plan has, when known
 //   speaking  SkyFall is speaking (Phase 3; never true before then)
+//   watch     the person is showing SkyFall how they do something (Phase
+//             8A, app/record/session.js): "choosing" (waiting for the
+//             window to watch), "recording" or "paused"
 //
 // Precedence, first match wins:
 //   1. approval pending, or task WAITING_FOR_APPROVAL  -> awaitingApproval
+//   1a. watch "choosing" or "recording"                -> recording
+//       watch "paused"                                 -> recordingPaused
 //   2. speaking: true                                  -> speaking
 //   3. executing or recording, or task EXECUTING,
 //      VERIFYING or RECOVERING                         -> executing
@@ -34,6 +39,8 @@
 //   8. result kind "missed" or "note" (a hint)         -> idle
 //   9. voice on                                        -> listening
 //  10. otherwise                                       -> idle
+// A recording of the person (LEARN-3) beats everything but a review: its
+// indicator stays on screen for as long as it lasts, paused or not.
 // So approval beats executing (input waits for the person), executing beats
 // paused (a takeover is only a pause once input has stopped), a pause after a
 // takeover beats a stale error, and an error beats idle and listening. A
@@ -53,6 +60,8 @@ const presentation = Object.freeze([
   "completed",
   "error",
   "paused",
+  "recording",
+  "recordingPaused",
 ]);
 const results = Object.freeze([
   "done",
@@ -72,6 +81,8 @@ const stoppable = new Set([
   "executing",
   "speaking",
   "awaitingApproval",
+  "recording",
+  "recordingPaused",
 ]);
 
 // The acts behind the bar's notice buttons (main.js `ipcMain.on("next")`,
@@ -119,6 +130,9 @@ function state(facts = {}) {
   const kind = results.includes(facts.result?.kind) ? facts.result.kind : null;
   if (facts.approval === true || status === "WAITING_FOR_APPROVAL")
     return "awaitingApproval";
+  if (facts.watch === "recording" || facts.watch === "choosing")
+    return "recording";
+  if (facts.watch === "paused") return "recordingPaused";
   if (facts.speaking === true) return "speaking";
   if (
     facts.executing === true ||
@@ -182,7 +196,7 @@ const bar = Object.freeze({
   listening: Object.freeze(["listening", "completed"]),
   working: Object.freeze(["thinking", "executing"]),
   waiting: Object.freeze(["awaitingApproval"]),
-  recording: Object.freeze(["executing"]),
+  recording: Object.freeze(["executing", "recording", "recordingPaused"]),
   paused: Object.freeze(["paused"]),
   done: Object.freeze(["completed"]),
 });
@@ -205,6 +219,8 @@ const messages = Object.freeze({
   answering: Object.freeze(["thinking"]),
   partial: Object.freeze(["listening"]),
   record: Object.freeze(["executing"]),
+  // A recording of the person (Phase 8A): on, paused, or over (null data).
+  watch: Object.freeze(["recording", "recordingPaused", "idle", "listening"]),
   "end:done": Object.freeze(["completed"]),
   "end:reply": Object.freeze(["completed"]),
   "end:paused": Object.freeze(["paused"]),

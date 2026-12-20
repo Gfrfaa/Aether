@@ -39,6 +39,8 @@ const activeStates = [
   "awaitingApproval",
   "listening",
   "speaking",
+  "recording",
+  "recordingPaused",
 ];
 const recoveryIds = [
   "retry",
@@ -993,6 +995,53 @@ async function media(kind, arg, fresh = false, frame) {
     ? c.toDataURL()
     : c.toDataURL("image/jpeg", jpeg(frame));
 }
+// A recording of the person (Phase 8A, LEARN-3): main says what it is doing
+// and the pill shows it, with the elapsed time and Stop, until main says it
+// is over (null). Nothing here can start, pause or keep one.
+let watching = null;
+function watchLabel(data, seconds) {
+  const clock = (s) =>
+    Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+  if (data.state === "choosing") return tr("Click the window to watch");
+  if (data.state === "paused")
+    return data.reason === "excluded"
+      ? tr("Recording paused while {name} is in front", { name: data.name })
+      : data.reason === "secure"
+        ? tr("Recording paused for a Windows prompt")
+        : data.reason === "password"
+          ? tr("Recording paused in a password field")
+          : tr("Recording paused");
+  return tr("Recording {app}, {now} of {total}", {
+    app: data.app,
+    now: clock(Math.min(data.limit, seconds)),
+    total: clock(data.limit),
+  });
+}
+function watchShown(data) {
+  if (!data || typeof data !== "object") {
+    const was = watching;
+    watching = null;
+    if (was && mode === "recording") show(voice ? "listening" : "idle");
+    return;
+  }
+  // Shown again after a reset: the clock carries on from when it began.
+  const again = data === watching;
+  const started = again ? watching.at : performance.now();
+  const seconds = Number.isSafeInteger(data.seconds) ? data.seconds : 0;
+  const limit = Number.isSafeInteger(data.limit) ? data.limit : 600;
+  watching = { ...data, seconds, limit, at: started };
+  const tick = () => {
+    said = watchLabel(
+      watching,
+      seconds + Math.floor((performance.now() - started) / 1000),
+    );
+    refresh();
+  };
+  show("recording");
+  tick();
+  if (!again) announce(said);
+  if (data.state === "recording") recordTimer = setInterval(tick, 1000);
+}
 function record(seconds) {
   const started = performance.now();
   const clock = (s) =>
@@ -1073,8 +1122,13 @@ sky.on("ui", async (name, data) => {
     case "record":
       record(data);
       break;
+    case "watch":
+      watchShown(data);
+      break;
     case "end":
       finish(data);
+      // A recording's indicator stays up whatever else ends (LEARN-3).
+      if (watching) watchShown(watching);
       break;
     case "busy":
       if (data) speaker.cancel();
@@ -1083,7 +1137,11 @@ sky.on("ui", async (name, data) => {
       presentation = undefined;
       if (busy && onWindows() && ["idle", "done"].includes(mode))
         show("working", tr("Thinking"));
-      if (!busy && ["working", "recording", "waiting"].includes(mode))
+      if (
+        !busy &&
+        !watching &&
+        ["working", "recording", "waiting"].includes(mode)
+      )
         show(voice ? "listening" : "idle");
       refresh();
       break;
@@ -1106,6 +1164,7 @@ sky.on("ui", async (name, data) => {
       break;
     case "reset":
       reset();
+      if (watching) watchShown(watching);
       break;
     case "release":
       release();
