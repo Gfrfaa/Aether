@@ -33,6 +33,9 @@ const { createRequire } = require("node:module");
 //             bar sent (by default a 1×1 image that isn't empty)
 //   device    the fake device helper (app/controls/device.js createDevice()):
 //             read(kind, options) and close(); by default every read is null
+//   changer   the fake change helper (app/controls/device-change.js
+//             createChanger()): read, change and close; by default every
+//             answer is null, so nothing on the computer changes
 function loadMain(
   t,
   {
@@ -51,6 +54,11 @@ function loadMain(
     screen = {},
     dataImage,
     device = { read: async () => null, close() {} },
+    changer = {
+      read: async () => null,
+      change: async () => null,
+      close() {},
+    },
   } = {},
 ) {
   if (platform && platform !== process.platform) {
@@ -172,6 +180,9 @@ function loadMain(
         opened.push(folder);
         return "";
       },
+      openExternal: async (url) => {
+        opened.push(url);
+      },
     },
     screen: {
       getCursorScreenPoint: () => ({ x: 0, y: 0 }),
@@ -227,6 +238,10 @@ function loadMain(
   stub("../../app/controls/device", {
     ...require("../../app/controls/device"),
     createDevice: () => device,
+  });
+  stub("../../app/controls/device-change", {
+    ...require("../../app/controls/device-change"),
+    createChanger: () => changer,
   });
   stub("../../app/controls/front", {
     ...require("../../app/controls/front"),
@@ -402,6 +417,8 @@ function loadMain(
     claude,
     sent,
     hooks,
+    // The fake user data folder.
+    directory,
     inside: hooks.inside,
     opened,
     approvals,

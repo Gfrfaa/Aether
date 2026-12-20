@@ -170,6 +170,12 @@ const { Numbers, numberCommand } = require("./controls/numbers");
 const { platformAccess } = require("./controls/platform");
 const { createDevice } = require("./controls/device");
 const { say: sayFacts } = require("./device/facts");
+const { createChanger } = require("./controls/device-change");
+const {
+  createChanges,
+  deviceChange,
+  tools: changeTools,
+} = require("./device/changes");
 const { registry } = require("./tools/registry");
 const { pointTarget } = require("./controls/map");
 const { closeLabelWorker } = require("./pointing");
@@ -605,10 +611,16 @@ function checkpointHours() {
     ? hours
     : checkpoint.DEFAULT_HOURS;
 }
-// Made on first use, after start-up has moved the user data folder.
+// The one local store (app/store.js), made on first use, after start-up has
+// moved the user data folder. Checkpoints and the device journal share it.
+let localStore = null;
+function stored() {
+  localStore ??= createStore({ dir: app.getPath("userData") });
+  return localStore;
+}
 function marks() {
   checkpoints ??= checkpoint.createCheckpoints({
-    store: createStore({ dir: app.getPath("userData") }),
+    store: stored(),
     hours: checkpointHours,
     // The program in front, as a bare file name ("notepad.exe"). Null when
     // it can't be told.
@@ -1007,13 +1019,34 @@ resources.own("windows-helper", () =>
 // time, and leaves after a minute without one.
 const deviceHelper = createDevice();
 resources.own("device-helper", () => deviceHelper.close());
+// Tier 1 changes (DM2), from a third helper of the same kind, started on the
+// first change. A change is journalled in the local store without its values
+// (DEVICE-11); a journal that can't be written changes nothing.
+const deviceChanges = createChanges({
+  helper: createChanger(),
+  openSettings: (uri) => shell.openExternal(uri),
+  journal: (entry) => stored().add("journal", entry),
+  tr,
+});
+resources.own("device-changer", () => deviceChanges.close());
 // A device question, answered here in plain words (DEVICE-2). No AI request,
 // no screen capture and no input: the named tool is checked by the registry,
 // the helper reads one fixed kind, and the words come from app/device/facts.js.
-async function deviceAnswer({ tool, args }, signal) {
+// A Tier 1 change in the person's own words runs with no question (DEVICE-9).
+async function deviceAnswer({ tool, args, unsupported }, signal) {
+  const changing = typeof tool === "string" && Object.hasOwn(changeTools, tool);
   if (process.platform !== "win32")
-    return tr("SkyFall reads device facts on Windows only.");
+    return changing
+      ? tr("SkyFall changes device settings on Windows only.")
+      : tr("SkyFall reads device facts on Windows only.");
   const checked = registry.check(tool, args);
+  if (changing && checked.ok) {
+    const done = await deviceChanges.run(
+      { tool, args, unsupported },
+      { source: "owner", signal },
+    );
+    return done.text ?? tr("Stopped.");
+  }
   if (!checked.ok || checked.tier !== "read" || checked.lane !== "background")
     return tr(
       "SkyFall couldn’t read that from Windows. Try again in a moment.",
@@ -4367,7 +4400,9 @@ async function run(input, { queued = null } = {}) {
       ? shortcuts.match(input, config.language)
       : { action: "numbers", command };
   const device =
-    command === undefined && !step && deviceQuestion(input, config.language);
+    command === undefined &&
+    !step &&
+    (deviceQuestion(input, config.language) || deviceChange(input));
   const target = !step && !device && pointTarget(input, config.language);
   const saved = !device && isWorkflow(input);
   // Only a request a model serves carries on from a checkpoint.
@@ -4897,8 +4932,10 @@ function emergencyStop() {
   const done = perf.start("stop.emergency");
   claude.cancel();
   claude.cancelLogin();
-  // A device question in progress ends, and its helper with it.
+  // A device question in progress ends, and its helper with it, and so does
+  // the change helper; the last change is forgotten for undo.
   deviceHelper.close();
+  deviceChanges.close();
   stop();
   done();
   end("note", tr("Stopped."));

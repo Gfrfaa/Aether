@@ -105,7 +105,8 @@ In build order. O = Opus, S = Sonnet. Owner questions Q5 to Q24 are in docs/over
 - [x] LV1 · Locator: UI Automation, verified cache, confidence setting (O). `app/locate.js`, `expect.target` in `app/verify.js`, `targetConfidence` in `app/options.js`; no caller until LV2; laptop row 25 open; text fields can't pass a recheck until the helper's `matches` takes them
 - [x] LV2 · Batched plans: target by meaning and expected outcome per step (O). `checkSteps(…, { plan: true })`, Claude's reply schema (20 described steps), `execute()` with the locator, `judge()` `verified`, `Task#screenshots`; laptop row 26 open; the task list doesn't show the screenshot count yet (Codex UI); text fields still can't be clicked by target
 - [ ] DM1 · The rest of the read-only facts (O and S)
-- [ ] DM2 · Tier 1 changes with journal and undo (O)
+- [x] DM2a · Tier 1 changes with journal and undo (O): volume, sound mute, microphone mute, built-in brightness, lock, `changes.undo`, `settings.open` from a fixed `ms-settings:` table for night light, theme, Do not disturb, focus, scaling, airplane mode, default apps, energy saver and the default sound device (Q7 a). Own words only (Q8 b policy built, `needsQuestion()`). Laptop rows 28 and 29
+- [ ] DM2b · Wi-Fi and Bluetooth radios (`Windows.Devices.Radios`), power plan, saved-network and paired-device connect, hotspot, refresh rate and resolution with the 15 s keep-or-revert (needs a drawn screen first), projection mode; an AI's device steps through `changes.run()` with `source: "model"`, the task's taint and the approval window; a write-ahead "intended" journal entry (S5); Hindi and Hinglish phrases (O)
 - [ ] DM3 · Journal, previews and Tier 2: processes, files, winget, power, networks (O)
 - [ ] P5-screen · Stored data list: view, delete, export (S)
 - [ ] DM4 · The Device screen, drawn first (S)
