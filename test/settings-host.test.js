@@ -38,7 +38,17 @@ function windows() {
     const mainFrame = { name: "top" };
     const win = Object.assign(new EventEmitter(), {
       options,
-      bounds: { x: options.x, y: options.y, width: 440, height: 640 },
+      bounds: {
+        x: options.x,
+        y: options.y,
+        width: options.width,
+        height: options.height,
+      },
+      minimum: [options.minWidth, options.minHeight],
+      getMinimumSize: () => win.minimum,
+      setMinimumSize: (w, h) => {
+        win.minimum = [w, h];
+      },
       destroyed: false,
       focused: false,
       minimized: false,
@@ -53,7 +63,13 @@ function windows() {
       isMinimized: () => win.minimized,
       isVisible: () => win.shown > 0,
       getBounds: () => ({ ...win.bounds }),
-      setBounds: (b) => (win.bounds = { ...b }),
+      setBounds: (b) => {
+        win.bounds = {
+          ...b,
+          width: Math.max(b.width, win.minimum[0]),
+          height: Math.max(b.height, win.minimum[1]),
+        };
+      },
       show: () => win.shown++,
       focus: () => {
         win.focuses++;
@@ -203,6 +219,29 @@ test("closing hands the keyboard back to an open bar, and only then", () => {
   assert.equal(fake.made.length, 2);
 });
 
+test("reopening Settings returns focus to the bar from the latest open", () => {
+  const { settings } = host();
+  let focused = 0;
+  const bar = {
+    isDestroyed: () => false,
+    isVisible: () => true,
+    focus: () => focused++,
+  };
+  const trayWindow = settings.open();
+  assert.equal(settings.open("main", { returnTo: bar }), trayWindow);
+  trayWindow.close();
+  assert.equal(focused, 1);
+
+  const fromBar = settings.open("main", { returnTo: bar });
+  settings.open("main", { returnTo: null });
+  fromBar.close();
+  assert.equal(
+    focused,
+    1,
+    "a later tray open with the bar hidden clears the old target",
+  );
+});
+
 test("quitting closes Settings at once and focuses nothing", () => {
   const { settings, fake } = host();
   let barFocus = 0;
@@ -259,6 +298,39 @@ test("a small display never gets a window larger than its work area", () => {
   const { options } = fake.made[0];
   assert.ok(options.height <= 460 && options.width <= 800);
   assert.ok(options.y >= 0);
+});
+
+test("the minimum Settings size cannot exceed a short, scaled work area", () => {
+  const { settings, screen } = host();
+  const area = { x: -340, y: 20, width: 340, height: 390 };
+  screen.displays = [{ workArea: area, scaleFactor: 2 }];
+  const win = settings.open();
+  assert.deepEqual(win.getMinimumSize(), [340, 390]);
+  assert.deepEqual(win.bounds, area);
+});
+
+test("a scale change fits Settings on its own display and restores the usual minimum later", () => {
+  const { settings, screen } = host();
+  const win = settings.open();
+  win.bounds = { x: -380, y: 40, width: 440, height: 640 };
+  const area = { x: -400, y: 20, width: 400, height: 380 };
+  screen.displays = [primary, { workArea: area, scaleFactor: 2 }];
+  settings.fit();
+  assert.deepEqual(win.bounds, area);
+  assert.deepEqual(win.getMinimumSize(), [360, 380]);
+  screen.displays = [primary];
+  settings.fit();
+  assert.deepEqual(win.bounds, { x: 280, y: 60, width: 440, height: 640 });
+  assert.deepEqual(win.getMinimumSize(), [360, 420]);
+});
+
+test("removing a monitor fits Settings even on a very short primary display", () => {
+  const { settings, screen } = host();
+  const win = settings.open();
+  win.bounds.x = 1300;
+  screen.displays = [{ bounds: { x: 0, y: 0, width: 800, height: 360 } }];
+  settings.fit();
+  assert.deepEqual(win.bounds, { x: 180, y: 0, width: 440, height: 360 });
 });
 
 // The preload, run with a recording IPC transport.

@@ -1,14 +1,14 @@
-# SkyFall for Windows · UI review
+# Aether for Windows · UI review before the rename
 
 Claude, please review these captures when you resume. Check whether the Device sheet keeps Undo and Run reachable on a short display and whether a scheduled action that can make changes always opens the separate approval window. Record findings in [coordination](../../COORDINATION.md).
 
-The first personal 0.9.2 build used [c31fd53](https://github.com/Gfrfaa/SkyFall/commit/c31fd53). The second uses [a499324](https://github.com/Gfrfaa/SkyFall/commit/a499324), which has the same application code as `9c40e63`. Both are unsigned x64 test builds. The owner receives them privately.
+The first personal 0.9.2 build used [c31fd53](https://github.com/Gfrfaa/Aether/commit/c31fd53). The second uses [a499324](https://github.com/Gfrfaa/Aether/commit/a499324), which has the same application code as `9c40e63`. Both are unsigned x64 test builds. The owner receives them privately.
 
 ## Bar and queue in the first build
 
 | Waiting for input | Typed draft |
 | --- | --- |
-| ![The idle SkyFall bar with Settings and microphone](idle.png) | ![A typed request to summarize notes](draft.png) |
+| ![The idle bar with Settings and microphone](idle.png) | ![A typed request to summarize notes](draft.png) |
 
 ![Step two of four with a Stop control](progress.png)
 
@@ -32,7 +32,7 @@ In both builds the gear opened one separate Settings window. Clicking it again r
 
 These are Electron page captures from the packaged `resources/app.asar` files. The test harness used the Windows preferences on a virtual display with synthetic tasks, text and device readings. It used no provider, real screen contents, microphone or device actions. The screenshots demonstrate rendering. They do not establish installation, native input behavior, screen scaling or hardware performance.
 
-[Windows CI](https://github.com/Gfrfaa/SkyFall/actions/runs/50621386645) passed tests, desktop smoke, simulated certificate checks, packaging and helper checks on a separate build of the combined source. The [Windows 11 laptop checks](../../overnight/LAPTOP.md) and the full review remain open.
+[Windows CI](https://github.com/Gfrfaa/Aether/actions/runs/50621386645) passed tests, desktop smoke, simulated certificate checks, packaging and helper checks on a separate build of the combined source. The [Windows 11 laptop checks](../../overnight/LAPTOP.md) and the full review remain open.
 
 ## Review notes for the combined build
 

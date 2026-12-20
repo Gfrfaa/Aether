@@ -51,13 +51,34 @@ const calls = Object.freeze([
   "setupItems",
 ]);
 const size = Object.freeze({ width: 440, height: 640 });
+// Electron reports window bounds and work areas in device-independent pixels.
+const minimum = ({ width, height }) => ({
+  minWidth: Math.min(360, width),
+  minHeight: Math.min(420, height),
+});
 // How much of the window must stay on a display to count as reachable: its
 // title bar, so it can still be dragged and closed.
 const reach = 48;
 
-const overlap = (a, b) =>
-  Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) >= reach &&
-  Math.min(a.y + reach, b.y + b.height) - Math.max(a.y, b.y) > 0;
+// When a window straddles displays, use the one with most of its title
+// bar, even if the primary display appears first in Electron's list.
+function titleArea(win, displays) {
+  let best = 0;
+  let area;
+  for (const display of displays) {
+    const work = display.workArea ?? display.bounds;
+    const width =
+      Math.min(win.x + win.width, work.x + work.width) -
+      Math.max(win.x, work.x);
+    const height =
+      Math.min(win.y + reach, work.y + work.height) - Math.max(win.y, work.y);
+    if (width >= reach && width * height > best) {
+      best = width * height;
+      area = work;
+    }
+  }
+  return area;
+}
 
 class SettingsWindow {
   // create(options): a new BrowserWindow. screen: Electron's screen. prefs():
@@ -109,20 +130,20 @@ class SettingsWindow {
     };
   }
   open(page = "main", { returnTo = null } = {}) {
+    this.returnTo = returnTo;
     this.page = pages.includes(page) ? page : "main";
     if (this.active) {
       this.send("open", this.page);
-      this.fit();
       if (this.window.isMinimized()) this.window.restore();
+      this.fit();
       this.window.show();
       this.window.focus();
       return this.window;
     }
-    this.returnTo = returnTo;
+    const bounds = this.bounds();
     const win = (this.window = this.create({
-      ...this.bounds(),
-      minWidth: 360,
-      minHeight: 420,
+      ...bounds,
+      ...minimum(bounds),
       show: false,
       title: "Aether Settings",
       // The colour of smoke-solid (design/tokens.json), so nothing flashes white
@@ -181,11 +202,28 @@ class SettingsWindow {
   fit() {
     if (!this.active) return;
     const now = this.window.getBounds();
-    const areas = this.screen
-      .getAllDisplays()
-      .map((d) => d.workArea ?? d.bounds);
-    if (areas.some((area) => overlap(now, area))) return;
-    this.window.setBounds(this.bounds());
+    const area = titleArea(now, this.screen.getAllDisplays());
+    const target = area ?? this.bounds();
+    const { minWidth, minHeight } = minimum(target);
+    const [oldWidth, oldHeight] = this.window.getMinimumSize();
+    // Lower the minimum before resizing or Windows clamps the new bounds.
+    if (oldWidth !== minWidth || oldHeight !== minHeight)
+      this.window.setMinimumSize(minWidth, minHeight);
+    if (!area) {
+      this.window.setBounds(target);
+      return;
+    }
+    // Preserve a reachable window the person positioned, unless the display
+    // can no longer fit its size or the usual minimum has just come back.
+    const width = Math.max(minWidth, Math.min(now.width, area.width));
+    const height = Math.max(minHeight, Math.min(now.height, area.height));
+    if (width === now.width && height === now.height) return;
+    this.window.setBounds({
+      width,
+      height,
+      x: Math.max(area.x, Math.min(now.x, area.x + area.width - width)),
+      y: Math.max(area.y, Math.min(now.y, area.y + area.height - height)),
+    });
   }
 }
 
