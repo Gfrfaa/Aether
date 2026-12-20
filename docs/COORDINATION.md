@@ -39,6 +39,7 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 | Agent | Files or area                                                                                                         | Since      | Task                                |
 | ----- | --------------------------------------------------------------------------------------------------------------------- | ---------- | ----------------------------------- |
 | Codex | app/settings.*, app/settings-window.js, app/bar.css, app/i18n.js, test/settings-window.test.js, PRODUCT.md (Settings) | 2026-12-20 | Phase 2D Windows Settings renderer. |
+| Claude (Opus, P4b) | app/checkpoint.js, app/task.js, app/recovery.js, app/store.js (tasks schema), app/options.js, app/main.js (task and checkpoint wiring), test/checkpoint*.test.js, test/task*.test.js, test/store.test.js, PRODUCT.md (CHECKPOINT rules), ARCHITECTURE, SECURITY, ROADMAP, TASKS; app/i18n.js checkpoint strings only (under Codex's claim, noted in the log) | 2026-12-20 | P4b checkpoints and the stuck-EXECUTING fix. |
 
 ## UI ownership (owner, 2026-12-20: "Give ui to codex")
 
