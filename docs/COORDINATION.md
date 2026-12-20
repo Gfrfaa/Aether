@@ -36,10 +36,9 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 
 ## Claims
 
-| Agent  | Files or area                                                                                                                                                                                            | Since      | Task                                 |
-| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------------------------------ |
-| Codex  | app/settings.*, app/settings-window.js, app/bar.css, app/i18n.js, test/settings-window.test.js, PRODUCT.md (Settings)                                                                                    | 2026-12-20 | Phase 2D Windows Settings renderer.  |
-| Claude | app/lease.js, app/tools/_, app/commands.js, app/workflows.js, app/main.js (act, withKeyboard), app/pointer.js, test/lease_.test.js, test/tools-registry.test.js, PRODUCT.md and SECURITY.md (REG, LEASE) | 2026-12-20 | Fix review findings REVIEW-t1-t3.md. |
+| Agent | Files or area                                                                                                         | Since      | Task                                |
+| ----- | --------------------------------------------------------------------------------------------------------------------- | ---------- | ----------------------------------- |
+| Codex | app/settings.*, app/settings-window.js, app/bar.css, app/i18n.js, test/settings-window.test.js, PRODUCT.md (Settings) | 2026-12-20 | Phase 2D Windows Settings renderer. |
 
 ## UI ownership (owner, 2026-12-20: "Give ui to codex")
 
@@ -103,3 +102,5 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 - **2026-12-20, Claude:** the owner called phases 7, 8 and 9 the most important and asked for them to be done well when we reach them (DECISIONS D13). The order stays 4 to 10. Plan 7, 8 and 9 in full, not lean.
 
 - **2026-12-20, Claude:** owner added the request-flow and routing prompt (`docs/prompts/10-request-flow-routing.md`, D17 revising D4, D18 revising README rule 4). Build after phases 7, 8, 9 and the device manager; steps 1 to 6 need no local model. Planner: fold into the master plan when 7 to 9 are done.
+
+- **2026-12-20, Claude:** fixed the T1/T3 review findings ([REVIEW-t1-t3.md](overnight/REVIEW-t1-t3.md)) in `2da0d74`..`f3a7d1a`: LEASE-3 wait watches a whole quiet window; every batch goes through registry `check()` (`app/tools/steps.js`), Claude's parser refuses non-step keys; the lease unpins only its own pin and only for the live holder; the view is an allow-list with a driver-method classification test; `trusted()` is private; `withKeyboard()` refusals are surfaced; `check()` reads once and checks the rules' output; every last-moment check and an open need the live lease. Check 1953 tests, 1946 pass, 7 skipped; Electron smoke passed under xvfb. Left for Codex (owns `app/native.js`): finding 12, delete a held key only after its release is sent. Not done: finding 10 (CLI per-batch driver), the guard native-press and crash-handler harness tests. Claim removed.
