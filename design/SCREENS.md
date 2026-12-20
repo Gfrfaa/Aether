@@ -2,14 +2,14 @@
 
 # Every screen
 
-133 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+135 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
 - [Permissions](#permissions) (5)
 - [Practice](#practice) (5)
 - [The bar](#the-bar) (11)
-- [The Windows pill](#the-windows-pill) (27)
+- [The Windows pill](#the-windows-pill) (29)
 - [Asking first](#asking-first) (8)
 - [On screen marks](#on-screen-marks) (4)
 - [Settings](#settings) (18)
@@ -365,6 +365,18 @@
 `pill-recording` · Windows · The only red. The elapsed time and Stop stay visible.
 
 <img src="screens/pill-recording.jpg" width="500" alt="Recording" />
+
+### Watching how you do it
+
+`pill-watching` · Windows · Learning by demonstration. The program, the elapsed time of ten minutes and Stop stay visible the whole time.
+
+<img src="screens/pill-watching.jpg" width="500" alt="Watching how you do it" />
+
+### Watching, paused
+
+`pill-watching-paused` · Windows · Paused by itself for a password field, an excluded app or a Windows prompt, and says which. Stop stays.
+
+<img src="screens/pill-watching-paused.jpg" width="500" alt="Watching, paused" />
 
 ### Reply
 

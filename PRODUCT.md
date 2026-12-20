@@ -1026,6 +1026,35 @@ Besides the built-in commands, a workflow can `wait`, `wait for` a button to app
 
 **Code and tests.** [workflows.js](app/workflows.js). Tests: [workflows](test/workflows.test.js), and a [smoke test](scripts/smoke-workflows.js) in a real window. [How to write one](docs/commands.md#save-and-replay-a-workflow)
 
+## Showing SkyFall how
+
+Windows only. Type `watch how I do this` (or `watch me`, `learn this`, `내가 하는 걸 봐`, `看我怎么做`) in the pill, then click the window of the program you want to show. The pill turns red and says what it records and for how long; do the task as usual and press Stop when you’re done. SkyFall writes down what you did in meaning, not pixels: which button, menu item or field, in which kind of window. This is Phase 8A: nothing is saved yet. Stop says how it ended and the recording is gone. Turning a recording into a procedure (8B), reviewing and saving it (8C) and running it (8D) come next.
+
+### Rules
+
+| Rule        | What must stay true                                                                                                                                                                                                                                                                                                                                      |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **LEARN-1** | A recording starts only from your own typed words in the pill. It isn’t a tool, so an AI, a screen, a file, a workflow or a saved procedure can’t start one. SkyFall sends no input of its own while it records.                                                                                                                                         |
+| **LEARN-2** | You choose what is watched: the first window you bring to the front, and the programs it starts. Never SkyFall, never the whole desktop. An app SkyFall leaves alone, UAC and Windows sign-in are refused before anything is watched.                                                                                                                    |
+| **LEARN-3** | The pill shows the red recording indicator, the program, the time and Stop for as long as it lasts, paused or not. Hiding the pill ends the recording.                                                                                                                                                                                                   |
+| **LEARN-4** | It pauses by itself, and says why, while an app SkyFall leaves alone, a UAC or sign-in prompt, or nothing nameable is in front, and while a password field has focus. Nothing is recorded while paused. Coming back carries on, unless you paused it yourself.                                                                                           |
+| **LEARN-5** | No characters are ever recorded. Typing is one “typed into” entry naming the kind of field and its label. A field’s, list’s, list item’s, tab’s or window’s own name (often a file name or a title) is never kept, and no name that looks like a file, a folder or an address. Window titles, paths, addresses and process ids are never in a recording. |
+| **LEARN-6** | Stop, the emergency stop, quitting, hiding the pill, a broken helper and the 10 minute limit end it. The raw events are wiped at once. Stop and the limit hand a short list of what you did to the next step; the emergency stop, quitting and hiding keep nothing.                                                                                      |
+| **LEARN-7** | Recordings live in memory only. Nothing is written to disk, logged, or sent to an AI. A recording can never save a procedure by itself: only your own Save after you have seen the preview will (8C).                                                                                                                                                    |
+| **LEARN-8** | No picture is ever taken unless you switch pictures on for that one recording, and then they live and die with it. (There is no switch yet.)                                                                                                                                                                                                             |
+| **LEARN-9** | A procedure learned this way never runs by itself. Running it goes through the registry check, the locator, the input lease and the usual approvals, with no automatic retries (8D).                                                                                                                                                                     |
+
+### Screens
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="design/screens/pill-watching.jpg" width="280" alt="Watching how you do it"><br>Watching how you do it<br><code>pill-watching</code></td>
+<td align="center" width="33%"><img src="design/screens/pill-watching-paused.jpg" width="280" alt="Watching, paused"><br>Watching, paused<br><code>pill-watching-paused</code></td>
+</tr>
+</table>
+
+**Code and tests.** [record/session.js](app/record/session.js) (the session), [record/watch.js](app/record/watch.js) (the Windows helper), the `watch` message in [bar.js](app/bar.js), `recording` and `recordingPaused` in [ui-state.js](app/ui-state.js), wiring in [main.js](app/main.js). Tests: [record](test/record.test.js), [ui-state](test/ui-state.test.js). Not yet on the pill: a Pause button (the session can pause; the button isn’t drawn).
+
 ## Screenshots and recordings
 
 `screenshot` copies your main screen to the clipboard. `record 5` records it for 5 seconds and saves a video in Movies, or in Videos on Windows and Linux.
@@ -1410,6 +1439,7 @@ flowchart LR
 | Looks                               | [tokens.css](app/tokens.css), [ui.css](app/ui.css), [ui.js](app/ui.js), [wave.js](app/wave.js), [glass.js](app/glass.js), [glass.css](app/glass.css), [examples.js](app/examples.js)                                                                                                                                                  |
 | Living on your computer             | [presence.js](app/presence.js), [hotkey.js](app/hotkey.js), [login.js](app/login.js), [permissions.js](app/permissions.js), [updates.js](app/updates.js), [visibility.js](app/visibility.js), [bar-bounds.js](app/bar-bounds.js), [options.js](app/options.js), [trouble.js](app/trouble.js), [i18n.js](app/i18n.js)                  |
 | Command line                        | Everything in [app/headless](app/headless)                                                                                                                                                                                                                                                                                            |
+| Showing SkyFall how                 | Everything in [app/record](app/record)                                                                                                                                                                                                                                                                                                |
 
 ## Testing and releasing
 

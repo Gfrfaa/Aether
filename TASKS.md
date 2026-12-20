@@ -119,7 +119,7 @@ In build order. O = Opus, S = Sonnet. Owner questions Q5 to Q24 are in docs/over
 - [ ] 7C · Roles: planner, researcher, verifier; measured on the laptop (O)
 - [ ] LV3 · OCR and image matching, audit of the local-model code, the model behind three calls, opt-in download (O)
 - [ ] LV4 · Laptop proof: candidates on real screenshots, five tasks three ways, wrong clicks counted (O)
-- [ ] 8A · Recording (O)
+- [x] 8A · Recording (O). `app/record/watch.js` (third helper, filtered in the helper), `app/record/session.js` (memory only, owner start, auto-pause, wipe on every ending), `recording`/`recordingPaused` in ui-state, pill `watch` message, `pill-watching` screens; laptop row 30 open; not yet: a Pause button on the pill, the one-recording pictures switch, files opened or saved and shortcuts used
 - [ ] 8B · Events to procedure (S and O)
 - [ ] 8C · Review, edit, dry run, versions (S)
 - [ ] 8D · Running a learned procedure (O)
