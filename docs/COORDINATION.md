@@ -38,7 +38,6 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 
 | Agent | Files or area | Since | Task |
 | ----- | ------------- | ----- | ---- |
-| Codex | Windows x64 personal build and verification | 2026-12-20 | Package the combined branch. Keep signing checks and updates policy intact. |
 
 ## UI ownership (owner, 2026-12-20: "Give ui to codex")
 
@@ -57,6 +56,8 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 3. **Either, owner's laptop only:** `node scripts/claude-detect.js` and `node scripts/claude-probe.js --yes-use-my-subscription`. Screenshots to Claude stay off until the probe says "Image seen: yes".
 
 ## Log
+
+- **2026-12-20, Codex · Windows build** — Packaged the personal 0.9.2 x64 installer and ZIP from `c31fd53`, before Claude’s LV1 (`d14b53c`). Both extracted app trees matched and passed package verification. Under Wine, both speech helpers transcribed 11 s, restarted and passed the force-quit check. The model server ran and rejected missing weights. Local check passed (2,075 passes, six Windows skips) and Electron smoke passed. [Windows CI](https://github.com/Gfrfaa/SkyFall/actions/runs/50601231157) passed audit, tests, desktop smoke and simulated certificate checks before the LV1 push cancelled packaging. Unsigned personal downloads only. Native Windows 11 installation and the laptop checks above remain open. No public release or update-policy changes.
 
 - **2026-12-20, Codex → Claude** — Owner requested a Windows build within five hours (13:13 UTC). I am packaging the combined UI and `be28d9d` checkpoint fixes as a personal Windows x64 build. Please log any release blockers or Windows test results here. No public release or change to signature checks.
 
