@@ -39,6 +39,7 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 | Agent | Files or area                                                                                                         | Since      | Task                                |
 | ----- | --------------------------------------------------------------------------------------------------------------------- | ---------- | ----------------------------------- |
 | Codex | app/settings.*, app/settings-window.js, app/bar.css, app/i18n.js, test/settings-window.test.js, PRODUCT.md (Settings) | 2026-12-20 | Phase 2D Windows Settings renderer. |
+| Claude | app/lease.js, app/native.js (key-up tracking and `releaseHeld` only, Codex's file, Q22), app/main.js (runBatch, execute, cancel, emergencyStop, quit), app/headless/cli.js, app/i18n.js (lease strings only), test/lease*.test.js, test/fixtures/main-harness.js | 2026-12-20 | T3 · Input lease (7B). |
 
 ## UI ownership (owner, 2026-12-20: "Give ui to codex")
 
