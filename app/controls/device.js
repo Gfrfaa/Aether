@@ -130,7 +130,8 @@ function Read-Disks {
       @{ drive = [string]$row.DeviceID; size = [double]$row.Size; free = [Math]::Min([double]$row.Size, [double]$row.FreeSpace) }
     }
   }
-  return @{ drives = [object[]]@($drives | Select-Object -First 26) }
+  # Piping nothing would pass one null along, so nulls are dropped first.
+  return @{ drives = [object[]]@($drives | Where-Object { $null -ne $_ } | Select-Object -First 26) }
 }
 function Read-Battery {
   $rows = Get-Cim 'Win32_Battery' @('EstimatedChargeRemaining', 'BatteryStatus', 'EstimatedRunTime')
