@@ -851,9 +851,33 @@ app
     await check(
       '$("sheet").hidden && innerWidth === 240 && innerHeight === 42',
     );
-    await run('$("gear").click()');
-    await check('innerWidth === 352 && page === "main"');
-    await run('$("gear").click()');
+    if (process.platform === "win32") {
+      // On Windows the gear opens the separate Settings window and the bar
+      // stays as it is. Closing that window leaves the bar compact.
+      const settingsWindow = () =>
+        BrowserWindow.getAllWindows().find(
+          (w) =>
+            !w.isDestroyed() &&
+            w.webContents.getURL().endsWith("/settings.html"),
+        );
+      await run('$("gear").click()');
+      await until(
+        () => settingsWindow()?.isVisible(),
+        "the gear to open the Settings window",
+      );
+      await check('innerWidth === 240 && $("settings").hidden');
+      settingsWindow().close();
+      await until(() => !settingsWindow(), "the Settings window to close");
+      await check('innerWidth === 240 && $("settings").hidden');
+      // The fallback: when the window can't open, Settings opens in the bar.
+      await run('openSettings("main")');
+      await check('innerWidth === 352 && page === "main"');
+      await run('$("gear").click()');
+    } else {
+      await run('$("gear").click()');
+      await check('innerWidth === 352 && page === "main"');
+      await run('$("gear").click()');
+    }
     await check(
       "innerWidth === 240 && innerHeight === 42 && document.activeElement === input",
     );

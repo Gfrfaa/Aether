@@ -38,6 +38,7 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 
 | Agent | Files or area | Since | Task |
 | ----- | ------------- | ----- | ---- |
+| Codex | Windows x64 personal build and verification | 2026-12-20 | Package the combined branch. Keep signing checks and updates policy intact. |
 
 ## UI ownership (owner, 2026-12-20: "Give ui to codex")
 
@@ -57,6 +58,10 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 
 ## Log
 
+- **2026-12-20, Codex → Claude** — Owner requested a Windows build within five hours (13:13 UTC). I am packaging the combined UI and `be28d9d` checkpoint fixes as a personal Windows x64 build. Please log any release blockers or Windows test results here. No public release or change to signature checks.
+
+- **2026-12-20, Claude:** fixed the [P4b and 7A review](overnight/REVIEW-p4b-7a.md): both highs (sheet Resume on a restarted row now carries on that row's checkpoint with its lock; a queued task never begins while the bar or Settings has the keyboard and never takes it from the bar), all six mediums (finding 8 by documenting QUEUE-1) and lows 9 to 13, 15, 17, with 14 and 16 in part. Status table in the review file. New tests in `test/checkpoint-queue-fixes.test.js` and at the end of `test/task-wiring.test.js`. PRODUCT CHECKPOINT-2 to 7 and QUEUE-1 to 8, SECURITY updated. Real Windows focus is unverified. Claim removed.
+- **2026-12-20, Claude:** Windows smoke fix. `scripts/smoke.js` compact-bar step now, on Windows, clicks the gear and waits for the settings.html window (matched by URL, the page sets its own title) (bar stays 240 wide), closes it, then still checks in-bar Settings via `openSettings` and the gear close; other platforms unchanged. Regression test added to `test/smoke-short-display.test.js`. Not run on Windows here.
 - **2026-12-20, Codex · Verification** — Checked the merged UI at `0f8bb59`. The gear opened one Settings window across repeated clicks and closing it preserved the draft in a sandboxed Electron test with simulated Windows preferences. Full check passed with 2,041 passes and six Windows skips. Smoke passed on Xvfb. Native Windows focus, display removal and mixed DPI still need hardware checks. The branch watcher is running.
 
 - **2026-12-20, Codex · Windows UI** — Fixed task list refresh in `bc6cc8d` and integrated Claude’s gear change (`c2ae716`). In Electron, a refresh kept the scroll position and focus on the same task’s Stop button. If the action disappears, focus moves to Close. Three regression tests cover reordering, removed actions and typing during updates. Claim released.

@@ -475,12 +475,15 @@ class Task {
     this.seen = true;
   }
   // Tells the owner (app/checkpoint.js through Tasks) that the record moved.
-  // Whatever the listener does, the record isn't affected.
+  // Whatever the listener does, the record isn't affected. Says whether the
+  // listener kept up: false only when it answered false (main.js answers
+  // false for its own errors too). Only start() acts on that (the
+  // write-ahead, CHECKPOINT-5).
   notify() {
     try {
-      this.owner?.moved?.(this);
+      return this.owner?.moved?.(this) !== false;
     } catch {
-      // A checkpoint that couldn't be written changes nothing here.
+      return true;
     }
   }
   get signal() {
@@ -716,8 +719,17 @@ class Task {
       }),
     );
     this.updated = this.now();
-    // Written ahead (app/checkpoint.js): from here it may have happened.
-    this.notify();
+    // Written ahead (app/checkpoint.js): from here it may have happened. A
+    // model's step whose write-ahead couldn't be stored doesn't start, so a
+    // crash can't lift the lock (CHECKPOINT-5). The step never went out.
+    if (!this.notify() && !this.step.own) {
+      this.step.started = false;
+      this.prints.delete(id);
+      throw new TaskError(
+        "checkpoint",
+        "SkyFall couldn’t save where this task is, so it didn’t run that step.",
+      );
+    }
   }
   // What the verifier found. `outcome` is a verdict.
   finish(id, outcome, observed = null) {
@@ -868,6 +880,9 @@ class Task {
 // `resume()` says the person's Carry on must do it (P4b, a fresh look first).
 const finishedKept = 20;
 const restoredKept = 20;
+// At most this many tasks wait their turn; the next request is refused with
+// plain words, so the store and the task sheet stay small (finding 13).
+const waitingKept = 20;
 const waitingWords = "Waiting for you · This needs the mouse and keyboard.";
 class Tasks {
   // `moved(task)`, if given, hears every move, step start and verdict of
@@ -897,7 +912,7 @@ class Tasks {
         this.finished.length = Math.min(this.finished.length, finishedKept);
       }
     }
-    this.listener?.(task);
+    return this.listener ? this.listener(task) : true;
   }
   limit(name) {
     const read = this.settings[name];
@@ -939,6 +954,11 @@ class Tasks {
     needs,
   } = {}) {
     this.refuseHalted();
+    if (this.waiting().length >= waitingKept)
+      throw new TaskError(
+        "full",
+        "Too many tasks are waiting. Ask again when one has finished.",
+      );
     const task = this.make({
       objective,
       permissions,
@@ -968,10 +988,11 @@ class Tasks {
       (task) => task.status === S.CREATED && task !== this.current,
     );
   }
-  // Whether a foreground task other than `task` is live and not paused.
+  // Whether the foreground task in front hasn't ended. A paused one counts:
+  // it waits for the person, and nothing begins in its place (QUEUE-1).
   foregroundLive() {
     const current = this.current;
-    return !!current && !current.done && current.status !== S.PAUSED;
+    return !!current && !current.done;
   }
   runningBackground() {
     return this.queue.filter(
@@ -1073,6 +1094,8 @@ class Tasks {
     }
     if (task.status === S.PAUSED) return { ok: true };
     if (task.controlling) return { ok: false, code: "running" };
+    // A device question already asked can't be held halfway; Stop ends it.
+    if (task.lane === "background") return { ok: false, code: "running" };
     task.to(S.PAUSED, "Paused · You paused this task.");
     return { ok: true };
   }
@@ -1192,7 +1215,11 @@ class Tasks {
         reason: task.reason,
         can: {
           stop: !task.done,
-          pause: !task.done && task.status !== S.PAUSED && !task.held,
+          pause:
+            !task.done &&
+            task.status !== S.PAUSED &&
+            !task.held &&
+            (task.lane !== "background" || task.status === S.CREATED),
           resume: task.status === S.PAUSED || task.held,
           up: place > 0,
           down: place >= 0 && place < waiting.length - 1,

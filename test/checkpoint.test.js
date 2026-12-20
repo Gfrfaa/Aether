@@ -610,7 +610,8 @@ test("checkpoint.js reaches no network, program, window or model", () => {
   const needs = [...source.matchAll(/require\(["']([^"']+)["']\)/g)].map(
     (m) => m[1],
   );
-  assert.deepEqual(needs.sort(), ["./task"]);
+  // node:crypto only hashes a program name that doesn't fit the pattern.
+  assert.deepEqual(needs.sort(), ["./task", "node:crypto"]);
   assert.doesNotMatch(
     source,
     /fetch\(|ipcMain|ipcRenderer|child_process|process\.env|\.act\(|run\(/,
