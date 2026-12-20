@@ -87,10 +87,13 @@ In Opensky 0.9.2, Claude was reachable only through gateways, as `anthropic/clau
 
 ### Storage
 
-| File                                     | Contents                                                            |
-| ---------------------------------------- | ------------------------------------------------------------------- |
-| `userData/preferences.json` (mode 0600)  | Settings, encrypted keys, free-text instructions (≤3000 characters) |
-| `userData/workflows.json` (atomic write) | Saved macros of up to 8 steps                                       |
+| File                                            | Contents                                                                               |
+| ----------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `userData/preferences.json` (mode 0600)         | Settings, encrypted keys, free-text instructions (≤3000 characters)                    |
+| `userData/workflows.json` (atomic write)        | Saved macros of up to 8 steps                                                          |
+| `userData/store.json` (mode 0600, atomic write) | The local store (P5): tasks, schedules, procedures, device journal, suggestion history |
+
+`app/store.js` is the local store (P5, D14). `createStore({ dir })` returns one object over one file, `store.json`, with five named collections (`tasks`, `schedules`, `procedures`, `journal`, `suggestions`). Each has a schema of allowed fields; `add` and `update` refuse a record with any other key, a forbidden name, or an unsafe value, and the store alone sets `id` and `createdAt`. Caps: tasks 500, schedules 100, procedures 200, journal 5,000, suggestions 1,000. History collections drop their oldest records at the cap and keep a count of how many; schedules and procedures refuse a new record when full. Writes use `app/atomic-file.js` on a copy, so a failed write changes nothing. The file is read on first use, never at start-up. A file that is not JSON, is over 8 MiB, is from a newer version, fails a migration or holds any record that breaks its schema is renamed `store.json.corrupt-<time>` (the newest three are kept) and the store starts empty. A file from an older version is migrated one step at a time (`migrations[n]` turns version n into n+1) and saved. `remove`, `clear`, `clearAll` and `exportJson` are the functions the Stored data list (P5-screen) will call. Only main-process code may require the module; it has no IPC channel, network call or child process, and a test checks that no preload or page requires it.
 
 Conversation history lives in memory only: the last 8 messages. There is no long-term memory and no activity log.
 

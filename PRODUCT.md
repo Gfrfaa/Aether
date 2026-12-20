@@ -1194,14 +1194,15 @@ There are four different things here, and it helps to keep them apart.
 
 SkyFall keeps these in its own folder.
 
-| File               | What’s in it                                                                         |
-| ------------------ | ------------------------------------------------------------------------------------ |
-| `preferences.json` | Your settings and instructions as plain text, and your keys, encrypted               |
-| `workflows.json`   | Your workflows, as plain text                                                        |
-| `models/`          | The private AI, if you downloaded it                                                 |
-| `connector/`       | OpenAI’s program for ChatGPT, if you needed it                                       |
-| `gnome-session`    | On GNOME, the screen you allowed, so it doesn’t ask each time                        |
-| `diagnostics/`     | Only with `SKYFALL_PERF=1`: timings and CPU and memory numbers, no words or pictures |
+| File               | What’s in it                                                                                                                                                                                       |
+| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `preferences.json` | Your settings and instructions as plain text, and your keys, encrypted                                                                                                                             |
+| `workflows.json`   | Your workflows, as plain text                                                                                                                                                                      |
+| `store.json`       | What SkyFall remembers about its own work: task history, schedules, saved procedures, the device journal and suggestion history. Fixed fields only, never a password, token, typed text or picture |
+| `models/`          | The private AI, if you downloaded it                                                                                                                                                               |
+| `connector/`       | OpenAI’s program for ChatGPT, if you needed it                                                                                                                                                     |
+| `gnome-session`    | On GNOME, the screen you allowed, so it doesn’t ask each time                                                                                                                                      |
+| `diagnostics/`     | Only with `SKYFALL_PERF=1`: timings and CPU and memory numbers, no words or pictures                                                                                                               |
 
 The folder is named SkyFall. The first time SkyFall starts, it copies `preferences.json` and `workflows.json` from an older SkyFall folder if it has none yet, and leaves the old folder as it was.
 
@@ -1214,6 +1215,20 @@ The folder is named SkyFall. The first time SkyFall starts, it copies `preferenc
 | **DATA-3** | A new place that data goes to, a new permission or a new saved value is explained in SECURITY.md in the same change.       |
 | **DATA-4** | The speech and AI programs inside the app only listen on your own computer, at a secret address.                           |
 | **DATA-5** | SkyFall’s windows can’t open other pages, and have no more access than they need.                                          |
+
+### Local store rules
+
+| Rule        | What must stay true                                                                                                                                                                |
+| ----------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **STORE-1** | The store holds only the fields its schema names. A record with any other field, or one named like a password, token, typed text, picture, window title or path, is refused whole. |
+| **STORE-2** | Values shaped like a key, a token or a picture, and byte buffers, are refused even in an allowed field.                                                                            |
+| **STORE-3** | Only the main part of the app writes to it. No window or bridge has a way in, and the store never sends anything anywhere.                                                         |
+| **STORE-4** | A write replaces the whole file or nothing. A failed write changes nothing, in the file or in memory.                                                                              |
+| **STORE-5** | A damaged, oversized, newer or schema-breaking file is kept aside (the newest three copies) and SkyFall starts with an empty store. It never crashes on it.                        |
+| **STORE-6** | Each collection has a size limit. History drops its oldest records and counts them; schedules and procedures refuse a new record when full.                                        |
+| **STORE-7** | Deleting a collection, deleting everything (including kept-aside copies) and exporting are available in the module; exporting never mixes collections you didn’t pick.             |
+
+**Code and tests.** [store.js](app/store.js) and [its tests](test/store.test.js).
 
 **Code and tests.** [providers.js](app/providers.js), [preload.js](app/preload.js), [setup-preload.js](app/setup-preload.js), [menu-preload.js](app/menu-preload.js) and [review-preload.js](app/controls/review-preload.js). Tests: [preload](test/preload.test.js), [provider environment](test/provider-environment.test.js), [Codex environment](test/codex-environment.test.js).
 
@@ -1297,7 +1312,7 @@ flowchart LR
 | Keeping track of a task             | [task.js](app/task.js), [verify.js](app/verify.js), [recovery.js](app/recovery.js)                                                                                                                                                                                                                                                    |
 | Leaving things alone and stopping   | [exclusions.js](app/exclusions.js), [emergency.js](app/emergency.js), [lease.js](app/lease.js)                                                                                                                                                                                                                                        |
 | Screens and pictures                | [displays.js](app/displays.js), [frames.js](app/frames.js)                                                                                                                                                                                                                                                                            |
-| Housekeeping                        | [resources.js](app/resources.js), [ui-state.js](app/ui-state.js), [ipc-guard.js](app/ipc-guard.js), [settings-host.js](app/settings-host.js), [atomic-file.js](app/atomic-file.js), [migrate.js](app/migrate.js), [perf.js](app/perf.js)                                                                                              |
+| Housekeeping                        | [resources.js](app/resources.js), [ui-state.js](app/ui-state.js), [ipc-guard.js](app/ipc-guard.js), [settings-host.js](app/settings-host.js), [atomic-file.js](app/atomic-file.js), [store.js](app/store.js), [migrate.js](app/migrate.js), [perf.js](app/perf.js)                                                                    |
 | API keys and your own server        | [chat-completions.js](app/chat-completions.js) and [chat-stream.js](app/chat-stream.js) are shared. Then [openai.js](app/openai.js), also for Google without live, [openrouter.js](app/openrouter.js), [vercel.js](app/vercel.js), also for your own server, [deepseek.js](app/deepseek.js), [trustedrouter.js](app/trustedrouter.js) |
 | Live conversations                  | [gemini.js](app/gemini.js), [gemini-wire.js](app/gemini-wire.js), [realtime.js](app/realtime.js), [minicpm.js](app/minicpm.js)                                                                                                                                                                                                        |
 | Private AI, Ollama and Studio       | [local-vision.js](app/local-vision.js)                                                                                                                                                                                                                                                                                                |

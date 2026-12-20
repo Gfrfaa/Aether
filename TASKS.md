@@ -99,7 +99,7 @@ In build order. O = Opus, S = Sonnet. Owner questions Q5 to Q24 are in docs/over
 - [ ] T1 · P6 · Tool registry, with the `desktop` actions registered (S)
 - [x] T2 · DM1 · Device helper and the first five read-only facts, answered with no Claude request (O helper, S rest). Six: cpu, memory, gpu, disks, battery, uptime. Laptop rows 21 to 23
 - [x] T3 · 7B · Input lease: one holder, enforced at the driver (O). `app/lease.js`; laptop rows 19 and 20 open; the wait is wired but no caller asks for it until 7A
-- [ ] P5 · One local store over atomic JSON: tasks, schedules, procedures, journal, suggestions (S)
+- [x] P5 · One local store over atomic JSON: tasks, schedules, procedures, journal, suggestions (S). `app/store.js`; no screen and no caller yet (P5-screen, 7A, DM3 use it)
 - [ ] P4b · Checkpoints: pause, resume and restart from the last verified step (4D, O)
 - [ ] 7A · Task queue, two lanes, background runner, task sheet (O and S)
 - [ ] LV1 · Locator: UI Automation, verified cache, confidence setting (O)
