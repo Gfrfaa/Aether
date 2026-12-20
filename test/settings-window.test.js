@@ -6,7 +6,7 @@ const test = require("node:test");
 
 // Load the Settings document with a narrow synthetic bridge. There is no bar,
 // microphone, command, approval, warm-up, or desktop in this context.
-async function load(initial, shortcut) {
+async function load(initial, shortcut, store) {
   const calls = [],
     events = new Map();
   const saved = {
@@ -73,6 +73,12 @@ async function load(initial, shortcut) {
         events.delete(capture ? "capture" : name),
     },
     sky: {
+      ...(store && {
+        async store(...args) {
+          calls.push(["store", ...args]);
+          return store(...args);
+        },
+      }),
       send(name) {
         calls.push([name]);
       },
@@ -236,4 +242,121 @@ test("Push-to-talk uses its own recorder and Escape returns to its page", async 
     ["shortcut", "cancel"],
   ]);
   assert.equal(events.has("capture"), false);
+});
+
+// P5-screen: the Stored data pages, with a fake store in main.
+function text(node) {
+  if (node == null || node === false) return "";
+  if (typeof node !== "object") return String(node);
+  return (node.children || []).map(text).join(" ");
+}
+function find(node, check) {
+  if (!node || typeof node !== "object") return null;
+  if (check(node)) return node;
+  for (const child of node.children || []) {
+    const found = find(child, check);
+    if (found) return found;
+  }
+  return null;
+}
+const tick = () => new Promise(setImmediate);
+
+test("Stored data shows counts, opens a list and deletes through main", async () => {
+  const id = "11111111-2222-4333-8444-555555555555";
+  let deleted = false;
+  const store = (act, name) => {
+    if (act === "summary")
+      return {
+        ok: true,
+        total: deleted ? 0 : 1,
+        collections: [
+          {
+            name: "procedures",
+            label: "Saved procedures",
+            records: deleted ? 0 : 1,
+            dropped: 0,
+          },
+        ],
+      };
+    if (act === "list")
+      return {
+        ok: true,
+        name,
+        label: "Saved procedures",
+        total: deleted ? 0 : 1,
+        dropped: 0,
+        oneByOne: true,
+        rows: deleted
+          ? []
+          : [{ id, at: 0, title: "Tidy downloads", detail: "Saved" }],
+      };
+    if (act === "delete") {
+      deleted = true;
+      return { ok: true, text: "Deleted." };
+    }
+    return { ok: false, reason: "kept", text: "Nothing deleted." };
+  };
+  const { run, root, calls } = await load("main", undefined, store);
+  // The main page has the row, in the Settings window only.
+  assert.match(text(root), /Stored data/);
+  run("go('data')");
+  await tick();
+  assert.match(text(root), /Saved procedures/);
+  assert.match(text(root), /1 entry\b/);
+  find(root, (n) => n["data-stored"] === "procedures").onclick();
+  await tick();
+  assert.equal(run("page"), "datalist");
+  assert.match(text(root), /Tidy downloads/);
+  find(root, (n) => n["aria-label"] === "Delete Tidy downloads").onclick();
+  await tick();
+  await tick();
+  assert.match(text(root), /Deleted\./);
+  assert.doesNotMatch(text(root), /Tidy downloads/);
+  assert.deepEqual(
+    calls.filter(([name]) => name === "store"),
+    [
+      ["store", "summary"],
+      ["store", "list", "procedures"],
+      ["store", "delete", "procedures", id],
+      ["store", "summary"],
+      ["store", "list", "procedures"],
+    ],
+  );
+  // Nothing the page sends adds or changes a record.
+  assert.ok(
+    calls.every(([name, act]) => name !== "store" || !/add|update/.test(act)),
+  );
+});
+
+test("Stored data says so when a delete was kept or failed", async () => {
+  const store = (act, name) =>
+    act === "summary"
+      ? { ok: true, total: 1, collections: [] }
+      : act === "list"
+        ? {
+            ok: true,
+            name,
+            label: "Task history",
+            total: 1,
+            dropped: 0,
+            oneByOne: true,
+            rows: [],
+          }
+        : {
+            ok: false,
+            reason: "failed",
+            text: "Couldn’t delete. Nothing changed.",
+          };
+  const { run, root } = await load("data", undefined, store);
+  await tick();
+  run("storedAct('clear', 'all')");
+  await tick();
+  await tick();
+  assert.match(text(root), /Couldn’t delete\. Nothing changed\./);
+  assert.equal(run("storedView.warn"), true);
+});
+
+test("Without the store bridge, Settings has no Stored data row", async () => {
+  const { root } = await load("main");
+  assert.doesNotMatch(text(root), /Stored data/);
 });

@@ -39,6 +39,8 @@ const { createRequire } = require("node:module");
 //   changer   the fake change helper (app/controls/device-change.js
 //             createChanger()): read, change and close; by default every
 //             answer is null, so nothing on the computer changes
+//   save      answers Electron's save dialog: (options) => { canceled,
+//             filePath }; by default the person cancels it
 function loadMain(
   t,
   {
@@ -67,6 +69,7 @@ function loadMain(
       change: async () => null,
       close() {},
     },
+    save = async () => ({ canceled: true }),
   } = {},
 ) {
   if (platform && platform !== process.platform) {
@@ -148,6 +151,7 @@ function loadMain(
   });
   stub("electron", {
     ipcMain,
+    dialog: { showSaveDialog: async (_window, options) => save(options) },
     desktopCapturer: { getSources: () => sources() },
     nativeImage: {
       createFromBuffer: (shot) => image(shot),
