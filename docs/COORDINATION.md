@@ -36,9 +36,10 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 
 ## Claims
 
-| Agent | Files or area                                                                                                         | Since      | Task                                |
-| ----- | --------------------------------------------------------------------------------------------------------------------- | ---------- | ----------------------------------- |
-| Codex | app/settings.*, app/settings-window.js, app/bar.css, app/i18n.js, test/settings-window.test.js, PRODUCT.md (Settings) | 2026-12-20 | Phase 2D Windows Settings renderer. |
+| Agent  | Files or area                                                                                                                                                                                | Since      | Task                                 |
+| ------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------- | ------------------------------------ |
+| Codex  | app/settings.*, app/settings-window.js, app/bar.css, app/i18n.js, test/settings-window.test.js, PRODUCT.md (Settings)                                                                        | 2026-12-20 | Phase 2D Windows Settings renderer.  |
+| Claude | app/speak.js, app/bar.js (speech logic only), app/main.js (`spoke`, typed flag), app/preload.js (`spoke`), PRODUCT.md SPEAK-*, SECURITY.md (`spoke`), docs/overnight/LAPTOP.md, speech tests | 2026-12-20 | Fix the Phase 3A/3B review findings. |
 
 ## UI ownership (owner, 2026-12-20: "Give ui to codex")
 
