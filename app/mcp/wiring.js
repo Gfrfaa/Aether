@@ -169,10 +169,16 @@ function createMcp({
     signal?.addEventListener("abort", stopped, { once: true });
     return {
       connection,
+      // Ends the program and waits until it has gone, at most two
+      // seconds, so nothing it held (its folder, a file) outlives the call.
       end() {
         signal?.removeEventListener("abort", stopped);
         connection.close();
         running.delete(connection);
+        return Promise.race([
+          connection.exited,
+          new Promise((resolve) => setTimeout(resolve, 2000).unref?.()),
+        ]);
       },
     };
   }
@@ -253,7 +259,7 @@ function createMcp({
       } catch (error) {
         return failure(error);
       } finally {
-        run.end();
+        await run.end();
       }
       const found = fromList(name, listed, builtin);
       if (found.why === "many")
@@ -555,7 +561,7 @@ function createMcp({
           });
         return tr("{name} couldn’t run the tool.", { name: server.name });
       } finally {
-        run.end();
+        await run.end();
       }
       const answer = resultText(result);
       finish(intent, answer.error ? "failed" : "done");
