@@ -200,6 +200,16 @@ test("relative paths, traversal, links and files that aren't SKILL.md are refuse
     "missing",
   );
   assert.equal((await skills.add("", { origin: "typed" })).reason, "location");
+  // Only this computer's own disk: no network share or device path.
+  for (const share of [
+    "\\\\server\\share\\skill",
+    "//server/share/skill",
+    "\\\\?\\C:\\Skills\\Tidy",
+  ])
+    assert.equal(
+      (await skills.add(share, { origin: "typed" })).reason,
+      "network",
+    );
   assert.equal(
     (await skills.add(dir + "\u0000", { origin: "typed" })).reason,
     "location",

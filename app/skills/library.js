@@ -46,6 +46,7 @@ const problems = Object.freeze({
   relative:
     "Give the full path of the skill’s folder, starting with the drive.",
   traversal: "Give the folder’s own path, without “..” in it.",
+  network: "Give a folder on this PC, not a network or device path.",
   missing: "There’s no SKILL.md in that folder.",
   link: "SKILL.md is a link to somewhere else, so Aether didn’t read it.",
   unreadable: "Aether couldn’t read that SKILL.md.",
@@ -167,6 +168,8 @@ function createSkills({
       return refuse("relative");
     if (given.split(/[\\/]+/).some((part) => part === ".."))
       return refuse("traversal");
+    // A network share or a device path is not this computer's own disk.
+    if (/^[\\/]{2}/.test(given)) return refuse("network");
     let file = given;
     try {
       const stat = io.lstatSync(given);

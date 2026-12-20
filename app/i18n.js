@@ -1999,6 +1999,8 @@ const korean = {
   "Changed since you approved it, off": "승인 후 바뀜, 꺼짐",
   "Aether’s copy is missing": "Aether의 사본이 없음",
   "Needs a tool Aether doesn’t have": "Aether에 없는 도구가 필요함",
+  "Give a folder on this PC, not a network or device path.":
+    "네트워크나 장치 경로가 아닌 이 PC의 폴더를 입력하세요.",
 };
 
 const simplifiedChinese = {
@@ -3930,6 +3932,8 @@ const simplifiedChinese = {
   "Changed since you approved it, off": "批准后已更改，已关闭",
   "Aether’s copy is missing": "Aether 的副本不见了",
   "Needs a tool Aether doesn’t have": "需要 Aether 没有的工具",
+  "Give a folder on this PC, not a network or device path.":
+    "请给出此电脑上的文件夹，而不是网络或设备路径。",
 };
 
 const traditionalChinese = {
@@ -5863,6 +5867,8 @@ const traditionalChinese = {
   "Changed since you approved it, off": "核准後已變更，已關閉",
   "Aether’s copy is missing": "Aether 的副本不見了",
   "Needs a tool Aether doesn’t have": "需要 Aether 沒有的工具",
+  "Give a folder on this PC, not a network or device path.":
+    "請給出此電腦上的資料夾，而不是網路或裝置路徑。",
 };
 
 const translations = {
