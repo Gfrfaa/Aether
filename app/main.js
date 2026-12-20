@@ -103,7 +103,7 @@ const {
   isMediaResult,
 } = require("./ipc-guard");
 const { permissions, requestMicrophone, OldAccess } = require("./permissions");
-const { compact, BarBounds, onlyRoom } = require("./bar-bounds");
+const { compact, BarBounds, onlyRoom, reviewAnchor } = require("./bar-bounds");
 const { snapOnRelease } = require("./windows-snap");
 const {
   Visibility,
@@ -774,11 +774,10 @@ const guard = new Guard({
       allowed = await approve(proposal, tr, {
         locale,
         display: shared(),
-        // The bar's own place is on the primary display.
-        anchor:
-          driver.gnome || target().id !== primary().id
-            ? undefined
-            : layout.anchor(),
+        // The bar's own place, when it is on the display being reviewed.
+        anchor: driver.gnome
+          ? undefined
+          : reviewAnchor(screen, bar, layout, target()),
         globalKeys: !driver.gnome,
         listen: spoken ? listenForAnswer : undefined,
         onEnd: (why, question) => {

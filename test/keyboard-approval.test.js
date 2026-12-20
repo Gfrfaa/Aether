@@ -44,6 +44,7 @@ function desktop(platform) {
       systemPreferences: { isTrustedAccessibilityClient: () => true },
       screen: {
         getPrimaryDisplay: () => ({ bounds }),
+        getDisplayMatching: () => ({ bounds }),
         getCursorScreenPoint: () => ({ x: state.x, y: 500 }),
         dipToScreenPoint: (point) => point,
         dipToScreenRect: (_, rect) => rect,
@@ -79,7 +80,7 @@ function desktop(platform) {
   const boot = compileFunction(
     readFileSync(filename, "utf8") +
       `\nconfig = { reviewMode: "all" };
-      bar = { isDestroyed: () => false, isFocused: () => false, webContents: { send() {} } };
+      bar = { isDestroyed: () => false, isFocused: () => false, getBounds: () => ({ x: 0, y: 0, width: 240, height: 42 }), webContents: { send() {} } };
       visibility = { park: () => false, restore() {}, review() {} };
       guard.read = async () => String(state.frame);
       guard.delay = async () => {};

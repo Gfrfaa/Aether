@@ -181,6 +181,9 @@ function loadMain(
       getDisplayNearestPoint() {
         return this.getPrimaryDisplay();
       },
+      getDisplayMatching() {
+        return this.getPrimaryDisplay();
+      },
       ...screen,
     },
   });

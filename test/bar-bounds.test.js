@@ -125,3 +125,29 @@ test("a Dock or taskbar that makes room isn't a changed display", () => {
   ])
     assert.equal(onlyRoom(metrics), false);
 });
+
+test("an approval hangs from the bar only on the bar's own display", () => {
+  const { BarBounds, reviewAnchor } = require("../app/bar-bounds");
+  const primary = {
+    id: 1,
+    workArea: { x: 0, y: 0, width: 1920, height: 1040 },
+  };
+  const side = {
+    id: 2,
+    workArea: { x: -1280, y: 0, width: 1280, height: 600 },
+  };
+  const layout = new BarBounds();
+  layout.place(side.workArea, null);
+  const bar = { getBounds: () => layout.last };
+  const screen = { getDisplayMatching: () => side };
+  assert.deepEqual(reviewAnchor(screen, bar, layout, side), layout.anchor());
+  assert.ok(layout.anchor().center < 0);
+  assert.equal(reviewAnchor(screen, bar, layout, primary), undefined);
+  // Pill and review on different displays: the sheet centers on its own.
+  assert.equal(
+    reviewAnchor({ getDisplayMatching: () => primary }, bar, layout, side),
+    undefined,
+  );
+  // The pill is only read, never moved, by the question.
+  assert.deepEqual(bar.getBounds(), layout.last);
+});

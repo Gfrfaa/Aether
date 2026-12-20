@@ -94,6 +94,7 @@ function desktop(t, { locale = "en", gap = 8 } = {}) {
   };
   const bar = {
     isDestroyed: () => false,
+    getBounds: () => ({ x: 0, y: 0, width: 240, height: 42 }),
     isFocused: () => state.barFocused,
     isVisible: () => true,
     blur() {
@@ -123,6 +124,7 @@ function desktop(t, { locale = "en", gap = 8 } = {}) {
       },
       screen: {
         getPrimaryDisplay: () => ({ bounds }),
+        getDisplayMatching: () => ({ bounds }),
         getCursorScreenPoint: () => ({ x: 500, y: 500 }),
         dipToScreenPoint: (point) => point,
         dipToScreenRect: (_, rect) => rect,

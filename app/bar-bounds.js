@@ -97,9 +97,16 @@ class BarBounds {
     return this.last;
   }
 }
+// Where a question about a task on `display` hangs: from the bar, but only
+// when the bar is on that very display. Otherwise the sheet centers on its own.
+function reviewAnchor(screen, bar, layout, display) {
+  return screen.getDisplayMatching(bar.getBounds()).id === display.id
+    ? layout.anchor()
+    : undefined;
+}
 // The Dock or the taskbar took or gave back some room, for example for the icon
 // of an app that just opened. Nothing on the display moved, so clicks still
 // land where they should.
 const onlyRoom = (metrics) =>
   !!metrics?.length && metrics.every((metric) => metric === "workArea");
-module.exports = { compact, BarBounds, onlyRoom };
+module.exports = { compact, BarBounds, onlyRoom, reviewAnchor };

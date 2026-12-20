@@ -110,6 +110,9 @@ function loadMain(
         workArea: { x: 0, y: 0, width: 1000, height: 800 },
         scaleFactor: 1,
       }),
+      getDisplayMatching() {
+        return this.getPrimaryDisplay();
+      },
     },
   });
   stub("../app/updates", {
@@ -157,6 +160,7 @@ function loadMain(
   const sent = [];
   const testBar = {
     isDestroyed: () => false,
+    getBounds: () => ({ x: 0, y: 0, width: 240, height: 42 }),
     isFocused: () => false,
     isVisible: () => true,
     getBounds: () => ({ x: 0, y: 0, width: 240, height: 42 }),
