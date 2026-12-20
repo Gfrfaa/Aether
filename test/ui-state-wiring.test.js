@@ -502,3 +502,92 @@ test("the bar's spoke report cannot come from another window or carry anything b
   await settle();
   assert.ok(!states(main).includes("speaking"));
 });
+
+// Phase 4A: the pill says Done only when SkyFall's own checks confirmed every
+// step the model sent. Fake verifier, fake drivers.
+const unconfirmed = "Finished, but SkyFall couldn’t confirm the result.";
+function acting(t, verdict, reply = "Done", steps) {
+  const main = loadMain(t, {
+    platform: "linux",
+    driver: desk(),
+    client: fakeClient(async (client) => {
+      await client.act(steps ?? [{ action: "open", text: "notepad" }]);
+      return reply;
+    }),
+  });
+  main.inside.setVerify(async () => ({ verdict }));
+  return main;
+}
+const lastResult = (main) => ended(main.sent).at(-1)[1];
+
+for (const verdict of ["changed", "unverified", "failed"])
+  test(`a model step that ended ${verdict} doesn't end as Done`, async (t) => {
+    const main = acting(t, verdict);
+    main.command("I need somewhere to write");
+    await untilEnded(main);
+    assert.deepEqual(lastResult(main), { kind: "done", text: unconfirmed });
+    assert.equal(main.tasks.current.reason, unconfirmed);
+    assert.notEqual(main.tasks.current.evidence().level, "confirmed");
+  });
+
+test("every model step verified ends as Done", async (t) => {
+  const main = acting(t, "verified");
+  main.command("I need somewhere to write");
+  await untilEnded(main);
+  assert.deepEqual(lastResult(main), { kind: "done", text: "Done" });
+  assert.equal(main.tasks.current.evidence().level, "confirmed");
+});
+
+test("an answer with no steps is unchanged", async (t) => {
+  const main = loadMain(t, {
+    platform: "linux",
+    driver: desk(),
+    client: fakeClient(async () => "It is three o’clock."),
+  });
+  main.command("What time is it?");
+  await untilEnded(main);
+  assert.deepEqual(lastResult(main), {
+    kind: "reply",
+    text: "It is three o’clock.",
+  });
+});
+
+test("the person's own quick command is unchanged", async (t) => {
+  const main = loadMain(t, { platform: "linux", driver: desk() });
+  main.inside.setVerify(async () => ({ verdict: "unverified" }));
+  main.command("volume up");
+  await untilEnded(main);
+  assert.equal(lastResult(main).kind, "done");
+  assert.notEqual(lastResult(main).text, unconfirmed);
+});
+
+test("an unconfirmed reply keeps the model's words after the sentence and says only the sentence", async (t) => {
+  const main = acting(
+    t,
+    "changed",
+    "I opened Notepad and typed your note.\nAnything else?",
+  );
+  main.inside.setConfig({ speak: "always" });
+  main.command("I need somewhere to write a note");
+  await untilEnded(main);
+  await settle();
+  const result = lastResult(main);
+  assert.equal(result.kind, "reply");
+  assert.equal(
+    result.text,
+    unconfirmed + "\n\nI opened Notepad and typed your note.\nAnything else?",
+  );
+  const [say, ...more] = said(main);
+  assert.deepEqual(more, []);
+  assert.equal(say.text, unconfirmed);
+  // The interface state shows the same words.
+  const last = main.sent.filter(([c]) => c === "state").at(-1)[1];
+  assert.equal(last.state, "completed");
+  assert.ok(last.text.startsWith(unconfirmed));
+});
+
+test("the unconfirmed sentence is in Korean and both Chinese scripts", () => {
+  const { translate } = require("../app/i18n");
+  for (const locale of ["ko", "zh-Hans", "zh-Hant"])
+    assert.notEqual(translate(locale, unconfirmed), unconfirmed, locale);
+});

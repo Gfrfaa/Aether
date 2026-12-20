@@ -709,7 +709,11 @@ eachPlatform(
     main.command("Show me what I downloaded");
     await untilEnded(main);
     assert.deepEqual(main.opened, ["downloads", "downloads"]);
-    assert.deepEqual(lastEnd(main), { kind: "done", text: "Done" });
+    // Nothing confirmed the opens, so the pill doesn't say Done (Phase 4A).
+    assert.deepEqual(lastEnd(main), {
+      kind: "done",
+      text: "Finished, but SkyFall couldn’t confirm the result.",
+    });
     // The step the record would refuse goes unrecorded and is counted.
     assert.equal(main.created.at(-1).task.steps.length, 1);
     assert.ok(perf.stats("task.bookkeeping").count > before);
@@ -1366,9 +1370,14 @@ eachPlatform(
     assert.ok(!states.includes("RECOVERING"));
     assert.ok(!states.includes("FAILED"));
     assert.equal(main.claude.requests.length, 4);
-    // Claude's own answer, not "That didn't work".
+    // Claude's own answer, not "That didn't work". Nothing was verified, so
+    // it comes after SkyFall's own sentence (Phase 4A), never as Done.
     assert.equal(lastEnd(main).kind, "reply");
-    assert.match(lastEnd(main).text, /^Finished\./);
+    assert.match(
+      lastEnd(main).text,
+      /^Finished, but SkyFall couldn’t confirm the result\.\n\nFinished\./,
+    );
+    assert.equal(task.evidence().level, "unconfirmed");
   },
 );
 

@@ -1227,3 +1227,133 @@ test("a malformed step is refused, not matched loosely", () => {
   // Absent and null positions are fine: a click with no place.
   assert.ok(task.propose({ action: "click", x: null, y: undefined }));
 });
+
+// Phase 4A: what the record can say about the result, from SkyFall's own
+// verdicts only.
+function ran(task, steps) {
+  for (const [action, outcome, extra = {}] of steps) {
+    if (task.status !== S.PLANNING) task.to(S.PLANNING);
+    const id = task.propose(
+      { action, text: action === "type" ? "hi" : "notepad", ...extra },
+      { consequence: null, own: extra.own },
+    );
+    task.to(S.EXECUTING);
+    task.start(id);
+    task.to(S.VERIFYING);
+    task.finish(id, outcome);
+  }
+  return task;
+}
+const unconfirmed = "Finished, but SkyFall couldn’t confirm the result.";
+
+test("evidence: none, confirmed, partial and unconfirmed for every mix of outcomes", () => {
+  const fresh = () => at(S.PLANNING);
+  assert.deepEqual(fresh().evidence(), {
+    acted: 0,
+    verified: 0,
+    changed: 0,
+    unverified: 0,
+    failed: 0,
+    interrupted: 0,
+    level: "none",
+  });
+  const level = (steps) => ran(fresh(), steps).evidence().level;
+  // Steps that send no input and open nothing don't count.
+  assert.equal(level([["wait", "unverified"]]), "none");
+  assert.equal(level([["scroll", "changed", { dy: 3 }]]), "none");
+  assert.equal(level([["open", "verified"]]), "confirmed");
+  assert.equal(
+    level([
+      ["open", "verified"],
+      ["type", "verified"],
+    ]),
+    "confirmed",
+  );
+  assert.equal(level([["click", "changed", { x: 1, y: 1 }]]), "partial");
+  assert.equal(
+    level([
+      ["open", "verified"],
+      ["click", "changed", { x: 1, y: 1 }],
+    ]),
+    "partial",
+  );
+  assert.equal(level([["click", "unverified", { x: 1, y: 1 }]]), "unconfirmed");
+  assert.equal(level([["open", "failed"]]), "unconfirmed");
+  assert.equal(
+    level([
+      ["open", "verified"],
+      ["click", "changed", { x: 1, y: 1 }],
+      ["type", "unverified"],
+    ]),
+    "unconfirmed",
+  );
+  const counted = ran(fresh(), [
+    ["open", "verified"],
+    ["click", "changed", { x: 1, y: 1 }],
+    ["press", "failed", { text: "enter" }],
+    ["wait", "unverified"],
+  ]).evidence();
+  assert.deepEqual(counted, {
+    acted: 3,
+    verified: 1,
+    changed: 1,
+    unverified: 0,
+    failed: 1,
+    interrupted: 0,
+    level: "unconfirmed",
+  });
+});
+
+test("evidence: a step cut off counts as interrupted, and a recovered failure doesn't", () => {
+  const task = at(S.PLANNING);
+  const id = task.propose(
+    { action: "type", text: "hi" },
+    { consequence: null },
+  );
+  task.to(S.EXECUTING);
+  task.start(id);
+  task.to(S.PAUSED);
+  assert.equal(task.evidence().interrupted, 1);
+  assert.equal(task.evidence().level, "unconfirmed");
+  // A failed open, replaced by a different approach that was verified.
+  const other = ran(at(S.PLANNING), [["open", "failed"]]);
+  const first = other.steps[0].id;
+  other.to(S.PLANNING);
+  const next = other.propose(
+    { action: "open", text: "wordpad", replanOf: first },
+    { consequence: null },
+  );
+  other.to(S.EXECUTING);
+  other.start(next);
+  other.to(S.VERIFYING);
+  other.finish(next, "verified");
+  assert.equal(other.evidence().failed, 1);
+  assert.equal(other.evidence().level, "confirmed");
+});
+
+test("evidence: the person's own steps are not counted", () => {
+  const task = ran(at(S.PLANNING), [
+    ["click", "unverified", { x: 1, y: 1, own: true }],
+  ]);
+  assert.equal(task.evidence().level, "none");
+  assert.equal(task.evidence().acted, 0);
+});
+
+test("a task can't complete as Done on steps that weren't verified", () => {
+  const partial = ran(at(S.PLANNING), [["click", "changed", { x: 1, y: 1 }]]);
+  partial.to(S.COMPLETED, "Done.");
+  assert.equal(partial.status, S.COMPLETED);
+  assert.equal(partial.reason, unconfirmed);
+  assert.equal(partial.snapshot().evidence.level, "partial");
+  const sure = ran(at(S.PLANNING), [["open", "verified"]]);
+  sure.to(S.COMPLETED);
+  assert.equal(sure.reason, null);
+  assert.equal(sure.snapshot().evidence.level, "confirmed");
+  const answer = at(S.PLANNING);
+  answer.to(S.COMPLETED, "It is three.");
+  assert.equal(answer.reason, "It is three.");
+  // Failing or cancelling keeps its own reason.
+  const stopped = ran(at(S.PLANNING), [["click", "changed", { x: 1, y: 1 }]]);
+  stopped.cancel();
+  assert.equal(stopped.reason, "Stopped.");
+});

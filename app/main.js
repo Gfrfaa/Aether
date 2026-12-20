@@ -129,6 +129,7 @@ const {
   transitions,
   verdicts,
   matches: sameInput,
+  unconfirmed: unconfirmedEnding,
 } = require("./task");
 const recovery = require("./recovery");
 const {
@@ -490,7 +491,8 @@ const status = (text) => {
 // Show how a request ended: “done”, “reply”, “paused”, “missed” or “notice”.
 // A notice is a problem unless `problem` is false (an update offer, a setting
 // explained): the interface state shows only a problem as an error.
-function end(kind, data, { problem = true } = {}) {
+// `spoken`, when given, is what is said aloud in place of the reply.
+function end(kind, data, { problem = true, spoken } = {}) {
   endingProblem = problem;
   ui("end", {
     kind,
@@ -498,8 +500,9 @@ function end(kind, data, { problem = true } = {}) {
   });
   endingProblem = true;
   if (kind === "reply" && typeof data === "string") {
+    const said = typeof spoken === "string" ? spoken : data;
     const text = sayReply()
-      ? speak.forSpeech(data, { tail: tr(speak.tail) })
+      ? speak.forSpeech(said, { tail: tr(speak.tail) })
       : "";
     if (text && bar && !bar.isDestroyed()) {
       silence();
@@ -1929,14 +1932,37 @@ function finish(message, kind = "done") {
   const task = tasks.current;
   if (task && task.status !== taskStates.PAUSED)
     advance(task, taskStates.COMPLETED);
+  // What SkyFall's own checks found (Phase 4A). The model's words are not
+  // evidence: unless every step it sent was verified, nothing says Done. If
+  // the record can't tell, it isn't confirmed. Read even when the record
+  // couldn't complete the task, so that can't make it say Done either.
+  const level =
+    task && task.status !== taskStates.PAUSED
+      ? (book(() => task.evidence().level) ?? "unconfirmed")
+      : "none";
   const asked = askPerson;
   askPerson = false;
+  let spoken;
   if (guard.unverified || guard.unverifiedClick || asked) {
     kind = "notice";
     // It held the rest back, because the keys would have gone somewhere else.
     message = guard.lost
       ? paused(tr("Paused · The target changed. Ask again."))
       : unsure(tr);
+  } else if (
+    (kind === "done" || kind === "reply") &&
+    !["none", "confirmed"].includes(level)
+  ) {
+    const sentence = tr(unconfirmedEnding);
+    // A reply keeps the model's words on screen, after the sentence; only
+    // the sentence is said aloud, never anything stronger.
+    if (kind === "reply" && typeof message === "string" && message.trim()) {
+      message = sentence + "\n\n" + message;
+      spoken = sentence;
+    } else {
+      kind = "done";
+      message = sentence;
+    }
   }
   guard.reset(numbers.active);
   restPointer();
@@ -1944,7 +1970,7 @@ function finish(message, kind = "done") {
   presence?.setToolTip(voice ? listeningTip() : "SkyFall");
   disarm();
   busy = false;
-  end(kind, message);
+  end(kind, message, { spoken });
   ui("busy", false);
   if (!voice) idle();
 }
@@ -2796,6 +2822,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
         stepId = task.propose(plain, {
           consequence: consequenceOf(s),
           expected: expectation(s),
+          own: !fromModel,
         });
       } catch (error) {
         refuse(error, enforce);

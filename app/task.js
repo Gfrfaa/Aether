@@ -51,6 +51,8 @@ const states = Object.freeze({
 });
 const S = states;
 const terminal = new Set([S.COMPLETED, S.FAILED, S.CANCELLED]);
+// Evidence levels a task may complete on with its own reason (Phase 4A).
+const settled = new Set(["none", "confirmed"]);
 // The states in which a task may be moving the pointer or typing. While one
 // task is in any of them, no other task may start.
 const controlling = new Set([S.EXECUTING, S.VERIFYING, S.RECOVERING]);
@@ -309,6 +311,10 @@ const endings = {
   [S.FAILED]: "The task failed.",
   [S.CANCELLED]: "Stopped.",
 };
+// How a task ends when its steps acted but SkyFall's own checks didn't
+// confirm every one of them (Phase 4A). It replaces any other reason for
+// COMPLETED, so nothing can claim more than the evidence.
+const unconfirmed = "Finished, but SkyFall couldn’t confirm the result.";
 function ending(value, next) {
   if (value === undefined || value === null) return null;
   if (typeof value === "string") return value.slice(0, 300);
@@ -361,11 +367,13 @@ class Task {
       );
     // Worked out before anything changes, so a bad reason can't leave the
     // move half done. Endings never throw because of one.
-    const text = terminal.has(next) ? ending(reason, next) : words(reason);
+    let text = terminal.has(next) ? ending(reason, next) : words(reason);
     if (next === S.EXECUTING && this.owner) this.owner.claim(this);
     // A step that was running when the task left it may have happened.
     if (this.step && this.step.started && !controlling.has(next))
       this.settle("interrupted", text || "The step was interrupted.");
+    if (next === S.COMPLETED && !settled.has(this.evidence().level))
+      text = unconfirmed;
     this.status = next;
     this.reason = text;
     this.updated = this.now();
@@ -387,7 +395,9 @@ class Task {
   // outcome is uncertain never runs, under any id. A replan is a new step
   // that names the one it replaces; proposing it spends one replan of that
   // chain. Nothing is handed out once the rounds are spent.
-  propose(step, { consequence, expected } = {}) {
+  // `own` marks a step the person chose (a quick command, a number, a saved
+  // workflow) rather than one a model proposed; evidence() leaves it out.
+  propose(step, { consequence, expected, own = false } = {}) {
     if (this.done) throw new TaskError("terminal", "This task has ended.");
     const bad = malformed(step);
     if (bad) throw new TaskError("type", bad);
@@ -425,6 +435,7 @@ class Task {
       // What an open names, in one spelling (a name, never typed text).
       ...(step.action === "open" ? { target: target(step.text) } : {}),
       expected: wanted,
+      own: own === true,
       // Frozen hashes and names only (see matcher()).
       ...matcher(step),
       started: false,
@@ -594,6 +605,47 @@ class Task {
     this.updated = this.now();
     return true;
   }
+  // What SkyFall's own checks say about the result (Phase 4A), from the
+  // verdicts of app/verify.js only; a model's words never count. Only the
+  // steps a model proposed that sent input or opened something are counted.
+  // `level`: "none" when there are none, "confirmed" when each was verified,
+  // "partial" when some only changed the screen and none failed or is
+  // uncertain, else "unconfirmed". A failed step that a later step of its
+  // own chain (a replan) put right, verified, no longer lowers the level.
+  evidence() {
+    const acted = this.steps.filter(
+      (done) =>
+        !done.own && (inputs.has(done.action) || done.action === "open"),
+    );
+    const count = (outcome) =>
+      acted.filter((done) => done.outcome === outcome).length;
+    const mended = (done, index) =>
+      done.outcome === "failed" &&
+      acted.some(
+        (later, after) =>
+          after > index &&
+          later.root === done.root &&
+          later.outcome === "verified",
+      );
+    const open = acted.filter((done, index) => !mended(done, index));
+    let level = "unconfirmed";
+    if (!acted.length) level = "none";
+    else if (open.every((done) => done.outcome === "verified"))
+      level = "confirmed";
+    else if (
+      open.every((done) => ["verified", "changed"].includes(done.outcome))
+    )
+      level = "partial";
+    return {
+      acted: acted.length,
+      verified: count("verified"),
+      changed: count("changed"),
+      unverified: count("unverified"),
+      failed: count("failed"),
+      interrupted: count("interrupted"),
+      level,
+    };
+  }
   get budget() {
     return { replans: this.replansLeft(), rounds: this.rounds };
   }
@@ -622,6 +674,7 @@ class Task {
       expected: this.expected,
       observed: this.observed,
       budget: this.budget,
+      evidence: this.evidence(),
       permissions: [...this.permissions],
       cancelled: this.signal.aborted && this.status === S.CANCELLED,
       created: this.created,
@@ -676,5 +729,6 @@ module.exports = {
   states,
   terminal,
   transitions,
+  unconfirmed,
   verdicts,
 };

@@ -1,4 +1,6 @@
 const korean = {
+  "Finished, but SkyFall couldn’t confirm the result.":
+    "끝났지만 SkyFall이 결과를 확인하지 못했습니다.",
   "Voice that speaks": "말하는 음성",
   "Windows, on this computer": "이 컴퓨터의 Windows",
   "Test voice": "음성 테스트",
@@ -891,6 +893,8 @@ const korean = {
 };
 
 const simplifiedChinese = {
+  "Finished, but SkyFall couldn’t confirm the result.":
+    "已完成，但 SkyFall 无法确认结果。",
   "Voice that speaks": "朗读使用的声音",
   "Windows, on this computer": "本机的 Windows",
   "Test voice": "试听声音",
@@ -1785,6 +1789,8 @@ const simplifiedChinese = {
 };
 
 const traditionalChinese = {
+  "Finished, but SkyFall couldn’t confirm the result.":
+    "已完成，但 SkyFall 無法確認結果。",
   "Voice that speaks": "朗讀使用的聲音",
   "Windows, on this computer": "本機的 Windows",
   "Test voice": "試聽聲音",

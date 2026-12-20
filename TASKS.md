@@ -80,8 +80,8 @@ Status markers: `[x]` done, `[ ]` pending, `[~]` in progress. The IDs (I1, R1 an
 
 ## Phase 4 · Plan, verify, recover (plan: docs/prompts/06-phase-4.md)
 
-- [ ] Before Phase 4: the two high findings in docs/overnight/REVIEW-phase-3cd.md (no spoken reply after push-to-talk; the microphone stays open when a pause ends the utterance), then its medium ones
-- [ ] 4A · Say Done only when every input step was verified; otherwise "Finished, but SkyFall couldn't confirm the result." (most important)
+- [x] Before Phase 4: the two high findings in docs/overnight/REVIEW-phase-3cd.md (no spoken reply after push-to-talk; the microphone stays open when a pause ends the utterance), then its medium ones (done; finding 5's start-up notice and lows 7 and part of 8 left open)
+- [x] 4A · Say Done only when every input step was verified; otherwise "Finished, but SkyFall couldn't confirm the result." (most important) (TASK-1 to TASK-3; laptop check open)
 - [ ] 4B · Phase, retry count and the step history in the `state` value; two new status lines on the pill
 - [ ] 4C · Optional `plan` and `doneWhen` in Claude's reply, kept as untrusted display text (after the laptop's image probe)
 - [ ] 4D · Carry on resumes from a checkpoint: the uncertain step stays locked and budgets carry over
