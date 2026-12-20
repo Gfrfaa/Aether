@@ -4,6 +4,7 @@ const { parse } = require("./hotkey");
 const exclusions = require("./exclusions");
 const { modelFor } = require("./whisper");
 const { allowable } = require("./device/tier2");
+const { validKinds } = require("./suggest");
 
 // Settings apply one at a time, as soon as someone changes them. Each has its
 // own check, so a window can't store anything else.
@@ -41,6 +42,12 @@ const options = {
     Number.isInteger(value) && value >= 5 && value <= 100,
   quietFrom: (value) => Number.isInteger(value) && value >= 0 && value < 1440,
   quietTo: (value) => Number.isInteger(value) && value >= 0 && value < 1440,
+  // Proactive suggestions (Phase 9, app/suggest.js): the kinds that are on
+  // (none when unset: everything is off by default) and how many a day at
+  // most (1 to 10, 3 when unset). The task list's switches are the only
+  // place SkyFall itself changes the kinds.
+  suggestKinds: validKinds,
+  suggestDaily: (value) => Number.isInteger(value) && value >= 1 && value <= 10,
   // How sure the locator (app/locate.js, LV1) must be of a target before it
   // can be used for input, 0.5 to 1. 0.9 when unset. Below it SkyFall stops
   // and asks: Claude first, then you.

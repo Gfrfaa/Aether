@@ -137,6 +137,13 @@ const taskActs = [
   "sched-run",
   "learn-discard",
   "proc-delete",
+  // Suggestions (Phase 9): a suggestion's id, or a kind for the switches.
+  "sug-do",
+  "sug-later",
+  "sug-never",
+  "sug-on",
+  "sug-off",
+  "sug-choose",
 ];
 
 contextBridge.exposeInMainWorld("sky", {

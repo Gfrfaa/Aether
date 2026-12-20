@@ -167,6 +167,7 @@ const {
 const { createScheduler } = require("./scheduler");
 const { parse: scheduleWords, quietNow } = require("./schedule");
 const { createNotifier } = require("./notify");
+const { createSuggestWiring, suggestActs } = require("./suggest-wiring");
 const {
   verify: verifyOutcome,
   capture: captureBefore,
@@ -4515,6 +4516,7 @@ const taskActs = [
   "down",
   ...scheduleActs,
   ...learnActs,
+  ...suggestActs,
 ];
 ipcMain.on("task", (event, act, id) => {
   if (!fromBar(event) || !taskActs.includes(act)) return;
@@ -4979,14 +4981,28 @@ function showTasks(open = false) {
     for (const row of list)
       if (typeof row.reason === "string") row.reason = tr(row.reason);
   const shown = learnedView(open);
-  ui("tasks", { open, ...view, ...scheduleView(), ...shown });
+  // Suggestions (Phase 9): only what the rules offered, in fixed sentences.
+  // Made when the list opens (or at start), not on every refresh.
+  const offered =
+    (!waylandOnly &&
+      (open || suggestWire) &&
+      book(() => suggestions().view())) ||
+    {};
+  ui("tasks", { open, ...view, ...scheduleView(), ...shown, ...offered });
   // The preview counts as seen only when this opens the list (LEARN-16).
   if (open && shown.learned) book(() => learnedStore.shown(shown.learned.id));
+  // A suggestion can be accepted only once the opened list showed it.
+  if (open && offered.suggest) book(() => suggestWire.seen(offered));
+  // A task ended or moved: the rules may look (throttled, and nothing at
+  // all while every kind is off).
+  if (!waylandOnly && !busy && executing === undefined)
+    void suggestWire?.poke("finished");
 }
 // The sheet's buttons (the bar's "task" message). Each names one task; none
 // approves anything. Resume of a paused task is the person's Carry on.
 function taskAction(act, id) {
   if (act === "list") return showTasks(true);
+  if (suggestActs.includes(act)) return suggestions().action(act, id);
   if (scheduleActs.includes(act)) return scheduleAction(act, id);
   if (act === "learn-discard") {
     if (learnedStore?.preview()?.id === id) book(() => learnedStore.discard());
@@ -5112,7 +5128,7 @@ async function schedulePower() {
   };
 }
 let notifier = null;
-function toast(kind, schedule) {
+function notifications() {
   notifier ??= createNotifier({
     create: (options) => new Notification(options),
     supported: () => !!Notification?.isSupported?.(),
@@ -5124,6 +5140,10 @@ function toast(kind, schedule) {
       showTasks(true);
     },
   });
+  return notifier;
+}
+function toast(kind, schedule) {
+  const notifier = notifications();
   const name = scheduleName(schedule.procedure);
   const body = {
     done: tr("{name} finished.", { name }),
@@ -5146,6 +5166,71 @@ function schedules() {
   });
   return scheduler;
 }
+// Proactive suggestions (Phase 9, app/suggest.js, app/suggest-wiring.js,
+// PRODUCT PROACT-1 to PROACT-12). Off until the person turns a kind on with
+// the task list's own switch. They are only shown: "do it" starts a Carry
+// on as the person's own request, with every review, or says what to type.
+let suggestWire = null;
+function suggestions() {
+  suggestWire ??= createSuggestWiring({
+    store: stored(),
+    tr,
+    settings: () => config,
+    // The task list's switch is the only caller (the bar's "task" message).
+    setKinds: (next) => {
+      try {
+        change("suggestKinds", next);
+      } catch {
+        // Left as it was.
+      }
+    },
+    // Learned procedures can't run yet (Phase 8D): "usual" and "simpler"
+    // stay off until they can.
+    canRun: () => false,
+    facts: suggestFacts,
+    execFile,
+    toast: (body) => notifications().show({ title: "SkyFall", body }),
+    refresh: (open) => showTasks(open),
+    resume: (id) => {
+      const row = book(() => tasks.find(id));
+      if (!row?.restored || row.done || busy || executing !== undefined)
+        return false;
+      taskAction("resume", id);
+      return true;
+    },
+    note: (text) => end("note", text),
+  });
+  return suggestWire;
+}
+// What holds a suggestion back, read only when one is about to be shown.
+async function suggestFacts() {
+  const front = exclusions.excluded(
+    frontApp(),
+    excludedList(),
+    process.platform,
+  );
+  let typing = true;
+  try {
+    typing = ownFocused() || driver.typing?.() === true;
+  } catch {
+    // Unknown counts as typing.
+  }
+  return {
+    busy: Boolean(
+      busy || executing !== undefined || reviewing() || recording.active(),
+    ),
+    typing,
+    front: front.excluded ? "yes" : front.unknown ? "unknown" : "no",
+    quiet: quietNow(Date.now(), config.quietFrom, config.quietTo),
+    fullScreen: gameInFront(),
+    // Gaming and Presentation modes (DM7) aren't built; lowResource, which
+    // Gaming turns on, holds suggestions.
+    mode: null,
+    lowResource: config.lowResource === true,
+    power: await schedulePower().catch(() => null),
+    level: config.scheduleBattery,
+  };
+}
 // At start: runs missed while SkyFall was off are dealt with once, then one
 // timer waits for the next. Windows' wake and charger events go to their
 // schedules. A schedule never wakes the laptop: nothing here asks Windows to.
@@ -5158,8 +5243,12 @@ function startSchedules() {
     void schedules()
       .start({ signIn: startedAtLogin })
       .catch(() => {});
+    // Suggestions: one hourly look, and on start and wake (Phase 9).
+    suggestions().start();
+    void suggestions().poke("start");
     powerMonitor?.on?.("resume", () =>
       quietly(() => {
+        void suggestions().poke("wake");
         void schedules().tick();
         void schedules()
           .event("wake")
@@ -5920,6 +6009,7 @@ app.on("will-quit", () => {
   // global shortcuts are let go of whatever happens.
   quietly(() => inputLease.revoke("quit"));
   quietly(() => scheduler?.stop());
+  quietly(() => suggestWire?.stop());
   resources.closeAll();
   try {
     quietly(() => emergency?.close());

@@ -90,6 +90,7 @@ Some topics have their own document, and this guide links to it instead of repea
 | [Numbers](#numbers)                                       | ✅  |   ✅    |  🟡   | X11 at normal display scaling only                                                                                    |
 | [Workflows](#workflows)                                   | ✅  |   ✅    |  🟡   | Steps that look for a button by name need X11. Not on niri or Sway                                                    |
 | [Schedules](#schedules)                                   | ➖  |   🟡    |  ➖   | Device checks run by themselves; workflows wait for Run now. Not yet tried on a real laptop (wake, charger, toasts)   |
+| [Suggestions](#suggestions)                               | ➖  |   🟡    |  ➖   | Off by default. Repeated steps and paused tasks only. Not yet tried on a real laptop (toasts, microphone sign)        |
 | [Screenshots and recordings](#screenshots-and-recordings) | ✅  |   ✅    |  🟡   | No recording on niri or Sway                                                                                          |
 | [Menus, shortcut and login](#menus-shortcut-and-login)    | ✅  |   🟡    |  🟡   | On GNOME with Wayland, people add the shortcut in the system settings                                                 |
 | [Automatic updates](#updates)                             | ➖  |   ➖    |  ➖   | Off in SkyFall until it has its own releases and certificate                                                          |
@@ -1150,6 +1151,46 @@ Times: `at 9:00` (once, today or `tomorrow`), `daily at`, `every day at`, `weekl
 Not built yet: schedules for saved procedures with Tier 2 steps (none exist yet), app-open and app-close triggers (they need a UI Automation event from the Windows helper), Settings rows for the battery level and quiet hours (set them in `preferences.json` for now), and the health check (DM8).
 
 **Code and tests.** [schedule.js](app/schedule.js) (pure: `nextRun`, `latestDue`, `classify`, `approvalOf`, `decide`, `powerOk`, `quietNow`, `parse`), [scheduler.js](app/scheduler.js) (the timer, events, proposals, Run now), [notify.js](app/notify.js), [workflows.js](app/workflows.js) (`savedPlan`), [main.js](app/main.js) (`schedules`, `startSchedules`, `scheduledCheck`, `schedulePower`, `scheduleAction`, `scheduleView`), [bar.js](app/bar.js) (`taskSheet`). Tests: [schedule](test/schedule.test.js), [scheduler](test/scheduler.test.js), [notify](test/notify.test.js), [schedule wiring](test/schedule-wiring.test.js).
+
+## Suggestions
+
+SkyFall can offer a suggestion now and then, from its own record of what it did for you. It is **off** until you turn a kind on: type `tasks`, press **Choose** next to Suggestions, then **Turn on** for the kinds you want.
+
+- **Repeated steps.** You had SkyFall do the same steps three times in 30 days: it offers to learn them once (**Show how** says what to type).
+- **Paused tasks.** A task paused at least an hour ago that can still be carried on: **Carry on** carries it on, with every review.
+- **Usual times** and **A simpler way** (a learned procedure you usually run about now, or one that does what you just asked for) wait until SkyFall can run learned procedures (Phase 8D).
+
+A suggestion appears in the task list with why it appeared, and **Do it**, **Not now** and **Never**. A Windows notification says only that there is one; clicking it opens the list.
+
+### Rules
+
+| Rule          | What must stay true                                                                                                                                                                                                                                                                                                                                                                        |
+| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **PROACT-1**  | Every kind is off until you turn it on with its own switch in the task list. Nothing else switches one on: not voice, a model’s reply, screen, file, web, notification or tool text, a schedule or a timer. There is no registry tool for suggestions. With every kind off, no rule runs and nothing is read.                                                                              |
+| **PROACT-2**  | Suggestions are built only from SkyFall’s own local store: task history as step codes and times, paused checkpoints, learned procedures’ steps and names, and earlier suggestions. Never the screen, files, the clipboard, a browser, messages or notifications, and no request to Claude or any AI decides whether to suggest.                                                            |
+| **PROACT-3**  | A suggestion is only shown. **Do it** needs your own click (a real click or key press, not a script’s) on a suggestion the opened list has shown you. It starts your own request on the normal path (a Carry on, with every review it always has) or says what to type. It approves, schedules, saves and records nothing. No timer, model reply, toast or synthetic event can accept one. |
+| **PROACT-4**  | Quiet by default: at most `suggestDaily` a day (3 unless you change it, 1 to 10), at least an hour apart, rules looked at on start, wake and when a task ends, and at most hourly otherwise.                                                                                                                                                                                               |
+| **PROACT-5**  | None is shown in quiet hours (`quietFrom` to `quietTo`), on battery below `scheduleBattery`, with a full-screen app or an excluded app in front (or one that can’t be named), with `lowResource` on (Gaming mode turns it on), while SkyFall is busy, recording or asking, or while you type. A held suggestion records nothing and may come later.                                        |
+| **PROACT-6**  | None is shown while a microphone or camera is in use, or when that can’t be told (Q15): Windows has no reliable sign for a call or a shared screen, so this is the nearest one, and unknown counts as in use. SkyFall reads it with `reg.exe query` on the ConsentStore keys, read-only, with a constant argument list and no shell, only when a suggestion is about to be shown.          |
+| **PROACT-7**  | **Not now** waits a day. **Never** is kept and that suggestion never comes back. A suggestion shown twice with no answer stops. A suggestion you accepted rests for a week.                                                                                                                                                                                                                |
+| **PROACT-8**  | The notification says only “SkyFall has a suggestion. Open Tasks to see it.”: Windows keeps notifications in its notification centre. It has no buttons; clicking it opens the task list.                                                                                                                                                                                                  |
+| **PROACT-9**  | The store keeps per suggestion its kind, a 16-hex code for what it was about (a hash, never steps or a name) and what happened: shown, chosen, Not now, Never. Never words, counts or names. The words are SkyFall’s own fixed sentences with counts, hours and your own procedure names, made when the list is shown.                                                                     |
+| **PROACT-10** | The list’s suggestion history shows each suggestion answered and your choice. Deleting SkyFall’s local data (the store) removes it all, including what is offered now.                                                                                                                                                                                                                     |
+| **PROACT-11** | Suggestion text and history never enter a prompt.                                                                                                                                                                                                                                                                                                                                          |
+| **PROACT-12** | The two kinds that run a learned procedure can’t be turned on until SkyFall can run one; their rows say so.                                                                                                                                                                                                                                                                                |
+
+Not built yet: device alerts (disk nearly full, battery health, a new start-up app, driver errors, a restart waiting, high CPU, running hot): they would need the device helper on events, and this phase reads only the store. Usual times and A simpler way wait for Phase 8D. Gaming and Presentation modes (DM7) don’t exist yet; `lowResource` stands in. Settings rows for `suggestDaily` and quiet hours.
+
+### Screens
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="design/screens/pill-suggestion.jpg" width="280" alt="A suggestion"><br>A suggestion<br><code>pill-suggestion</code></td>
+<td align="center" width="33%"><img src="design/screens/pill-suggestion-kinds.jpg" width="280" alt="Choosing suggestions"><br>Choosing suggestions<br><code>pill-suggestion-kinds</code></td>
+</tr>
+</table>
+
+**Code and tests.** [suggest.js](app/suggest.js) (pure: `candidates`, `stateOf`, `hold`, `inUse`, `callFact`, `createSuggester`), [suggest-wiring.js](app/suggest-wiring.js) (the task list’s words and buttons, reg.exe), `main.js` (`suggestions()`, `suggestFacts()`), [test/suggest.test.js](test/suggest.test.js), [test/suggest-wiring.test.js](test/suggest-wiring.test.js).
 
 ## Screenshots and recordings
 

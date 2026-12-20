@@ -7099,6 +7099,38 @@
               "win",
             ],
             [
+              "pill-suggestion",
+              "A suggestion",
+              "Off until the person turns a kind on. A suggestion is SkyFall’s own sentence and why it appeared, from its own task history only; the toast says only that there is one, and clicking it opens this list. Do it starts the person’s own request with every review; Not now waits a day; Never is kept. On failure (the task can’t be carried on any more) the bar says nothing ran.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("idle"),
+                    psheet(
+                      "Tasks",
+                      '<p class="sp2">Suggestions</p><div class="ln"><div>Carry on the task you paused?<small>Why: it has been paused for 3 h and can still be carried on.</small></div></div><div class="two"><button class="btn sec" data-pill="idle">Carry on</button><button class="btn sec" data-pill="idle">Not now</button><button class="btn sec" data-pill="idle">Never</button></div><p class="sp2">Waiting</p><div class="ln"><div>A task from before SkyFall restarted<small>Paused · SkyFall restarted.</small></div><span class="r"><button class="btn sec" data-pill="idle">Resume</button><button class="btn sec" data-pill="idle">Stop</button></span></div><div class="ln"><div>Suggestions<small>2 kinds on</small></div><span class="r"><button class="btn sec" data-pill="pill-suggestion-kinds">Choose</button></span></div>',
+                    ),
+                  ),
+                ),
+              "win",
+            ],
+            [
+              "pill-suggestion-kinds",
+              "Choosing suggestions",
+              "Each kind has its own switch, all off at first. The two that run a learned procedure wait until SkyFall can run one. The history lists every suggestion answered and the choice. Nothing here is a setting a model, a screen or a file can change.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("idle"),
+                    psheet(
+                      "Tasks",
+                      '<div class="ln"><div>Suggestions<small>2 kinds on</small></div><span class="r"><button class="btn sec" data-pill="pill-suggestion">Done</button></span></div><div class="ln"><div>Repeated steps<small>On</small></div><span class="r"><button class="btn sec" data-pill="idle">Turn off</button></span></div><div class="ln"><div>Paused tasks<small>On</small></div><span class="r"><button class="btn sec" data-pill="idle">Turn off</button></span></div><div class="ln"><div>Usual times<small>Comes when SkyFall can run learned procedures</small></div></div><div class="ln"><div>A simpler way<small>Comes when SkyFall can run learned procedures</small></div></div><p class="sp2">Suggestions use only SkyFall’s own task history and procedures, never your screen or files. At most 3 a day.</p><p class="sp2">Suggestion history</p><div class="ln"><div>Repeated steps<small>Not now</small></div></div><div class="ln"><div>Paused tasks<small>You chose it</small></div></div>',
+                    ),
+                  ),
+                ),
+              "win",
+            ],
+            [
               "pill-reply",
               "Reply",
               "A reply sheet keeps its title and exit visible while the body scrolls.",

@@ -61,7 +61,7 @@ From [08-plan-7-8-9-device.md](../prompts/08-plan-7-8-9-device.md), 2026-12-20. 
 
 **Recommendation.** Paste the text from section 11 onwards again.
 
-**Taken meanwhile.** The new states are `recording`, `recording paused` and `waiting for you`; a fourth, for work in the background, is assumed. Order, tests and reports follow the plan and the standing rules.
+**Taken meanwhile.** The new states are `recording`, `recording paused` and `waiting for you`; a fourth, for work in the background, is assumed. Order, tests and reports follow the plan and the standing rules. Phase 9 (2026-12-20): the "suggestion chip grown from the pill" in section 11 is, for now, rows at the top of the task list plus a generic Windows notification with no buttons whose click opens the list (coordinator's slice); the pill gains no new state. A chip can replace the notification later without changing the rules (PRODUCT PROACT-1 to PROACT-12).
 
 ## Q6 · One Windows helper or two
 
