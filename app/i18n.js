@@ -1,4 +1,27 @@
 const korean = {
+  // Autonomous mode (AUTO-1 to AUTO-9).
+  "Autonomous mode ended: time is up.":
+    "자율 모드가 끝났습니다: 시간이 다 됐습니다.",
+  "Autonomous mode ended: you stopped it.":
+    "자율 모드가 끝났습니다: 직접 중지했습니다.",
+  "Autonomous mode ended: you took over.":
+    "자율 모드가 끝났습니다: 직접 조작했습니다.",
+  "Autonomous mode ended: the computer slept.":
+    "자율 모드가 끝났습니다: 컴퓨터가 절전 상태가 됐습니다.",
+  "Autonomous mode ended: a step failed.":
+    "자율 모드가 끝났습니다: 한 단계가 실패했습니다.",
+  "{steps} steps, {sends} sent.": "{steps}단계, {sends}건 보냄.",
+  "Aether doesn’t click its own windows.":
+    "Aether는 자신의 창을 클릭하지 않습니다.",
+  "Not while Aether is working. Stop first.":
+    "Aether가 작업하는 동안에는 안 됩니다. 먼저 중지하세요.",
+  "Autonomous mode lasts 1 minute to 4 hours.":
+    "자율 모드는 1분에서 4시간까지 켤 수 있습니다.",
+  "Autonomous for {minutes} min. Risky steps still ask.":
+    "{minutes}분 동안 자율 모드. 위험한 단계는 계속 묻습니다.",
+  "Autonomous · this task · Stop": "자율 · 이 작업 · 중지",
+  "Autonomous · {minutes} min · Stop": "자율 · {minutes}분 · 중지",
+  "Stop autonomous mode": "자율 모드 중지",
   "Procedure versions": "절차 버전",
   // Learned procedures: run, blanks, editor, dry run, versions (8C, 8D).
   "Run a procedure": "절차 실행",
@@ -1786,6 +1809,24 @@ const korean = {
 };
 
 const simplifiedChinese = {
+  // Autonomous mode (AUTO-1 to AUTO-9).
+  "Autonomous mode ended: time is up.": "自主模式已结束：时间到了。",
+  "Autonomous mode ended: you stopped it.": "自主模式已结束：你停止了它。",
+  "Autonomous mode ended: you took over.": "自主模式已结束：你接管了操作。",
+  "Autonomous mode ended: the computer slept.":
+    "自主模式已结束：电脑进入了睡眠。",
+  "Autonomous mode ended: a step failed.": "自主模式已结束：有一步失败了。",
+  "{steps} steps, {sends} sent.": "{steps} 步，已发送 {sends} 条。",
+  "Aether doesn’t click its own windows.": "Aether 不会点击自己的窗口。",
+  "Not while Aether is working. Stop first.":
+    "Aether 工作时不能更改。请先停止。",
+  "Autonomous mode lasts 1 minute to 4 hours.":
+    "自主模式可持续 1 分钟到 4 小时。",
+  "Autonomous for {minutes} min. Risky steps still ask.":
+    "自主模式 {minutes} 分钟。有风险的步骤仍会询问。",
+  "Autonomous · this task · Stop": "自主 · 本任务 · 停止",
+  "Autonomous · {minutes} min · Stop": "自主 · {minutes} 分钟 · 停止",
+  "Stop autonomous mode": "停止自主模式",
   "Procedure versions": "流程版本",
   // Learned procedures: run, blanks, editor, dry run, versions (8C, 8D).
   "Run a procedure": "运行流程",
@@ -3517,6 +3558,24 @@ const simplifiedChinese = {
 };
 
 const traditionalChinese = {
+  // Autonomous mode (AUTO-1 to AUTO-9).
+  "Autonomous mode ended: time is up.": "自主模式已結束：時間到了。",
+  "Autonomous mode ended: you stopped it.": "自主模式已結束：你停止了它。",
+  "Autonomous mode ended: you took over.": "自主模式已結束：你接管了操作。",
+  "Autonomous mode ended: the computer slept.":
+    "自主模式已結束：電腦進入了睡眠。",
+  "Autonomous mode ended: a step failed.": "自主模式已結束：有一步失敗了。",
+  "{steps} steps, {sends} sent.": "{steps} 步，已傳送 {sends} 則。",
+  "Aether doesn’t click its own windows.": "Aether 不會點選自己的視窗。",
+  "Not while Aether is working. Stop first.":
+    "Aether 工作時不能更改。請先停止。",
+  "Autonomous mode lasts 1 minute to 4 hours.":
+    "自主模式可持續 1 分鐘到 4 小時。",
+  "Autonomous for {minutes} min. Risky steps still ask.":
+    "自主模式 {minutes} 分鐘。有風險的步驟仍會詢問。",
+  "Autonomous · this task · Stop": "自主 · 本任務 · 停止",
+  "Autonomous · {minutes} min · Stop": "自主 · {minutes} 分鐘 · 停止",
+  "Stop autonomous mode": "停止自主模式",
   "Procedure versions": "流程版本",
   // Learned procedures: run, blanks, editor, dry run, versions (8C, 8D).
   "Run a procedure": "執行流程",

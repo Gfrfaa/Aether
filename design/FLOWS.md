@@ -235,6 +235,27 @@ A display setting asks the other way round, because a screen that went dark can�
 
 “Allow” counts only when it’s the whole sentence and it was said after the question appeared. Paying and deleting need a click or a key, because a video playing on the computer could say it too. Saying the other button always works.
 
+### Autonomous mode
+
+Screens: `pill-autonomous-on`, `pill-autonomous`, `pill-autonomous-asks`, `pill-autonomous-limit`, `pill-autonomous-stopped`.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Off
+  Off --> On: you type “autonomous” (time 1 minute to 4 hours, default 30)
+  Off --> Off: anything else, voice, a reply or the screen saying it
+  On --> On: a step the policy allows, no question
+  On --> Asking: paying, deleting, installs, passwords, power, unknown
+  Asking --> On: Allow
+  Asking --> Off: no, or 24 seconds (the step fails)
+  On --> Off: Stop on the pill, emergency stop
+  On --> Off: time is up, sleep, restart, you take over, a step fails
+```
+
+1. You type `autonomous` in the bar. The pill says `Autonomous for 30 min. Risky steps still ask.` and from then on shows `Autonomous · 28 min · Stop` beside what it is doing.
+2. A step that still asks shows the usual question; the indicator stays.
+3. **No / failure.** A no, a failed step, a takeover, sleep or the time limit ends the mode; the pill says why and how many steps ran and were sent. Stop on the pill ends it at once and stops the task.
+
 ### Marks on the screen
 
 | Mark | Used for | Screen |

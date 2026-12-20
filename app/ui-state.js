@@ -221,6 +221,8 @@ const messages = Object.freeze({
   record: Object.freeze(["executing"]),
   // A recording of the person (Phase 8A): on, paused, or over (null data).
   watch: Object.freeze(["recording", "recordingPaused", "idle", "listening"]),
+  // Autonomous mode's indicator on the pill (AUTO-4): shown or gone.
+  auto: null,
   "end:done": Object.freeze(["completed"]),
   "end:reply": Object.freeze(["completed"]),
   "end:paused": Object.freeze(["paused"]),

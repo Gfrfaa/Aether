@@ -13,7 +13,7 @@
     "accessibility",
     "ui-automation"
   ],
-  "author": "Aether contributors, based on Opensky by Saad Kamal and Opensky contributors",
+  "author": "Aether contributors",
   "main": "app/main.js",
   "scripts": {
     "start": "node scripts/start.js",
@@ -46,6 +46,7 @@
     "bench": "node scripts/start.js scripts/bench.js"
   },
   "build": {
+    "copyright": "Copyright 2026 Aether contributors. Based on Opensky by Saad Kamal and Opensky contributors (MIT).",
     "appId": "app.aether.desktop",
     "files": [
       "app/**",

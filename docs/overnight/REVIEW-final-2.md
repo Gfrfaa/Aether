@@ -6,6 +6,8 @@ Reviewer: Claude/Fable, 2026-12-20. Review only: no app code was changed. Head r
 
 Counts: 0 critical, 1 high, 3 medium, 7 low.
 
+**Fixes (2026-12-20, autonomous mode build):** high 1 fixed in parts (a) and (b): no click, scroll or move lands inside a visible Aether window other than the parked bar, and a consent-lowering setting is refused while a request or batch runs or autonomous mode is on. Part (c), content protection for Settings, and the confirmation before saving Never are not done. Mediums and lows stay open.
+
 ## How far this review went
 
 Read closely: `app/intelligence/claude-code.js` (`childEnvironment`, `findClaude`, `claudeArgs`, `checkDevice`, role schemas, `guardInit`, `runRound`, `sweepStale`, `request`, `login`, `close`), `app/intelligence/claude-prompt.js`, `app/intelligence/claude-client.js`, `app/roles.js`, `app/notify.js`, `app/stored-data.js`, `app/suggest-wiring.js`, `app/setup-items.js`, `app/settings-host.js`, `app/settings-preload.js`, `app/settings-page.js`, `app/settings-page-end.js`, `app/device/screen.js`, `app/visibility.js`, `app/ui.js` (`h`, `icon`), `app/i18n.js` (`translate`, `translateDocument`, `tr` only), and in `app/main.js`: `handle()`, `ours`, `onlySettings`, `change()`, `openLink`, `getKey`, `setupItems`, `connect`, the Claude handlers, the `store` handler, `taskAction()`, `carryOn()`, `held()`, `deviceButton()`, the suggestion wiring.
