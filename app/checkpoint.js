@@ -380,6 +380,14 @@ function createCheckpoints({
   }
   return {
     moved,
+    // Every paused record, newest first, for the task list after a restart
+    // (Phase 7A): ids, lanes and codes, never words.
+    waiting() {
+      return store
+        .list("tasks")
+        .filter((record) => record.status === "paused")
+        .sort((a, b) => (b.pausedAt ?? 0) - (a.pausedAt ?? 0));
+    },
     // The newest checkpoint that can be carried on, or why none can. A stale
     // one is removed; one whose parts don't agree is kept aside as
     // "refused" and never offered again.

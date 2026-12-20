@@ -52,6 +52,7 @@ const {
   programs,
   validate,
   stopCommand,
+  tasksCommand,
   deviceQuestion,
 } = require("./commands");
 const { windowsApps, openWindowsApp } = require("./windows-apps");
@@ -502,8 +503,15 @@ function timeEnd() {
 let doingNow = "";
 const status = (text) => {
   doingNow = text;
-  ui("status", text);
+  ui("status", withQueue(text));
 };
+// The pill's progress for the queue (Phase 7A): how many tasks wait behind
+// this one, in the status text it already shows. Nothing takes focus.
+function withQueue(text) {
+  const count = book(() => tasks.waiting().length) ?? 0;
+  if (!count || typeof text !== "string" || !text) return text;
+  return text + " · " + tr("{count} queued", { count });
+}
 // Show how a request ended: “done”, “reply”, “paused”, “missed” or “notice”.
 // A notice is a problem unless `problem` is false (an update offer, a setting
 // explained): the interface state shows only a problem as an error.
@@ -556,6 +564,12 @@ const tasks = new Tasks({
       (task.step && !task.step.own)
     )
       quietly(() => marks().moved(task));
+  },
+  // The queue's two settings (Phase 7A), read when they are needed; a bad
+  // value falls back to its default there.
+  limits: {
+    background: () => config.queueBackground,
+    claude: () => config.queueClaude,
   },
 });
 let checkpoints = null;
@@ -2104,6 +2118,8 @@ function finish(message, kind = "done") {
   end(kind, message, { spoken });
   ui("busy", false);
   if (!voice) idle();
+  // The next task in the queue may begin (Phase 7A), in a later tick.
+  setImmediate(drain);
 }
 // Nothing is listening and nothing runs: the bar lets go of the screen
 // stream and the connection closes if nothing new starts soon.
@@ -2484,6 +2500,7 @@ function endTask(message) {
 // With `resume` (a checkpoint the person chose to carry on), the new task
 // carries on its record and its D5 lock. Without, any paused checkpoint is
 // forgotten: only the last paused task can be carried on.
+let adopting = null;
 function newTask(text, resume = null) {
   if (typeof text === "string" && text.trim()) objective = text;
   const parent = tasks.current;
@@ -2496,11 +2513,17 @@ function newTask(text, resume = null) {
       : [];
   if (resume && parent && !parent.controlling)
     quietly(() => marks().release(parent));
+  // A queued task (Phase 7A) begins as itself, so the sheet's row is the
+  // task that runs.
+  const queued = adopting;
+  adopting = null;
   const task = book(() =>
-    tasks.create({
-      objective: objective || "Spoken request",
-      resumedFrom: resume ? { ...resume, prints: inherited } : null,
-    }),
+    queued && !resume && queued.status === taskStates.CREATED
+      ? tasks.begin(queued)
+      : tasks.create({
+          objective: objective || "Spoken request",
+          resumedFrom: resume ? { ...resume, prints: inherited } : null,
+        }),
   );
   if (task && resume) quietly(() => marks().adopt(task, resume));
   else if (task) {
@@ -2742,6 +2765,9 @@ function judge() {
   };
 }
 let executing;
+// The epoch of a request that began from the queue (Phase 7A): its batches
+// take the lease with `wait`.
+let queuedEpoch;
 // Count the person's clicks and keys as they come, from the first picture until
 // nothing is running and the microphone is off. A Mac does that itself. Windows forgets a short click that
 // brought another window to the front.
@@ -2786,8 +2812,10 @@ async function runBatch(steps, localOnly, resolveStep, options = {}) {
     // as before. A holder that asks with `wait` waits until they're done
     // (LEASE-3).
     // Without a wait the grant is immediate, so nothing else runs first.
+    // A task that waited in the queue (Phase 7A) is the first that asks
+    // with `wait`: the person may be in the middle of something.
     input =
-      options.wait === true
+      options.wait === true || queuedEpoch === epoch
         ? await inputLease.acquire({
             purpose: "task",
             wait: true,
@@ -3902,11 +3930,23 @@ ipcMain.on("command", (event, input) => {
   if (!input.trim() || input.length > 4000) return;
   // “Stop” typed in the bar stops here, like the Stop button. No model sees it.
   if (stopCommand(input, config.language)) return personStop();
+  // “Tasks” opens the task list (Phase 7A), here too. No model sees it.
+  if (tasksCommand(input)) return showTasks(true);
   if (waylandOnly) return waylandCommand(event, input);
   request = input;
   typedRequest = true;
   spokenRequest = false;
   return run(input);
+});
+// The task sheet's buttons (Phase 7A): one act and the id of the task it is
+// for, nothing else. It can stop, pause, reorder or ask to carry on; it
+// can't approve a step or start one of its own.
+const taskActs = ["list", "stop", "cancel", "pause", "resume", "up", "down"];
+ipcMain.on("task", (event, act, id) => {
+  if (!fromBar(event) || !taskActs.includes(act)) return;
+  if (typeof id !== "string" || id.length > 64) return;
+  if (waylandOnly) return;
+  taskAction(act, id);
 });
 // The bar says whether it has begun or finished saying the reply, or that
 // the person spoke over it and the bar has already silenced it (barge-in,
@@ -3965,7 +4005,11 @@ ipcMain.on("next", (event, act) => {
   if (act === "update:restart") return updates.restart();
   if (act.startsWith("setup:")) return setup.open(act.slice(6));
   if (act === "listen") return ui("listen");
-  if (act !== "retry" && act !== "carry") return;
+  if (act === "retry" || act === "carry") carryOn(act);
+});
+// Try again, or Carry on: the bar's buttons, and the task sheet's Resume
+// (Phase 7A) for the paused task. Only the person's press gets here.
+function carryOn(act) {
   resuming = null;
   const local =
     !!request &&
@@ -4002,7 +4046,7 @@ ipcMain.on("next", (event, act) => {
       : "Carry on with this request. Part of it may already be done, so look at the screen first: " +
           request,
   );
-});
+}
 // The checkpoint of a paused or stopped task still in memory, dated when it
 // last moved, so the age limit holds here too.
 function held(task) {
@@ -4050,7 +4094,7 @@ function carryWords(text, from) {
     text
   );
 }
-async function run(input) {
+async function run(input, { queued = null } = {}) {
   acted = false;
   // Taken once, by this request only.
   const resume = resuming;
@@ -4076,8 +4120,26 @@ async function run(input) {
     setup.open("ai");
     return;
   }
+  // A new request while a foreground task is at work (Phase 7A, D20 NEW)
+  // doesn't cancel it. A device question runs alongside it, in the
+  // background lane; anything else waits its turn behind it. A live voice
+  // conversation and numbered choices keep today's rule.
+  if (
+    !queued &&
+    !resumed &&
+    !live &&
+    command === undefined &&
+    busy &&
+    foregroundAtWork()
+  ) {
+    if (device) return void alongside(input, device);
+    return void queueBehind(input);
+  }
   if (live) live.interrupt();
   else cancel();
+  // A queued task waits for the person before it takes the lease.
+  queuedEpoch = queued ? epoch : undefined;
+  adopting = queued;
   // A new request picks its own display, if any. A numbered choice stays
   // on the display of the control map it was made from.
   const numbered = numbers.active && command !== "show" && !voice;
@@ -4171,19 +4233,140 @@ async function run(input) {
         await pickAim();
         if (token !== epoch) return;
       }
-      const request = client.ask(input);
-      // Some clients interrupt themselves as they start, which cancels the
-      // request's task. It is the same request.
-      if (!tasks.current || tasks.current.done) newTask(input, resumed);
-      // Realtime starts its own epoch synchronously inside ask().
-      const requestEpoch = epoch;
-      await request.catch((e) => {
-        if (requestEpoch === epoch) client.fail(e.message);
-      });
+      // One of the Claude requests the queue allows in flight (Phase 7A).
+      const slot =
+        tasks.current && !tasks.current.done
+          ? book(() => tasks.claude(tasks.current))
+          : () => {};
+      if (!slot) throw Error(trace(claudeLimit));
+      try {
+        const request = client.ask(input);
+        // Some clients interrupt themselves as they start, which cancels the
+        // request's task. It is the same request.
+        if (!tasks.current || tasks.current.done) newTask(input, resumed);
+        // Realtime starts its own epoch synchronously inside ask().
+        const requestEpoch = epoch;
+        await request.catch((e) => {
+          if (requestEpoch === epoch) client.fail(e.message);
+        });
+      } finally {
+        slot();
+      }
     }
   } catch (e) {
     if (token === epoch) stop(e.message);
   }
+}
+// The task queue (Phase 7A). app/task.js decides what may begin; this part
+// begins it. Words stay in memory; the store keeps lane, priority, times and
+// codes only (app/checkpoint.js).
+const claudeLimit =
+  "Paused · Enough requests to Claude are in flight. Try again in a moment.";
+// The device question each waiting background task will answer.
+const backgroundWork = new Map();
+// Whether the foreground task is at work (not paused, not ended).
+function foregroundAtWork() {
+  const task = tasks.current;
+  return !!task && !task.done && task.status !== taskStates.PAUSED;
+}
+// A device question while another task works: its own background task,
+// answered here with no input and no AI request (DEVICE-2, QUEUE-3).
+function alongside(input, device) {
+  const task = book(() =>
+    tasks.enqueue({ objective: input, lane: "background" }),
+  );
+  if (!task) return;
+  backgroundWork.set(task, device);
+  drain();
+}
+// Anything else waits behind the foreground task (QUEUE-1).
+function queueBehind(input) {
+  const task = book(() => tasks.enqueue({ objective: input }));
+  if (!task) return;
+  quietly(() => marks().queued(task));
+  if (doingNow) status(doingNow);
+  showTasks();
+}
+// Begins what may begin: background tasks up to the limit, and the next
+// foreground task only once nothing else is in front (the last one ended,
+// not paused: a paused task waits for the person).
+function drain() {
+  const ready = book(() => tasks.startable()) ?? [];
+  for (const task of ready) {
+    if (task.lane === "background") void runBackground(task);
+    else if (!busy && executing === undefined && !reviewing()) {
+      const current = tasks.current;
+      if (current && !current.done) continue;
+      request = task.objective;
+      void run(task.objective, { queued: task });
+    }
+  }
+  showTasks();
+}
+async function runBackground(task) {
+  const work = backgroundWork.get(task);
+  backgroundWork.delete(task);
+  if (!work || !book(() => tasks.begin(task))) {
+    book(() => task.cancel("The task failed."));
+    return showTasks();
+  }
+  // A background task uses only background-lane tools. One that needs the
+  // mouse or keyboard never asks for the lease: it waits for the person.
+  if (book(() => tasks.useTool(task, registry.check(work.tool, work.args)))?.ok)
+    try {
+      const answer = await deviceAnswer(work, task.signal);
+      if (!task.done) book(() => task.to(taskStates.COMPLETED, answer));
+    } catch {
+      if (!task.done)
+        book(() => task.to(taskStates.FAILED, "The task failed."));
+    }
+  showTasks();
+  setImmediate(drain);
+}
+// The task sheet's rows, to the bar. `open` opens the sheet; otherwise the
+// bar only refreshes it when it is already showing.
+function showTasks(open = false) {
+  const view = book(() => tasks.view());
+  if (!view) return;
+  // Reasons are SkyFall's own sentences, shown in the person's language.
+  for (const list of Object.values(view))
+    for (const row of list)
+      if (typeof row.reason === "string") row.reason = tr(row.reason);
+  ui("tasks", { open, ...view });
+}
+// The sheet's buttons (the bar's "task" message). Each names one task; none
+// approves anything. Resume of a paused task is the person's Carry on.
+function taskAction(act, id) {
+  if (act === "list") return showTasks(true);
+  const task = book(() => tasks.find(id));
+  if (!task) return showTasks();
+  const working = task === tasks.current && busy;
+  if (act === "stop" || act === "cancel") {
+    if (working) personStop();
+    else book(() => tasks.stop(id));
+    backgroundWork.delete(task);
+  } else if (act === "pause") {
+    if (working) stop(trace("Paused · You paused this task."));
+    else book(() => tasks.pause(id));
+  } else if (act === "resume") {
+    const back = book(() => tasks.resume(id));
+    if (back?.carry) {
+      if (task.restored)
+        end(
+          "note",
+          tr(
+            "Type what you were doing, and SkyFall will carry on from where it stopped. It looks first and asks before it changes anything.",
+          ),
+        );
+      else if (task === tasks.current && !busy) {
+        request = task.objective;
+        carryOn("carry");
+      } else
+        end("note", tr("SkyFall can carry on only the last task you paused."));
+    } else if (back?.ok) setImmediate(drain);
+  } else if (act === "up" || act === "down")
+    book(() => tasks.move(id, act === "up" ? -1 : 1));
+  showTasks();
 }
 function windowFor(file, options) {
   const win = new BrowserWindow({
@@ -4397,6 +4580,11 @@ function emergencyStop() {
   // every key and button SkyFall held is let go (LEASE-6).
   // That includes freeing the pointer, whatever pinned it.
   inputLease.revoke("emergency");
+  // Then the whole queue (Phase 7A, QUEUE-6): every running, waiting and
+  // background task is cancelled, and nothing begins again in this tick.
+  book(() => tasks.cancelAll("Stopped."));
+  backgroundWork.clear();
+  setImmediate(() => tasks.reopen());
   const done = perf.start("stop.emergency");
   claude.cancel();
   claude.cancelLogin();
@@ -4521,6 +4709,9 @@ else
     quietly(() => {
       marks().recover();
       restartNotice = marks().latest().ok;
+      // Tasks that were waiting or running come back to the task list as
+      // paused (Phase 7A). None of them starts: they hold no words.
+      tasks.restore(marks().waiting());
     });
     // Milliseconds since the process started.
     perf.record("startup.ready", perf.now());

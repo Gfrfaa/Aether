@@ -475,7 +475,7 @@ eachPlatform(
 );
 
 eachPlatform(
-  "only one task controls the desktop: a new request cancels the old first",
+  "only one task controls the desktop: a second request waits its turn (7A)",
   async (t, platform) => {
     const held = Promise.withResolvers();
     const started = Promise.withResolvers();
@@ -494,17 +494,145 @@ eachPlatform(
     await started.promise;
     const old = main.created[0].task;
     assert.equal(old.controlling, true);
-    const second = main.command("scroll up");
-    // The old one was cancelled before the new one was made.
-    assert.equal(old.status, "CANCELLED");
-    assert.equal(main.created.length, 2);
-    assert.equal(main.tasks.current, main.created[1].task);
+    main.command("scroll up");
+    // The running task is not cancelled: the new one queues behind it
+    // (QUEUE-1) and nothing of it has run.
+    assert.equal(old.status, "EXECUTING");
+    assert.equal(main.tasks.current, old);
+    const [queued] = main.tasks.waiting();
+    assert.equal(queued.objective, "scroll up");
+    assert.equal(queued.lane, "foreground");
+    assert.deepEqual(driver.log.scrolls, [600]);
     held.resolve();
-    await Promise.all([first, second]);
-    await untilEnded(main);
-    assert.equal(old.status, "CANCELLED");
-    assert.equal(main.created[1].task.status, "COMPLETED");
+    await first;
+    // When the first one ends, the queued one begins as itself, after the
+    // person has been quiet (the lease's wait), and runs.
+    for (let i = 0; i < 200 && queued.status !== "COMPLETED"; i++)
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.equal(old.status, "COMPLETED");
+    assert.equal(queued.status, "COMPLETED");
+    assert.equal(main.tasks.current, queued);
     assert.deepEqual(driver.log.scrolls, [600, -600]);
+  },
+);
+
+eachPlatform(
+  "a queued task waits for the lease while the person types, and the pill says so",
+  async (t, platform) => {
+    const held = Promise.withResolvers();
+    const started = Promise.withResolvers();
+    let calls = 0,
+      typing = false;
+    const driver = desk({
+      typing: () => typing,
+      scroll: async (dy) => {
+        driver.log.scrolls.push(dy);
+        if (calls++ === 0) {
+          started.resolve();
+          await held.promise;
+        }
+      },
+    });
+    const main = loadMain(t, { platform, driver });
+    const first = main.command("scroll down");
+    await started.promise;
+    main.command("scroll up");
+    const [queued] = main.tasks.waiting();
+    held.resolve();
+    await first;
+    // The person starts typing before the queued task begins.
+    typing = true;
+    const said = () =>
+      main.sent.some(
+        ([channel, name, text]) =>
+          channel === "ui" &&
+          name === "status" &&
+          text === "Waiting until you stop typing…",
+      );
+    for (let i = 0; i < 200 && !said(); i++)
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.ok(said(), "the pill says it is waiting");
+    // Nothing was sent while they typed.
+    assert.deepEqual(driver.log.scrolls, [600]);
+    assert.notEqual(queued.status, "COMPLETED");
+    typing = false;
+    for (let i = 0; i < 300 && queued.status !== "COMPLETED"; i++)
+      await new Promise((resolve) => setTimeout(resolve, 10));
+    assert.equal(queued.status, "COMPLETED");
+    assert.deepEqual(driver.log.scrolls, [600, -600]);
+  },
+);
+
+test("a queued task's batches take the lease with wait; the person's own don't", () => {
+  const source = fs.readFileSync(
+    path.join(__dirname, "../app/main.js"),
+    "utf8",
+  );
+  assert.match(source, /options\.wait === true \|\| queuedEpoch === epoch/);
+  assert.match(source, /queuedEpoch = queued \? epoch : undefined;/);
+  // The give-up after 30 s and the takeover pause are the lease's own
+  // (test/lease.test.js) and execute()'s check, unchanged.
+  assert.match(source, /throw Error\("Paused · You took control"\)/);
+});
+
+test("the emergency stop revokes the lease, then cancels the whole queue", () => {
+  const source = fs.readFileSync(
+    path.join(__dirname, "../app/main.js"),
+    "utf8",
+  );
+  const body = source.slice(source.indexOf("function emergencyStop()"));
+  const fn = body.slice(0, body.indexOf("\n}\n"));
+  const revoke = fn.indexOf('inputLease.revoke("emergency")');
+  const all = fn.indexOf('tasks.cancelAll("Stopped.")');
+  assert.ok(revoke >= 0 && all > revoke);
+  assert.match(fn, /backgroundWork\.clear\(\);/);
+  assert.match(fn, /setImmediate\(\(\) => tasks\.reopen\(\)\)/);
+});
+
+eachPlatform(
+  "a device question runs alongside a running task; the emergency stop ends every queued task",
+  async (t, platform) => {
+    const held = Promise.withResolvers();
+    const started = Promise.withResolvers();
+    let calls = 0;
+    const driver = desk({
+      scroll: async (dy) => {
+        driver.log.scrolls.push(dy);
+        if (calls++ === 0) {
+          started.resolve();
+          await held.promise;
+        }
+      },
+    });
+    const main = loadMain(t, { platform, driver });
+    const first = main.command("scroll down");
+    await started.promise;
+    const old = main.created[0].task;
+    // A device question is background work: it runs now, beside the task,
+    // and never touches its record or the lease.
+    main.command("memory usage");
+    const side = () =>
+      [...main.tasks.queue, ...main.tasks.finished].find(
+        (task) => task.lane === "background",
+      );
+    for (let i = 0; i < 100 && !side()?.done; i++)
+      await new Promise((resolve) => setTimeout(resolve, 5));
+    assert.equal(side()?.status, "COMPLETED");
+    assert.equal(old.status, "EXECUTING");
+    // Two more requests queue behind the running task.
+    main.command("scroll up");
+    main.command("scroll left");
+    assert.equal(main.tasks.waiting().length, 2);
+    const waiting = main.tasks.waiting();
+    main.hooks.emergencyStop();
+    for (const task of [old, ...waiting])
+      assert.equal(task.status, "CANCELLED");
+    held.resolve();
+    await first;
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    // Nothing that was queued ran after the stop.
+    assert.deepEqual(driver.log.scrolls, [600]);
+    assert.deepEqual(main.tasks.waiting(), []);
   },
 );
 

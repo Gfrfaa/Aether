@@ -190,6 +190,24 @@ function stopCommand(input, language = "auto") {
   )
     return { action: "stop" };
 }
+// "Tasks" opens the task list (Phase 7A). Handled here, never by a model,
+// and never a desktop step. Korean and Chinese spellings too.
+const tasksWords = new Set([
+  "tasks",
+  "my tasks",
+  "show tasks",
+  "show my tasks",
+  "task list",
+  "show the task list",
+  "작업",
+  "작업 목록",
+  "任务",
+  "任务列表",
+]);
+function tasksCommand(input) {
+  if (typeof input !== "string") return false;
+  return tasksWords.has(spoken(input).replace(/[。！？]+$/u, ""));
+}
 function hindiStep(input, language, platform) {
   if (!hindiLanguage(language)) return;
   const command = hindiCommands.get(hindi(input));
@@ -576,6 +594,7 @@ module.exports = {
   normalizeShortcut,
   LocalCommands,
   stopCommand,
+  tasksCommand,
   deviceQuestion,
   programs,
   folders,

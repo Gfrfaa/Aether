@@ -91,7 +91,7 @@ test("every IPC handler in main.js checks its sender", () => {
     "utf8",
   );
   const handlers = [...source.matchAll(/ipcMain\.(on|handle)\("([^"]+)"/g)];
-  assert.equal(handlers.length, 13, "found " + handlers.length);
+  assert.equal(handlers.length, 14, "found " + handlers.length);
   for (const { 2: name, index } of handlers) {
     // The check comes first: within the handler's first few lines.
     const body = source.slice(index).split("\n").slice(0, 5).join("\n");
@@ -119,4 +119,20 @@ test("the tray menu checks the frame as well as the window", () => {
   assert.equal(menu.length, 2);
   for (const [, line] of menu)
     assert.match(line, /fromWindow\(event, this\.menu\)/);
+});
+
+test("the task sheet's handler checks the bar, the act and the id first", () => {
+  const source = fs.readFileSync(
+    path.join(__dirname, "..", "app", "main.js"),
+    "utf8",
+  );
+  const start = source.indexOf('ipcMain.on("task"');
+  const body = source.slice(start, source.indexOf("\n});\n", start));
+  assert.match(
+    body,
+    /if \(!fromBar\(event\) \|\| !taskActs\.includes\(act\)\) return;/,
+  );
+  assert.match(body, /typeof id !== "string" \|\| id\.length > 64/);
+  // Nothing on it approves: no review, permission or approval call.
+  assert.doesNotMatch(body, /approve|review|permission/i);
 });

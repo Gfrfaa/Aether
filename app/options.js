@@ -25,6 +25,12 @@ const options = {
   // hours. 24 when unset.
   checkpointHours: (value) =>
     Number.isInteger(value) && value >= 1 && value <= 168,
+  // The task queue (Phase 7A, app/task.js queueLimits): how many background
+  // tasks run together (1 to 8, 3 when unset) and how many requests to
+  // Claude may be in flight (1 to 4, 2 when unset).
+  queueBackground: (value) =>
+    Number.isInteger(value) && value >= 1 && value <= 8,
+  queueClaude: (value) => Number.isInteger(value) && value >= 1 && value <= 4,
   // Whether replies are said aloud (app/speak.js): never, when the request
   // was spoken, or always. And which Windows voice says them ("" picks one).
   speak: (value) => ["off", "voice", "always"].includes(value),
