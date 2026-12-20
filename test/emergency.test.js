@@ -890,6 +890,34 @@ test("an interruption from another window, or for an old reply, changes nothing"
   assert.equal(shown(main).at(-1), "speaking");
 });
 
+test("an interruption, current or stale, approves, answers and starts nothing", async (t) => {
+  let approvals = 0,
+    asked = 0;
+  const { main, say } = await speaking(t, {
+    script: async () => {
+      asked++;
+      return "Done";
+    },
+    approve: async () => {
+      approvals++;
+      return false;
+    },
+  });
+  const before = main.sent.length;
+  main.send("spoke", say.id, "interrupted", 40);
+  main.send("spoke", say.id, "interrupted");
+  main.send("spoke", say.id + 1, "interrupted");
+  await settle();
+  await settle();
+  assert.equal(approvals, 0);
+  assert.equal(asked, 0, "no request reached the AI");
+  const after = main.sent.slice(before);
+  assert.ok(
+    !after.some(([c, name]) => c === "ui" && ["busy", "review"].includes(name)),
+    "nothing was started or asked",
+  );
+});
+
 test("an interruption only ends speech: it can't approve, answer or start anything", () => {
   const source = fs.readFileSync(
     path.join(__dirname, "..", "app", "main.js"),
