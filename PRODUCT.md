@@ -469,11 +469,39 @@ Aether checks the Windows Shell notification state before the bar takes focus. I
 | **BAR-1** | **Stop** is in the same place whenever Aether is listening, working, recording or waiting.                                                                                                                             |
 | **BAR-2** | The bar says what it’s doing, but never shows the words it’s typing.                                                                                                                                                   |
 | **BAR-3** | It gives the keyboard back to the window you came from before it acts there. Windows needs a moment for that, which isn’t you taking over. Aether waits for it briefly, and stops if another window gets the keyboard. |
-| **BAR-4** | It hides itself while Aether looks at the screen or clicks below it, and then comes back. If you hid it, it stays hidden.                                                                                              |
+| **BAR-4** | It hides itself while Aether looks at the screen or clicks below it, and then comes back. If you hid it, it stays hidden. While it is out of the way for a task, the [working indicator](#the-working-indicator) stands in its place. |
 | **BAR-5** | The bar can’t approve anything. Questions have their own window.                                                                                                                                                       |
 | **BAR-6** | If something goes wrong, your request is kept, so you don’t have to say it again.                                                                                                                                      |
 | **BAR-7** | Everything in it works with the keyboard and has a name for screen readers.                                                                                                                                            |
 | **BAR-8** | The bar, the pointer and questions stay above other windows, also above a full-screen one and the taskbar.                                                                                                             |
+
+### The working indicator
+
+While Aether works, the bar steps out of the way so it is not in a picture of the screen and not under a click (BAR-4). So the bar never seems to vanish, a small glass strip stays where it hangs: a slow light and a turning circle, the state in Aether's own words (**Working**, **Waiting for you** or **Paused**), the step count when the plan has one, and the keys of the emergency stop, such as `Ctrl + Alt + Shift + S stops`. It is a sign, not a control: clicks go through it to the app under it, and it never takes the keyboard. With Windows animations off, nothing crosses the glass and the circle steps slowly. When the bar comes back (a question, the task ends) the strip goes.
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="design/screens/pill-working.jpg" width="280" alt="Working, with the pill out of the way"><br>Working<br><code>pill-working</code></td>
+<td align="center" width="33%"><img src="design/screens/pill-working-waiting.jpg" width="280" alt="Working, waiting for you"><br>Waiting for you<br><code>pill-working-waiting</code></td>
+<td align="center" width="33%"><img src="design/screens/pill-working-paused.jpg" width="280" alt="Working, paused"><br>Paused<br><code>pill-working-paused</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/pill-working-still.jpg" width="280" alt="Working with reduced motion"><br>Reduced motion<br><code>pill-working-still</code></td>
+</tr>
+</table>
+
+| Rule       | What must stay true |
+| ---------- | ------------------- |
+| **WORK-1** | It shows only while a task is in progress (a request, input being sent or a question open) and the bar is not on screen. When the bar is visible, the bar shows the state itself. |
+| **WORK-2** | It says only fixed words: Working, Waiting for you or Paused, the step count when the plan has one, and the stop keys. Never text from the screen, the words being typed or anything a model wrote. With no emergency stop registered it names no keys rather than guess. |
+| **WORK-3** | It never takes the keyboard or focus: its window can't be focused, isn't in the taskbar or Alt + Tab and is shown without activating. |
+| **WORK-4** | Clicks go through it. Its window ignores the mouse, and the refusal of input inside Aether's own windows passes over it, as over the parked bar and the pointer; any other visible Aether window still refuses. A click is never moved or retried because of it. |
+| **WORK-5** | It is not in any picture Aether takes, or anyone else's: Windows leaves it out (content protection). Where Windows can't confirm that for its window, it hides for the moment each picture is taken and comes back after. |
+| **WORK-6** | It hangs at the bar's place, on the bar's display, inside the work area, above full-screen apps and the taskbar. A bar whose display went away brings it to the main display. |
+| **WORK-7** | There is one at most. The task ending, Stop, the emergency stop and quitting destroy it; a window that can't be made leaves the task as it was. |
+| **WORK-8** | It has no Stop button, because nothing in it can be clicked. Stop stays on the bar, Esc and the emergency stop keys it names. |
+
+**Code and tests.** [working.js](app/working.js) (the window, its place and its words), [working.html](app/working.html), [working-page.js](app/working-page.js), [working-preload.js](app/working-preload.js) (one channel, main to page), [working.css](app/working.css); `main.js` wires it in `stateChanged()`, `media()`, `overOwnWindow()`, `stop()`, `finish()` and `cleanup()`. [test/working.test.js](test/working.test.js), [test/working-wiring.test.js](test/working-wiring.test.js). Not measured on Windows yet ([LAPTOP](docs/overnight/LAPTOP.md) rows 104 to 106).
 
 ### Windows pill
 

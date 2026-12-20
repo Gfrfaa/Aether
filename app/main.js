@@ -150,6 +150,7 @@ const {
   watchActiveWindow,
 } = require("./visibility");
 const { Pointer, Unseen } = require("./pointer");
+const { Working } = require("./working");
 const { Guard, needsReview, mutates } = require("./controls/guard");
 const { cost } = require("./controls/cost");
 const {
@@ -575,6 +576,8 @@ function stateChanged() {
     try {
       const state = interfaceState();
       if (bar && !bar.isDestroyed()) toBar("state", state);
+      // The working indicator (WORK-2): only while a task is in progress.
+      working?.update(state, busy || executing !== undefined || reviewing());
     } catch {
       perf.record("ui.state.failed", 1);
     }
@@ -2682,6 +2685,7 @@ function stop(message = "") {
   closeLabelWorker();
   voice = busy = holding = false;
   spokenRequest = false;
+  working?.close();
   visibility?.restore();
   presence?.setToolTip("Aether");
   globalShortcut.unregister("Escape");
@@ -2776,6 +2780,7 @@ function finish(message, kind = "done") {
   }
   guard.reset(numbers.active);
   restPointer();
+  working?.close();
   visibility?.restore();
   presence?.setToolTip(voice ? listeningTip() : "Aether");
   disarm();
@@ -2900,7 +2905,9 @@ function media(kind, arg) {
     if (held) keepOut("capture");
     return result;
   };
-  const taken = unseen && kind !== "record" ? unseen.read(take) : take();
+  const read = () => (unseen && kind !== "record" ? unseen.read(take) : take());
+  // The working indicator stays out of the picture too (WORK-5).
+  const taken = working ? working.look(read) : read();
   return taken.finally(done);
 }
 // The app in front can change while a picture is taken. It is looked at
@@ -3704,7 +3711,9 @@ function pointerGrid(area, point) {
 function overOwnWindow(point) {
   if (!point) return;
   for (const win of BrowserWindow?.getAllWindows?.() ?? []) {
-    if (win === bar || win === overlay) continue;
+    // The working indicator is click-through (WORK-4): a click there lands
+    // on the app under it, so it is passed over like the parked bar.
+    if (win === bar || win === overlay || working?.owns(win)) continue;
     if (win.isDestroyed() || !win.isVisible()) continue;
     const b = win.getBounds();
     if (
@@ -6122,6 +6131,9 @@ function windowFor(file, options) {
 // screen sharing, any open approval (its signal aborts) and a pointer still
 // pinned for a click. Nothing from the cancelled task can act afterwards.
 let emergency;
+// The working indicator (app/working.js): one window, made while a task runs
+// with the bar parked, destroyed when it ends.
+let working = null;
 // When the stop keys aren't the ones chosen, the bar says so the next time it
 // opens, once per start and again only if they change.
 let stopWarning = null,
@@ -6401,6 +6413,7 @@ function cleanup() {
   quietly(() => inputLease.revoke("quit"));
   quietly(() => numbers.clear());
   quietly(() => guard.reset());
+  quietly(() => working?.close());
   epoch++;
   // A share that is still being answered gets nothing, and the bar lets go
   // of the screen if it is still there.
@@ -6547,6 +6560,34 @@ else
     // After mail() has sent what waited for the first load.
     bar.webContents.on("did-finish-load", barLoaded);
     visibility = new Visibility(bar);
+    if (!waylandOnly) {
+      working = new Working({
+        create: (options) =>
+          windowFor("working", {
+            ...options,
+            ...(mac ? { type: "panel" } : type),
+            webPreferences: {
+              preload: path.join(__dirname, "working-preload.js"),
+              sandbox: true,
+              contextIsolation: true,
+              backgroundThrottling: false,
+            },
+          }),
+        screen,
+        barBounds: () => bar.getBounds(),
+        tr,
+        keys: () => {
+          const keys = stopStatus().shortcut;
+          return keys ? spell(keys) : null;
+        },
+        leftOut: (win) =>
+          process.platform === "win32" &&
+          driver.leftOut?.(win.getNativeWindowHandle()) === true,
+      });
+      working.bar(bar.isVisible());
+      bar.on("show", () => working.bar(true));
+      bar.on("hide", () => working.bar(false));
+    }
     if (waylandOnly)
       bar.on("blur", () => {
         previous = undefined;

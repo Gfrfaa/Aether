@@ -257,6 +257,24 @@ stateDiagram-v2
 2. A step that still asks shows the usual question; the indicator stays.
 3. **No / failure.** A no, a failed step, a takeover, sleep or the time limit ends the mode; the pill says why and how many steps ran and were sent. Stop on the pill ends it at once and stops the task.
 
+### Working, with the bar out of the way
+
+Screens: `pill-working`, `pill-working-waiting`, `pill-working-paused`, `pill-working-still`.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Hidden
+  Hidden --> Showing: a task runs and the bar steps aside (a picture, a click under it)
+  Showing --> Hidden: the bar comes back (a question, you open it)
+  Showing --> Showing: Working, Waiting for you or Paused, step n of m
+  Showing --> [*]: the task ends, Stop, emergency stop, quit (destroyed)
+  Hidden --> [*]: the task ends (destroyed)
+```
+
+1. You ask for something. While Aether looks at the screen or clicks where the pill hangs, the pill steps aside and the strip appears in its place: `Working · Step 2 of 4` over `Ctrl + Alt + Shift + S stops`.
+2. A question opens in its own window and the pill comes back; the strip goes. If the pill is away while it waits, the strip says `Waiting for you` and stays still.
+3. **No / failure.** Stop, the emergency keys, a failure or quitting ends the task and the strip with it. A click where the strip is lands on the app under it. A window that can't be made shows nothing and the task carries on. With animations off, `pill-working-still`.
+
 ### Marks on the screen
 
 | Mark | Used for | Screen |

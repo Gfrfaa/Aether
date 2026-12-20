@@ -1,4 +1,6 @@
 const korean = {
+  // The working indicator (WORK-1 to WORK-8).
+  "{keys} stops": "{keys}로 중지",
   // Autonomous mode (AUTO-1 to AUTO-9).
   "Autonomous mode ended: time is up.":
     "자율 모드가 끝났습니다: 시간이 다 됐습니다.",
@@ -1860,6 +1862,8 @@ const korean = {
 };
 
 const simplifiedChinese = {
+  // The working indicator (WORK-1 to WORK-8).
+  "{keys} stops": "按 {keys} 停止",
   // Autonomous mode (AUTO-1 to AUTO-9).
   "Autonomous mode ended: time is up.": "自主模式已结束：时间到了。",
   "Autonomous mode ended: you stopped it.": "自主模式已结束：你停止了它。",
@@ -3659,6 +3663,8 @@ const simplifiedChinese = {
 };
 
 const traditionalChinese = {
+  // The working indicator (WORK-1 to WORK-8).
+  "{keys} stops": "按 {keys} 停止",
   // Autonomous mode (AUTO-1 to AUTO-9).
   "Autonomous mode ended: time is up.": "自主模式已結束：時間到了。",
   "Autonomous mode ended: you stopped it.": "自主模式已結束：你停止了它。",

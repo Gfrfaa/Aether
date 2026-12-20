@@ -2,14 +2,14 @@
 
 # Every screen
 
-190 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+194 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
 - [Permissions](#permissions) (5)
 - [Practice](#practice) (5)
 - [The bar](#the-bar) (11)
-- [The Windows pill](#the-windows-pill) (54)
+- [The Windows pill](#the-windows-pill) (58)
 - [Asking first](#asking-first) (21)
 - [On screen marks](#on-screen-marks) (4)
 - [Settings](#settings) (35)
@@ -395,6 +395,30 @@
 `pill-autonomous-stopped` · Windows · Stop ends it at once; nothing more is sent.
 
 <img src="screens/pill-autonomous-stopped.jpg" width="500" alt="Autonomous mode ended by Stop" />
+
+### Working, with the pill out of the way
+
+`pill-working` · Windows · While Aether clicks or looks at the screen the pill steps aside. A glass strip stays in its place with a slow light, the state and the stop keys. Clicks go through it, and it is left out of every picture Aether takes.
+
+<img src="screens/pill-working.jpg" width="500" alt="Working, with the pill out of the way" />
+
+### Working, waiting for you
+
+`pill-working-waiting` · Windows · A question is open in its own window. The strip says so and stays still.
+
+<img src="screens/pill-working-waiting.jpg" width="500" alt="Working, waiting for you" />
+
+### Working, paused
+
+`pill-working-paused` · Windows · The task is held. The strip says Paused and the keys that stop it. Carry on is in the pill, never here.
+
+<img src="screens/pill-working-paused.jpg" width="500" alt="Working, paused" />
+
+### Working with reduced motion
+
+`pill-working-still` · Windows · Windows animations off: no light crosses the glass and the circle steps slowly.
+
+<img src="screens/pill-working-still.jpg" width="500" alt="Working with reduced motion" />
 
 ### Watching how you do it
 
