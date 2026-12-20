@@ -311,7 +311,7 @@ Approve: yes / no / change
 
 ### Set up
 
-`settings-setup` · Every setup item, each done, missing, optional or not available yet.
+`settings-setup` · Every setup item, each done, missing, optional or not available yet. New in group 9b: the **Claude models** row (fast haiku, standard sonnet, strongest opus, "To be checked on the laptop" until the probe confirms them).
 
 ![](../../design/screens/settings-setup.jpg)
 

@@ -146,3 +146,13 @@ In build order. O = Opus, S = Sonnet. Owner questions Q5 to Q24 are in docs/over
 - [x] K6 · Tool servers on Settings › Set up: list, Turn off or on, Remove (asks first); read-only mark typed in the bar (Claude, 2026-12-20; untested on Windows)
 - [ ] Laptop row 82: one harmless local server added, a call allowed and one refused, Stop during a call
 - [ ] Extra, deferred: tools with list or nested inputs, server resources and prompts, the HTTP transport, Korean and Chinese typed words, a per-tool read-only switch on the Set up page
+
+## Group 9b · Warm Claude process, model choice, look-ahead (D17 step 5, D18, D19; PRODUCT.md WARM, TIER, AHEAD)
+
+- [x] R8 · Warm spare (`ClaudeCode.warm`, `openRound`/`send`, `dropSpare`; `wakeClaude` in main.js; resource kind `claude-spare`; `warmMinutes`). Documented streaming input mode read 2026-12-20 (DECISIONS D18). Fakes only; untested on Windows and with a real Claude Code
+- [x] R7, part · Model tiers by local rules (`app/model-choice.js`, `brainTier`), aliases from the docs; Setup row "Claude models · To be checked on the laptop". Escalation on an invalid reply is not built (only "strongest after two failed plans")
+- [x] R9 · Look-ahead drafts (`app/lookahead.js`, `ClaudeClient.startDraft`, `judge().checked`, `lookAhead`); off while screenshots are on
+- [x] Probe: `scripts/claude-probe.js --tier <tier>` and `--warm`
+- [ ] Laptop rows 47 and 48: each alias answers (then fill `confirmedModels`); first action with and without the spare; no `claude` in Task Manager 5 minutes after the pill closed and after Aether is ended from Task Manager
+- [ ] Laptop row 49: gap between batches with and without look-ahead on three tasks, and the discard rate
+- [ ] Settings rows for `warmMinutes`, `brainTier` and `lookAhead` (U1; drawn first)
