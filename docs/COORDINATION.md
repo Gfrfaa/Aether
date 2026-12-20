@@ -39,6 +39,7 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 | Agent  | Files or area                                                                                                                                    | Since      | Task                                                       |
 | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------ | ---------- | ---------------------------------------------------------- |
 | Codex  | app/settings.*, app/settings-window.js, app/bar.css, app/i18n.js, test/settings-window.test.js, PRODUCT.md (Settings)                            | 2026-12-20 | Phase 2D Windows Settings renderer.                        |
+| Claude | app/glass.js, app/glass.css, app/bar-glass.js, app/bar.css, app/ui.css, app/controls/review.*, app/settings.html, app/wave.js, assets/*, docs/icon.svg, PRODUCT.md (look) | 2026-12-20 | Restyle steps 1-4 (liquid glass, glass bead mark). Codex is out of usage, so its bar.css/settings claim is covered here. |
 | Claude | app/main.js (voice session, finish), app/speak.js, app/task.js, app/verify.js, app/recovery.js, speech clients, PRODUCT.md (Voice, Asking first) | 2026-12-20 | Phase 3C/3D review fixes, then Phase 4A honest completion. |
 
 ## UI ownership (owner, 2026-12-20: "Give ui to codex")
