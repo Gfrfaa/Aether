@@ -345,6 +345,8 @@ function loadMain(
     "talk",
     "inputLease",
     "runBatch",
+    "release",
+    "handBack",
   ];
   const inside = names
     .map(
@@ -361,6 +363,7 @@ function loadMain(
       ' if (typeof captureTimeout !== "undefined") captureTimeout = ms; },' +
       " setConfig: (next) => (config = { ...config, ...next })," +
       " now: () => ({ busy, voice, executing, live })," +
+      " holding: () => holding, setHolding: (value) => (holding = value)," +
       " aim: () => aim," +
       " setOverlay: (window) => (overlay = window)," +
       " setHotkey: (value) => (hotkey = value)," +

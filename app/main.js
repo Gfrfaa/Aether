@@ -1792,10 +1792,17 @@ let handedBack = -Infinity;
 const rested = () => delay(Math.max(0, handedBack + 250 - performance.now()));
 function handBack() {
   if (!holding) return;
+  const was = holding;
   holding = false;
   if (!bar || bar.isDestroyed() || !bar.isFocused()) return;
   handedBack = performance.now();
-  withKeyboard((input) => letGo(bar, previous, input.focus));
+  // Refused while someone else holds the lease: the bar still has the
+  // keyboard, so the next hand-back tries again.
+  if (
+    withKeyboard((input) => letGo(bar, previous, input.focus)) ===
+    keyboardRefused
+  )
+    holding = was;
 }
 // People can click the bar between two spoken requests. Nothing is running then,
 // so it isn't a takeover. The bar keeps the keyboard until they speak again. If
@@ -1832,18 +1839,24 @@ async function release() {
       window = input.focus?.(target) ? target : undefined;
     }),
   );
+  // The keyboard is still in the bar, so the request must not go on as if
+  // it reached the person's window.
+  if (forced === keyboardRefused)
+    throw Error("Paused · Another action is pending.");
   return { forced, window };
 }
 // Giving the keyboard back from SkyFall's own bar to the window people came
 // from is a focus change, so it needs the lease for that moment (LEASE-1).
 // The person just used the bar, so it doesn't wait for them. While a batch
-// holds the lease the bar has nothing to give back, and nothing happens.
+// holds the lease nothing happens, and the caller is told so: it returns
+// `keyboardRefused`, never a result that looks like a hand-back.
+const keyboardRefused = Symbol("keyboard refused");
 function withKeyboard(fn) {
   let input;
   try {
     input = inputLease.tryAcquire({ purpose: "keyboard back" });
   } catch {
-    return false;
+    return keyboardRefused;
   }
   try {
     return fn(input);

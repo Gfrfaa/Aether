@@ -406,3 +406,37 @@ for (const [why, end] of [
     assert.deepEqual(order(), ["move", "pin", "unpin"]);
     assert.equal(main.inside.inputLease.state().held, false);
   });
+
+// While someone else holds the lease the bar can't give the keyboard back.
+// That is never silent: the hand-back is tried again, and a request that
+// needs the keyboard pauses instead of going on.
+test("a hand-back refused by the lease is kept for the next try", async (t) => {
+  const driver = windowsDesk();
+  const focused = [];
+  driver.focus = (target) => (focused.push(target), true);
+  const main = loadMain(t, { platform: "win32", driver });
+  main.bar.focused = true;
+  main.bar.blur = () => {};
+  main.inside.setHolding(true);
+  const other = main.inside.inputLease.tryAcquire({ purpose: "other" });
+  main.inside.handBack();
+  assert.equal(main.inside.holding(), true);
+  other.release("finished");
+  main.inside.handBack();
+  assert.equal(main.inside.holding(), false);
+});
+
+test("a release refused by the lease pauses instead of carrying on", async (t) => {
+  const driver = windowsDesk();
+  driver.focus = () => true;
+  const main = loadMain(t, { platform: "win32", driver });
+  main.bar.focused = true;
+  main.bar.blur = () => {};
+  const other = main.inside.inputLease.tryAcquire({ purpose: "other" });
+  await assert.rejects(main.inside.release(), {
+    message: "Paused · Another action is pending.",
+  });
+  other.release("finished");
+  const result = await main.inside.release();
+  assert.equal(typeof result.forced, "boolean");
+});
