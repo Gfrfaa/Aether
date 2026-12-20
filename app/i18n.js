@@ -1,4 +1,27 @@
 const korean = {
+  Tasks: "작업",
+  Running: "실행 중",
+  Waiting: "대기 중",
+  Scheduled: "예약됨",
+  Finished: "완료됨",
+  Up: "위로",
+  Down: "아래로",
+  Pause: "일시 중지",
+  "No tasks.": "작업이 없습니다.",
+  "A task from before SkyFall restarted": "SkyFall을 다시 시작하기 전의 작업",
+  "{count} queued": "{count}개 대기 중",
+  "SkyFall can carry on only the last task you paused.":
+    "SkyFall은 마지막으로 일시 중지한 작업만 이어서 할 수 있습니다.",
+  "Paused · You paused this task.": "일시 중지 · 이 작업을 일시 중지했습니다.",
+  "Paused · Enough requests to Claude are in flight. Try again in a moment.":
+    "일시 중지 · Claude에 보낸 요청이 이미 충분히 진행 중입니다. 잠시 후 다시 시도하세요.",
+  "Paused · SkyFall restarted.": "일시 중지 · SkyFall이 다시 시작되었습니다.",
+  "Waiting for you · This needs the mouse and keyboard.":
+    "기다리는 중 · 이 작업에는 마우스와 키보드가 필요합니다.",
+  "Done.": "완료했습니다.",
+  "The task failed.": "작업에 실패했습니다.",
+  "Replaced by a new request.": "새 요청으로 바뀌었습니다.",
+  "Paused · You took control": "일시 중지 · 직접 조작하셨습니다",
   "Waiting until you stop typing…": "입력을 멈출 때까지 기다리는 중…",
   "Waiting until you let go of the mouse…":
     "마우스 버튼을 놓을 때까지 기다리는 중…",
@@ -979,6 +1002,28 @@ const korean = {
 };
 
 const simplifiedChinese = {
+  Tasks: "任务",
+  Running: "正在运行",
+  Waiting: "等待中",
+  Scheduled: "已计划",
+  Finished: "已完成",
+  Up: "上移",
+  Down: "下移",
+  Pause: "暂停",
+  "No tasks.": "没有任务。",
+  "A task from before SkyFall restarted": "SkyFall 重新启动前的任务",
+  "{count} queued": "{count} 个排队中",
+  "SkyFall can carry on only the last task you paused.":
+    "SkyFall 只能继续你最后暂停的任务。",
+  "Paused · You paused this task.": "已暂停 · 你暂停了这个任务。",
+  "Paused · Enough requests to Claude are in flight. Try again in a moment.":
+    "已暂停 · 发给 Claude 的请求已经够多了。请稍后再试。",
+  "Paused · SkyFall restarted.": "已暂停 · SkyFall 已重新启动。",
+  "Waiting for you · This needs the mouse and keyboard.":
+    "等你处理 · 这需要鼠标和键盘。",
+  "Done.": "完成。",
+  "The task failed.": "任务失败。",
+  "Replaced by a new request.": "已被新的请求取代。",
   "Waiting until you stop typing…": "正在等你停止打字…",
   "Waiting until you let go of the mouse…": "正在等你松开鼠标…",
   "Waiting until you stop moving the mouse…": "正在等你停止移动鼠标…",
@@ -1951,6 +1996,28 @@ const simplifiedChinese = {
 };
 
 const traditionalChinese = {
+  Tasks: "任務",
+  Running: "正在執行",
+  Waiting: "等待中",
+  Scheduled: "已排程",
+  Finished: "已完成",
+  Up: "上移",
+  Down: "下移",
+  Pause: "暫停",
+  "No tasks.": "沒有任務。",
+  "A task from before SkyFall restarted": "SkyFall 重新啟動前的任務",
+  "{count} queued": "{count} 個排隊中",
+  "SkyFall can carry on only the last task you paused.":
+    "SkyFall 只能繼續你最後暫停的任務。",
+  "Paused · You paused this task.": "已暫停 · 你暫停了這個任務。",
+  "Paused · Enough requests to Claude are in flight. Try again in a moment.":
+    "已暫停 · 傳給 Claude 的請求已經夠多了。請稍後再試。",
+  "Paused · SkyFall restarted.": "已暫停 · SkyFall 已重新啟動。",
+  "Waiting for you · This needs the mouse and keyboard.":
+    "等你處理 · 這需要滑鼠和鍵盤。",
+  "Done.": "完成。",
+  "The task failed.": "任務失敗。",
+  "Replaced by a new request.": "已被新的請求取代。",
   "Waiting until you stop typing…": "正在等你停止打字…",
   "Waiting until you let go of the mouse…": "正在等你放開滑鼠…",
   "Waiting until you stop moving the mouse…": "正在等你停止移動滑鼠…",

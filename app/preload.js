@@ -114,6 +114,8 @@ function noticeTime(value) {
   );
 }
 
+const taskActs = ["list", "stop", "cancel", "pause", "resume", "up", "down"];
+
 contextBridge.exposeInMainWorld("sky", {
   on: (name, fn) => {
     if (["ui", "mark", "clear"].includes(name))
@@ -132,6 +134,19 @@ contextBridge.exposeInMainWorld("sky", {
   send: (name, ...args) => {
     if (name === "spoke") {
       if (spokeShape(args)) ipc.send("spoke", ...args);
+      return;
+    }
+    // The task sheet's buttons (Phase 7A): one act and a task id, nothing
+    // else. main.js checks them again.
+    if (name === "task") {
+      const [act, id] = args;
+      if (
+        args.length === 2 &&
+        taskActs.includes(act) &&
+        typeof id === "string" &&
+        id.length <= 64
+      )
+        ipc.send("task", act, id);
       return;
     }
     // Push-to-talk's release (app/talk.js): the word alone, nothing with it.

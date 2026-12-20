@@ -236,3 +236,23 @@ test("talk is the word alone: the bar's release carries nothing else", () => {
     ["send", "talk"],
   ]);
 });
+
+test("the task sheet sends one act and a task id, and nothing that approves", () => {
+  const { sky, calls } = bar();
+  calls.length = 0;
+  sky.send("task", "stop", "a1");
+  sky.send("task", "list", "");
+  sky.send("task", "up", "a1");
+  // Anything else is dropped before it leaves the bar.
+  sky.send("task", "approve", "a1");
+  sky.send("task", "run", "a1");
+  sky.send("task", "stop", { id: "a1" });
+  sky.send("task", "stop", "a1", { allow: true });
+  sky.send("task", "stop", "x".repeat(65));
+  sky.send("task");
+  assert.deepEqual(calls, [
+    ["send", "task", "stop", "a1"],
+    ["send", "task", "list", ""],
+    ["send", "task", "up", "a1"],
+  ]);
+});

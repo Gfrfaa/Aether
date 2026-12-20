@@ -228,6 +228,9 @@ const messages = Object.freeze({
   talk: null,
   cancel: null,
   media: null,
+  // The task list (Phase 7A): rows for the task sheet. It opens only when
+  // the person asked for it, and never changes what the bar is doing.
+  tasks: null,
 });
 
 // The key in `messages` for one message, as main.js's `ui(name, data)`.

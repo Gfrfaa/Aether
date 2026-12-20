@@ -412,6 +412,64 @@ function showReply(text) {
   current.scrollTop = top;
   refresh();
 }
+// The task list (Phase 7A): running, waiting, scheduled and finished tasks,
+// from the main process, with Stop, Pause, Resume and reorder per task. The
+// buttons only name a task and an act; nothing here can approve a step. It
+// opens only when the person asked for it ("tasks"), and refreshes while it
+// is showing. Built from the sheet, rows and buttons the bar already has.
+const taskGroups = [
+  ["running", "Running"],
+  ["waiting", "Waiting"],
+  ["scheduled", "Scheduled"],
+  ["finished", "Finished"],
+];
+function taskSheet(view) {
+  if (!view || typeof view !== "object") return;
+  const showing = !$("sheet").hidden && $("sheet").dataset.kind === "tasks";
+  if (!view.open && !showing) return;
+  const act = (name, id) => () => sky.send("task", name, id);
+  const controls = (task) => {
+    const can = task.can || {};
+    return h(
+      "span",
+      null,
+      can.up && btn("sec", tr("Up"), act("up", task.id)),
+      can.down && btn("sec", tr("Down"), act("down", task.id)),
+      can.pause && btn("sec", tr("Pause"), act("pause", task.id)),
+      can.resume && btn("sec", tr("Resume"), act("resume", task.id)),
+      can.stop && btn("sec", tr("Stop"), act("stop", task.id)),
+    );
+  };
+  const sections = [];
+  for (const [key, title] of taskGroups) {
+    const list = Array.isArray(view[key]) ? view[key] : [];
+    if (!list.length) continue;
+    sections.push(h("p.sp2", null, tr(title)));
+    for (const task of list)
+      sections.push(
+        row(
+          task.objective || tr("A task from before SkyFall restarted"),
+          typeof task.reason === "string" ? task.reason : "",
+          controls(task),
+        ),
+      );
+  }
+  if (!sections.length) sections.push(h("p.sp2", null, tr("No tasks.")));
+  openSheet(
+    "tasks",
+    h(
+      ".replyHead",
+      null,
+      h("b.sh", { role: "heading", "aria-level": "1" }, tr("Tasks")),
+      h(
+        "button.rnd",
+        { type: "button", "aria-label": tr("Close"), onclick: closeSheet },
+        draw("close"),
+      ),
+    ),
+    ...sections,
+  );
+}
 // A problem or a decision. The main process sends the words and names the
 // action behind each button. Nothing here can approve anything.
 function notice({ title, text, left, right, progress }) {
@@ -1022,6 +1080,9 @@ sky.on("ui", async (name, data) => {
         notice({ ...data, progress: 0 });
         $("sheet").dataset.kind = "update";
       }
+      break;
+    case "tasks":
+      taskSheet(data);
       break;
     case "reset":
       reset();
