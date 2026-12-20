@@ -85,7 +85,7 @@ test("a line break or tab is never sent as a key of its own", () => {
     assert.deepEqual(type(text).events, text.match(/.{1,12}/gsu));
 });
 
-test("SkyFall doesn't take its own typing for the person's", () => {
+test("Aether doesn't take its own typing for the person's", () => {
   for (const part of macText("word ".repeat(40))) {
     clock += 12;
     assert.equal(driver.typing(), false);

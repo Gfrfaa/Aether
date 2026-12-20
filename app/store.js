@@ -3,7 +3,7 @@ const path = require("node:path");
 const { randomUUID } = require("node:crypto");
 const { writeAtomic, readJson } = require("./atomic-file");
 
-// One local store for what SkyFall remembers about its own work: task
+// One local store for what Aether remembers about its own work: task
 // history, schedules, saved procedures, the device journal and suggestion
 // history. One file under the user data folder, written whole or not at all.
 //
@@ -583,7 +583,7 @@ function checkData(data) {
 }
 
 // `migrations[n]` turns a version-n file into a version n+1 file. A file from
-// a newer SkyFall is never rewritten: it is kept aside and the store starts
+// a newer Aether is never rewritten: it is kept aside and the store starts
 // empty, so going back to an older build can't damage it.
 function createStore({
   dir,

@@ -21,7 +21,7 @@ const builtin = require("../app/tools/builtin");
 // every step looks again just before input. Fake drivers only.
 
 function tempStore() {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "skyfall-replay-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aether-replay-"));
   return createStore({ dir });
 }
 const record = (plan, inputs = [], extra = {}) => ({

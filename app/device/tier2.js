@@ -95,7 +95,7 @@ function createTier2({
       const found = await helper.read("apps", { signal });
       if (!found)
         return refuse(
-          tr("SkyFall couldn’t read that from Windows. Try again in a moment."),
+          tr("Aether couldn’t read that from Windows. Try again in a moment."),
         );
       const wanted = args.app.toLowerCase();
       const matches = found.apps.filter(
@@ -103,10 +103,10 @@ function createTier2({
       );
       if (!matches.length)
         return refuse(
-          tr("SkyFall doesn’t see an app called that with a window open."),
+          tr("Aether doesn’t see an app called that with a window open."),
         );
       if (matches.length > 8)
-        return refuse(tr("That’s more windows than SkyFall closes at once."));
+        return refuse(tr("That’s more windows than Aether closes at once."));
       const app =
         matches.length === 1
           ? matches[0].name
@@ -122,7 +122,7 @@ function createTier2({
             ? {
                 title: tr("Close {app}?", { app }),
                 details: tr(
-                  "SkyFall asks it to close, as its close button does. It may ask you to save first.",
+                  "Aether asks it to close, as its close button does. It may ask you to save first.",
                 ),
               }
             : {
@@ -135,7 +135,7 @@ function createTier2({
       const found = await helper.read("bin", { signal });
       if (!found)
         return refuse(
-          tr("SkyFall couldn’t read that from Windows. Try again in a moment."),
+          tr("Aether couldn’t read that from Windows. Try again in a moment."),
         );
       if (!found.items) return refuse(tr("The Recycle Bin is already empty."));
       return {
@@ -153,7 +153,7 @@ function createTier2({
       const found = await helper.read("temp", { signal });
       if (!found)
         return refuse(
-          tr("SkyFall couldn’t read that from Windows. Try again in a moment."),
+          tr("Aether couldn’t read that from Windows. Try again in a moment."),
         );
       // Final review 1, findings 2 and 3: the helper refuses a folder that
       // isn't the account's own temp folder, and a drive whose Recycle Bin
@@ -161,13 +161,13 @@ function createTier2({
       if (found.refused === "folder")
         return refuse(
           tr(
-            "SkyFall cleans only your own Windows temp folder, and it couldn’t confirm that folder safely, so it changed nothing.",
+            "Aether cleans only your own Windows temp folder, and it couldn’t confirm that folder safely, so it changed nothing.",
           ),
         );
       if (found.refused === "bin")
         return refuse(
           tr(
-            "The Recycle Bin is off for that drive, so the files would be deleted for good. SkyFall changed nothing.",
+            "The Recycle Bin is off for that drive, so the files would be deleted for good. Aether changed nothing.",
           ),
         );
       if (!found.items)
@@ -240,14 +240,14 @@ function createTier2({
   function result(name, plan, answer) {
     if (!answer)
       return {
-        text: tr("Windows didn’t make that change. SkyFall didn’t try again."),
+        text: tr("Windows didn’t make that change. Aether didn’t try again."),
         outcome: "failed",
       };
     const { state, done, skipped } = answer;
     if (state === "elevated")
       return refuse(
         tr(
-          "SkyFall is running as administrator, so it changes nothing on this computer. Start it normally and ask again.",
+          "Aether is running as administrator, so it changes nothing on this computer. Start it normally and ask again.",
         ),
       );
     const tool = tools[name];
@@ -255,7 +255,7 @@ function createTier2({
     if (tool.from === "apps") {
       if (state === "changed" || state === "refused")
         return {
-          text: tr("{app} changed since you saw it, so SkyFall left it.", {
+          text: tr("{app} changed since you saw it, so Aether left it.", {
             app,
           }),
           outcome: "skipped",
@@ -269,7 +269,7 @@ function createTier2({
     if (tool.from === "temp" && state === "removed")
       return {
         text: tr(
-          "SkyFall removed {done} files, but Windows didn’t put all of them in the Recycle Bin. Some may be deleted for good.",
+          "Aether removed {done} files, but Windows didn’t put all of them in the Recycle Bin. Some may be deleted for good.",
           { done },
         ),
         outcome: "done",
@@ -278,7 +278,7 @@ function createTier2({
       return {
         text: skipped
           ? tr(
-              "{done} files went to the Recycle Bin. SkyFall left {skipped} that were in use or had changed.",
+              "{done} files went to the Recycle Bin. Aether left {skipped} that were in use or had changed.",
               { done, skipped },
             )
           : tr("{done} files went to the Recycle Bin.", { done }),
@@ -287,7 +287,7 @@ function createTier2({
     if (state === "changed")
       return {
         text: tr(
-          "That changed since you saw it, so SkyFall left it. Ask again to see it as it is now.",
+          "That changed since you saw it, so Aether left it. Ask again to see it as it is now.",
         ),
         outcome: "skipped",
       };
@@ -298,7 +298,7 @@ function createTier2({
       };
     if (state !== "done" && state !== "partly")
       return {
-        text: tr("Windows didn’t make that change. SkyFall didn’t try again."),
+        text: tr("Windows didn’t make that change. Aether didn’t try again."),
         outcome: "failed",
       };
     const text = {
@@ -327,39 +327,39 @@ function createTier2({
     // person's own words can use the allow switch.
     async prepare(call, { source, signal } = {}) {
       if (!call || typeof call !== "object")
-        return refuse(tr("That is not a change SkyFall can make."));
+        return refuse(tr("That is not a change Aether can make."));
       const checked = registry.check(call.tool, call.args ?? {});
       if (
         !checked.ok ||
         checked.tier !== "2" ||
         !Object.hasOwn(tools, checked.name)
       )
-        return refuse(tr("That is not a change SkyFall can make."));
+        return refuse(tr("That is not a change Aether can make."));
       if (
         checked.name === "network.forget_wifi" &&
         !fits("forgetwifi", checked.args.name)
       )
-        return refuse(tr("That is not a change SkyFall can make."));
+        return refuse(tr("That is not a change Aether can make."));
       const self = await helper.read("self", { signal });
       if (signal?.aborted) return { text: null, outcome: "refused" };
       if (!self)
         return {
           text: tr(
-            "SkyFall couldn’t read that from Windows. Try again in a moment.",
+            "Aether couldn’t read that from Windows. Try again in a moment.",
           ),
           outcome: "failed",
         };
       if (self.elevated)
         return refuse(
           tr(
-            "SkyFall is running as administrator, so it changes nothing on this computer. Start it normally and ask again.",
+            "Aether is running as administrator, so it changes nothing on this computer. Start it normally and ask again.",
           ),
         );
       const frozen = await freeze(checked.name, checked.args, signal);
       if (signal?.aborted) return { text: null, outcome: "refused" };
       if (frozen.outcome) return frozen;
       if (!fits(tools[checked.name].kind, frozen.value))
-        return refuse(tr("That is not a change SkyFall can make."));
+        return refuse(tr("That is not a change Aether can make."));
       sweep();
       const issued = now();
       // The approval id is the plan's hash, so it names exactly what was
@@ -428,13 +428,13 @@ function createTier2({
       } catch {
         return {
           text: tr(
-            "SkyFall couldn’t note this change in its journal, so it changed nothing.",
+            "Aether couldn’t note this change in its journal, so it changed nothing.",
           ),
           outcome: "failed",
         };
       }
       const answer = await helper.change(tool.kind, plan.value, { signal });
-      // Final review 1, finding 4: remember SkyFall's own countdown so the
+      // Final review 1, finding 4: remember Aether's own countdown so the
       // emergency stop can cancel it.
       if (
         (plan.tool === "power.restart" || plan.tool === "power.shutdown") &&
@@ -452,8 +452,8 @@ function createTier2({
       } catch {}
       return done;
     },
-    // The emergency stop: cancels a restart or shut down SkyFall started in
-    // the last minute (no question: it only undoes SkyFall's own change),
+    // The emergency stop: cancels a restart or shut down Aether started in
+    // the last minute (no question: it only undoes Aether's own change),
     // then forgets every plan and ends the helper.
     async stop() {
       const pending = countdown !== undefined && countdown > now();

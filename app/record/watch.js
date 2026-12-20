@@ -10,7 +10,7 @@ const { cleanName } = require("../controls/map");
 // delays the answers input deadlines depend on.
 //
 // What it watches: the first window the person brings to the front after
-// asking (never SkyFall's own), and the process tree of the program that owns
+// asking (never Aether's own), and the process tree of the program that owns
 // it. Everything is filtered inside the helper before a line is written:
 //
 // - Only UI Automation focus, invoke, selection and window opened and closed
@@ -30,7 +30,7 @@ const { cleanName } = require("../controls/map");
 // - No screen pixels, no keyboard hook, no clipboard.
 //
 // The script is entirely constant. Only requestLine() lines travel over stdin:
-// "watch" with SkyFall's own process id, and "end". Nothing in a request is
+// "watch" with Aether's own process id, and "end". Nothing in a request is
 // ever run, loaded or used as a path.
 const script = String.raw`
 $ErrorActionPreference = 'Stop'
@@ -139,7 +139,7 @@ public static class Watcher {
     return pid;
   }
 
-  // Waits for the person to bring a window that isn't SkyFall's to the front.
+  // Waits for the person to bring a window that isn't Aether's to the front.
   public static int Choose(int me, int waitMs) {
     self = me;
     long until = Now() + waitMs;
@@ -314,7 +314,7 @@ public static class Watcher {
     int pid = Owner(GetForegroundWindow());
     if (pid == lastFront) return;
     lastFront = pid;
-    if (pid == self) { Lines.Send("event", "front", "app", "skyfall", "inside", false); return; }
+    if (pid == self) { Lines.Send("event", "front", "app", "aether", "inside", false); return; }
     bool inside = Inside(pid);
     Lines.Send("event", "front", "app", pid > 0 ? Program(pid) : null, "inside", inside);
   }
@@ -359,7 +359,7 @@ public static class Watcher {
 function Test-Number($value, [long]$least, [long]$most) {
   return ($value -is [int] -or $value -is [long]) -and $value -ge $least -and $value -le $most
 }
-# Only "watch" with SkyFall's own process id, then only "end".
+# Only "watch" with Aether's own process id, then only "end".
 function Test-Request($value, [string]$kind) {
   if ($value -isnot [Management.Automation.PSCustomObject]) { return $false }
   if (!(Test-Number $value.id 1 2147483647) -or $value.kind -cne $kind) { return $false }
@@ -490,7 +490,7 @@ function eventData(value) {
   if (kind === "front") {
     const { app, inside } = value;
     if (typeof inside !== "boolean") return null;
-    if (app === null || app === "skyfall")
+    if (app === null || app === "aether")
       return { event: kind, app, inside: false };
     if (typeof app !== "string" || !program.test(app)) return null;
     return { event: kind, app: app.toLowerCase(), inside };

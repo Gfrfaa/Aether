@@ -198,13 +198,13 @@ function createModes({
       return refuse(tr("A mode closes at most 8 apps."));
     const clean = apps.map(plainProgram);
     if (clean.some((app) => app === null))
-      return refuse(tr("That isn’t an app name SkyFall can keep."));
+      return refuse(tr("That isn’t an app name Aether can keep."));
     const title = tr(builtIn[name].title);
     const known = saved(name);
     const result = known
       ? store.update("modes", known.id, { apps: clean })
       : store.add("modes", { mode: name, apps: clean });
-    if (!result.ok) return refuse(tr("SkyFall couldn’t save that."));
+    if (!result.ok) return refuse(tr("Aether couldn’t save that."));
     return {
       text: clean.length
         ? tr("{mode} mode will close {apps}.", {
@@ -219,15 +219,13 @@ function createModes({
   function lines(name) {
     const mode = builtIn[name];
     const out = mode.changes.map((call) => "• " + describe(call));
-    if (mode.lowResource)
-      out.push("• " + tr("SkyFall uses less of the laptop"));
-    out.push("• " + tr("Suggestions and SkyFall’s notifications wait"));
+    if (mode.lowResource) out.push("• " + tr("Aether uses less of the laptop"));
+    out.push("• " + tr("Suggestions and Aether’s notifications wait"));
     for (const app of closes(name))
       out.push("• " + tr("Ask {app} to close", { app }));
     for (const page of mode.pages)
       out.push(
-        "• " +
-          tr("Not changed by SkyFall: {place}", { place: tr(pages[page]) }),
+        "• " + tr("Not changed by Aether: {place}", { place: tr(pages[page]) }),
       );
     return out;
   }
@@ -252,7 +250,7 @@ function createModes({
         details:
           lines(name).join("\n") +
           "\n" +
-          tr("“Leave mode” puts back what SkyFall changed."),
+          tr("“Leave mode” puts back what Aether changed."),
         yes: tr("Start"),
         no: tr("Don’t start"),
       })) === true;
@@ -265,7 +263,7 @@ function createModes({
     const added = store.add("modeOn", { mode: name, changes: [] });
     if (!added.ok)
       return refuse(
-        tr("SkyFall couldn’t note the mode, so it changed nothing."),
+        tr("Aether couldn’t note the mode, so it changed nothing."),
       );
     const kept = [];
     const said = [];
@@ -275,7 +273,7 @@ function createModes({
       const after = encode(call.tool, call.args[kinds[call.tool].input]);
       if (before === null) {
         said.push(
-          tr("SkyFall couldn’t read that from Windows. Try again in a moment."),
+          tr("Aether couldn’t read that from Windows. Try again in a moment."),
         );
         continue;
       }
@@ -342,17 +340,17 @@ function createModes({
     };
   }
 
-  // At start: a mode still on (SkyFall stopped mid-mode) is offered for
+  // At start: a mode still on (Aether stopped mid-mode) is offered for
   // leaving; the answer is the person's own, in the approval window.
   async function offerLeave({ signal } = {}) {
     const on = active();
     if (!on) return null;
     const yes =
       (await confirm({
-        title: tr("{mode} mode was on when SkyFall stopped. Leave it now?", {
+        title: tr("{mode} mode was on when Aether stopped. Leave it now?", {
           mode: tr(builtIn[on].title),
         }),
-        details: tr("“Leave mode” puts back what SkyFall changed."),
+        details: tr("“Leave mode” puts back what Aether changed."),
         yes: tr("Leave mode"),
         no: tr("Keep it on"),
       })) === true;

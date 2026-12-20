@@ -11,7 +11,7 @@ const {
 } = require("../app/store");
 
 function folder() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), "skyfall-store-"));
+  return fs.mkdtempSync(path.join(os.tmpdir(), "aether-store-"));
 }
 function open(dir, extra = {}) {
   let t = 1000;

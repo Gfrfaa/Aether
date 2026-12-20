@@ -17,7 +17,7 @@
  *
  * Limit that shapes every choice here: a filter bends only what its own
  * window draws. A transparent Electron window cannot refract the desktop
- * behind it, so SkyFall bends its own content (the level wave, switch thumbs,
+ * behind it, so Aether bends its own content (the level wave, switch thumbs,
  * slider knobs) and fakes the rest with light.
  */
 (() => {

@@ -1,4 +1,4 @@
-// How much SkyFall may do right now, and what it must end when it quits.
+// How much Aether may do right now, and what it must end when it quits.
 // Pure policy plus bookkeeping: it reads facts the main process already has
 // and never starts, stops or shows anything by itself.
 //
@@ -134,7 +134,7 @@ function createPolicy({ onChange } = {}) {
   };
 }
 
-// The kinds of child process and worker SkyFall starts. Every one is owned
+// The kinds of child process and worker Aether starts. Every one is owned
 // here so quitting can end it.
 const kinds = Object.freeze([
   "speech",
@@ -156,7 +156,7 @@ const kinds = Object.freeze([
   "ocr-worker",
 ]);
 
-// Resources SkyFall owns, ended together on quit. own(kind, stop) returns a
+// Resources Aether owns, ended together on quit. own(kind, stop) returns a
 // disposer that forgets the resource without stopping it (for one that ended
 // on its own or was stopped by its owner). closeAll() calls every remaining
 // stop exactly once, newest first, all of them synchronously before it

@@ -74,7 +74,7 @@ test("the person's own words map to one Tier 1 call, as whole sentences only", (
     "set volume to 40": { tool: "sound.set_volume", args: { level: 40 } },
     "Set the volume to 40%": { tool: "sound.set_volume", args: { level: 40 } },
     "volume 0": { tool: "sound.set_volume", args: { level: 0 } },
-    "Hey SkyFall, volume to 100 percent.": {
+    "Hey Aether, volume to 100 percent.": {
       tool: "sound.set_volume",
       args: { level: 100 },
     },
@@ -277,7 +277,7 @@ test("undo leaves a value someone changed since", async () => {
   assert.deepEqual(helper.log.changes, [["volume", 30]], "nothing overwritten");
 });
 
-test("the same value, a missing device and an elevated SkyFall change nothing", async () => {
+test("the same value, a missing device and an elevated Aether change nothing", async () => {
   const same = setup();
   assert.equal(
     (
@@ -302,7 +302,7 @@ test("the same value, a missing device and an elevated SkyFall change nothing", 
   assert.equal(answer.outcome, "failed");
   assert.match(
     answer.text,
-    /doesn’t let SkyFall change this screen’s brightness/,
+    /doesn’t let Aether change this screen’s brightness/,
   );
 
   const elevated = setup();
@@ -402,7 +402,7 @@ test("an unsupported setting opens its page and says to change it there", async 
   assert.deepEqual(opened, ["ms-settings:nightlight"]);
   assert.equal(
     result.text,
-    "Night light has no supported way for SkyFall to change it. Settings is open at Settings › System › Display › Night light. Change it there.",
+    "Night light has no supported way for Aether to change it. Settings is open at Settings › System › Display › Night light. Change it there.",
   );
   assert.deepEqual(helper.log.changes, [], "no helper call, no registry write");
   assert.deepEqual(journal, [
@@ -450,7 +450,7 @@ test("an AI's undo in a task that read outside text asks too", async () => {
     { source: "model", tainted: true },
   );
   assert.deepEqual(asked, {
-    ask: "Undo SkyFall’s last change?",
+    ask: "Undo Aether’s last change?",
     outcome: "asked",
   });
   assert.equal(helper.values.volume, 30);
@@ -486,7 +486,7 @@ test("undo runs once, then there is nothing to undo (DEVICE-13)", async () => {
   await changes.run({ tool: "sound.set_volume", args: { level: 30 } }, owner);
   assert.equal((await changes.undo()).outcome, "undone");
   assert.deepEqual(await changes.undo(), {
-    text: "There’s no change of SkyFall’s to undo.",
+    text: "There’s no change of Aether’s to undo.",
     outcome: "refused",
   });
 });

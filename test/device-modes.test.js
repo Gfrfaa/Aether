@@ -150,7 +150,7 @@ test("a crash mid-mode offers leave at the next start", async () => {
   assert.equal(restarted.active(), "quiet");
   const left = await restarted.offerLeave();
   assert.equal(left.outcome, "done");
-  assert.match(t.asked.at(-1).title, /was on when SkyFall stopped/);
+  assert.match(t.asked.at(-1).title, /was on when Aether stopped/);
   assert.equal(t.windows["sound.set_mute"], false);
   assert.equal(restarted.active(), null);
   assert.equal(await restarted.offerLeave(), null);

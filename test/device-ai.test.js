@@ -7,11 +7,11 @@ const { tools } = require("../app/device/changes");
 const { registry } = require("../app/tools/registry");
 
 // DM2b: an AI's device step. Claude can only name a registered Tier 1 change
-// with typed values; SkyFall checks it, asks per Q8 and makes it itself.
+// with typed values; Aether checks it, asks per Q8 and makes it itself.
 
 const wifiOff = { tool: "network.set_wifi", args: { on: false } };
 
-test("Claude's reply may carry one device change from SkyFall's list, checked like a step", () => {
+test("Claude's reply may carry one device change from Aether's list, checked like a step", () => {
   const plain = checkReply({ answer: "Hi.", steps: [] }, { sawScreen: false });
   assert.deepEqual(plain.device ?? [], []);
   const one = checkReply(
@@ -38,7 +38,7 @@ test("Claude's reply may carry one device change from SkyFall's list, checked li
   ])
     assert.throws(
       () => checkReply({ answer: "", steps: [], device }, { sawScreen: true }),
-      /fail SkyFall’s checks|agreed form/,
+      /fail Aether’s checks|agreed form/,
       JSON.stringify(device),
     );
   // Never a device change and desktop steps in one reply.
@@ -111,7 +111,7 @@ function client(replies, overrides = {}) {
   return { client: c, log };
 }
 
-test("the client hands one device change to SkyFall and says only SkyFall's words", async () => {
+test("the client hands one device change to Aether and says only Aether's words", async () => {
   const { client: blind, log } = client([
     {
       answer: "I turned off your Wi-Fi.",
@@ -126,7 +126,7 @@ test("the client hands one device change to SkyFall and says only SkyFall's word
   assert.deepEqual(log.device[0].call, wifiOff);
   // Only the person's own words were read: not tainted.
   assert.equal(log.device[0].context.tainted, false);
-  // Claude's claim is never shown; SkyFall's result is.
+  // Claude's claim is never shown; Aether's result is.
   assert.deepEqual(log.done, ["Wi-Fi is off."]);
 
   // After seeing the screen the task has read outside text.

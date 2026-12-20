@@ -60,7 +60,7 @@ test("open: no front app fact gives changed or unverified, never verified", asyn
 });
 
 test("open: an app the table can't name a process for is not verified", async () => {
-  // "ms-settings:" opens some process SkyFall can't predict.
+  // "ms-settings:" opens some process Aether can't predict.
   const r = await verify(
     { action: "open", text: "settings" },
     {
@@ -471,7 +471,7 @@ test("the verifier never calls anything but fact readers", async () => {
 });
 
 test("factsFor reads files from disk and leaves unreadable facts out", async (t) => {
-  const dir = mkdtempSync(join(tmpdir(), "skyfall-verify-"));
+  const dir = mkdtempSync(join(tmpdir(), "aether-verify-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const file = join(dir, "saved.txt");
   writeFileSync(file, "x");
@@ -576,7 +576,7 @@ test("type: only an unchanged field fails, and text already there isn't proof", 
     "failed",
   );
   // Same length and count, text present: it may have replaced a selection
-  // of the same words, so SkyFall can't tell.
+  // of the same words, so Aether can't tell.
   assert.equal(
     (await typed("hello", "hello", "hello")).result.verdict,
     "unverified",
@@ -836,7 +836,7 @@ test("factsFor: no window token on macOS, and files report whether they are file
   const mac = factsFor({ platform: "darwin" });
   assert.equal(mac.frontWindow, undefined);
   assert.equal("frontWindow" in mac, false);
-  const dir = mkdtempSync(join(tmpdir(), "skyfall-verify-"));
+  const dir = mkdtempSync(join(tmpdir(), "aether-verify-"));
   t.after(() => rmSync(dir, { recursive: true, force: true }));
   const file = join(dir, "a.txt");
   writeFileSync(file, "x");

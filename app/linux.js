@@ -84,7 +84,7 @@ function chord(value) {
     throw Error("Unsupported shortcut");
   return { mods: parts.map((k) => modifiers[k]), key: symbols[key] || key };
 }
-// Volume and media keys from SkyFall's own commands. X11 and Hyprland take
+// Volume and media keys from Aether's own commands. X11 and Hyprland take
 // the names, GNOME's portal the key symbols. The desktop acts on them.
 const media = {
   volumeup: ["XF86AudioRaiseVolume", 0x1008ff13],

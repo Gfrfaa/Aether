@@ -163,7 +163,7 @@ test("the stop reports whether its keys are the chosen ones, others or none", ()
   });
 });
 
-test("the warning names the keys that stop SkyFall now, or says none do", () => {
+test("the warning names the keys that stop Aether now, or says none do", () => {
   const tr = (text, values = {}) =>
     text.replace(/\{(\w+)\}/g, (_, name) => values[name]);
   const spell = (value) => labels(value, "win32").join(" + ");
@@ -183,7 +183,7 @@ test("the warning names the keys that stop SkyFall now, or says none do", () => 
   );
   assert.equal(moved.title, "Stop shortcut changed");
   assert.match(moved.text, /^Ctrl \+ Alt \+ Shift \+ S is in use/);
-  assert.match(moved.text, /Ctrl \+ Alt \+ Shift \+ X stops SkyFall/);
+  assert.match(moved.text, /Ctrl \+ Alt \+ Shift \+ X stops Aether/);
   assert.match(moved.text, /Esc and the Stop button still work\./);
   assert.deepEqual(moved.right, { label: "OK", act: "dismiss" });
   const none = warning(
@@ -233,7 +233,7 @@ function stopNotices(emergency, { waylandOnly = false } = {}) {
   const state = { busy: false, voice: false, reviewing: false, setup: null };
   const ended = [];
   let refreshed = 0;
-  // What the rest of main.js knows: whether SkyFall works, listens, asks or
+  // What the rest of main.js knows: whether Aether works, listens, asks or
   // runs setup.
   const scope = {
     waylandOnly,
@@ -326,7 +326,7 @@ test("nothing is said when the chosen stop keys work", () => {
   assert.equal(bar.stopSettings().stopShortcutState, "saved");
 });
 
-test("the warning waits while SkyFall works, listens, asks or runs setup", () => {
+test("the warning waits while Aether works, listens, asks or runs setup", () => {
   const emergency = new EmergencyStop(shortcuts(defaults), () => {});
   emergency.start();
   const bar = stopNotices(emergency);
@@ -509,7 +509,7 @@ function desktopKeys({
     shortcut: undefined,
     driver: { gnome },
     waylandOnly,
-    // Declared in main.js, and only set when SkyFall has a stop shortcut.
+    // Declared in main.js, and only set when Aether has a stop shortcut.
     emergency: undefined,
     // Push-to-talk (app/talk.js) has its own tests; here it holds no keys.
     talk: undefined,
@@ -751,7 +751,7 @@ test("on GNOME the desktop holds the bar's keys, so the stop starts at once with
   assert.deepEqual(desk.order, ["Control+Alt+Shift+S"]);
 });
 
-test("in Wayland-only mode SkyFall registers no global shortcut", async () => {
+test("in Wayland-only mode Aether registers no global shortcut", async () => {
   const desk = desktopKeys({ waylandOnly: true, config: {} });
   await desk.startShortcuts();
   assert.deepEqual(desk.order, []);
@@ -858,7 +858,7 @@ test("the bar's barge-in ends speech in main, and the words after it go on as a 
   const heard = [];
   record.instance.audio = (bytes) => heard.push(bytes);
   const block = new Uint8Array(960).buffer;
-  // While SkyFall speaks, main passes no audio on, whatever the bar sends.
+  // While Aether speaks, main passes no audio on, whatever the bar sends.
   main.send("audio", block);
   assert.equal(heard.length, 0);
   main.send("spoke", say.id, "interrupted");

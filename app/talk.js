@@ -8,7 +8,7 @@ const { parse, normalise } = require("./hotkey");
 // What a press does, from the facts the main process holds. Never anything
 // that answers, approves or cancels: a question that is open, or a task that
 // is running, makes the press do nothing at all.
-//   listening: a voice session is open. busy: SkyFall is working, which is
+//   listening: a voice session is open. busy: Aether is working, which is
 //   also true from the first word spoken. heard: an utterance is in progress.
 function pressed({ allowed, reviewing, listening, busy, heard = false }) {
   if (!allowed || reviewing) return "ignore";
@@ -18,7 +18,7 @@ function pressed({ allowed, reviewing, listening, busy, heard = false }) {
 }
 
 // The one global key for push-to-talk. It has no default: it exists only once
-// the person picks keys. It is never the key that opens SkyFall or the
+// the person picks keys. It is never the key that opens Aether or the
 // emergency stop, whatever the order of its modifiers.
 class TalkKey {
   constructor(globalShortcut, onPress, { platform = process.platform } = {}) {
@@ -26,7 +26,7 @@ class TalkKey {
     this.current = null;
     this.lost = false;
   }
-  // `owners` lists [name, keys] of SkyFall's other shortcuts.
+  // `owners` lists [name, keys] of Aether's other shortcuts.
   refusal(value, owners) {
     if (!parse(value, this.platform)) return { error: "unsuitable" };
     const key = normalise(value);

@@ -35,7 +35,7 @@ function setup(
   t,
   { plans = {}, power, run, start = at(2026, 11, 21, 8, 0) } = {},
 ) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "skyfall-sched-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aether-sched-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const clock = { now: start };
   const store = createStore({ dir, now: () => clock.now });
@@ -406,7 +406,7 @@ test("wake, charger and sign-in schedules run on their event, at most every half
   await make("schedule disk check when plugged in");
   await make("schedule memory check when I sign in");
   scheduler.start({ signIn: false });
-  assert.equal(log.runs.length, 0, "SkyFall didn't start at sign-in");
+  assert.equal(log.runs.length, 0, "Aether didn't start at sign-in");
   await scheduler.event("wake");
   await scheduler.event("wake");
   assert.deepEqual(

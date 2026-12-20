@@ -1,4 +1,4 @@
-// Closing SkyFall ends every helper it owns (app/resources.js): main.js with
+// Closing Aether ends every helper it owns (app/resources.js): main.js with
 // fake helpers, and a check of the source that every child process and
 // worker the app starts is owned or is short-lived on purpose.
 const test = require("node:test");
@@ -16,7 +16,7 @@ const { Access } = require("../app/controls/platform");
 const app = path.join(__dirname, "../app");
 const source = (name) => fs.readFileSync(path.join(app, name), "utf8");
 
-// Every kind of helper SkyFall starts, and what main.js owns it as.
+// Every kind of helper Aether starts, and what main.js owns it as.
 const owned = {
   speech: "the packaged Whisper server (app/whisper.js)",
   "on-device": "the on-device model server, llama (app/on-device.js)",
@@ -35,7 +35,7 @@ const owned = {
   recording: "the Windows recording helper (app/record/watch.js)",
 };
 
-test("quitting ends every helper SkyFall owns, all in the first tick", async (t) => {
+test("quitting ends every helper Aether owns, all in the first tick", async (t) => {
   const driver = desk();
   const record = {};
   const main = loadMain(t, {
@@ -169,7 +169,7 @@ const starts = {
   "hotkey.js": { short: true },
   // Reads one value from the system, with a time limit.
   "permissions.js": { short: true },
-  // Opens an app the person asked for. It is theirs, not SkyFall's.
+  // Opens an app the person asked for. It is theirs, not Aether's.
   "windows-apps.js": { short: true },
   "main.js": { short: true },
   // Code that runs inside a worker, not something that starts one.

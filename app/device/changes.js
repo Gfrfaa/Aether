@@ -172,7 +172,7 @@ function said(name, args, result, tr) {
   const { state, before, after } = result;
   if (state === "elevated")
     return tr(
-      "SkyFall is running as administrator, so it changes nothing on this computer. Start it normally and ask again.",
+      "Aether is running as administrator, so it changes nothing on this computer. Start it normally and ask again.",
     );
   if (name === "session.lock")
     return state === "done"
@@ -185,7 +185,7 @@ function said(name, args, result, tr) {
         ? tr(
             "Windows has no saved network with exactly that name. Settings › Network & internet › Wi-Fi lists them.",
           )
-        : tr("Windows didn’t make that change. SkyFall didn’t try again.");
+        : tr("Windows didn’t make that change. Aether didn’t try again.");
   if (state === "unlisted")
     return tr("Windows doesn’t offer that display setting for this screen.");
   if (state === "missing")
@@ -198,7 +198,7 @@ function said(name, args, result, tr) {
         "Windows doesn’t report a microphone to change.",
       ),
       "display.set_brightness": tr(
-        "Windows doesn’t let SkyFall change this screen’s brightness. Use the screen’s own buttons or Settings › System › Display.",
+        "Windows doesn’t let Aether change this screen’s brightness. Use the screen’s own buttons or Settings › System › Display.",
       ),
       "display.set_resolution": tr(
         "Windows doesn’t report this screen’s display settings.",
@@ -208,7 +208,7 @@ function said(name, args, result, tr) {
       ),
     }[name];
   if (state === "failed" || state === "unsupported")
-    return tr("Windows didn’t make that change. SkyFall didn’t try again.");
+    return tr("Windows didn’t make that change. Aether didn’t try again.");
   const was = state === "same";
   if (name === "sound.set_volume")
     return was
@@ -367,12 +367,12 @@ function createChanges({
       const uri = settingsUri(args.page);
       if (!uri)
         return {
-          text: tr("SkyFall can’t open that page."),
+          text: tr("Aether can’t open that page."),
           outcome: "refused",
         };
       if (!(await open(args.page)))
         return {
-          text: tr("Windows didn’t open Settings. SkyFall didn’t try again."),
+          text: tr("Windows didn’t open Settings. Aether didn’t try again."),
           outcome: "failed",
         };
       return {
@@ -389,19 +389,19 @@ function createChanges({
     if (signal?.aborted && !result) return { text: null, outcome: "refused" };
     if (!result)
       return {
-        text: tr("Windows didn’t make that change. SkyFall didn’t try again."),
+        text: tr("Windows didn’t make that change. Aether didn’t try again."),
         outcome: "failed",
       };
     // No supported way here: its Settings page instead (Q7), tried once.
     if (result.state === "unsupported" && tool.fallback) {
       if (!(await open(tool.fallback)))
         return {
-          text: tr("Windows didn’t open Settings. SkyFall didn’t try again."),
+          text: tr("Windows didn’t open Settings. Aether didn’t try again."),
           outcome: "failed",
         };
       return {
         text:
-          tr("Windows doesn’t let SkyFall switch {what} here.", {
+          tr("Windows doesn’t let Aether switch {what} here.", {
             what: tr(tool.what),
           }) +
           " " +
@@ -417,7 +417,7 @@ function createChanges({
     // A switch or choice Windows reports as other than asked wasn't made.
     if (result.state === "done" && tool.exact && result.after !== value)
       return {
-        text: tr("Windows didn’t make that change. SkyFall didn’t try again."),
+        text: tr("Windows didn’t make that change. Aether didn’t try again."),
         outcome: "failed",
       };
     const text = said(name, args, result, tr);
@@ -454,7 +454,7 @@ function createChanges({
       {
         title: tr("Keep this display setting?"),
         details: tr(
-          "{after} now. SkyFall puts back {before} in {seconds} seconds unless you keep it.",
+          "{after} now. Aether puts back {before} in {seconds} seconds unless you keep it.",
           {
             after: valueWords(name, result.after, tr),
             before: valueWords(name, result.before, tr),
@@ -517,7 +517,7 @@ function createChanges({
     } catch {
       return {
         text: tr(
-          "SkyFall couldn’t note this change in its journal, so it changed nothing.",
+          "Aether couldn’t note this change in its journal, so it changed nothing.",
         ),
         outcome: "failed",
       };
@@ -540,7 +540,7 @@ function createChanges({
     async run(call, { source, tainted, approved = false, signal } = {}) {
       if (!call || typeof call !== "object")
         return {
-          text: tr("That is not a change SkyFall can make."),
+          text: tr("That is not a change Aether can make."),
           outcome: "refused",
         };
       const checked = registry.check(call.tool, call.args ?? {});
@@ -551,7 +551,7 @@ function createChanges({
         !fitting(tools[checked.name], checked.args)
       )
         return {
-          text: tr("That is not a change SkyFall can make."),
+          text: tr("That is not a change Aether can make."),
           outcome: "refused",
         };
       if (
@@ -571,7 +571,7 @@ function createChanges({
       // An unsupported setting says so first (Q7).
       if (call.unsupported && done.outcome === "done")
         done.text =
-          tr("{what} has no supported way for SkyFall to change it.", {
+          tr("{what} has no supported way for Aether to change it.", {
             what: tr(call.unsupported),
           }) +
           " " +
@@ -581,12 +581,12 @@ function createChanges({
       return { text: done.text, outcome: done.outcome };
     },
     // Puts back the last change, only while Windows still reports the value
-    // SkyFall set. If anyone changed it since, it stays (08-plan S5).
+    // Aether set. If anyone changed it since, it stays (08-plan S5).
     async undo({ signal } = {}) {
       const entry = last;
       if (!entry)
         return {
-          text: tr("There’s no change of SkyFall’s to undo."),
+          text: tr("There’s no change of Aether’s to undo."),
           outcome: "refused",
         };
       const tool = tools[entry.tool];
@@ -595,16 +595,14 @@ function createChanges({
       if (now === null)
         return {
           text: tr(
-            "SkyFall couldn’t read that from Windows. Try again in a moment.",
+            "Aether couldn’t read that from Windows. Try again in a moment.",
           ),
           outcome: "failed",
         };
       if (!same(now, entry.after)) {
         last = null;
         return {
-          text: tr(
-            "That was changed again since, so SkyFall left it as it is.",
-          ),
+          text: tr("That was changed again since, so Aether left it as it is."),
           outcome: "refused",
         };
       }
@@ -616,7 +614,7 @@ function createChanges({
       const checked = registry.check(entry.tool, args);
       if (!checked.ok)
         return {
-          text: tr("That is not a change SkyFall can make."),
+          text: tr("That is not a change Aether can make."),
           outcome: "refused",
         };
       // Putting back a display setting needs no keep-or-revert: it is the
@@ -699,7 +697,7 @@ function preview(name, args, tr = identity) {
       name: args.name,
     });
   if (name === "session.lock") return tr("Lock your computer?");
-  if (name === "changes.undo") return tr("Undo SkyFall’s last change?");
+  if (name === "changes.undo") return tr("Undo Aether’s last change?");
   return tr("Open {place}?", { place: tr(pages[args.page]) });
 }
 

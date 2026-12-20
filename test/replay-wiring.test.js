@@ -20,7 +20,7 @@ const source = (name) =>
   fs.readFileSync(path.join(__dirname, "..", "app", name), "utf8");
 
 function tempDir() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), "skyfall-rwire-"));
+  return fs.mkdtempSync(path.join(os.tmpdir(), "aether-rwire-"));
 }
 const notes = {
   app: "notepad.exe",

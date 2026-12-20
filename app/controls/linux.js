@@ -38,7 +38,7 @@ def focused():
     wid = xproperty(root, '_NET_ACTIVE_WINDOW', Xatom.WINDOW)
     win = x.create_resource_object('window', wid)
     pid = xproperty(win, '_NET_WM_PID', Xatom.CARDINAL)
-    if pid <= 1 or pid == os.getppid() or any(n in s.casefold() for s in win.get_wm_class() or () for n in ('skyfall', 'opensky')):
+    if pid <= 1 or pid == os.getppid() or any(n in s.casefold() for s in win.get_wm_class() or () for n in ('aether', 'opensky')):
         return None
     focus = x.get_input_focus().focus
     for _ in range(8):
@@ -87,7 +87,7 @@ def active_window(pid):
                                   's', (app[0],), timeout=0.15)
         if owner != pid:
             continue
-        if any(n in prop(app, 'Name').casefold() for n in ('skyfall', 'opensky')):
+        if any(n in prop(app, 'Name').casefold() for n in ('aether', 'opensky')):
             return None
         for win in children(app):
             if win[0] == app[0] and state(win) & ACTIVE and call(win, 'GetRole') in WINDOWS:

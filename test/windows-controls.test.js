@@ -1397,14 +1397,14 @@ test(
 const formScript = String.raw`
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
-Add-Type -Namespace SkyFallTest -Name Front -MemberDefinition '[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);'
+Add-Type -Namespace AetherTest -Name Front -MemberDefinition '[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern bool SetForegroundWindow(IntPtr window);'
 $out = [IO.StreamWriter]::new([Console]::OpenStandardOutput(), [Text.UTF8Encoding]::new($false))
 $out.AutoFlush = $true
 # A StreamReader reads stdin off the UI thread. Console.In would block it.
 $in = [IO.StreamReader]::new([Console]::OpenStandardInput())
 function Say($value) { $out.WriteLine((ConvertTo-Json -InputObject $value -Compress)) }
 $form = [Windows.Forms.Form]::new()
-$form.Text = 'SkyFall synthetic test form'
+$form.Text = 'Aether synthetic test form'
 $form.TopMost = $true
 $form.StartPosition = [Windows.Forms.FormStartPosition]::Manual
 $form.Location = [Drawing.Point]::new(60, 60)
@@ -1435,12 +1435,12 @@ $timer = [Windows.Forms.Timer]::new()
 $timer.Interval = 100
 $timer.Add_Tick({
   try {
-    $front = [SkyFallTest.Front]::GetForegroundWindow() -eq $form.Handle
+    $front = [AetherTest.Front]::GetForegroundWindow() -eq $form.Handle
     if ($state.phase -ceq 'front') {
       $state.ticks++
       if (!$front -and $state.ticks -lt 50) {
         $form.Activate()
-        [void][SkyFallTest.Front]::SetForegroundWindow($form.Handle)
+        [void][AetherTest.Front]::SetForegroundWindow($form.Handle)
         return
       }
       [void]$text.Focus()
@@ -1671,7 +1671,7 @@ test("Windows ends a helper that answers out of turn", async () => {
       desk.started();
       desk.send({ id: 1, pressed: true });
     },
-    // Pressed while SkyFall was still checking for a takeover.
+    // Pressed while Aether was still checking for a takeover.
     (desk) => {
       desk.view(snapshot);
       desk.send({ id: 1, pressed: true });

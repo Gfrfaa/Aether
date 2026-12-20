@@ -1,4 +1,4 @@
-// The contract every intelligence provider meets, so the rest of SkyFall
+// The contract every intelligence provider meets, so the rest of Aether
 // never depends on one company's tools. Level 1 and Level 2 commands (local
 // commands and saved workflows) never go through a provider and keep working
 // whatever its state.
@@ -20,7 +20,7 @@ const states = Object.freeze({
   ready: "ready",
   notInstalled: "notInstalled",
   notSignedIn: "notSignedIn",
-  // Signed in, but not with the subscription SkyFall is allowed to use.
+  // Signed in, but not with the subscription Aether is allowed to use.
   otherSignIn: "otherSignIn",
   limitReached: "limitReached",
   disconnected: "disconnected",
@@ -38,18 +38,18 @@ const errors = Object.freeze({
   timeout: "timeout",
   crashed: "crashed",
   cancelled: "cancelled",
-  // SkyFall has stopped using this provider (Disconnect).
+  // Aether has stopped using this provider (Disconnect).
   disconnected: "disconnected",
   // The service answered but can't serve now (overloaded, server error,
-  // account problem). SkyFall adds no retry of its own.
+  // account problem). Aether adds no retry of its own.
   unavailable: "unavailable",
   // The reply was missing, not in the agreed shape, or proposed steps that
-  // fail SkyFall's checks. Nothing from it is ever run.
+  // fail Aether's checks. Nothing from it is ever run.
   badReply: "badReply",
-  // SkyFall's own request was unusable (no objective, or too long to send),
+  // Aether's own request was unusable (no objective, or too long to send),
   // so nothing was sent. Raised before any process starts.
   badRequest: "badRequest",
-  // The provider started in a state SkyFall must not use, such as with
+  // The provider started in a state Aether must not use, such as with
   // tools or a permission bypass enabled. The request is stopped.
   unsafe: "unsafe",
   notImplemented: "notImplemented",

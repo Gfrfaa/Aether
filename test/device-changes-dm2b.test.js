@@ -313,7 +313,7 @@ test("DM2b: without a supported interface the change opens its Settings page ins
   assert.equal(result.outcome, "done");
   assert.equal(
     result.text,
-    "Windows doesn’t let SkyFall switch Bluetooth here. Settings is open at Settings › Bluetooth & devices. Change it there.",
+    "Windows doesn’t let Aether switch Bluetooth here. Settings is open at Settings › Bluetooth & devices. Change it there.",
   );
   assert.deepEqual(helper.log.changes, [["bluetooth", true]], "tried once");
   assert.equal(journal.entries.at(-1).outcome, "skipped");
@@ -367,7 +367,7 @@ test("keep-or-revert: a new resolution is put back unless the person keeps it wi
   assert.equal(question.title, "Keep this display setting?");
   assert.equal(
     question.details,
-    "1920 × 1080 now. SkyFall puts back 2560 × 1600 in 15 seconds unless you keep it.",
+    "1920 × 1080 now. Aether puts back 2560 × 1600 in 15 seconds unless you keep it.",
   );
   assert.deepEqual(reverted.helper.log.changes, [
     ["resolution", { width: 1920, height: 1080 }],

@@ -114,9 +114,9 @@ async function fallback(facts, what) {
   return (await screenChanged(facts))
     ? result(
         "changed",
-        `The screen changed, but SkyFall could not check ${what}.`,
+        `The screen changed, but Aether could not check ${what}.`,
       )
-    : result("unverified", `SkyFall could not check ${what}.`);
+    : result("unverified", `Aether could not check ${what}.`);
 }
 
 // The app that `open` should bring to the front, from the same table that
@@ -304,7 +304,7 @@ async function typeText(step, expect, facts, before) {
   if (known && after !== start.id)
     return result(
       "unverified",
-      "The focus moved to another text box, so SkyFall can't tell if the text was typed.",
+      "The focus moved to another text box, so Aether can't tell if the text was typed.",
     );
   if (count > start.count || (grew && count > 0))
     return result("verified", "The text box has the text.");
@@ -313,16 +313,16 @@ async function typeText(step, expect, facts, before) {
       ? result("failed", "The text box didn't change.")
       : result(
           "unverified",
-          "The text box didn't change, but SkyFall can't tell if it is the same box.",
+          "The text box didn't change, but Aether can't tell if it is the same box.",
         );
   if (unchanged)
     return result(
       "unverified",
-      "The text box already had this text, so SkyFall can't tell if it was typed.",
+      "The text box already had this text, so Aether can't tell if it was typed.",
     );
   return result(
     "unverified",
-    "The text box changed, but SkyFall can't find the exact text in it.",
+    "The text box changed, but Aether can't find the exact text in it.",
   );
 }
 
@@ -343,14 +343,14 @@ function absolute(file, platform) {
 }
 async function saveFile(expect, startedAt, facts) {
   if (!Number.isFinite(startedAt))
-    return result("unverified", "SkyFall doesn't know when the save started.");
+    return result("unverified", "Aether doesn't know when the save started.");
   // Paths follow the rules of the disk the facts read, which can differ from
   // the platform label used for app identity.
   const platform = facts?.filePlatform ?? facts?.platform ?? process.platform;
   if (typeof expect.file !== "string" || !absolute(expect.file, platform))
     return result(
       "unverified",
-      "SkyFall needs the file's full location to check it.",
+      "Aether needs the file's full location to check it.",
     );
   const stat = await ask(facts, "fileStat", expect.file);
   if (!stat || typeof stat.exists !== "boolean")
@@ -364,14 +364,14 @@ async function saveFile(expect, startedAt, facts) {
   if (stat.mtimeMs - (await clock(facts)) > ahead)
     return result(
       "unverified",
-      "The file's time is in the future, so SkyFall can't tell when it was saved.",
+      "The file's time is in the future, so Aether can't tell when it was saved.",
     );
   if (stat.mtimeMs >= startedAt)
     return result("verified", "The file was saved.");
   return startedAt - stat.mtimeMs < slack
     ? result(
         "unverified",
-        "The file was saved just before the step, so SkyFall can't tell.",
+        "The file was saved just before the step, so Aether can't tell.",
       )
     : result("failed", "The file wasn't saved again.");
 }
@@ -411,7 +411,7 @@ async function verify(step, { startedAt, facts, expect = {}, before } = {}) {
   return fallback(facts, "the result");
 }
 
-// Facts from what SkyFall can already read: the app in front (Windows and
+// Facts from what Aether can already read: the app in front (Windows and
 // macOS) and files. The window, field and scroll facts come from the Windows
 // UI Automation helper, which main.js adds for a model's steps on Windows;
 // here they are left out and read as unavailable. The macOS front-window

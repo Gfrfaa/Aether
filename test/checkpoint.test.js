@@ -14,7 +14,7 @@ const { capture, restore, report, createCheckpoints } = checkpoint;
 const HOUR = 3600 * 1000;
 
 function folder() {
-  return fs.mkdtempSync(path.join(os.tmpdir(), "skyfall-checkpoint-"));
+  return fs.mkdtempSync(path.join(os.tmpdir(), "aether-checkpoint-"));
 }
 // A clock the test moves by hand.
 function clock(start = 1_000_000) {
@@ -235,7 +235,7 @@ test("a resumed task keeps the lock, the spent rounds, and needs a fresh look be
   assert.equal(resumed.rounds, limits.rounds - 2);
   assert.ok(resumed.resumed);
   resumed.to("PLANNING");
-  // Nothing that changes anything before SkyFall has looked again.
+  // Nothing that changes anything before Aether has looked again.
   for (const step of [
     { action: "open", text: "calculator" },
     { action: "scroll", dy: 3 },
@@ -322,7 +322,7 @@ test("in the same process, a resumed task also refuses the parent's exact steps 
   );
 });
 
-test("report() tells the model what happened in SkyFall's own fixed words", () => {
+test("report() tells the model what happened in Aether's own fixed words", () => {
   const now = clock();
   const { task } = ran(
     [
@@ -337,11 +337,8 @@ test("report() tells the model what happened in SkyFall's own fixed words", () =
     { now },
   );
   const words = report(found);
-  assert.match(
-    words,
-    /Step 1 \(open\) ran, and SkyFall confirmed the result\./,
-  );
-  assert.match(words, /Step 2 \(type\) ran, but SkyFall couldn't check it\./);
+  assert.match(words, /Step 1 \(open\) ran, and Aether confirmed the result\./);
+  assert.match(words, /Step 2 \(type\) ran, but Aether couldn't check it\./);
   assert.match(words, /won't send more input/);
   assert.ok(!words.includes("ignore"));
 });
@@ -440,7 +437,7 @@ test("a task that ran nothing, finished or failed leaves no checkpoint", () => {
   }
 });
 
-test("after a restart every running task is paused with 'SkyFall restarted' and nothing runs", () => {
+test("after a restart every running task is paused with 'Aether restarted' and nothing runs", () => {
   const dir = folder();
   const now = clock();
   const first = wired(dir, now);
@@ -452,7 +449,7 @@ test("after a restart every running task is paused with 'SkyFall restarted' and 
   );
   task.to("EXECUTING");
   task.start(id);
-  // SkyFall stops here: no finish, no pause.
+  // Aether stops here: no finish, no pause.
   now.add(1000);
   const moved = [];
   const second = manager(dir, now);

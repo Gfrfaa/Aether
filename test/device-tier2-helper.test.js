@@ -136,7 +136,7 @@ test("the Tier 2 script is constant, checks requests itself and uses supported i
   ])
     assert.ok(script.includes(used), used);
   // A process is re-checked by its start time and program, never by name,
-  // and SkyFall itself, other sessions and Windows' own programs are refused.
+  // and Aether itself, other sessions and Windows' own programs are refused.
   assert.match(script, /StartTime\.Ticks -ne \$known\.Start/);
   assert.match(script, /\$protected = /);
   for (const name of [
@@ -193,7 +193,7 @@ test("the Tier 2 script is constant, checks requests itself and uses supported i
 // windows-latest). This compiles its C# and runs its read-only paths only:
 // who it runs as, the apps list, the Recycle Bin counts and a temp plan,
 // which lists files but changes nothing. TEMP and TMP point at a folder of
-// SkyFall's choosing, with an old file in it; the plan must still be the
+// Aether's choosing, with an old file in it; the plan must still be the
 // account's own LocalAppData\Temp (finding 2) and never name that file.
 test(
   "Windows: the real Tier 2 helper reads, and plans only inside the account's own temp folder",
@@ -203,7 +203,7 @@ test(
     const os = require("node:os");
     const path = require("node:path");
     const { createTier2Helper } = require("../app/controls/device-tier2");
-    const fake = fs.mkdtempSync(path.join(os.homedir(), "skyfall-not-temp-"));
+    const fake = fs.mkdtempSync(path.join(os.homedir(), "aether-not-temp-"));
     const old = path.join(fake, "keep-me.txt");
     fs.writeFileSync(old, "not a temporary file");
     const longAgo = new Date(Date.now() - 3 * 24 * 3600 * 1000);

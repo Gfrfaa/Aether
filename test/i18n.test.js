@@ -93,7 +93,7 @@ test("static localization updates text and ARIA, but not option values or script
 });
 
 // Words that stay the same in every language.
-const names = /^(?:SkyFall|Dock|ChatGPT|[^\p{L}]*)$/u;
+const names = /^(?:Aether|Dock|ChatGPT|[^\p{L}]*)$/u;
 test("everything the app says is translated, and nothing else is kept", () => {
   const { translated, written } = require("./fixtures/ui-strings");
   const { tables } = require("../app/i18n");
@@ -161,7 +161,7 @@ test("the voice row and its honest notes are translated into Korean and Chinese"
     "Voice that speaks",
     "Windows, on this computer",
     "Test voice",
-    "This is how SkyFall sounds.",
+    "This is how Aether sounds.",
     "No voice on this computer can say this. Add one in Windows Settings under Time & language.",
     "Windows lists no voice on this computer yet. Replies stay on screen.",
     "No Hindi voice is installed, so Hindi replies stay on screen. Add Hindi with speech in Windows Settings under Time & language.",

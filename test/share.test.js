@@ -103,7 +103,7 @@ test("a screen that names its display wins, and one screen needs no name", () =>
   assert.equal(primarySource(only, 42, unused), only[0]);
 });
 
-test("SkyFall shares nothing when it can't tell which screen is the main one", () => {
+test("Aether shares nothing when it can't tell which screen is the main one", () => {
   const screens = [source("screen:0:0"), source("screen:1:0")];
   assert.equal(
     primarySource(screens, 42, () => null),

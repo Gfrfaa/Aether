@@ -37,7 +37,7 @@ const { limits, states, terminal, verdicts } = require("./task");
 //                                               uncertain click or key; the
 //                                               task refuses all further
 //                                               input, see task.js)
-//   8. harmless non-input, unverified        -> continue (SkyFall couldn't
+//   8. harmless non-input, unverified        -> continue (Aether couldn't
 //                                               check it, which is not a
 //                                               failure: in text-only mode
 //                                               there is no screenshot)
@@ -106,8 +106,8 @@ function cause(verdict, why) {
   if (verdict === "failed")
     return `The step ran but the expected result didn't happen.${detail}`;
   if (verdict === "changed")
-    return `The screen changed, but SkyFall couldn't confirm the result.${detail}`;
-  return `SkyFall couldn't confirm the result.${detail}`;
+    return `The screen changed, but Aether couldn't confirm the result.${detail}`;
+  return `Aether couldn't confirm the result.${detail}`;
 }
 
 // The step a verdict is about: the one named (an id, or a step with an id),
@@ -134,8 +134,7 @@ function decide(
   verdict,
   { takeover = false, stopped = false, step, checkable = true } = {},
 ) {
-  if (takeover)
-    return decision("stop", "You took control, so SkyFall stopped.");
+  if (takeover) return decision("stop", "You took control, so Aether stopped.");
   if (stopped || task?.signal?.aborted)
     return decision("stop", "Stopped. Nothing else will run.");
   if (!task || terminal.has(task.status))
@@ -153,17 +152,17 @@ function decide(
   if (!last || costly(last.consequence))
     return decision(
       "ask",
-      `${cause(result, why)} This step could have had consequences, so check before SkyFall continues.`,
+      `${cause(result, why)} This step could have had consequences, so check before Aether continues.`,
     );
   if (result === "changed")
     return decision(
       "continue",
-      `The screen changed, but SkyFall couldn't check the result. Nothing shows it went wrong, so it goes on.${why ? ` ${why}` : ""}`,
+      `The screen changed, but Aether couldn't check the result. Nothing shows it went wrong, so it goes on.${why ? ` ${why}` : ""}`,
     );
   if (result === "unverified" && !nonInput.has(last.action))
     return decision(
       "ask",
-      `${cause(result, why)} SkyFall won't guess whether the input went through, so check before it continues.`,
+      `${cause(result, why)} Aether won't guess whether the input went through, so check before it continues.`,
     );
   if (
     nonInput.has(last.action) &&
@@ -171,14 +170,14 @@ function decide(
   )
     return decision(
       "continue",
-      `SkyFall couldn't check this step, and nothing shows it went wrong, so it goes on.${why ? ` ${why}` : ""}`,
+      `Aether couldn't check this step, and nothing shows it went wrong, so it goes on.${why ? ` ${why}` : ""}`,
     );
 
   const rounds = task.budget?.rounds ?? task.rounds ?? 0;
   if (rounds <= 0)
     return decision(
       "fail",
-      `SkyFall used all ${limits.rounds} reasoning rounds for this task. ${cause(result, why)}`,
+      `Aether used all ${limits.rounds} reasoning rounds for this task. ${cause(result, why)}`,
     );
   let replans = 0;
   try {
@@ -189,13 +188,13 @@ function decide(
   } catch {
     return decision(
       "ask",
-      `${cause(result, why)} SkyFall can't tell which step this was, so check before it continues.`,
+      `${cause(result, why)} Aether can't tell which step this was, so check before it continues.`,
     );
   }
   if (replans <= 0)
     return decision(
       "fail",
-      `SkyFall tried ${limits.replans} other ways for this step. ${cause(result, why)}`,
+      `Aether tried ${limits.replans} other ways for this step. ${cause(result, why)}`,
     );
   return decision("replan", cause(result, why));
 }
@@ -229,7 +228,7 @@ function allow(task, step) {
     return {
       ok: false,
       reason:
-        "That is the same step that already ran. SkyFall doesn't repeat input.",
+        "That is the same step that already ran. Aether doesn't repeat input.",
     };
   const blocked =
     typeof task.blocked === "function" ? task.blocked(step) : null;
@@ -254,7 +253,7 @@ function allow(task, step) {
   const refused =
     typeof task.replanRefusal === "function"
       ? task.replanRefusal(step.replanOf)
-      : { reason: "SkyFall can't tell which step this replaces." };
+      : { reason: "Aether can't tell which step this replaces." };
   if (refused) return { ok: false, reason: refused.reason };
   let left = 0;
   try {
@@ -265,7 +264,7 @@ function allow(task, step) {
   if (left <= 0)
     return {
       ok: false,
-      reason: `SkyFall already tried ${limits.replans} other ways. No replans are left for this step.`,
+      reason: `Aether already tried ${limits.replans} other ways. No replans are left for this step.`,
     };
   return { ok: true, reason: null };
 }

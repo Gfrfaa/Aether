@@ -110,7 +110,7 @@ const standards = Object.freeze([
   "Alt+Space",
   "Control+Alt+Space",
 ]);
-// Holds the one shortcut that opens SkyFall from any app.
+// Holds the one shortcut that opens Aether from any app.
 class Hotkey {
   constructor(globalShortcut, toggle, { platform, run } = {}) {
     Object.assign(this, { globalShortcut, toggle, platform, run });

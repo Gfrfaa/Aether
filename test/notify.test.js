@@ -27,7 +27,7 @@ function setup(over = {}) {
 test("a toast has a title and a sentence, no buttons and no reply box", () => {
   const { notifier, made } = setup();
   assert.equal(
-    notifier.show({ title: "SkyFall", body: "Battery check finished." }),
+    notifier.show({ title: "Aether", body: "Battery check finished." }),
     "shown",
   );
   assert.equal(made.length, 1);
@@ -43,12 +43,12 @@ test("a toast has a title and a sentence, no buttons and no reply box", () => {
   );
   assert.equal(made[1].options.title.length, 64);
   assert.equal(made[1].options.body.length, 200);
-  assert.equal(notifier.show({ title: "SkyFall" }), "failed");
+  assert.equal(notifier.show({ title: "Aether" }), "failed");
 });
 
 test("clicking a toast only opens the task list; it approves nothing", () => {
   const { notifier, made, opened } = setup();
-  notifier.show({ title: "SkyFall", body: "Waiting for you." });
+  notifier.show({ title: "Aether", body: "Waiting for you." });
   made[0].emit("click", { reply: "yes" }, "approve");
   assert.deepEqual(opened, [[]]);
   made[0].emit("action", 0);
@@ -95,7 +95,7 @@ test("no notifications, or one that fails, changes nothing else", () => {
   );
 });
 
-test("the notifier is the only place SkyFall makes a toast", () => {
+test("the notifier is the only place Aether makes a toast", () => {
   const app = path.join(__dirname, "../app");
   for (const name of fs.readdirSync(app).filter((n) => n.endsWith(".js"))) {
     const source = fs.readFileSync(path.join(app, name), "utf8");

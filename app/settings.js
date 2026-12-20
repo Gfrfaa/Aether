@@ -105,10 +105,10 @@ const claudeStates = {
   notInstalled: ["Not installed", "Claude Code isn’t on {computer} yet"],
   otherSignIn: [
     "Signed in another way",
-    "SkyFall only uses your Claude subscription sign-in",
+    "Aether only uses your Claude subscription sign-in",
   ],
   limitReached: ["Limit reached", "It comes back when your plan resets"],
-  disconnected: ["Not connected", "SkyFall isn’t using Claude"],
+  disconnected: ["Not connected", "Aether isn’t using Claude"],
   unavailable: ["Can’t tell", "Claude Code didn’t give a clear answer"],
 };
 const claudeState = () => claudeStates[prefs.claude] || ["Checking…", ""];
@@ -193,7 +193,7 @@ function claudeRows({ choosing = false } = {}) {
     rows.push(
       tip(
         tr(
-          "Claude Code signs you in on its own page in your browser. SkyFall never sees your password.",
+          "Claude Code signs you in on its own page in your browser. Aether never sees your password.",
         ),
       ),
     );
@@ -277,7 +277,7 @@ function speakingVoice() {
   const note = tip("");
   note.hidden = true;
   const test = btn("sec", tr("Test voice"), () => {
-    const text = tr("This is how SkyFall sounds.");
+    const text = tr("This is how Aether sounds.");
     const pick = speak.voiceFor(windowsVoices(), {
       text,
       name: prefs.speechVoice || "",
@@ -484,7 +484,7 @@ const storedAvailable = () =>
   separateSettings && typeof sky.store === "function";
 const unreadable = () =>
   Object.assign(storedView, {
-    note: tr("Couldn’t read what SkyFall keeps."),
+    note: tr("Couldn’t read what Aether keeps."),
     warn: true,
   });
 const storedNote = () =>
@@ -589,10 +589,10 @@ const pages = {
         ),
       prefs.platform !== "linux" &&
         row(
-          tr("Show SkyFall in"),
+          tr("Show Aether in"),
           "",
           segments(
-            tr("Show SkyFall in"),
+            tr("Show Aether in"),
             [
               ["bar", tr(places[0])],
               ["dock", tr(places[1])],
@@ -785,7 +785,7 @@ const pages = {
       section("language", tr("Language"), languageName(prefs.language)),
       prefs.voice &&
         toggles(
-          tr("Start listening when SkyFall opens"),
+          tr("Start listening when Aether opens"),
           prefs.hears === "ai" &&
             tr(
               "Your voice and screen go to {service} until you stop. This can cost money.",
@@ -811,7 +811,7 @@ const pages = {
       ),
       tip(
         tr(
-          "SkyFall says its reply with Windows’ own voice on {computer}. Nothing is sent or saved.",
+          "Aether says its reply with Windows’ own voice on {computer}. Nothing is sent or saved.",
           { computer: here() },
         ),
       ),
@@ -888,7 +888,7 @@ const pages = {
           {
             value: "never",
             title: tr("Never"),
-            detail: tr("SkyFall acts without checking with you."),
+            detail: tr("Aether acts without checking with you."),
           },
         ],
         prefs.reviewMode,
@@ -928,13 +928,13 @@ const pages = {
       return [
         tip(
           tr(
-            "Your desktop doesn’t let apps set this. Add a shortcut in its keyboard settings that opens SkyFall.",
+            "Your desktop doesn’t let apps set this. Add a shortcut in its keyboard settings that opens Aether.",
           ),
         ),
       ];
     return [
       caps(prefs.shortcutKeys),
-      tip(tr("Opens and hides SkyFall from any app.")),
+      tip(tr("Opens and hides Aether from any app.")),
       two(btn("sec", tr("Change"), () => recordShortcut())),
     ];
   },
@@ -972,9 +972,9 @@ const pages = {
       section(
         "instructions",
         tr("Instructions"),
-        tr("How SkyFall should work with you"),
+        tr("How Aether should work with you"),
       ),
-      // Elsewhere SkyFall has its own pointer, so there is nothing to pause.
+      // Elsewhere Aether has its own pointer, so there is nothing to pause.
       prefs.platform === "linux" &&
         row(
           tr("Pause when I move the mouse"),
@@ -1123,7 +1123,7 @@ const pages = {
       ),
     ];
   },
-  // One collection, newest first, in SkyFall's own words. Delete on each row
+  // One collection, newest first, in Aether's own words. Delete on each row
   // asks first in the approval window; the device journal goes all together.
   datalist() {
     const list = storedView.list;
@@ -1176,7 +1176,7 @@ const pages = {
   },
   updates() {
     return [
-      row("SkyFall " + prefs.version, prefs.updateProgress, ""),
+      row("Aether " + prefs.version, prefs.updateProgress, ""),
       prefs.packaged &&
         toggles(
           tr(prefs.updatesItself ? "Update automatically" : "Check every day"),
@@ -1272,7 +1272,7 @@ async function onShortcutKey(event) {
   if (!result?.error) return go(page);
   const names = {
     input: tr("switching keyboards"),
-    open: tr("The shortcut that opens SkyFall"),
+    open: tr("The shortcut that opens Aether"),
     stop: tr("The emergency stop"),
     talk: tr("Push to talk"),
   };

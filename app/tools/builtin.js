@@ -1,4 +1,4 @@
-// The tools SkyFall registers today: the 14 `desktop` actions exactly as
+// The tools Aether registers today: the 14 `desktop` actions exactly as
 // app/commands.js defines them (same keys, ranges and rules; validate() still
 // does the checking), the three label steps saved workflows add, and the six
 // read-only device facts. Nothing
@@ -59,7 +59,7 @@ const verifiers = {
   wait: "none: waits only",
 };
 const undoReasons = {
-  open: "Closing an app is the person’s choice, not SkyFall’s",
+  open: "Closing an app is the person’s choice, not Aether’s",
   type: "Typed text can’t be told apart from the person’s own; use the app’s Undo",
   press: "A key press has no general reverse",
   scroll: "Scrolling is harmless and can be repeated the other way",
@@ -193,7 +193,7 @@ const changes = [
       "app/controls/device-change.js: Windows says it locked",
       {
         reason:
-          "You unlock it by signing in; SkyFall never touches the sign-in screen",
+          "You unlock it by signing in; Aether never touches the sign-in screen",
       },
     ),
     lane: "input",

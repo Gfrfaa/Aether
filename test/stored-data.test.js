@@ -10,8 +10,8 @@ const { createStore, names } = require("../app/store");
 const { createStoredData, acts, shown } = require("../app/stored-data");
 
 function setup(t, options = {}) {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "skyfall-data-"));
-  const out = fs.mkdtempSync(path.join(os.tmpdir(), "skyfall-export-"));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aether-data-"));
+  const out = fs.mkdtempSync(path.join(os.tmpdir(), "aether-export-"));
   t.after(() => {
     fs.rmSync(dir, { recursive: true, force: true });
     fs.rmSync(out, { recursive: true, force: true });
@@ -97,7 +97,7 @@ test("the summary gives a count per collection and nothing from a record", async
   );
 });
 
-test("a list shows only words SkyFall chose, the time and the id, newest first", async (t) => {
+test("a list shows only words Aether chose, the time and the id, newest first", async (t) => {
   const { store, data } = setup(t);
   const ids = fill(store);
   const list = await data.call("list", "tasks");
@@ -178,7 +178,7 @@ test("delete one asks first; no keeps it, yes deletes it, and the list follows",
     list.rows.map((r) => r.id),
     [other.failed],
   );
-  // The question is SkyFall's own words: the collection's name, never a value.
+  // The question is Aether's own words: the collection's name, never a value.
   const [words] = yes.asked;
   assert.deepEqual(Object.keys(words).sort(), [
     "details",
@@ -260,7 +260,7 @@ test("delete all asks with the count, and an empty collection asks nothing", asy
   );
 });
 
-test("nothing is deleted while SkyFall is working, and nothing is asked", async (t) => {
+test("nothing is deleted while Aether is working, and nothing is asked", async (t) => {
   const { store, data, asked } = setup(t, { busy: () => true });
   const ids = fill(store);
   for (const args of [
@@ -281,7 +281,7 @@ test("export writes exactly one collection to the file the person picked", async
   const result = await data.call("export", "procedures");
   assert.equal(result.ok, true);
   assert.equal(picked.length, 1);
-  assert.match(picked[0], /^skyfall-procedures-\d{4}-\d{2}-\d{2}\.json$/);
+  assert.match(picked[0], /^aether-procedures-\d{4}-\d{2}-\d{2}\.json$/);
   const written = JSON.parse(
     fs.readFileSync(path.join(out, picked[0]), "utf8"),
   );
@@ -312,7 +312,7 @@ test("export cancelled, refused or failing writes nothing", async (t) => {
   assert.equal(none.ok, false);
   assert.equal(none.reason, "cancelled");
 
-  // A relative path, or one inside SkyFall's own folder, is refused.
+  // A relative path, or one inside Aether's own folder, is refused.
   for (const where of ["relative.json", null]) {
     const bad = setup(t, { saveTo: where });
     fill(bad.store);

@@ -141,7 +141,7 @@ test("a planner with no rounds left stops the task with words, and nothing is se
   assert.deepEqual(log.errors, [budgetWords.rounds]);
 });
 
-test("the checker looks only when the doer says done and SkyFall couldn't confirm; its words are a note", async () => {
+test("the checker looks only when the doer says done and Aether couldn't confirm; its words are a note", async () => {
   const { client, log } = setup({
     sees: true,
     replies: {
@@ -171,7 +171,7 @@ test("the checker looks only when the doer says done and SkyFall couldn't confir
   assert.deepEqual(log.roles, ["doer", null, "doer", null, "checker", null]);
 });
 
-test("no checker when SkyFall confirmed every step, when nothing ran, or without the screen", async () => {
+test("no checker when Aether confirmed every step, when nothing ran, or without the screen", async () => {
   const confirmed = setup({
     sees: true,
     judge: async () => ({ action: "done", verified: true }),

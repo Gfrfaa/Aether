@@ -187,7 +187,7 @@ test("only typed words make a playbook; heard words are told to type it", async 
   assert.deepEqual(changer.log.changes, []);
   main.command("new playbook Bad: mute, open cmd");
   await settle();
-  assert.match(said(main), /SkyFall can’t use “open cmd” as a playbook step/);
+  assert.match(said(main), /Aether can’t use “open cmd” as a playbook step/);
   assert.equal(stored(main).playbooks.records.length, 1);
   assert.equal(main.claude.requests.length, 0);
 });

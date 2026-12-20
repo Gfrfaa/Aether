@@ -1,4 +1,4 @@
-// The one tool registry. Every capability SkyFall can perform is a named tool
+// The one tool registry. Every capability Aether can perform is a named tool
 // with a typed input schema, a permission tier, a lane, a verifier and an undo
 // (or the reason there is none). Claude's steps and saved workflows can only
 // call registered tools, and check() is the only way a call becomes runnable:
@@ -145,10 +145,10 @@ function createRegistry(definitions) {
     check(name, args, context) {
       const tool = typeof name === "string" ? tools.get(name) : undefined;
       if (!tool)
-        return refuse("unknown-tool", "That is not a tool SkyFall has.");
+        return refuse("unknown-tool", "That is not a tool Aether has.");
       const { view } = tool;
       if (view.tier === "never")
-        return refuse("never", "SkyFall won’t do this.", {
+        return refuse("never", "Aether won’t do this.", {
           settings: view.settings,
         });
       if (!isPlain(args))

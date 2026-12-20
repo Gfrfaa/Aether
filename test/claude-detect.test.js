@@ -196,7 +196,7 @@ test(
   "node scripts/claude-detect.js against fake installations",
   { skip: !posix && "needs a POSIX shell for the fake claude" },
   async () => {
-    const root = fs.mkdtempSync(path.join(os.tmpdir(), "skyfall-detect-"));
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), "aether-detect-"));
     try {
       const cases = [
         ["missing", null, "notInstalled"],
