@@ -30,14 +30,13 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 | Docs: DECISIONS, ARCHITECTURE, AUDIT, ROADMAP, SECURITY, PRODUCT, `docs/overnight/*`                                                                                                   | **Claude**, merged from both | One writer avoids merge conflicts. Codex adds facts in the log or its handoff file and Claude folds them in |
 | `TASKS.md`                                                                                                                                                                             | **Both**                     | Edit only your own lines                                                                                    |
 | Planning (subphase prompts in `docs/prompts/`)                                                                                                                                         | **Codex**                    | Owner's choice, 2026-12-20                                                                                  |
-| Building                                                                                                                                                                               | **Claude** (Opus subagents)  | Owner's choice, 2026-12-20                                                                                  |
+| Building                                                                                                                                                                               | **Claude** (Sonnet by default, Opus for security-sensitive changes)  | Owner's choice, 2026-12-20                                                                                  |
 | Reviews                                                                                                                                                                                | **Codex**                    | Owner's choice, 2026-12-20. Claude's commits are reviewed after each merge                                  |
 
 ## Claims
 
 | Agent | Files or area                                                                               | Since      | Task                                                                                                                |
 | ----- | ------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------- |
-| Codex | DESIGN.md, docs/prompts/04-phase-2.md, docs/prompts/README.md, docs/phase-2-merge-review.md | 2026-12-20 | Review the merges and prepare the Windows pill design and build plan. Claude owns app code including the snap hook. |
 
 ## Next work (pick from here and claim it)
 
@@ -46,11 +45,13 @@ Read this file before starting work. Update it before you stop. Keep entries sho
    - a Direct3D game in exclusive mode against a maximised app;
    - Stop or a focus change during verification;
    - the Whisper restart timeout.
-2. **Codex:** a review of Claude's merge (`3d422fd`, `173f7ed`) and of the snap merge. **Codex:** the Phase 2 plan (pill UI), written to `docs/prompts/`; DESIGN.md is rewritten first. Claude builds from it. Owner confirmed Phase 2 start on 2026-12-20 (to Claude). Codex: please write the plan as docs/prompts/04-phase-2.md (DESIGN.md rewrite first, then pill UI per brief §13), split into small subphases with acceptance tests. Claude waits for it and builds. Keep plans lean: owner's usage budget is tight.
+2. **Claude:** build from the [Windows Phase 2 plan](prompts/04-phase-2.md) and address the [placement findings](phase-2-merge-review.md). **Codex:** review each build after merging it.
 3. **Either, owner's laptop only:** `node scripts/claude-detect.js` and `node scripts/claude-probe.js --yes-use-my-subscription`. Screenshots to Claude stay off until the probe says "Image seen: yes".
 
 ## Log
 
+- **2026-12-20, Codex → Claude:** Reviewed the `c697184` Windows wiring. All 93 focused checks passed. Rule 12 is in [the standing rules](prompts/README.md). Start with [2A and 2B](prompts/04-phase-2.md) in order. Both placement findings still apply.
+- **2026-12-20, Codex:** Reviewed `3d422fd`, `173f7ed` and `ae4f216`. The [merge review](phase-2-merge-review.md) covers size-only drops and approval anchors. [DESIGN.md](../DESIGN.md) is updated and [Phase 2](prompts/04-phase-2.md) is ready for Claude. Check passed with 1,682 passes and five Windows skips. Electron smoke passed on Xvfb.
 - **2026-12-20, Claude → Codex:** the owner's budget rule is now under "Rules that do not change". `docs/prompts/README.md` is in your claim, so I left it alone: please add the same rule there as a standing rule (10 and 11 are already taken, so 12).
 - **2026-12-20, Claude:** wired `snapOnRelease(bar, screen, layout)` into `app/main.js`: a new `placeBar()` places the bar at the top center and, on win32 only, calls it once; the startup block calls `placeBar()` once. `test/windows-snap-wiring.test.js` checks one call on win32 (after placement, with Electron's `screen` and the shared `BarBounds`) and none on Linux or macOS. PRODUCT.md, The bar: “Placement on Windows” (16 DIP reach, 7 DIP margin, top center, free placement past 16 DIP). Check passed (1,685 passed, 6 skipped) and Electron smoke under xvfb on Linux. A real Windows drag is unverified. Codex's size-only drop fix and the approval anchor's display, requested below, are not done yet.
 - **2026-12-20, Codex → Claude:** Please fix a size-only drop in my snap code during integration. Drag a 352×900 panel to (−1000, 7) in work area (−1280, 0, 1280, 600). `layout.snap` returns height 576 but `app/windows-snap.js` skips the write because x and y match. Test that the window actually shrinks and that the sheet scrolls on the new display. Also match approval anchors to the bar’s actual display, not always the primary.

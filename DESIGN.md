@@ -1,236 +1,81 @@
-# Opensky design
+# SkyFall design
 
-This is how Opensky looks, reads and behaves, and why. Follow it for anything a person can see or hear. It’s written for people and coding agents alike, and `npm run check` enforces the parts a test can check.
+## The Windows 11 pill
 
-| File | What it’s for |
-| --- | --- |
-| [DESIGN.md](DESIGN.md) | The rules, the foundations and the decisions |
-| [design/FLOWS.md](design/FLOWS.md) | Every step a person can take, including when things go wrong |
-| [design/SCREENS.md](design/SCREENS.md) | A picture of every screen, with its name |
-| [design/COMPONENTS.md](design/COMPONENTS.md) | Measurements, states, behavior and accessibility of each part |
-| [design/prototype.html](design/prototype.html) | Every screen, working. Open it in a browser |
-| [design/tokens.json](design/tokens.json) | Colors, sizes, corners and timing. `npm run design` turns it into [app/tokens.css](app/tokens.css) |
+SkyFall stays near the edge of the desktop. At rest, the pill holds a small mark, a field labelled “Ask SkyFall” and a microphone button. Press Ctrl + Space to bring it forward. Typing works with the microphone off. As a task progresses, the middle of the pill changes from a request to a short account of what is happening. Stop stays at the trailing end.
 
-**Where things stand.** The prototype is the design, and the app follows it on Mac and Windows. Linux uses the same windows but hasn’t been tested with them yet. [What’s built](#whats-built) lists the gaps.
-
-## The idea
-
-Opensky is for people who don’t want to learn another app. They say what they want, see it happen and stay in charge.
-
-The look comes from the name. Setup is a climb: it starts at night among dark peaks and ends above the clouds in daylight. After that Opensky gets out of the way and becomes one small bar in the color of the night sky. The peaks stay as the shape of your voice while it listens.
+This is the Phase 2 design target from [the project brief, sections 13–15](docs/prompts/00-project-brief.md). The [screen catalogue](design/SCREENS.md) records the current prototype. Until each Windows screen is redrawn, use it for behavior and content. Preserve existing setup, provider choices, built-in commands, translations, replies, recording and recovery. The [original Opensky guide](docs/upstream/DESIGN.md) documents inherited surfaces outside the Windows redesign.
 
 ## Rules
 
-Cite these by number in reviews.
+Keep these numbers stable for reviews. The [product rules](PRODUCT.md) and [security boundaries](SECURITY.md) apply throughout.
 
-1. **One main button per screen.** It’s white, sits at the bottom right and says what happens next: “Turn on microphone”, not “OK”.
-2. **Never a dead end.** Every refusal, wrong click, lost connection and expired key has a screen that says what happened and offers the next step. Setup can always be finished.
-3. **Opensky picks, people can change it.** Show one recommendation, with “Suggested” on it. Keep the rest one level down. Nobody should have to know what a model is.
-4. **Ask only when a mistake would cost something.** Opening, finding, reading and filling in never ask. The question names the action, and the line under it shows exactly what will be sent, moved or paid. Silence means no.
-5. **Anything you can click, you can say,** except approving a payment or a deletion. Anything you can say, you can type. Any visible button can be reached with the keyboard.
-6. **Stop is always one step away** while Opensky is listening, working, recording or waiting. It’s a white circle in the same place every time.
-7. **Say where things go.** When a voice, screen, key or message leaves the computer, name who receives it on the same screen.
-8. **Whole rows are buttons.** If a row has a switch or a “Turn on”, clicking anywhere on it works, including the circle.
-9. **Small until needed.** The bar is 240 by 42. It grows only to show something, and shrinks back.
-10. **No raw values.** Colors, text sizes and corners come from the tokens. If none fits, change the tokens in their own commit and say why.
-11. **Nothing smaller than 13 px,** nothing below 4.5:1 contrast for words, and no meaning carried by color alone.
-12. **Feel native.** Use each system’s words, corner shapes, menus and keys. Never draw a fake system dialog in the real app.
+1. **One primary action.** Give it a verb that explains the outcome. In a sheet it sits at the bottom right in English. Keep the safe exit visible.
+2. **Keep a way back.** A refusal or failure explains what happened and preserves the request. Recovery requires a deliberate choice. Never replay an uncertain input.
+3. **Start small.** Show one useful next step. Put advanced controls in a dedicated Settings window reachable from the pill and tray.
+4. **Preserve consent.** The trusted review window names the action, destination and actual content. Only the review flow can authorize a single action. Silence, dismissal and timeout deny it. Preserve every ASK rule.
+5. **Provide a keyboard path.** Every visible control has a name, focus indication and keyboard equivalent. Preserve the restrictions on voice approval.
+6. **Keep Stop within reach.** While listening, working, reviewing, recording or speaking, use the same trailing white circle with a square glyph. Never move it to make room for another control. Keep Escape and the configured emergency shortcut effective during transitions.
+7. **Show what is active.** Identify microphone use and screen capture independently of task state. Name the recipient before anything leaves the computer. No transcript of text being injected, private field values or model rationale in status labels.
+8. **Make the whole row work.** A settings row and its switch perform one action with one Tab stop. Keep separate actions separate.
+9. **Fit the available space.** Grow for useful content, preserve the chosen edge and return to compact size. Transparent margins must never catch desktop clicks.
+10. **Use tokens.** Colors, type sizes and corners come from [tokens.json](design/tokens.json). Generate [tokens.css](app/tokens.css). Reuse [UI builders](app/ui.js) and [shared styles](app/ui.css). Explain new tokens in their own commit.
+11. **Keep text readable.** At least 13 CSS pixels and 4.5 to 1 contrast for words. Pair every color cue with text or a distinct shape.
+12. **Respect Windows.** Use Segoe UI Variable, then Segoe UI and the system font. Use Windows terms and keys. Windows owns permission prompts. Never imitate a system dialog in the app.
 
-## Words
+## Shape and material
 
-Write as if you’re helping a friend who is good at their job and has no interest in computers.
-
-| Do | Don’t |
+| Element | Windows specification |
 | --- | --- |
-| “Let Opensky hear you” | “Grant microphone permission” |
-| “Click and type” | “Accessibility” (unless pointing at that exact label in System Settings) |
-| “Google didn’t accept your key” | “Error 401: invalid credentials” |
-| “Not sent. Your message to Sam is still here.” | “Operation cancelled” |
-| “Allow” | “Allow once”, “Confirm”, “OK” |
+| Compact pill | 240 × 42 device-independent pixels (DIP), fully rounded ends. A 28 DIP mark, flexible middle and 30 DIP action with consistent insets. |
+| Expanded pill | Use the existing 320 DIP typing width and allow up to 400 DIP for status. Let long content wrap in a sheet. Never squeeze Stop, the editor or live indicators out of view. |
+| Reply or recovery | Start at 352 DIP wide. Fit the work area. Keep the header and exit reachable and scroll the body. Save the reading position across streamed updates. |
+| Approval | Use the separate review window with the same material and aligned edges. Put the real action and consequence first. Preserve the refusal button, timer, long-text reading guard and trusted input checks. |
+| Settings | A separate, keyboard-accessible window with a clear title and back path. Preserve edits, pending permissions and shortcut recording. Closing it must leave the task and chosen pill position intact. |
 
-- Headings have at most six words. They say where you are or what happened, with no full stop. Questions keep their question mark.
-- One sentence of support, two at most. If it needs three, the screen is doing too much.
-- Name the thing, then the way out: “Your server isn’t answering. Check that it’s on and on the same network.”
-- Use the names people see: “this Mac”, “this PC”, “this computer” on Linux. “Menu bar” and “Dock” on a Mac, “tray” and “taskbar” on Windows.
-- Buttons are verbs. The quiet choice says what will happen too: “Type instead”, “Don’t send”, “Not now”.
-- Sentence case everywhere. Curly quotes. No exclamation marks, no emoji, no “please” and no “oops”.
-- Say “Opensky”, not “we” or “I”. Only a reply from the AI says “I”.
-- Examples come from ordinary life: a budget, a folder of screenshots, a message to Sam. Someone should understand the example in one second.
-- Every string goes through `tr()` and needs a translation in [app/i18n.js](app/i18n.js). Leave room for text 40% longer. Names and typed text use `dir="auto"`.
+Use a neutral smoked-glass surface, a fine light rim and restrained depth. Keep surrounding desktop detail subdued. One muted accent may show activity. Reserve warning, recording and success colors for their meanings. Avoid decorative gradients, glows and animated backgrounds. Test over white, black, a busy wallpaper and a full-screen app. When transparency is unavailable, contrast is insufficient or the person requests less transparency, use an opaque surface. Respect Windows forced colors.
 
-## Foundations
+The existing Windows `pill` radius is 8 DIP. Give the floating capsule a dedicated token for fully rounded ends. Keep regular Windows sheets and buttons on their own radii. Use the existing 4 DIP spacing scale, `label` for status, `caption` for secondary detail and `heading` for sheets. Use tabular digits for changing counts. Draw crisp, rounded icons on the existing 24-unit grid.
 
-### Color
+## State and transitions
 
-Opensky’s own surfaces are always night blue with white text, in light mode and dark mode, so they’re easy to tell apart from the window underneath. The colors below are names in [tokens.json](design/tokens.json).
+The main process supplies [presentation states](app/ui-state.js). Rendering a state never grants permission, starts a microphone, sends input or marks a task complete.
 
-| Use | Token |
-| --- | --- |
-| Words to read first, then supporting words, then hints | `text`, `text-2`, `text-3` |
-| Bar, sheets and menus | `surface-top` to `surface-bottom`, top to bottom |
-| Fields set into a surface | `well` |
-| Quiet buttons and their hover | `fill`, `fill-hover` |
-| The main button | `primary` with `on-light` text |
-| Switches that are on, a selected menu item, marks on the screen | `accent` |
-| Listening, and the field you’re typing in | `ice` |
-| It worked | `ok` with a tick |
-| It needs you | `warn` with a dash |
-| Recording or destroying | `stop`, always with words |
-
-`sky` and `indigo` belong to the logo, the microphone button and glows. Never put small words on `sky`.
-
-Red is rare on purpose. If something is merely off, it’s amber and there’s a way to turn it on.
-
-### Type
-
-Use the system font: San Francisco on a Mac, Segoe UI on Windows, the desktop’s own on Linux. It’s already on the computer, covers every language and looks at home.
-
-| Token | Size | Weight | Used for |
-| --- | --- | --- | --- |
-| `display` | 36 | 640 | One heading per setup screen |
-| `title` | 26 | 640 | Practice, the recommended choice |
-| `heading` | 17 | 630 | Headings in sheets and cards |
-| `lead` | 16 | 400 | The sentence under a display heading |
-| `body` | 15 | 400 | Cards in setup |
-| `label` | 14 | 400, 600 on buttons | Bar, sheets, settings, menus |
-| `caption` | 13 | 400 | Second lines. The smallest allowed |
-
-Headings tighten slightly (−0.012 to −0.026 em). Numbers that change or line up use tabular figures. Keys and addresses use the system monospace font.
-
-### Space, corners and depth
-
-Space in steps of 4: `4, 8, 12, 16, 20, 24, 40`. Text in setup starts 72 px from the left. Text in a sheet starts 16 px in.
-
-Corners get smaller as things nest: window 24, sheet 22, card 20, tile 14, control 10. Windows and Linux use tighter corners (8, 12, 8, 8, 6), set by the `.win` class. Don’t write platform corners by hand.
-
-Opensky’s surfaces have a 1 px light edge and one soft shadow below. Nothing inside a surface has its own shadow except the main button and key caps.
-
-### Motion
-
-| Token | Time | Used for |
+| State | Middle | Action and exit |
 | --- | --- | --- |
-| `quick` | 200 ms | Hover, press, a menu opening |
-| `move` | 400 ms | The bar changing width, a switch |
-| `arrive` | 700 ms | A setup screen arriving, 70 ms between parts |
-| `climb` | 1400 ms | The altimeter and the sky between steps |
+| `idle` | Quiet mark and editable prompt. No animation. | Microphone when available or Send for a typed request. Settings remains keyboard accessible. |
+| `listening` | Expand to a waveform driven by actual microphone levels. Make silence and missing access distinguishable. | Stop. Typing ends listening. |
+| `thinking` | A short status and subtle activity indicator. | Stop. Replace stale completion text on the first new request. |
+| `executing` | Describe the current action in plain language. Show a step count only when supplied. For recording, keep the elapsed time and recording mark visible. | Stop. After a review closes, show work until execution really ends. |
+| `speaking` | Show a waveform tied to playback. Until Phase 3, exercise this with a synthetic prototype fixture only. | Stop. Do not imply the microphone is active from playback alone. |
+| `awaitingApproval` | “Waiting for you” while the separate review window is visible. | Stop in the pill. Review controls stay in their own window. |
+| `paused` | Explain the interruption. | Offer Carry on when valid and keep Stop available. Resuming requires a fresh check of the target. |
+| `completed` | A tick and short outcome. Preserve an answer in its reply sheet. | Clear a brief success after two seconds or immediately on a new request. Never dismiss an unread reply on that timer. |
+| `error` | Explain the problem and what can still be done. Keep the draft. | Show only available recovery actions, including a safe exit. |
 
-Everything uses `ease-out`: it starts fast and settles. Nothing bounces, spins for decoration or delays a click. Motion always explains something: where the bar went, how far you’ve climbed, what Opensky pressed.
+For example, “Open my budget” can become “Finding your budget”, “Opening the spreadsheet” and “Opened”. If the target changes, show the reason and stop. Never fabricate progress to make a transition look smoother.
 
-With Reduce Motion on, things appear in place, the sky doesn’t move, and the voice shape shows level without travelling.
+## Placement and motion
 
-### Icons
+- Start 7 DIP below the top center of the primary work area. Drag from the noninteractive surface. Keep text selection, controls and resize regions out of the drag region. Provide a keyboard-accessible way to restore the default position.
+- Snap once on release within 16 DIP of a work-area edge. Leave 7 DIP where space permits. Near the top center, align to the center too. Drag away to release the anchor. Keep a free placement free.
+- Recompute bounds on expansion, contraction, taskbar changes and monitor loss. Use the monitor containing the bar and account for negative origins. A fully disconnected placement returns to the primary work area. Moving the pill never chooses the screen to capture or control.
+- Show review on the task’s display. Align it to the pill only if both occupy the same display. Otherwise use the target’s top center. Clamp to the work area, including near the bottom.
+- The first visible response must appear within 100 ms of interaction. Aim for 60 frames per second. Start the new state immediately, then settle the shape with a short, damped spring. Let a new state interrupt motion. Never delay Stop, hide, focus restoration or revocation while waiting for animation.
+- Honor reduced motion at startup and when it changes. Switch directly between shapes, show a static activity cue and represent voice level without traveling motion. Stop drawing when hidden, paused or idle. Tear down active animation callbacks and listeners when their owner closes.
 
-Draw icons on a 24 px grid with a 1.8 px rounded line and no fill. Always pair an icon with words, except for these five: microphone, stop, back, close and settings. Those still need an accessible name.
+## Accessibility and language
 
-## Accessibility
+Keep 30 DIP minimum pill targets and 38 DIP settings targets. Give focus a visible 2 DIP outline with a 3 DIP offset or an equally visible inset where the surface clips. Tab follows reading order. Enter submits the focused field. A review opens on the safe path. Route Escape through the existing cancellation rules. Preserve focus return to the original app before acting.
 
-A screen isn’t finished until all of this is true.
+Use one polite live region for state changes. Announce an outcome once. Skip individual animation frames, samples and timer ticks. At 200% text size, allow wrapping and scrolling with controls reachable. Test keyboard-only operation, screen readers, high contrast, right-to-left layout and longer translations.
 
-- Every control has a role, a name and a visible focus outline (2 px white, 3 px away).
-- Tab follows reading order. Return presses the main button, except in an approval, where focus starts on the way out. Escape closes the top layer, and during a task it stops Opensky.
-- Changes of state are announced politely: “Listening”, “Working”, “Done”, the question, the reply. Progress isn’t announced more than once every few seconds.
-- Click targets are at least 30 px high in the bar and 38 px in setup.
-- Reduce Transparency and Increase Contrast swap the gradient for `surface-solid` and remove blur.
-- At 200% text size, sheets grow downward and scroll. Nothing is cut off.
-- Dragging always has another way. In the permission step, people can press Return on the tile.
-- Sound is never the only signal.
-
-## Each system
-
-| | macOS | Windows 11 | Linux |
-| --- | --- | --- | --- |
-| Lives in | Menu bar, Dock or both | Tray, taskbar or both | Tray, where the desktop has one |
-| Setup closes with | Round button, top left | Square ×, top right | Square ×, top right |
-| Shortcut | ⌃ Space | Ctrl + Space | Ctrl + Space. On GNOME with Wayland, people add it in Settings |
-| Microphone | Asks once, then only in System Settings | No prompt, a switch in Settings | Not built in yet |
-| Seeing and clicking | Two permissions, dragged into a list | None | One “Share your screen” dialog |
-| Menus | Opensky’s own menu. The Dock menu is drawn by macOS | Opensky’s own menu | Drawn by the desktop |
-
-The system’s own prompts in the prototype only show what people will see. Never redraw them in the app.
+Use “SkyFall”, “this PC”, “tray” and “taskbar”. Use short, specific sentences and verbs. Route strings through `tr()` and include Korean and Chinese translations in [i18n.js](app/i18n.js). Allow at least 40% text expansion. Isolate user text with automatic direction and render it as text.
 
 ## Change something
 
-This works the same for a person or an agent.
-
-1. **Find it.** Look in [SCREENS.md](design/SCREENS.md) for the picture and its name, then in [FLOWS.md](design/FLOWS.md) for what comes before and after.
-2. **Reuse first.** Build from [COMPONENTS.md](design/COMPONENTS.md). A new component needs a reason the existing ones don’t cover.
-3. **Draw it in the prototype.** Edit `design/prototype.html`. For a new screen, add a line to `SCREENS`: a name, a title, one sentence on why it’s there and a function that opens it. Include the screens for “no”, “not now” and “it failed”.
-4. **Explain it.** Add the new name to FLOWS.md. If a component changed, update its entry in COMPONENTS.md.
-5. **Build the files.** Run `npm run design`, then `npm run design:screens -- <name>` to photograph it. Look at the picture.
-6. **Build it in the app** with the names from `app/tokens.css`. Match the picture.
-7. **Run `npm run check`** and put before and after pictures in the pull request.
-
-Changing a rule or token needs its own pull request. Say what it fixes, and update the decision list below.
-
-### What the tests check
-
-[test/design.test.js](test/design.test.js) fails when:
-
-- `app/tokens.css`, the prototype or SCREENS.md don’t match their sources
-- a screen has no picture, no reason or no place in FLOWS.md
-- a component in COMPONENTS.md no longer exists in the prototype
-- a color pair falls below its contrast, or a text size below 13 px
-- an app style file gains a raw color, text size or corner. [legacy.json](design/legacy.json) holds the number each older file may still have. It can only go down
-
-Tests can’t judge whether a screen is clear. Reviewers do, with the rules above.
-
-## The audit behind this
-
-Checked in December 2026 against the earlier app and the first version of this prototype.
-
-| Found | Now |
-| --- | --- |
-| Voice didn’t work until you installed Whisper yourself | Speech is included on Mac and Windows. Setup proves it works before asking for anything else |
-| Setup asked people to choose between AI connections they’d never heard of | One recommendation and three alternatives |
-| Nearly every click needed approval, so people would stop reading | Asks only when a mistake would cost something |
-| While waiting for approval, Opensky stopped listening | Say “Allow” or the other button |
-| “No” at a system prompt left people stuck | Every refusal has its own way back |
-| A 360 by 62 bar covered what people were working on | 240 by 42, wider only when you point at it |
-| On Windows, only in the tray. On a Mac, always in two places | People choose |
-| 18 text sizes and 26 corner sizes | 7 and 7, from the tokens |
-| White text on two blues that were too light to read | One darker `accent` for anything with words |
-| Text at 11 and 12 px | 13 px or larger |
-| Menus offered “Start listening” while already busy, or with the microphone off | Menus show only what works now, and put the fix first |
-| “Change” three times in a row in Settings | The whole row opens, and shows its current value |
-| A power bill as the example, which needed explaining | A budget spreadsheet in a browser |
-
-## Decisions
-
-| Decision | Why |
-| --- | --- |
-| ChatGPT is the recommended AI | Most people already have an account, and there’s no key to find |
-| Speech turns into text on the computer by default | Private, free and works with every AI. Live models can hear you directly if you choose one |
-| Google keys start with Gemini 4 Live | It follows the screen as you talk. Setup says your voice goes to Google |
-| OpenAI, OpenRouter and Vercel keys start with GPT-6.1 Terra | Sees the screen well and answers quickly |
-| On-device AI starts with Qwen3-VL 2B | Small enough for most computers. Larger ones are in Settings |
-| Your own server is a main choice, not an advanced one | People who run one look for it first |
-| Opensky asks before moving, sending, buying, deleting, sharing or recording, and not for normal clicks and typing | People stop reading questions they see all day. “Every click and keystroke” is in Settings |
-| Paying and deleting need a click or a key | A video playing on the computer could say “Allow” |
-| The button says “Allow” | “Allow once” suggests there’s a hidden “always” |
-| Opensky waits 24 seconds, then cancels | Nobody should come back to find something was sent |
-| Practice happens on the real desktop | Dark mode and tidying screenshots are useful, and easy to undo |
-| Opensky never restarts by itself to update | It could be in the middle of something |
-| Updates are on for everyone, after one message that names GitHub | Most people never look for one, and a notification is easy to miss. Nobody should learn later that Opensky contacted someone |
-| A waiting update installs when Opensky quits | Nobody has to do anything, and nothing gets interrupted |
-
-## What’s built
-
-| Part | In the app today | Still needed |
-| --- | --- | --- |
-| The new look, on every screen | Yes | Test on real Windows and Linux desktops |
-| Built-in speech on Mac and Windows | Yes | Test on a real Windows PC. Linux |
-| Setup with voice first and practice | Yes | – |
-| Dragging Opensky into System Settings | Built | Test with a signed app. **+** in the list works too |
-| Approval by voice | Yes | – |
-| Asking only when it matters | Yes | – |
-| ChatGPT connector installed for you | Yes | Test on a computer that never had it |
-| Private AI on this computer | Yes | Measure on a Windows PC without a graphics card |
-| GPT-6.1 Terra, Gemini and others with a key | Yes | – |
-| Your own server on the home network | Yes | – |
-| Tray, taskbar and Dock choice | Yes | Test on Windows |
-| Pointer, box, underline and numbers | Yes | – |
-| [Cursor](design/COMPONENTS.md#cursor) and [highlight ring](design/COMPONENTS.md#highlight-ring) | No | The app uses the pointer mark for both |
-| The helper follows the System Settings window | No | It stays at the bottom of the screen |
-| Keys encrypted on the computer | Yes | – |
-
-Update this table in the same pull request that builds something.
+1. Find the current picture in [SCREENS.md](design/SCREENS.md), the path in [FLOWS.md](design/FLOWS.md) and the measurements in [COMPONENTS.md](design/COMPONENTS.md).
+2. Draw new Windows screens in [prototype.html](design/prototype.html) first, including refusal, cancellation and failure. Add the catalogue entries and document flows and components. Use synthetic examples.
+3. Run `npm run design` and `npm run design:screens -- <name>`. Inspect the pictures and show them to the owner before implementing those screens. Include the generated pictures in [PRODUCT.md](PRODUCT.md).
+4. Build to the approved design rules, preserving the trusted review boundary. Extend tests for each transition and failure. Keep generated files generated and the [legacy counts](design/legacy.json) at or below their existing values.
+5. Run [design checks](test/design.test.js), `npm run check` and `npm run smoke`. Record actual hardware, scale factors, interaction timing and open gaps. Keep simulated results separate from Windows 11 measurements.

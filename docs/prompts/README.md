@@ -1,6 +1,6 @@
 # Prompts
 
-Each subphase of SkyFall is run from a written prompt, kept here. From 2026-12-20 (owner's choice): **Codex plans** and writes the prompt, **Claude's Opus agents build**, and **Codex reviews** the diff against the prompt and these rules. Fable is not used. See `docs/COORDINATION.md`.
+Each subphase of SkyFall is run from a written prompt, kept here. From 2026-12-20 (owner's choice): **Codex plans** and writes the prompt, **Claude builds**, and **Codex reviews** the diff against the prompt and these rules. Fable is not used. See `docs/COORDINATION.md`.
 
 ## Rules that do not change
 
@@ -23,10 +23,13 @@ Each subphase of SkyFall is run from a written prompt, kept here. From 2026-12-2
 
 11. **The brief decides product design.** `00-project-brief.md` is the source of truth. Where DESIGN.md (the old Opensky design) disagrees with section 13 of the brief, the brief wins. DESIGN.md is rewritten to match it when Phase 2 starts, not before.
 
+12. **Weekly usage budget.** Claude uses at most 60% of the owner’s weekly usage for SkyFall and pauses at that point until the weekly reset. Claude uses Sonnet by default and reserves Opus for security-sensitive code in `app/intelligence/*`, desktop-control batches and consent. Codex writes short plans in priority order and reviews each change once. Skip a second review round.
+
 ## Files
 
 - `00-project-brief.md`: the owner's original project brief, word for word.
 - `01-phase-1.md`: the owner's Phase 1 prompt, word for word.
 - `02-phase-1b.md`: Phase 1B, written by the lead.
 - `03-phase-1c.md`: Phase 1C, written by the lead.
+- [04-phase-2.md](04-phase-2.md) covers the Windows floating pill, state transitions, Settings and verification.
 - `phase-1a-review-fixes.md`: four fixes from the Phase 1A review, plus the macOS CI failure.
