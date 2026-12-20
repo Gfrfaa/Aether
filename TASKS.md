@@ -22,7 +22,7 @@ Status markers: `[x]` done, `[ ]` pending, `[~]` in progress. The IDs (I1, R1 an
 
 ## Open items found in Phase 1A
 
-- [ ] **Windows: the packaged Whisper server doesn't restart within 30 s after being killed** (`scripts/check-whisper.js`, CI step "Transcribe a recording with the packaged speech server"). The first start takes 3.6 s. Reproduce on the laptop, then fix
+- [ ] **Windows: the packaged Whisper server doesn't restart within 30 s after being killed** (P1: not reproduced off Windows. `PackagedServer.start()` no longer hands out the address of a process it has already killed, with tests; `scripts/check-whisper.js` now prints the exit time, exit code and restart time. Still open until LAPTOP row 92 passes on Windows; V1 word hints, D22 step 3, are built: VOICE-16, no Settings row yet, LAPTOP row 27 compares them.) (`scripts/check-whisper.js`, CI step "Transcribe a recording with the packaged speech server"). The first start takes 3.6 s. Reproduce on the laptop, then fix
 - [ ] **On the laptop:** run `node scripts/claude-detect.js` once signed in to Claude Code and, if convenient, once signed out. Send back its output. It prints the path, version, state, message, sign-in method, end date and the _names_ of the fields `claude auth status` answered with, never their values or the raw output. Checks that the parser matches a real install
 - [ ] Run `npm run bench` and `npm run bench -- --setup` on the target laptop. Linux can't measure "executing" or "listening" (no input tool, no voice provider)
 - [ ] Setup's animated sky costs about 7.5% CPU in its renderer and 3.5% in the GPU process under software rendering. Measure on Windows, then decide (Phase 1C)

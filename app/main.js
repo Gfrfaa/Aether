@@ -343,6 +343,9 @@ function packagedWhisper() {
   }
   const server = new WhisperServer(packagedPrograms("whisper"), {
     speechModel,
+    // Hint words: only the person's own list and SkyFall's app names (D22).
+    words: () => config.speechWords,
+    apps: Object.keys(programs),
   });
   server.incomplete = !server.available();
   // From source, people may not have built it. An installed app always has it.
