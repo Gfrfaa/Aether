@@ -317,4 +317,11 @@ test("main.js saves only from the bar's typed command, and the stop paths drop t
   assert.ok(!/"(learn|proc)-save"/.test(main + preload));
   // The preview counts as seen only when the list is opened for the person.
   assert.match(inBody("showTasks"), /if \(open && shown\.learned\)/);
+  // A refresh of the list (every request makes one) never opens the store:
+  // only the person opening the list does (Windows CI, typed-command test).
+  assert.match(inBody("showTasks"), /learnedView\(open\)/);
+  assert.match(
+    inBody("learnedView"),
+    /const it = open \? book\(\(\) => learned\(\)\) : learnedStore;/,
+  );
 });

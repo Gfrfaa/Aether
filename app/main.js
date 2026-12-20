@@ -4841,7 +4841,7 @@ function showTasks(open = false) {
   for (const list of Object.values(view))
     for (const row of list)
       if (typeof row.reason === "string") row.reason = tr(row.reason);
-  const shown = learnedView();
+  const shown = learnedView(open);
   ui("tasks", { open, ...view, ...scheduleView(), ...shown });
   // The preview counts as seen only when this opens the list (LEARN-16).
   if (open && shown.learned) book(() => learnedStore.shown(shown.learned.id));
@@ -5160,10 +5160,12 @@ const tierWords = {
   2: "Tier 2: asks first",
   3: "Tier 3: Windows asks too",
 };
-function learnedView() {
+// The store is opened only when the person opens the list; a refresh uses
+// what is already open, so ordinary requests never touch the store here.
+function learnedView(open) {
   if (waylandOnly || process.platform !== "win32")
     return { learned: null, procedures: [] };
-  const it = book(() => learned());
+  const it = open ? book(() => learned()) : learnedStore;
   if (!it) return { learned: null, procedures: [] };
   const preview = book(() => it.preview());
   const learnedRow = preview && {
