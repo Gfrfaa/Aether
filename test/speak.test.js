@@ -216,3 +216,14 @@ test("a failed sentence ends the reply and the rest is not said", () => {
   made[1].onend();
   assert.deepEqual(reports, [[7, "ended"]]);
 });
+
+test("the speech module has no Electron, network or file access", () => {
+  const source = require("node:fs").readFileSync(
+    require("node:path").join(__dirname, "../app/speak.js"),
+    "utf8",
+  );
+  assert.doesNotMatch(
+    source,
+    /require\(|\bimport\b|fetch\(|XMLHttpRequest|WebSocket|https?:\/\//,
+  );
+});

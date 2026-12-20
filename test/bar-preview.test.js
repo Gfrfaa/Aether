@@ -4,13 +4,14 @@ const vm = require("node:vm");
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { translate } = require("../app/i18n");
+const speak = require("../app/speak");
 
 // The real bar script with just enough of a page around it.
 function loadBar(options = {}) {
   const elements = new Map();
   const sent = [];
   const processors = [];
-  let emit, present;
+  let emit, present, say;
   function element(id, children = []) {
     const classes = new Set();
     const attributes = {};
@@ -106,6 +107,15 @@ function loadBar(options = {}) {
       set() {}
     },
     loudness: () => 0,
+    speak,
+    ...(options.synth && {
+      speechSynthesis: options.synth,
+      SpeechSynthesisUtterance: class {
+        constructor(text) {
+          this.text = text;
+        }
+      },
+    }),
     draw: (name) => element(name),
     h,
     btn: (kind, label, onclick) => h("button." + kind, { onclick }, label),
@@ -120,6 +130,7 @@ function loadBar(options = {}) {
       on: (name, fn) => {
         if (name === "ui") emit = fn;
         if (name === "state") present = fn;
+        if (name === "say") say = fn;
       },
     },
     tr: (text, values) => translate("en", text, values),
@@ -148,6 +159,9 @@ function loadBar(options = {}) {
     buttons: () => get("sheet").children.at(-1).children,
     ui: (name, data) => emit(name, data),
     state: (value) => present(value),
+    say: (value) => say(value),
+    setPrefs: (value) =>
+      vm.runInNewContext("prefs = " + JSON.stringify(value), sandbox),
     screen: sandbox.screen,
     key: (event) => sandbox.document.onkeydown(event),
     submit: () => get("command").onsubmit({ preventDefault() {} }),
@@ -682,4 +696,86 @@ test("Windows closing a reply while it streams keeps it closed until a new reque
   await ui("busy", true);
   await ui("answering", "Next reply");
   assert.equal(get("sheet").hidden, false);
+});
+
+// Spoken replies in the bar: a fake speechSynthesis stands in for Windows.
+function fakeSynth() {
+  const synth = {
+    spoken: [],
+    cancels: 0,
+    speaking: false,
+    pending: false,
+    getVoices: () => [
+      { name: "Zira", lang: "en-US", localService: true, default: true },
+    ],
+    speak(u) {
+      synth.spoken.push(u);
+      synth.speaking = true;
+    },
+    cancel() {
+      synth.cancels++;
+      synth.spoken = [];
+      synth.speaking = false;
+    },
+  };
+  return synth;
+}
+
+test("a reply is said in order, microphone audio is held back meanwhile, and Stop silences it", async () => {
+  const synth = fakeSynth();
+  const { say, sent, submit, processors, ui } = loadBar({ synth });
+  await submit();
+  const data = new ArrayBuffer(960);
+  processors[0].port.onmessage({ data });
+  say({ id: 5, text: "One. Two." });
+  assert.deepEqual(
+    synth.spoken.map((u) => u.text),
+    ["One.", "Two."],
+  );
+  synth.spoken[0].onstart();
+  processors[0].port.onmessage({ data });
+  assert.deepEqual(
+    sent.filter(([name]) => name === "audio").length,
+    1,
+    "no audio while speaking",
+  );
+  assert.deepEqual(sent.at(-1), ["spoke", 5, "started"]);
+  await ui("reset");
+  assert.equal(synth.spoken.length, 0);
+  assert.ok(synth.cancels >= 1);
+  // The reply that was cut off never reports an end of its own.
+  synth.spoken = [];
+  assert.equal(sent.filter(([name, , what]) => what === "ended").length, 0);
+});
+
+test("a question, a new request, a cancel and typing all silence speech", async () => {
+  for (const act of [
+    (b) => b.ui("review", true),
+    (b) => b.ui("busy", true),
+    (b) => b.ui("cancel"),
+    (b) => b.get("prompt").oninput(),
+  ]) {
+    const synth = fakeSynth();
+    const bar = loadBar({ synth });
+    bar.say({ id: 1, text: "Hello there." });
+    assert.equal(synth.spoken.length, 1);
+    await act(bar);
+    assert.equal(synth.spoken.length, 0, act.toString());
+  }
+});
+
+test("with speak off, or no local voice, nothing is queued", async () => {
+  const synth = fakeSynth();
+  const bar = loadBar({ synth });
+  bar.setPrefs({ speak: "off" });
+  bar.say({ id: 1, text: "Hello there." });
+  assert.equal(synth.spoken.length, 0);
+  const none = fakeSynth();
+  none.getVoices = () => [
+    { name: "Cloud", lang: "en-US", localService: false, default: true },
+  ];
+  const other = loadBar({ synth: none });
+  other.say({ id: 1, text: "Hello there." });
+  assert.equal(none.spoken.length, 0);
+  assert.deepEqual(other.sent, []);
 });
