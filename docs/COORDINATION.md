@@ -39,6 +39,7 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 | Agent | Files or area                                                                                                         | Since      | Task                                |
 | ----- | --------------------------------------------------------------------------------------------------------------------- | ---------- | ----------------------------------- |
 | Codex | app/settings.*, app/settings-window.js, app/bar.css, app/i18n.js, test/settings-window.test.js, PRODUCT.md (Settings) | 2026-12-20 | Phase 2D Windows Settings renderer. |
+| Claude | app/controls/device.js (new), app/device/* (new), app/controls/windows.js (export `openHelper` only; Codex's, Q22), app/tools/builtin.js, app/commands.js (device questions), app/resources.js, app/main.js (device answer wiring), app/i18n.js (device strings, under Codex's stale claim), test/device-*.test.js | 2026-12-20 | T2 · DM1 read-only device facts. |
 
 ## UI ownership (owner, 2026-12-20: "Give ui to codex")
 
