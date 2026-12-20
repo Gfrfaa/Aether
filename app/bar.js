@@ -530,10 +530,20 @@ function releaseDisplay() {
 // only "started" and "ended" back. Anything that takes the bar over silences
 // it, and it never restarts by itself. While it speaks, microphone audio is
 // not sent on, so SkyFall's own voice is never taken for a request.
+// Barge-in (Phase 3B): meanwhile the bar watches the level itself. When the
+// person speaks over the reply, it silences it here, with no round trip, and
+// then tells main "interrupted". After speech ends for any reason, the echo is
+// held back and only words that go on are passed (speak.createHandover).
+const bargeIn = speak.createBargeIn();
+const handover = speak.createHandover();
+let heardSpeaking = false;
 const speaker = speak.createSpeaker({
   synth: globalThis.speechSynthesis,
   utterance: (text) => new SpeechSynthesisUtterance(text),
-  report: (id, what) => sky.send("spoke", id, what),
+  report: (id, what) => {
+    if (what === "started") bargeIn.reset();
+    sky.send("spoke", id, what);
+  },
   choose: () => ({
     name: prefs?.speechVoice || "",
     lang: prefs?.locale || navigator.language,
@@ -544,6 +554,8 @@ sky.on("say", (value) => {
 });
 function reset() {
   speaker.cancel();
+  heardSpeaking = false;
+  handover.reset();
   replyDismissed = false;
   presentation = undefined;
   release();
@@ -610,7 +622,18 @@ async function startVoice(automatic) {
       refresh();
     }
     wave.set(loudness(data));
-    if (!speaker.speaking) sky.send("audio", data);
+    if (speaker.speaking) {
+      heardSpeaking = true;
+      // Only once its voice can be heard, and the bar cancels it itself.
+      if (speaker.started && bargeIn.push(data, performance.now()))
+        speaker.interrupt();
+      return;
+    }
+    if (heardSpeaking) {
+      heardSpeaking = false;
+      handover.begin();
+    }
+    for (const block of handover.push(data)) sky.send("audio", block);
   };
   context
     .createMediaStreamSource(stream)
@@ -622,6 +645,7 @@ async function startVoice(automatic) {
 $("command").onsubmit = async (e) => {
   e.preventDefault();
   if (input.value.trim()) {
+    speaker.cancel();
     clearTimeout(startErrorTimer);
     closeSheet();
     sky.send("command", input.value);
@@ -696,7 +720,11 @@ function typeInstead(e) {
   refresh();
   input.focus();
 }
-$("stop").onclick = () => sky.send("stop");
+// Stop silences speech here first; main does the same without waiting.
+$("stop").onclick = () => {
+  speaker.cancel();
+  sky.send("stop");
+};
 $("carry").onclick = () => sky.send("next", "carry");
 document.onkeydown = (e) => {
   if (e.isComposing) return;
@@ -709,7 +737,10 @@ document.onkeydown = (e) => {
     if (kind === "offer" && closing) sky.send("next", closing);
     closeSheet();
     refresh();
-  } else sky.send("hide");
+  } else {
+    speaker.cancel();
+    sky.send("hide");
+  }
 };
 function capture() {
   if (opening) return opening;
