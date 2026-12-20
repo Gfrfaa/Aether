@@ -56,3 +56,27 @@ First run: 39 mutations, 28 killed, 11 survived. The tests added for the survivo
 - **11d** · A journal that throws was swallowed after the change. DM2b makes the journal write-ahead (08-plan S5): the "intended" entry is written before the change and a failure there changes nothing; see `test/device-journal.test.js`.
 
 Windows: none of this ran on Windows. The one Windows-only test (the real helper on a runner) is skipped on Linux.
+
+
+## DM2b and DM3, after their tests were written first
+
+The same runner, 16 breaks of the new rules (DEVICE-9, 11, 15 to 18) against the DM2b and DM3 test files. 15 were caught. 9g is equivalent: `checkDevice()` first requires the tool to be in the Tier 1 table, so dropping its tier check changes nothing reachable; it stays as a second guard.
+
+| #   | Rule | Break | Result | Caught by |
+| --- | ---- | ----- | ------ | --------- |
+| 15a | DEVICE-15 | a truthy answer keeps the display | killed | keep-or-revert: no question, a failed question and a stop all put the display back |
+| 15b | DEVICE-15 | a stop keeps the display | killed | keep-or-revert: no question, a failed question and a stop all put the display back |
+| 15c | DEVICE-15 | kept before the person keeps it | killed | keep-or-revert: a new resolution is put back unless the person keeps it within 15 seconds |
+| 9f | DEVICE-9 | an AI's network connect asks only when tainted | killed | Q8: an AI's network connect always asks, and its name is shown as data |
+| 11f | DEVICE-11 | a journal that fails ahead still changes | killed | a journal that can't be written ahead changes nothing |
+| 16a | DEVICE-16 | a plan runs without approval | killed | closing an app is a frozen plan: the approval window's id, once, within 60 seconds |
+| 16b | DEVICE-16 | a plan runs twice | killed | closing an app is a frozen plan: the approval window's id, once, within 60 seconds |
+| 16c | DEVICE-16 | a plan never expires | killed | closing an app is a frozen plan: the approval window's id, once, within 60 seconds |
+| 17a | DEVICE-17 | a noAllow tool can be allowed | killed | the allow switch skips the question for your own words, never for a noAllow tool |
+| 17b | DEVICE-17 | the allow switch works for an AI | killed | the allow switch skips the question only for the person's own words and never for a noAllow tool |
+| 18a | DEVICE-18 | Tier 2 helper ignores elevation | killed | the Tier 2 script is constant, checks requests itself and uses supported interfaces only |
+| 18b | DEVICE-18 | process identity not rechecked | killed | the Tier 2 script is constant, checks requests itself and uses supported interfaces only |
+| 18c | DEVICE-18 | an app path can come back | killed | replies are checked, bounded and copied; no path ever comes back |
+| 9g | DEVICE-9 | Claude may propose a Tier 2 or read tool | survived: equivalent (the tool must already be in the Tier 1 table) |  |
+| 9h | DEVICE-9 | an AI's change reported as untainted after seeing the screen | killed | the client hands one device change to SkyFall and says only SkyFall's words |
+| 9i | DEVICE-9 | main treats an unknown taint as clean | killed | an AI's device change in a task that saw the screen asks first, and a no changes nothing |

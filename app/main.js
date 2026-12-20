@@ -161,6 +161,12 @@ const checkpoint = require("./checkpoint");
 const { createStore } = require("./store");
 const { createStoredData } = require("./stored-data");
 const { createJournal } = require("./device/journal");
+const { createTier2Helper } = require("./controls/device-tier2");
+const {
+  createTier2,
+  tier2Words,
+  tools: tier2Tools,
+} = require("./device/tier2");
 const { createScheduler } = require("./scheduler");
 const { parse: scheduleWords, quietNow } = require("./schedule");
 const { createNotifier } = require("./notify");
@@ -1068,6 +1074,19 @@ const deviceChanges = createChanges({
   tr,
 });
 resources.own("device-changer", () => deviceChanges.close());
+// Tier 2 operations (DM3), from a fourth helper of the same kind, started on
+// the first one: shown first as a frozen plan in the approval window, then
+// done once, within 60 seconds (DEVICE-16 to DEVICE-20).
+const deviceTier2 = createTier2({
+  helper: createTier2Helper(),
+  journal: {
+    intend: (entry) => journalled().intend(entry),
+    finish: (intent, result) => journalled().finish(intent, result),
+  },
+  allowed: () => config.deviceAllow ?? [],
+  tr,
+});
+resources.own("device-tier2", () => deviceTier2.close());
 // Showing SkyFall how to do something (Phase 8A, PRODUCT.md LEARN-1 to
 // LEARN-9). Only the bar's typed command starts it; Stop, the emergency stop,
 // closing the bar and quitting end it. Events live in app/record/session.js,
@@ -1166,12 +1185,15 @@ async function startRecording() {
 // the helper reads one fixed kind, and the words come from app/device/facts.js.
 // A Tier 1 change in the person's own words runs with no question (DEVICE-9).
 async function deviceAnswer({ tool, args, unsupported }, signal) {
-  const changing = typeof tool === "string" && Object.hasOwn(changeTools, tool);
+  const second = typeof tool === "string" && Object.hasOwn(tier2Tools, tool);
+  const changing =
+    second || (typeof tool === "string" && Object.hasOwn(changeTools, tool));
   if (process.platform !== "win32")
     return changing
       ? tr("SkyFall changes device settings on Windows only.")
       : tr("SkyFall reads device facts on Windows only.");
   const checked = registry.check(tool, args);
+  if (second && checked.ok) return showThenDo({ tool, args }, signal);
   if (changing && checked.ok)
     return changeDevice(
       { tool, args, unsupported },
@@ -1215,6 +1237,20 @@ async function changeDevice(call, { source, tainted }, signal) {
     );
     if (!approved) return tr("Not changed.");
   }
+}
+// A Tier 2 operation from the person's own words (DM3): its frozen plan in
+// the approval window, then done once by the helper, which checks each item
+// again first. Only the window's Allow, or the tool's own "allow without
+// asking" switch, which a noAllow tool never has, lets it run.
+async function showThenDo(call, signal) {
+  const prepared = await deviceTier2.prepare(call, { source: "owner", signal });
+  if (!prepared.plan) return prepared.text ?? tr("Stopped.");
+  const allowed =
+    prepared.allowable === true || (await deviceReview(prepared.ask, signal));
+  if (!allowed || !deviceTier2.approve(prepared.plan))
+    return tr("Not changed.");
+  const done = await deviceTier2.perform(prepared.plan, { signal });
+  return done.text ?? tr("Stopped.");
 }
 // One device question in the approval window, with no picture and no voice
 // answer: an AI's change (Q8) or a display setting to keep (DEVICE-15). The
@@ -4693,7 +4729,8 @@ async function run(input, { queued = null } = {}) {
     command === undefined &&
     !step &&
     (deviceQuestion(input, config.language) ||
-      deviceChange(input, config.language));
+      deviceChange(input, config.language) ||
+      tier2Words(input, config.language));
   const target = !step && !device && pointTarget(input, config.language);
   const saved = !device && isWorkflow(input);
   // Only a request a model serves carries on from a checkpoint.
@@ -5682,6 +5719,7 @@ function emergencyStop() {
   // the change helper; the last change is forgotten for undo.
   deviceHelper.close();
   deviceChanges.close();
+  deviceTier2.close();
   // A recording ends and keeps nothing (LEARN-6).
   recording.cancel("emergency");
   book(() => learnedStore?.discard());

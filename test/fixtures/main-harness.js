@@ -33,6 +33,9 @@ const { createRequire } = require("node:module");
 //             bar sent (by default a 1×1 image that isn't empty)
 //   device    the fake device helper (app/controls/device.js createDevice()):
 //             read(kind, options) and close(); by default every read is null
+//   tier2     the fake Tier 2 helper (app/controls/device-tier2.js
+//             createTier2Helper()): read, change and close; by default every
+//             answer is null
 //   changer   the fake change helper (app/controls/device-change.js
 //             createChanger()): read, change and close; by default every
 //             answer is null, so nothing on the computer changes
@@ -57,6 +60,11 @@ function loadMain(
     dataImage,
     device = { read: async () => null, close() {} },
     changer = {
+      read: async () => null,
+      change: async () => null,
+      close() {},
+    },
+    tier2 = {
       read: async () => null,
       change: async () => null,
       close() {},
@@ -248,6 +256,10 @@ function loadMain(
   stub("../../app/controls/device-change", {
     ...require("../../app/controls/device-change"),
     createChanger: () => changer,
+  });
+  stub("../../app/controls/device-tier2", {
+    ...require("../../app/controls/device-tier2"),
+    createTier2Helper: () => tier2,
   });
   stub("../../app/controls/front", {
     ...require("../../app/controls/front"),
