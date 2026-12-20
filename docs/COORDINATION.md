@@ -116,3 +116,4 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 - **2026-12-20, Claude:** owner added "Codex as a second brain" (`docs/prompts/13-addition-codex-second-brain.md`, D21). First step when built: audit app/codex.js, login.js, connector.js, providers.js for credential-file reads and API-key paths. Planner: fold into the D17 step 5 plan.
 
 - **2026-12-20, Claude:** container restarted; 7A task-queue builder (Opus) resumed from its transcript. Tree was clean at `da8461a`, equal to origin. Auto-compact window set to 700k. Next: Fable review of P4b and 7A, then LV1. Check CI on the latest pushed head.
+- **2026-12-20, Claude:** owner: voice must understand them well. Recorded as D22 (measure first, larger pinned Whisper model, owner word hints, noise tuning). Not started.
