@@ -168,7 +168,11 @@ const {
   tools: tier2Tools,
 } = require("./device/tier2");
 const { createScheduler } = require("./scheduler");
-const { parse: scheduleWords, quietNow } = require("./schedule");
+const {
+  parse: scheduleWords,
+  quietNow,
+  reviewAsk: scheduleAsk,
+} = require("./schedule");
 const { createNotifier } = require("./notify");
 const { createSuggestWiring, suggestActs } = require("./suggest-wiring");
 const {
@@ -5313,7 +5317,30 @@ function proposeSchedule(words) {
           ),
     );
   }
+  // Not read-only (Q28 b): approved only in the review window, apart from
+  // the bar. Its time-out or a closed window is a no.
+  if (shown.proposal.review) return void scheduleReview(shown.proposal);
   showTasks(true);
+}
+async function scheduleReview({ id }) {
+  const made = await schedules()
+    .confirm(id, (p) =>
+      deviceReview(
+        scheduleAsk(p, {
+          name: scheduleName(p.procedure),
+          when: scheduleWhen(p),
+          tr,
+        }),
+      ),
+    )
+    .catch(() => ({ ok: false }));
+  if (made.ok) return void showTasks(true);
+  const problem =
+    made.reason === "no" ? "Not scheduled." : approveProblems[made.reason];
+  end(
+    "note",
+    tr(problem ?? "That schedule wasn’t approved in time. Type it again."),
+  );
 }
 const approveProblems = {
   changed: "It changed before you approved it. Type it again.",

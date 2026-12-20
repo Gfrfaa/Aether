@@ -209,6 +209,7 @@ Open [the Windows pill](prototype.html#pill-idle) or pick any state in the catal
 | A device change your AI asked for | When the task read anything from outside, or always for a network connect. Not by voice | The change in SkyFall’s own words, never the AI’s | `ask-device` |
 | A new resolution, refresh rate or screen layout | After it’s made: keep it or it’s put back | The new and the old setting, and the countdown | `ask-keep-display` |
 | Delete stored data | Always. Not by voice | The collection and how many, never what’s in an entry | `ask-data-delete`, `ask-data-delete-all` |
+| Make a schedule that isn’t read-only | Always, here and never on the task sheet’s button. Not by voice | The name, when, and what it may do with nobody there | `ask-schedule` |
 
 | Answer | Then | Screen |
 | --- | --- | --- |

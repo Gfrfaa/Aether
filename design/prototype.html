@@ -4890,6 +4890,20 @@
                   "Click Allow to change it. Voice can’t approve this.",
                 ),
               ),
+            // A schedule that isn't read-only (Q28 b, A1): approved here,
+            // apart from the bar, never by the task sheet's button. The
+            // words are SkyFall's own; silence is a no.
+            asched: () =>
+              go(() =>
+                yesno(
+                  "Schedule Workflow tidy · Every day at 09:00?",
+                  "It will wait for you to press Run now. Nothing is scheduled unless you allow it.",
+                  "Don’t schedule",
+                  "",
+                  "Scheduled",
+                  "Click Allow to schedule. Voice can’t approve this.",
+                ),
+              ),
             // Keep or put back a display setting (DEVICE-15). Silence puts it
             // back: a screen that went dark can't be clicked.
             akeep: () =>
@@ -7555,6 +7569,13 @@
               "A device change your AI asked for",
               "SkyFall’s own words for the change. Needs a click or a key.",
               () => mode("adevice"),
+            ],
+            [
+              "ask-schedule",
+              "A schedule that changes something",
+              "Not read-only, so asked here, never by the task sheet’s button. A click or a key.",
+              () => mode("asched"),
+              "win",
             ],
             [
               "ask-keep-display",

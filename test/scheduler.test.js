@@ -28,6 +28,7 @@ const registry = createRegistry([
   tool("device.cleanup", "2", "background"),
   tool("device.restart", "2", "background", { noAllow: true }),
   tool("desktop.click", "1", "input"),
+  tool("device.volume", "1", "background"),
 ]);
 
 function setup(
@@ -112,7 +113,11 @@ function setup(
     const parsed = parse(words, clock.now);
     const shown = scheduler.propose(parsed);
     assert.equal(shown.ok, true, JSON.stringify(shown));
-    const made = scheduler.approve(shown.proposal.id);
+    // Anything but a read-only schedule is approved in the review window
+    // (A1); here the fake window says yes.
+    const made = shown.proposal.review
+      ? await scheduler.confirm(shown.proposal.id, async () => true)
+      : scheduler.approve(shown.proposal.id);
     assert.equal(made.ok, true, JSON.stringify(made));
     return made.id;
   };
@@ -177,9 +182,9 @@ test("a proposal is forgotten after a minute", (t) => {
 test("a procedure changed between showing and approving is not approved", (t) => {
   const { scheduler, clock, known } = setup(t);
   const shown = scheduler.propose(
-    parse("schedule workflow tidy daily at 9:00", clock.now),
+    parse("schedule battery check daily at 9:00", clock.now),
   );
-  known["workflow:tidy"].version = "v2";
+  known["device.battery"].version = "2";
   assert.equal(scheduler.approve(shown.proposal.id).reason, "changed");
 });
 
@@ -481,4 +486,199 @@ test("two ticks at once don't run a schedule twice", async (t) => {
   release?.();
   await Promise.all([first, second]);
   assert.equal(log.runs.length, 1);
+});
+
+// Q28 (b), slice A1: a schedule that isn't read-only is approved in the
+// review window, with the same approval hash, never by the Schedule button.
+const tier2Plans = {
+  "workflow:clean": {
+    procedure: "workflow:clean",
+    version: "v1",
+    params: {},
+    tools: ["device.cleanup"],
+  },
+};
+
+test("a Tier 2 schedule never becomes active from the Schedule button; only the review window's yes stores it", async (t) => {
+  const { scheduler, store, clock } = setup(t, { plans: tier2Plans });
+  const shown = scheduler.propose(
+    parse(
+      "schedule workflow clean daily at 9:00 allowing device.cleanup",
+      clock.now,
+    ),
+  );
+  assert.equal(shown.ok, true);
+  assert.equal(shown.proposal.review, true);
+  assert.equal(shown.proposal.mode, "auto");
+  // The task sheet is never offered it, so it has no Schedule button.
+  assert.equal(scheduler.proposal(), null);
+  assert.equal(scheduler.approve(shown.proposal.id).reason, "review");
+  assert.deepEqual(store.list("schedules"), []);
+  const seen = [];
+  const made = await scheduler.confirm(shown.proposal.id, async (p) => {
+    seen.push(p);
+    return true;
+  });
+  assert.equal(made.ok, true, JSON.stringify(made));
+  assert.equal(seen.length, 1);
+  assert.equal(seen[0].id, shown.proposal.id);
+  const record = store.get("schedules", made.id);
+  assert.equal(record.approval, shown.proposal.approval);
+  assert.deepEqual(record.allow, ["device.cleanup"]);
+  // Done once: the same proposal can't be confirmed or approved again.
+  assert.equal(
+    (await scheduler.confirm(shown.proposal.id, async () => true)).ok,
+    false,
+  );
+  assert.equal(scheduler.approve(shown.proposal.id).ok, false);
+  assert.equal(store.list("schedules").length, 1);
+});
+
+test("a time-out, a no, or anything but exactly yes from the review window stores nothing", async (t) => {
+  const { scheduler, store, clock } = setup(t, { plans: tier2Plans });
+  for (const answer of [
+    async () => false,
+    async () => "yes",
+    async () => 1,
+    async () => ({ ok: true }),
+    async () => {
+      throw Error("window closed");
+    },
+  ]) {
+    const shown = scheduler.propose(
+      parse(
+        "schedule workflow clean daily at 9:00 allowing device.cleanup",
+        clock.now,
+      ),
+    );
+    const made = await scheduler.confirm(shown.proposal.id, answer);
+    assert.equal(made.ok, false);
+    assert.equal(made.reason, "no");
+    // Forgotten: a later Schedule button or confirm can't store it.
+    assert.equal(scheduler.approve(shown.proposal.id).ok, false);
+  }
+  assert.deepEqual(store.list("schedules"), []);
+});
+
+test("a review that outlasts the proposal, or a second one at once, stores nothing", async (t) => {
+  const { scheduler, store, clock } = setup(t, { plans: tier2Plans });
+  const shown = scheduler.propose(
+    parse(
+      "schedule workflow clean daily at 9:00 allowing device.cleanup",
+      clock.now,
+    ),
+  );
+  let release;
+  const first = scheduler.confirm(
+    shown.proposal.id,
+    () => new Promise((resolve) => (release = resolve)),
+  );
+  const second = await scheduler.confirm(shown.proposal.id, async () => true);
+  assert.equal(second.ok, false);
+  clock.now += PROPOSAL_MS + 1;
+  release(true);
+  assert.equal((await first).reason, "expired");
+  assert.deepEqual(store.list("schedules"), []);
+});
+
+test("editing the procedure while the window is open, or after, makes it wait again", async (t) => {
+  const { scheduler, store, clock, known, log, advance } = setup(t, {
+    plans: tier2Plans,
+  });
+  const propose = () =>
+    scheduler.propose(
+      parse(
+        "schedule workflow clean daily at 9:00 allowing device.cleanup",
+        clock.now,
+      ),
+    );
+  const during = await scheduler.confirm(propose().proposal.id, async () => {
+    known["workflow:clean"].version = "v2";
+    return true;
+  });
+  assert.equal(during.reason, "changed");
+  assert.deepEqual(store.list("schedules"), []);
+  scheduler.start();
+  const made = await scheduler.confirm(propose().proposal.id, async () => true);
+  assert.equal(made.ok, true);
+  known["workflow:clean"].version = "v3";
+  await advance(at(2026, 11, 21, 9, 0));
+  assert.deepEqual(log.runs, []);
+  assert.equal(store.get("schedules", made.id).lastOutcome, "waiting");
+  assert.equal(scheduler.rows()[0].reason, "changed");
+});
+
+test("a noAllow tool is never in an unattended set, even in a record written by hand", async (t) => {
+  const { scheduler, store, clock, log, advance } = setup(t, {
+    plans: {
+      "workflow:restart": {
+        procedure: "workflow:restart",
+        version: "v1",
+        params: {},
+        tools: ["device.restart"],
+      },
+    },
+  });
+  const named = scheduler.propose(
+    parse(
+      "schedule workflow restart daily at 9:00 allowing device.restart",
+      clock.now,
+    ),
+  );
+  assert.equal(named.reason, "allow");
+  const plain = scheduler.propose(
+    parse("schedule workflow restart daily at 9:00", clock.now),
+  );
+  assert.equal(plain.proposal.review, true);
+  assert.equal(plain.proposal.mode, "ask");
+  const { approvalOf } = require("../app/schedule");
+  const plan = {
+    procedure: "workflow:restart",
+    version: "v1",
+    params: {},
+    tools: ["device.restart"],
+  };
+  const forged = store.add("schedules", {
+    procedure: "workflow:restart",
+    repeat: "daily",
+    at: at(2026, 11, 21, 9, 0),
+    enabled: true,
+    late: "skip",
+    allow: ["device.restart"],
+    approval: approvalOf(plan, ["device.restart"], registry),
+  });
+  assert.equal(forged.ok, true);
+  scheduler.start();
+  await advance(at(2026, 11, 21, 9, 0));
+  assert.deepEqual(log.runs, []);
+  assert.equal(store.get("schedules", forged.id).lastOutcome, "waiting");
+  assert.equal(
+    scheduler.runNow(forged.id).handoff?.procedure,
+    "workflow:restart",
+  );
+  assert.deepEqual(log.runs, []);
+});
+
+test("read-only schedules keep the Schedule button, and the review window isn't used for them", async (t) => {
+  const { scheduler, store, clock } = setup(t);
+  const shown = scheduler.propose(
+    parse("schedule battery check daily at 9:00", clock.now),
+  );
+  assert.equal(shown.proposal.review, false);
+  assert.equal(scheduler.proposal().id, shown.proposal.id);
+  let asked = 0;
+  const confirmed = await scheduler.confirm(shown.proposal.id, async () => {
+    asked++;
+    return true;
+  });
+  assert.equal(confirmed.ok, false);
+  assert.equal(asked, 0);
+  assert.equal(scheduler.approve(shown.proposal.id).ok, true);
+  assert.equal(store.list("schedules").length, 1);
+  // A Tier 1 or input schedule is not read-only: it goes to the window.
+  for (const words of ["schedule workflow tidy daily at 9:00"]) {
+    const next = scheduler.propose(parse(words, clock.now));
+    assert.equal(next.proposal.review, true, words);
+    assert.equal(scheduler.approve(next.proposal.id).reason, "review");
+  }
 });
