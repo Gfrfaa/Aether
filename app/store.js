@@ -388,7 +388,13 @@ const names = Object.freeze(Object.keys(collections));
 // Collections added after stores were first written. A file from before one
 // of them gains it empty, with every other record kept; any other missing
 // collection is still a damaged file.
-const addedLater = Object.freeze(["versions", "playbooks", "notes"]);
+const addedLater = Object.freeze([
+  "versions",
+  "playbooks",
+  "notes",
+  "modes",
+  "modeOn",
+]);
 
 // Names that must never be a field, whatever a schema says, compared with
 // case and punctuation removed.

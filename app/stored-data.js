@@ -32,6 +32,9 @@ const labels = {
   suggestions: "Suggestion history",
   // DM6: the person's own playbooks.
   playbooks: "Playbooks",
+  // DM7: the apps a mode closes, and the mode on now.
+  modes: "Modes",
+  modeOn: "Mode on",
   notes: "Notes",
 };
 // The fields a list reads, per collection. Each is a code or a count, except
@@ -46,10 +49,17 @@ const shown = Object.freeze({
   journal: ["tool", "outcome"],
   suggestions: ["kind", "outcome"],
   playbooks: ["name", "steps"],
+  modes: ["mode"],
+  modeOn: ["mode"],
   // A note's own words are shown by the Memory screen (M2); this list shows
   // only what kind it is.
   notes: ["kind"],
 });
+const modeWords = {
+  gaming: "Gaming",
+  presentation: "Presentation",
+  quiet: "Quiet",
+};
 const statusWords = {
   done: "Done",
   failed: "Failed",
@@ -177,6 +187,11 @@ function createStoredData({
         out.detail = steps(
           Array.isArray(record.steps) ? record.steps.length : undefined,
         );
+        break;
+      // Which mode, in SkyFall's words (DM7).
+      case "modes":
+      case "modeOn":
+        out.title = tr(modeWords[record.mode] ?? "Modes");
         break;
     }
     return out;

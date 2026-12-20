@@ -2,7 +2,7 @@
 
 # Every screen
 
-168 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+171 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
@@ -10,7 +10,7 @@
 - [Practice](#practice) (5)
 - [The bar](#the-bar) (11)
 - [The Windows pill](#the-windows-pill) (45)
-- [Asking first](#asking-first) (18)
+- [Asking first](#asking-first) (21)
 - [On screen marks](#on-screen-marks) (4)
 - [Settings](#settings) (25)
 - [Menus](#menus) (6)
@@ -679,6 +679,24 @@
 `ask-playbook-stopped` · A step Windows didn’t make, a no to a step’s own question, or Stop ends the run. The rest doesn’t run and nothing is tried again.
 
 <img src="screens/ask-playbook-stopped.jpg" width="500" alt="Playbook stopped" />
+
+### Start a mode
+
+`ask-mode` · Typed only. The mode’s changes, holds, named app closes and the Settings pages it doesn't change, first. Don’t start, Stop or silence changes nothing.
+
+<img src="screens/ask-mode.jpg" width="500" alt="Start a mode" />
+
+### Mode left
+
+`ask-mode-off` · “Leave mode” puts back each value SkyFall changed; a setting you changed since stays.
+
+<img src="screens/ask-mode-off.jpg" width="500" alt="Mode left" />
+
+### Mode still on at start
+
+`ask-mode-crash` · SkyFall stopped mid-mode. Leave mode puts things back; Keep it on changes nothing.
+
+<img src="screens/ask-mode-crash.jpg" width="500" alt="Mode still on at start" />
 
 ## On screen marks
 

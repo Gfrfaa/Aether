@@ -1194,7 +1194,7 @@ async function modeWords(words) {
             : modes().leave({ origin: "owner" })
         ).catch(() => null);
   deviceScreen.refresh();
-  end("note", done?.text ?? tr("SkyFall couldn’t do that."));
+  end("note", done?.text ?? tr("SkyFall couldn’t save that."));
 }
 // One playbook, as the person's own request. Reads go through
 // deviceAnswer(); Tier 1 steps run as the person's own words (the approval

@@ -309,9 +309,7 @@ function createModes({
     const on = record();
     if (!on)
       return { text: tr("No mode is on. Nothing changed."), outcome: "same" };
-    const title = Object.hasOwn(builtIn, on.mode)
-      ? tr(builtIn[on.mode].title)
-      : tr("The");
+    const title = tr(builtIn[on.mode]?.title ?? "Quiet");
     const said = [];
     let skipped = 0;
     for (const entry of [...(on.changes ?? [])].reverse()) {
