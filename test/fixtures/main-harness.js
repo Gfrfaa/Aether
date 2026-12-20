@@ -336,6 +336,8 @@ function loadMain(
     "startTalk",
     "changeTalk",
     "talk",
+    "inputLease",
+    "runBatch",
   ];
   const inside = names
     .map(

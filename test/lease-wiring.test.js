@@ -1,0 +1,311 @@
+// The input lease in the running app (Phase 7B): main.js sends input only
+// through a lease it holds, lets go at once on a takeover, Stop, the
+// emergency stop, an error and quit, and no file reaches the desktop driver
+// another way.
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const {
+  loadMain,
+  on,
+  lastEnd,
+  until,
+  untilEnded,
+  desk,
+  fakeClient,
+} = require("./fixtures/main-harness");
+const { inputMethods } = require("../app/lease");
+
+const app = path.join(__dirname, "../app");
+function sources(dir = app) {
+  return fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) return sources(full);
+    return entry.name.endsWith(".js") ? [full] : [];
+  });
+}
+const relative = (file) => path.relative(app, file).split(path.sep).join("/");
+const read = (name) => fs.readFileSync(path.join(app, name), "utf8");
+
+test("only main.js and the CLI load a desktop driver, and each hands it to the lease", () => {
+  const loads = (pattern) =>
+    sources()
+      .filter((file) => pattern.test(fs.readFileSync(file, "utf8")))
+      .map(relative)
+      .sort();
+  // A new file here is a new way to send input: route it through the lease.
+  assert.deepEqual(loads(/require\(\s*["'](?:\.\.?\/)+native["']\s*\)/), [
+    "headless/cli.js",
+    "main.js",
+  ]);
+  assert.deepEqual(loads(/require\(\s*["'](?:\.\.?\/)+linux["']\s*\)/), [
+    "headless/capture.js",
+    "headless/cli.js",
+    "main.js",
+  ]);
+  // The keyboard helper only asks where keys would go.
+  assert.deepEqual(loads(/\bcreateKeys\b/), [
+    "controls/platform.js",
+    "controls/windows.js",
+  ]);
+  // The capture helper reads the pointer and the monitor, nothing else.
+  const capture = read("headless/capture.js");
+  const used = [...capture.matchAll(/\bdriver\.(\w+)/g)].map((m) => m[1]);
+  assert.deepEqual([...new Set(used)].sort(), ["cursor", "monitor"]);
+});
+
+test("main.js never calls an input method of the plain driver", () => {
+  const main = read("main.js");
+  // The raw driver is named twice: where it is loaded and where the lease
+  // takes it.
+  assert.equal(main.match(/\bdesktopDriver\b/g).length, 2);
+  assert.match(
+    main,
+    /const desktopDriver = linux\s*\?\s*require\("\.\/linux"\)\.linux\(\)\s*:\s*require\("\.\/native"\);/,
+  );
+  assert.match(main, /createLease\(\{\s*driver: desktopDriver,/);
+  assert.match(main, /const driver = inputLease\.view;/);
+  const names = inputMethods.join("|");
+  const direct = new RegExp(`\\bdriver\\.(?:${names})\\b`, "g");
+  assert.deepEqual(main.match(direct), null);
+  assert.deepEqual(main.match(/\bdriver\[/g), null);
+  // Helpers that send input get the lease's own driver.
+  assert.match(main, /typeWindowsText\(\s*s\.text,\s*input,/);
+  assert.doesNotMatch(main, /new Pointer\(\{\s*driver\b/);
+  // The guard's own button press counts as input: it needs the live lease.
+  assert.match(main, /const onInput = \(\) => \{\s*input\.assert\(\);/);
+  // Giving the keyboard back from SkyFall's own bar is a brief lease too.
+  assert.match(main, /letGo\(bar, previous, input\.focus\)/);
+  assert.match(main, /letGo\(bar, previous, \(target\) => \{[^}]*input\.focus/);
+});
+
+test("the emergency stop, quit and a crash revoke the lease before anything else", () => {
+  const main = read("main.js");
+  assert.match(
+    main,
+    /function emergencyStop\(\) \{\s*(?:\/\/[^\n]*\n\s*)*inputLease\.revoke\("emergency"\);/,
+  );
+  assert.match(
+    main,
+    /app\.on\("will-quit", \(\) => \{\s*(?:\/\/[^\n]*\n\s*)*quietly\(\(\) => inputLease\.revoke\("quit"\)\);/,
+  );
+  assert.match(
+    main,
+    /process\.on\("uncaughtExceptionMonitor", \(\) =>\s*quietly\(\(\) => inputLease\.revoke\("crash"\)\),?\s*\);/,
+  );
+  assert.match(
+    main,
+    /process\.on\("exit", \(\) => quietly\(\(\) => inputLease\.revoke\("exit"\)\)\);/,
+  );
+  // A new epoch (a new request, Stop, a display change) ends the old holder.
+  assert.match(
+    main,
+    /function cancel\(\) \{[\s\S]*?epoch\+\+;\s*inputLease\.revoke\("epoch"\);/,
+  );
+});
+
+test("the CLI sends input only through a lease of its own", () => {
+  const cli = read("headless/cli.js");
+  assert.match(cli, /createLease\(\{ driver \}\)/);
+  assert.match(cli, /return input\[method\]\(\.\.\.args\);/);
+  assert.doesNotMatch(cli, /return driver\[method\]\(\.\.\.args\);/);
+});
+
+// A Windows desktop that counts the releases of held keys and buttons.
+function windowsDesk(extra = {}) {
+  const driver = desk(extra);
+  driver.log.order = [];
+  driver.releaseHeld = () => driver.log.order.push("release");
+  driver.unpin = () => driver.log.order.push("unpin");
+  return driver;
+}
+const releases = (driver) =>
+  driver.log.order.filter((name) => name === "release").length;
+
+test("a person's command holds the lease while it sends, then lets go", async (t) => {
+  const driver = windowsDesk();
+  const main = loadMain(t, { platform: "win32", driver });
+  const seen = [];
+  driver.scroll = async (dy) => {
+    seen.push(main.inside.inputLease.state());
+    driver.log.scrolls.push(dy);
+  };
+  await main.command("scroll down");
+  assert.deepEqual(driver.log.scrolls, [600]);
+  assert.equal(seen[0].held, true);
+  assert.equal(main.inside.inputLease.state().held, false);
+  assert.ok(releases(driver) >= 1);
+});
+
+test("a takeover mid-batch lets go at once, pauses and sends nothing more", async (t) => {
+  let touched = false;
+  const driver = windowsDesk({ typing: () => touched });
+  driver.scroll = async (dy) => {
+    driver.log.scrolls.push(dy);
+    touched = true;
+  };
+  const main = loadMain(t, {
+    platform: "win32",
+    driver,
+    client: fakeClient((client) =>
+      client.act([
+        { action: "scroll", dy: 300 },
+        { action: "scroll", dy: -300 },
+        { action: "scroll", dy: 300 },
+      ]),
+    ),
+  });
+  main.command("Look further down the page");
+  await untilEnded(main);
+  assert.deepEqual(driver.log.scrolls, [300]);
+  assert.equal(lastEnd(main).kind, "paused");
+  assert.equal(main.inside.inputLease.state().held, false);
+  assert.ok(releases(driver) >= 1);
+  assert.equal(main.inside.tasks.current.status, "PAUSED");
+});
+
+for (const [why, end] of [
+  ["Stop", (main) => main.send("stop")],
+  ["the emergency stop", (main) => main.hooks.emergencyStop()],
+  ["quit", (main) => main.appEvents.emit("will-quit")],
+])
+  test(`${why} mid-batch lets go of held keys and sends nothing more`, async (t) => {
+    const driver = windowsDesk();
+    let main;
+    let during;
+    driver.scroll = async (dy) => {
+      driver.log.scrolls.push(dy);
+      const before = releases(driver);
+      end(main);
+      during = {
+        released: releases(driver) - before,
+        held: main.inside.inputLease.state().held,
+      };
+    };
+    main = loadMain(t, {
+      platform: "win32",
+      driver,
+      client: fakeClient((client) =>
+        client.act([
+          { action: "scroll", dy: 300 },
+          { action: "scroll", dy: -300 },
+        ]),
+      ),
+    });
+    main.command("Look further down the page");
+    await until(() => during);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    assert.deepEqual(driver.log.scrolls, [300]);
+    // Let go of in the same tick as the stop, before the step returned.
+    assert.deepEqual(during, { released: 1, held: false });
+  });
+
+test("the emergency stop lets go of held keys before anything else", async (t) => {
+  const driver = windowsDesk();
+  const main = loadMain(t, { platform: "win32", driver });
+  const cancel = main.claude.instance.cancel.bind(main.claude.instance);
+  main.claude.instance.cancel = () => {
+    driver.log.order.push("claude");
+    cancel();
+  };
+  main.hooks.emergencyStop();
+  assert.deepEqual(driver.log.order.slice(0, 2), ["release", "unpin"]);
+  assert.ok(driver.log.order.indexOf("claude") > 0);
+});
+
+test("a step that throws ends the lease and lets go of held keys", async (t) => {
+  const driver = windowsDesk();
+  driver.scroll = async () => {
+    throw Error("Windows blocked input to this window.");
+  };
+  const main = loadMain(t, { platform: "win32", driver });
+  await main.command("scroll down");
+  assert.equal(main.inside.inputLease.state().held, false);
+  assert.ok(releases(driver) >= 1);
+});
+
+test("a second requester can't take the lease while a batch holds it", async (t) => {
+  const driver = windowsDesk();
+  let resume;
+  const holding = new Promise((resolve) => (resume = resolve));
+  let attempt;
+  driver.scroll = async (dy) => {
+    driver.log.scrolls.push(dy);
+    try {
+      main.inside.inputLease.tryAcquire({ purpose: "another" });
+      attempt = "granted";
+    } catch (error) {
+      attempt = error.code;
+    }
+    await holding;
+  };
+  const main = loadMain(t, { platform: "win32", driver });
+  const first = main.command("scroll down");
+  await until(() => attempt);
+  assert.equal(attempt, "held");
+  await assert.rejects(
+    main.inside.runBatch([{ action: "scroll", dy: 100 }], true, undefined, {
+      own: true,
+    }),
+  );
+  assert.equal(main.inside.inputLease.state().held, true);
+  resume();
+  await first;
+  assert.deepEqual(driver.log.scrolls, [600]);
+});
+
+test("a batch that must wait says why, and Stop during the wait sends nothing", async (t) => {
+  const driver = windowsDesk({ typing: () => true });
+  const main = loadMain(t, { platform: "win32", driver });
+  const pending = main.inside.runBatch(
+    [{ action: "scroll", dy: 100 }],
+    true,
+    undefined,
+    { own: true, wait: true },
+  );
+  await until(() =>
+    on(main.sent, "ui").some(
+      ([name, text]) =>
+        name === "status" && text === "Waiting until you stop typing…",
+    ),
+  );
+  assert.equal(main.inside.inputLease.state().waiting, true);
+  main.send("stop");
+  await assert.rejects(pending);
+  assert.deepEqual(driver.log.scrolls, []);
+  assert.equal(main.inside.inputLease.state().held, false);
+  assert.equal(main.inside.inputLease.state().waiting, false);
+});
+
+test("a batch that waited runs once the person is done", async (t) => {
+  let typing = true;
+  const driver = windowsDesk({ typing: () => typing });
+  const main = loadMain(t, { platform: "win32", driver });
+  const pending = main.inside.runBatch(
+    [{ action: "scroll", dy: 100 }],
+    true,
+    undefined,
+    { own: true, wait: true },
+  );
+  await until(() => main.inside.inputLease.state().waiting);
+  typing = false;
+  await pending;
+  assert.deepEqual(driver.log.scrolls, [100]);
+  assert.equal(main.inside.inputLease.state().held, false);
+});
+
+test("a person's own request isn't held back by the wait: typing is a takeover as before", async (t) => {
+  // The ui-state and task-wiring tests hold the rest of the old behaviour:
+  // a full-screen app never prevents a requested command.
+  const driver = windowsDesk({ fullScreen: () => true });
+  const main = loadMain(t, { platform: "win32", driver });
+  await main.command("scroll down");
+  assert.deepEqual(driver.log.scrolls, [600]);
+  assert.equal(
+    on(main.sent, "ui").some(
+      ([name, text]) => name === "status" && /^Waiting until/.test(text ?? ""),
+    ),
+    false,
+  );
+});
