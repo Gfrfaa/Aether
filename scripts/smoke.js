@@ -300,7 +300,7 @@ app
         assert.fail(
           "Settings didn't scroll on a short display\nDBG " +
             (await run(
-              'JSON.stringify({sh:$("settings").scrollHeight,ch:$("settings").clientHeight,mh:$("settings").style.maxHeight,ih:innerHeight,ph:panel.offsetHeight,av:screen.availHeight,room:roomHeight,win:onWindows(),cls:panel.className,kids:$("settings").children.length,ov:getComputedStyle($("settings")).overflowY,dpr:devicePixelRatio})',
+              'JSON.stringify({sh:$("settings").scrollHeight,ch:$("settings").clientHeight,mh:$("settings").style.maxHeight,ih:innerHeight,ph:panel.offsetHeight,av:screen.availHeight,room:roomHeight,win:onWindows(),cls:panel.className,kids:$("settings").children.length,cs:(()=>{const c=getComputedStyle($("settings"));return [c.maxHeight,c.minHeight,c.height,c.display,c.position,c.boxSizing,c.transition,c.contain,c.zoom,c.flex].join("|")})(),pcs:(()=>{const c=getComputedStyle(panel);return [c.display,c.height,c.maxHeight,c.overflow].join("|")})(),sr:JSON.stringify($("settings").getBoundingClientRect()),hid:document.hidden,sheet:$("sheet").hidden,sty:$("settings").getAttribute("style"),ov:getComputedStyle($("settings")).overflowY,dpr:devicePixelRatio})',
             )) +
             "\n" +
             (await trace.dump(bar)),
