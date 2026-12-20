@@ -28,6 +28,8 @@ const labels = {
   procedures: "Saved procedures",
   journal: "Device changes",
   suggestions: "Suggestion history",
+  // DM6: the person's own playbooks.
+  playbooks: "Playbooks",
   notes: "Notes",
 };
 // The fields a list reads, per collection. Each is a code or a count, except
@@ -40,6 +42,7 @@ const shown = Object.freeze({
   procedures: ["name", "source", "steps"],
   journal: ["tool", "outcome"],
   suggestions: ["kind", "outcome"],
+  playbooks: ["name", "steps"],
   // A note's own words are shown by the Memory screen (M2); this list shows
   // only what kind it is.
   notes: ["kind"],
@@ -156,6 +159,13 @@ function createStoredData({
       case "suggestions":
         out.title = tr(kindWords[record.kind] ?? "Suggestions");
         out.detail = tr(outcomeWords[record.outcome] ?? "Shown");
+        break;
+      // The name the person typed and how many steps (DM6).
+      case "playbooks":
+        out.title = record.name;
+        out.detail = steps(
+          Array.isArray(record.steps) ? record.steps.length : undefined,
+        );
         break;
     }
     return out;

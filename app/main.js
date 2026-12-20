@@ -176,6 +176,17 @@ const {
 const { createNotifier } = require("./notify");
 const { createSuggestWiring, suggestActs } = require("./suggest-wiring");
 const {
+  createDeviceScreen,
+  deviceScreenCommand,
+  screenActs,
+} = require("./device/screen");
+const {
+  createPlaybooks,
+  playbookCommand,
+  playbookRun,
+  runPlaybook,
+} = require("./device/playbooks");
+const {
   verify: verifyOutcome,
   capture: captureBefore,
   factsFor,
@@ -1094,6 +1105,135 @@ const deviceTier2 = createTier2({
   tr,
 });
 resources.own("device-tier2", () => deviceTier2.close());
+// The Device sheet and playbooks (DM4, DM6, PRODUCT.md DEVICE-21 to
+// DEVICE-31): app/device/screen.js and app/device/playbooks.js. The sheet's
+// buttons come on the bar's "task" message; facts are read only while it
+// says it is showing. A playbook is made or changed only from the bar's
+// typed words, shown whole in the approval window before it runs, and each
+// step still goes through the registry and its own tier.
+let playbookStore = null;
+function playbooks() {
+  playbookStore ??= createPlaybooks({ store: stored() });
+  return playbookStore;
+}
+// A fact for the sheet comes through deviceAnswer(), as a question would.
+const deviceScreen = createDeviceScreen({
+  fact: (kind) => deviceAnswer({ tool: "device." + kind, args: {} }),
+  journal: { list: () => journalled().list() },
+  lastChange: () => deviceChanges.lastTool(),
+  playbooks: {
+    list: () => playbooks().list(),
+    remove: (id, options) => playbooks().remove(id, options),
+  },
+  send: (view) => ui("device", view),
+  tr,
+});
+// One playbook, as the person's own request. Reads go through
+// deviceAnswer(); Tier 1 steps run as the person's own words (the approval
+// window has just shown the whole list); Tier 2 steps show their own plan
+// and ask again, as showThenDo() does.
+async function startPlaybook(id, signal) {
+  if (process.platform !== "win32")
+    return tr("SkyFall changes device settings on Windows only.");
+  const result = await runPlaybook(playbooks().find(id), {
+    confirm: (words) => deviceReview(words, signal),
+    read: async (call) => {
+      const text = await deviceAnswer(call, signal);
+      return signal?.aborted
+        ? { text: null, outcome: "refused" }
+        : { text, outcome: "done" };
+    },
+    change: (call) => changeOutcome(call, { source: "owner" }, signal),
+    second: (call) => secondOutcome(call, signal),
+    signal,
+    tr,
+  });
+  deviceScreen.refresh();
+  return result.text;
+}
+// "run playbook <name>": the playbook it names, or none.
+function playbookCall(input) {
+  const words = playbookRun(input);
+  if (!words) return undefined;
+  return { playbook: book(() => playbooks().byName(words.name))?.id ?? "" };
+}
+const playbookProblems = {
+  origin: "To make or change a playbook, type it in the bar.",
+  name: "Use a short name with letters, numbers, spaces or hyphens.",
+  taken: "A playbook with that name already exists.",
+  missing: "There’s no playbook with that name.",
+  builtin:
+    "Built-in playbooks can’t be changed. Make your own with “new playbook”.",
+  steps: "Give at least one step after the colon.",
+  many: "A playbook has at most 12 steps.",
+  order: "Locking can only be the last step.",
+  full: "SkyFall keeps at most 50 playbooks. Delete one first.",
+};
+// The person's own typed "new playbook …", "edit playbook …" or "delete
+// playbook …". Only the bar's typed command calls this.
+function playbookWords(words) {
+  if (words.act === "delete") {
+    const found = book(() => playbooks().byName(words.name));
+    const removed =
+      found && !found.builtin
+        ? book(() => playbooks().remove(found.id, { origin: "typed" }))
+        : null;
+    deviceScreen.refresh();
+    return end(
+      "note",
+      removed?.ok
+        ? tr("Deleted “{name}”.", { name: removed.name })
+        : tr(
+            found?.builtin
+              ? playbookProblems.builtin
+              : playbookProblems.missing,
+          ),
+    );
+  }
+  const options = { name: words.name, phrases: words.phrases, origin: "typed" };
+  const done = book(() =>
+    words.act === "edit"
+      ? playbooks().edit(options)
+      : playbooks().save(options),
+  ) ?? { ok: false };
+  if (!done.ok) {
+    const text =
+      done.reason === "step"
+        ? tr(
+            "SkyFall can’t use “{words}” as a playbook step. Nothing was saved.",
+            {
+              words: done.phrase,
+            },
+          ) +
+          " " +
+          tr(
+            "Steps it can use: volume, mute, mic mute, brightness, Wi-Fi, Bluetooth, hotspot, power plan, lock, clean temporary files, empty the Recycle Bin and the six checks.",
+          )
+        : tr(playbookProblems[done.reason] ?? "SkyFall couldn’t save that.");
+    return end("note", text);
+  }
+  end(
+    "note",
+    tr(
+      words.act === "edit"
+        ? "Changed “{name}”: {count} steps."
+        : "Saved “{name}” with {count} steps.",
+      { name: done.name, count: done.count },
+    ),
+  );
+  deviceScreen.refresh();
+}
+// The sheet's Undo and Run: the person's own request, with every review it
+// always has. Nothing starts while another task is at work.
+function deviceButton(handed) {
+  if (!handed) return;
+  if (busy || executing !== undefined || reviewing())
+    return end("note", tr("Finish or stop the current task first."));
+  request = handed.words;
+  typedRequest = true;
+  spokenRequest = false;
+  void run(handed.words, { call: handed.call });
+}
 // Showing SkyFall how to do something (Phase 8A, PRODUCT.md LEARN-1 to
 // LEARN-9). Only the bar's typed command starts it; Stop, the emergency stop,
 // closing the bar and quitting end it. Events live in app/record/session.js,
@@ -1191,7 +1331,8 @@ async function startRecording() {
 // no screen capture and no input: the named tool is checked by the registry,
 // the helper reads one fixed kind, and the words come from app/device/facts.js.
 // A Tier 1 change in the person's own words runs with no question (DEVICE-9).
-async function deviceAnswer({ tool, args, unsupported }, signal) {
+async function deviceAnswer({ tool, args, unsupported, playbook }, signal) {
+  if (typeof playbook === "string") return startPlaybook(playbook, signal);
   const second = typeof tool === "string" && Object.hasOwn(tier2Tools, tool);
   const changing =
     second || (typeof tool === "string" && Object.hasOwn(changeTools, tool));
@@ -1219,9 +1360,18 @@ async function deviceAnswer({ tool, args, unsupported }, signal) {
 // question, or an AI's change, which asks first in the approval window when
 // its task read anything from outside or that isn't known (QUESTIONS.md Q8).
 // Only the window's own Allow approves; nothing here does by itself.
-async function changeDevice(call, { source, tainted }, signal) {
+async function changeDevice(call, options, signal) {
+  const done = await changeOutcome(call, options, signal);
+  return done.text ?? tr("Stopped.");
+}
+// The same, with its outcome (a playbook's step, DM6): { text, outcome },
+// text null when stopped.
+async function changeOutcome(call, { source, tainted }, signal) {
   if (process.platform !== "win32")
-    return tr("SkyFall changes device settings on Windows only.");
+    return {
+      text: tr("SkyFall changes device settings on Windows only."),
+      outcome: "refused",
+    };
   let approved = false;
   for (;;) {
     const done = await deviceChanges.run(call, {
@@ -1230,7 +1380,10 @@ async function changeDevice(call, { source, tainted }, signal) {
       approved,
       signal,
     });
-    if (!done.ask || approved) return done.text ?? tr("Stopped.");
+    if (!done.ask || approved)
+      return done.ask
+        ? { text: null, outcome: "refused" }
+        : { text: done.text, outcome: done.outcome };
     approved = await deviceReview(
       {
         title: done.ask,
@@ -1242,7 +1395,7 @@ async function changeDevice(call, { source, tainted }, signal) {
       },
       signal,
     );
-    if (!approved) return tr("Not changed.");
+    if (!approved) return { text: tr("Not changed."), outcome: "refused" };
   }
 }
 // A Tier 2 operation from the person's own words (DM3): its frozen plan in
@@ -1250,14 +1403,20 @@ async function changeDevice(call, { source, tainted }, signal) {
 // again first. Only the window's Allow, or the tool's own "allow without
 // asking" switch, which a noAllow tool never has, lets it run.
 async function showThenDo(call, signal) {
+  const done = await secondOutcome(call, signal);
+  return done.text ?? tr("Stopped.");
+}
+// The same, with its outcome (a playbook's step, DM6): { text, outcome },
+// text null when stopped.
+async function secondOutcome(call, signal) {
   const prepared = await deviceTier2.prepare(call, { source: "owner", signal });
-  if (!prepared.plan) return prepared.text ?? tr("Stopped.");
+  if (!prepared.plan)
+    return { text: prepared.text ?? null, outcome: prepared.outcome };
   const allowed =
     prepared.allowable === true || (await deviceReview(prepared.ask, signal));
   if (!allowed || !deviceTier2.approve(prepared.plan))
-    return tr("Not changed.");
-  const done = await deviceTier2.perform(prepared.plan, { signal });
-  return done.text ?? tr("Stopped.");
+    return { text: tr("Not changed."), outcome: "refused" };
+  return deviceTier2.perform(prepared.plan, { signal });
 }
 // One device question in the approval window, with no picture and no voice
 // answer: an AI's change (Q8) or a display setting to keep (DEVICE-15). The
@@ -4222,8 +4381,10 @@ ipcMain.on("quit", (event) => {
 ipcMain.on("hide", (event) => {
   if (!fromBar(event)) return;
   stop();
-  // Its indicator would be hidden, so a recording ends too.
+  // Its indicator would be hidden, so a recording ends too, and the Device
+  // sheet stops reading facts.
   recording.cancel("hidden");
+  deviceScreen.stop();
   if (!bar.isDestroyed()) bar.hide();
 });
 ipcMain.on("audio", (event, bytes) => {
@@ -4502,6 +4663,15 @@ ipcMain.on("command", (event, input) => {
   if (recording.active()) return;
   // “Tasks” opens the task list (Phase 7A), here too. No model sees it.
   if (tasksCommand(input)) return showTasks(true);
+  // “Device” opens the Device sheet (DM4); “new playbook …”, “edit
+  // playbook …” and “delete playbook …” are the person's own (DM6). Only
+  // typed here: no voice, model reply or screen text reaches this.
+  if (!waylandOnly && deviceScreenCommand(input))
+    return void deviceScreen.action("dev-open", "all");
+  if (!waylandOnly) {
+    const words = playbookCommand(input);
+    if (words) return playbookWords(words);
+  }
   // “Schedule … daily at 9:00” typed in the bar (Phase 7D, SCHED-2): shown
   // back in the task list for the person to approve. No model sees it.
   if (!waylandOnly) {
@@ -4552,6 +4722,7 @@ const taskActs = [
   ...scheduleActs,
   ...learnActs,
   ...suggestActs,
+  ...screenActs,
 ];
 ipcMain.on("task", (event, act, id) => {
   if (!fromBar(event) || !taskActs.includes(act)) return;
@@ -4715,29 +4886,42 @@ function carryWords(text, from) {
     text
   );
 }
-async function run(input, { queued = null } = {}) {
+async function run(input, { queued = null, call = null } = {}) {
   // Only typed words make a schedule (SCHED-2). Heard ones are told so, and
   // no model is asked.
-  if (!queued && !waylandOnly && scheduleWords(input, Date.now()))
+  if (!call && !queued && !waylandOnly && scheduleWords(input, Date.now()))
     return void end("note", tr("To make a schedule, type it in the bar."));
+  // The same for a playbook (DM6): only the bar's typed words make one.
+  if (!call && !waylandOnly && playbookCommand(input))
+    return void end(
+      "note",
+      tr("To make or change a playbook, type it in the bar."),
+    );
   acted = false;
   const runId = ++runs;
   // Taken once, by the person's own request only: a task that began from the
   // queue never takes a Carry on meant for what they type next.
   const resume = queued ? null : resuming;
   if (!queued) resuming = null;
-  const command = numberCommand(input, numbers.active, config.language);
+  // `call` is a Device sheet button's own request (DM4): its words are only
+  // a label, never matched as a command.
+  const command = call
+    ? undefined
+    : numberCommand(input, numbers.active, config.language);
   if (command === undefined) numbers.clear();
-  const step =
-    command === undefined
+  const step = call
+    ? null
+    : command === undefined
       ? shortcuts.match(input, config.language)
       : { action: "numbers", command };
   const device =
-    command === undefined &&
-    !step &&
-    (deviceQuestion(input, config.language) ||
-      deviceChange(input, config.language) ||
-      tier2Words(input, config.language));
+    call ||
+    (command === undefined &&
+      !step &&
+      (deviceQuestion(input, config.language) ||
+        deviceChange(input, config.language) ||
+        tier2Words(input, config.language) ||
+        (!waylandOnly && playbookCall(input))));
   const target = !step && !device && pointTarget(input, config.language);
   const saved = !device && isWorkflow(input);
   // Only a request a model serves carries on from a checkpoint.
@@ -4768,6 +4952,9 @@ async function run(input, { queued = null } = {}) {
     busy &&
     foregroundAtWork()
   ) {
+    // A playbook asks in the approval window: never beside another task.
+    if (device?.playbook !== undefined)
+      return void end("note", tr("Finish or stop the current task first."));
     if (device) return void alongside(input, device);
     return void queueBehind(input);
   }
@@ -5038,6 +5225,10 @@ function showTasks(open = false) {
 function taskAction(act, id) {
   if (act === "list") return showTasks(true);
   if (suggestActs.includes(act)) return suggestions().action(act, id);
+  // The Device sheet (DM4, DM6). Undo and Run come back as the person's own
+  // request; nothing on the sheet approves anything.
+  if (screenActs.includes(act))
+    return deviceButton(book(() => deviceScreen.action(act, id)));
   if (scheduleActs.includes(act)) return scheduleAction(act, id);
   if (act === "learn-discard") {
     if (learnedStore?.preview()?.id === id) book(() => learnedStore.discard());
@@ -5747,6 +5938,7 @@ function emergencyStop() {
   claude.cancelLogin();
   // A device question in progress ends, and its helper with it, and so does
   // the change helper; the last change is forgotten for undo.
+  deviceScreen.stop();
   deviceHelper.close();
   deviceChanges.close();
   deviceTier2.close();
@@ -6068,6 +6260,8 @@ app.on("will-quit", () => {
   quietly(() => inputLease.revoke("quit"));
   quietly(() => scheduler?.stop());
   quietly(() => suggestWire?.stop());
+  // The Device sheet reads no more facts (DM4).
+  quietly(() => deviceScreen.stop());
   resources.closeAll();
   try {
     quietly(() => emergency?.close());

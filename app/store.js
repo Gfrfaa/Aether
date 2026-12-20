@@ -252,6 +252,39 @@ const collections = {
       },
     },
   },
+  // DM6 (app/device/playbooks.js, PRODUCT DEVICE-21 to DEVICE-26): the
+  // person's own playbooks, made only from their typed words. A plain name
+  // and up to 12 steps, each a registry tool name and at most one typed
+  // value: a whole number, on or off, or a power plan. Never a network or
+  // app name, a path, a page or anything a model, a screen or a file wrote.
+  playbooks: {
+    cap: 50,
+    full: "refuse",
+    fields: {
+      name: {
+        t: "str",
+        max: 40,
+        re: /^[\p{L}\p{N}][\p{L}\p{N} '-]{0,39}$/u,
+        required: true,
+      },
+      steps: {
+        t: "rows",
+        max: 12,
+        of: {
+          tool: {
+            t: "str",
+            max: 64,
+            re: /^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$/,
+            required: true,
+          },
+          level: { t: "int", min: 0, max: 100 },
+          on: { t: "bool" },
+          plan: { t: "enum", values: ["balanced", "performance", "saver"] },
+        },
+        required: true,
+      },
+    },
+  },
   // Phase 5 memory (app/memory.js, PRODUCT MEMORY-4 to MEMORY-9): a short note
   // the person chose to keep, as a preference or a fact, for one app or for
   // all. Words the person typed themselves, like a procedure's name; written
@@ -269,6 +302,10 @@ const collections = {
   },
 };
 const names = Object.freeze(Object.keys(collections));
+// Collections added after stores were first written. A file from before one
+// of them gains it empty, with every other record kept; any other missing
+// collection is still a damaged file.
+const addedLater = Object.freeze(["playbooks", "notes"]);
 
 // Names that must never be a field, whatever a schema says, compared with
 // case and punctuation removed.
@@ -555,6 +592,11 @@ function createStore({
       keepAside("migration");
       return;
     }
+    const group = parsed?.collections;
+    if (group && typeof group === "object" && !Array.isArray(group))
+      for (const name of addedLater)
+        if (!Object.hasOwn(group, name))
+          group[name] = { records: [], dropped: 0 };
     const problem = checkData(parsed);
     if (problem) {
       keepAside("invalid:" + problem);

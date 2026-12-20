@@ -247,6 +247,10 @@ const messages = Object.freeze({
   // The task list (Phase 7A): rows for the task sheet. It opens only when
   // the person asked for it, and never changes what the bar is doing.
   tasks: null,
+  // The Device sheet (DM4, DM6): facts, changes, history and playbooks. It
+  // opens only when the person typed “device”, and never changes what the
+  // bar is doing.
+  device: null,
 });
 
 // The key in `messages` for one message, as main.js's `ui(name, data)`.

@@ -2,15 +2,15 @@
 
 # Every screen
 
-153 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+161 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
 - [Permissions](#permissions) (5)
 - [Practice](#practice) (5)
 - [The bar](#the-bar) (11)
-- [The Windows pill](#the-windows-pill) (33)
-- [Asking first](#asking-first) (15)
+- [The Windows pill](#the-windows-pill) (38)
+- [Asking first](#asking-first) (18)
 - [On screen marks](#on-screen-marks) (4)
 - [Settings](#settings) (25)
 - [Menus](#menus) (6)
@@ -402,6 +402,36 @@
 
 <img src="screens/pill-suggestion-kinds.jpg" width="500" alt="Choosing suggestions" />
 
+### Device
+
+`pill-device` · Windows · Opened by typing “device” or “playbooks” in the bar. The six facts update every 10 seconds only while this is showing; hidden, closed or stopped, SkyFall stops asking Windows. What SkyFall changed since it started has Undo on the last change while Windows still shows the value SkyFall set. History lists earlier journal entries without values. Playbooks show whole before they run.
+
+<img src="screens/pill-device.jpg" width="500" alt="Device" />
+
+### Device, nothing read
+
+`pill-device-failed` · Windows · A fact Windows doesn’t answer within 10 seconds, a missing battery or a journal that can’t be read is said plainly; nothing is guessed and nothing changes.
+
+<img src="screens/pill-device-failed.jpg" width="500" alt="Device, nothing read" />
+
+### A playbook, shown whole
+
+`pill-playbook` · Windows · Every step in SkyFall’s own words. Only built-in playbooks and the person’s own typed ones exist; a model, a screen or a file can’t make or change one. Built-in ones can’t be deleted.
+
+<img src="screens/pill-playbook.jpg" width="500" alt="A playbook, shown whole" />
+
+### A playbook saved
+
+`pill-playbook-saved` · Windows · Only the person’s own typed “new playbook” or “edit playbook” saves. Heard words are told to type it.
+
+<img src="screens/pill-playbook-saved.jpg" width="500" alt="A playbook saved" />
+
+### A playbook not saved
+
+`pill-playbook-refused` · Windows · A step SkyFall can’t use, a name already taken or more than 12 steps saves nothing and says why.
+
+<img src="screens/pill-playbook-refused.jpg" width="500" alt="A playbook not saved" />
+
 ### Reply
 
 `pill-reply` · Windows · A reply sheet keeps its title and exit visible while the body scrolls.
@@ -589,6 +619,24 @@
 `ask-keep-display-failed` · Windows refused. Settings opens so you can choose it yourself.
 
 <img src="screens/ask-keep-display-failed.jpg" width="500" alt="Display not put back" />
+
+### Run a playbook
+
+`ask-playbook` · The whole list first, in SkyFall’s own words. Needs a click or a key; voice can’t run it.
+
+<img src="screens/ask-playbook.jpg" width="500" alt="Run a playbook" />
+
+### Playbook not run
+
+`ask-playbook-no` · After Don’t run, Stop, silence or a closed window. Nothing changed.
+
+<img src="screens/ask-playbook-no.jpg" width="500" alt="Playbook not run" />
+
+### Playbook stopped
+
+`ask-playbook-stopped` · A step Windows didn’t make, a no to a step’s own question, or Stop ends the run. The rest doesn’t run and nothing is tried again.
+
+<img src="screens/ask-playbook-stopped.jpg" width="500" alt="Playbook stopped" />
 
 ## On screen marks
 
