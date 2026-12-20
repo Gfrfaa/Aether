@@ -77,3 +77,16 @@ Status markers: `[x]` done, `[ ]` pending, `[~]` in progress. The IDs (I1, R1 an
 - [ ] Extra, deferred: speak Claude's reply as it streams, not after it ends
 - [ ] Extra, deferred: CUDA Whisper build measured on the RTX 4060, and a larger Whisper model for Hindi and Hinglish
 - [ ] Extra, deferred: measure Hindi and Hinglish recognition with the owner's own recordings. No accuracy is claimed until then
+
+## Phase 4 · Plan, verify, recover (plan: docs/prompts/06-phase-4.md)
+
+- [ ] Before Phase 4: the two high findings in docs/overnight/REVIEW-phase-3cd.md (no spoken reply after push-to-talk; the microphone stays open when a pause ends the utterance), then its medium ones
+- [ ] 4A · Say Done only when every input step was verified; otherwise "Finished, but SkyFall couldn't confirm the result." (most important)
+- [ ] 4B · Phase, retry count and the step history in the `state` value; two new status lines on the pill
+- [ ] 4C · Optional `plan` and `doneWhen` in Claude's reply, kept as untrusted display text (after the laptop's image probe)
+- [ ] 4D · Carry on resumes from a checkpoint: the uncertain step stays locked and budgets carry over
+- [ ] 4E · Duplicate-input enforcement for every provider, once the owner answers Q3 and the laptop shows typing is verified
+- [ ] Extra, deferred: draw the step list, plan and criteria (needs a prototype screen and the owner's yes)
+- [ ] Extra, deferred: a wall-clock and input-step budget per task
+- [ ] Extra, deferred: tasks that survive a restart (a stored value, Phase 5); "available tools" in the record (Phase 6)
+- [ ] Extra, deferred: check `doneWhen` against the screen with a second model round; a verifier for clicks beyond "the screen changed"
