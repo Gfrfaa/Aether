@@ -84,7 +84,7 @@ Status markers: `[x]` done, `[ ]` pending, `[~]` in progress. The IDs (I1, R1 an
 - [x] 4A · Say Done only when every input step was verified; otherwise "Finished, but SkyFall couldn't confirm the result." (most important) (TASK-1 to TASK-3; laptop check open)
 - [ ] 4B · Phase, retry count and the step history in the `state` value; two new status lines on the pill
 - [ ] 4C · Optional `plan` and `doneWhen` in Claude's reply, kept as untrusted display text (after the laptop's image probe)
-- [ ] 4D · Carry on resumes from a checkpoint: the uncertain step stays locked and budgets carry over
+- [x] 4D · Carry on resumes from a checkpoint: the uncertain step stays locked and budgets carry over
 - [ ] 4E · Duplicate-input enforcement for every provider, once the owner answers Q3 and the laptop shows typing is verified
 - [ ] Extra, deferred: draw the step list, plan and criteria (needs a prototype screen and the owner's yes)
 - [ ] Extra, deferred: a wall-clock and input-step budget per task
@@ -100,7 +100,7 @@ In build order. O = Opus, S = Sonnet. Owner questions Q5 to Q24 are in docs/over
 - [x] T2 · DM1 · Device helper and the first five read-only facts, answered with no Claude request (O helper, S rest). Six: cpu, memory, gpu, disks, battery, uptime. Laptop rows 21 to 23
 - [x] T3 · 7B · Input lease: one holder, enforced at the driver (O). `app/lease.js`; laptop rows 19 and 20 open; the wait is wired but no caller asks for it until 7A
 - [x] P5 · One local store over atomic JSON: tasks, schedules, procedures, journal, suggestions (S). `app/store.js`; no screen and no caller yet (P5-screen, 7A, DM3 use it)
-- [ ] P4b · Checkpoints: pause, resume and restart from the last verified step (4D, O)
+- [x] P4b · Checkpoints: pause, resume and restart from the last verified step (4D, O)
 - [ ] 7A · Task queue, two lanes, background runner, task sheet (O and S)
 - [ ] LV1 · Locator: UI Automation, verified cache, confidence setting (O)
 - [ ] LV2 · Batched plans: target by meaning and expected outcome per step (O)
