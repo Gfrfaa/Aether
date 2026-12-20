@@ -153,7 +153,17 @@ With every step, the AI must also say what the step causes: pay, delete, send, m
 | **RUN-6** | When it isn’t listening, SkyFall closes the connection to the AI 90 seconds after your last request.                                                                                                                                                                                   |
 | **RUN-7** | With Claude, a step that may already have happened is never sent again. After a click, key or typing that SkyFall couldn’t confirm, no more input is sent in that task, and it asks you instead. Only a step that was checked and didn’t work leads to a new plan, at most 2 per step. |
 
-**Code and tests.** [main.js](app/main.js) decides what happens and carries out each step. [commands.js](app/commands.js) recognizes commands and checks every batch. Tests: [core](test/core.test.js), [typed command](test/typed-command.test.js), [chat completions](test/chat-completions.test.js).
+### Saying it’s done
+
+SkyFall checks each step an AI sent against the screen and what Windows reports ([verify.js](app/verify.js)), and keeps the verdict in the task’s record ([task.js](app/task.js) `evidence()`). Only those verdicts count; an AI saying “done” is an answer, not proof. When a task ends and every click, key, typing or open the AI sent was confirmed, the bar says **Done**. When some only changed the screen, or one couldn’t be checked or didn’t work, it says “Finished, but SkyFall couldn’t confirm the result.” instead. A longer reply from the AI stays on screen under that sentence, and only the sentence is said aloud.
+
+| Rule       | What must stay true                                                                                                                                                                                                                                                                                                                      |
+| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **TASK-1** | The bar says Done after an AI’s steps only when SkyFall itself confirmed every step that clicked, pressed, typed or opened something. Otherwise it says “Finished, but SkyFall couldn’t confirm the result.”, never Done. A step that didn’t work but was put right by a different approach that was confirmed doesn’t count against it. |
+| **TASK-2** | A spoken reply never says more than the bar: an unconfirmed task is said as that sentence, not as the AI’s own words.                                                                                                                                                                                                                    |
+| **TASK-3** | An answer with no steps, and your own built-in commands, numbers and workflows, end as before. A step that costs you something and wasn’t confirmed still pauses and asks ([RUN-7](#rules)).                                                                                                                                             |
+
+**Code and tests.** [main.js](app/main.js) decides what happens and carries out each step. [commands.js](app/commands.js) recognizes commands and checks every batch. [task.js](app/task.js) keeps the record. Tests: [task](test/task.test.js), [ui-state wiring](test/ui-state-wiring.test.js). Tests: [core](test/core.test.js), [typed command](test/typed-command.test.js), [chat completions](test/chat-completions.test.js).
 
 ## Setup
 
@@ -218,7 +228,7 @@ The order matters. Voice comes before the AI, because hearing it work is the mom
 </tr>
 </table>
 
-**Code and tests.** [setup-window.js](app/setup-window.js) owns the windows, [setup.js](app/setup.js) draws each step, and [coach.js](app/coach.js) guides the practice. [sky.js](app/sky.js) and [examples.js](app/examples.js) draw the pictures. Tests: [setup](test/setup.test.js), [setup window](test/setup-window.test.js), [onboarding](test/onboarding.test.js).
+**Code and tests.** [setup-window.js](app/setup-window.js) owns the windows, [setup.js](app/setup.js) draws each step, and [coach.js](app/coach.js) guides the practice. [examples.js](app/examples.js) draws the pictures. Tests: [setup](test/setup.test.js), [setup window](test/setup-window.test.js), [onboarding](test/onboarding.test.js).
 
 ## Your AI
 
@@ -1248,7 +1258,7 @@ flowchart LR
 | Private AI, Ollama and Studio       | [local-vision.js](app/local-vision.js)                                                                                                                                                                                                                                                                                                |
 | Windows                             | [bar.js](app/bar.js), [settings.js](app/settings.js), [setup-window.js](app/setup-window.js), [setup.js](app/setup.js), [coach.js](app/coach.js), [helper.js](app/helper.js), [menu.js](app/menu.js), [overlay.js](app/overlay.js), [label.js](app/label.js)                                                                          |
 | The bridge between windows and main | [preload.js](app/preload.js), [setup-preload.js](app/setup-preload.js), [menu-preload.js](app/menu-preload.js), [review-preload.js](app/controls/review-preload.js)                                                                                                                                                                   |
-| Looks                               | [tokens.css](app/tokens.css), [ui.css](app/ui.css), [ui.js](app/ui.js), [wave.js](app/wave.js), [sky.js](app/sky.js), [examples.js](app/examples.js)                                                                                                                                                                                  |
+| Looks                               | [tokens.css](app/tokens.css), [ui.css](app/ui.css), [ui.js](app/ui.js), [wave.js](app/wave.js), [glass.js](app/glass.js), [glass.css](app/glass.css), [examples.js](app/examples.js)                                                                                                                                                  |
 | Living on your computer             | [presence.js](app/presence.js), [hotkey.js](app/hotkey.js), [login.js](app/login.js), [permissions.js](app/permissions.js), [updates.js](app/updates.js), [visibility.js](app/visibility.js), [bar-bounds.js](app/bar-bounds.js), [options.js](app/options.js), [trouble.js](app/trouble.js), [i18n.js](app/i18n.js)                  |
 | Command line                        | Everything in [app/headless](app/headless)                                                                                                                                                                                                                                                                                            |
 

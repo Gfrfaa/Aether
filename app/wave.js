@@ -1,26 +1,3 @@
-// The voice shape: a mountain ridge that rises with the real microphone level.
-const hash = (n) => {
-  const s = Math.sin(n * 127.1) * 43758.5453;
-  return s - Math.floor(s);
-};
-const noise = (x) => {
-  const i = Math.floor(x);
-  const f = x - i;
-  const u = f * f * (3 - 2 * f);
-  return hash(i) * (1 - u) + hash(i + 1) * u;
-};
-function ridge(x, seed) {
-  let value = 0;
-  let size = 0.56;
-  let rate = 1;
-  for (let octave = 0; octave < 6; octave++) {
-    value +=
-      size * (1 - Math.abs(2 * noise(x * rate + seed + octave * 17) - 1));
-    size *= 0.46;
-    rate *= 2.07;
-  }
-  return value;
-}
 // The level wave: two layers of liquid in the glass. A flat line is silence;
 // its height is the real microphone level. Still when motion is reduced.
 function drawWave(canvas, level, time) {
@@ -112,4 +89,4 @@ function loudness(bytes) {
   const db = 10 * Math.log10(power / samples.length / 2 ** 30 + 1e-9);
   return Math.max(0, Math.min(1, (db + 52) / 36));
 }
-if (typeof module !== "undefined") module.exports = { loudness, ridge };
+if (typeof module !== "undefined") module.exports = { loudness };

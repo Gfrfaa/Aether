@@ -10,7 +10,7 @@ SkyFall is a personal AI desktop assistant for Windows 11. It is a fork of [Open
 | --- | --- | --- |
 | Electron main (Node 24, CommonJS) | `app/main.js` and about 48 internal modules | State, IPC, model clients, desktop input, safety checks, updates |
 | Bar renderer (sandboxed) | `app/bar.html`, `bar.js`, `settings.js`, `wave.js` | The floating bar, in-bar settings, microphone capture, screen-capture stream |
-| Setup renderer | `app/setup.html`, `setup.js`, `sky.js` | First-run walkthrough |
+| Setup renderer | `app/setup.html`, `setup.js` | First-run walkthrough |
 | Approval window (sandboxed, non-focusable, content-protected) | `app/controls/review.js`, `review-preload.js` | Shows each risky action and collects Allow or Deny |
 | Overlay window (click-through, excluded from capture) | `app/overlay.js`, `pointer.js` | SkyFall's own pointer and labels |
 | Worker threads | `label-worker.js` (tesseract-wasm OCR), `controls/worker.js` (macOS AX) | Off-main-thread work |

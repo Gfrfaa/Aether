@@ -35,7 +35,7 @@
   width: 7px;
 }
 #menu header .busy::before {
-  background: var(--color-ice);
+  background: var(--color-iris);
 }
 #menu header .warn::before {
   background: var(--color-warn);
@@ -51,7 +51,7 @@
 }
 #menu button:hover,
 #menu button:focus-visible {
-  background: var(--color-accent);
+  background: var(--color-iris-deep);
   outline: 0;
 }
 #menu button span {

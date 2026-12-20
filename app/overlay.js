@@ -39,7 +39,7 @@ function movePointer({ x, y, slow }) {
   if (!peak?.isConnected) {
     peak = document.createElement("div");
     peak.innerHTML =
-      '<svg viewBox="12 20 102 80"><path d="M18 87 65 29q4-5 7 1l37 57-38-24z"/></svg>';
+      '<svg viewBox="12 20 102 80"><path d="M65 27q4 0 6 4l36 56q3 6-4 4L65 75 26 91q-7 2-4-4l36-56q2-4 7-4z"/></svg>';
     peak.className = "pointer";
     document.body.append(peak);
     // The first time, it comes up from a little below.

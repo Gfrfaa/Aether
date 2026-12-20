@@ -6,11 +6,16 @@
   position: relative;
   width: 720px;
 }
+/* The backdrop: smoke with two soft blooms of light. Nothing moves. */
 #sky {
-  background: linear-gradient(
-    var(--color-surface-top),
-    var(--color-surface-bottom)
-  );
+  background:
+    radial-gradient(60% 70% at 18% 8%, var(--color-iris-deep), transparent 70%),
+    radial-gradient(
+      50% 60% at 92% 14%,
+      var(--color-glass-chroma-a),
+      transparent 70%
+    ),
+    var(--color-smoke-solid);
   height: 100%;
   inset: 0;
   position: absolute;
@@ -19,14 +24,11 @@
 #scrim {
   background: linear-gradient(
     transparent 45%,
-    color-mix(in srgb, var(--color-surface-bottom) 78%, transparent) 88%
+    color-mix(in srgb, var(--color-smoke-solid) 78%, transparent) 88%
   );
   inset: 0;
   position: absolute;
   transition: opacity var(--motion-arrive);
-}
-.bright #scrim {
-  opacity: 0;
 }
 #win::after {
   border-radius: inherit;
@@ -155,12 +157,6 @@ h1 {
   bottom: auto;
   top: 56px;
 }
-.bright .copy h1 {
-  color: var(--color-on-light);
-}
-.bright .copy .sub {
-  color: var(--color-on-light-2);
-}
 .foot {
   align-items: center;
   bottom: 24px;
@@ -174,17 +170,13 @@ h1 {
   flex: 1;
 }
 .foot .btn {
-  box-shadow: 0 10px 26px -10px var(--color-glow);
+  box-shadow: 0 10px 26px -10px var(--color-iris-deep);
   font-size: var(--size-body);
   min-height: 42px;
   padding: 8px 22px;
 }
 .foot .btn:disabled {
   box-shadow: none;
-}
-.bright .foot .btn.pri {
-  background: var(--color-accent);
-  color: var(--color-text);
 }
 .rnd.back {
   height: 38px;
@@ -195,10 +187,6 @@ h1 {
 }
 .win .rnd.back {
   border-radius: var(--radius-pill);
-}
-.bright .rnd.back {
-  background: color-mix(in srgb, var(--color-on-light) 12%, transparent);
-  color: var(--color-on-light);
 }
 .stage {
   display: grid;
@@ -242,11 +230,12 @@ h1 {
   animation: call 2.2s ease-out infinite;
   background: linear-gradient(
     160deg,
-    var(--color-ice),
-    var(--color-sky) 55%,
-    var(--color-indigo)
+    var(--color-primary),
+    var(--color-iris) 55%,
+    var(--color-iris-deep)
   );
   border-radius: 50%;
+  color: var(--color-on-light);
   display: grid;
   height: 112px;
   place-items: center;
@@ -262,7 +251,7 @@ h1 {
 }
 @keyframes call {
   from {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-ice) 50%, transparent);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-iris) 50%, transparent);
   }
   70%,
   to {
@@ -325,7 +314,7 @@ h1 {
   letter-spacing: -0.01em;
 }
 .say p {
-  color: var(--color-on-light-2);
+  color: var(--color-text-2);
   font-size: var(--size-caption);
   margin-top: 1px;
 }
@@ -344,7 +333,7 @@ h1 {
 }
 .way {
   align-items: center;
-  background: color-mix(in srgb, var(--color-surface-solid) 76%, transparent);
+  background: color-mix(in srgb, var(--color-smoke-solid) 76%, transparent);
   border-radius: var(--radius-card);
   box-shadow: inset 0 0 0 1px var(--color-line);
   display: flex;
@@ -357,12 +346,12 @@ h1 {
 }
 .way:hover {
   box-shadow:
-    inset 0 0 0 1.5px var(--color-ice),
+    inset 0 0 0 1.5px var(--color-iris),
     0 26px 44px -18px var(--color-shadow);
   transform: translateY(-3px);
 }
 .way svg {
-  color: var(--color-ice);
+  color: var(--color-iris);
   flex: none;
   width: 26px;
 }
@@ -384,9 +373,8 @@ h1 {
   align-items: flex-start;
   background: linear-gradient(
     165deg,
-    var(--color-sky),
-    var(--color-accent) 55%,
-    var(--color-indigo)
+    var(--color-iris-deep),
+    var(--color-smoke-solid)
   );
   flex-direction: column;
   grid-row: 1 / 4;
@@ -423,7 +411,7 @@ h1 {
 
 /* Cards */
 .card {
-  background: color-mix(in srgb, var(--color-surface-solid) 80%, transparent);
+  background: color-mix(in srgb, var(--color-smoke-solid) 80%, transparent);
   border-radius: var(--radius-sheet);
   box-shadow: inset 0 0 0 1px var(--color-line);
   left: 72px;
@@ -492,11 +480,11 @@ h1 {
   background: linear-gradient(
     175deg,
     var(--color-primary),
-    var(--color-key-face)
+    var(--color-text-2)
   );
   border-radius: var(--radius-sheet);
   box-shadow:
-    0 14px 0 var(--color-key-side),
+    0 14px 0 var(--color-outline),
     0 40px 50px -8px var(--color-shadow);
   color: var(--color-on-light);
   display: flex;
@@ -523,8 +511,8 @@ h1 {
 }
 .kc.down {
   box-shadow:
-    0 3px 0 var(--color-key-side),
-    0 0 70px var(--color-glow);
+    0 3px 0 var(--color-outline),
+    0 0 70px var(--color-iris);
   transform: translateY(11px);
 }
 

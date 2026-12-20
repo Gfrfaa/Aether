@@ -17,7 +17,7 @@
 }
 .number,
 .mark span {
-  background: var(--color-accent);
+  background: var(--color-iris-deep);
   box-shadow:
     0 0 0 2px var(--color-primary),
     0 5px 14px -3px var(--color-shadow);
@@ -62,17 +62,17 @@
   transform: none;
 }
 .label path {
-  fill: var(--color-accent);
+  fill: var(--color-iris-deep);
   stroke: var(--color-primary);
   stroke-linejoin: round;
   stroke-width: 8;
 }
 .box {
-  border: 3px solid var(--color-accent);
+  border: 3px solid var(--color-iris-deep);
   border-radius: var(--radius-control);
   box-shadow:
     0 0 0 2px var(--color-primary),
-    0 0 24px var(--color-glow);
+    0 0 24px color-mix(in srgb, var(--color-iris) 50%, transparent);
 }
 /* A level line is thinner than its stroke. */
 .line svg {
@@ -82,7 +82,7 @@
   overflow: visible;
 }
 .line line {
-  stroke: var(--color-accent);
+  stroke: var(--color-iris-deep);
   stroke-linecap: round;
   stroke-width: 4;
 }
@@ -101,8 +101,10 @@
    know. The margins put its tip on the exact coordinate. */
 .pointer {
   animation: arrive var(--motion-quick) var(--ease-out);
-  filter: drop-shadow(0 0 7px var(--color-glow))
-    drop-shadow(0 0 18px var(--color-glow));
+  filter: drop-shadow(
+      0 0 7px color-mix(in srgb, var(--color-iris) 50%, transparent)
+    )
+    drop-shadow(0 0 18px color-mix(in srgb, var(--color-iris) 50%, transparent));
   height: 34px;
   left: 0;
   margin: -2px 0 0 -16px;
@@ -124,7 +126,7 @@
   animation: tap var(--motion-quick);
 }
 .pointer path {
-  fill: var(--color-accent);
+  fill: var(--color-iris-deep);
   fill-opacity: 0.82;
   stroke: var(--color-primary);
   stroke-linejoin: round;

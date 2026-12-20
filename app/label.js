@@ -5,12 +5,13 @@ function bubble(text) {
   label.textContent = text;
   return label;
 }
-// The logo's peak points at the exact coordinate. Its label stays off it.
+// An arrowhead points at the exact coordinate. Its label stays off it.
 function pointer() {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   svg.setAttribute("viewBox", "14.500 22 108 84");
   svg.setAttribute("aria-hidden", "true");
-  svg.innerHTML = '<path d="M18 87 65 29q4-5 7 1l37 57-38-24z"/>';
+  svg.innerHTML =
+    '<path d="M65 27q4 0 6 4l36 56q3 6-4 4L65 75 26 91q-7 2-4-4l36-56q2-4 7-4z"/>';
   return svg;
 }
 function placeLabel(el, step) {

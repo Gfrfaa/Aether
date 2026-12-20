@@ -12,9 +12,6 @@
         --color-text-2: #dcd9f0d9;
         --color-text-3: #d2cfe8b8;
         --color-on-light: #15112b;
-        --color-surface-top: #22365ff7;
-        --color-surface-bottom: #101c3afa;
-        --color-surface-solid: #1a2a4d;
         --color-smoke-top: #282e3aee;
         --color-smoke-bottom: #12151de8;
         --color-smoke-solid: #20242d;
@@ -23,21 +20,12 @@
         --color-fill: #ffffff1c;
         --color-fill-hover: #ffffff30;
         --color-primary: #ffffff;
-        --color-accent: #1763e6;
-        --color-sky: #268bff;
-        --color-ice: #66d7ff;
-        --color-indigo: #3844df;
         --color-ok: #4fe0b0;
         --color-warn: #ffc861;
         --color-stop: #ff8d85;
         --color-shadow: #04050ba6;
-        --color-glow: #7cc4ff80;
         --color-outline: #ffffff80;
         --color-off: #59637a;
-        --color-key-face: #d7e7fa;
-        --color-key-side: #7f9fc6;
-        --color-daylight: #eef6ff;
-        --color-on-light-2: #2b4a76;
         --color-glass-top: #1c2030e0;
         --color-glass-bottom: #0e111be4;
         --color-glass-rim: #ffffffd9;
@@ -128,13 +116,13 @@
       }
       :root {
         --surface: linear-gradient(
-          var(--color-surface-top),
-          var(--color-surface-bottom)
+          var(--color-glass-top),
+          var(--color-glass-bottom)
         );
       }
       @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
         :root {
-          --surface: var(--color-surface-solid);
+          --surface: var(--color-smoke-solid);
         }
       }
       * {
@@ -607,9 +595,9 @@
       .rnd.mic {
         background: linear-gradient(
           160deg,
-          var(--color-ice),
-          var(--color-sky) 60%,
-          var(--color-indigo)
+          var(--color-iris),
+          var(--color-iris) 60%,
+          var(--color-iris-deep)
         );
       }
       .rnd.stop {
@@ -621,7 +609,7 @@
         display: inline-block;
         width: 2px;
         height: 1.05em;
-        background: var(--color-ice);
+        background: var(--color-iris);
         margin-left: 2px;
         vertical-align: -0.16em;
         animation: bl 1s steps(2) infinite;
@@ -1354,7 +1342,7 @@
       .rv .btn.pri {
         box-shadow:
           inset 0 1px 0 var(--color-text),
-          inset 0 -5px 8px -5px var(--color-key-side),
+          inset 0 -5px 8px -5px var(--color-outline),
           0 4px 10px -4px var(--color-glass-drop);
       }
       .pillhost .rnd.mic,
@@ -1362,7 +1350,7 @@
       .pillhost .rnd.stop {
         box-shadow:
           inset 0 1px 0 var(--color-text),
-          inset 0 -5px 8px -5px var(--color-key-side),
+          inset 0 -5px 8px -5px var(--color-outline),
           0 3px 8px -3px var(--color-glass-drop);
       }
       .pill,
@@ -1763,7 +1751,7 @@
       }
       #menu button:hover,
       #menu button:focus-visible {
-        background: var(--color-accent);
+        background: var(--color-iris-deep);
         outline: 0 !important;
       }
       #menu button span {
@@ -1868,7 +1856,7 @@
       .way svg.i {
         width: 24px;
         margin-bottom: auto;
-        color: var(--color-ice);
+        color: var(--color-iris);
       }
       .way.big {
         grid-row: 1/3;
@@ -1986,7 +1974,7 @@
         display: block;
         height: 100%;
         width: 0;
-        background: linear-gradient(90deg, var(--color-sky), #9be7ff);
+        background: linear-gradient(90deg, var(--color-iris), #9be7ff);
         border-radius: var(--radius-small);
       }
       .key {
@@ -2006,7 +1994,7 @@
         outline: 0;
       }
       .key:focus {
-        box-shadow: inset 0 0 0 2px var(--color-ice);
+        box-shadow: inset 0 0 0 2px var(--color-iris);
       }
       .key::placeholder {
         color: var(--color-text-3);
@@ -2274,7 +2262,7 @@
         box-shadow: 0 1px 3px #0005;
       }
       .sw.on {
-        background: var(--color-accent);
+        background: var(--color-iris-deep);
       }
       .sw.on::after {
         transform: translateX(15px);
@@ -2434,8 +2422,8 @@
         width: 34px;
         height: 34px;
         pointer-events: none;
-        filter: drop-shadow(0 0 7px var(--color-glow))
-          drop-shadow(0 0 18px var(--color-glow));
+        filter: drop-shadow(0 0 7px var(--color-iris-soft))
+          drop-shadow(0 0 18px var(--color-iris-soft));
         transition:
           transform 0.95s cubic-bezier(0.45, 0.05, 0.15, 1),
           opacity 0.3s;
@@ -2477,7 +2465,7 @@
         bottom: calc(100% + 9px);
         left: 50%;
         transform: translateX(-50%);
-        background: var(--color-accent);
+        background: var(--color-iris-deep);
         color: #fff;
         font-size: var(--size-caption);
         font-weight: 620;
@@ -3149,8 +3137,8 @@
         background: linear-gradient(
           160deg,
           #8be4ff,
-          var(--color-sky) 55%,
-          var(--color-indigo)
+          var(--color-iris) 55%,
+          var(--color-iris-deep)
         );
         display: grid;
         place-items: center;
@@ -3231,7 +3219,7 @@
       }
       .hear svg.i {
         width: 17px;
-        color: var(--color-ice);
+        color: var(--color-iris);
         flex: none;
       }
       .hear .proto {
@@ -3394,7 +3382,7 @@
         font-weight: 600;
       }
       #ctrl :focus-visible {
-        outline: 2px solid var(--color-sky);
+        outline: 2px solid var(--color-iris);
         outline-offset: 2px;
       }
       @media (prefers-reduced-motion: reduce) {
@@ -3528,7 +3516,7 @@
       }
       .area:focus,
       .find:focus {
-        box-shadow: inset 0 0 0 2px var(--color-ice);
+        box-shadow: inset 0 0 0 2px var(--color-iris);
       }
       .find {
         width: 100%;
@@ -3554,7 +3542,7 @@
         margin: 4px 0 10px;
       }
       .caps.rec {
-        box-shadow: inset 0 0 0 2px var(--color-ice);
+        box-shadow: inset 0 0 0 2px var(--color-iris);
       }
       .caps b {
         min-width: 44px;
@@ -3674,7 +3662,7 @@
       }
       .mk span {
         position: absolute;
-        background: var(--color-accent);
+        background: var(--color-iris-deep);
         color: #fff;
         font-size: var(--size-label);
         font-weight: 600;
@@ -3693,7 +3681,7 @@
         top: 2px;
         width: 26px;
         height: 26px;
-        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='10 18 106 84'%3E%3Cpath fill='%231763e6' stroke='%23fff' stroke-width='8' stroke-linejoin='round' d='M18 87 65 29q4-5 7 1l37 57-38-24z'/%3E%3C/svg%3E")
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='10 18 106 84'%3E%3Cpath fill='%231763e6' stroke='%23fff' stroke-width='8' stroke-linejoin='round' d='M65 27q4 0 6 4l36 56q3 6-4 4L65 75 26 91q-7 2-4-4l36-56q2-4 7-4z'/%3E%3C/svg%3E")
           center/contain no-repeat;
       }
       .mk.pt.up::before {
@@ -3704,7 +3692,7 @@
         height: 40px;
       }
       .mk.bx {
-        border: 3px solid var(--color-accent);
+        border: 3px solid var(--color-iris-deep);
         border-radius: var(--radius-control);
         box-shadow:
           0 0 0 2px #ffffffd9,
@@ -3713,7 +3701,7 @@
       .mk.li {
         height: 4px;
         border-radius: 2px;
-        background: var(--color-accent);
+        background: var(--color-iris-deep);
         box-shadow: 0 0 0 2px #ffffffd9;
       }
       .mk.nu {
@@ -3721,7 +3709,7 @@
         height: 27px;
         margin: -13px 0 0 -13px;
         border-radius: var(--radius-control);
-        background: var(--color-accent);
+        background: var(--color-iris-deep);
         color: #fff;
         font-size: var(--size-label);
         font-weight: 700;
@@ -3860,7 +3848,10 @@
           ></button
           ><button id="tray" data-a="tray" aria-label="SkyFall menu">
             <svg viewBox="14 22 98 78">
-              <path fill="#fff" d="M18 87 65 29q4-5 7 1l37 57-38-24z" />
+              <path
+                fill="#fff"
+                d="M65 27q4 0 6 4l36 56q3 6-4 4L65 75 26 91q-7 2-4-4l36-56q2-4 7-4z"
+              />
               <path fill="#ffffffa6" d="m38 95 33-24 23 17-24-6z" />
             </svg></button
           ><i>9:41</i>
@@ -3928,7 +3919,7 @@
           '<svg class="i" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="13" rx="2.500"/><path d="M12 15V9m-3 2.500L12 8.500l3 3"/></svg>',
         end: '<svg class="i" viewBox="0 0 24 24"><path d="M4 14c0-6 16-6 16 0l-1 2-4-1v-2.500a12 12 0 0 0-6 0V15l-4 1z" fill="currentColor"/></svg>',
         send: '<svg class="i" viewBox="0 0 24 24"><path d="M12 19V5m-6 6 6-6 6 6"/></svg>',
-        cur: '<svg viewBox="12 20 102 80"><path fill="var(--color-accent)" fill-opacity=".82" stroke="#fff" stroke-width="7" stroke-linejoin="round" d="M18 87 65 29q4-5 7 1l37 57-38-24z"/></svg>',
+        cur: '<svg viewBox="12 20 102 80"><path fill="var(--color-iris-deep)" fill-opacity=".82" stroke="#fff" stroke-width="7" stroke-linejoin="round" d="M65 27q4 0 6 4l36 56q3 6-4 4L65 75 26 91q-7 2-4-4l36-56q2-4 7-4z"/></svg>',
       };
       $("#tb").innerHTML = img;
       const still = matchMedia("(prefers-reduced-motion:reduce)").matches;
