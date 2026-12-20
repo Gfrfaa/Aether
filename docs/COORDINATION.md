@@ -36,8 +36,9 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 
 ## Claims
 
-| Agent | Files or area | Since | Task |
-| ----- | ------------- | ----- | ---- |
+| Agent                         | Files or area                                                                           | Since      | Task                         |
+| ----------------------------- | --------------------------------------------------------------------------------------- | ---------- | ---------------------------- |
+| Claude (Opus, first-hour kit) | `scripts/first-hour*`, `test/first-hour.test.js`, `docs/FIRST-HOUR.md`, LAPTOP.md intro | 2026-12-20 | Prompt 15 step 7, laptop kit |
 
 ## UI ownership (owner, 2026-12-20: "Give ui to codex")
 

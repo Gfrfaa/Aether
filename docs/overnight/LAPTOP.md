@@ -1,5 +1,7 @@
 # Things to run on the Windows laptop
 
+Start with the [first-hour kit](../FIRST-HOUR.md): one script, the riskiest checks first. This page is the second pass.
+
 Run these from the repository folder with Node 24. Send back the files or output named.
 
 | #   | Command                                                           | Why                                                                                                                                                         | Send back                   |
