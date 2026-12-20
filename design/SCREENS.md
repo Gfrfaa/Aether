@@ -2,13 +2,14 @@
 
 # Every screen
 
-106 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+128 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
 - [Permissions](#permissions) (5)
 - [Practice](#practice) (5)
 - [The bar](#the-bar) (11)
+- [The Windows pill](#the-windows-pill) (22)
 - [Asking first](#asking-first) (8)
 - [On screen marks](#on-screen-marks) (4)
 - [Settings](#settings) (18)
@@ -296,6 +297,140 @@
 `bar-missed` · No error, just another go.
 
 <img src="screens/bar-missed.jpg" width="500" alt="Didn’t catch that" />
+
+## The Windows pill
+
+### Idle
+
+`pill-idle` · Windows · 240 by 42 capsule: mark, “Ask SkyFall” and the microphone.
+
+<img src="screens/pill-idle.jpg" width="500" alt="Idle" />
+
+### Typing
+
+`pill-typing` · Windows · Widens to 320. Send replaces the microphone and Settings appears.
+
+<img src="screens/pill-typing.jpg" width="500" alt="Typing" />
+
+### Listening
+
+`pill-listening` · Windows · A waveform from the real microphone level, and Stop at the trailing end.
+
+<img src="screens/pill-listening.jpg" width="500" alt="Listening" />
+
+### Thinking
+
+`pill-thinking` · Windows · A short status, an activity cue and a mark that the screen is being read.
+
+<img src="screens/pill-thinking.jpg" width="500" alt="Thinking" />
+
+### Executing
+
+`pill-executing` · Windows · What it is doing now. The step count shows only when the plan has one.
+
+<img src="screens/pill-executing.jpg" width="500" alt="Executing" />
+
+### Speaking
+
+`pill-speaking` · Windows · Playback, not the microphone. Until Phase 3 a synthetic fixture drives it.
+
+<img src="screens/pill-speaking.jpg" width="500" alt="Speaking" />
+
+### Waiting for you
+
+`pill-waiting` · Windows · The pill only says it is waiting. The question is its own window.
+
+<img src="screens/pill-waiting.jpg" width="500" alt="Waiting for you" />
+
+### Paused
+
+`pill-paused` · Windows · Says why, offers Carry on, and keeps Stop where it always is.
+
+<img src="screens/pill-paused.jpg" width="500" alt="Paused" />
+
+### Completed
+
+`pill-completed` · Windows · A tick and a short outcome. It clears itself after two seconds.
+
+<img src="screens/pill-completed.jpg" width="500" alt="Completed" />
+
+### Error
+
+`pill-error` · Windows · Says what is wrong and what still works. The request stays in the field.
+
+<img src="screens/pill-error.jpg" width="500" alt="Error" />
+
+### Recording
+
+`pill-recording` · Windows · The only red. The elapsed time and Stop stay visible.
+
+<img src="screens/pill-recording.jpg" width="500" alt="Recording" />
+
+### Reply
+
+`pill-reply` · Windows · A sheet at least 352 wide with its header and exit fixed and the body scrolling.
+
+<img src="screens/pill-reply.jpg" width="500" alt="Reply" />
+
+### Settings
+
+`pill-settings` · Windows · Its own window, reached from the pill and the tray. The task and the pill stay as they were.
+
+<img src="screens/pill-settings.jpg" width="500" alt="Settings" />
+
+### Said no
+
+`pill-refusal` · Windows · Nothing was sent. The request is kept, and going again is a deliberate choice.
+
+<img src="screens/pill-refusal.jpg" width="500" alt="Said no" />
+
+### No answer
+
+`pill-timeout` · Windows · After 24 seconds of silence it cancels to be safe. Nothing was sent.
+
+<img src="screens/pill-timeout.jpg" width="500" alt="No answer" />
+
+### Stopped
+
+`pill-failure` · Windows · The window changed, so it stopped. It says why and does not try again by itself.
+
+<img src="screens/pill-failure.jpg" width="500" alt="Stopped" />
+
+### Over white
+
+`pill-over-light` · Windows · Text and Stop stay readable over a white window.
+
+<img src="screens/pill-over-light.jpg" width="500" alt="Over white" />
+
+### Over black
+
+`pill-over-dark` · Windows · The rim keeps the capsule visible over black.
+
+<img src="screens/pill-over-dark.jpg" width="500" alt="Over black" />
+
+### Solid surface
+
+`pill-opaque` · Windows · When Windows asks for less transparency or more contrast.
+
+<img src="screens/pill-opaque.jpg" width="500" alt="Solid surface" />
+
+### Reduced motion
+
+`pill-reduced-motion` · Windows · Level bars and a still activity cue replace anything that travels.
+
+<img src="screens/pill-reduced-motion.jpg" width="500" alt="Reduced motion" />
+
+### Keyboard focus
+
+`pill-focus` · Windows · A 2 pixel outline, 3 away, on the field and on Stop.
+
+<img src="screens/pill-focus.jpg" width="500" alt="Keyboard focus" />
+
+### 200% text
+
+`pill-large-text` · Windows · Words wrap and the sheet scrolls. Stop and the buttons stay reachable.
+
+<img src="screens/pill-large-text.jpg" width="500" alt="200% text" />
 
 ## Asking first
 

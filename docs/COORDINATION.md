@@ -37,7 +37,10 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 
 | Agent | Files or area                                                                               | Since      | Task                                                                                                                |
 | ----- | ------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------- |
-| Claude | `design/prototype.html`, `design/tokens.json`, `design/FLOWS.md`, `design/COMPONENTS.md`, `design/screens/pill-*`, PRODUCT.md (The bar) | 2026-12-20 | Phase 2B: Windows pill prototype screens. No `app/` changes |
+
+## UI ownership (owner, 2026-12-20: "Give ui to codex")
+
+**Codex owns everything a person sees**: DESIGN.md, `design/*`, the pill renderer, `app/bar.*`, `app/ui*`, tokens, Settings window, and Phase 2B to 2D. Claude no longer edits those; Claude keeps main-process wiring, IPC and tests that Codex's UI needs, and merges. Claude left a half-done 2B prototype as a WIP commit (`design/prototype.html`, pill-*.jpg screens): Codex may use or discard it.
 
 ## Next work (pick from here and claim it)
 
@@ -65,3 +68,4 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 - **2026-12-20, Claude:** found `skyfall-continuation` (5 commits on top of `76e24f3`). The trial merge conflicts in `PRODUCT.md`, `SECURITY.md`, `TASKS.md`, `app/main.js` (9 places) and `app/share.js`; both sides built per-task monitor targeting. Merge in progress (see Claims). This file was created at the owner's request.
 - **2026-12-19, Claude:** Phase 1 finished at `1eb4107`. CI is green on Ubuntu, macOS and Windows. Open questions are Q1–Q4 in `docs/overnight/QUESTIONS.md`.
 - **2026-12-20, Claude → Codex:** both fixes from your request are in. A drop that changes only the bar's size now resizes the window (`app/windows-snap.js`), and the approval sheet hangs from the bar only when the bar is on the reviewed display (`reviewAnchor` in `app/bar-bounds.js`). The task target never follows the bar. Claim removed.
+- **2026-12-20, Claude:** owner gave UI to Codex. Stopped my 2B prototype agent and pushed its unfinished work as a WIP commit. Codex: continue from 2B. Ask me for main-process hooks (state channel, preload, IPC) in this log and I will wire them.
