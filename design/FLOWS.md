@@ -190,7 +190,9 @@ Open [the Windows pill](prototype.html#pill-idle) or pick any state in the catal
 | Device | Type “device” or “playbooks” in the bar. The six facts are read when it opens and every 10 seconds only while it is showing; closing it, hiding the bar or the emergency stop stops the reading. What Aether changed since it started has Undo on the last change, which runs as the person’s own “undo that change”; History lists earlier journal entries, never values. On failure a fact says Aether couldn’t read it, and a journal that can’t be read says so; nothing is guessed. | `pill-device`, `pill-device-failed` |
 | Modes | Type “gaming mode”, “presentation mode” or “quiet mode” (typed only). The approval window shows what changes first; on “no”, silence, Stop or a closed window nothing changes and no mode starts. “Leave mode” puts back each value Windows had before, skips any the person changed since and says how many; leaving when none is on changes nothing. “Gaming mode closes Discord, Spotify” (typed) names the apps a mode asks to close; any other app is never closed by a mode. One mode at a time. A mode on at the next start asks once to leave. | `ask-mode`, `ask-mode-off`, `ask-mode-crash` |
 | Playbooks | Type “new playbook Quiet mode: mute, mic off, volume 20” to save one (typed only; heard words are told to type it), “edit playbook <name>: …” to replace its steps, Show to see it whole, Delete to remove your own. Run (or “run playbook <name>”) shows the whole list in the approval window; on “no”, silence, Stop or a closed window nothing runs. Each step goes through the registry; a step that shows things first asks again. A step Windows doesn’t make, a no or Stop ends the run, says which step and runs nothing after it. A step Aether can’t use, a taken name or too many steps saves nothing. | `pill-playbook`, `pill-playbook-saved`, `pill-playbook-refused`, `ask-playbook`, `ask-playbook-no`, `ask-playbook-stopped` |
+| Tool servers | Type “add mcp server”, a name, the program and its arguments (typed only; heard words are told to type it). The approval window first asks to start the program, showing the exact program, arguments and folder; then, after it has listed its tools and been ended, asks to add it with those tools and names the ones refused. On “no”, silence, Stop or a closed window at either question nothing is added, and at the first nothing starts. On failure (it can’t start, doesn’t speak MCP, sends too much, never answers or offers no tool Aether can check) Aether ends it and says so. Later, when Claude proposes one of its tools, the approval window shows the values; Run starts the program for that one call and the answer is shown after Aether’s words; Don’t run, silence or Stop runs nothing; no answer within a minute ends it. | `ask-mcp-start`, `ask-mcp-add`, `ask-mcp-added`, `ask-mcp-no`, `ask-mcp-failed`, `ask-mcp-call`, `ask-mcp-not-run`, `ask-mcp-result`, `ask-mcp-timeout` |
 | Read it back | Off until it is turned on in Settings, Voice. After speech becomes text the bar shows what was heard in a field. Send (a real click or Enter) uses what is in the field as heard words; Cancel, Stop, the emergency stop or hiding the bar sends nothing and says so. No timer ever sends it. An empty or over-long field turns Send off | `pill-readback`, `pill-readback-empty`, `pill-readback-long`, `pill-readback-cancelled` |
+| Route and sort what you say | A sentence made only of built-in commands asks once and sends nothing; the words stay in the field. Words that end open (“and then”) wait. A follow-up that points back joins the person’s own task it fits: the pill says “Adding to: …” and “new task” undoes it before anything was done; once Aether acted, it says to stop and ask again. Two live tasks, or another app, ask instead of guessing. “Never mind” stops and “pause the task” pauses the person’s own task; none of them approves anything | `pill-route-ask`, `pill-sort-wait`, `pill-sort-ask`, `pill-sort-two`, `pill-sort-joined`, `pill-sort-separated`, `pill-sort-too-late` |
 | Review | The pill waits while a separate sample question opens on the safe choice. Decline, Escape or Stop keeps the draft. Silence cancels after 24 seconds. Review again opens a new question. | `pill-waiting`, `pill-refusal`, `pill-timeout` |
 | Recover | Type instead keeps the field. A changed window stops the task until an explicit retry. | `pill-error`, `pill-failure` |
 | Finish | A brief result clears after two seconds. A reply stays until dismissed. | `pill-completed` |
@@ -214,6 +216,8 @@ Open [the Windows pill](prototype.html#pill-idle) or pick any state in the catal
 | Type words for someone else to read | Yes, or always with “Every click and keystroke” | The exact words and where | `ask-type` |
 | A device change your AI asked for | When the task read anything from outside, or always for a network connect. Not by voice | The change in Aether’s own words, never the AI’s | `ask-device` |
 | A mode to start | Each time the person types “gaming mode”, “presentation mode” or “quiet mode”. Typed only; voice, a model, a schedule or a suggestion can’t start one. A mode still on at start (Aether stopped mid-mode) asks once to leave it | The mode’s changes, holds, the apps named for it at set-up and the Settings pages it doesn’t change, in Aether’s own words | `ask-mode`, `ask-mode-crash` |
+| A tool server to add | Each time the person types “add mcp server”. Typed only; voice, a model, a tool’s answer, a schedule or a suggestion can’t add one. Twice: to start it, then to add it | The exact program, arguments and folder; then the tools it offers and those refused | `ask-mcp-start`, `ask-mcp-add` |
+| A server tool your AI proposed | Every time, unless the person typed “mark mcp tool … read-only”. Not by voice | The tool, its server and the values it sends, in Aether’s own words | `ask-mcp-call` |
 | A playbook to run | Each time the person presses Run or types or says “run playbook <name>”. Not by voice: a click or the keys | The whole list in Aether’s own words | `ask-playbook` |
 | A new resolution, refresh rate or screen layout | After it’s made: keep it or it’s put back | The new and the old setting, and the countdown | `ask-keep-display` |
 | Delete stored data | Always. Not by voice | The collection and how many, never what’s in an entry | `ask-data-delete`, `ask-data-delete-all` |
@@ -257,6 +261,24 @@ stateDiagram-v2
 2. A step that still asks shows the usual question; the indicator stays.
 3. **No / failure.** A no, a failed step, a takeover, sleep or the time limit ends the mode; the pill says why and how many steps ran and were sent. Stop on the pill ends it at once and stops the task.
 
+### Working, with the bar out of the way
+
+Screens: `pill-working`, `pill-working-waiting`, `pill-working-paused`, `pill-working-still`.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Hidden
+  Hidden --> Showing: a task runs and the bar steps aside (a picture, a click under it)
+  Showing --> Hidden: the bar comes back (a question, you open it)
+  Showing --> Showing: Working, Waiting for you or Paused, step n of m
+  Showing --> [*]: the task ends, Stop, emergency stop, quit (destroyed)
+  Hidden --> [*]: the task ends (destroyed)
+```
+
+1. You ask for something. While Aether looks at the screen or clicks where the pill hangs, the pill steps aside and the strip appears in its place: `Working · Step 2 of 4` over `Ctrl + Alt + Shift + S stops`.
+2. A question opens in its own window and the pill comes back; the strip goes. If the pill is away while it waits, the strip says `Waiting for you` and stays still.
+3. **No / failure.** Stop, the emergency keys, a failure or quitting ends the task and the strip with it. A click where the strip is lands on the app under it. A window that can't be made shows nothing and the task carries on. With animations off, `pill-working-still`.
+
 ### Marks on the screen
 
 | Mark | Used for | Screen |
@@ -297,6 +319,8 @@ flowchart LR
   win-settings --> settings-setup --> settings-setup-getting
   settings-setup --> settings-setup-cancelled
   settings-setup --> settings-setup-failed
+  settings-setup --> settings-setup-servers
+  settings-setup --> settings-setup-servers-error
   win-settings --> settings-data --> settings-data-list --> ask-data-delete
   settings-data --> settings-data-journal
   settings-data --> ask-data-delete-all
@@ -329,6 +353,9 @@ Settings opens inside the bar, one page at a time. The × on every page closes i
 | **Cancel** | Stops. What arrived is kept, and the button says **Carry on** | `settings-setup-cancelled` |
 | The file fails its check, the disk is full or the line stops | Says so. A file that fails its check is thrown away. Nothing is installed | `settings-setup-failed` |
 | A model Aether can’t check yet | No Download button. The row says **Not available yet** | `settings-setup` |
+| **Turn off** or **Turn on** on a tool server | Its tools leave or rejoin what Claude may propose. Nothing starts | `settings-setup-servers` |
+| **Remove** on a tool server | Asks in the approval window first; **Keep it**, Stop or silence keeps it. The program and its folder stay on the PC | `settings-setup-servers` |
+| The server list can’t be read | Says so. No server starts | `settings-setup-servers-error` |
 
 Deleting from Stored data asks in the approval window, with Delete instead of Allow. Export opens Windows’s own save dialog; Aether writes only what was picked.
 

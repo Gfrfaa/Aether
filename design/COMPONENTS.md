@@ -20,7 +20,7 @@ Every component needs a hover, pressed, focused and disabled state, and works wi
 
 ## Windows pill
 
-`.pill` · `.pillhost` · `.psheet` · `.rv` · `.pset` · `.shim` · `.lgw` · `.th` · `.sld` · `.sg` · `.pmenu` · `.lg-rip` · `.ghost` · see `pill-idle`, `pill-executing`, `pill-reply`, `pill-waiting`, `pill-settings`, `pill-glass`, `pill-pointer`, `pill-press`, `pill-morph`, `pill-over-busy`
+`.pill` · `.pillhost` · `.psheet` · `.rv` · `.pset` · `.shim` · `.lgw` · `.th` · `.sld` · `.sg` · `.pmenu` · `.lg-rip` · `.ghost` · `.wk` · see `pill-idle`, `pill-executing`, `pill-reply`, `pill-waiting`, `pill-settings`, `pill-glass`, `pill-pointer`, `pill-press`, `pill-morph`, `pill-over-busy`, `pill-working`
 
 The [Windows prototype](prototype.html#pill-idle) follows the [Aether design](../DESIGN.md). The original bar below remains the reference for inherited screens.
 
@@ -39,6 +39,7 @@ The [Windows prototype](prototype.html#pill-idle) follows the [Aether design](..
 | Reply or recovery | The 352 DIP sheet has a fixed header and reachable actions. Its body scrolls and wraps as text grows. Preserve the draft on close. |
 | Review | A separate sample question shows the destination, message, countdown and safe choice. The pill can stop the example. Only the separate question presents Allow. |
 | Settings | A separate 400 DIP window contains labelled switches, a single Tab stop per row and an exit back to the pill. Changes are local to the example. |
+| Working indicator | `.pill.wk`: its own 320 × 42 DIP window where the pill hangs, shown only while the pill is parked for a task (app/working.js, PRODUCT WORK-1 to WORK-8). Mark, status circle (`.st.go` working, `.st` waiting, `.st.no` paused), `label` line with the state and step, `caption` line with the stop keys. Working has the shimmer. No button and no hover: the window ignores the mouse, so it draws no Stop circle (rule 6 is kept by the pill, Esc and the named keys). Reduced motion: no shimmer, the circle steps. See `pill-working`, `pill-working-waiting`, `pill-working-paused`, `pill-working-still`. |
 
 ## Bar
 

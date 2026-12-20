@@ -35,6 +35,10 @@ const options = {
   queueBackground: (value) =>
     Number.isInteger(value) && value >= 1 && value <= 8,
   queueClaude: (value) => Number.isInteger(value) && value >= 1 && value <= 4,
+  // How long after a task ends a follow-up can still join it (D20,
+  // app/sort.js), in minutes: 1 to 30, 2 when unset.
+  sameTaskMinutes: (value) =>
+    Number.isInteger(value) && value >= 1 && value <= 30,
   // Schedules (Phase 7D, app/schedule.js): the battery level below which
   // no schedule runs on battery (5 to 100, 20 when unset), and quiet hours
   // for their notifications in minutes after midnight (both set and

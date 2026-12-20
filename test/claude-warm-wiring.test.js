@@ -72,11 +72,11 @@ test("speech starting, a crash and an exit are wired to the spare", () => {
   );
   assert.match(
     source,
-    /uncaughtExceptionMonitor", \(\) => \{\s*quietly\(\(\) => inputLease\.revoke\("crash"\)\);\s*quietly\(\(\) => claude\.dropSpare\(\)\);/,
+    /process\.on\("uncaughtExceptionMonitor", \(\) =>\s*quietly\(\(\) => claude\.dropSpare\(\)\),?\s*\);/,
   );
   assert.match(
     source,
-    /process\.on\("exit", \(\) => \{\s*quietly\(\(\) => inputLease\.revoke\("exit"\)\);\s*quietly\(\(\) => claude\.dropSpare\(\)\);/,
+    /process\.on\("exit", \(\) => quietly\(\(\) => claude\.dropSpare\(\)\)\);/,
   );
   // Quit: owned under its own kind, ended with every other helper.
   assert.match(

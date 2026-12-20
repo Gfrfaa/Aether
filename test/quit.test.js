@@ -35,6 +35,7 @@ const owned = {
     "the Windows Tier 1 change helper (app/controls/device-change.js)",
   "device-tier2": "the Windows Tier 2 helper (app/controls/device-tier2.js)",
   recording: "the Windows recording helper (app/record/watch.js)",
+  mcp: "the MCP servers the person added, one per call (app/mcp/local.js)",
 };
 
 test("quitting ends every helper Aether owns, all in the first tick", async (t) => {
@@ -156,6 +157,7 @@ const starts = {
   "controls/device-change.js": { owned: "device-changer" },
   "controls/device-tier2.js": { owned: "device-tier2" },
   "record/watch.js": { owned: "recording" },
+  "mcp/local.js": { owned: "mcp" },
   "intelligence/claude-code.js": {
     owned: "claude",
     // `claude --version` and `claude auth status` run with a time limit.

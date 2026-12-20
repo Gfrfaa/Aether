@@ -25,6 +25,7 @@ const calls = [
   "setupItems",
 ];
 const storeActs = ["summary", "list", "delete", "clear", "export"];
+const mcpActs = ["list", "on", "off", "remove"];
 contextBridge.exposeInMainWorld("sky", {
   on: (name, fn) => {
     if (name === "ui")
@@ -41,5 +42,13 @@ contextBridge.exposeInMainWorld("sky", {
   store: (act, collection, id) => {
     if (storeActs.includes(act))
       return ipc.invoke("store", act, collection, id);
+  },
+  // The Set up page's tool servers (Phase 6, K6): list, turn on or off and
+  // remove one by its name. Nothing here can add a server or mark a tool.
+  mcp: (act, name) => {
+    if (!mcpActs.includes(act)) return;
+    if (act === "list") return ipc.invoke("mcp", "list");
+    if (typeof name === "string" && /^[a-z][a-z0-9_]{0,23}$/.test(name))
+      return ipc.invoke("mcp", act, name);
   },
 });

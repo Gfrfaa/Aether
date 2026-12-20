@@ -1,0 +1,58 @@
+/*
+ * The working indicator (app/working.js, PRODUCT.md WORK-1 to WORK-8).
+ * design/prototype.html draws it as `.pill.wk`; see pill-working.
+ * The window ignores the mouse: nothing here is a control.
+ */
+html,
+body {
+  background: transparent;
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+body {
+  color: var(--color-text);
+  font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  user-select: none;
+}
+#working {
+  align-items: center;
+  border-radius: var(--radius-capsule);
+  box-sizing: border-box;
+  display: flex;
+  gap: var(--space-2);
+  height: 100%;
+  padding: 0 var(--space-4) 0 7px;
+}
+#working[hidden] {
+  display: none;
+}
+#working > img {
+  border-radius: var(--radius-capsule);
+  flex: none;
+  height: 28px;
+  width: 28px;
+}
+.lines {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  line-height: 1.2;
+  min-width: 0;
+}
+.lines > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#title {
+  font-size: var(--size-label);
+  font-variant-numeric: tabular-nums;
+}
+#stop {
+  color: var(--color-text-2);
+  font-size: var(--size-caption);
+}
+#stop:empty {
+  display: none;
+}

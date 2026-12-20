@@ -106,6 +106,8 @@ The main process supplies [presentation states](app/ui-state.js). Rendering a st
 | `completed` | A tick and short outcome. Preserve an answer in its reply sheet. | Clear a brief success after two seconds or immediately on a new request. Never dismiss an unread reply on that timer. |
 | `error` | Explain the problem and what can still be done. Keep the draft. | Show only available recovery actions, including a safe exit. |
 
+While the pill is parked for a task (out of a picture, or out from under a click) a **working indicator** stands where it hangs: a click-through glass strip, left out of screen pictures, with the state in fixed words (`Working`, `Waiting for you`, `Paused`), the step count when supplied and the emergency stop keys. It is not a control, so it draws no Stop circle; Stop stays on the pill, Esc and the named keys (rule 6). See `pill-working` and PRODUCT.md WORK-1 to WORK-8.
+
 For example, “Open my budget” can become “Finding your budget”, “Opening the spreadsheet” and “Opened”. If the target changes, show the reason and stop. Never fabricate progress to make a transition look smoother.
 
 ## Placement and motion

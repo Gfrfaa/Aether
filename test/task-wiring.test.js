@@ -2377,6 +2377,71 @@ test("Claude: a plan over 8 steps that isn't described runs nothing", async (t) 
   assert.deepEqual(driver.log.moves ?? [], []);
 });
 
+eachPlatform(
+  "an ambiguous “do it” with two live tasks asks instead of guessing, and “volume up” never disturbs them",
+  async (t, platform) => {
+    const held = Promise.withResolvers();
+    const started = Promise.withResolvers();
+    let calls = 0;
+    const driver = desk({
+      scroll: async (dy) => {
+        driver.log.scrolls.push(dy);
+        if (calls++ === 0) {
+          started.resolve();
+          await held.promise;
+        }
+      },
+    });
+    const main = loadMain(t, { platform, driver });
+    const first = main.command("scroll down");
+    await started.promise;
+    const old = main.created[0].task;
+    main.command("scroll up");
+    // Two of the person's own tasks are live: the running one and the
+    // one waiting behind it. "do it" could mean either, so it asks.
+    main.command("do it");
+    assert.match(lastEnd(main).text, /More than one task fits/);
+    assert.equal(main.tasks.waiting().length, 1);
+    assert.equal(main.claude.requests.length, 0);
+    // A built-in command is NEW: it queues and the running task goes on.
+    main.command("volume up");
+    assert.equal(old.status, "EXECUTING");
+    assert.equal(main.tasks.current, old);
+    assert.equal(main.claude.requests.length, 0);
+    held.resolve();
+    await first;
+  },
+);
+
+eachPlatform(
+  "pause said in the bar pauses the person's own task; it approves nothing",
+  async (t, platform) => {
+    const held = Promise.withResolvers();
+    const started = Promise.withResolvers();
+    const driver = desk({
+      scroll: async (dy) => {
+        driver.log.scrolls.push(dy);
+        started.resolve();
+        await held.promise;
+      },
+    });
+    const main = loadMain(t, { platform, driver });
+    const first = main.command("scroll down");
+    await started.promise;
+    main.command("pause the task");
+    held.resolve();
+    await first;
+    assert.notEqual(main.created[0].task.status, "COMPLETED");
+    assert.equal(main.claude.requests.length, 0);
+    assert.equal(main.created[0].task.status, "PAUSED");
+    // With nothing of theirs running, it says so and does nothing else.
+    const idle = loadMain(t, { platform, driver: desk() });
+    idle.command("hold on");
+    assert.match(lastEnd(idle).text, /Nothing of yours is running/);
+    assert.equal(idle.created.length, 0);
+  },
+);
+
 // D19: a look-ahead draft, asked while the hands run. It reaches the screen
 // only through the same act() as any plan, and only when the batch it
 // assumed came true.

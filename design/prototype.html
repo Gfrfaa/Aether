@@ -1042,6 +1042,21 @@
         font-size: var(--size-caption);
         flex: none;
       }
+      .pill.wk {
+        padding-right: var(--space-4);
+      }
+      .pill.wk .wl {
+        display: flex;
+        flex: 1;
+        flex-direction: column;
+        min-width: 0;
+        line-height: 1.2;
+      }
+      .pill.wk .wl > * {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
       .pill .n {
         flex: none;
         color: var(--color-text-2);
@@ -5010,6 +5025,79 @@
                   "Click Leave mode. Keep it on leaves it as it is.",
                 ),
               ),
+            // Tool servers (Phase 6, MCP-2 to MCP-10). Added only from the
+            // bar's typed words, after two questions: start the exact
+            // program to see its tools, then add it with those tools. Each
+            // call asks first with its values; the answer is only shown.
+            amcpstart: () =>
+              dock(
+                sheet(
+                  bar("wait", "Waiting for you"),
+                  `<b class="sh">Start node.exe to see the tools it offers?</b><p class="sp2" style="overflow-wrap:anywhere">Program: C:\\Program Files\\nodejs\\node.exe<br>Arguments: C:\\Tools\\notes-server.js<br>Folder: C:\\Users\\Sam\\AppData\\Roaming\\Aether\\mcp\\notes<br>It starts without your keys or sign-ins and ends after listing its tools. Its own internet use is up to it; Aether adds no destination.</p><div class="two"><button class="btn sec" data-m="amcpno">Don’t start</button><button class="btn pri" data-m="amcpadd">Start it</button></div><div class="hear">Click Start it or press Ctrl + Shift + Enter. Voice can’t start this.</div>`,
+                ),
+              ),
+            amcpadd: () =>
+              dock(
+                sheet(
+                  bar("wait", "Waiting for you"),
+                  `<b class="sh">Add notes with 2 tools?</b><p class="sp2">• mcp.notes.search, 2 inputs<br>• mcp.notes.read_note, 1 inputs<br>Not offered:<br>• write_many: it takes lists or groups of values<br>Each tool asks you before it runs, and shows you the values it sends. What it answers is shown to you and nothing else.</p><div class="two"><button class="btn sec" data-m="amcpno">Don’t add</button><button class="btn pri" data-m="amcpadded">Add server</button></div><div class="hear">Click Add server or press Ctrl + Shift + Enter. Voice can’t add this.</div>`,
+                ),
+              ),
+            amcpadded: () =>
+              dock(
+                note(
+                  "Added notes",
+                  "Its tools ask you before each run. Settings › Set up lists it.",
+                  b2("Done", 'data-m="idle"'),
+                ),
+              ),
+            amcpno: () =>
+              dock(
+                note(
+                  "Not added",
+                  "Nothing was started, and nothing was kept.",
+                  b2("Done", 'data-m="idle"'),
+                ),
+              ),
+            amcpfail: () =>
+              dock(
+                note(
+                  "Not added",
+                  "The program didn’t answer as an MCP server. Aether ended it. Nothing was added.",
+                  b2("Done", 'data-m="idle"'),
+                ),
+              ),
+            amcpcall: () =>
+              dock(
+                sheet(
+                  bar("wait", "Waiting for you"),
+                  `<b class="sh">Run search from notes?</b><p class="sp2">query: budget 2026<br>limit: 5<br>Your AI asked for this. node.exe runs it. What it answers is shown to you; Aether doesn’t act on it.</p><div class="two"><button class="btn sec" data-m="amcpnotrun">Don’t run</button><button class="btn pri" data-m="amcpresult">Run</button></div><div class="hear">Click Run or press Ctrl + Shift + Enter. Voice can’t run this.</div>`,
+                ),
+              ),
+            amcpnotrun: () =>
+              dock(
+                note(
+                  "Not run",
+                  "The tool didn’t start. Nothing was sent to notes.",
+                  b2("Done", 'data-m="idle"'),
+                ),
+              ),
+            amcpresult: () =>
+              dock(
+                note(
+                  "notes answered:",
+                  "<bdi>3 notes match budget 2026: Rent and bills, Holiday savings, Laptop fund.</bdi>",
+                  b2("Done", 'data-m="idle"'),
+                ),
+              ),
+            amcptimeout: () =>
+              dock(
+                note(
+                  "notes didn’t answer in time",
+                  "Aether ended it after a minute. Nothing was tried again.",
+                  b2("Done", 'data-m="idle"'),
+                ),
+              ),
             // Delete from Stored data (P5-screen). Aether's own words: the
             // collection's name and a count, never a stored value. Keep it,
             // Stop, Escape or silence deletes nothing.
@@ -5180,6 +5268,18 @@
             `<span class="warn">${PI.alert}</span><input class="t" aria-label="Ask Aether. Your request is kept" value="${text}" autocomplete="off" spellcheck="false"><button class="rnd snd" data-a="send" aria-label="Send">${I.send}</button>`,
         }[kind]();
         return `<div class="pill glass ${kind === "idle" ? "rest" : ""} ${kind}" style="--w:${o.w || PW[kind]}" role="group" aria-label="Aether">${img}${inner}<span class="vh" role="status" aria-live="polite">${text || { listen: "Listening", speak: "Speaking", wait: "Waiting for you" }[kind] || ""}</span></div>`;
+      }
+      /* The working indicator (WORK-1 to WORK-7): its own click-through window
+       where the pill hangs, shown only while the pill is out of the way for a
+       task. It names the state in Aether's fixed words and the stop keys. It has
+       no button: nothing in it can be clicked, and clicks go to the app under it. */
+      function pwork(kind, text, step = "") {
+        const st = {
+          working: '<span class="st go" aria-hidden="true"></span>',
+          waiting: '<span class="st" aria-hidden="true"></span>',
+          paused: '<span class="st no" aria-hidden="true"></span>',
+        }[kind];
+        return `<div class="pill glass wk ${kind === "working" ? "think" : ""}" style="--w:320" role="status" aria-live="polite" aria-label="Aether">${kind === "working" ? '<i class="shim"></i>' : ""}${img}${st}<span class="wl"><span class="t">${text}${step ? ` · ${step}` : ""}</span><span class="n">Ctrl + Alt + Shift + S stops</span></span></div>`;
       }
       /* a sheet that hangs below the pill: header, a body that scrolls, then the buttons */
       const psheet = (title, body, btns = "", cls = "") =>
@@ -5864,6 +5964,18 @@
         // A download needs a click and shows its size; a file Aether can't
         // check yet has no Download at all.
         setup() {
+          // Tool servers (Phase 6, MCP-11): what the person added from the
+          // bar. Turn off or on, Remove (asks first). Nothing here adds one.
+          const servers = () => {
+            const two = (a, b) =>
+              `<div class="two"><button class="btn sec sm" data-a="mcpturn">${a}</button><button class="btn sec sm" data-a="mcpremove">${b}</button></div>`;
+            const head = `<p class="tip">Tool servers</p>`;
+            if (S.mcp === "error")
+              return `${head}<p class="tip w" role="status">Couldn’t read the tool servers.</p>`;
+            if (S.mcp !== "on")
+              return `${head}<p class="tip">None yet. To add one, type add mcp server, a name and the program in the bar.</p>`;
+            return `${head}<div class="ln"><span class="st ok"></span><div>notes<small>node.exe · 2 tools</small></div><span class="r">${two("Turn off", "Remove")}</span></div><div class="ln"><div>files<small>files-server.exe · off</small></div><span class="r">${two("Turn on", "Remove")}</span></div><p class="tip">Each tool asks before it runs. What it answers is only shown to you and never changes what Aether may do.</p>`;
+          };
           const st = S.setup || "";
           const tag = (t, c) =>
             `<span style="color:var(--color-${c || "ok"})">${t}</span>`;
@@ -5885,7 +5997,7 @@
                 );
           return page(
             "Set up",
-            `${note}<p class="tip">Claude and ChatGPT</p>${line("Claude Code", "Found on this PC", tag("Done"))}${line("Claude models", "Fast haiku, standard sonnet, strongest opus. To be checked on the laptop", tag("Optional"))}${line("ChatGPT sign-in", "Opens OpenAI’s own page. Aether never sees your password", open("Sign in"))}<p class="tip">Voice</p>${line("Microphone", "Allowed", tag("Done"))}${line("Speech to text", "The built-in base model is in use", tag("Done"))}${line("Better speech, small or medium", "Not available yet: Aether can’t check these files", tag("Not available yet", "warn"))}<p class="tip">On this PC</p>${eyes}${line("Eyes model, 4B", "Not available yet: Aether can’t check this file", tag("Not available yet", "warn"))}${line("Backup brain, Qwen 35B-A3B", "Large. Never started unless both clouds are away or you pick local only", open("Open page"))}${line("Local runner", "llama-server comes with Aether. Magnitude isn’t checked and isn’t used", tag("Done"))}${line("Ollama", "Another way to run local models", open("Open page"))}<p class="tip">Windows</p>${line("Reading text on screen", "Add a language in Windows settings if one is missing", open("Open"))}${line("Speech voices", "One per language, in Windows settings", open("Open"))}${link("Word hints", "Names and words Aether should know", "", 'data-pg="instructions"')}<p class="tip">On the laptop: plug in, set best performance, point the eyes model at a Settings screenshot and expect the right spot in under half a second.</p>`,
+            `${note}<p class="tip">Claude and ChatGPT</p>${line("Claude Code", "Found on this PC", tag("Done"))}${line("Claude models", "Fast haiku, standard sonnet, strongest opus. To be checked on the laptop", tag("Optional"))}${line("ChatGPT sign-in", "Opens OpenAI’s own page. Aether never sees your password", open("Sign in"))}<p class="tip">Voice</p>${line("Microphone", "Allowed", tag("Done"))}${line("Speech to text", "The built-in base model is in use", tag("Done"))}${line("Better speech, small or medium", "Not available yet: Aether can’t check these files", tag("Not available yet", "warn"))}<p class="tip">On this PC</p>${eyes}${line("Eyes model, 4B", "Not available yet: Aether can’t check this file", tag("Not available yet", "warn"))}${line("Backup brain, Qwen 35B-A3B", "Large. Never started unless both clouds are away or you pick local only", open("Open page"))}${line("Local runner", "llama-server comes with Aether. Magnitude isn’t checked and isn’t used", tag("Done"))}${line("Ollama", "Another way to run local models", open("Open page"))}<p class="tip">Windows</p>${line("Reading text on screen", "Add a language in Windows settings if one is missing", open("Open"))}${line("Speech voices", "One per language, in Windows settings", open("Open"))}${link("Word hints", "Names and words Aether should know", "", 'data-pg="instructions"')}<p class="tip">On the laptop: plug in, set best performance, point the eyes model at a Settings screenshot and expect the right spot in under half a second.</p>${servers()}`,
           );
         },
         upd() {
@@ -6592,6 +6704,23 @@
         setupcancel() {
           S.setup = "cancelled";
           sett("setup");
+        },
+        // The real page turns the server off or on in place; Remove asks in
+        // the approval window, like every remove.
+        mcpturn() {
+          sett("setup");
+        },
+        mcpremove() {
+          go(() =>
+            yesno(
+              "Remove notes?",
+              "Its 2 tools go from Aether. Its folder and the program stay on this PC.",
+              "Keep it",
+              "",
+              "Removed notes.",
+              "Click Allow to remove it. Voice can’t remove this.",
+            ),
+          );
         },
         login() {
           S.login = !S.login;
@@ -7450,6 +7579,37 @@
               "win",
             ],
             [
+              "pill-working",
+              "Working, with the pill out of the way",
+              "While Aether clicks or looks at the screen the pill steps aside. A glass strip stays in its place with a slow light, the state and the stop keys. Clicks go through it, and it is left out of every picture Aether takes.",
+              () => pillScene(pwork("working", "Working", "Step 2 of 4")),
+              "win",
+            ],
+            [
+              "pill-working-waiting",
+              "Working, waiting for you",
+              "A question is open in its own window. The strip says so and stays still.",
+              () => pillScene(pwork("waiting", "Waiting for you")),
+              "win",
+            ],
+            [
+              "pill-working-paused",
+              "Working, paused",
+              "The task is held. The strip says Paused and the keys that stop it. Carry on is in the pill, never here.",
+              () => pillScene(pwork("paused", "Paused")),
+              "win",
+            ],
+            [
+              "pill-working-still",
+              "Working with reduced motion",
+              "Windows animations off: no light crosses the glass and the circle steps slowly.",
+              () =>
+                pillScene(pwork("working", "Working", "Step 2 of 4"), {
+                  rmo: true,
+                }),
+              "win",
+            ],
+            [
               "pill-watching",
               "Watching how you do it",
               "Learning by demonstration. The program, the elapsed time of ten minutes and Stop stay visible the whole time.",
@@ -7856,6 +8016,105 @@
               "win",
             ],
             [
+              "pill-route-ask",
+              "Built-in commands only",
+              "A sentence made only of built-in commands could be several local commands or one task for Claude. Aether asks once and sends nothing. The words stay in the field; sent alone, each runs here, and “use Claude for this:” sends all of it to Claude. A command that is only part of a bigger request goes to Claude as that request.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("type", "volume up and open notepad"),
+                    psheet(
+                      "Reply",
+                      '<p class="sp2">These are built-in commands. Send them one at a time to run them here, or start with “use Claude for this:” to ask Claude for all of it.</p><p class="cap">Your words are still in the field. Nothing was sent.</p>',
+                    ),
+                  ),
+                ),
+              "win",
+            ],
+            [
+              "pill-sort-wait",
+              "Half an instruction",
+              "Words that end open (“and”, “and then”, a trailing comma) never start anything. The words stay in the field to finish.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("type", "Rename the photos and then"),
+                    psheet(
+                      "Reply",
+                      '<p class="sp2">Go on. Send it when the instruction is finished.</p><p class="cap">Your words are still in the field. Nothing was sent.</p>',
+                    ),
+                  ),
+                ),
+              "win",
+            ],
+            [
+              "pill-sort-ask",
+              "Add to it, or a new task?",
+              "Words that point back (“and make it red”) while the last task was in another app. Aether asks instead of guessing. Starting with “also” adds it; “new task:” keeps it separate, and that answer is remembered for this kind of phrase.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("type", "and make it red"),
+                    psheet(
+                      "Reply",
+                      '<p class="sp2">Add this to the last task, or start a new one? Start with “also” to add it, or “new task:” for a new one.</p><p class="cap">Your words are still in the field. Nothing was sent.</p>',
+                    ),
+                  ),
+                ),
+              "win",
+            ],
+            [
+              "pill-sort-two",
+              "Two tasks fit",
+              "“Do it” while two of the person’s own tasks are live. Aether never picks one.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("type", "do it"),
+                    psheet(
+                      "Reply",
+                      '<p class="sp2">More than one task fits. Start with “new task:” to keep it separate, or stop the other task first.</p><p class="cap">Your words are still in the field. Nothing was sent.</p>',
+                    ),
+                  ),
+                ),
+              "win",
+            ],
+            [
+              "pill-sort-joined",
+              "Adding to a task",
+              "A follow-up (“and make it bold”) joins the person’s own task it points back to. The pill first says “Adding to: Make the heading blue · type “new task” to undo”, then every status line starts with that task’s name while it is in front, and “new task” undoes the join before anything was done. Control words (stop, never mind, pause the task) act at once on the person’s own task and approve nothing.",
+              () =>
+                pillScene(
+                  pill(
+                    "think",
+                    "Adding to: Make the heading blue · Thinking…",
+                    { w: 400 },
+                  ),
+                ),
+              "win",
+            ],
+            [
+              "pill-sort-separated",
+              "Kept separate",
+              "After “new task”: a waiting task forgets the join; a request in flight that hasn’t acted is asked again as its own task.",
+              () => pillScene(pill("idle", "Kept as a new task.")),
+              "win",
+            ],
+            [
+              "pill-sort-too-late",
+              "Too late to separate",
+              "On failure: once Aether acted on the joined request, nothing is stopped or repeated by itself. The person stops it and asks again.",
+              () =>
+                pillScene(
+                  pill(
+                    "idle",
+                    "Aether has already acted on it. Stop it, then ask again.",
+                    { w: 400 },
+                  ),
+                ),
+              "win",
+            ],
+            [
               "pill-failure",
               "Stopped",
               "The window changed, so it stopped. It says why and does not try again by itself.",
@@ -8161,6 +8420,60 @@
               "Aether stopped mid-mode. Leave mode puts things back; Keep it on changes nothing.",
               () => mode("amodecrash"),
             ],
+            [
+              "ask-mcp-start",
+              "Start a tool server to list its tools",
+              "Typed only: add mcp server, a name, the program. The exact program, arguments and folder first. Don’t start, Stop or silence starts nothing.",
+              () => mode("amcpstart"),
+            ],
+            [
+              "ask-mcp-add",
+              "Add a tool server",
+              "The tools it offers and the ones Aether refused. Don’t add keeps nothing.",
+              () => mode("amcpadd"),
+            ],
+            [
+              "ask-mcp-added",
+              "Tool server added",
+              "Each of its tools asks before it runs.",
+              () => mode("amcpadded"),
+            ],
+            [
+              "ask-mcp-no",
+              "Tool server not added",
+              "After a no to either question, Stop or silence.",
+              () => mode("amcpno"),
+            ],
+            [
+              "ask-mcp-failed",
+              "Tool server failed",
+              "It didn’t start, didn’t speak MCP, sent too much or offered no tool Aether can check. Aether ended it.",
+              () => mode("amcpfail"),
+            ],
+            [
+              "ask-mcp-call",
+              "Run a server tool",
+              "Your AI proposed it. The values first; Don’t run, Stop or silence runs nothing.",
+              () => mode("amcpcall"),
+            ],
+            [
+              "ask-mcp-not-run",
+              "Server tool not run",
+              "Nothing started and nothing was sent.",
+              () => mode("amcpnotrun"),
+            ],
+            [
+              "ask-mcp-result",
+              "A server tool answered",
+              "Aether’s words first, then the answer as text. It is only shown.",
+              () => mode("amcpresult"),
+            ],
+            [
+              "ask-mcp-timeout",
+              "Server tool didn’t answer",
+              "Ended after the time limit, never tried again.",
+              () => mode("amcptimeout"),
+            ],
           ],
         ],
         [
@@ -8397,6 +8710,34 @@
               () => {
                 S.setup = "failed";
                 sett("setup");
+              },
+              "win",
+            ],
+            [
+              "settings-setup-servers",
+              "Set up: tool servers",
+              "Each server the person added: on or off, Remove asks first. Nothing here adds one.",
+              () => {
+                S.mcp = "on";
+                sett("setup");
+                // The servers sit at the end of the page: show them.
+                [...document.querySelectorAll("#stage .tip")]
+                  .at(-1)
+                  ?.scrollIntoView({ block: "end" });
+              },
+              "win",
+            ],
+            [
+              "settings-setup-servers-error",
+              "Set up: tool servers unreadable",
+              "The list couldn’t be read. Nothing starts.",
+              () => {
+                S.mcp = "error";
+                sett("setup");
+                // The servers sit at the end of the page: show them.
+                [...document.querySelectorAll("#stage .tip")]
+                  .at(-1)
+                  ?.scrollIntoView({ block: "end" });
               },
               "win",
             ],
@@ -8759,6 +9100,7 @@
           dataEmpty: false,
           dataNote: "",
           setup: "",
+          mcp: "",
           words: null,
           wordsDraft: "",
           wordsNote: "",

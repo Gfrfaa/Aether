@@ -91,6 +91,7 @@ Some topics have their own document, and this guide links to it instead of repea
 | [Workflows](#workflows)                                   | ✅  |   ✅    |  🟡   | Steps that look for a button by name need X11. Not on niri or Sway                                                    |
 | [Schedules](#schedules)                                   | ➖  |   🟡    |  ➖   | Device checks run by themselves; workflows wait for Run now. Not yet tried on a real laptop (wake, charger, toasts)   |
 | [Suggestions](#suggestions)                               | ➖  |   🟡    |  ➖   | Off by default. Repeated steps and paused tasks only. Not yet tried on a real laptop (toasts, microphone sign)        |
+| [Tool servers (MCP)](#tool-servers-mcp)                   | ➖  |   🟡    |  ➖   | Added only from typed words; each tool asks before it runs. Not yet tried on Windows                                 |
 | [Screenshots and recordings](#screenshots-and-recordings) | ✅  |   ✅    |  🟡   | No recording on niri or Sway                                                                                          |
 | [Menus, shortcut and login](#menus-shortcut-and-login)    | ✅  |   🟡    |  🟡   | On GNOME with Wayland, people add the shortcut in the system settings                                                 |
 | [Automatic updates](#updates)                             | ➖  |   ➖    |  ➖   | Off in Aether until it has its own releases and certificate                                                           |
@@ -207,6 +208,58 @@ Ask for something new while Aether is working and the task in front keeps going.
 | **QUEUE-8** | The list’s buttons only name a task and what to do with it. None of them can approve a step, and no AI reply, screen text or timer can press them. When the task in front fails, the next one begins. When you pause it, take over or press Stop, the tasks waiting behind it are held: each waits for your Resume.                                                                                                                                                                                       |
 
 **Code and tests.** [task.js](app/task.js) (`Tasks`: `enqueue`, `startable`, `begin`, `useTool`, `claude`, `pause`, `resume`, `stop`, `move`, `cancelAll`, `restore`, `view`), [checkpoint.js](app/checkpoint.js) (`queued`, history), [main.js](app/main.js) (`run`, `drain`, `runBackground`, `taskAction`, `emergencyStop`, the `task` channel), [bar.js](app/bar.js) (`taskSheet`). Tests: [queue](test/queue.test.js), [task wiring](test/task-wiring.test.js), [checkpoint](test/checkpoint.test.js), [preload](test/preload.test.js), [IPC guard](test/ipc-guard.test.js).
+
+### Which part answers (the router)
+
+Before anything is sent anywhere, plain code on your computer picks one rung of a ladder for what you typed ([router.js](app/router.js)). It never asks a model which rung. The stop is always first; then a built-in command or a number; then a question or change about this computer; then a saved workflow or learned procedure; then a plan you kept (none can be kept yet, so this rung never matches); pointing at a control by name; and only what is left goes to Claude. Claude’s fast and strongest models, and local models, aren’t available yet: everything that reaches Claude uses its usual model. Start with “use Claude for this:” (or say it at the end, “Claude로:” or “用Claude：”) to send a built-in command’s words to Claude instead.
+
+A sentence made only of built-in commands, such as “volume up and open Notepad”, could be several commands or one task. Aether asks once, sends nothing and leaves the words in the field. A command that is only part of a bigger request, such as “open my downloads and sort them”, is that bigger request and goes to Claude; it never runs on its own.
+
+| Rule        | What must stay true                                                                                                                                                                                                                     |
+| ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **ROUTE-1** | The router is plain code with no model and no network. It decides the rung and nothing else: never an approval, a permission tier or a lane. Those stay with the tool list, the approval window and the queue.                         |
+| **ROUTE-2** | The stop, built-in commands, numbers, device questions and changes, saved workflows and learned procedures, and kept plans never reach Claude ([RUN-1](#rules)). A whole built-in command typed during a Claude task doesn’t disturb it. |
+| **ROUTE-3** | Only your own words are routed: typed in the bar, heard, or one of Aether’s own buttons. A model’s reply, screen text, a file, a web page or the clipboard routes nowhere. A request can’t carry a rung, tier, lane or approval.        |
+| **ROUTE-4** | A sentence made only of built-in commands asks one short question and sends nothing. Nothing ambiguous is guessed or sent to Claude silently.                                                                                          |
+| **ROUTE-5** | “Use Claude for this” (before or after, and in Korean and Chinese) sends the rest to Claude. It never skips the stop.                                                                                                                 |
+| **ROUTE-6** | Aether counts how many requests each rung handled, as numbers only (names and durations in the performance log, never words).                                                                                                          |
+| **ROUTE-7** | A local rung that fails says so. Its request is never sent on to Claude or another cloud service by itself.                                                                                                                             |
+| **ROUTE-8** | Heard words keep their limits: schedules, playbooks, modes and recordings still start only from typed words.                                                                                                                            |
+
+### Adding to a task, or a new one
+
+You often give a job in parts. Aether sorts each new thing you type against your own tasks ([sort.js](app/sort.js)), with plain rules and no model: more detail for the same job (“and make it bold”), a change to it (“no, the other folder”), a follow-on that uses its result (“now email that to me”), a new job, or a control word. Words that point back join the one task of yours they can mean: a live one, or the last one if it ended under 2 minutes ago (`sameTaskMinutes`, 1 to 30). The pill first says “Adding to: … · type “new task” to undo”, then each status line starts with that task’s name. Claude is told your earlier words and your new ones; nothing else. Typing **new task** undoes the join: a waiting task just forgets it, and a request that hasn’t done anything yet is asked again as a task of its own. If two of your tasks are live, or the last one was in another app, Aether asks instead of guessing; start with “new task:” to keep it separate, and that answer is remembered for that kind of phrase until the emergency stop. A change to a task that is still running waits behind it for now; press Stop first to change it at once.
+
+| Rule       | What must stay true                                                                                                                                                                                                                                          |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **SORT-1** | Sorting is plain code with no model. It decides only which of your own tasks new words belong to; it never approves, schedules or changes a tier. Everything joined still goes through every check and question as any other request.                       |
+| **SORT-2** | Only your own words are sorted, and only your own foreground tasks can be joined: never a scheduled task, a task brought back after a restart, a model’s reply or screen text.                                                                               |
+| **SORT-3** | “Stop”, “never mind” and “forget it” stop the task in front like Stop. “Pause the task” and “hold on” pause your own task. A whole built-in command wins (“pause” alone is the media key). “Carry on”, skip, slower and undo pass on as before: only Carry on carries a task on ([CHECKPOINT-1](#carrying-on-a-paused-task)). None of them approves anything, and they work with Claude unavailable. |
+| **SORT-4** | Words that end open (a trailing “and”, “and then”, comma or “, after that”) start nothing. They stay in the field to finish.                                                                                                                                  |
+| **SORT-5** | When two of your tasks fit, or the one task was in another app, Aether asks instead of guessing.                                                                                                                                                             |
+| **SORT-6** | A join is always shown, and “new task” undoes it. Once Aether acted on the joined request, nothing is stopped or repeated by itself: it says to stop it and ask again.                                                                                       |
+| **SORT-7** | Joins and your answers are in memory only, never in the store, and the emergency stop clears them; nothing that ended before it is joined.                                                                                                                  |
+| **SORT-8** | A whole built-in command is a new task of its own and never disturbs the current one.                                                                                                                                                                       |
+
+#### Screens
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="design/screens/pill-route-ask.jpg" width="280" alt="Built-in commands only"><br>Built-in commands only<br><code>pill-route-ask</code></td>
+<td align="center" width="33%"><img src="design/screens/pill-sort-wait.jpg" width="280" alt="Half an instruction"><br>Half an instruction<br><code>pill-sort-wait</code></td>
+<td align="center" width="33%"><img src="design/screens/pill-sort-ask.jpg" width="280" alt="Add to it, or a new task?"><br>Add to it, or a new task?<br><code>pill-sort-ask</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/pill-sort-two.jpg" width="280" alt="Two tasks fit"><br>Two tasks fit<br><code>pill-sort-two</code></td>
+<td align="center" width="33%"><img src="design/screens/pill-sort-joined.jpg" width="280" alt="Adding to a task"><br>Adding to a task<br><code>pill-sort-joined</code></td>
+<td align="center" width="33%"><img src="design/screens/pill-sort-separated.jpg" width="280" alt="Kept separate"><br>Kept separate<br><code>pill-sort-separated</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/pill-sort-too-late.jpg" width="280" alt="Too late to separate"><br>Too late to separate<br><code>pill-sort-too-late</code></td>
+</tr>
+</table>
+
+**Code and tests.** [router.js](app/router.js), [sort.js](app/sort.js), [route-wiring.js](app/route-wiring.js), [main.js](app/main.js) (`run`, the `command` handler, the heard-words check, `emergencyStop`). Tests: [router](test/router.test.js), [sort](test/sort.test.js), [route wiring](test/route-wiring.test.js), [Claude wiring](test/claude-wiring.test.js), [task wiring](test/task-wiring.test.js). Screens: `pill-route-ask`, `pill-sort-wait`, `pill-sort-ask`, `pill-sort-two`, `pill-sort-joined`, `pill-sort-separated`, `pill-sort-too-late`.
 
 **Code and tests.** [main.js](app/main.js) decides what happens and carries out each step. [commands.js](app/commands.js) recognizes commands and checks every batch. [task.js](app/task.js) keeps the record. Tests: [task](test/task.test.js), [ui-state wiring](test/ui-state-wiring.test.js). Tests: [core](test/core.test.js), [typed command](test/typed-command.test.js), [chat completions](test/chat-completions.test.js).
 
@@ -469,11 +522,39 @@ Aether checks the Windows Shell notification state before the bar takes focus. I
 | **BAR-1** | **Stop** is in the same place whenever Aether is listening, working, recording or waiting.                                                                                                                             |
 | **BAR-2** | The bar says what it’s doing, but never shows the words it’s typing.                                                                                                                                                   |
 | **BAR-3** | It gives the keyboard back to the window you came from before it acts there. Windows needs a moment for that, which isn’t you taking over. Aether waits for it briefly, and stops if another window gets the keyboard. |
-| **BAR-4** | It hides itself while Aether looks at the screen or clicks below it, and then comes back. If you hid it, it stays hidden.                                                                                              |
+| **BAR-4** | It hides itself while Aether looks at the screen or clicks below it, and then comes back. If you hid it, it stays hidden. While it is out of the way for a task, the [working indicator](#the-working-indicator) stands in its place. |
 | **BAR-5** | The bar can’t approve anything. Questions have their own window.                                                                                                                                                       |
 | **BAR-6** | If something goes wrong, your request is kept, so you don’t have to say it again.                                                                                                                                      |
 | **BAR-7** | Everything in it works with the keyboard and has a name for screen readers.                                                                                                                                            |
 | **BAR-8** | The bar, the pointer and questions stay above other windows, also above a full-screen one and the taskbar.                                                                                                             |
+
+### The working indicator
+
+While Aether works, the bar steps out of the way so it is not in a picture of the screen and not under a click (BAR-4). So the bar never seems to vanish, a small glass strip stays where it hangs: a slow light and a turning circle, the state in Aether's own words (**Working**, **Waiting for you** or **Paused**), the step count when the plan has one, and the keys of the emergency stop, such as `Ctrl + Alt + Shift + S stops`. It is a sign, not a control: clicks go through it to the app under it, and it never takes the keyboard. With Windows animations off, nothing crosses the glass and the circle steps slowly. When the bar comes back (a question, the task ends) the strip goes.
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="design/screens/pill-working.jpg" width="280" alt="Working, with the pill out of the way"><br>Working<br><code>pill-working</code></td>
+<td align="center" width="33%"><img src="design/screens/pill-working-waiting.jpg" width="280" alt="Working, waiting for you"><br>Waiting for you<br><code>pill-working-waiting</code></td>
+<td align="center" width="33%"><img src="design/screens/pill-working-paused.jpg" width="280" alt="Working, paused"><br>Paused<br><code>pill-working-paused</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/pill-working-still.jpg" width="280" alt="Working with reduced motion"><br>Reduced motion<br><code>pill-working-still</code></td>
+</tr>
+</table>
+
+| Rule       | What must stay true |
+| ---------- | ------------------- |
+| **WORK-1** | It shows only while a task is in progress (a request, input being sent or a question open) and the bar is not on screen. When the bar is visible, the bar shows the state itself. |
+| **WORK-2** | It says only fixed words: Working, Waiting for you or Paused, the step count when the plan has one, and the stop keys. Never text from the screen, the words being typed or anything a model wrote. With no emergency stop registered it names no keys rather than guess. |
+| **WORK-3** | It never takes the keyboard or focus: its window can't be focused, isn't in the taskbar or Alt + Tab and is shown without activating. |
+| **WORK-4** | Clicks go through it. Its window ignores the mouse, and the refusal of input inside Aether's own windows passes over it, as over the parked bar and the pointer; any other visible Aether window still refuses. A click is never moved or retried because of it. |
+| **WORK-5** | It is not in any picture Aether takes, or anyone else's: Windows leaves it out (content protection). Where Windows can't confirm that for its window, it hides for the moment each picture is taken and comes back after. |
+| **WORK-6** | It hangs at the bar's place, on the bar's display, inside the work area, above full-screen apps and the taskbar. A bar whose display went away brings it to the main display. |
+| **WORK-7** | There is one at most. The task ending, Stop, the emergency stop and quitting destroy it; a window that can't be made leaves the task as it was. |
+| **WORK-8** | It has no Stop button, because nothing in it can be clicked. Stop stays on the bar, Esc and the emergency stop keys it names. |
+
+**Code and tests.** [working.js](app/working.js) (the window, its place and its words), [working.html](app/working.html), [working-page.js](app/working-page.js), [working-preload.js](app/working-preload.js) (one channel, main to page), [working.css](app/working.css); `main.js` wires it in `stateChanged()`, `media()`, `overOwnWindow()`, `stop()`, `finish()` and `cleanup()`. [test/working.test.js](test/working.test.js), [test/working-wiring.test.js](test/working-wiring.test.js). Not measured on Windows yet ([LAPTOP](docs/overnight/LAPTOP.md) rows 104 to 106).
 
 ### Windows pill
 
@@ -1316,6 +1397,69 @@ Type `autonomous` in the bar and Aether works without asking for 30 minutes, exc
 - **AUTO-9 · A cap on sends.** At most 20 sends per run; the 21st asks.
 
 Not yet: the record is kept for the run only (not in the device journal), and a recipient's name is recorded only when a local source gives one; none does yet, so sends show the time without a name.
+
+## Tool servers (MCP)
+
+Give Claude more tools by adding an MCP server: a program on this PC that offers tools over the Model Context Protocol, such as a notes or files server. Type it in the bar, with the program and its arguments exactly as it should start:
+
+```text
+add mcp server notes "C:\Program Files\nodejs\node.exe" C:\Tools\notes-server.js
+remove mcp server notes
+turn off mcp server notes
+turn on mcp server notes
+mark mcp tool mcp.notes.search read-only
+mark mcp tool mcp.notes.search ask
+mcp servers
+```
+
+Aether asks twice in its approval window. First whether to start the program to see its tools, showing the exact program, its arguments and its folder. Then, after it has listed them and been ended, whether to add it, showing each tool it offers and the ones Aether refused. From then on Claude may propose one of its tools (as `mcp.notes.search`), and Aether asks before each run, showing the values it would send. What the tool answers is shown to you after Aether’s own words and goes nowhere else. **Settings › Set up** lists the servers with **Turn off** or **Turn on** and **Remove**. English words only for now.
+
+### Rules
+
+| Rule | What must stay true |
+| --- | --- |
+| **MCP-1** | Only you add a server, by typing `add mcp server` in the bar. Heard words are told to type it. A model reply, a tool’s answer, a skill, a schedule, a suggestion, a page, a file and the screen can’t add, change, turn on or mark one; the Set up page can only list, turn off or on and remove. |
+| **MCP-2** | Adding asks twice in the approval window: to start the program (the exact program, arguments and folder), then to add it (the tools it offers and those refused). A no, Stop, a closed window or silence at either question adds nothing; at the first nothing starts. |
+| **MCP-3** | The program is one executable named by its full path or found on PATH by its exact name; on Windows only an `.exe`. A command shell, PowerShell, WSL or a script host is refused, and so are an interpreter’s flags for code written on the line (`node -e`, `python -c`). It starts with an argument list, never a shell or a command line built from text, in its own folder under Aether’s data folder. |
+| **MCP-4** | Its environment is built from a short list of what Windows programs need (`PATH`, `SystemRoot`, `TEMP` and the like). No `ANTHROPIC_*`, `*_API_KEY`, `*_API_TOKEN`, proxy, Aether, Electron or Node setting, and nothing that looks like a key, token, secret or password. |
+| **MCP-5** | Aether adds no network destination. What the program does on the internet is its own; the first question says so. |
+| **MCP-6** | A server may list at most 32 tools. A tool is offered only when its input is a flat object of strings with a length (or a list of choices), numbers and whole numbers with a range, and true or false: any other JSON Schema keyword, a nested object or list, an open shape, a description over 4000 characters or a schema over 8 KB refuses it. Each tool is checked again against the schema you approved at every call: unknown keys, wrong types and values out of range or over 16 KB in all refuse the call before anything starts. |
+| **MCP-7** | Each tool joins Aether’s one registry as `mcp.<server>.<tool>`, with the built-in tools, at Tier 2. A name can never be one of Aether’s own; two server tools that would share a name both go. Only your typed `mark … read-only`, after a question, lets a tool run without asking; `mark … ask` puts the question back. |
+| **MCP-8** | Each call asks first in the approval window with its values, unless you marked the tool read-only. Only **Run** there runs it; **Don’t run**, Stop, a closed window or silence runs nothing. There is no “allow without asking” for a server tool. |
+| **MCP-9** | A call starts the program, checks that its tool list is exactly the one you approved, makes the one call and ends the program. A server whose list changed is turned off until you add it again. One call at a time, and nothing is ever retried. |
+| **MCP-10** | What a tool answers is untrusted data: text only, control characters removed, at most 4000 characters, with Aether’s words first. It is shown to you and nothing else: never run, never read as a command, never sent to Claude, and never able to make a schedule, a procedure, a note, a server, an approval or a mode. |
+| **MCP-11** | Set up lists each server with its program’s name, how many tools and whether it is on. **Remove** asks first; the program and its folder stay on the PC. The list lives in `mcp-servers.json` in Aether’s data folder, checked again whenever it is read: a record that names a shell, a changed tool list or an unknown key is left out. At most 8 servers. |
+| **MCP-12** | Every program ends with its call or its listing, and at once on Stop, the emergency stop, quit and a crash. A message over 1 MB, more than 200 messages Aether didn’t ask for, anything that isn’t JSON-RPC, or no answer within 15 seconds (starting, listing) or 60 seconds (a call) ends it. Its stderr is read and thrown away. A request from the program (sampling, roots, elicitation) is answered “not supported”. On Windows its own child programs end with it (`taskkill /T`). |
+| **MCP-13** | The device journal records the tool’s name, its tier and the outcome (done, failed, refused), never a value or an answer. |
+| **MCP-14** | Claude gets the tools’ names, inputs and the server’s short descriptions as untrusted data, and may propose one call, never together with steps or a device change. Claude Code’s own MCP tools stay off (D3). |
+
+### Screens
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="design/screens/ask-mcp-start.jpg" width="280" alt="Start a tool server to list its tools"><br>Start a tool server to list its tools<br><code>ask-mcp-start</code></td>
+<td align="center" width="33%"><img src="design/screens/ask-mcp-add.jpg" width="280" alt="Add a tool server"><br>Add a tool server<br><code>ask-mcp-add</code></td>
+<td align="center" width="33%"><img src="design/screens/ask-mcp-added.jpg" width="280" alt="Tool server added"><br>Tool server added<br><code>ask-mcp-added</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/ask-mcp-no.jpg" width="280" alt="Tool server not added"><br>Tool server not added<br><code>ask-mcp-no</code></td>
+<td align="center" width="33%"><img src="design/screens/ask-mcp-failed.jpg" width="280" alt="Tool server failed"><br>Tool server failed<br><code>ask-mcp-failed</code></td>
+<td align="center" width="33%"><img src="design/screens/ask-mcp-call.jpg" width="280" alt="Run a server tool"><br>Run a server tool<br><code>ask-mcp-call</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/ask-mcp-not-run.jpg" width="280" alt="Server tool not run"><br>Server tool not run<br><code>ask-mcp-not-run</code></td>
+<td align="center" width="33%"><img src="design/screens/ask-mcp-result.jpg" width="280" alt="A server tool answered"><br>A server tool answered<br><code>ask-mcp-result</code></td>
+<td align="center" width="33%"><img src="design/screens/ask-mcp-timeout.jpg" width="280" alt="Server tool didn’t answer"><br>Server tool didn’t answer<br><code>ask-mcp-timeout</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/settings-setup-servers.jpg" width="280" alt="Set up: tool servers"><br>Set up: tool servers<br><code>settings-setup-servers</code></td>
+<td align="center" width="33%"><img src="design/screens/settings-setup-servers-error.jpg" width="280" alt="Set up: tool servers unreadable"><br>Set up: tool servers unreadable<br><code>settings-setup-servers-error</code></td>
+</tr>
+</table>
+
+Not built yet: tools that take lists or nested values, resources and prompts from a server, the HTTP transport, Korean and Chinese words for the typed commands, and a per-tool read-only switch on the Set up page (it is typed for now). Untested on Windows: everything here ran on Linux with a Node.js fake server only.
+
+**Code and tests.** [tools.js](app/mcp/tools.js) (pure: schema checks and registry definitions), [client.js](app/mcp/client.js) (stdio JSON-RPC), [env.js](app/mcp/env.js), [servers.js](app/mcp/servers.js) (typed words, program checks, the list file), [wiring.js](app/mcp/wiring.js) (adding, calling, Set up, stop), [local.js](app/mcp/local.js) (files, PATH, `taskkill`), [main.js](app/main.js) (`mcp`, `mcpWords`, the `mcp` channel, the stop paths), [claude-code.js](app/intelligence/claude-code.js) (`mcp` in the reply, `serverTools`), [settings.js](app/settings.js) (`serverRows`). Tests: [mcp](test/mcp.test.js) with the fake server [mcp-server.js](test/fixtures/mcp-server.js), [mcp wiring](test/mcp-wiring.test.js).
 
 ## Screenshots and recordings
 

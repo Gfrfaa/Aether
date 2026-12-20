@@ -150,6 +150,7 @@ const {
   watchActiveWindow,
 } = require("./visibility");
 const { Pointer, Unseen } = require("./pointer");
+const { Working } = require("./working");
 const { Guard, needsReview, mutates } = require("./controls/guard");
 const { cost } = require("./controls/cost");
 const {
@@ -198,6 +199,8 @@ const {
   tools: tier2Tools,
 } = require("./device/tier2");
 const { createScheduler } = require("./scheduler");
+const { createLocalMcp } = require("./mcp/local");
+const { command: mcpCommand } = require("./mcp/servers");
 const {
   parse: scheduleWords,
   quietNow,
@@ -255,6 +258,7 @@ const {
 const { createModes, modeCommand } = require("./device/modes");
 const { registry } = require("./tools/registry");
 const { pointTarget } = require("./controls/map");
+const { createRouting } = require("./route-wiring");
 const { closeLabelWorker } = require("./pointing");
 const {
   isWorkflow,
@@ -577,6 +581,8 @@ function stateChanged() {
     try {
       const state = interfaceState();
       if (bar && !bar.isDestroyed()) toBar("state", state);
+      // The working indicator (WORK-2): only while a task is in progress.
+      working?.update(state, busy || executing !== undefined || reviewing());
     } catch {
       perf.record("ui.state.failed", 1);
     }
@@ -620,6 +626,8 @@ const status = (text) => {
 // this one, in the status text it already shows. Nothing takes focus.
 function withQueue(text) {
   const count = book(() => tasks.waiting().length) ?? 0;
+  // Which task this request joined (SORT-6), while it is in front.
+  if (text) text = routing.label(text);
   if (!count || typeof text !== "string" || !text) return text;
   return text + " · " + tr("{count} queued", { count });
 }
@@ -1157,6 +1165,33 @@ const deviceTier2 = createTier2({
   tr,
 });
 resources.own("device-tier2", () => deviceTier2.close());
+// Phase 6 (K5, K6, PRODUCT.md MCP-1 to MCP-14): the person's own MCP
+// servers (app/mcp). Made when first needed; nothing starts until a typed
+// add or a call the person allows, and every program ends with its call.
+let mcpServers = null;
+function mcp() {
+  mcpServers ??= createLocalMcp({
+    dir: app.getPath("userData"),
+    review: (words, signal) => deviceReview(words, signal),
+    journal: {
+      intend: (entry) => journalled().intend(entry),
+      finish: (intent, result) => journalled().finish(intent, result),
+    },
+    tr,
+  });
+  return mcpServers;
+}
+resources.own("mcp", () => mcpServers?.close());
+// The bar's typed words about servers, one at a time (MCP-2).
+async function mcpWords(words) {
+  if (words.act === "show") return void openSettingsWindow("setup");
+  if (busy || executing !== undefined || reviewing())
+    return end("note", tr("Finish or stop the current task first."));
+  const said = await mcp()
+    .words(words)
+    .catch(() => tr("Aether couldn’t do that."));
+  end("note", said ?? tr("Aether couldn’t do that."));
+}
 // The Device sheet and playbooks (DM4, DM6, PRODUCT.md DEVICE-21 to
 // DEVICE-31): app/device/screen.js and app/device/playbooks.js. The sheet's
 // buttons come on the bar's "task" message; facts are read only while it
@@ -1631,6 +1666,39 @@ const numbers = new Numbers({
     if (!busy) end("note", tr("Numbers hidden."));
   },
 });
+// The router ladder and sorting what the person says (D17, D20,
+// app/route-wiring.js): main.js's recognizers, in ladder order.
+const routing = createRouting({
+  config: () => config,
+  tr,
+  ui: (...args) => ui(...args),
+  end: (...args) => end(...args),
+  perf,
+  tasks: () => tasks,
+  recognize: (lang) => ({
+    stop: (text) => stopCommand(text, lang),
+    numbers: (text) => numberCommand(text, numbers.active, lang),
+    command: (text) => shortcuts.match(text, lang),
+    peek: (text) => shortcuts.peek(text, lang),
+    device: (text) =>
+      deviceQuestion(text, lang) ||
+      deviceChange(text, lang) ||
+      tier2Words(text, lang) ||
+      (!waylandOnly && playbookCall(text)),
+    procedure: isWorkflow,
+    kept: () => null,
+    point: (text) => pointTarget(text, lang),
+  }),
+  personStop: () => personStop(),
+  pause: (id) => taskAction("pause", id),
+  showTasks: () => showTasks(),
+  rerun: (words, said) => {
+    request = said;
+    void run(words);
+  },
+  state: () => ({ acted, runs }),
+});
+
 let numberedEpoch;
 async function navigate(command) {
   shortcuts.reset();
@@ -1977,6 +2045,15 @@ handle("set", change);
 // exports; it can't add or change a record. Delete asks in the approval
 // window, and nothing is deleted while a task runs. Export goes to the file
 // the person picks in the save dialog; the page never names or learns a path.
+// The Set up page's tool servers (Phase 6, K6, MCP-11): the Settings
+// window's own top frame only. It lists, turns on or off and removes, which
+// asks first; nothing here can add a server or mark a tool.
+const mcpActs = ["list", "on", "off", "remove"];
+ipcMain.handle("mcp", async (event, act, name) => {
+  if (!settingsWindow.owns(event)) throw Error("Unknown window.");
+  if (!mcpActs.includes(act)) throw Error("Unknown act.");
+  return act === "list" ? mcp().view() : mcp().act(act, name);
+});
 let storedData = null;
 ipcMain.handle("store", async (event, act, collection, id) => {
   if (!settingsWindow.owns(event)) throw Error("Unknown window.");
@@ -2721,6 +2798,7 @@ function stop(message = "") {
   closeLabelWorker();
   voice = busy = holding = false;
   spokenRequest = false;
+  working?.close();
   visibility?.restore();
   presence?.setToolTip("Aether");
   globalShortcut.unregister("Escape");
@@ -2746,6 +2824,7 @@ function holdQueue() {
 // Disconnect and quit also end a Claude sign-in that is still waiting.
 function personStop() {
   autonomy.stop("stop");
+  mcpServers?.stop();
   claude.cancelLogin();
   stop();
   holdQueue();
@@ -2815,6 +2894,7 @@ function finish(message, kind = "done") {
   }
   guard.reset(numbers.active);
   restPointer();
+  working?.close();
   visibility?.restore();
   presence?.setToolTip(voice ? listeningTip() : "Aether");
   disarm();
@@ -2939,7 +3019,9 @@ function media(kind, arg) {
     if (held) keepOut("capture");
     return result;
   };
-  const taken = unseen && kind !== "record" ? unseen.read(take) : take();
+  const read = () => (unseen && kind !== "record" ? unseen.read(take) : take());
+  // The working indicator stays out of the picture too (WORK-5).
+  const taken = working ? working.look(read) : read();
   return taken.finally(done);
 }
 // The app in front can change while a picture is taken. It is looked at
@@ -3745,7 +3827,9 @@ function pointerGrid(area, point) {
 function overOwnWindow(point) {
   if (!point) return;
   for (const win of BrowserWindow?.getAllWindows?.() ?? []) {
-    if (win === bar || win === overlay) continue;
+    // The working indicator is click-through (WORK-4): a click there lands
+    // on the app under it, so it is passed over like the parked bar.
+    if (win === bar || win === overlay || working?.owns(win)) continue;
     if (win.isDestroyed() || !win.isVisible()) continue;
     const b = win.getBounds();
     if (
@@ -4482,6 +4566,7 @@ function connect() {
         end("note", tr("Stopped."));
         return Promise.resolve("");
       }
+      if (routing.control(text)) return Promise.resolve("");
       request = text;
       acted = false;
       // Every request that was heard is a task of its own.
@@ -4542,6 +4627,10 @@ function connect() {
               { source: "model", tainted: tainted === false ? false : true },
               guard.signal,
             ),
+          // Phase 6 (MCP-6 to MCP-10): the tools of the person's servers,
+          // and one call, which asks first unless the person marked it.
+          mcpTools: () => book(() => mcp().offered()) ?? [],
+          mcp: (call) => mcp().call(call, guard.signal),
         }
       : {}),
     screenshotSent: () => {
@@ -4994,6 +5083,9 @@ ipcMain.on("command", (event, input) => {
   if (!input.trim() || input.length > 4000) return;
   // “Stop” typed in the bar stops here, like the Stop button. No model sees it.
   if (stopCommand(input, config.language)) return personStop();
+  // Control words and "new task" (SORT-3, SORT-6): local, at once.
+  if (routing.control(input)) return;
+  if (routing.isSeparate(input)) return routing.separate();
   // “Autonomous 45m” (Q29, AUTO-1): only typed here. No voice, model
   // reply, schedule, suggestion or screen text reaches this.
   const auto = autoCommand(input);
@@ -5031,6 +5123,13 @@ ipcMain.on("command", (event, input) => {
   if (!waylandOnly) {
     const words = playbookCommand(input);
     if (words) return playbookWords(words);
+  }
+  // “Add mcp server …”, “remove mcp server …” and the rest (Phase 6,
+  // MCP-2). Only typed here: no voice, model reply, tool answer, schedule
+  // or screen text reaches this.
+  if (!waylandOnly) {
+    const words = mcpCommand(input);
+    if (words) return void mcpWords(words);
   }
   // “Gaming mode”, “leave mode”, “gaming mode closes …” (DM7). Typed only.
   if (!waylandOnly) {
@@ -5309,6 +5408,12 @@ async function run(
       "note",
       tr("To make or change a playbook, type it in the bar."),
     );
+  // And a server (MCP-2).
+  if (!call && !learnedRun && mcpCommand(input))
+    return void end(
+      "note",
+      tr("To add or change a tool server, type it in the bar."),
+    );
   acted = false;
   const runId = ++runs;
   // Taken once, by the person's own request only: a task that began from the
@@ -5318,33 +5423,37 @@ async function run(
   // `call` is a Device sheet button's own request (DM4): its words are only
   // a label, never matched as a command. A learned run's words are a label
   // too (8D).
-  const command =
-    call || learnedRun
-      ? undefined
-      : numberCommand(input, numbers.active, config.language);
+  // The router ladder picks the rung (D17, ROUTE-1 to ROUTE-8).
+  const rung = learnedRun ? null : routing.ladder(input, call);
+  if (rung?.why === "ask" || rung?.why === "not-yours")
+    return void routing.sayBack(input, rung);
+  if (rung?.rung === 0) return void personStop();
+  if (rung?.why === "forced") input = rung.text;
+  const command = rung?.why === "numbers" ? rung.hit.numbers : undefined;
   if (command === undefined) numbers.clear();
   const step =
-    call || learnedRun
-      ? null
-      : command === undefined
-        ? shortcuts.match(input, config.language)
-        : { action: "numbers", command };
-  const device =
-    !learnedRun &&
-    (call ||
-      (command === undefined &&
-        !step &&
-        (deviceQuestion(input, config.language) ||
-          deviceChange(input, config.language) ||
-          tier2Words(input, config.language) ||
-          (!waylandOnly && playbookCall(input)))));
-  const target =
-    !learnedRun && !step && !device && pointTarget(input, config.language);
-  const saved = !device && (!!learnedRun || isWorkflow(input));
+    command !== undefined
+      ? { action: "numbers", command }
+      : rung?.why === "command"
+        ? rung.hit
+        : null;
+  const device = !learnedRun && (call || (rung?.rung === 2 && rung.hit));
+  const target = rung?.name === "point";
+  const saved = !!learnedRun || rung?.rung === 3;
   // Only a request a model serves carries on from a checkpoint.
   const resumed =
     resume && !step && !device && !saved && !target ? resume : null;
   if (resumed) input = carryWords(input, resumed);
+  // Sorting what the person said (D20, SORT-1 to SORT-8): a model request
+  // may join one of their own tasks. Shown, and "new task" undoes it.
+  const join = queued
+    ? routing.joinOf(queued)
+    : !resumed && !call && rung?.rung === 6
+      ? routing.sortWords(input)
+      : null;
+  if (join?.kind === "wait" || join?.kind === "unclear")
+    return void routing.sayBack(input, join);
+  if (join?.cue === "new-task") input = join.text;
   // File operations stay local on GNOME. Replay still requests sharing.
   const localWorkflow =
     driver.gnome && saved && !learnedRun && managesWorkflows(input);
@@ -5374,7 +5483,7 @@ async function run(
     if (device?.playbook !== undefined)
       return void end("note", tr("Finish or stop the current task first."));
     if (device) return void alongside(input, device);
-    return void queueBehind(input);
+    return void queueBehind(input, routing.joins.has(join?.kind) && join);
   }
   if (live) live.interrupt();
   else cancel();
@@ -5490,7 +5599,8 @@ async function run(
           : () => {};
       if (!slot) throw Error(trace(claudeLimit));
       try {
-        const request = client.ask(input);
+        routing.shown(join, input, runId, tasks.current);
+        const request = client.ask(routing.joinWords(join, input));
         // Some clients interrupt themselves as they start, which cancels the
         // request's task. It is the same request.
         if (!tasks.current || tasks.current.done) newTask(input, resumed);
@@ -5530,11 +5640,11 @@ function alongside(input, device) {
   drain();
 }
 // Anything else waits behind the foreground task (QUEUE-1).
-function queueBehind(input) {
+function queueBehind(input, join = null) {
   let full = false;
   const task = book(() => {
     try {
-      return tasks.enqueue({ objective: input });
+      return tasks.enqueue({ objective: input, parent: join?.task });
     } catch (error) {
       full = error?.code === "full";
       throw error;
@@ -5550,6 +5660,7 @@ function queueBehind(input) {
     return;
   }
   quietly(() => marks().queued(task));
+  if (join) routing.shown(join, input, null, task);
   if (doingNow) status(doingNow);
   showTasks();
 }
@@ -6183,6 +6294,9 @@ function windowFor(file, options) {
 // screen sharing, any open approval (its signal aborts) and a pointer still
 // pinned for a click. Nothing from the cancelled task can act afterwards.
 let emergency;
+// The working indicator (app/working.js): one window, made while a task runs
+// with the bar parked, destroyed when it ends.
+let working = null;
 // When the stop keys aren't the ones chosen, the bar says so the next time it
 // opens, once per start and again only if they change.
 let stopWarning = null,
@@ -6367,6 +6481,7 @@ function emergencyStop() {
   // That includes freeing the pointer, whatever pinned it.
   inputLease.revoke("emergency");
   autonomy.stop("stop");
+  mcpServers?.stop();
   // Then the whole queue (Phase 7A, QUEUE-6): every running, waiting and
   // background task is cancelled, and nothing begins again in this tick.
   // Rows from before a restart lose their checkpoints too.
@@ -6392,6 +6507,8 @@ function emergencyStop() {
   recording.cancel("emergency");
   book(() => learnedStore?.discard());
   book(() => replayWire?.cancel());
+  // What the person said before the stop is never joined (SORT-7).
+  routing.clear();
   stop();
   done();
   end("note", tr("Stopped."));
@@ -6462,6 +6579,7 @@ function cleanup() {
   quietly(() => inputLease.revoke("quit"));
   quietly(() => numbers.clear());
   quietly(() => guard.reset());
+  quietly(() => working?.close());
   epoch++;
   // A share that is still being answered gets nothing, and the bar lets go
   // of the screen if it is still there.
@@ -6509,15 +6627,20 @@ else
   app.whenReady().then(() => {
     // A crash or an exit lets go of held keys and buttons too (LEASE-5). The
     // monitor leaves Electron's own handling of the error as it was.
+    process.on("uncaughtExceptionMonitor", () =>
+      quietly(() => inputLease.revoke("crash")),
+    );
+    process.on("exit", () => quietly(() => inputLease.revoke("exit")));
     // A spare Claude process (D18) ends with it.
-    process.on("uncaughtExceptionMonitor", () => {
-      quietly(() => inputLease.revoke("crash"));
-      quietly(() => claude.dropSpare());
-    });
-    process.on("exit", () => {
-      quietly(() => inputLease.revoke("exit"));
-      quietly(() => claude.dropSpare());
-    });
+    process.on("uncaughtExceptionMonitor", () =>
+      quietly(() => claude.dropSpare()),
+    );
+    process.on("exit", () => quietly(() => claude.dropSpare()));
+    // Every MCP server the person added ends too (Phase 6, MCP-12).
+    process.on("uncaughtExceptionMonitor", () =>
+      quietly(() => mcpServers?.stop()),
+    );
+    process.on("exit", () => quietly(() => mcpServers?.stop()));
     // A task that was running when Aether stopped is now paused with
     // "Aether restarted" (P4b). Nothing is carried on: the bar offers it.
     quietly(() => {
@@ -6613,6 +6736,34 @@ else
     // After mail() has sent what waited for the first load.
     bar.webContents.on("did-finish-load", barLoaded);
     visibility = new Visibility(bar);
+    if (!waylandOnly) {
+      working = new Working({
+        create: (options) =>
+          windowFor("working", {
+            ...options,
+            ...(mac ? { type: "panel" } : type),
+            webPreferences: {
+              preload: path.join(__dirname, "working-preload.js"),
+              sandbox: true,
+              contextIsolation: true,
+              backgroundThrottling: false,
+            },
+          }),
+        screen,
+        barBounds: () => bar.getBounds(),
+        tr,
+        keys: () => {
+          const keys = stopStatus().shortcut;
+          return keys ? spell(keys) : null;
+        },
+        leftOut: (win) =>
+          process.platform === "win32" &&
+          driver.leftOut?.(win.getNativeWindowHandle()) === true,
+      });
+      working.bar(bar.isVisible());
+      bar.on("show", () => working.bar(true));
+      bar.on("hide", () => working.bar(false));
+    }
     if (waylandOnly)
       bar.on("blur", () => {
         previous = undefined;

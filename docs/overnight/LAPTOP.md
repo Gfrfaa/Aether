@@ -228,6 +228,15 @@ Do this once A1 is built ([plan](../prompts/14-plan-remaining.md), A1). Nothing 
 | --- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 40  | Type `schedule battery check daily at 9:00` and press **Schedule** in the task list. Then type `schedule workflow tidy daily at 9:00`: press **Don’t schedule** once, type it again and let the window wait without answering, then type it again and press **Allow**. Type `tasks`. | Only the workflow opens the approval window, apart from the pill, with its name and time in Aether’s words; voice can’t answer it; the task list never shows a **Schedule** button for it; Don’t schedule and no answer keep nothing and say “Not scheduled.”; Allow keeps it and the task list shows both schedules. |
 
+## The router and adding to a task (rows 42 and 43)
+
+Built in group 9a (`app/router.js`, `app/sort.js`). Start Aether with `AETHER_PERF=1` so the per-rung counts (`route.<rung name>`, numbers only) are written to the performance file. Have Claude connected for row 43.
+
+| #   | Check | Pass when |
+| --- | ----- | --------- |
+| 42  | Type twenty mixed requests: five built-in commands (`volume up`, `scroll down`, `open notepad`, `mute`, `pause`), five device questions (`battery`, `memory usage` …), two `run workflow …`, three sentences of only commands (`volume up and open notepad`), five requests for Claude. Then read the `route.*` counts in the performance file. | The fifteen local ones never reach Claude (no Claude request in the task list); each sentence of only commands shows the reply sheet and keeps the words in the field; the counts per rung match what you typed; `pause` alone toggles media, it doesn't pause a task. |
+| 43  | Ask Claude `Make the heading blue` in Word, wait for it to finish, then type `and make it bold`. Type `new task` while it is still thinking. Then, with one task running and one waiting, type `do it`. Then type `open the budget and`. Then `never mind` during a Claude request. | The pill says “Adding to: Make the heading blue · type “new task” to undo”; `new task` stops it and asks again without the join; `do it` asks “More than one task fits”; the open instruction stays in the field and nothing starts; `never mind` stops like Stop. Nothing is approved by any of these words. |
+
 ## Whisper restart (row 92)
 
 Do this once on the Windows 11 laptop ([plan](../prompts/14-plan-remaining.md), P1). It uses the packaged speech server and a public recording; it never opens the microphone and sends nothing to Claude. In PowerShell in the repository folder, with the build in place: `npm run test:whisper`.
@@ -296,3 +305,22 @@ Q29 and final review 2, high 1. Use a throwaway mail account and a throwaway sho
 | 101 | Open Settings, Ask before, then click back into your browser so Settings stays visible beside it, and ask Aether to click a point inside the Settings window. Then try to choose Never while a task runs | The click is refused ("Aether doesn’t click its own windows"); Never is refused while working and works once it has stopped |
 | 102 | Open Settings, Voice. Add a name you often say (for example a colleague’s), remove it, try a symbol (`a;b`) and a 41-letter word, add 50 words and check the field turns off. Open Speech model and Pause before sending; move the pause to 0.5, then back to 0.9 | The list shows each word with Remove; the symbol and the long word are refused on the page and nothing is saved; at 50 the field is off and says why. Speech model shows Base in use and Small and Medium greyed out as “Not available yet” with a working “Open the download page” button; Pause moves in 0.02 s steps, Shorter is off at 0.5 and Longer at 0.9 |
 | 103 | Turn on “Read it back before sending”, say “Open my budget sheet”, correct one word by typing, press Send; repeat and press Cancel; repeat and wait two minutes; repeat and click Stop; say “scroll down”; say “stop” while a reply is being written | The bar shows what was heard in a field and nothing is sent until Send (click or Enter). Send uses your corrected words. Cancel and Stop say “Cancelled. Nothing was sent.” Waiting never sends. “scroll down” runs at once with no question; “stop” stops at once. With it off, nothing changes |
+
+## Working indicator (rows 104 to 106)
+
+The glass strip that stands in for the bar while it is out of the way (PRODUCT.md WORK-1 to WORK-8). Use Notepad and a full-screen video or game; nothing here sends anything.
+
+| #   | Check | Pass when |
+| --- | ----- | --------- |
+| 104 | Start a full-screen video (F11 in Edge) or a borderless game, then press the shortcut and ask Aether to type a line into Notepad, and again to scroll the page. Watch the top of the screen while it works | Is it visible over the full-screen app? The strip shows **Working** with the turning circle and the stop keys the whole time the bar is away, never steals the keyboard (the game or video keeps it) and goes when the task ends, on Stop and on the emergency keys. With Windows animations off, nothing moves but the slow circle |
+| 105 | Drag the bar over a Notepad button (for example the Close of a tab), then ask Aether to click that button | Does a click pass through it? The click lands on Notepad, under the strip; no “Aether doesn’t click its own windows”; nothing is clicked twice. Then open Settings beside it and ask for a click inside Settings: still refused |
+| 106 | While the strip shows, take a picture with Win + Shift + S and with the Snipping Tool's video, and ask Aether `screenshot` | Is it absent from a screenshot? It is not in any of the pictures, and the strip did not blink (on Windows 11 it stays on screen while the picture is taken). Note the Windows build |
+
+## Tool servers (MCP, row 82)
+
+Phase 6, K5 and K6 (PRODUCT.md MCP-1 to MCP-14). Use a harmless local server, for example the reference "everything" or "filesystem" server run with `node.exe` against a scratch folder. Nothing here needs a key.
+
+| #   | Check | Pass when |
+| --- | ----- | --------- |
+| 82  | Type `add mcp server scratch "C:\Program Files\nodejs\node.exe" <path to the server's .js file> <scratch folder>`, press **Start it**, then **Add server**. Ask Claude to use one of its tools; press **Run** once and **Don’t run** once. Ask again and press Stop while it runs. Open Settings › Set up, press **Turn off**, ask again; then **Remove** and **Keep it**, then **Remove** again. Try `add mcp server bad C:\Windows\System32\cmd.exe`. Check Task Manager after each step | The two questions show the exact program, arguments, folder and tools. Run shows “scratch answered:” and the tool’s words; Don’t run runs nothing. Stop ends at once and no `node.exe` stays in Task Manager after any step. Turned off, Claude isn’t offered its tools. Keep it keeps it; Remove removes it. `cmd.exe` is refused with “Aether never starts a command shell…” |
+

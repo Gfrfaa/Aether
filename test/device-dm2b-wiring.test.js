@@ -93,7 +93,10 @@ test("a new resolution asks to be kept in the approval window, 15 seconds, and i
       ["display.set_resolution", "done"],
     ],
   );
-  assert.doesNotMatch(JSON.stringify(journal(main)), /1920|2560|1080|1600/);
+  // The id and time are random numbers that can contain these digits by
+  // chance, so check only the fields the journal records about the change.
+  const recorded = journal(main).map(({ id, createdAt, ...rest }) => rest);
+  assert.doesNotMatch(JSON.stringify(recorded), /1920|2560|1080|1600/);
 });
 
 test("a display setting nobody keeps is put back", async (t) => {

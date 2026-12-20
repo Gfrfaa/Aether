@@ -428,7 +428,13 @@ globalThis.speechSynthesis?.addEventListener?.("voiceschanged", () => {
 // The Set up page asks main for its rows each time it opens (app/setup-items.js)
 // and again while a download runs. Every word and link comes from main's fixed
 // list; the page only draws them and reports which button was pressed.
-const setupView = { rows: null, note: "", timer: 0 };
+const setupView = {
+  rows: null,
+  note: "",
+  timer: 0,
+  servers: null,
+  serverNote: "",
+};
 const setupGroups = {
   accounts: "Claude and ChatGPT",
   voice: "Voice",
@@ -449,8 +455,73 @@ function redrawSetup() {
   draw1(title, back, pages.setup());
   $("settings").scrollTop = top;
 }
+// The tool servers the person added (Phase 6, K6, PRODUCT.md MCP-11), from
+// main's own list. A row turns its server off or on, or removes it, which
+// asks in the approval window first. Adding is only from the bar's typed
+// words, so nothing on this page can add a server or mark a tool.
+const hasServers = () => separateSettings && typeof sky.mcp === "function";
+async function serverAct(act, name) {
+  try {
+    setupView.servers = await sky.mcp(act, name);
+    setupView.serverNote = "";
+  } catch {
+    if (act === "list") setupView.servers = null;
+    setupView.serverNote =
+      act === "list"
+        ? tr("Couldn’t read the tool servers.")
+        : tr("Aether couldn’t change that.");
+  }
+  redrawSetup();
+}
+function serverRows() {
+  if (!hasServers()) return [];
+  const list = setupView.servers;
+  const out = [tip(tr("Tool servers"))];
+  if (setupView.serverNote) out.push(tip(setupView.serverNote, "warn"));
+  if (!list) return setupView.serverNote ? out : [...out, tip(tr("Looking…"))];
+  if (!list.length)
+    out.push(
+      tip(
+        tr(
+          "None yet. To add one, type add mcp server, a name and the program in the bar.",
+        ),
+      ),
+    );
+  for (const server of list)
+    out.push(
+      row(
+        server.name,
+        server.enabled
+          ? tr("{program} · {count} tools", {
+              program: server.program,
+              count: server.tools,
+            })
+          : tr("{program} · off", { program: server.program }),
+        two(
+          btn(
+            "sec.sm",
+            server.enabled ? tr("Turn off") : tr("Turn on"),
+            () => serverAct(server.enabled ? "off" : "on", server.name),
+            { "data-server": server.name },
+          ),
+          btn("sec.sm", tr("Remove"), () => serverAct("remove", server.name)),
+        ),
+        server.enabled ? "ok" : "",
+      ),
+    );
+  if (list.length)
+    out.push(
+      tip(
+        tr(
+          "Each tool asks before it runs. What it answers is only shown to you and never changes what Aether may do.",
+        ),
+      ),
+    );
+  return out;
+}
 async function loadSetup() {
   clearTimeout(setupView.timer);
+  if (hasServers()) serverAct("list");
   try {
     setupView.rows = await sky.invoke("setupItems", "list");
     setupView.note = "";
@@ -1276,6 +1347,7 @@ const pages = {
           ),
         ),
       );
+    out.push(...serverRows());
     return out;
   },
   data() {

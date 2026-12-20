@@ -2,17 +2,17 @@
 
 # Every screen
 
-190 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+212 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
 - [Permissions](#permissions) (5)
 - [Practice](#practice) (5)
 - [The bar](#the-bar) (11)
-- [The Windows pill](#the-windows-pill) (54)
-- [Asking first](#asking-first) (21)
+- [The Windows pill](#the-windows-pill) (65)
+- [Asking first](#asking-first) (30)
 - [On screen marks](#on-screen-marks) (4)
-- [Settings](#settings) (35)
+- [Settings](#settings) (37)
 - [Menus](#menus) (6)
 - [When something is off](#when-something-is-off) (14)
 - [Updates](#updates) (5)
@@ -396,6 +396,30 @@
 
 <img src="screens/pill-autonomous-stopped.jpg" width="500" alt="Autonomous mode ended by Stop" />
 
+### Working, with the pill out of the way
+
+`pill-working` · Windows · While Aether clicks or looks at the screen the pill steps aside. A glass strip stays in its place with a slow light, the state and the stop keys. Clicks go through it, and it is left out of every picture Aether takes.
+
+<img src="screens/pill-working.jpg" width="500" alt="Working, with the pill out of the way" />
+
+### Working, waiting for you
+
+`pill-working-waiting` · Windows · A question is open in its own window. The strip says so and stays still.
+
+<img src="screens/pill-working-waiting.jpg" width="500" alt="Working, waiting for you" />
+
+### Working, paused
+
+`pill-working-paused` · Windows · The task is held. The strip says Paused and the keys that stop it. Carry on is in the pill, never here.
+
+<img src="screens/pill-working-paused.jpg" width="500" alt="Working, paused" />
+
+### Working with reduced motion
+
+`pill-working-still` · Windows · Windows animations off: no light crosses the glass and the circle steps slowly.
+
+<img src="screens/pill-working-still.jpg" width="500" alt="Working with reduced motion" />
+
 ### Watching how you do it
 
 `pill-watching` · Windows · Learning by demonstration. The program, the elapsed time of ten minutes and Stop stay visible the whole time.
@@ -551,6 +575,48 @@
 `pill-readback-cancelled` · Windows · After Cancel, Stop or hiding the bar. Nothing was sent, and the bar says so.
 
 <img src="screens/pill-readback-cancelled.jpg" width="500" alt="Read it back: cancelled" />
+
+### Built-in commands only
+
+`pill-route-ask` · Windows · A sentence made only of built-in commands could be several local commands or one task for Claude. Aether asks once and sends nothing. The words stay in the field; sent alone, each runs here, and “use Claude for this:” sends all of it to Claude. A command that is only part of a bigger request goes to Claude as that request.
+
+<img src="screens/pill-route-ask.jpg" width="500" alt="Built-in commands only" />
+
+### Half an instruction
+
+`pill-sort-wait` · Windows · Words that end open (“and”, “and then”, a trailing comma) never start anything. The words stay in the field to finish.
+
+<img src="screens/pill-sort-wait.jpg" width="500" alt="Half an instruction" />
+
+### Add to it, or a new task?
+
+`pill-sort-ask` · Windows · Words that point back (“and make it red”) while the last task was in another app. Aether asks instead of guessing. Starting with “also” adds it; “new task:” keeps it separate, and that answer is remembered for this kind of phrase.
+
+<img src="screens/pill-sort-ask.jpg" width="500" alt="Add to it, or a new task?" />
+
+### Two tasks fit
+
+`pill-sort-two` · Windows · “Do it” while two of the person’s own tasks are live. Aether never picks one.
+
+<img src="screens/pill-sort-two.jpg" width="500" alt="Two tasks fit" />
+
+### Adding to a task
+
+`pill-sort-joined` · Windows · A follow-up (“and make it bold”) joins the person’s own task it points back to. The pill first says “Adding to: Make the heading blue · type “new task” to undo”, then every status line starts with that task’s name while it is in front, and “new task” undoes the join before anything was done. Control words (stop, never mind, pause the task) act at once on the person’s own task and approve nothing.
+
+<img src="screens/pill-sort-joined.jpg" width="500" alt="Adding to a task" />
+
+### Kept separate
+
+`pill-sort-separated` · Windows · After “new task”: a waiting task forgets the join; a request in flight that hasn’t acted is asked again as its own task.
+
+<img src="screens/pill-sort-separated.jpg" width="500" alt="Kept separate" />
+
+### Too late to separate
+
+`pill-sort-too-late` · Windows · On failure: once Aether acted on the joined request, nothing is stopped or repeated by itself. The person stops it and asks again.
+
+<img src="screens/pill-sort-too-late.jpg" width="500" alt="Too late to separate" />
 
 ### Stopped
 
@@ -752,6 +818,60 @@
 
 <img src="screens/ask-mode-crash.jpg" width="500" alt="Mode still on at start" />
 
+### Start a tool server to list its tools
+
+`ask-mcp-start` · Typed only: add mcp server, a name, the program. The exact program, arguments and folder first. Don’t start, Stop or silence starts nothing.
+
+<img src="screens/ask-mcp-start.jpg" width="500" alt="Start a tool server to list its tools" />
+
+### Add a tool server
+
+`ask-mcp-add` · The tools it offers and the ones Aether refused. Don’t add keeps nothing.
+
+<img src="screens/ask-mcp-add.jpg" width="500" alt="Add a tool server" />
+
+### Tool server added
+
+`ask-mcp-added` · Each of its tools asks before it runs.
+
+<img src="screens/ask-mcp-added.jpg" width="500" alt="Tool server added" />
+
+### Tool server not added
+
+`ask-mcp-no` · After a no to either question, Stop or silence.
+
+<img src="screens/ask-mcp-no.jpg" width="500" alt="Tool server not added" />
+
+### Tool server failed
+
+`ask-mcp-failed` · It didn’t start, didn’t speak MCP, sent too much or offered no tool Aether can check. Aether ended it.
+
+<img src="screens/ask-mcp-failed.jpg" width="500" alt="Tool server failed" />
+
+### Run a server tool
+
+`ask-mcp-call` · Your AI proposed it. The values first; Don’t run, Stop or silence runs nothing.
+
+<img src="screens/ask-mcp-call.jpg" width="500" alt="Run a server tool" />
+
+### Server tool not run
+
+`ask-mcp-not-run` · Nothing started and nothing was sent.
+
+<img src="screens/ask-mcp-not-run.jpg" width="500" alt="Server tool not run" />
+
+### A server tool answered
+
+`ask-mcp-result` · Aether’s words first, then the answer as text. It is only shown.
+
+<img src="screens/ask-mcp-result.jpg" width="500" alt="A server tool answered" />
+
+### Server tool didn’t answer
+
+`ask-mcp-timeout` · Ended after the time limit, never tried again.
+
+<img src="screens/ask-mcp-timeout.jpg" width="500" alt="Server tool didn’t answer" />
+
 ## On screen marks
 
 ### Pointer
@@ -947,6 +1067,18 @@
 `settings-setup-failed` · Windows · A file that fails its check is thrown away. Nothing is installed.
 
 <img src="screens/settings-setup-failed.jpg" width="500" alt="Set up: download failed" />
+
+### Set up: tool servers
+
+`settings-setup-servers` · Windows · Each server the person added: on or off, Remove asks first. Nothing here adds one.
+
+<img src="screens/settings-setup-servers.jpg" width="500" alt="Set up: tool servers" />
+
+### Set up: tool servers unreadable
+
+`settings-setup-servers-error` · Windows · The list couldn’t be read. Nothing starts.
+
+<img src="screens/settings-setup-servers-error.jpg" width="500" alt="Set up: tool servers unreadable" />
 
 ### Stored data
 

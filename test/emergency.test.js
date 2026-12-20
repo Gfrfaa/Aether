@@ -409,6 +409,8 @@ function opening(emergency, { visible, waylandOnly = false, target } = {}) {
     gameInFront: () => false,
     fullScreenAtOpen: false,
     resourceState: () => ({ mode: "idle", warmHelpers: true }),
+    // D18: opening the bar may wake a spare Claude process.
+    wakeClaude() {},
     reviewing: () => false,
     ui: (name) => sent.push(name),
     problems: [],

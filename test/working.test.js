@@ -1,0 +1,318 @@
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const { EventEmitter } = require("node:events");
+const {
+  Working,
+  message,
+  placeBy,
+  size,
+  windowOptions,
+} = require("../app/working");
+const { translate } = require("../app/i18n");
+
+// A fake BrowserWindow that records what was asked of it.
+function fakeWindow(options) {
+  const win = new EventEmitter();
+  const page = new EventEmitter();
+  Object.assign(win, {
+    options,
+    calls: [],
+    shown: false,
+    destroyed: false,
+    sent: [],
+    webContents: Object.assign(page, {
+      send: (channel, value) => win.sent.push([channel, value]),
+    }),
+    setIgnoreMouseEvents: (...a) => win.calls.push(["ignoreMouse", ...a]),
+    setFocusable: (...a) => win.calls.push(["focusable", ...a]),
+    setContentProtection: (...a) => win.calls.push(["contentProtection", ...a]),
+    setAlwaysOnTop: (...a) => win.calls.push(["onTop", ...a]),
+    setBounds: (b) => (win.bounds = b),
+    isDestroyed: () => win.destroyed,
+    isVisible: () => win.shown,
+    showInactive: () => (win.shown = true),
+    show: () => assert.fail("the indicator never takes focus"),
+    focus: () => assert.fail("the indicator never takes focus"),
+    hide: () => (win.shown = false),
+    destroy: () => {
+      win.destroyed = true;
+      win.shown = false;
+      win.emit("closed");
+    },
+  });
+  return win;
+}
+
+const primary = {
+  id: 1,
+  bounds: { x: 0, y: 0, width: 1920, height: 1080 },
+  workArea: { x: 0, y: 0, width: 1920, height: 1040 },
+};
+const left = {
+  id: 2,
+  bounds: { x: -1280, y: -200, width: 1280, height: 1024 },
+  workArea: { x: -1280, y: -200, width: 1280, height: 984 },
+};
+const screen = {
+  getPrimaryDisplay: () => primary,
+  getDisplayMatching: (r) => (r.x < 0 ? left : primary),
+};
+
+function indicator({ leftOut = true, keys = "Ctrl + Alt + Shift + S" } = {}) {
+  const made = [];
+  const working = new Working({
+    create: (options) => {
+      const win = fakeWindow(options);
+      made.push(win);
+      return win;
+    },
+    screen,
+    barBounds: () => ({ x: 840, y: 7, width: 240, height: 42 }),
+    tr: (text, values) => translate("en", text, values),
+    keys: () => keys,
+    leftOut: () => leftOut,
+    delay: async () => {},
+  });
+  return {
+    working,
+    made,
+    load: () => made.at(-1).webContents.emit("did-finish-load"),
+  };
+}
+const thinking = {
+  state: "thinking",
+  text: "Opening Sam’s email",
+  progress: null,
+};
+const executing = {
+  state: "executing",
+  text: "Typing “hello”",
+  progress: { step: 2, of: 4 },
+};
+
+test("its window can't be clicked, focused or seen in a picture", () => {
+  const options = windowOptions();
+  assert.equal(options.focusable, false);
+  assert.equal(options.skipTaskbar, true);
+  assert.equal(options.alwaysOnTop, true);
+  assert.equal(options.show, false);
+  assert.equal(options.movable, false);
+  const { working, made } = indicator();
+  working.bar(false);
+  working.update(thinking, true);
+  const win = made[0];
+  assert.deepEqual(
+    win.calls.find(([name]) => name === "ignoreMouse"),
+    ["ignoreMouse", true],
+  );
+  assert.deepEqual(
+    win.calls.find(([name]) => name === "contentProtection"),
+    ["contentProtection", true],
+  );
+  assert.deepEqual(
+    win.calls.find(([name]) => name === "onTop"),
+    ["onTop", true, "screen-saver"],
+  );
+  assert.equal(win.options.focusable, false);
+  assert.equal(win.shown, true);
+});
+
+test("it shows only while a task runs and the bar is out of the way", () => {
+  const { working, made } = indicator();
+  // The bar is on screen: it shows the state itself.
+  working.update(thinking, true);
+  assert.equal(made.length, 0);
+  // The bar is parked for a click or a picture.
+  working.bar(false);
+  assert.equal(made.length, 1);
+  assert.equal(made[0].shown, true);
+  // A review brings the bar back: the strip steps aside.
+  working.bar(true);
+  assert.equal(made[0].shown, false);
+  assert.equal(made[0].destroyed, false);
+  working.bar(false);
+  assert.equal(made[0].shown, true);
+  // Not a task: idle, listening, completed, an error.
+  for (const state of ["idle", "listening", "completed", "error", "speaking"]) {
+    working.update({ state }, true);
+    assert.equal(made.at(-1).destroyed, true, state);
+  }
+  // A state with words, but nothing in progress.
+  working.update(thinking, false);
+  assert.equal(made.length, 1);
+  // With nothing running, hiding the bar shows nothing.
+  working.bar(true);
+  working.bar(false);
+  assert.equal(made.length, 1);
+});
+
+test("there is only ever one, and every end destroys it", () => {
+  const { working, made } = indicator();
+  working.bar(false);
+  working.update(thinking, true);
+  working.update(executing, true);
+  working.update({ state: "awaitingApproval" }, true);
+  assert.equal(made.length, 1);
+  assert.equal(working.owns(made[0]), true);
+  working.close();
+  assert.equal(made[0].destroyed, true);
+  assert.equal(working.owns(made[0]), false);
+  working.close();
+  // The next task makes a fresh one.
+  working.update(thinking, true);
+  assert.equal(made.length, 2);
+  // The window closing by itself is forgotten too.
+  made[1].destroy();
+  assert.equal(working.visible, false);
+  working.update(thinking, true);
+  assert.equal(made.length, 3);
+});
+
+test("it says only fixed words, the step count and the stop keys", () => {
+  const { working, made, load } = indicator();
+  working.bar(false);
+  working.update(executing, true);
+  // Nothing is sent before its page can hear it, then only the latest.
+  assert.deepEqual(made[0].sent, []);
+  working.update(thinking, true);
+  load();
+  assert.deepEqual(made[0].sent, [
+    [
+      "working:state",
+      {
+        kind: "working",
+        title: "Working",
+        step: "",
+        stop: "Ctrl + Alt + Shift + S stops",
+      },
+    ],
+  ]);
+  working.update(executing, true);
+  assert.equal(made[0].sent.at(-1)[1].step, "Step 2 of 4");
+  const all = JSON.stringify(made[0].sent);
+  assert.ok(!all.includes("Sam"), "no status text from the task");
+  assert.ok(!all.includes("hello"), "no typed text");
+});
+
+test("each state has its own words in Korean and Chinese", () => {
+  const en = (text, values) => translate("en", text, values);
+  for (const locale of ["ko", "zh-Hans", "zh-Hant"]) {
+    const tr = (text, values) => translate(locale, text, values);
+    const seen = new Set();
+    for (const state of ["executing", "awaitingApproval", "paused"]) {
+      const said = message({ state, progress: { step: 1, of: 3 } }, tr, "F12");
+      assert.notEqual(said.title, message({ state }, en, null).title);
+      assert.notEqual(said.stop, "F12 stops", locale);
+      assert.ok(said.stop.includes("F12"));
+      seen.add(said.title);
+    }
+    assert.equal(seen.size, 3);
+  }
+  assert.equal(
+    message({ state: "awaitingApproval" }, en).title,
+    "Waiting for you",
+  );
+  assert.equal(message({ state: "paused" }, en).title, "Paused");
+  // No emergency stop registered: it names none rather than guess.
+  assert.equal(message({ state: "thinking" }, en, null).stop, "");
+  // A step count that doesn't add up isn't shown.
+  for (const progress of [
+    { step: 5, of: 4 },
+    { step: 0, of: 4 },
+    { step: "2", of: 4 },
+  ])
+    assert.equal(message({ state: "executing", progress }, en).step, "");
+  assert.equal(message({ state: "idle" }, en), null);
+});
+
+test("it hangs where the bar is, on the bar's display, inside its work area", () => {
+  // Top center of the bar.
+  assert.deepEqual(placeBy(screen, { x: 840, y: 7, width: 240, height: 42 }), {
+    x: 800,
+    y: 7,
+    width: size.width,
+    height: size.height,
+  });
+  // A display left of and above the primary one.
+  assert.deepEqual(
+    placeBy(screen, { x: -700, y: -193, width: 400, height: 42 }),
+    { x: -660, y: -193, width: 320, height: 42 },
+  );
+  // A bar at the right edge: kept inside.
+  assert.equal(
+    placeBy(screen, { x: 1673, y: 7, width: 240, height: 42 }).x,
+    1920 - 320,
+  );
+  // At the bottom edge.
+  assert.equal(
+    placeBy(screen, { x: 840, y: 1100, width: 240, height: 42 }).y,
+    7,
+  );
+  // The bar's display is gone: the primary display's top center.
+  const gone = {
+    getPrimaryDisplay: () => primary,
+    getDisplayMatching: () => primary,
+  };
+  assert.deepEqual(
+    placeBy(gone, { x: 5000, y: 5000, width: 240, height: 42 }),
+    {
+      x: 800,
+      y: 7,
+      width: 320,
+      height: 42,
+    },
+  );
+});
+
+test("it stays on screen for a picture the system leaves it out of", async () => {
+  const { working, made } = indicator({ leftOut: true });
+  working.bar(false);
+  working.update(thinking, true);
+  let during;
+  const result = await working.look(async () => {
+    during = made[0].shown;
+    return "picture";
+  });
+  assert.equal(result, "picture");
+  assert.equal(during, true);
+});
+
+test("where it can't be left out, it hides for the picture and comes back", async () => {
+  const { working, made } = indicator({ leftOut: false });
+  working.bar(false);
+  working.update(thinking, true);
+  let during;
+  await working.look(async () => {
+    during = made[0].shown;
+    // A state change during the picture doesn't bring it back early.
+    working.update(executing, true);
+    assert.equal(made[0].shown, false);
+  });
+  assert.equal(during, false);
+  assert.equal(made[0].shown, true);
+  // A failed picture brings it back as well.
+  await assert.rejects(
+    working.look(async () => {
+      throw Error("Cancelled");
+    }),
+  );
+  assert.equal(made[0].shown, true);
+  // Nothing on screen: the picture is taken as it is.
+  working.close();
+  assert.equal(await working.look(async () => 7), 7);
+});
+
+test("a window that can't be made leaves the task running", () => {
+  const working = new Working({
+    create: () => {
+      throw Error("no window");
+    },
+    screen,
+    barBounds: () => ({ x: 0, y: 0, width: 240, height: 42 }),
+    tr: (t) => t,
+    keys: () => null,
+  });
+  working.bar(false);
+  assert.doesNotThrow(() => working.update(thinking, true));
+  assert.equal(working.visible, false);
+});
