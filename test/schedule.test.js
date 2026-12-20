@@ -15,6 +15,8 @@ const {
   quietNow,
   parse,
   batteryLevel,
+  needsReview,
+  reviewAsk,
   GRACE,
 } = require("../app/schedule");
 const { createRegistry, registry } = require("../app/tools/registry");
@@ -377,4 +379,97 @@ test("the real registry has no tool that makes, edits or switches on a schedule"
   for (const name of registry.names()) assert.doesNotMatch(name, /^schedul/);
   for (const name of ["schedule.create", "schedule.enable", "schedule.edit"])
     assert.equal(registry.check(name, {}).ok, false);
+});
+
+// Q28 (b), slice A1: only a read-only schedule keeps the task sheet's
+// Schedule button. Anything else is approved in the review window.
+test("only a schedule of read-only tools keeps the button; anything else needs the review window", () => {
+  const reg = createRegistry([
+    {
+      name: "device.battery",
+      tier: "read",
+      lane: "background",
+      verify: "none",
+      undo: { reason: "x" },
+      schema: {},
+    },
+    {
+      name: "device.volume",
+      tier: "1",
+      lane: "background",
+      verify: "none",
+      undo: { reason: "x" },
+      schema: {},
+    },
+    {
+      name: "device.cleanup",
+      tier: "2",
+      lane: "background",
+      verify: "none",
+      undo: { reason: "x" },
+      schema: {},
+    },
+    {
+      name: "device.restart",
+      tier: "2",
+      lane: "background",
+      verify: "none",
+      undo: { reason: "x" },
+      schema: {},
+      noAllow: true,
+    },
+    {
+      name: "desktop.click",
+      tier: "1",
+      lane: "input",
+      verify: "none",
+      undo: { reason: "x" },
+      schema: {},
+    },
+  ]);
+  const plan = (...tools) => ({
+    procedure: "p",
+    version: "1",
+    params: {},
+    tools,
+  });
+  assert.equal(needsReview(plan("device.battery"), reg), false);
+  assert.equal(
+    needsReview(plan("device.battery", "device.cleanup"), reg),
+    true,
+  );
+  assert.equal(needsReview(plan("device.restart"), reg), true);
+  assert.equal(needsReview(plan("device.volume"), reg), true);
+  assert.equal(needsReview(plan("desktop.click"), reg), true);
+  // Unknown, empty or malformed counts as needing the window.
+  assert.equal(needsReview(plan("nothing.here"), reg), true);
+  assert.equal(needsReview(plan(), reg), true);
+  assert.equal(needsReview(null, reg), true);
+  assert.equal(needsReview({ tools: "device.battery" }, reg), true);
+});
+
+test("the review window's words are SkyFall's own: the name, when, and what may run unattended", () => {
+  const tr = (text, values = {}) =>
+    text.replace(/\{(\w+)\}/g, (_, key) => values[key]);
+  const auto = reviewAsk(
+    { mode: "auto", allow: ["device.cleanup"] },
+    { name: "Workflow tidy", when: "Every day at 09:00", tr },
+  );
+  assert.equal(auto.title, "Schedule Workflow tidy · Every day at 09:00?");
+  assert.doesNotMatch(auto.details, /\n/);
+  assert.match(auto.details, /nobody there.*device\.cleanup/);
+  assert.match(auto.details, /Nothing is scheduled unless you allow it/);
+  assert.equal(auto.yes, "Allow");
+  assert.equal(auto.no, "Don’t schedule");
+  const ask = reviewAsk(
+    { mode: "ask", allow: [] },
+    { name: "Workflow tidy", when: "Every day at 09:00", tr },
+  );
+  assert.match(ask.details, /wait for you to press Run now/);
+  assert.doesNotMatch(ask.details, /nobody there/);
+  const tier1 = reviewAsk(
+    { mode: "auto", allow: [] },
+    { name: "Volume", when: "When you sign in", tr },
+  );
+  assert.match(tier1.details, /It can run with nobody there\./);
 });

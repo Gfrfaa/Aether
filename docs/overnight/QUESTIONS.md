@@ -326,3 +326,5 @@ From [08-plan-7-8-9-device.md](../prompts/08-plan-7-8-9-device.md), 2026-12-20. 
 **Recommendation.** (b). It must be built before the first Tier 2 background tool is registered, since the parser already accepts `allowing <tool>`.
 
 **Taken meanwhile.** (a), with SECURITY.md noting that (b) is a precondition for Tier 2 schedules.
+
+**Built (A1, 2026-12-20).** (b), slightly stricter: only a schedule whose every tool only reads keeps the task-sheet button; anything else (Tier 1 included) is approved in the review window with the same hash (PRODUCT SCHEDASK-1 to 3).

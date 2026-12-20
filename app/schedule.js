@@ -124,6 +124,42 @@ function approvalOf(plan, allow, registry) {
   return createHash("sha256").update(JSON.stringify(body)).digest("hex");
 }
 
+// Where the person approves a schedule (QUESTIONS.md Q28, option b). Only
+// one whose every tool only reads keeps the task sheet's Schedule button.
+// Anything else (Tier 1, Tier 2 named or not, input, Tier 3, noAllow,
+// unknown) is approved in the review window, apart from the bar, with the
+// same approvalOf hash. Unknown or malformed counts as needing the window.
+function needsReview(plan, registry) {
+  const names = Array.isArray(plan?.tools) ? plan.tools : [];
+  if (!names.length) return true;
+  return !names.every((name) => {
+    const tool = typeof name === "string" ? registry.get(name) : undefined;
+    return tool?.tier === "read" && !tool.noAllow;
+  });
+}
+
+// The review window's words for a schedule: SkyFall's own, from the
+// proposal's codes and the names main.js gives (never a model's or the
+// screen's words). `tr` translates.
+function reviewAsk(proposal, { name, when, tr }) {
+  const allow = Array.isArray(proposal?.allow) ? proposal.allow : [];
+  const what =
+    proposal?.mode === "auto"
+      ? allow.length
+        ? tr("It can run with nobody there and use {tools}.", {
+            tools: allow.join(", "),
+          })
+        : tr("It can run with nobody there.")
+      : tr("It will wait for you to press Run now.");
+  return {
+    title: tr("Schedule {name} · {when}?", { name, when }),
+    // One line: the window shows a line break as a visible mark.
+    details: what + " " + tr("Nothing is scheduled unless you allow it."),
+    yes: tr("Allow"),
+    no: tr("Don’t schedule"),
+  };
+}
+
 // What to do with a schedule whose time (or event) has come. `due` is that
 // time; `plan` is the procedure as it is now (null when it is gone).
 // Acts: "none", "run", "wait" (for the person's Run now), "missed" (shown,
@@ -326,6 +362,8 @@ module.exports = {
   latestDue,
   classify,
   approvalOf,
+  needsReview,
+  reviewAsk,
   decide,
   powerOk,
   batteryLevel,

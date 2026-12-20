@@ -1361,6 +1361,15 @@ const korean = {
   "Open {place}?": "{place}을(를) 열까요?",
   // Schedules (Phase 7D).
   "New schedule": "새 예약",
+  // Schedule approval in the review window (A1, Q28 b).
+  "Schedule {name} · {when}?": "{name} · {when}(으)로 예약할까요?",
+  "It can run with nobody there and use {tools}.":
+    "아무도 없을 때 실행되며 {tools}을(를) 사용할 수 있습니다.",
+  "It can run with nobody there.": "아무도 없을 때 실행될 수 있습니다.",
+  "Nothing is scheduled unless you allow it.":
+    "허용하지 않으면 아무것도 예약되지 않습니다.",
+  "Don’t schedule": "예약하지 않기",
+  "Not scheduled.": "예약하지 않았습니다.",
   Schedule: "예약",
   Schedules: "예약",
   "Run now": "지금 실행",
@@ -2985,6 +2994,15 @@ const simplifiedChinese = {
   // Schedules (Phase 7D).
   "New schedule": "新计划",
   Schedule: "计划",
+  // Schedule approval in the review window (A1, Q28 b).
+  "Schedule {name} · {when}?": "计划 {name} · {when}？",
+  "It can run with nobody there and use {tools}.":
+    "它可以在无人时运行，并使用 {tools}。",
+  "It can run with nobody there.": "它可以在无人时运行。",
+  "Nothing is scheduled unless you allow it.":
+    "除非你允许，否则不会计划任何内容。",
+  "Don’t schedule": "不计划",
+  "Not scheduled.": "未计划。",
   Schedules: "计划",
   "Run now": "立即运行",
   "Planning…": "正在规划…",
@@ -4593,6 +4611,15 @@ const traditionalChinese = {
   // Schedules (Phase 7D).
   "New schedule": "新排程",
   Schedule: "排程",
+  // Schedule approval in the review window (A1, Q28 b).
+  "Schedule {name} · {when}?": "排程 {name} · {when}？",
+  "It can run with nobody there and use {tools}.":
+    "它可以在無人時執行，並使用 {tools}。",
+  "It can run with nobody there.": "它可以在無人時執行。",
+  "Nothing is scheduled unless you allow it.":
+    "除非你允許，否則不會排程任何內容。",
+  "Don’t schedule": "不排程",
+  "Not scheduled.": "未排程。",
   Schedules: "排程",
   "Run now": "立即執行",
   "Planning…": "正在規劃…",

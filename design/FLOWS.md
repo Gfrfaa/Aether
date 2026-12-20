@@ -214,6 +214,7 @@ Open [the Windows pill](prototype.html#pill-idle) or pick any state in the catal
 | A playbook to run | Each time the person presses Run or types or says “run playbook <name>”. Not by voice: a click or the keys | The whole list in SkyFall’s own words | `ask-playbook` |
 | A new resolution, refresh rate or screen layout | After it’s made: keep it or it’s put back | The new and the old setting, and the countdown | `ask-keep-display` |
 | Delete stored data | Always. Not by voice | The collection and how many, never what’s in an entry | `ask-data-delete`, `ask-data-delete-all` |
+| Make a schedule that isn’t read-only | Always, here and never on the task sheet’s button. Not by voice | The name, when, and what it may do with nobody there | `ask-schedule` |
 
 | Answer | Then | Screen |
 | --- | --- | --- |

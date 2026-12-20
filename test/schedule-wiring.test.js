@@ -171,3 +171,60 @@ test("one store object serves checkpoints and schedules", (t) => {
   );
   assert.equal((source.match(/createStore\(/g) || []).length, 1);
 });
+
+// Q28 (b), slice A1: a schedule that isn't read-only opens the review
+// window; the task sheet never offers its Schedule button.
+function savedTidy(main) {
+  fs.writeFileSync(
+    path.join(main.directory, "workflows.json"),
+    JSON.stringify({ tidy: ["scroll down"] }),
+  );
+}
+
+test("a schedule that isn't read-only is approved in the review window, not the task sheet", async (t) => {
+  const main = loadMain(t, { platform: "win32", driver: desk() });
+  savedTidy(main);
+  main.command("schedule workflow tidy daily at 9:00");
+  await until(() => main.reviews.length === 1);
+  const [{ step }] = main.reviews;
+  assert.equal(step.action, "device");
+  assert.match(step.title, /^Schedule Workflow tidy · Every day at /);
+  assert.match(step.details, /wait for you to press Run now/);
+  assert.equal(step.yes, "Allow");
+  assert.equal(step.no, "Don’t schedule");
+  const store = main.inside.stored();
+  await until(() => store.list("schedules").length === 1);
+  const [record] = store.list("schedules");
+  assert.equal(record.procedure, "workflow:tidy");
+  assert.match(record.approval, /^[0-9a-f]{64}$/);
+  assert.equal(main.claude.requests.length, 0, "no model is asked");
+});
+
+test("the review window's no or time-out stores nothing, and a task act can't store it meanwhile", async (t) => {
+  let answer;
+  const main = loadMain(t, {
+    platform: "win32",
+    driver: desk(),
+    approve: () => new Promise((resolve) => (answer = resolve)),
+  });
+  savedTidy(main);
+  main.command("schedule workflow tidy daily at 9:00");
+  await until(() => answer);
+  // No Schedule button is offered, and the button's act stores nothing.
+  assert.equal(lastSheet(main)?.proposal ?? null, null);
+  assert.equal(main.inside.schedules().proposal(), null);
+  for (const act of ["schedule", "approve", "sched-run"])
+    main.send("task", act, "anything");
+  const store = main.inside.stored();
+  assert.deepEqual(store.list("schedules"), []);
+  answer(false);
+  await until(() => /Not scheduled/.test(JSON.stringify(lastEnd(main))));
+  assert.deepEqual(store.list("schedules"), []);
+});
+
+test("a read-only schedule opens no review window", (t) => {
+  const main = loadMain(t, { platform: "win32", driver: desk() });
+  main.command("schedule battery check daily at 9:00");
+  assert.equal(main.reviews.length, 0);
+  assert.ok(lastSheet(main).proposal);
+});

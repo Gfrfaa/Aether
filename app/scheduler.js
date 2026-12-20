@@ -7,6 +7,7 @@ const {
   latestDue,
   classify,
   approvalOf,
+  needsReview,
   decide,
   powerOk,
   batteryLevel,
@@ -25,6 +26,13 @@ const {
 // read-only, Tier 1 and named Tier 2 background tools. Everything else waits
 // for the person's Run now, which hands the procedure back to main.js to run
 // as the person's own request, with every review it always has.
+//
+// Where it is approved (Q28 b, slice A1): a schedule whose tools only read
+// is approved with the task sheet's Schedule button (approve). Any other is
+// approved only in the review window (confirm), apart from the bar: the
+// task sheet is never offered it, approve() refuses it, and only exactly
+// `true` from the window's own answer stores it. A time-out or a closed
+// window is a no.
 
 const timed = new Set(["once", "daily", "weekly"]);
 const MAX_WAIT = 6 * 3600e3;
@@ -189,8 +197,43 @@ function createScheduler({
   }
 
   function proposalNow() {
-    if (proposal && now() > proposal.expires) proposal = null;
+    if (proposal && now() > proposal.expires) {
+      proposal = null;
+      asking = null;
+    }
     return proposal;
+  }
+  // The proposal shown in the review window right now, if any.
+  let asking = null;
+  // Stores what was shown, once its hash still matches the procedure now.
+  function keep(shown) {
+    const current = plan(shown.procedure);
+    if (
+      !current ||
+      approvalOf(current, shown.allow, registry) !== shown.approval ||
+      needsReview(current, registry) !== shown.review ||
+      shown.allow.some((name) => {
+        const named = registry.get(name);
+        return named?.tier !== "2" || named.noAllow === true;
+      })
+    ) {
+      safely(changed);
+      return { ok: false, reason: "changed" };
+    }
+    const added = store.add("schedules", {
+      procedure: shown.procedure,
+      repeat: shown.repeat,
+      at: shown.at,
+      enabled: true,
+      late: shown.late,
+      approval: shown.approval,
+      allow: [...shown.allow],
+    });
+    arm();
+    safely(changed);
+    return added.ok
+      ? { ok: true, id: added.id }
+      : { ok: false, reason: added.reason };
   }
   function shape(parsed) {
     return (
@@ -236,46 +279,61 @@ function createScheduler({
         late: parsed.late,
         allow: Object.freeze(allow),
         approval: approvalOf(current, allow, registry),
+        review: needsReview(current, registry),
         mode,
         reason,
         expires: now() + PROPOSAL_MS,
       });
+      asking = null;
       safely(changed);
       return { ok: true, proposal };
     },
-    proposal: proposalNow,
-    // The person's Schedule button on what was shown back.
+    // What the task sheet shows: only a read-only proposal, the one its
+    // Schedule button may approve.
+    proposal() {
+      const shown = proposalNow();
+      return shown && !shown.review ? shown : null;
+    },
+    // The person's Schedule button on what was shown back in the task sheet.
+    // Never for a proposal that needs the review window.
     approve(id) {
       const shown = proposalNow();
       if (!shown || typeof id !== "string" || shown.id !== id)
         return { ok: false, reason: proposal ? "other" : "expired" };
+      if (shown.review) return { ok: false, reason: "review" };
       proposal = null;
-      const current = plan(shown.procedure);
-      if (
-        !current ||
-        approvalOf(current, shown.allow, registry) !== shown.approval
-      ) {
-        safely(changed);
-        return { ok: false, reason: "changed" };
+      return keep(shown);
+    },
+    // A proposal that needs the review window: `review(proposal)` shows it
+    // there and resolves to the person's answer. Only exactly true stores
+    // it; anything else, a throw or a time-out forgets it. One at a time.
+    async confirm(id, review) {
+      const shown = proposalNow();
+      if (!shown || typeof id !== "string" || shown.id !== id)
+        return { ok: false, reason: proposal ? "other" : "expired" };
+      if (!shown.review || asking || typeof review !== "function")
+        return { ok: false, reason: "other" };
+      asking = shown;
+      let answer = false;
+      try {
+        answer = await review(shown);
+      } catch {
+        answer = false;
       }
-      const added = store.add("schedules", {
-        procedure: shown.procedure,
-        repeat: shown.repeat,
-        at: shown.at,
-        enabled: true,
-        late: shown.late,
-        approval: shown.approval,
-        allow: [...shown.allow],
-      });
-      arm();
-      safely(changed);
-      return added.ok
-        ? { ok: true, id: added.id }
-        : { ok: false, reason: added.reason };
+      const still = proposalNow() === shown && asking === shown;
+      if (asking === shown) asking = null;
+      if (!still) return { ok: false, reason: proposal ? "other" : "expired" };
+      proposal = null;
+      if (answer !== true) {
+        safely(changed);
+        return { ok: false, reason: "no" };
+      }
+      return keep(shown);
     },
     decline(id) {
       if (!proposal || proposal.id !== id) return { ok: false };
       proposal = null;
+      asking = null;
       safely(changed);
       return { ok: true };
     },
