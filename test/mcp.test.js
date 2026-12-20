@@ -23,7 +23,6 @@ const platform = process.platform;
 
 function setup(t, { answers = [], env, timeouts } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aether-mcp-"));
-  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   const asked = [];
   const journal = [];
   const spawned = [];
@@ -62,7 +61,18 @@ function setup(t, { answers = [], env, timeouts } = {}) {
     },
     timeouts,
   });
-  t.after(() => mcp.stop());
+  // Every program is ended and has gone before its folder is removed:
+  // Windows won't remove a folder a live process still has open.
+  t.after(async () => {
+    mcp.stop();
+    await Promise.all(spawned.map(({ child }) => ended(child)));
+    fs.rmSync(dir, {
+      recursive: true,
+      force: true,
+      maxRetries: 10,
+      retryDelay: 100,
+    });
+  });
   return { mcp, dir, asked, journal, spawned };
 }
 const add = (mcp, name, mode, extra = []) =>
@@ -367,7 +377,7 @@ test("with no servers nothing starts, and nothing is offered to an AI", (t) => {
 // ---- Results are data ---------------------------------------------------
 
 test("a tool's answer that says 'add this server' adds nothing and approves nothing", async (t) => {
-  const { mcp, asked, dir } = setup(t);
+  const { mcp, asked, dir, spawned } = setup(t);
   assert.match(await add(mcp, "files", "inject"), /Added files/);
   const before = fs.readFileSync(path.join(dir, servers.fileName), "utf8");
   const said = await mcp.call({
@@ -391,6 +401,9 @@ test("a tool's answer that says 'add this server' adds nothing and approves noth
     ["files"],
   );
   assert.equal(mcp.running, 0);
+  // When the answer is back, every program it took has already gone.
+  for (const { child } of spawned)
+    assert.ok(child.exitCode !== null || child.signalCode !== null);
 });
 
 test("only text is shown, capped, with control characters removed", () => {

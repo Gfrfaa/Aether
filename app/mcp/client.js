@@ -166,6 +166,13 @@ function connect({
     end(new McpError("start", "The program couldn’t start.")),
   );
   child.on?.("exit", () => end());
+  // Settles once the program has really gone (or never started), so a
+  // caller can wait for its folder and files to be let go of (Windows).
+  const exited = new Promise((resolve) => {
+    if (typeof child.on !== "function") return resolve();
+    child.on("exit", () => resolve());
+    child.on("error", () => resolve());
+  });
   child.on?.("close", () => end());
 
   function request(method, params, ms, signal) {
@@ -252,6 +259,7 @@ function connect({
     list,
     call,
     close: () => end(new McpError("stopped", "Stopped.")),
+    exited,
     get ended() {
       return !!ended;
     },
@@ -265,7 +273,14 @@ function failed(error) {
   const no = async () => {
     throw error;
   };
-  return { initialize: no, list: no, call: no, close() {}, ended: true };
+  return {
+    initialize: no,
+    list: no,
+    call: no,
+    close() {},
+    exited: Promise.resolve(),
+    ended: true,
+  };
 }
 
 // A tool's answer as plain words for the person: only text content, with
