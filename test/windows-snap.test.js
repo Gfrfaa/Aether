@@ -160,3 +160,26 @@ test("when a panel fills a narrow work area it fits even without a margin", () =
   });
   assert.deepEqual(resize(compact), { ...compact, x: 103, y: 507 });
 });
+
+test("a drop that only changes the size still resizes the window", () => {
+  const short = {
+    bounds: { x: -1280, y: 0, width: 1280, height: 600 },
+    workArea: { x: -1280, y: 0, width: 1280, height: 600 },
+  };
+  const { drag, resize, writes, bar } = setup(short);
+  resize({ width: 352, height: 900 });
+  const before = writes.length;
+  drag(-1000, 7);
+  assert.equal(writes.length, before + 1);
+  assert.deepEqual(bar.getBounds(), {
+    x: -1000,
+    y: 7,
+    width: 352,
+    height: 576,
+  });
+  // No repeated snap on resize, and the pill comes back at the same place.
+  resize({ width: 352, height: 576 });
+  assert.equal(writes.length, before + 1);
+  assert.deepEqual(resize(compact), { ...compact, x: -944, y: 7 });
+  assert.equal(writes.length, before + 1);
+});

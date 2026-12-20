@@ -10,7 +10,13 @@ function snapOnRelease(bar, screen, layout) {
     dragging = false;
     const current = bar.getBounds();
     const next = layout.snap(screen, current);
-    if (next.x !== current.x || next.y !== current.y) bar.setBounds(next);
+    if (
+      next.x !== current.x ||
+      next.y !== current.y ||
+      next.width !== current.width ||
+      next.height !== current.height
+    )
+      bar.setBounds(next);
   });
 }
 
