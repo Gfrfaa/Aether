@@ -458,3 +458,82 @@ test("an AI's undo in a task that read outside text asks too", async () => {
   assert.equal(undone.outcome, "undone");
   assert.equal(helper.values.volume, 70);
 });
+
+// Mutation proof (docs/overnight/DM2-MUTATIONS.md): each test below failed
+// against one deliberate break of the code it names.
+
+test("the values said and kept for undo are the ones Windows read back (DEVICE-10)", async () => {
+  const { helper, changes } = setup();
+  // Windows steps the volume: asked 41, it reports 40.
+  const plain = helper.change.bind(helper);
+  helper.change = async (kind, value) => {
+    const result = await plain(kind, value === 41 ? 40 : value);
+    return result;
+  };
+  const result = await changes.run(
+    { tool: "sound.set_volume", args: { level: 41 } },
+    owner,
+  );
+  assert.equal(result.text, "The volume is now 40%. It was 70%.");
+  // Undo still knows the value Windows reported, so it puts 70 back.
+  const undone = await changes.undo();
+  assert.equal(undone.outcome, "undone");
+  assert.equal(helper.values.volume, 70);
+});
+
+test("undo runs once, then there is nothing to undo (DEVICE-13)", async () => {
+  const { changes } = setup();
+  await changes.run({ tool: "sound.set_volume", args: { level: 30 } }, owner);
+  assert.equal((await changes.undo()).outcome, "undone");
+  assert.deepEqual(await changes.undo(), {
+    text: "There’s no change of SkyFall’s to undo.",
+    outcome: "refused",
+  });
+});
+
+test("a tool the registry doesn't call tier 1, or a page off the fixed list, never runs (DEVICE-8, DEVICE-12)", async () => {
+  const { createRegistry } = require("../app/tools/registry");
+  const builtin = require("../app/tools/builtin");
+  // A registry that says the volume is tier 2 and lets any page through.
+  const odd = createRegistry(
+    builtin.map((tool) =>
+      tool.name === "sound.set_volume"
+        ? { ...tool, tier: "2" }
+        : tool.name === "settings.open"
+          ? {
+              ...tool,
+              schema: {
+                page: {
+                  type: "string",
+                  enum: ["windowsdefender", ...tool.schema.page.enum],
+                  required: true,
+                },
+              },
+            }
+          : tool,
+    ),
+  );
+  const helper = fakeHelper();
+  const opened = [];
+  const changes = createChanges({
+    helper,
+    registry: odd,
+    openSettings: async (uri) => opened.push(uri),
+  });
+  assert.equal(
+    (await changes.run({ tool: "sound.set_volume", args: { level: 5 } }, owner))
+      .outcome,
+    "refused",
+  );
+  assert.equal(
+    (
+      await changes.run(
+        { tool: "settings.open", args: { page: "windowsdefender" } },
+        owner,
+      )
+    ).outcome,
+    "refused",
+  );
+  assert.deepEqual(helper.log.changes, []);
+  assert.deepEqual(opened, []);
+});

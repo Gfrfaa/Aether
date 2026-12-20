@@ -5,7 +5,7 @@
 // No process, file or network of its own: main hands it the helper, the
 // function that opens a Settings page and the journal.
 
-const { registry } = require("../tools/registry");
+const { registry: builtinRegistry } = require("../tools/registry");
 const { spoken } = require("../commands");
 
 const pages = require("./pages");
@@ -224,11 +224,14 @@ const identity = (text, values = {}) =>
 // opens one ms-settings: page. `journal(entry)` keeps one record in the local
 // store ({ tool, tier, outcome, undoable }); a journal that fails changes
 // nothing. The before and after values live in memory only, for one undo.
+// `registry` is the app's own; a test may hand in another to prove that a
+// tool it doesn't call tier 1 never runs.
 function createChanges({
   helper,
   openSettings,
   journal = () => {},
   tr = identity,
+  registry = builtinRegistry,
 }) {
   // The last change that can be undone: { tool, kind, before, after }.
   let last = null;

@@ -304,3 +304,60 @@ test(
     }
   },
 );
+
+// Mutation proof (docs/overnight/DM2-MUTATIONS.md): each test below failed
+// against one deliberate break of the code it names.
+
+test("the script's own request check holds exactly the fixed kinds (DEVICE-8)", () => {
+  for (const line of [
+    "$reads = 'sound', 'screen'",
+    "$levels = 'volume', 'brightness'",
+    "$switches = 'mute', 'micmute'",
+  ])
+    assert.ok(
+      script.split(/\r?\n/).some((row) => row.trim() === line),
+      line,
+    );
+});
+
+test("the script reads before, skips a value already as asked and reads back after (DEVICE-10)", () => {
+  const body = script.slice(script.indexOf("function Invoke-Change"));
+  const order = [
+    "if (Test-Elevated) { $answer.state = 'elevated'; return $answer }",
+    "$answer.before = Read-Value $kind",
+    "if ($answer.before -eq $value) { $answer.after = $answer.before; $answer.state = 'same'; return $answer }",
+    "if (Write-Value $kind $value) {",
+    "$answer.after = Read-Value $kind",
+  ];
+  let at = 0;
+  for (const step of order) {
+    const found = body.indexOf(step, at);
+    assert.ok(found > -1, step);
+    at = found + step.length;
+  }
+  // The answer's after value is only ever what Windows reads back.
+  assert.equal([...body.matchAll(/\$answer\.after = /g)].length, 2);
+});
+
+test("an elevation check that fails counts as elevated (DEVICE-14)", () => {
+  const body = script.slice(
+    script.indexOf("function Test-Elevated"),
+    script.indexOf("function Get-SoundLevel"),
+  );
+  assert.match(body, /\} catch \{ return \$true \}/);
+  assert.doesNotMatch(body, /return \$false/);
+});
+
+test("the change helper leaves after a minute without a change (DEVICE-14)", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const desk = bridge();
+  const pending = desk.changer.change("volume", 40);
+  desk.hello();
+  await turn();
+  desk.answer({ state: "done", before: 70, after: 40 });
+  await pending;
+  t.mock.timers.tick(59_999);
+  assert.notEqual(desk.children[0].killed, true, "still there before a minute");
+  t.mock.timers.tick(1);
+  assert.equal(desk.children[0].killed, true, "gone after a minute");
+});
