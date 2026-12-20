@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self' 'unsafe-inline'"
+    />
+    <title>SkyFall Settings</title>
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="ui.css" />
+    <link rel="stylesheet" href="bar.css" />
+  </head>
+  <body class="settings-window">
+    <!-- A minimal host for the Settings pages in their own window, until the
+         Windows renderer replaces it. The pages are app/settings.js. -->
+    <main id="bar" class="surface">
+      <button id="gear" type="button" hidden></button>
+      <section id="settings"></section>
+    </main>
+    <script src="i18n.js"></script>
+    <script src="ai.js"></script>
+    <script src="ui.js"></script>
+    <script src="settings-page.js"></script>
+    <script src="settings.js"></script>
+    <script src="settings-page-end.js"></script>
+  </body>
+</html>

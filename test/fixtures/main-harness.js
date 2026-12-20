@@ -325,6 +325,7 @@ function loadMain(
     "layout",
     "barLoaded",
     "settingsWindow",
+    "choose",
   ];
   const inside = names
     .map(
@@ -343,6 +344,7 @@ function loadMain(
       " now: () => ({ busy, voice, executing, live })," +
       " aim: () => aim," +
       " setOverlay: (window) => (overlay = window)," +
+      " setHotkey: (value) => (hotkey = value)," +
       " setVerify: (fn) => (verifyStep = fn)," +
       " setFacts: (fn) => (readFacts = fn)," +
       " setFactWait: (ms) => {" +
@@ -390,6 +392,9 @@ function loadMain(
     ipcMain,
     fromBar,
     invoke: (name, ...args) => handlers.get(name)(fromBar, ...args),
+    // The same, from another window or frame.
+    invokeAs: async (event, name, ...args) =>
+      handlers.get(name)(event, ...args),
     send: (name, ...args) => ipcMain.emit(name, fromBar, ...args),
     command: (input) => command(fromBar, input),
   };

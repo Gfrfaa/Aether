@@ -155,6 +155,7 @@ const exclusions = require("./exclusions");
 const frames = require("./frames");
 const { createRegistry, decide: resourcePolicy } = require("./resources");
 const uiState = require("./ui-state");
+const { SettingsWindow, calls: settingsCalls } = require("./settings-host");
 // Every helper SkyFall starts, owned where it starts, so quitting ends each
 // one (app/resources.js). Their own stops are safe to call twice: quit's
 // cleanup() below still calls most of them too.
@@ -559,8 +560,9 @@ async function pickAim() {
     typeof driver.foregroundBounds === "function" &&
     all.length > 1
   ) {
-    // The bar still has the keyboard: the window in front is SkyFall's own.
-    if (bar.isFocused()) throw Error(targetChanged);
+    // The bar or Settings has the keyboard: the window in front is
+    // SkyFall's own.
+    if (ownFocused()) throw Error(targetChanged);
     aim = { ...windowDisplay(all), foreground: true };
     return;
   }
@@ -1123,17 +1125,44 @@ function refreshSettings() {
   const data = settings();
   ui("prefs", data);
   setup?.send("prefs", data);
+  settingsWindow.send("prefs", data);
 }
 // Handlers answer only SkyFall's own bar and setup window, never a frame
 // inside them.
 const fromBar = (event) => fromWindow(event, bar);
 const ours = (event) => setup?.owns(event) || fromBar(event);
+// The Settings window on Windows (app/settings-host.js). Its page may make the
+// Settings calls and nothing else: no listening, commands, Stop, capture or
+// answers. Closing it changes nothing about a task or the bar.
+const settingsWindow = new SettingsWindow({
+  create: (options) => new BrowserWindow(options),
+  ipcMain,
+  screen,
+  prefs: () => settings(),
+  closed: settingsClosed,
+});
+// Who is recording new shortcut keys, while the shortcut is let go of.
+let shortcutRecorder = null;
+function settingsClosed() {
+  if (shortcutRecorder !== "settings") return;
+  shortcutRecorder = null;
+  hotkey?.resume();
+}
+const settingsCall = (name, event) =>
+  settingsCalls.includes(name) && settingsWindow.owns(event);
+// Not the bar or setup: only the Settings window, and only for its calls.
+function onlySettings(name, event) {
+  if (!settingsCall(name, event)) throw Error("Unknown window.");
+}
 function handle(name, fn) {
   setupHandler(name, (event, ...args) => {
-    if (!ours(event)) throw Error("Unknown window.");
+    if (!ours(event)) onlySettings(name, event);
     return fn(...args);
   });
 }
+// The window that has the keyboard is one of SkyFall's own: the bar, or the
+// Settings window. Input waits for neither.
+const ownFocused = () => bar.isFocused() || settingsWindow.focused();
 handle("set", change);
 // Level 3: Claude through the Claude Code installation on this computer.
 // Checking runs `claude --version` and `claude auth status` only. Local
@@ -1291,10 +1320,16 @@ handle("onDevice", (action) => {
   else if (action === "cancel") onDevice.cancel();
   return onDevice.state();
 });
-handle("shortcut", async (action, value) => {
-  if (action === "record") hotkey.pause();
-  else if (action === "cancel") hotkey.resume();
-  else if (action === "change") {
+setupHandler("shortcut", async (event, action, value) => {
+  if (!ours(event)) onlySettings("shortcut", event);
+  if (action === "record") {
+    shortcutRecorder = settingsWindow.owns(event) ? "settings" : "bar";
+    hotkey.pause();
+  } else if (action === "cancel") {
+    shortcutRecorder = null;
+    hotkey.resume();
+  } else if (action === "change") {
+    shortcutRecorder = null;
     const result = await changeShortcut(value);
     return result.error ? { ...result, keys: labels(value) } : result;
   }
@@ -1542,9 +1577,29 @@ function choose(id) {
   // Settings has boxes to type in, such as for a key. While SkyFall listens,
   // the bar would give the keyboard back to another app at the first sound.
   if (id === "settings" && voice) stop();
+  // On Windows, Settings has its own window, and the bar stays as it is. If
+  // the window can't be made, Settings opens in the bar as before.
+  if (
+    id === "settings" &&
+    process.platform === "win32" &&
+    !waylandOnly &&
+    openSettingsWindow()
+  )
+    return;
   show({ listen: false });
   if (id === "listen") ui("listen");
   if (id === "settings") ui("open", "main");
+}
+function openSettingsWindow(page = "main") {
+  // Closing it gives the keyboard back to the bar if the bar was open, with
+  // whatever was typed in it.
+  const returnTo = bar && !bar.isDestroyed() && bar.isVisible() ? bar : null;
+  try {
+    return settingsWindow.open(page, { returnTo });
+  } catch {
+    perf.record("settings.window.failed", 1);
+    return null;
+  }
 }
 // Opening the bar starts listening. Coming back to one that was only out of
 // the way, or opening it for something else, doesn't.
@@ -1854,11 +1909,7 @@ function arm() {
       }
       if (id !== monitor) return;
       if (bar.isDestroyed()) return disarm();
-      if (
-        (!ownPointer && moved(current)) ||
-        driver.typing() ||
-        bar.isFocused()
-      ) {
+      if ((!ownPointer && moved(current)) || driver.typing() || ownFocused()) {
         live?.interrupt();
         finish(tr("Paused. You took over."), "paused");
       }
@@ -2568,7 +2619,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
     const current = await cursor();
     if (reviewed && !ownPointer) last = current;
     if (token !== epoch) throw Error("Cancelled");
-    if (tookMouse(last, current) || bar.isFocused() || driver.typing())
+    if (tookMouse(last, current) || ownFocused() || driver.typing())
       throw Error("Paused · You took control");
     if (touching) keepOut("input");
     return current;
@@ -3187,7 +3238,7 @@ function connect() {
   }));
 }
 ipcMain.handle("settings", (event) => {
-  if (!ours(event)) throw Error("Unknown window.");
+  if (!ours(event)) onlySettings("settings", event);
   return settings();
 });
 const links = {
@@ -3832,6 +3883,7 @@ function cleanup() {
   quietly(() => whisper?.close());
   quietly(() => onDevice?.close());
   quietly(() => setup?.close());
+  quietly(() => settingsWindow.close({ quitting: true }));
 }
 if (relaunch) {
   app.relaunch({
@@ -3995,6 +4047,9 @@ else
     );
     screen.on("display-metrics-changed", displayChanged);
     screen.on("display-removed", displayChanged);
+    // A Settings window left on a display that went away comes back.
+    screen.on("display-removed", () => settingsWindow.fit());
+    screen.on("display-metrics-changed", () => settingsWindow.fit());
     screen.on("display-added", displayAdded);
     // A login launch waits in the tray; the shortcut and tray menu still work.
     bar.once("ready-to-show", () => {
@@ -4023,6 +4078,10 @@ function displayChanged(_, display, metrics) {
 function displayAdded(...event) {
   if (waylandOnly || aim) displayChanged(...event);
 }
+// Quitting closes Settings without waiting for its page.
+app.on("before-quit", () =>
+  quietly(() => settingsWindow.close({ quitting: true })),
+);
 app.on("will-quit", () => {
   // Every helper's stop is called here, in this tick: the process may end
   // before any promise settles.

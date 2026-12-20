@@ -409,9 +409,11 @@ SkyFall checks the Windows Shell notification state before the bar takes focus. 
 
 In the Windows app, type to switch from listening to a written request. The blue waveform follows microphone volume. Microphone and screen indicators show when their streams are open. Stop remains available while SkyFall works or waits for a decision. Only the separate review window accepts approval. You can close a streaming reply without stopping the request.
 
-The examples below also show planned features. A step count such as “2 of 3” appears only while SkyFall runs a set of steps whose length it knew before the first one, speaking uses sample playback, and Settings still opens inside the bar until the dedicated window is connected.
+The examples below also show planned features. A step count such as “2 of 3” appears only while SkyFall runs a set of steps whose length it knew before the first one, and speaking uses sample playback.
 
 The pill draws from one state the main process works out ([ui-state.js](app/ui-state.js)) and sends on its own `state` channel. The bar can only receive it: its preload drops any value of the wrong shape, and nothing the bar sends can set a state or approve anything ([BAR-5](#rules-4)). When the bar’s page loads or reloads, it gets the current state at once.
+
+**Settings has its own window on Windows.** The tray’s **Settings** and the jump list’s Settings open it on its first page. Opening it again brings the same window forward, never a second one. It has the same pages and makes the same changes as Settings in the bar, which the gear still opens. It can’t listen, start or stop a request, look at the screen or answer a question. Opening it ends listening first, as Settings in the bar does, so the first sound can’t give the keyboard to another app while you type a key. Otherwise opening or closing it leaves the bar and a request as they were, and if the window can’t be made, Settings opens in the bar. While it has the keyboard, SkyFall sends no input, as when you click the bar ([taking over](#stopping-and-taking-over)). Closing it gives the keyboard back to the bar if the bar was open, with what you typed still there. If you were choosing new shortcut keys, the old shortcut works again. If its display goes away, it moves to the middle of the main one. Quitting SkyFall closes it. [settings-host.js](app/settings-host.js) owns the window and [settings-preload.js](app/settings-preload.js) lists what its page can do. Its page, [settings.html](app/settings.html), is a minimal host for the pages in [settings.js](app/settings.js) until the Windows design replaces it.
 
 <table>
 <tr>
@@ -1152,6 +1154,7 @@ Opensky is an [Electron](https://www.electronjs.org) app in plain JavaScript. Th
 flowchart LR
   subgraph W["Windows. They show and report"]
     bar["Bar and settings"]
+    settingsWin["Settings window, Windows"]
     review["Question"]
     overlay["Marks and pointer"]
     setup["Setup and practice"]
@@ -1169,6 +1172,7 @@ flowchart LR
     model["Private AI"]
   end
   bar <--> main
+  settingsWin <--> main
   setup <--> main
   menu <--> main
   main --> overlay
@@ -1199,7 +1203,7 @@ flowchart LR
 | Keeping track of a task | [task.js](app/task.js), [verify.js](app/verify.js), [recovery.js](app/recovery.js) |
 | Leaving things alone and stopping | [exclusions.js](app/exclusions.js), [emergency.js](app/emergency.js) |
 | Screens and pictures | [displays.js](app/displays.js), [frames.js](app/frames.js) |
-| Housekeeping | [resources.js](app/resources.js), [ui-state.js](app/ui-state.js), [ipc-guard.js](app/ipc-guard.js), [atomic-file.js](app/atomic-file.js), [migrate.js](app/migrate.js), [perf.js](app/perf.js) |
+| Housekeeping | [resources.js](app/resources.js), [ui-state.js](app/ui-state.js), [ipc-guard.js](app/ipc-guard.js), [settings-host.js](app/settings-host.js), [atomic-file.js](app/atomic-file.js), [migrate.js](app/migrate.js), [perf.js](app/perf.js) |
 | API keys and your own server | [chat-completions.js](app/chat-completions.js) and [chat-stream.js](app/chat-stream.js) are shared. Then [openai.js](app/openai.js), also for Google without live, [openrouter.js](app/openrouter.js), [vercel.js](app/vercel.js), also for your own server, [deepseek.js](app/deepseek.js), [trustedrouter.js](app/trustedrouter.js) |
 | Live conversations | [gemini.js](app/gemini.js), [gemini-wire.js](app/gemini-wire.js), [realtime.js](app/realtime.js), [minicpm.js](app/minicpm.js) |
 | Private AI, Ollama and Studio | [local-vision.js](app/local-vision.js) |

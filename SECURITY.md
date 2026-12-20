@@ -205,8 +205,11 @@ Every SkyFall window is sandboxed, keeps context isolation and has its own prelo
 | Question | [review-preload.js](app/controls/review-preload.js) | Its own answer, from a real key or click | The proposal |
 | Setup | [setup-preload.js](app/setup-preload.js) | Its steps and the setup calls | `setup` |
 | Menu | [menu-preload.js](app/menu-preload.js) | The item chosen and its height | `menu:items` |
+| Settings, Windows | [settings-preload.js](app/settings-preload.js) | The Settings calls (the bar’s, without `voice`) and `settings:close` | `ui` with `prefs` or `open` only |
 
 **`state` is receive only.** The main process sends the interface state ([ui-state.js](app/ui-state.js)) to the bar’s page and to no other window. The preload passes on only a value of the expected shape: a known state, short text, a step count within its total, known recovery choices and nothing else. The main process has no handler for a `state`, `approve` or `approval` message from any window. See [state channel tests](test/state-channel.test.js).
+
+**The Settings window** ([settings-host.js](app/settings-host.js)) is a separate sandboxed window on Windows. The main process accepts from it only the Settings calls, and only from its own top frame: never `voice`, a command, Stop, audio, a capture result, an answer or the setup and key calls. It never receives the interface state. It denies new windows, navigation and embedded pages. While it has the keyboard, SkyFall sends no input. Closing it changes nothing about a request or listening; quitting destroys it without waiting for its page. See [Settings window tests](test/settings-host.test.js).
 
 ## What setup downloads
 
