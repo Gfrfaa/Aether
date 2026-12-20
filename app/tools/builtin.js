@@ -141,4 +141,75 @@ const device = deviceKinds.map((kind) => ({
   schema: {},
 }));
 
-module.exports = [...desktop, ...workflow, ...device];
+// Tier 1 changes (DM2), served by the change helper in
+// app/controls/device-change.js and app/device/changes.js. Each takes one
+// typed value at most: a whole number 0 to 100, true or false, or a Settings
+// page from a fixed list. Lane background: none of them sends input. Undo is
+// the same tool with the value Windows reported before; locking and opening
+// a page have none. Settings Windows gives no supported way to change open
+// their page instead (QUESTIONS.md Q7).
+const settingsPages = Object.keys(require("../device/pages"));
+const change = (name, schema, verify, undo) => ({
+  name,
+  tier: "1",
+  lane: "background",
+  verify,
+  undo,
+  schema,
+});
+const level = { type: "integer", min: 0, max: 100, required: true };
+const on = { type: "boolean", required: true };
+const changes = [
+  change(
+    "sound.set_volume",
+    { level },
+    "app/controls/device-change.js: the volume read back",
+    { tool: "sound.set_volume" },
+  ),
+  change(
+    "sound.set_mute",
+    { on },
+    "app/controls/device-change.js: the mute read back",
+    { tool: "sound.set_mute" },
+  ),
+  change(
+    "sound.set_mic_mute",
+    { on },
+    "app/controls/device-change.js: the microphone mute read back",
+    { tool: "sound.set_mic_mute" },
+  ),
+  change(
+    "display.set_brightness",
+    { level },
+    "app/controls/device-change.js: the brightness read back",
+    { tool: "display.set_brightness" },
+  ),
+  // Locking takes the whole desktop, so it never runs beside another task:
+  // lane input makes a background one wait for the person (QUEUE-3).
+  {
+    ...change(
+      "session.lock",
+      {},
+      "app/controls/device-change.js: Windows says it locked",
+      {
+        reason:
+          "You unlock it by signing in; SkyFall never touches the sign-in screen",
+      },
+    ),
+    lane: "input",
+  },
+  change(
+    "changes.undo",
+    {},
+    "app/controls/device-change.js: the value read back",
+    { reason: "It is the undo; the change before it is already forgotten" },
+  ),
+  change(
+    "settings.open",
+    { page: { type: "string", enum: settingsPages, required: true } },
+    "none: Windows opens the page",
+    { reason: "Close the Settings window" },
+  ),
+];
+
+module.exports = [...desktop, ...workflow, ...device, ...changes];

@@ -1027,6 +1027,59 @@ const korean = {
     "배터리가 많이 닳았습니다. 원래 용량의 {percent}%를 유지합니다.",
   "Windows has been running for {time} since it last started.":
     "Windows가 마지막으로 시작된 후 {time} 동안 실행 중입니다.",
+  "SkyFall changes device settings on Windows only.":
+    "SkyFall은 Windows에서만 기기 설정을 바꿉니다.",
+  "SkyFall is running as administrator, so it changes nothing on this computer. Start it normally and ask again.":
+    "SkyFall이 관리자 권한으로 실행 중이라 이 컴퓨터에서 아무것도 바꾸지 않습니다. 일반 방식으로 시작한 뒤 다시 요청하세요.",
+  "Your computer is locked.": "컴퓨터를 잠갔습니다.",
+  "Windows didn’t lock the computer.": "Windows가 컴퓨터를 잠그지 않았습니다.",
+  "Windows doesn’t report a sound device to change.":
+    "Windows가 바꿀 수 있는 사운드 장치를 알려 주지 않습니다.",
+  "Windows doesn’t report a microphone to change.":
+    "Windows가 바꿀 수 있는 마이크를 알려 주지 않습니다.",
+  "Windows doesn’t let SkyFall change this screen’s brightness. Use the screen’s own buttons or Settings › System › Display.":
+    "Windows가 SkyFall이 이 화면의 밝기를 바꾸도록 허용하지 않습니다. 화면의 버튼이나 설정 › 시스템 › 디스플레이를 사용하세요.",
+  "Windows didn’t make that change. SkyFall didn’t try again.":
+    "Windows가 그 변경을 하지 않았습니다. SkyFall은 다시 시도하지 않았습니다.",
+  "The volume is already {after}%.": "볼륨이 이미 {after}%입니다.",
+  "The volume is now {after}%. It was {before}%.":
+    "볼륨이 이제 {after}%입니다. 이전에는 {before}%였습니다.",
+  "The screen brightness is already {after}%.":
+    "화면 밝기가 이미 {after}%입니다.",
+  "The screen brightness is now {after}%. It was {before}%.":
+    "화면 밝기가 이제 {after}%입니다. 이전에는 {before}%였습니다.",
+  "The sound is already muted.": "소리가 이미 음소거되어 있습니다.",
+  "The sound is muted.": "소리를 음소거했습니다.",
+  "The sound is already on.": "소리가 이미 켜져 있습니다.",
+  "The sound is on again.": "소리를 다시 켰습니다.",
+  "Your microphone is already muted.": "마이크가 이미 음소거되어 있습니다.",
+  "Your microphone is muted.": "마이크를 음소거했습니다.",
+  "Your microphone is already on.": "마이크가 이미 켜져 있습니다.",
+  "Your microphone is on again.": "마이크를 다시 켰습니다.",
+  "SkyFall can’t open that page.": "SkyFall은 그 페이지를 열 수 없습니다.",
+  "Windows didn’t open Settings. SkyFall didn’t try again.":
+    "Windows가 설정을 열지 않았습니다. SkyFall은 다시 시도하지 않았습니다.",
+  "Settings is open at {place}.": "설정에서 {place}을(를) 열었습니다.",
+  "That is not a change SkyFall can make.":
+    "SkyFall이 할 수 있는 변경이 아닙니다.",
+  "{what} has no supported way for SkyFall to change it.":
+    "{what}은(는) SkyFall이 바꿀 수 있는 지원되는 방법이 없습니다.",
+  "Change it there.": "거기에서 바꾸세요.",
+  "There’s no change of SkyFall’s to undo.":
+    "되돌릴 SkyFall의 변경이 없습니다.",
+  "That was changed again since, so SkyFall left it as it is.":
+    "그 뒤에 다시 바뀌었기 때문에 SkyFall은 그대로 두었습니다.",
+  "Put back.": "되돌렸습니다.",
+  "Set the volume to {level}%?": "볼륨을 {level}%로 설정할까요?",
+  "Set the screen brightness to {level}%?":
+    "화면 밝기를 {level}%로 설정할까요?",
+  "Mute the sound?": "소리를 음소거할까요?",
+  "Turn the sound on?": "소리를 켤까요?",
+  "Mute your microphone?": "마이크를 음소거할까요?",
+  "Turn your microphone on?": "마이크를 켤까요?",
+  "Lock your computer?": "컴퓨터를 잠글까요?",
+  "Undo SkyFall’s last change?": "SkyFall의 마지막 변경을 되돌릴까요?",
+  "Open {place}?": "{place}을(를) 열까요?",
 };
 
 const simplifiedChinese = {
@@ -2043,6 +2096,55 @@ const simplifiedChinese = {
     "电池损耗严重：容量为原始容量的 {percent}%。",
   "Windows has been running for {time} since it last started.":
     "Windows 自上次启动以来已运行 {time}。",
+  "SkyFall changes device settings on Windows only.":
+    "SkyFall 只在 Windows 上更改设备设置。",
+  "SkyFall is running as administrator, so it changes nothing on this computer. Start it normally and ask again.":
+    "SkyFall 正以管理员身份运行，因此不会更改这台电脑上的任何设置。请正常启动后再试一次。",
+  "Your computer is locked.": "电脑已锁定。",
+  "Windows didn’t lock the computer.": "Windows 没有锁定电脑。",
+  "Windows doesn’t report a sound device to change.":
+    "Windows 没有报告可更改的声音设备。",
+  "Windows doesn’t report a microphone to change.":
+    "Windows 没有报告可更改的麦克风。",
+  "Windows doesn’t let SkyFall change this screen’s brightness. Use the screen’s own buttons or Settings › System › Display.":
+    "Windows 不允许 SkyFall 更改此屏幕的亮度。请使用屏幕自带的按钮，或前往 设置 › 系统 › 屏幕。",
+  "Windows didn’t make that change. SkyFall didn’t try again.":
+    "Windows 没有完成这项更改。SkyFall 没有再试。",
+  "The volume is already {after}%.": "音量已经是 {after}%。",
+  "The volume is now {after}%. It was {before}%.":
+    "音量现在是 {after}%，之前是 {before}%。",
+  "The screen brightness is already {after}%.": "屏幕亮度已经是 {after}%。",
+  "The screen brightness is now {after}%. It was {before}%.":
+    "屏幕亮度现在是 {after}%，之前是 {before}%。",
+  "The sound is already muted.": "声音已经静音。",
+  "The sound is muted.": "声音已静音。",
+  "The sound is already on.": "声音已经打开。",
+  "The sound is on again.": "声音已重新打开。",
+  "Your microphone is already muted.": "麦克风已经静音。",
+  "Your microphone is muted.": "麦克风已静音。",
+  "Your microphone is already on.": "麦克风已经打开。",
+  "Your microphone is on again.": "麦克风已重新打开。",
+  "SkyFall can’t open that page.": "SkyFall 无法打开该页面。",
+  "Windows didn’t open Settings. SkyFall didn’t try again.":
+    "Windows 没有打开设置。SkyFall 没有再试。",
+  "Settings is open at {place}.": "已在设置中打开 {place}。",
+  "That is not a change SkyFall can make.": "这不是 SkyFall 可以进行的更改。",
+  "{what} has no supported way for SkyFall to change it.":
+    "{what} 没有可供 SkyFall 更改的受支持方式。",
+  "Change it there.": "请在那里更改。",
+  "There’s no change of SkyFall’s to undo.": "没有可撤销的 SkyFall 更改。",
+  "That was changed again since, so SkyFall left it as it is.":
+    "之后它又被更改过，所以 SkyFall 保持原样。",
+  "Put back.": "已恢复。",
+  "Set the volume to {level}%?": "将音量设为 {level}%？",
+  "Set the screen brightness to {level}%?": "将屏幕亮度设为 {level}%？",
+  "Mute the sound?": "将声音静音？",
+  "Turn the sound on?": "打开声音？",
+  "Mute your microphone?": "将麦克风静音？",
+  "Turn your microphone on?": "打开麦克风？",
+  "Lock your computer?": "锁定电脑？",
+  "Undo SkyFall’s last change?": "撤销 SkyFall 的上一次更改？",
+  "Open {place}?": "打开 {place}？",
 };
 
 const traditionalChinese = {
@@ -3060,6 +3162,55 @@ const traditionalChinese = {
     "電池耗損嚴重：容量為原始容量的 {percent}%。",
   "Windows has been running for {time} since it last started.":
     "Windows 自上次啟動以來已執行 {time}。",
+  "SkyFall changes device settings on Windows only.":
+    "SkyFall 只在 Windows 上變更裝置設定。",
+  "SkyFall is running as administrator, so it changes nothing on this computer. Start it normally and ask again.":
+    "SkyFall 正以系統管理員身分執行，因此不會變更這台電腦上的任何設定。請正常啟動後再試一次。",
+  "Your computer is locked.": "電腦已鎖定。",
+  "Windows didn’t lock the computer.": "Windows 沒有鎖定電腦。",
+  "Windows doesn’t report a sound device to change.":
+    "Windows 沒有回報可變更的音效裝置。",
+  "Windows doesn’t report a microphone to change.":
+    "Windows 沒有回報可變更的麥克風。",
+  "Windows doesn’t let SkyFall change this screen’s brightness. Use the screen’s own buttons or Settings › System › Display.":
+    "Windows 不允許 SkyFall 變更此螢幕的亮度。請使用螢幕本身的按鈕，或前往 設定 › 系統 › 顯示器。",
+  "Windows didn’t make that change. SkyFall didn’t try again.":
+    "Windows 沒有完成這項變更。SkyFall 沒有再試。",
+  "The volume is already {after}%.": "音量已經是 {after}%。",
+  "The volume is now {after}%. It was {before}%.":
+    "音量現在是 {after}%，之前是 {before}%。",
+  "The screen brightness is already {after}%.": "螢幕亮度已經是 {after}%。",
+  "The screen brightness is now {after}%. It was {before}%.":
+    "螢幕亮度現在是 {after}%，之前是 {before}%。",
+  "The sound is already muted.": "聲音已經靜音。",
+  "The sound is muted.": "聲音已靜音。",
+  "The sound is already on.": "聲音已經開啟。",
+  "The sound is on again.": "聲音已重新開啟。",
+  "Your microphone is already muted.": "麥克風已經靜音。",
+  "Your microphone is muted.": "麥克風已靜音。",
+  "Your microphone is already on.": "麥克風已經開啟。",
+  "Your microphone is on again.": "麥克風已重新開啟。",
+  "SkyFall can’t open that page.": "SkyFall 無法開啟該頁面。",
+  "Windows didn’t open Settings. SkyFall didn’t try again.":
+    "Windows 沒有開啟設定。SkyFall 沒有再試。",
+  "Settings is open at {place}.": "已在設定中開啟 {place}。",
+  "That is not a change SkyFall can make.": "這不是 SkyFall 可以進行的變更。",
+  "{what} has no supported way for SkyFall to change it.":
+    "{what} 沒有可供 SkyFall 變更的受支援方式。",
+  "Change it there.": "請在那裡變更。",
+  "There’s no change of SkyFall’s to undo.": "沒有可復原的 SkyFall 變更。",
+  "That was changed again since, so SkyFall left it as it is.":
+    "之後它又被變更過，所以 SkyFall 保持原樣。",
+  "Put back.": "已還原。",
+  "Set the volume to {level}%?": "將音量設為 {level}%？",
+  "Set the screen brightness to {level}%?": "將螢幕亮度設為 {level}%？",
+  "Mute the sound?": "將聲音靜音？",
+  "Turn the sound on?": "開啟聲音？",
+  "Mute your microphone?": "將麥克風靜音？",
+  "Turn your microphone on?": "開啟麥克風？",
+  "Lock your computer?": "鎖定電腦？",
+  "Undo SkyFall’s last change?": "復原 SkyFall 的上一次變更？",
+  "Open {place}?": "開啟 {place}？",
 };
 
 const translations = {

@@ -367,10 +367,21 @@ function factsData(kind, value) {
 // it doesn't answer within `timeout` ms is null and the helper, which is then
 // stuck, is ended; the next question starts a fresh one. One that can't start
 // twice isn't started again until close().
-function createDevice(
-  start = process.platform === "win32" && spawn,
-  { timeout = 10_000, idle = 60_000, startup = 30_000, waiting = 8 } = {},
-) {
+//
+// `protocol` names the helper's constant `script`, the reply field that
+// carries an answer, `line(job)` (the only text ever written to the helper,
+// or null to refuse the job) and `data(job, value)` (the checked answer, or
+// null). The read-only facts below and the Tier 1 changes in
+// ./device-change.js each use their own (DM2).
+function createClient(start, limits, protocol) {
+  const {
+    timeout = 10_000,
+    idle = 60_000,
+    startup = 30_000,
+    waiting = 8,
+  } = limits ?? {};
+  const { script: command, field } = protocol;
+  const answerKeys = [field, "id"].sort().join();
   let helper,
     count = 0,
     failures = 0;
@@ -434,7 +445,7 @@ function createDevice(
       const keys = Object.keys(reply).sort().join();
       if (
         !whole(reply.id, 0, most) ||
-        (keys !== "facts,id" && !(keys === "error,id" && reply.error === true))
+        (keys !== answerKeys && !(keys === "error,id" && reply.error === true))
       )
         return stop(current, "protocol");
       const { job } = current;
@@ -447,7 +458,7 @@ function createDevice(
       clearTimeout(job.timer);
       settle(
         job,
-        keys === "error,id" ? null : factsData(job.kind, reply.facts),
+        keys === "error,id" ? null : protocol.data(job, reply[field]),
       );
       rest(current);
       pump();
@@ -459,7 +470,7 @@ function createDevice(
     if (failures >= 2) return null;
     const current = { buffer: "", ready: false, job: null };
     try {
-      current.child = require("./windows").openHelper(start, script);
+      current.child = require("./windows").openHelper(start, command);
     } catch {
       failures++;
       return null;
@@ -491,7 +502,11 @@ function createDevice(
     const job = queue.shift();
     count = count >= most ? 1 : count + 1;
     job.id = count;
-    const line = requestLine({ id: job.id, kind: job.kind });
+    const line = protocol.line(job);
+    if (line === null) {
+      settle(job, null);
+      return pump();
+    }
     current.job = job;
     clearTimeout(current.idle);
     job.timer = setTimeout(() => stop(current, "timeout"), timeout);
@@ -502,17 +517,18 @@ function createDevice(
     }
   }
 
-  function read(kind, { signal } = {}) {
+  // `request` is checked by protocol.line() before it is queued and again
+  // when it is sent.
+  function ask(request, { signal } = {}) {
     if (
       !start ||
       signal?.aborted ||
-      typeof kind !== "string" ||
-      !deviceKinds.includes(kind) ||
+      protocol.line({ ...request, id: 1 }) === null ||
       queue.length >= waiting
     )
       return Promise.resolve(null);
     return new Promise((resolve) => {
-      const job = { kind, signal, resolve, done: false };
+      const job = { ...request, signal, resolve, done: false };
       job.abort = () => {
         settle(job, null, true);
         const at = queue.indexOf(job);
@@ -525,8 +541,7 @@ function createDevice(
   }
 
   return {
-    // The facts for one fixed kind, checked, or null when they can't be had.
-    read,
+    ask,
     // Ends a question in progress and the helper, and forgets failures. It's
     // called on the emergency stop and when SkyFall quits.
     close() {
@@ -537,4 +552,29 @@ function createDevice(
   };
 }
 
-module.exports = { createDevice, deviceKinds, requestLine, factsData, script };
+const readProtocol = {
+  script,
+  field: "facts",
+  line: (job) => requestLine({ id: job.id, kind: job.kind }),
+  data: (job, value) => factsData(job.kind, value),
+};
+function createDevice(start = process.platform === "win32" && spawn, limits) {
+  const client = createClient(start, limits, readProtocol);
+  return {
+    // The facts for one fixed kind, checked, or null when they can't be had.
+    read: (kind, options) =>
+      typeof kind === "string"
+        ? client.ask({ kind }, options)
+        : Promise.resolve(null),
+    close: client.close,
+  };
+}
+
+module.exports = {
+  createDevice,
+  createClient,
+  deviceKinds,
+  requestLine,
+  factsData,
+  script,
+};
