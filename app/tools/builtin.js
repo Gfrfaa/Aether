@@ -210,6 +210,76 @@ const changes = [
     "none: Windows opens the page",
     { reason: "Close the Settings window" },
   ),
+  // DM2b. Radios and the hotspot through Windows' WinRT interfaces, the
+  // power plan through powrprof, the display through user32's documented
+  // display calls, and a saved network through wlanapi. Where Windows gives
+  // no supported way, the page in `settings.open` opens instead.
+  change(
+    "network.set_wifi",
+    { on },
+    "app/controls/device-change.js: the Wi-Fi radio read back",
+    { tool: "network.set_wifi" },
+  ),
+  change(
+    "bluetooth.set_radio",
+    { on },
+    "app/controls/device-change.js: the Bluetooth radio read back",
+    { tool: "bluetooth.set_radio" },
+  ),
+  change(
+    "network.set_hotspot",
+    { on },
+    "app/controls/device-change.js: the hotspot read back",
+    { tool: "network.set_hotspot" },
+  ),
+  change(
+    "power.set_plan",
+    {
+      plan: {
+        type: "string",
+        enum: ["balanced", "performance", "saver"],
+        required: true,
+      },
+    },
+    "app/controls/device-change.js: the active plan read back",
+    { tool: "power.set_plan" },
+  ),
+  // A display change waits 15 seconds for "Keep" and is put back otherwise
+  // (DEVICE-15).
+  change(
+    "display.set_projection",
+    {
+      mode: {
+        type: "string",
+        enum: ["internal", "clone", "extend", "external"],
+        required: true,
+      },
+    },
+    "app/controls/device-change.js: the topology read back, then Keep",
+    { tool: "display.set_projection" },
+  ),
+  change(
+    "display.set_resolution",
+    {
+      width: { type: "integer", min: 640, max: 16384, required: true },
+      height: { type: "integer", min: 480, max: 16384, required: true },
+    },
+    "app/controls/device-change.js: a listed mode read back, then Keep",
+    { tool: "display.set_resolution" },
+  ),
+  change(
+    "display.set_refresh",
+    { hz: { type: "integer", min: 24, max: 500, required: true } },
+    "app/controls/device-change.js: a listed mode read back, then Keep",
+    { tool: "display.set_refresh" },
+  ),
+  // The name is only compared with Windows' own list of saved networks.
+  change(
+    "network.connect_wifi",
+    { name: { type: "string", max: 32, required: true } },
+    "app/controls/device-change.js: Windows started to connect",
+    { reason: "Connect back from the Wi-Fi list" },
+  ),
 ];
 
 module.exports = [...desktop, ...workflow, ...device, ...changes];

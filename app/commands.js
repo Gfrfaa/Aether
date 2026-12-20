@@ -623,6 +623,8 @@ module.exports = {
   stopCommand,
   tasksCommand,
   deviceQuestion,
+  hindi,
+  hindiLanguage,
   programs,
   folders,
   validate,

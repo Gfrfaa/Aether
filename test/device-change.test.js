@@ -55,13 +55,29 @@ function bridge(limits) {
 
 test("only the fixed kinds with one typed value are ever sent", () => {
   assert.deepEqual(Object.keys(changeKinds).sort(), [
+    "bluetooth",
     "brightness",
+    "hotspot",
+    "keepdisplay",
     "lock",
     "micmute",
     "mute",
+    "plan",
+    "projection",
+    "refresh",
+    "resolution",
     "volume",
+    "wifi",
+    "wificonnect",
   ]);
-  assert.deepEqual([...readKinds].sort(), ["screen", "sound"]);
+  assert.deepEqual([...readKinds].sort(), [
+    "display",
+    "power",
+    "radios",
+    "screen",
+    "sound",
+    "tethering",
+  ]);
   for (const [request, line] of [
     [{ id: 1, kind: "sound" }, '{"id":1,"kind":"sound"}'],
     [{ id: 2, kind: "screen" }, '{"id":2,"kind":"screen"}'],
@@ -310,9 +326,11 @@ test(
 
 test("the script's own request check holds exactly the fixed kinds (DEVICE-8)", () => {
   for (const line of [
-    "$reads = 'sound', 'screen'",
+    "$reads = 'sound', 'screen', 'radios', 'power', 'display', 'tethering'",
     "$levels = 'volume', 'brightness'",
-    "$switches = 'mute', 'micmute'",
+    "$switches = 'mute', 'micmute', 'wifi', 'bluetooth', 'hotspot'",
+    "$planNames = 'balanced', 'performance', 'saver'",
+    "$projections = 'internal', 'clone', 'extend', 'external'",
   ])
     assert.ok(
       script.split(/\r?\n/).some((row) => row.trim() === line),
@@ -325,7 +343,8 @@ test("the script reads before, skips a value already as asked and reads back aft
   const order = [
     "if (Test-Elevated) { $answer.state = 'elevated'; return $answer }",
     "$answer.before = Read-Value $kind",
-    "if ($answer.before -eq $value) { $answer.after = $answer.before; $answer.state = 'same'; return $answer }",
+    "if (Test-Same $kind $answer.before $value) { $answer.after = $answer.before; $answer.state = 'same'; return $answer }",
+    "if (!(Test-Listed $kind $value)) { $answer.state = 'unlisted'; return $answer }",
     "if (Write-Value $kind $value) {",
     "$answer.after = Read-Value $kind",
   ];
@@ -340,10 +359,8 @@ test("the script reads before, skips a value already as asked and reads back aft
 });
 
 test("an elevation check that fails counts as elevated (DEVICE-14)", () => {
-  const body = script.slice(
-    script.indexOf("function Test-Elevated"),
-    script.indexOf("function Get-SoundLevel"),
-  );
+  const start = script.indexOf("function Test-Elevated");
+  const body = script.slice(start, script.indexOf("\n}\n", start));
   assert.match(body, /\} catch \{ return \$true \}/);
   assert.doesNotMatch(body, /return \$false/);
 });

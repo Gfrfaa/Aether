@@ -112,7 +112,7 @@ test("the person's own words map to one Tier 1 call, as whole sentences only", (
     "lock",
     "unlock my computer",
     "lock my computer and sign in",
-    "turn on wifi",
+    "turn on wifi and bluetooth",
     "open registry editor",
     "set volume to -5",
     "brightness max",
