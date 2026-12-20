@@ -10,8 +10,8 @@ One script, about 30 minutes, the riskiest things first. It writes one results f
 2. Open PowerShell and run:
 
    ```powershell
-   git clone --branch claude/clever-bell-vd6zqr https://github.com/Gfrfaa/SkyFall.git
-   cd SkyFall
+   git clone --branch claude/clever-bell-vd6zqr https://github.com/Gfrfaa/Aether.git
+   cd Aether
    node scripts/check-lockfile.js
    npm ci --ignore-scripts
    npm start

@@ -31,8 +31,8 @@ The `.zip` is a portable copy: unzip it to a folder of your own and double-click
 ## Start from a source clone instead
 
 ```powershell
-git clone --branch claude/clever-bell-vd6zqr https://github.com/Gfrfaa/SkyFall.git
-cd SkyFall
+git clone --branch claude/clever-bell-vd6zqr https://github.com/Gfrfaa/Aether.git
+cd Aether
 node scripts/check-lockfile.js
 npm ci --ignore-scripts
 npm start
