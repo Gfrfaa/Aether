@@ -31,6 +31,11 @@ const options = {
   queueBackground: (value) =>
     Number.isInteger(value) && value >= 1 && value <= 8,
   queueClaude: (value) => Number.isInteger(value) && value >= 1 && value <= 4,
+  // How sure the locator (app/locate.js, LV1) must be of a target before it
+  // can be used for input, 0.5 to 1. 0.9 when unset. Below it SkyFall stops
+  // and asks: Claude first, then you.
+  targetConfidence: (value) =>
+    typeof value === "number" && value >= 0.5 && value <= 1,
   // Whether replies are said aloud (app/speak.js): never, when the request
   // was spoken, or always. And which Windows voice says them ("" picks one).
   speak: (value) => ["off", "voice", "always"].includes(value),

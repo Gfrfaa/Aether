@@ -406,22 +406,35 @@ test("route 2: a remembered target is used only after UI Automation confirms it"
   first.locator.remember(found);
   assert.equal(cache.size, 1);
 
-  // The label changed (an icon-only button now): route 1 misses, the cache
-  // finds the same control, and UI Automation confirms it is there now.
-  first.adapter.state.controls = [button(1, "")];
+  // The label gained a count: route 1 misses, the cache finds the same
+  // control, and UI Automation confirms it is there now.
+  first.adapter.state.controls = [button(1, "Save (2)")];
   const before = first.adapter.calls.matches;
   const again = await first.locator.locate({ role: "button", name: "Save" });
   assert.equal(again.route, "cache");
   assert.equal(again.confidence, 0.9);
   assert.ok(first.adapter.calls.matches > before);
   assert.equal(await first.locator.recheck(again), true);
+
+  // A control that now says something else (Play became Pause) is not it.
+  first.adapter.state.controls = [button(1, "Saved draft")];
+  const toggled = setup([button(1, "Play")], { cache: createTargetCache() });
+  const play = await toggled.locator.locate({ role: "button", name: "Play" });
+  await toggled.locator.recheck(play);
+  toggled.locator.remember(play);
+  toggled.adapter.state.controls = [button(1, "Pause")];
+  assert.equal(
+    await toggled.locator.locate({ role: "button", name: "Play" }),
+    null,
+  );
+  assert.equal(toggled.cache.size, 0);
 });
 
 test("route 2: a stale entry is refused and forgotten", async () => {
   for (const change of [
-    (s) => (s.controls = [button(9, "")]),
-    (s) => (s.controls = [button(1, "", { x: 600 })]),
-    (s) => (s.controls = [{ ...button(1, ""), role: "link" }]),
+    (s) => (s.controls = [button(9, "Save")]),
+    (s) => (s.controls = [button(1, "Save", { x: 600 })]),
+    (s) => (s.controls = [{ ...button(1, "Save"), role: "link" }]),
     (s) => (s.same = false),
     (s) => (s.window = hex(0xc3)),
   ]) {
@@ -432,7 +445,7 @@ test("route 2: a stale entry is refused and forgotten", async () => {
     locator.remember(found);
     change(adapter.state);
     adapter.state.controls = adapter.state.controls.map((c) =>
-      c.name === "Save" ? { ...c, name: "" } : c,
+      c.name === "Save" ? { ...c, name: "Save (2)" } : c,
     );
     const misses = [];
     assert.equal(

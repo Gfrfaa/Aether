@@ -102,7 +102,7 @@ In build order. O = Opus, S = Sonnet. Owner questions Q5 to Q24 are in docs/over
 - [x] P5 · One local store over atomic JSON: tasks, schedules, procedures, journal, suggestions (S). `app/store.js`; no screen and no caller yet (P5-screen, 7A, DM3 use it)
 - [x] P4b · Checkpoints: pause, resume and restart from the last verified step (4D, O)
 - [x] 7A · Task queue, two lanes, background runner, task sheet (O and S). `app/task.js` `Tasks`; the queued task is the lease's first `wait` caller; the D20 CONTINUE/AMEND sorting, 7C roles and 7D schedules remain; laptop row 24 open
-- [ ] LV1 · Locator: UI Automation, verified cache, confidence setting (O)
+- [x] LV1 · Locator: UI Automation, verified cache, confidence setting (O). `app/locate.js`, `expect.target` in `app/verify.js`, `targetConfidence` in `app/options.js`; no caller until LV2; laptop row 25 open; text fields can't pass a recheck until the helper's `matches` takes them
 - [ ] LV2 · Batched plans: target by meaning and expected outcome per step (O)
 - [ ] DM1 · The rest of the read-only facts (O and S)
 - [ ] DM2 · Tier 1 changes with journal and undo (O)

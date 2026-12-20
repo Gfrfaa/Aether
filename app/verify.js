@@ -67,6 +67,16 @@
 //                   written after `startedAt`.
 //   expect.text     the text the focused field should contain (default
 //                   step.text for "type").
+//   expect.target   { name, role?, near? }: a control that should be in the
+//                   window now (app/locate.js describe()). Answered from
+//                   `controls()`, never from pixels: one control that fits
+//                   is "verified"; none, or more than one, is the fallback,
+//                   never "failed", since the window may still be drawing.
+//
+//   controls()      The wide UI Automation map of the window in front, as
+//                   controls/map.js controlMap(..., { wide: true }) gives
+//                   it, or null. Names in it are only compared with the
+//                   plan's words and never appear in a reason.
 const path = require("node:path");
 const { createHmac, randomBytes } = require("node:crypto");
 const { programs, folders } = require("./commands");
@@ -377,10 +387,23 @@ async function scroll(before, facts) {
 // `step` is the action as executed, `startedAt` the time in ms (Date.now()
 // clock) just before it ran, `before` what capture() returned then (pass the
 // same `expect` to both).
+// The control a step should have brought up (LV1).
+async function targetThere(expect, facts) {
+  const { describe, match } = require("./locate");
+  const wanted = describe(expect.target);
+  const items = wanted && (await ask(facts, "controls"));
+  if (!Array.isArray(items)) return fallback(facts, "the expected control");
+  const found = match(items, wanted);
+  return found.item
+    ? result("verified", "The expected control is there.")
+    : fallback(facts, "the expected control");
+}
+
 async function verify(step, { startedAt, facts, expect = {}, before } = {}) {
   if (!step || typeof step.action !== "string")
     return result("unverified", "There was no step to check.");
   if (expect.file != null) return saveFile(expect, startedAt, facts);
+  if (expect.target != null) return targetThere(expect, facts);
   if (step.action === "open") return openApp(step, expect, facts, startedAt);
   if (expect.window != null) return switchWindow(expect, facts);
   if (step.action === "type") return typeText(step, expect, facts, before);
