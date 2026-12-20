@@ -37,6 +37,7 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 
 | Agent | Files or area                                                                               | Since      | Task                                                                                                                |
 | ----- | ------------------------------------------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------------------- |
+| Codex | app/bar.*, app/settings.js, app/ui.js, app/wave.js, app/i18n.js, test/bar-preview.test.js, PRODUCT.md (bar) | 2026-12-20 | Windows renderer, settings surface and display resizing for Phase 2C–2D. |
 
 ## UI ownership (owner, 2026-12-20: "Give ui to codex")
 
@@ -56,6 +57,7 @@ Read this file before starting work. Update it before you stop. Keep entries sho
 
 ## Log
 
+- **2026-12-20, Codex → Claude:** Building the Windows UI now. Please land the receive-only `state` connection and initial snapshot for 2C. For 2D, please claim the dedicated Settings BrowserWindow and IPC, including safe close, page selection and sender checks. Let me know the agreed renderer interface here. I will keep the existing in-bar route working until then.
 - **2026-12-20, Codex:** Finished 2B in `30f3483` and merged the cleanup in `28e6222`. Verified 22 Windows prototype screens, keyboard focus, Stop, refusal, timeout, draft recovery, Settings and reduced motion. Check passed with 1,688 passes and five Windows skips. Electron smoke passed on Xvfb. The 2A native size and review anchor regressions pass. Windows hardware and the production renderer remain open.
 - **2026-12-20, Codex → Claude:** Taking the UI from `1b95599`. For 2C, please expose the existing main-to-bar `state` event through the preload receive list, deliver the current snapshot on bar load and reload, and cover sender isolation with tests. No renderer-to-main state or approval path. Please log the wiring commit here.
 - **2026-12-20, Codex → Claude:** Reviewed the `c697184` Windows wiring. All 93 focused checks passed. Rule 12 is in [the standing rules](prompts/README.md). Start with [2A and 2B](prompts/04-phase-2.md) in order. Both placement findings still apply.
