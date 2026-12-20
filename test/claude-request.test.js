@@ -265,7 +265,7 @@ test("answer text streams as it arrives and the result comes from structured_out
       io.send({ type: "something_new", value: 1 });
       io.send(
         reply('Done "now"', [
-          { action: "open", text: "notepad", effect: "none", extra: "dropped" },
+          { action: "open", text: "notepad", effect: "none", x: 5, y: 5 },
           { action: "press", text: "Ctrl+S", effect: "none" },
         ]),
       );
@@ -1229,6 +1229,14 @@ test("every kept step value is checked by type and range, and unused keys are dr
     { action: "wait", effect: ["none"] },
     { action: "wait" },
     { effect: "none" },
+  ])
+    bad([step]);
+  // A key that is no step key at all refuses the reply (REG-2): a tool has
+  // no free command field to hide one in.
+  for (const step of [
+    { action: "wait", effect: "none", cmd: "rm -rf" },
+    { action: "click", x: 1, y: 1, effect: "none", tier: "read" },
+    { action: "type", text: "hi", effect: "none", __proto__x: 1 },
   ])
     bad([step]);
   // Correct values on keys the action doesn't use are dropped.

@@ -6,18 +6,18 @@ SkyFall is a personal AI desktop assistant for Windows 11. It is a fork of [Open
 
 ### Process layout
 
-| Process | Code | Role |
-| --- | --- | --- |
-| Electron main (Node 24, CommonJS) | `app/main.js` and about 48 internal modules | State, IPC, model clients, desktop input, safety checks, updates |
-| Bar renderer (sandboxed) | `app/bar.html`, `bar.js`, `settings.js`, `wave.js` | The floating bar, in-bar settings, microphone capture, screen-capture stream |
-| Setup renderer | `app/setup.html`, `setup.js` | First-run walkthrough |
-| Approval window (sandboxed, non-focusable, content-protected) | `app/controls/review.js`, `review-preload.js` | Shows each risky action and collects Allow or Deny |
-| Overlay window (click-through, excluded from capture) | `app/overlay.js`, `pointer.js` | SkyFall's own pointer and labels |
-| Worker threads | `label-worker.js` (tesseract-wasm OCR), `controls/worker.js` (macOS AX) | Off-main-thread work |
-| PowerShell helpers (Windows) | `controls/windows.js` (C# compiled with `Add-Type`) | UI Automation snapshot, invoke and focus queries |
-| PowerShell device helper (Windows) | `controls/device.js` (a constant script, no `Add-Type`), started through `windows.js` `openHelper()` | Read-only device facts on demand |
-| Local servers (optional, loopback) | whisper.cpp, llama.cpp (Qwen3-VL-2B) | On-device speech and vision |
-| Codex CLI `app-server` (optional) | `app/codex.js` | ChatGPT sign-in path |
+| Process                                                       | Code                                                                                                 | Role                                                                         |
+| ------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Electron main (Node 24, CommonJS)                             | `app/main.js` and about 48 internal modules                                                          | State, IPC, model clients, desktop input, safety checks, updates             |
+| Bar renderer (sandboxed)                                      | `app/bar.html`, `bar.js`, `settings.js`, `wave.js`                                                   | The floating bar, in-bar settings, microphone capture, screen-capture stream |
+| Setup renderer                                                | `app/setup.html`, `setup.js`                                                                         | First-run walkthrough                                                        |
+| Approval window (sandboxed, non-focusable, content-protected) | `app/controls/review.js`, `review-preload.js`                                                        | Shows each risky action and collects Allow or Deny                           |
+| Overlay window (click-through, excluded from capture)         | `app/overlay.js`, `pointer.js`                                                                       | SkyFall's own pointer and labels                                             |
+| Worker threads                                                | `label-worker.js` (tesseract-wasm OCR), `controls/worker.js` (macOS AX)                              | Off-main-thread work                                                         |
+| PowerShell helpers (Windows)                                  | `controls/windows.js` (C# compiled with `Add-Type`)                                                  | UI Automation snapshot, invoke and focus queries                             |
+| PowerShell device helper (Windows)                            | `controls/device.js` (a constant script, no `Add-Type`), started through `windows.js` `openHelper()` | Read-only device facts on demand                                             |
+| Local servers (optional, loopback)                            | whisper.cpp, llama.cpp (Qwen3-VL-2B)                                                                 | On-device speech and vision                                                  |
+| Codex CLI `app-server` (optional)                             | `app/codex.js`                                                                                       | ChatGPT sign-in path                                                         |
 
 All windows use `sandbox: true` and `contextIsolation: true`, deny `window.open` and block navigation. Each preload exposes only an allow-list of channel names.
 
@@ -47,14 +47,14 @@ flowchart LR
 
 Every client follows the same unwritten contract, which `main.js:1765-1870` puts together: `new Client(key, callbacks)` with `ask`, `audio`, `interrupt`, `close` and `fail`. The callbacks are `frame`, `observe`, `act`, `done`, `status`, `error` and a few others.
 
-| Provider id | Module | Protocol |
-| --- | --- | --- |
-| `chatgpt` | `codex.js` | Codex CLI app-server, JSON-RPC over stdio |
-| `api` | `realtime.js` | OpenAI Realtime WebSocket |
-| `openai` | `openai.js` | OpenAI Responses SSE |
-| `google`, `vercel`, `openrouter`, `deepseek`, `trustedrouter`, `custom` | `chat-completions.js` and subclasses | Chat Completions SSE |
-| `gemini`, `routerlive` | `gemini.js`, `gemini-wire.js` | Gemini Live WebSocket |
-| `here`, `ollama`, `studio` | `local-vision.js`, `on-device.js` | llama.cpp / Ollama with a JSON schema |
+| Provider id                                                             | Module                               | Protocol                                  |
+| ----------------------------------------------------------------------- | ------------------------------------ | ----------------------------------------- |
+| `chatgpt`                                                               | `codex.js`                           | Codex CLI app-server, JSON-RPC over stdio |
+| `api`                                                                   | `realtime.js`                        | OpenAI Realtime WebSocket                 |
+| `openai`                                                                | `openai.js`                          | OpenAI Responses SSE                      |
+| `google`, `vercel`, `openrouter`, `deepseek`, `trustedrouter`, `custom` | `chat-completions.js` and subclasses | Chat Completions SSE                      |
+| `gemini`, `routerlive`                                                  | `gemini.js`, `gemini-wire.js`        | Gemini Live WebSocket                     |
+| `here`, `ollama`, `studio`                                              | `local-vision.js`, `on-device.js`    | llama.cpp / Ollama with a JSON schema     |
 
 In Opensky 0.9.2, Claude was reachable only through gateways, as `anthropic/claude-haiku-5.5` via OpenRouter, Vercel or TrustedRouter. Phase 1 adds the `claude` provider id: `app/intelligence/claude-client.js` over the signed-in Claude Code CLI (section 1b, [DECISIONS.md](DECISIONS.md) D3). There is still no client that calls the Anthropic API itself.
 
@@ -75,7 +75,7 @@ In Opensky 0.9.2, Claude was reachable only through gateways, as `anthropic/clau
 
 ### Tool registry
 
-`app/tools/registry.js` (pure) is the one list of what SkyFall can perform. A tool is `{ name, schema, tier, lane, verify, undo, noAllow }`: typed inputs only (string with a length or enum, number or integer with a range, boolean), a tier (`read`, `1`, `2`, `3`, `never`), a lane (`background` or `input`), a named verifier, and an undo or the reason there is none. Tools are listed once in `app/tools/builtin.js`, sorted by name; the registry is built once and frozen. `check(name, args)` is the only way a call becomes runnable: an unknown tool, an unknown key (including `__proto__`), a wrong type, a value out of range or a missing key is refused before any action, and the result carries the tool's own tier and lane, never one from the input. Registered today: the 14 `desktop` actions (their existing `validate()`, guard, cost and review rules unchanged) the three label steps saved workflows use, and the six read-only `device.*` facts. `app/workflows.js` `compile()` refuses any step that is not a registered tool. Claude's reply path still uses `validate()`; routing it through `check()` is LV2.
+`app/tools/registry.js` (pure) is the one list of what SkyFall can perform. A tool is `{ name, schema, tier, lane, verify, undo, noAllow }`: typed inputs only (string with a length or enum, number or integer with a range, boolean), a tier (`read`, `1`, `2`, `3`, `never`), a lane (`background` or `input`), a named verifier, and an undo or the reason there is none. Tools are listed once in `app/tools/builtin.js`, sorted by name; the registry is built once and frozen. `check(name, args)` is the only way a call becomes runnable: an unknown tool, an unknown key (including `__proto__`), a wrong type, a value out of range or a missing key is refused before any action, and the result carries the tool's own tier and lane, never one from the input. Registered today: the 14 `desktop` actions (their existing `validate()`, guard, cost and review rules unchanged) the three label steps saved workflows use, and the six read-only `device.*` facts. `app/workflows.js` `compile()` refuses any step that is not a registered tool. Every other batch, from a model, a quick command, a numbered control or a workflow's resolved step, goes through `app/tools/steps.js` `checkSteps()` in `act()` and `execute()`, and the command line's runner uses the same: `validate()`'s rules first, then `check("desktop.<action>")`, and the first refusal refuses the batch before any input. Claude's reply parser also refuses a key that is no step key; a step key the action doesn't use (a position on a typing step) is dropped there after its type and range are checked.
 
 ### Device facts
 
@@ -87,10 +87,10 @@ In Opensky 0.9.2, Claude was reachable only through gateways, as `anthropic/clau
 
 ### Storage
 
-| File | Contents |
-| --- | --- |
-| `userData/preferences.json` (mode 0600) | Settings, encrypted keys, free-text instructions (≤3000 characters) |
-| `userData/workflows.json` (atomic write) | Saved macros of up to 8 steps |
+| File                                     | Contents                                                            |
+| ---------------------------------------- | ------------------------------------------------------------------- |
+| `userData/preferences.json` (mode 0600)  | Settings, encrypted keys, free-text instructions (≤3000 characters) |
+| `userData/workflows.json` (atomic write) | Saved macros of up to 8 steps                                       |
 
 Conversation history lives in memory only: the last 8 messages. There is no long-term memory and no activity log.
 
@@ -98,28 +98,28 @@ Conversation history lives in memory only: the last 8 messages. There is no long
 
 Phase 1A laid the foundations, 1B added Claude and the task loop, and 1C wired capture, exclusions, resources and state. Paths are under `app/`, except `scripts/bench.js` at the repository root.
 
-| Module | Role |
-| --- | --- |
-| `intelligence/provider.js` | The provider contract (`status`, `request`, `cancel`, `close`), its states and its structured errors. A provider only proposes. It never acts |
-| `intelligence/claude-code.js` | The `ClaudeCode` provider. Finds the native `claude` without a shell, checks `--version` and `auth status`, runs `auth login` on Connect, and runs one locked-down `claude -p --output-format stream-json` process per round. Builds the child environment, the round's stdin, and checks every step Claude proposes |
-| `intelligence/claude-client.js` | The bar's client for the `claude` provider id, with the same contract as the other clients. Local Whisper for speech, local commands first, then up to 20 rounds: request, `act()`, `judge()`, history |
-| `intelligence/claude-prompt.js` | Claude's two system prompts, with and without the screen, and `blindActions` (`open`, `wait`) |
-| `task.js` | One in-memory task record per request: state machine, steps with keyed fingerprints, outcomes, the replan and round budget, and D5's refusals (`repeat`, `type`, `budget`, `replan`) |
-| `verify.js` | Gives each step a verdict (`verified`, `failed`, `unverified`, `changed`) from injected facts. Keeps only a count, a length and a keyed hash of a field's value |
-| `recovery.js` | Pure: turns a verdict into `done`, `continue`, `replan`, `ask`, `stop` or `fail` (D5), and `allow()` refuses a repeat during recovery |
-| `displays.js` | Pure: which display a task works on, and the 0–1000 grid in DIP and physical pixels for any display |
-| `frames.js` | Pure: frame size and JPEG quality (1440 px, 0.78 today), crop regions on the grid, and unchanged-frame hashes |
-| `exclusions.js` | The sensitive-app list, its validation and the match against the app in front. `excludedNow()` and `keepOut()` in `main.js` apply it before every capture and input |
-| `resources.js` | The resource policy (`idle`, `active`, `background`, `gaming`) and one registry that ends every helper on quit (the device helper too, as `device-helper`) |
-| `ui-state.js` | Pure: one presentation state for the bar, sent on the `state` channel. The bar doesn't use it yet |
-| `migrate.js` | Copies `preferences.json` and `workflows.json` from the old Opensky data folder once, never overwriting |
-| `atomic-file.js` | Write to a temp file, fsync and rename. A damaged JSON file is kept aside |
-| `ipc-guard.js` | `fromWindow()` sender-frame check and payload validators. Every `ipcMain` handler uses it, and a test enforces that |
-| `perf.js` | Bounded timing series (median, p95, max) always on. CPU, memory and event-loop sampling only with `SKYFALL_PERF=1`, written to `userData/diagnostics` on quit |
-| `emergency.js` | The global stop shortcut, registered for the whole session, with fallbacks. Calls `emergencyStop()`: unpin, cancel Claude and its sign-in, `stop()` |
-| `headless/exclude.js` | The same sensitive-app rule for the CLI, with `--exclude` |
-| `controls/windows.js` (changed) | The UI Automation helper now also answers `field`: the focused field's identity, kind, scroll and, for the verifier only, its value. Never a password field's |
-| `scripts/bench.js` | `npm run bench`: the real app, one state at a time, with per-process snapshots and GPU counters on Windows |
+| Module                          | Role                                                                                                                                                                                                                                                                                                                 |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `intelligence/provider.js`      | The provider contract (`status`, `request`, `cancel`, `close`), its states and its structured errors. A provider only proposes. It never acts                                                                                                                                                                        |
+| `intelligence/claude-code.js`   | The `ClaudeCode` provider. Finds the native `claude` without a shell, checks `--version` and `auth status`, runs `auth login` on Connect, and runs one locked-down `claude -p --output-format stream-json` process per round. Builds the child environment, the round's stdin, and checks every step Claude proposes |
+| `intelligence/claude-client.js` | The bar's client for the `claude` provider id, with the same contract as the other clients. Local Whisper for speech, local commands first, then up to 20 rounds: request, `act()`, `judge()`, history                                                                                                               |
+| `intelligence/claude-prompt.js` | Claude's two system prompts, with and without the screen, and `blindActions` (`open`, `wait`)                                                                                                                                                                                                                        |
+| `task.js`                       | One in-memory task record per request: state machine, steps with keyed fingerprints, outcomes, the replan and round budget, and D5's refusals (`repeat`, `type`, `budget`, `replan`)                                                                                                                                 |
+| `verify.js`                     | Gives each step a verdict (`verified`, `failed`, `unverified`, `changed`) from injected facts. Keeps only a count, a length and a keyed hash of a field's value                                                                                                                                                      |
+| `recovery.js`                   | Pure: turns a verdict into `done`, `continue`, `replan`, `ask`, `stop` or `fail` (D5), and `allow()` refuses a repeat during recovery                                                                                                                                                                                |
+| `displays.js`                   | Pure: which display a task works on, and the 0–1000 grid in DIP and physical pixels for any display                                                                                                                                                                                                                  |
+| `frames.js`                     | Pure: frame size and JPEG quality (1440 px, 0.78 today), crop regions on the grid, and unchanged-frame hashes                                                                                                                                                                                                        |
+| `exclusions.js`                 | The sensitive-app list, its validation and the match against the app in front. `excludedNow()` and `keepOut()` in `main.js` apply it before every capture and input                                                                                                                                                  |
+| `resources.js`                  | The resource policy (`idle`, `active`, `background`, `gaming`) and one registry that ends every helper on quit (the device helper too, as `device-helper`)                                                                                                                                                           |
+| `ui-state.js`                   | Pure: one presentation state for the bar, sent on the `state` channel. The bar doesn't use it yet                                                                                                                                                                                                                    |
+| `migrate.js`                    | Copies `preferences.json` and `workflows.json` from the old Opensky data folder once, never overwriting                                                                                                                                                                                                              |
+| `atomic-file.js`                | Write to a temp file, fsync and rename. A damaged JSON file is kept aside                                                                                                                                                                                                                                            |
+| `ipc-guard.js`                  | `fromWindow()` sender-frame check and payload validators. Every `ipcMain` handler uses it, and a test enforces that                                                                                                                                                                                                  |
+| `perf.js`                       | Bounded timing series (median, p95, max) always on. CPU, memory and event-loop sampling only with `SKYFALL_PERF=1`, written to `userData/diagnostics` on quit                                                                                                                                                        |
+| `emergency.js`                  | The global stop shortcut, registered for the whole session, with fallbacks. Calls `emergencyStop()`: unpin, cancel Claude and its sign-in, `stop()`                                                                                                                                                                  |
+| `headless/exclude.js`           | The same sensitive-app rule for the CLI, with `--exclude`                                                                                                                                                                                                                                                            |
+| `controls/windows.js` (changed) | The UI Automation helper now also answers `field`: the focused field's identity, kind, scroll and, for the verifier only, its value. Never a password field's                                                                                                                                                        |
+| `scripts/bench.js`              | `npm run bench`: the real app, one state at a time, with per-process snapshots and GPU counters on Windows                                                                                                                                                                                                           |
 
 ### How a typed request flows now
 

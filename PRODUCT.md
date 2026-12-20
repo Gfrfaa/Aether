@@ -156,11 +156,11 @@ With every step, the AI must also say what the step causes: pay, delete, send, m
 
 **Tools (REG-1 to REG-3).** Behind the 14 actions is one list of tools, each with typed inputs, a permission level, a way to check it worked and, where possible, an undo.
 
-| Rule      | What must stay true                                                                                                                                |
-| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **REG-1** | An AI, a saved workflow or a built-in command can only use a tool on that list. A name that isn’t on it is refused before anything happens.        |
-| **REG-2** | A tool’s inputs are typed values with limits, never a command to run. A wrong type, an extra field or a value out of range refuses the whole call. |
-| **REG-3** | Nothing the AI says, and nothing read from the screen, a file or the web, can change a tool’s permission level.                                    |
+| Rule      | What must stay true                                                                                                                                                                                                                                                                                                                                                                                        |
+| --------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **REG-1** | An AI, a saved workflow or a built-in command can only use a tool on that list. A name that isn’t on it is refused before anything happens.                                                                                                                                                                                                                                                                |
+| **REG-2** | A tool’s inputs are typed values with limits, never a command to run. A wrong type, a field the tool doesn’t have or a value out of range refuses the whole batch before anything happens. Claude’s reply is checked first: a field that is no step field at all refuses it, and a step field the action doesn’t use, such as a position on a typing step, is dropped once its type and range are checked. |
+| **REG-3** | Nothing the AI says, and nothing read from the screen, a file or the web, can change a tool’s permission level.                                                                                                                                                                                                                                                                                            |
 
 ### Saying it’s done
 

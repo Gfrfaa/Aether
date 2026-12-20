@@ -510,12 +510,15 @@ const keyChecks = Object.freeze({
   effect: (value) => typeof value === "string" && effects.includes(value),
 });
 
-// One proposed step, rebuilt from checked values only. Any step key with a
-// value of the wrong type or out of range, used or not, fails the whole
-// reply; keys the action doesn't use are then dropped, and keys that are
-// not step keys at all are never copied.
+// One proposed step, rebuilt from checked values only. A key that is not a
+// step key at all, or any step key with a value of the wrong type or out of
+// range, used or not, fails the whole reply (REG-2); step keys the action
+// doesn't use are then dropped. act() checks the result against the
+// registry again.
 function checkStep(step) {
   if (!isObject(step)) throw Error("A step is not an object");
+  for (const key of Reflect.ownKeys(step))
+    if (!stepKeys.includes(key)) throw Error("Unknown key");
   for (const key of stepKeys)
     if (Object.hasOwn(step, key) && !keyChecks[key](step[key]))
       throw Error("Invalid " + key);

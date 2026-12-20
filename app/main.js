@@ -55,6 +55,7 @@ const {
   deviceQuestion,
 } = require("./commands");
 const { windowsApps, openWindowsApp } = require("./windows-apps");
+const { checkSteps } = require("./tools/steps");
 const Live = require("./realtime");
 const { Gemini } = require("./gemini");
 const LocalVision = require("./local-vision");
@@ -2653,7 +2654,9 @@ function countInput() {
 // saved workflow); otherwise a model proposed them. `task` names the task
 // they belong to when the caller knows it.
 async function act(steps, localOnly = false, options = {}) {
-  validate(steps);
+  // validate()'s rules, then the registry's: an unknown tool, key, type or
+  // range refuses the whole batch before any input (REG-1, REG-2).
+  checkSteps(steps);
   if (!steps.every((s) => ["label", "line", "box", "wait"].includes(s.action)))
     acted = true;
   return runBatch(steps, localOnly, undefined, {
@@ -2852,7 +2855,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       s = await resolveStep(step, check);
       await check();
       if (!s) continue;
-      validate([s]);
+      checkSteps([s]);
       touching = sendsInput(s, localOnly);
     }
     const a = s.action;

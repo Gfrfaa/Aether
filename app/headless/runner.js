@@ -1,7 +1,7 @@
 // Electron-free port of the action loop in main.js. Positions use the space
 // of screen.bounds() and screen.cursor(), which must match driver.move().
 const { setTimeout: sleep } = require("node:timers/promises");
-const { validate } = require("../commands");
+const { checkSteps } = require("../tools/steps");
 const {
   pointerMode,
   movedDuringAction,
@@ -27,7 +27,7 @@ function toScreen(bounds, { x, y }) {
 
 // Rejects the whole batch before any input.
 function supported(steps) {
-  validate(steps);
+  checkSteps(steps);
   const blocked = steps.find((s) => unsupported.includes(s.action));
   if (blocked)
     throw Error(blocked.action.replace("_", " ") + " needs the desktop app.");

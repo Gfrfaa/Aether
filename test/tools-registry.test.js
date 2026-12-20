@@ -346,3 +346,69 @@ test("a reserved system key is refused unless the caller holds the trusted step"
     assert.equal(registry.check("desktop.press", args, copy).ok, false);
   }
 });
+
+// REG-1 and REG-2 on the act() path: a model's or a quick command's steps
+// are registry calls too, so an unknown key or effect refuses the batch.
+test("act() refuses a step with a key its tool doesn't have, before any input", async (t) => {
+  const {
+    loadMain,
+    desk,
+    fakeClient,
+    untilEnded,
+  } = require("./fixtures/main-harness");
+  for (const bad of [
+    { action: "scroll", dy: 300, cmd: "rm -rf" },
+    { action: "scroll", dy: 300, effect: "explode" },
+    { action: "wait", foo: 1 },
+  ]) {
+    const driver = desk();
+    let refusal;
+    const main = loadMain(t, {
+      driver,
+      client: fakeClient(async (client) => {
+        try {
+          await client.act([{ action: "scroll", dy: 300 }, bad]);
+        } catch (error) {
+          refusal = error;
+        }
+      }),
+    });
+    main.command("Look further down the page");
+    await untilEnded(main);
+    assert.ok(refusal, JSON.stringify(bad));
+    assert.deepEqual(driver.log.scrolls, [], JSON.stringify(bad));
+  }
+});
+
+test("act() still runs registered steps and the person's own commands", async (t) => {
+  const { loadMain, desk } = require("./fixtures/main-harness");
+  const driver = desk();
+  const main = loadMain(t, { driver });
+  await main.command("scroll down");
+  assert.deepEqual(driver.log.scrolls, [600]);
+});
+
+test("the act() path and the command line check steps through the registry", () => {
+  const { checkSteps } = require("../app/tools/steps");
+  assert.throws(
+    () => checkSteps([{ action: "wait", cmd: "rm -rf" }]),
+    /unknown key/,
+  );
+  assert.throws(
+    () => checkSteps([{ action: "click", x: 1, y: 1, effect: "nope" }]),
+    /invalid effect/,
+  );
+  assert.deepEqual(checkSteps([{ action: "click", x: 1, y: 1 }]), [
+    { action: "click", x: 1, y: 1 },
+  ]);
+  // A registry without the tool refuses it, so the check is the registry's.
+  const bare = createRegistry([]);
+  assert.throws(() => checkSteps([{ action: "wait" }], bare), /not a tool/);
+  for (const file of ["main.js", "headless/runner.js"]) {
+    const source = fs.readFileSync(
+      path.join(__dirname, "../app", file),
+      "utf8",
+    );
+    assert.match(source, /checkSteps\(steps\)/, file);
+  }
+});

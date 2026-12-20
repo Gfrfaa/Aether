@@ -473,3 +473,15 @@ test("open uses fixed tables per platform without a shell", async () => {
   );
   fs.rmSync(home, { recursive: true });
 });
+
+test("a step with a key its tool doesn't have refuses the whole batch", async () => {
+  const d = desk();
+  await assert.rejects(
+    runner(d).act([
+      { action: "click", x: 10, y: 10 },
+      { action: "click", x: 10, y: 10, cmd: "rm -rf" },
+    ]),
+    /unknown key/,
+  );
+  assert.deepEqual(d.log, []);
+});
