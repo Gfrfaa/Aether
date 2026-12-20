@@ -102,7 +102,7 @@ function loadMain(
   const approvals = [];
   const labelWorkers = { closes: 0 };
   // How often every global shortcut was let go of.
-  const shortcuts = { unregisteredAll: 0 };
+  const shortcuts = { unregisteredAll: 0, held: new Map(), taken: [] };
   // An image as nativeImage has it, recording each change.
   const image = ({ width, height }) => ({
     getSize: () => ({ width, height }),
@@ -146,8 +146,15 @@ function loadMain(
       isPackaged: false,
     },
     globalShortcut: {
-      isRegistered: () => true,
-      unregister() {},
+      isRegistered: (value) => shortcuts.held.has(value) || value === "Escape",
+      // Keys another app holds are listed in shortcuts.taken.
+      register: (value, fn) => {
+        if (shortcuts.taken.includes(value) || shortcuts.held.has(value))
+          return false;
+        shortcuts.held.set(value, fn);
+        return true;
+      },
+      unregister: (value) => shortcuts.held.delete(value),
       unregisterAll() {
         shortcuts.unregisteredAll++;
       },
@@ -326,6 +333,9 @@ function loadMain(
     "barLoaded",
     "settingsWindow",
     "choose",
+    "startTalk",
+    "changeTalk",
+    "talk",
   ];
   const inside = names
     .map(
@@ -345,6 +355,7 @@ function loadMain(
       " aim: () => aim," +
       " setOverlay: (window) => (overlay = window)," +
       " setHotkey: (value) => (hotkey = value)," +
+      " setShortcut: (value) => (shortcut = value)," +
       " setVerify: (fn) => (verifyStep = fn)," +
       " setFacts: (fn) => (readFacts = fn)," +
       " setFactWait: (ms) => {" +

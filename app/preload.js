@@ -134,6 +134,11 @@ contextBridge.exposeInMainWorld("sky", {
       if (spokeShape(args)) ipc.send("spoke", ...args);
       return;
     }
+    // Push-to-talk's release (app/talk.js): the word alone, nothing with it.
+    if (name === "talk") {
+      ipc.send("talk");
+      return;
+    }
     if (
       [
         "resize",

@@ -225,3 +225,14 @@ test("say reaches the bar only in its shape, and spoke carries one of three word
     sky.send("spoke", ...args);
   assert.deepEqual(calls, []);
 });
+
+test("talk is the word alone: the bar's release carries nothing else", () => {
+  const { sky, calls } = bar();
+  calls.length = 0;
+  sky.send("talk");
+  sky.send("talk", "approve", { allow: true });
+  assert.deepEqual(calls, [
+    ["send", "talk"],
+    ["send", "talk"],
+  ]);
+});

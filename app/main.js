@@ -82,7 +82,14 @@ const { setOption } = require("./options");
 const { checkKey, inspectServer } = require("./connections");
 const { trouble, unanswered, unsure } = require("./trouble");
 const { serviceName, isLive } = require("./ai");
-const { Hotkey, labels, normalise, standards: barKeys } = require("./hotkey");
+const {
+  Hotkey,
+  labels,
+  normalise,
+  parse: parseKeys,
+  standards: barKeys,
+} = require("./hotkey");
+const { TalkKey, pressed } = require("./talk");
 const { useConnectorFolder, installConnector } = require("./connector");
 const codex = require("./codex");
 const { OnDevice } = require("./on-device");
@@ -1139,6 +1146,10 @@ function settings() {
     shortcut,
     shortcutKeys: labels(shortcut),
     shortcutFixed: !!driver.gnome,
+    // Push-to-talk (app/talk.js): the keys in use, and whether they are
+    // saved and working ("saved"), saved but taken by another app ("taken")
+    // or not chosen ("off"). There is no default.
+    ...talkSettings(),
     // The keys that stop SkyFall from any app, and whether they are the ones
     // chosen ("saved"), others because those were in use ("moved"), or none.
     ...stopSettings(),
@@ -1158,10 +1169,13 @@ function settings() {
     startAtLoginError: loginStatus.error,
     startedAtLogin,
     voice: config.voice !== false,
-    autoListen: listensOnOpen(config, {
-      voiceHere: !!whisper,
-      direct: hearsDirectly(),
-    }),
+    // With push-to-talk chosen, opening the bar never starts listening.
+    autoListen:
+      !savedTalk() &&
+      listensOnOpen(config, {
+        voiceHere: !!whisper,
+        direct: hearsDirectly(),
+      }),
     packagedVoice: !!whisper,
     onboarded: !!config.onboarded,
     setupStep: config.setupStep || "",
@@ -1206,6 +1220,7 @@ function settingsClosed() {
   if (shortcutRecorder !== "settings") return;
   shortcutRecorder = null;
   hotkey?.resume();
+  talk?.resume();
 }
 const settingsCall = (name, event) =>
   settingsCalls.includes(name) && settingsWindow.owns(event);
@@ -1379,16 +1394,24 @@ handle("onDevice", (action) => {
   else if (action === "cancel") onDevice.cancel();
   return onDevice.state();
 });
-setupHandler("shortcut", async (event, action, value) => {
+setupHandler("shortcut", async (event, action, value, which) => {
   if (!ours(event)) onlySettings("shortcut", event);
   if (action === "record") {
     shortcutRecorder = settingsWindow.owns(event) ? "settings" : "bar";
     hotkey.pause();
+    talk?.pause();
   } else if (action === "cancel") {
     shortcutRecorder = null;
     hotkey.resume();
-  } else if (action === "change") {
+    talk?.resume();
+  } else if (action === "change" || action === "clear") {
     shortcutRecorder = null;
+    // Push-to-talk keys are changed the same way as the open shortcut.
+    if (which === "talk") {
+      hotkey?.resume();
+      return changeTalk(action === "clear" ? "" : value);
+    }
+    talk?.resume();
     const result = await changeShortcut(value);
     return result.error ? { ...result, keys: labels(value) } : result;
   }
@@ -3347,6 +3370,12 @@ ipcMain.on("audio", (event, bytes) => {
   if (reviewing()) answer?.audio(bytes);
   else live?.audio(bytes);
 });
+// The pill's hold-to-talk: letting go is a second press (app/talk.js). Only
+// the bar says it, only with push-to-talk chosen, and only as a press does.
+ipcMain.on("talk", (event) => {
+  if (!fromBar(event) || !savedTalk()) return;
+  if (talkDecision() === "send") talkSend();
+});
 ipcMain.handle("voice", async (event, automatic = false) => {
   if (!fromBar(event)) return;
   // Trying the voice in setup uses the same microphone, and nothing else.
@@ -3372,6 +3401,8 @@ ipcMain.handle("voice", async (event, automatic = false) => {
 async function startListening(requested, automatic) {
   if (waylandOnly) throw Error(localOnlyMessage);
   if (config.voice === false) return;
+  // With push-to-talk chosen, nothing listens by itself (VOICE-11).
+  if (automatic && savedTalk()) return;
   // Automatic listening is off in gaming conditions: the low-resource
   // setting, or a full-screen Direct3D game in front on Windows. A request
   // the person makes still listens.
@@ -3851,7 +3882,9 @@ function tellStop() {
 }
 // The stop never takes the keys that open the bar. `taken` may be a list.
 function startStop(taken = shortcut) {
-  emergency.start(config.stopShortcut, taken ?? null);
+  // The stop never takes the push-to-talk keys either.
+  const keys = [].concat(taken ?? [], talk?.current ?? []);
+  emergency.start(config.stopShortcut, keys.length ? keys : null);
   stopChanged();
 }
 // The stop is registered first, at once, so there is a stop from the moment
@@ -3871,11 +3904,97 @@ async function startShortcuts() {
     shortcut = await hotkey.start(config.shortcut).catch(() => null);
     if (emergency) startStop();
   }
+  startTalk();
   presence?.refresh();
+}
+// Push-to-talk (app/talk.js, VOICE-11 to VOICE-14). The key is registered only
+// when the person chose one, and never on the keys that open SkyFall or stop
+// it. A press is one decision (pressed()): start, send, close or nothing.
+let talk = null;
+const savedTalk = () => {
+  const value = config.talkKeys;
+  return typeof value === "string" && parseKeys(value) ? value : "";
+};
+const talkOwners = () => [
+  ["open", shortcut],
+  ["stop", emergency?.current],
+  ["stop", emergency?.chosen],
+];
+function startTalk() {
+  talk ??= new TalkKey(globalShortcut, () => talkPress());
+  if (waylandOnly) return;
+  talk.start(savedTalk(), talkOwners());
+  // Keys another app took are said in Settings (the row turns to a warning).
+  if (emergency) startStop();
+  refreshSettings();
+}
+async function changeTalk(value) {
+  talk ??= new TalkKey(globalShortcut, () => talkPress());
+  if (!value) {
+    talk.clear();
+    talk.lost = false;
+    write({ ...config, talkKeys: "" });
+    refreshSettings();
+    return { value: "" };
+  }
+  const result = talk.change(value, talkOwners());
+  talk.resume();
+  if (result.error) return { ...result, keys: labels(value) };
+  write({ ...config, talkKeys: result.value });
+  // The stop steps aside if it held these keys, so some stop keys always work.
+  if (emergency) startStop();
+  refreshSettings();
+  return result;
+}
+function talkSettings() {
+  const saved = savedTalk();
+  return {
+    talkKeys: saved,
+    talkKeysLabels: labels(saved),
+    talkKeysState: !saved ? "off" : talk?.current ? "saved" : "taken",
+  };
+}
+// What a press may do right now. A press never answers a question, approves
+// anything or cancels a task: while one is open or running it does nothing.
+function talkDecision() {
+  const speech = live?.speech;
+  return pressed({
+    allowed:
+      !!talk?.current &&
+      !waylandOnly &&
+      config.voice !== false &&
+      !!bar &&
+      !bar.isDestroyed() &&
+      !setup?.active &&
+      configured(),
+    reviewing: reviewing(),
+    listening: voice,
+    busy,
+    heard: !!speech?.active,
+  });
+}
+function talkPress() {
+  const decision = talkDecision();
+  if (decision === "start") {
+    // Its own voice doesn't take the microphone: speech ends first.
+    if (speakingNow) silence();
+    show({ listen: false });
+    ui("listen");
+  } else if (decision === "send") talkSend();
+  else if (decision === "close") stop();
+}
+// The utterance so far is the request. The microphone closes now, the way it
+// does for a typed request; the task runs on without it (VOICE-12).
+function talkSend() {
+  if (!live?.speech?.finish()) return stop();
+  voice = false;
+  ui("talk", "done");
 }
 // When the bar gets new keys, the stop is started again beside them. If it
 // holds those keys, it steps aside first, so some stop keys always work.
 async function changeShortcut(value) {
+  if (talk?.current && normalise(value) === normalise(talk.current))
+    return { error: "taken", owner: "talk", keys: labels(value) };
   if (emergency && normalise(value) === normalise(emergency.current))
     startStop([value, shortcut]);
   const result = await hotkey.change(value);
