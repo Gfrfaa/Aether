@@ -381,3 +381,14 @@ Proposed Aether version, local on the owner's PC (nothing built yet; slot after 
 3. **Background work:** the existing queue and autonomous mode (Q29), started by the owner.
 4. **Connected apps (mail, calendar, chat):** NOT included yet. They need the MCP client (Phase 6, not built), a per-app review, a new destination in SECURITY, and a rule that text from mail or chat is data and can never schedule, enable or approve anything. Decision needed from the owner.
 5. **Asks before sending, paying, signing, deleting** applies except as the owner relaxed it in Q29.
+
+### Q30 clarified by the owner, 2026-12-20
+
+"Like it asks me stuff to do basically for tasks I gave, like if it wants to improve something."
+
+So the wanted behaviour is a follow-up offer after a task the person gave: when a task finishes, Aether may offer one improvement or next step ("I could also tidy these notes. Want that?").
+Design, for the owner to accept:
+- Claude's final reply for a task may carry one optional short offer (a sentence of plain text in a fixed field). It is shown as a suggestion with Do it / Not now / Never. Limit: one offer per finished task, shown only right after the task, never while the person is typing, same rate limits and quiet rules as other suggestions.
+- It never runs by itself. "Do it" is the person's click and starts a NEW request in the normal path: plan validated, registry check, locator, approvals (or autonomous mode only if the person already turned it on).
+- The offer text is model output, so it can't approve anything, can't pick a tier, and is shown as plain text only (no links or markup). "Never" for a kind of offer is remembered.
+- Build slot: after the laptop results, with its own prompt, review and laptop row. Uses the Phase 9 suggestion code.
