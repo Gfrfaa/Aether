@@ -329,3 +329,20 @@ test("registry module is pure: no I/O, no process, no network", () => {
     );
   }
 });
+
+test("a reserved system key is refused unless the caller holds the trusted step", () => {
+  const { systemKeys } = require("../app/shortcuts");
+  const { local } = require("../app/commands");
+  const key = systemKeys[0];
+  const args = { text: key, effect: "none" };
+  assert.equal(registry.check("desktop.press", args).ok, false);
+  assert.equal(
+    registry.check("desktop.press", args, { action: "press", text: key }).ok,
+    false,
+  );
+  const step = local(key.replace(/^/, "press "), "auto", process.platform);
+  if (step) {
+    const copy = { ...step };
+    assert.equal(registry.check("desktop.press", args, copy).ok, false);
+  }
+});

@@ -449,6 +449,8 @@ module.exports = {
   folders,
   validate,
   actions,
+  trusted,
+  stillTrusted,
   tool,
   maxSteps,
 };

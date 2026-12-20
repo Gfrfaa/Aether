@@ -5,7 +5,7 @@
 // do the work, behind the same guard, cost and approval rules. Add a tool by
 // adding it to this list and nowhere else.
 
-const { actions, validate } = require("../commands");
+const { actions, validate, trusted, stillTrusted } = require("../commands");
 const { effects } = require("../controls/cost");
 
 const position = { type: "number", min: 0, max: 1000 };
@@ -87,9 +87,14 @@ const desktop = actions.map((action) => {
     undo: { reason: undoReasons[action] },
     schema,
     // validate() owns the app list, shortcut and region rules.
-    rules(args) {
+    // `context` is the caller's own step object: a system-key press keeps the
+    // trust local() gave that exact object, and nothing else can gain it.
+    rules(args, context) {
       const { effect, ...rest } = args;
-      const [step] = validate([{ action, ...rest }]);
+      const copy = { action, ...rest };
+      if (context && stillTrusted(context) && context.text === copy.text)
+        trusted(copy);
+      const [step] = validate([copy]);
       const { action: _action, ...checked } = step;
       return { ...checked, effect };
     },

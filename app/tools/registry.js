@@ -142,7 +142,7 @@ function createRegistry(definitions) {
     names: () => names,
     // The only way a tool call becomes runnable. Returns the tool's own tier,
     // lane and rebuilt typed args, or a refusal; it never throws.
-    check(name, args) {
+    check(name, args, context) {
       const tool = typeof name === "string" ? tools.get(name) : undefined;
       if (!tool)
         return refuse("unknown-tool", "That is not a tool SkyFall has.");
@@ -169,7 +169,7 @@ function createRegistry(definitions) {
       let final = out;
       if (tool.rules) {
         try {
-          final = tool.rules({ ...out }) ?? out;
+          final = tool.rules({ ...out }, context) ?? out;
         } catch (error) {
           return refuse("bad-input", `${name}: ${error.message}`);
         }

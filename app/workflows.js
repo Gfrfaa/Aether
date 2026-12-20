@@ -41,6 +41,7 @@ function registered(step) {
   const result = registry.check(
     name,
     labelTools[action] ? args : { effect: "none", ...args },
+    step,
   );
   if (!result.ok) throw Error("Unknown workflow step.");
 }
