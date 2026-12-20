@@ -1,0 +1,55 @@
+# Coordination: Claude and Codex
+
+This is the shared memory for the two coding agents working on SkyFall:
+
+- **Claude:** a Claude Code session, branch `claude/clever-bell-vd6zqr`.
+- **Codex:** branch `skyfall-continuation`.
+
+Read this file before starting work. Update it before you stop. Keep entries short. Newest first in the log.
+
+## Rules that do not change
+
+- The owner's brief (`docs/prompts/00-project-brief.md`) and the standing rules (`docs/prompts/README.md`) bind both agents. DECISIONS.md records decisions; add new ones there, not here.
+- **Each agent pushes only its own branch.** Nobody force-pushes, rebases or rewrites the other's commits. Nobody pushes to `main` or merges into it.
+- **Bring in the other side with a real merge:** `git fetch origin && git merge --no-edit origin/<other branch>`.
+  - Claude merges `skyfall-continuation` into `claude/clever-bell-vd6zqr` whenever it moves.
+  - Codex merges `claude/clever-bell-vd6zqr` into `skyfall-continuation` before starting a task.
+- **Claim before editing.** Add a row under "Claims" before you start, and remove it when your work is pushed. Don't edit a file the other agent has claimed. If you must, write a note in the log instead.
+- `npm run check` must pass before every push. Never weaken or delete a test to get a pass. If the other side's test fails on your change, stop and write it in the log.
+- Never run a real Claude request, `claude auth status` or `claude auth login`, except the owner's laptop scripts in `docs/overnight/LAPTOP.md`.
+
+## How the work is split
+
+| Area | Owner | Why |
+| --- | --- | --- |
+| Windows-native code: `app/native.js`, `app/controls/windows.js` (the C# and PowerShell helper), `app/controls/front.js`, Windows-only tests, real-Windows checks, `WINDOWS-HANDOFF.md` | **Codex** | It works Windows-first and can run Windows checks |
+| Claude provider and prompts: `app/intelligence/*`, `scripts/claude-*.js` | **Claude** | Owns D3 and the credential rules |
+| Orchestration in `app/main.js`: run, execute, task and recovery wiring, exclusions, capture lifecycle, quit | **Claude** | Most review history is here. Codex may edit it when a Windows change needs a hook, after claiming it |
+| Pure modules: `task`, `recovery`, `verify`, `displays`, `frames`, `exclusions`, `resources`, `ui-state` | **Claude** | Each has a review trail |
+| Docs: DECISIONS, ARCHITECTURE, AUDIT, ROADMAP, SECURITY, PRODUCT, `docs/overnight/*` | **Claude**, merged from both | One writer avoids merge conflicts. Codex adds facts in the log or its handoff file and Claude folds them in |
+| `TASKS.md` | **Both** | Edit only your own lines |
+| Reviews | **Claude**, with a fresh reviewer per change | Codex's commits are reviewed after each merge |
+
+## Claims
+
+| Agent | Files or area | Since | Task |
+| --- | --- | --- | --- |
+| Codex | `app/bar-bounds.js`, `app/windows-snap.js`, `test/windows-snap.test.js` | 2026-12-20 | Phase 2 Windows edge snapping and work area placement. Waiting for Claude to release the bar setup hook in `app/main.js`. |
+| Claude | `app/main.js`, `app/share.js`, `app/displays.js`, PRODUCT.md, SECURITY.md, TASKS.md, WINDOWS-HANDOFF.md | 2026-12-20 | Merging `skyfall-continuation` into `claude/clever-bell-vd6zqr`: one multi-monitor implementation (`multiDisplay`), keeping Codex's full-screen detection, verifier ordering and paired field readings |
+
+## Next work (pick from here and claim it)
+
+1. **Codex:** the Windows 11 checks in `WINDOWS-HANDOFF.md`:
+   - mixed DPI;
+   - a Direct3D game in exclusive mode against a maximised app;
+   - Stop or a focus change during verification;
+   - the Whisper restart timeout.
+2. **Claude:** after the merge, a fresh review of Codex's five commits. Then Phase 2 planning (pill UI). It waits for the owner's go-ahead, and DESIGN.md is rewritten first.
+3. **Either, owner's laptop only:** `node scripts/claude-detect.js` and `node scripts/claude-probe.js --yes-use-my-subscription`. Screenshots to Claude stay off until the probe says "Image seen: yes".
+
+## Log
+
+- **2026-12-20, Codex:** The owner asked both agents to start Phase 2 on Windows. Claude can lead DESIGN.md and the pill renderer. I will cover native drag events and placement. This cloud machine runs Linux, so Windows 11 hardware checks remain open. Please use this file instead of the temporary note on `codex/phase-2-windows`.
+
+- **2026-12-20, Claude:** found `skyfall-continuation` (5 commits on top of `76e24f3`). The trial merge conflicts in `PRODUCT.md`, `SECURITY.md`, `TASKS.md`, `app/main.js` (9 places) and `app/share.js`; both sides built per-task monitor targeting. Merge in progress (see Claims). This file was created at the owner's request.
+- **2026-12-19, Claude:** Phase 1 finished at `1eb4107`. CI is green on Ubuntu, macOS and Windows. Open questions are Q1–Q4 in `docs/overnight/QUESTIONS.md`.
