@@ -743,9 +743,48 @@ test("a reply is said in order, microphone audio is held back meanwhile, and Sto
   await ui("reset");
   assert.equal(synth.spoken.length, 0);
   assert.ok(synth.cancels >= 1);
-  // The reply that was cut off never reports an end of its own.
-  synth.spoken = [];
-  assert.equal(sent.filter(([name, , what]) => what === "ended").length, 0);
+  // The cut is reported once; Chromium's late events add nothing.
+  assert.equal(sent.filter(([name, , what]) => what === "ended").length, 1);
+});
+
+test("typing over a spoken reply tells main it ended, so the microphone is heard again", async (t) => {
+  const { loadMain, desk, fakeClient, on } = require("./fixtures/main-harness");
+  const record = {};
+  const main = loadMain(t, {
+    platform: "linux",
+    driver: desk(),
+    client: fakeClient(async () => "Done", record),
+  });
+  const states = () =>
+    main.sent.filter(([c]) => c === "state").map(([, v]) => v.state);
+  await main.invoke("voice");
+  record.instance.partial("What time is it?");
+  record.instance.done("It is three o’clock. The sun is up.");
+  await new Promise((resolve) => setImmediate(resolve));
+  const [value] = on(main.sent, "say").map(([v]) => v);
+  const synth = fakeSynth();
+  const bar = loadBar({ synth });
+  // The bar's reports reach main as the preload would pass them.
+  let passed = 0;
+  const forward = () => {
+    for (const [name, ...args] of bar.sent.slice(passed))
+      if (name === "spoke") main.send("spoke", ...args);
+    passed = bar.sent.length;
+  };
+  bar.say(value);
+  synth.spoken[0].onstart();
+  forward();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.equal(states().at(-1), "speaking");
+  bar.get("prompt").value = "w";
+  bar.get("prompt").oninput();
+  forward();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.notEqual(states().at(-1), "speaking");
+  const heard = [];
+  record.instance.audio = (bytes) => heard.push(bytes);
+  main.send("audio", new Uint8Array(960).buffer);
+  assert.equal(heard.length, 1, "audio reaches the client again");
 });
 
 test("a question, a new request, a cancel and typing all silence speech", async () => {

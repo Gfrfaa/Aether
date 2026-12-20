@@ -122,7 +122,7 @@ const speakModule = (() => {
   }
 
   // Says text with an injected speechSynthesis (the bar's, or a fake in tests).
-  // `report(id, "started" | "ended")` tells the main process, which only uses
+  // `report(id, "started" | "ended" | "interrupted")` tells the main process, which only uses
   // it for the speaking fact. `choose()` returns { name, lang } for pickVoice.
   // Nothing here can approve anything or start a request.
   function createSpeaker({ synth, utterance, report, choose = () => ({}) }) {
@@ -133,6 +133,15 @@ const speakModule = (() => {
       current = 0;
       started = false;
       report(id, "ended");
+    };
+    // Silences everything and forgets the reply; returns its number, or 0.
+    const silent = () => {
+      const id = current;
+      if (!id && !synth?.speaking && !synth?.pending) return 0;
+      current = 0;
+      started = false;
+      synth?.cancel?.();
+      return id;
     };
     return {
       // Whether a reply is being said (or about to be).
@@ -173,19 +182,20 @@ const speakModule = (() => {
         });
         return true;
       },
-      // At once, and for good: nothing restarts by itself afterwards.
+      // At once, and for good: nothing restarts by itself afterwards. A
+      // reply that was being said is reported "ended" once, so the main
+      // process stops treating SkyFall as speaking (Chromium's late events
+      // for it are ignored). For a reply main silenced itself, the number
+      // has already moved on there and the report changes nothing.
       cancel() {
-        if (!current && !synth?.speaking && !synth?.pending) return;
-        current = 0;
-        started = false;
-        synth?.cancel?.();
+        const id = silent();
+        if (id) report(id, "ended");
       },
       // The person spoke over the reply: silenced like cancel, and reported
       // once as "interrupted". False when nothing was being said.
       interrupt() {
-        const id = current;
+        const id = silent();
         if (!id) return false;
-        this.cancel();
         report(id, "interrupted");
         return true;
       },

@@ -192,10 +192,16 @@ test("cancel silences at once, and late events from the old reply change nothing
   it.cancel();
   assert.equal(it.speaking, false);
   assert.equal(synth.spoken.length, 0);
-  // Chromium reports the cancelled utterances afterwards.
+  // The cut is reported once, so the main process knows speech is over.
+  assert.deepEqual(reports, [
+    [1, "started"],
+    [1, "ended"],
+  ]);
+  // Chromium reports the cancelled utterances afterwards: nothing more.
   made[0].onerror();
   made[1].onend();
-  assert.deepEqual(reports, [[1, "started"]]);
+  it.cancel();
+  assert.equal(reports.length, 2);
   // A new reply is not ended by the old one's late event.
   it.say({ id: 2, text: "Three." });
   made[0].onend();
@@ -340,4 +346,14 @@ test("an interrupted reply reports it once, and nothing of it is said again", ()
     [9, "started"],
     [9, "interrupted"],
   ]);
+});
+
+test("cancel with nothing being said reports nothing", () => {
+  const { reports, it } = speaker();
+  it.cancel();
+  assert.deepEqual(reports, []);
+  // A new say replacing an unstarted one reports the old one ended.
+  it.say({ id: 1, text: "One." });
+  it.say({ id: 2, text: "Two." });
+  assert.deepEqual(reports, [[1, "ended"]]);
 });
