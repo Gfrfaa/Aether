@@ -349,3 +349,60 @@ test("a person's own request isn't held back by the wait: typing is a takeover a
     false,
   );
 });
+
+// A click borrows the person's pointer: move, pin, click, unpin, move back.
+function borrowDesk(during) {
+  const order = [];
+  const state = { touched: false };
+  const driver = desk({ typing: () => state.touched });
+  driver.releaseHeld = () => order.push("release");
+  driver.unpin = () => order.push("unpin");
+  driver.pin = () => {
+    order.push("pin");
+    during(state);
+  };
+  driver.move = async () => order.push("move");
+  driver.click = async () => order.push("click");
+  return { driver, order: () => order.filter((name) => name !== "release") };
+}
+
+test("a takeover inside a borrowed click puts the pointer back once and clicks nothing", async (t) => {
+  const { driver, order } = borrowDesk((state) => (state.touched = true));
+  const main = loadMain(t, {
+    platform: "win32",
+    driver,
+    client: fakeClient((client) =>
+      client.act([{ action: "click", x: 500, y: 500 }]),
+    ),
+  });
+  main.command("Click the middle");
+  await untilEnded(main);
+  // The lease is still live while the borrow unwinds: one move puts the
+  // person's pointer back where their hand left it (LEASE-4).
+  assert.deepEqual(order(), ["move", "pin", "unpin", "move"]);
+  assert.equal(lastEnd(main).kind, "paused");
+  assert.equal(main.inside.inputLease.state().held, false);
+});
+
+for (const [why, end] of [
+  ["Stop", (main) => main.send("stop")],
+  ["the emergency stop", (main) => main.hooks.emergencyStop()],
+])
+  test(`${why} inside a borrowed click leaves the pointer where it is`, async (t) => {
+    let main;
+    const { driver, order } = borrowDesk(() => end(main));
+    main = loadMain(t, {
+      platform: "win32",
+      driver,
+      client: fakeClient((client) =>
+        client.act([{ action: "click", x: 500, y: 500 }]),
+      ),
+    });
+    main.command("Click the middle");
+    await untilEnded(main);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    // The lease ended first, so the pin is freed and nothing more is sent,
+    // not even the move back (LEASE-4).
+    assert.deepEqual(order(), ["move", "pin", "unpin"]);
+    assert.equal(main.inside.inputLease.state().held, false);
+  });
