@@ -22,6 +22,8 @@ const korean = {
   "The task failed.": "작업에 실패했습니다.",
   "Replaced by a new request.": "새 요청으로 바뀌었습니다.",
   "Paused · You took control": "일시 중지 · 직접 조작하셨습니다",
+  "Save or discard your changes first.":
+    "먼저 변경 사항을 저장하거나 취소하세요.",
   "Waiting until you stop typing…": "입력을 멈출 때까지 기다리는 중…",
   "Waiting until you let go of the mouse…":
     "마우스 버튼을 놓을 때까지 기다리는 중…",
@@ -1024,6 +1026,7 @@ const simplifiedChinese = {
   "Done.": "完成。",
   "The task failed.": "任务失败。",
   "Replaced by a new request.": "已被新的请求取代。",
+  "Save or discard your changes first.": "请先保存或放弃更改。",
   "Waiting until you stop typing…": "正在等你停止打字…",
   "Waiting until you let go of the mouse…": "正在等你松开鼠标…",
   "Waiting until you stop moving the mouse…": "正在等你停止移动鼠标…",
@@ -2018,6 +2021,7 @@ const traditionalChinese = {
   "Done.": "完成。",
   "The task failed.": "任務失敗。",
   "Replaced by a new request.": "已被新的請求取代。",
+  "Save or discard your changes first.": "請先儲存或捨棄變更。",
   "Waiting until you stop typing…": "正在等你停止打字…",
   "Waiting until you let go of the mouse…": "正在等你放開滑鼠…",
   "Waiting until you stop moving the mouse…": "正在等你停止移動滑鼠…",
