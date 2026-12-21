@@ -7,7 +7,7 @@
 //   node scripts/first-hour.js --idle-minutes 5            the idle check's length
 //
 // It runs the riskiest checks first, prints what to do for each, waits for
-// your y, n or skip where a person has to look, and writes one results file
+// your y, n, s (skip this check), r (run it again) or q where a person has to look, and writes one results file
 // (results/first-hour-<time>.json and a readable .txt beside it, plus a
 // picture of the pill). A check that didn't run is "skipped", never "pass".
 // The app runs with a fresh test profile; your own settings are left alone.
@@ -23,7 +23,14 @@ const { setTimeout: wait } = require("node:timers/promises");
 const {
   CHECKS,
   Quit,
-  parseAnswer,
+  askChoice,
+  ENTER_HELP,
+  YN_HELP,
+  uiaVerdict,
+  tier1Evidence,
+  cpuLoadPercent,
+  machineReading,
+  memorySplit,
   pickLines,
   idleVerdict,
   runChecks,
@@ -87,21 +94,13 @@ const readLine = (prompt) => {
 };
 const say = (text = "") => console.log(text);
 
+// y, n, s (skip this check), r (run it again) or q (stop the kit): nothing else.
 async function ask(question) {
-  for (;;) {
-    const answer = parseAnswer(await readLine(`  ${question} [y/n/s/q] `));
-    if (answer === "quit") throw new Quit();
-    if (answer) return answer;
-    say("  Type y for yes, n for no, s to skip this, or q to stop the kit.");
-  }
+  return askChoice("yn", question, { read: readLine, say });
 }
-// Enter to go on, s to skip this check, q to stop the kit.
+// Enter to go on. Returns false for s (skip this check); r and q throw.
 async function ready(text) {
-  const word = (await readLine(`  ${text} [Enter / s / q] `))
-    .trim()
-    .toLowerCase();
-  if (word === "q" || word === "quit") throw new Quit();
-  return !(word === "s" || word === "skip");
+  return (await askChoice("enter", text, { read: readLine, say })) === "enter";
 }
 const skippedByYou = { skipped: "You skipped this check." };
 
@@ -114,6 +113,11 @@ let stderr = "";
 let count = 0;
 
 async function startApp() {
+  // Run again (r): end the app from the last try first.
+  if (child) await stopApp();
+  child = null;
+  exited = null;
+  stderr = "";
   control = fs.mkdtempSync(path.join(os.tmpdir(), "first-hour-control-"));
   const env = { ...process.env };
   delete env.ELECTRON_RUN_AS_NODE;
@@ -174,6 +178,8 @@ async function stopApp() {
     if (!exited) child.kill();
   }
   if (control) fs.rmSync(control, { recursive: true, force: true });
+  child = null;
+  control = null;
 }
 
 // ---- The synthetic test form -----------------------------------------------
@@ -452,12 +458,12 @@ const run = {
     await form.ask("activate");
     await countdown(5, "Reading the test form in");
     const before = (await form.ask("front"))?.front === true;
-    if (!before)
+    if (!before) {
       return {
-        automatic: false,
-        why: "The test form wasn't in front, so nothing was read.",
+        ...uiaVerdict({ before }),
         measurements: { formInFront: false },
       };
+    }
     // The app's own UI Automation helper, as scripts/check-locate.js uses it.
     const windows = require("../app/controls/windows");
     let seen = null;
@@ -467,27 +473,19 @@ const run = {
       windows.close?.();
     }
     const after = (await form.ask("front"))?.front === true;
-    if (!after)
-      return {
-        automatic: false,
-        why: "The test form left the front while it was read, so the read doesn't count.",
-        measurements: { formInFront: false },
-      };
     const roles = {};
     for (const { role } of seen?.controls ?? [])
       roles[role] = (roles[role] || 0) + 1;
     const named = (seen?.controls ?? []).some(
       (c) => c.role === "button" && c.name === "First hour button",
     );
+    // Scored from what the helper returned (counts), not from any key.
     return {
-      automatic: seen !== null && roles.button >= 1 && roles.edit >= 1,
-      why:
-        seen === null
-          ? "The UI Automation helper gave no answer."
-          : "The helper didn't find the form's button and text box.",
+      ...uiaVerdict({ answered: seen !== null, before, after, roles }),
       measurements: {
         helperAnswered: seen !== null,
-        formInFront: true,
+        formInFront: after,
+        controls: seen?.controls?.length ?? 0,
         roles,
         namedButtonFound: named,
       },
@@ -497,29 +495,29 @@ const run = {
   async tier1() {
     if (
       !(await ready(
-        'Open Settings > System > Sound so you can see the volume slider. Press Enter and the kit types "set volume to 30" in the pill.',
+        'Open Settings > System > Sound so you can see the volume slider. The kit then types "set volume to 30" in the pill.',
       ))
     )
       return skippedByYou;
     await call("command", { text: "set volume to 30" });
     await wait(3000);
-    const named = (await call("says", { key: "volume" })).yes;
+    // What the pill said is written down as a fact. It never decides the
+    // result: the person's answers do.
+    const pillMentioned30 = (await call("says", { key: "volume" })).yes;
     const person = [];
-    const q1 =
-      "Did the volume move to 30, and did the pill name the old and new values?";
+    const q1 = "Did the volume move to 30?";
     person.push({ question: q1, answer: await ask(q1) });
-    if (!(await ready('Press Enter and the kit types "undo that change".')))
-      return { ...skippedByYou, person };
+    if (!(await ready('The kit now types "undo that change" in the pill.')))
+      return { ...skippedByYou, ...tier1Evidence({ person, pillMentioned30 }) };
     await call("command", { text: "undo that change" });
     await wait(3000);
     const q2 = "Is the volume back where it was before?";
     person.push({ question: q2, answer: await ask(q2) });
-    return {
-      automatic: named,
-      why: "The pill's answer didn't mention 30.",
-      person,
-      measurements: { pillMentioned30: named },
-    };
+    const journal = await call("journal").then(
+      (r) => r.outcomes,
+      () => [],
+    );
+    return tier1Evidence({ person, pillMentioned30, journal });
   },
 
   async notify() {
@@ -540,7 +538,7 @@ const run = {
     await testForm(ctx);
     if (
       !(await ready(
-        'Press Enter and the kit types "watch how I do this". Then, within 15 seconds, click the test form and type a few letters in its box.',
+        'Press Enter (not s: s skips this check) and the kit types "watch how I do this". Then, within 15 seconds, click the test form and type a few letters in its box.',
       ))
     )
       return skippedByYou;
@@ -552,7 +550,11 @@ const run = {
     const person = [];
     const q1 = "Does the pill say Recording, in red, with a time counting up?";
     person.push({ question: q1, answer: await ask(q1) });
-    if (!(await ready("Now press Stop in the pill, then press Enter here.")))
+    if (
+      !(await ready(
+        "Now press Stop in the pill, then press Enter here (s skips the rest of this check).",
+      ))
+    )
       return { ...skippedByYou, person };
     const q2 = "Did the recording stop (the pill left Recording)?";
     person.push({ question: q2, answer: await ask(q2) });
@@ -575,13 +577,28 @@ const run = {
     await call("command", { text: "device" });
     await wait(5000);
     const numbers = (await call("says", { key: "numbers" })).yes;
+    // The machine's own readings, the app's own and the sheet's, side by
+    // side: numbers only. The person's y or n below still decides.
+    const before = os.cpus();
+    const sheet = await call("deviceFacts").catch(() => ({}));
+    await wait(2000);
+    const cpuPercent = cpuLoadPercent(before, os.cpus());
+    const mine = await call("metrics").catch(() => ({}));
+    const reading = machineReading({
+      totalBytes: os.totalmem(),
+      freeBytes: os.freemem(),
+      cpuPercent,
+      appWorkingSetMB: mine.workingSetMB,
+      appProcesses: mine.processes,
+      sheet,
+    });
     const question =
       "Does the Device sheet show CPU, memory, disk and battery numbers close to Task Manager's (within about 10%)?";
     return {
       automatic: numbers,
       why: "The Device sheet showed no numbers.",
       person: [{ question, answer: await ask(question) }],
-      measurements: { sheetShowedNumbers: numbers },
+      measurements: { sheetShowedNumbers: numbers, ...reading },
     };
   },
 
@@ -591,10 +608,16 @@ const run = {
   async voice() {
     const rows = [];
     let model = null;
+    if (
+      !(await ready(
+        "This check needs your microphone and takes about 3 minutes. Press Enter to start it (s skips it).",
+      ))
+    )
+      return skippedByYou;
     for (const [i, phrase] of VOICE_PHRASES.entries()) {
       if (
         !(await ready(
-          `Phrase ${i + 1} of ${VOICE_PHRASES.length}. Press Enter, then click the microphone in the pill and say: "${phrase}". Wait for the reply.`,
+          `Phrase ${i + 1} of ${VOICE_PHRASES.length}. Press Enter (s skips the rest), then click the microphone in the pill and say: "${phrase}". Wait for the reply.`,
         ))
       )
         return rows.length
@@ -637,9 +660,16 @@ const run = {
       { seconds: idleMinutes * 60 },
       idleMinutes * 60_000 + 60_000,
     );
+    // The machine's memory and the app's own processes, kept apart.
+    const split = memorySplit({
+      totalBytes: os.totalmem(),
+      freeBytes: os.freemem(),
+      appWorkingSetMB: r.workingSetMB?.median,
+    });
     return {
       ...idleVerdict({ cpu: r.cpu.median, memoryMB: r.memoryMB.median }),
       measurements: {
+        ...split,
         minutes: idleMinutes,
         cpuMedianPercent: r.cpu.median,
         cpuP95Percent: r.cpu.p95,
@@ -743,7 +773,9 @@ async function main() {
       return run[check.id](c);
     },
   }));
-  say("First hour kit. Answer y (yes), n (no), s (skip) or q (stop the kit).");
+  say("First hour kit. Two kinds of question, each with a reminder above it:");
+  say("  " + ENTER_HELP);
+  say("  " + YN_HELP);
   say("Quit any copy of the app that is already running before you go on.");
   let checks = [];
   try {

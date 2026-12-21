@@ -8,7 +8,9 @@
 //   - says yes or no to a fixed question about the pill's text (the text
 //     itself never leaves this process),
 //   - shows one test notification through the app's own notifier,
-//   - reads the app's own CPU and memory, as scripts/bench.js does,
+//   - reads the app's own CPU and memory, as scripts/bench.js does, and the
+//     numbers the Device sheet reads (no names),
+//   - lists the journal's outcome codes for the volume change (no values),
 //   - for the voice check, keeps the last words Whisper heard in memory only
 //     and returns their word error rate against the words the person typed,
 //     with the voice timings (app/voice-timing.js). No audio, and no words
@@ -83,6 +85,8 @@ const { defaultModel } = require("../app/whisper");
 const { defaults: stopKeys } = require("../app/emergency");
 const { normalise } = require("../app/hotkey");
 const { createNotifier } = require("../app/notify");
+const { createDevice } = require("../app/controls/device");
+const { createStore } = require("../app/store");
 
 let bar = null;
 const findBar = async () => {
@@ -220,6 +224,7 @@ async function idle(seconds) {
     seconds: total,
     cpu: summary(readings.map((r) => r.cpu)),
     memoryMB: summary(memory),
+    workingSetMB: summary(readings.map((r) => r.workingSetMB)),
     memoryKind: readings[0]?.privateMB ? "private" : "working set",
     processes: readings.at(-1)?.processes ?? null,
     barVisible: !!bar && !bar.isDestroyed() && bar.isVisible(),
@@ -265,6 +270,46 @@ const handlers = {
     };
   },
   idle: ({ seconds }) => idle(seconds),
+  // The app's own processes (main, renderers and helpers), numbers only.
+  metrics() {
+    const m = readMetrics(app);
+    return { workingSetMB: m.workingSetMB, processes: m.processes };
+  },
+  // What the Device sheet reads: the same helper and the same two kinds,
+  // as numbers only (no process names).
+  async deviceFacts() {
+    const helper = createDevice();
+    try {
+      const [cpu, memory] = [
+        await helper.read("cpu"),
+        await helper.read("memory"),
+      ];
+      const total = Number(memory?.total);
+      const free = Number(memory?.free);
+      return {
+        cpuPercent: Number.isFinite(cpu?.load) ? cpu.load : null,
+        memoryUsedPercent:
+          total > 0 && Number.isFinite(free)
+            ? ((total - free) / total) * 100
+            : null,
+        memoryTotalGB: total > 0 ? total / 2 ** 30 : null,
+      };
+    } finally {
+      helper.close();
+    }
+  },
+  // The device journal's outcome codes for the volume change: codes only,
+  // never a value. A fresh read of the profile's store; nothing is written.
+  journal() {
+    const entries = createStore({ dir: profile }).list("journal");
+    return {
+      outcomes: entries
+        .filter((e) => e?.tool === "sound.set_volume")
+        .map((e) => e.outcome)
+        .filter((o) => typeof o === "string")
+        .slice(0, 20),
+    };
+  },
   // Before each phrase: forget the last words and note how many times exist.
   voiceMark() {
     lastHeard = undefined;
