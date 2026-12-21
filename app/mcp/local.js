@@ -59,7 +59,7 @@ function killTree(pid, fallback) {
   }
 }
 
-function createLocalMcp({ dir, review, journal, tr, changed }) {
+function createLocalMcp({ dir, review, journal, tr, changed, noted }) {
   return createMcp({
     dir,
     spawn,
@@ -73,6 +73,7 @@ function createLocalMcp({ dir, review, journal, tr, changed }) {
     journal,
     tr,
     changed,
+    noted,
   });
 }
 

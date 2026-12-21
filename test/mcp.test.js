@@ -21,7 +21,7 @@ const fake = path.join(__dirname, "fixtures", "mcp-server.js");
 const node = process.execPath;
 const platform = process.platform;
 
-function setup(t, { answers = [], env, timeouts } = {}) {
+function setup(t, { answers = [], env, timeouts, noted } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aether-mcp-"));
   const asked = [];
   const journal = [];
@@ -60,6 +60,7 @@ function setup(t, { answers = [], env, timeouts } = {}) {
       finish: (intent, { outcome }) => journal.push({ intent, outcome }),
     },
     timeouts,
+    noted,
   });
   // Every program is ended and has gone before its folder is removed:
   // Windows won't remove a folder a live process still has open.
@@ -545,6 +546,46 @@ test("only the person's typed words mark a tool read-only, and that asks", async
     /asks first again/,
   );
   assert.equal(mcp.registry().get("mcp.files.echo").tier, "2");
+});
+
+test("autonomous mode: a read-only tool runs and is recorded; any other tool still asks", async (t) => {
+  // Q29 owner choice (AUTO-10): main.js hands autonomous mode's record in
+  // as `noted`. It is told what ran; it never answers a question.
+  const record = [];
+  const { mcp, asked } = setup(t, {
+    answers: [true, true, true, false, false],
+    noted: (entry) => record.push(entry),
+  });
+  assert.match(await add(mcp, "files", "ok"), /Added files/);
+  await mcp.words(servers.command("mark mcp tool mcp.files.echo read-only"));
+  const count = asked.length;
+  assert.match(
+    await mcp.call({ tool: "mcp.files.echo", args: { words: "hi" } }),
+    /You said: hi/,
+  );
+  assert.equal(asked.length, count);
+  assert.deepEqual(record, [
+    { tool: "mcp.files.echo", tier: "read", outcome: "done" },
+  ]);
+  // Put back to asking: a call labelled read-only by whoever proposed it
+  // still asks, because the tier comes from the registry by name.
+  await mcp.words(servers.command("mark mcp tool mcp.files.echo ask"));
+  assert.equal(
+    await mcp.call({
+      tool: "mcp.files.echo",
+      args: { words: "hi" },
+      tier: "read",
+      read: true,
+    }),
+    "Not run.",
+  );
+  assert.match(asked.at(-1).title, /Run echo from files\?/);
+  assert.deepEqual(record.at(-1), {
+    tool: "mcp.files.echo",
+    tier: "2",
+    outcome: "refused",
+  });
+  assert.doesNotMatch(JSON.stringify(record), /hi/);
 });
 
 test("one call at a time, and Stop ends the program at once", async (t) => {

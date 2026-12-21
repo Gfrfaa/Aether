@@ -110,6 +110,9 @@ function createMcp({
     text.replace(/\{(\w+)\}/g, (gap, key) => values?.[key] ?? gap),
   timeouts,
   changed = () => {},
+  // Told each call's tool, tier and outcome, for autonomous mode's record
+  // of the run (AUTO-8). It decides nothing and can't stop a question.
+  noted = () => {},
 }) {
   const file = path.join(dir, servers.fileName);
   const p = platform === "win32" ? path.win32 : path.posix;
@@ -493,6 +496,11 @@ function createMcp({
     calling = true;
     let intent = null;
     const tier = checked.tier === "read" ? 0 : 2;
+    const record = (outcome) => {
+      try {
+        noted({ tool: name, tier: tier ? "2" : "read", outcome });
+      } catch {}
+    };
     try {
       if (checked.tier !== "read") {
         const values = Object.entries(checked.args).map(([key, value]) =>
@@ -521,6 +529,7 @@ function createMcp({
         );
         if (!yes) {
           note(name, tier, "refused");
+          record("refused");
           return tr("Not run.");
         }
       }
@@ -539,6 +548,7 @@ function createMcp({
         const again = fromList(server.name, listed, builtin);
         if (again.digest !== server.digest) {
           finish(intent, "refused");
+          record("refused");
           intent = null;
           turnOff(server);
           return tr(
@@ -549,6 +559,7 @@ function createMcp({
         result = await run.connection.call(tool.remote, sent, signal);
       } catch (error) {
         finish(intent, "failed");
+        record("failed");
         intent = null;
         if (error?.code === "stopped" || signal?.aborted) return tr("Stopped.");
         if (error?.code === "timeout")
@@ -565,6 +576,7 @@ function createMcp({
       }
       const answer = resultText(result);
       finish(intent, answer.error ? "failed" : "done");
+      record(answer.error ? "failed" : "done");
       intent = null;
       // Aether's own words first, so the program's can never begin the
       // message or be read as Aether's.

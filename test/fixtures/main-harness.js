@@ -405,6 +405,8 @@ function loadMain(
     "stored",
     // D18: the wake that may start a spare Claude process.
     "wakeClaude",
+    // Q29: the autonomous-mode policy, to read its run record.
+    "autonomy",
   ];
   const inside = names
     .map(

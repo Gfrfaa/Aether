@@ -162,7 +162,7 @@ const {
   unconfirmed: unconfirmedEnding,
 } = require("./task");
 const recovery = require("./recovery");
-// Autonomous mode (Q29, AUTO-1 to AUTO-9): the policy decides; this file
+// Autonomous mode (Q29, AUTO-1 to AUTO-10): the policy decides; this file
 // only asks it, shows the pill's indicator and ends it.
 const {
   createAutonomy,
@@ -1179,6 +1179,10 @@ function mcp() {
       intend: (entry) => journalled().intend(entry),
       finish: (intent, result) => journalled().finish(intent, result),
     },
+    // A tool the person marked read-only runs without asking in any mode
+    // (MCP-8); autonomous mode only records each call (AUTO-8, AUTO-10).
+    // Every other tool asks in the approval window, autonomous or not.
+    noted: (entry) => autonomy.note(entry),
     tr,
   });
   return mcpServers;
@@ -1615,11 +1619,29 @@ async function secondOutcome(call, signal) {
   const prepared = await deviceTier2.prepare(call, { source: "owner", signal });
   if (!prepared.plan)
     return { text: prepared.text ?? null, outcome: prepared.outcome };
+  // Autonomous mode (AUTO-10): only the policy's own decision about the
+  // plan Aether made, while the mode is live, skips this question; it lets
+  // only a close of one ordinary app go. Anything else asks as before.
+  const plan = deviceTier2.planned(prepared.plan);
+  const decided = autonomy.decideTier2(plan, { excluded: excludedList() });
+  // Checked with nothing awaited between it and approve() below, so a mode
+  // that ends meanwhile skips nothing.
+  const auto = autonomy.allows(decided);
+  if (!auto && plan)
+    autonomy.note({ tool: plan.tool, tier: "2", outcome: "asked" });
   const allowed =
-    prepared.allowable === true || (await deviceReview(prepared.ask, signal));
+    auto ||
+    prepared.allowable === true ||
+    (await deviceReview(prepared.ask, signal));
   if (!allowed || !deviceTier2.approve(prepared.plan))
     return { text: tr("Not changed."), outcome: "refused" };
-  return deviceTier2.perform(prepared.plan, { signal });
+  const done = await deviceTier2.perform(prepared.plan, { signal });
+  if (auto) {
+    autonomy.note({ tool: plan.tool, tier: "2", outcome: done.outcome });
+    // The first step that fails ends the run (AUTO-2).
+    if (done.outcome === "failed") autonomy.stop("error");
+  }
+  return done;
 }
 // One device question in the approval window, with no picture and no voice
 // answer: an AI's change (Q8) or a display setting to keep (DEVICE-15). The

@@ -1,4 +1,4 @@
-// Autonomous mode (Q29, PRODUCT.md AUTO-1 to AUTO-9). A pure policy: it
+// Autonomous mode (Q29, PRODUCT.md AUTO-1 to AUTO-10). A pure policy: it
 // decides, for one desktop step at a time, whether the question the guard
 // would ask may be skipped. It sends nothing and opens nothing; main.js asks
 // it and still runs every step through the registry, the batch check, the
@@ -11,9 +11,17 @@
 // restart always finds it off.
 //
 // A decision that skips a question is an object only this module makes,
-// recorded in a private WeakSet; main.js accepts no other. Unknown means ask.
+// recorded in a private WeakSet for the run it was made in; main.js accepts
+// no other. Unknown means ask.
+//
+// Tier 2 (Q29 owner choice, 2026-12-21, AUTO-10): decideTier2() may let one
+// operation go without its question, closing one ordinary app, judged from
+// the plan app/device/tier2.js made (its tool name and the app's display
+// name), never from a model's words. Everything else at Tier 2 asks.
 
 const { registry: tools } = require("./tools/registry");
+const { tools: tier2Tools } = require("./device/tier2");
+const exclusions = require("./exclusions");
 
 const limits = Object.freeze({
   defaultMinutes: 30,
@@ -34,6 +42,46 @@ const secret =
 // Apps that hold or ask for credentials, and the ones for money.
 const guardedApps =
   /password|keychain|1password|bitwarden|lastpass|dashlane|keepass|credential|consent|windows security|securityhealth|bank|wallet|paypal/i;
+
+// The only Tier 2 operation autonomous mode may do without its question.
+const tier2Go = Object.freeze({ "apps.close": "closeapp" });
+// Apps a close never skips the question for, by their display name:
+// Aether itself (and the names it had), Windows' own tools and shell,
+// security and antivirus programs, installers and updates. The helper
+// already never lists Windows' own programs or Aether's own process; this
+// is the second line, and it asks rather than refuses.
+const neverClose =
+  /aether|opensky|security|defender|antivirus|anti-virus|anti-malware|malware|firewall|norton|mcafee|kaspersky|avast|\bavg\b|bitdefender|\beset\b|sophos|webroot|trend ?micro|crowdstrike|sentinel|task manager|registry editor|command prompt|powershell|terminal|\bcmd\b|explorer|^settings$|control panel|account control|installer|^setup$|\bsetup\b|windows update|update assistant/i;
+// A display name as the Tier 2 helper gives it: no path, no control
+// characters, at most 64 characters.
+const appName = (name) =>
+  typeof name === "string" &&
+  name.trim().length > 0 &&
+  /^[^\p{C}\p{Zl}\p{Zp}\\/:]{1,64}$/u.test(name);
+// Whether an excluded app (a program file or a bundle id) may be this one,
+// by its display name. Unsure counts as excluded.
+function excludedName(name, list) {
+  const squash = (v) =>
+    String(v)
+      .normalize("NFKC")
+      .toLowerCase()
+      .replace(/[\s._-]+/g, "");
+  const shown = squash(name);
+  for (const entry of Array.isArray(list) ? list : []) {
+    if (typeof entry !== "string") return true;
+    const plain = entry.toLowerCase();
+    const stem = squash(
+      plain.endsWith(".exe") ? plain.slice(0, -4) : plain.split(".").at(-1),
+    );
+    const label = Object.hasOwn(exclusions.known, plain)
+      ? squash(exclusions.known[plain])
+      : "";
+    if (!stem && !label) continue;
+    if (stem && (shown.includes(stem) || stem.includes(shown))) return true;
+    if (label && (shown.includes(label) || label.includes(shown))) return true;
+  }
+  return false;
+}
 
 // "autonomous", "autonomous 45m", "autonomous for 2 hours", "autonomous for
 // this task", "autonomous off". Typed words only; anything else is null.
@@ -88,7 +136,8 @@ function lowersConsent(name, before, value) {
 
 function createAutonomy({ now = Date.now, onEnd = () => {} } = {}) {
   let live = null;
-  const issued = new WeakSet();
+  // Each decision this module made, and the run it belongs to.
+  const issued = new WeakMap();
   const ask = (why) => Object.freeze({ go: false, why });
   const end = (reason) => {
     const run = live;
@@ -213,7 +262,7 @@ function createAutonomy({ now = Date.now, onEnd = () => {} } = {}) {
           tool,
           tier: view.tier,
         });
-        issued.add(decision);
+        issued.set(decision, run);
         run.journal.push(
           Object.freeze({
             at: now(),
@@ -228,10 +277,63 @@ function createAutonomy({ now = Date.now, onEnd = () => {} } = {}) {
         return ask("unknown");
       }
     },
+    // One Tier 2 plan, as app/device/tier2.js planned() describes it:
+    // { tool, name, count }. Only closing one window of one ordinary app
+    // goes (AUTO-10); anything else, any other key and any doubt asks.
+    // `excluded` is the excluded-apps list in effect.
+    decideTier2(plan, { excluded = [] } = {}) {
+      try {
+        const run = alive();
+        if (!run) return ask("off");
+        if (!plan || typeof plan !== "object" || Array.isArray(plan))
+          return ask("unknown");
+        const keys = Object.keys(plan).sort().join();
+        if (keys !== "count,name,tool") return ask("unknown");
+        const { tool, name, count } = plan;
+        if (typeof tool !== "string" || !Object.hasOwn(tier2Go, tool))
+          return ask("tier2");
+        // The tier comes from the registry, the helper kind from the Tier 2
+        // table, both by name.
+        const view = tools.get(tool);
+        if (!view || view.tier !== "2") return ask("tier");
+        if (tier2Tools[tool]?.kind !== tier2Go[tool]) return ask("unknown");
+        if (count !== 1) return ask("ambiguous");
+        if (!appName(name)) return ask("unknown");
+        if (guardedApps.test(name) || neverClose.test(name))
+          return ask("guarded");
+        if (excludedName(name, excluded)) return ask("excluded");
+        const decision = Object.freeze({
+          go: true,
+          why: "autonomous: allowed by policy",
+          tool,
+          tier: view.tier,
+        });
+        issued.set(decision, run);
+        run.journal.push(
+          Object.freeze({
+            at: now(),
+            tool,
+            tier: view.tier,
+            outcome: "allowed",
+            app: name.trim(),
+          }),
+        );
+        return decision;
+      } catch {
+        return ask("unknown");
+      }
+    },
     // Whether main.js may skip the question: only a live run, and only a
-    // decision this module made.
+    // decision this module made in that same run.
     allows(decision) {
-      return !!alive() && issued.has(decision) && decision.go === true;
+      const run = alive();
+      return (
+        !!run &&
+        typeof decision === "object" &&
+        decision !== null &&
+        issued.get(decision) === run &&
+        decision.go === true
+      );
     },
     // A step that still asked, or how one ended.
     note(entry) {
@@ -239,9 +341,13 @@ function createAutonomy({ now = Date.now, onEnd = () => {} } = {}) {
       if (!run || !entry || typeof entry !== "object") return;
       const tool = String(entry.tool ?? "");
       if (!/^[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+$/.test(tool)) return;
-      const outcome = ["asked", "done", "failed", "refused"].includes(
-        entry.outcome,
-      )
+      const outcome = [
+        "asked",
+        "done",
+        "failed",
+        "refused",
+        "skipped",
+      ].includes(entry.outcome)
         ? entry.outcome
         : "unknown";
       run.journal.push(

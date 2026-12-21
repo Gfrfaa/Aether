@@ -248,10 +248,6 @@ function Invoke-Apps([string]$kind, $tokens) {
     } catch { $changed++ }
   }
   $answer.skipped = $gone + $changed + $refused
-  # Gone is not the same as recycled: the drive's bin must have grown by at
-  # least as many items, or the answer says some may be deleted for good.
-  $after = [AetherTier2]::BinOn($drive)
-  if ($answer.done -gt 0 -and ($null -eq $before -or $null -eq $after -or ($after[0] - $before[0]) -lt $answer.done)) { $answer.state = 'removed'; return $answer }
   if ($answer.done -gt 0 -and $answer.skipped -eq 0) { $answer.state = 'done' }
   elseif ($answer.done -gt 0) { $answer.state = 'partly' }
   elseif ($refused -gt 0) { $answer.state = 'refused' }

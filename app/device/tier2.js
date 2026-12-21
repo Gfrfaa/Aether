@@ -400,6 +400,20 @@ function createTier2({
           allowable(checked.name),
       };
     },
+    // What one plan waiting for its answer is, from its own record: the
+    // registry tool it was made for, the app's display name (apps only,
+    // else null) and how many windows it covers. Never the tokens, a
+    // path or the question's words. Null for anything else (AUTO-10).
+    planned(id) {
+      sweep();
+      const plan = typeof id === "string" ? plans.get(id) : undefined;
+      if (!plan || plan.approved) return null;
+      return Object.freeze({
+        tool: plan.tool,
+        name: typeof plan.name === "string" ? plan.name : null,
+        count: Array.isArray(plan.value) ? plan.value.length : 1,
+      });
+    },
     // Marks one plan approved. Main calls it only after the approval
     // window's own Allow, or for an allowable plan of the person's own.
     approve(id) {

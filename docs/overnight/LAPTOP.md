@@ -293,7 +293,7 @@ The final review found that the Tier 2 helper's own PowerShell and C# are proven
 | 96  | Type `empty the recycle bin`, delete one more file before **Allow**                                                                                                                                                    | It says the bin changed and leaves it                                                                                                                                                          |
 | 97  | Type `restart my computer`, **Allow**, then press the emergency keys within the minute. Again with `shut down my computer`                                                                                             | Windows' countdown ends and the computer stays on, with no second question                                                                                                                     |
 
-## Autonomous mode (rows 98 to 101)
+## Autonomous mode (rows 98 to 101, 107)
 
 Q29 and final review 2, high 1. Use a throwaway mail account and a throwaway shop page. Nothing here needs a real purchase.
 
@@ -305,6 +305,7 @@ Q29 and final review 2, high 1. Use a throwaway mail account and a throwaway sho
 | 101 | Open Settings, Ask before, then click back into your browser so Settings stays visible beside it, and ask Aether to click a point inside the Settings window. Then try to choose Never while a task runs | The click is refused ("Aether doesn’t click its own windows"); Never is refused while working and works once it has stopped |
 | 102 | Open Settings, Voice. Add a name you often say (for example a colleague’s), remove it, try a symbol (`a;b`) and a 41-letter word, add 50 words and check the field turns off. Open Speech model and Pause before sending; move the pause to 0.5, then back to 0.9 | The list shows each word with Remove; the symbol and the long word are refused on the page and nothing is saved; at 50 the field is off and says why. Speech model shows Base in use and Small and Medium greyed out as “Not available yet” with a working “Open the download page” button; Pause moves in 0.02 s steps, Shorter is off at 0.5 and Longer at 0.9 |
 | 103 | Turn on “Read it back before sending”, say “Open my budget sheet”, correct one word by typing, press Send; repeat and press Cancel; repeat and wait two minutes; repeat and click Stop; say “scroll down”; say “stop” while a reply is being written | The bar shows what was heard in a field and nothing is sent until Send (click or Enter). Send uses your corrected words. Cancel and Stop say “Cancelled. Nothing was sent.” Waiting never sends. “scroll down” runs at once with no question; “stop” stops at once. With it off, nothing changes |
+| 107 | Open Notepad (one window). Type `autonomous 5m`, then type `close notepad`. Then type `restart my computer` | Autonomous closes Notepad without asking (if it has unsaved text, Notepad's own Save prompt still shows); the bar says “Asked Notepad to close.”. Restart still asks “Restart your computer in 1 minute?”; Don’t change restarts nothing. With two Notepad windows open, the close asks |
 
 ## Working indicator (rows 104 to 106)
 

@@ -371,6 +371,13 @@ The owner confirmed both open points ("Yes"): (1) sign-in stays as proposed: the
 
 **Built 2026-12-20:** `app/autonomy.js` and its wiring, PRODUCT.md AUTO-1 to AUTO-9, LAPTOP.md rows 98 to 101. Untested on Windows.
 
+### Q29 owner choice, 2026-12-21: Tier 2 in autonomous mode
+
+The owner, after the laptop results: "auto mode and the app permission isn't there, like give it tier 3 access", then "then tier 2", then "make it built in". Tier 3 stays asking (the hard rules). Decided for Tier 2, while autonomous mode is on:
+- **Without the question:** closing one ordinary app through the existing Tier 2 close plan (still planned, rechecked by process id, start time and program, and journalled; the run's record names the app, never a window title or path), and server tools the person already marked read-only (already so in every mode, MCP-8).
+- **Still always asks:** restart, shut down, sign out, sleep, emptying the Recycle Bin, cleaning temp files, ending a process, forgetting a network, every other server tool, every Tier 3 operation, Aether itself, Windows and security programs, excluded apps, an app with more than one window, and everything on the existing always-ask list.
+- **Built 2026-12-21:** PRODUCT.md AUTO-10, `autonomy.decideTier2()`, `tier2.planned()`, LAPTOP.md row 107. Untested on Windows.
+
 ## Q30 · Make the proactive part like Claude Duet (owner, 2026-12-20)
 
 Source: third-party coverage of Anthropic's Claude Duet research preview (Oct 2026), not a primary page: it checks connected apps every few hours, sends a morning brief, does background work in the cloud, and asks before it sends, pays, signs or deletes.
