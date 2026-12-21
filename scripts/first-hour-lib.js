@@ -53,7 +53,7 @@ const CHECKS = [
     id: "tier1",
     title: "One Tier 1 change (volume) and its undo",
     steps: [
-      "Open the volume flyout (the speaker icon in the taskbar) so you can watch it.",
+      "Open Settings > System > Sound so you can watch the volume slider.",
       'The kit types "set volume to 30" in the pill, then "undo that change".',
     ],
   },
@@ -78,12 +78,14 @@ const CHECKS = [
     steps: [
       "Open Task Manager on its Performance tab.",
       'The kit types "device" in the pill. Compare its numbers with Task Manager.',
+      "The kit also writes down the machine's own numbers (memory, processor, the app's own memory) so you don't have to compare by eye. Your y or n stays.",
     ],
   },
   {
     id: "voice",
     title: "Voice: five phrases, time and words heard",
     steps: [
+      "This check needs your microphone and takes about 3 minutes. Press s to skip it if you can't speak now.",
       "For each of five phrases: click the microphone in the pill, say the phrase shown, and wait for the reply.",
       "Then type what you really said (Enter if it was the phrase as shown). Only the times and the word error rate are kept: no audio and no words.",
     ],
@@ -166,6 +168,13 @@ class Quit extends Error {
     this.name = "Quit";
   }
 }
+// r at any prompt: run this check again from its start.
+class Retry extends Error {
+  constructor() {
+    super("You asked to run this check again.");
+    this.name = "Retry";
+  }
+}
 
 function parseAnswer(text) {
   if (typeof text !== "string") return null;
@@ -173,8 +182,50 @@ function parseAnswer(text) {
   if (word === "y" || word === "yes") return "yes";
   if (word === "n" || word === "no") return "no";
   if (word === "s" || word === "skip") return "skip";
+  if (word === "r" || word === "retry") return "retry";
   if (word === "q" || word === "quit") return "quit";
   return null;
+}
+
+// One strict reader for both kinds of prompt. "enter": Enter, s, r or q
+// only. "yn": y, n, s, r or q only. Anything else is null: the kit asks
+// again and never guesses what a key meant.
+function parseChoice(text, kind) {
+  if (typeof text !== "string") return null;
+  if (kind === "yn") return parseAnswer(text);
+  const word = text.trim().toLowerCase();
+  if (word === "") return "enter";
+  if (word === "s" || word === "skip") return "skip";
+  if (word === "r" || word === "retry") return "retry";
+  if (word === "q" || word === "quit") return "quit";
+  return null;
+}
+
+const ENTER_HELP =
+  "Enter = continue, s = skip this check, r = run this check again, q = stop the kit.";
+const YN_HELP =
+  "y = yes, n = no, s = skip this check, r = run this check again, q = stop the kit.";
+
+// Shows the reminder, asks, and asks again on anything it doesn't know.
+// Returns "enter", "yes", "no" or "skip"; q throws Quit, r throws Retry.
+// `read(prompt)` gives the person's line and `say(text)` prints one.
+async function askChoice(kind, text, { read, say }) {
+  const yn = kind === "yn";
+  say("  " + (yn ? YN_HELP : ENTER_HELP));
+  for (;;) {
+    const choice = parseChoice(
+      await read(`  ${text} ${yn ? "[y/n/s/r/q]" : "[Enter / s / r / q]"} `),
+      kind,
+    );
+    if (choice === "quit") throw new Quit();
+    if (choice === "retry") throw new Retry();
+    if (choice) return choice;
+    say(
+      yn
+        ? "  Not understood. Type y, n, s, r or q."
+        : "  Not understood. Press Enter to continue, or type s, r or q.",
+    );
+  }
 }
 
 // Evidence to a status. A fail beats a skip, a skip beats a pass, and a
@@ -272,6 +323,133 @@ function clean(value, where, depth = 0) {
   return null;
 }
 
+// UI Automation check: scored from what the helper returned (control
+// counts by role), never from the person pressing keys.
+function uiaVerdict({ answered, before, after, roles = {} } = {}) {
+  if (before !== true)
+    return {
+      automatic: false,
+      why: "The test form wasn't in front, so nothing was read.",
+    };
+  if (!answered)
+    return {
+      automatic: false,
+      why: "The UI Automation helper gave no answer.",
+    };
+  if (after === false)
+    return {
+      automatic: false,
+      why: "The test form left the front while it was read, so the read doesn't count.",
+    };
+  if (!(roles.button >= 1 && roles.edit >= 1))
+    return {
+      automatic: false,
+      why: "The helper didn't find the form's button and text box.",
+    };
+  return { automatic: true };
+}
+
+// Volume check: the person's two answers decide. The pill's own words and
+// the journal's outcome codes are written beside them as separate facts and
+// never override a yes. Journal values are outcome codes only.
+const JOURNAL_CODES = [
+  "intended",
+  "done",
+  "failed",
+  "refused",
+  "undone",
+  "asked",
+  "skipped",
+  "unknown",
+];
+function tier1Evidence({ person = [], pillMentioned30, journal = [] } = {}) {
+  return {
+    person,
+    measurements: {
+      personSaysVolumeMoved: person[0]?.answer ?? null,
+      personSaysVolumeBack: person[1]?.answer ?? null,
+      pillMentioned30: pillMentioned30 ?? null,
+      journalOutcomes: journal.filter((c) => JOURNAL_CODES.includes(c)),
+    },
+  };
+}
+
+// Busy share of the processor between two os.cpus() readings, in percent.
+function cpuLoadPercent(before, after) {
+  let idle = 0;
+  let total = 0;
+  after.forEach((cpu, i) => {
+    const a = before[i]?.times;
+    if (!a) return;
+    for (const key of Object.keys(cpu.times)) {
+      const d = cpu.times[key] - (a[key] || 0);
+      total += d;
+      if (key === "idle") idle += d;
+    }
+  });
+  return total > 0 ? Math.round(((total - idle) / total) * 1000) / 10 : null;
+}
+
+const round1 = (v) => (Number.isFinite(v) ? Math.round(v * 10) / 10 : null);
+const GB = 2 ** 30;
+// The machine's own numbers (Node's os module) next to the app's own, for the
+// Device check. Numbers only.
+function machineReading({
+  totalBytes,
+  freeBytes,
+  cpuPercent,
+  appWorkingSetMB,
+  appProcesses,
+  sheet = {},
+} = {}) {
+  const ok =
+    Number.isFinite(totalBytes) && totalBytes > 0 && Number.isFinite(freeBytes);
+  return {
+    machineMemoryUsedPercent: ok
+      ? round1(((totalBytes - freeBytes) / totalBytes) * 100)
+      : null,
+    machineMemoryTotalGB: ok ? round1(totalBytes / GB) : null,
+    machineMemoryFreeGB: ok ? round1(freeBytes / GB) : null,
+    machineCpuPercent: round1(cpuPercent),
+    deviceSheetCpuPercent: round1(sheet.cpuPercent),
+    deviceSheetMemoryUsedPercent: round1(sheet.memoryUsedPercent),
+    deviceSheetMemoryTotalGB: round1(sheet.memoryTotalGB),
+    appWorkingSetMB: round1(appWorkingSetMB),
+    appProcesses: Number.isFinite(appProcesses) ? appProcesses : null,
+  };
+}
+
+// Idle check: system memory and the app's own processes, kept apart, with
+// a plain reading of which one is high.
+function memorySplit({ totalBytes, freeBytes, appWorkingSetMB } = {}) {
+  const ok =
+    Number.isFinite(totalBytes) && totalBytes > 0 && Number.isFinite(freeBytes);
+  const app = Number.isFinite(appWorkingSetMB) ? appWorkingSetMB : null;
+  if (!ok)
+    return {
+      systemMemoryUsedPercent: null,
+      appWorkingSetMB: round1(app),
+      appShareOfSystemPercent: null,
+      reading: "System memory wasn't read.",
+    };
+  const usedMB = (totalBytes - freeBytes) / 2 ** 20;
+  const system = round1((usedMB / (totalBytes / 2 ** 20)) * 100);
+  const share =
+    app === null ? null : round1((app / (totalBytes / 2 ** 20)) * 100);
+  let reading = "System memory use looks normal.";
+  if (system >= 90)
+    reading =
+      app !== null && (app >= 1500 || app >= usedMB / 2)
+        ? "System memory is high and Aether's own processes are a large part of it."
+        : "System memory is high, but Aether's own processes are a small part of it: the machine's other programs use it.";
+  return {
+    systemMemoryUsedPercent: system,
+    appWorkingSetMB: round1(app),
+    appShareOfSystemPercent: share,
+    reading,
+  };
+}
+
 async function runChecks(list, ctx = {}) {
   const results = [];
   let quit = false;
@@ -292,7 +470,14 @@ async function runChecks(list, ctx = {}) {
     }
     let outcome;
     try {
-      outcome = (await check.run(ctx)) || {};
+      for (;;) {
+        try {
+          outcome = (await check.run(ctx)) || {};
+          break;
+        } catch (error) {
+          if (!(error instanceof Retry)) throw error;
+        }
+      }
     } catch (error) {
       if (error instanceof Quit) {
         quit = true;
@@ -401,7 +586,17 @@ module.exports = {
   voiceSummary,
   voiceRow,
   Quit,
+  Retry,
   parseAnswer,
+  parseChoice,
+  askChoice,
+  ENTER_HELP,
+  YN_HELP,
+  uiaVerdict,
+  tier1Evidence,
+  cpuLoadPercent,
+  machineReading,
+  memorySplit,
   decide,
   scrub,
   pickLines,

@@ -19,6 +19,16 @@ const {
   writeResults,
   VOICE_PHRASES,
   voiceSummary,
+  Retry,
+  parseChoice,
+  askChoice,
+  ENTER_HELP,
+  YN_HELP,
+  uiaVerdict,
+  tier1Evidence,
+  cpuLoadPercent,
+  machineReading,
+  memorySplit,
 } = require("../scripts/first-hour-lib");
 
 const where = {
@@ -435,4 +445,247 @@ test("one voice row: errors against the typed words, new times only", () => {
     voiceRow({ reference: "x", heard: undefined, series, since }),
     { heard: false },
   );
+});
+
+// ---- Feedback from the first real run (head fc9c261) ------------------------
+
+const scripted = (...lines) => {
+  const asked = [];
+  const said = [];
+  return {
+    asked,
+    said,
+    read: async (prompt) => (asked.push(prompt), lines.shift() ?? "q"),
+    say: (text) => said.push(text),
+  };
+};
+
+test("Enter prompts take only Enter, s, r or q: 'n', 'y' and the rest ask again", async () => {
+  assert.equal(parseChoice("", "enter"), "enter");
+  assert.equal(parseChoice("  ", "enter"), "enter");
+  assert.equal(parseChoice("s", "enter"), "skip");
+  assert.equal(parseChoice("SKIP", "enter"), "skip");
+  assert.equal(parseChoice("r", "enter"), "retry");
+  assert.equal(parseChoice("q", "enter"), "quit");
+  for (const other of ["n", "no", "y", "yes", "x", "enter", null, 3])
+    assert.equal(parseChoice(other, "enter"), null, String(other));
+  const io = scripted("n", "y", "x", "");
+  assert.equal(await askChoice("enter", "Go on.", io), "enter");
+  assert.equal(io.asked.length, 4);
+  assert.equal(io.said.filter((t) => /Enter/.test(t)).length >= 3, true);
+});
+
+test("y/n prompts take only y, n, s, r or q; Enter alone asks again", async () => {
+  assert.equal(parseChoice("y", "yn"), "yes");
+  assert.equal(parseChoice("no", "yn"), "no");
+  assert.equal(parseChoice("r", "yn"), "retry");
+  for (const other of ["", "  ", "maybe", "ok"])
+    assert.equal(parseChoice(other, "yn"), null, other);
+  const io = scripted("", "ok", "y");
+  assert.equal(await askChoice("yn", "Seen?", io), "yes");
+  assert.equal(io.asked.length, 3);
+});
+
+test("a reminder of s, r and q comes before every prompt", async () => {
+  assert.match(ENTER_HELP, /Enter = continue/);
+  assert.match(ENTER_HELP, /s = skip this check/);
+  assert.match(ENTER_HELP, /r = run this check again/);
+  assert.match(ENTER_HELP, /q = stop the kit/);
+  assert.match(YN_HELP, /y = yes, n = no/);
+  assert.match(YN_HELP, /s = skip this check/);
+  assert.match(YN_HELP, /r = run this check again/);
+  const a = scripted("");
+  await askChoice("enter", "Go on.", a);
+  assert.equal(a.said[0], "  " + ENTER_HELP);
+  const b = scripted("y");
+  await askChoice("yn", "Seen?", b);
+  assert.equal(b.said[0], "  " + YN_HELP);
+});
+
+test("q stops the kit and r asks for another run, at both kinds of prompt", async () => {
+  await assert.rejects(askChoice("enter", "x", scripted("q")), Quit);
+  await assert.rejects(askChoice("yn", "x", scripted("quit")), Quit);
+  await assert.rejects(askChoice("enter", "x", scripted("r")), Retry);
+  await assert.rejects(askChoice("yn", "x", scripted("r")), Retry);
+});
+
+test("runChecks: r runs the same check again, from the start, and keeps the last result", async () => {
+  let tries = 0;
+  const list = [
+    {
+      id: "a",
+      title: "A",
+      run: async () => {
+        if (++tries === 1) throw new Retry();
+        return { automatic: true };
+      },
+    },
+    { id: "b", title: "B", run: async () => ({ automatic: true }) },
+  ];
+  const results = await runChecks(list, { where });
+  assert.equal(tries, 2);
+  assert.deepEqual(
+    results.map((r) => [r.id, r.status]),
+    [
+      ["a", "pass"],
+      ["b", "pass"],
+    ],
+  );
+});
+
+test("runChecks: every check can be run again, and s still skips", async () => {
+  for (const check of CHECKS) {
+    let tries = 0;
+    const results = await runChecks(
+      [
+        {
+          id: check.id,
+          title: check.title,
+          run: async () => {
+            if (++tries < 3) throw new Retry();
+            return { skipped: "You skipped this check." };
+          },
+        },
+      ],
+      { where },
+    );
+    assert.equal(tries, 3, check.id);
+    assert.equal(results[0].status, "skipped");
+  }
+});
+
+test("uia: scored from what the helper returned, never from a key press", () => {
+  const roles = { button: 1, edit: 1, text: 1 };
+  assert.equal(
+    uiaVerdict({ answered: true, before: true, after: true, roles }).automatic,
+    true,
+  );
+  const none = uiaVerdict({ answered: false, before: true, after: true });
+  assert.equal(none.automatic, false);
+  assert.match(none.why, /no answer/);
+  const empty = uiaVerdict({
+    answered: true,
+    before: true,
+    after: true,
+    roles: { text: 4 },
+  });
+  assert.equal(empty.automatic, false);
+  assert.match(empty.why, /button and text box/);
+  const behind = uiaVerdict({ answered: true, before: false, roles });
+  assert.equal(behind.automatic, false);
+  assert.match(behind.why, /in front/);
+  const left = uiaVerdict({
+    answered: true,
+    before: true,
+    after: false,
+    roles,
+  });
+  assert.equal(left.automatic, false);
+});
+
+test("tier1: the person's two yes answers pass; the pill's text never overrides them", () => {
+  const person = [
+    { question: "Did the volume move to 30?", answer: "yes" },
+    { question: "Is the volume back?", answer: "yes" },
+  ];
+  const e = tier1Evidence({
+    person,
+    pillMentioned30: false,
+    journal: ["done", "undone"],
+  });
+  assert.equal(e.automatic, undefined);
+  assert.equal(decide(e).status, "pass");
+  assert.deepEqual(e.measurements, {
+    personSaysVolumeMoved: "yes",
+    personSaysVolumeBack: "yes",
+    pillMentioned30: false,
+    journalOutcomes: ["done", "undone"],
+  });
+  // A no is still a fail, and nothing is a pass without the two answers.
+  assert.equal(
+    decide(tier1Evidence({ person: [{ ...person[0], answer: "no" }] })).status,
+    "fail",
+  );
+  const skippedSecond = tier1Evidence({
+    person: [person[0], { ...person[1], answer: "skip" }],
+  });
+  assert.equal(decide(skippedSecond).status, "skipped");
+  assert.equal(decide(tier1Evidence({ person: [] })).status, "skipped");
+  // Journal outcome codes only, never values.
+  const odd = tier1Evidence({
+    person,
+    journal: ["done", "C:\\x", 30, "undone"],
+  });
+  assert.deepEqual(odd.measurements.journalOutcomes, ["done", "undone"]);
+});
+
+test("cpuLoadPercent: busy share between two os.cpus() readings", () => {
+  const t = (idle, busy) => ({
+    times: { idle, user: busy, nice: 0, sys: 0, irq: 0 },
+  });
+  assert.equal(
+    cpuLoadPercent([t(100, 0), t(100, 0)], [t(150, 50), t(100, 100)]),
+    75,
+  );
+  assert.equal(cpuLoadPercent([t(1, 1)], [t(1, 1)]), null);
+  assert.equal(cpuLoadPercent([], []), null);
+});
+
+test("machineReading: the machine's own numbers, side by side with the app's", () => {
+  const r = machineReading({
+    totalBytes: 16 * 2 ** 30,
+    freeBytes: 4 * 2 ** 30,
+    cpuPercent: 37.456,
+    appWorkingSetMB: 812.34,
+    appProcesses: 6,
+    sheet: { cpuPercent: 12, memoryUsedPercent: 70, memoryTotalGB: 16 },
+  });
+  assert.deepEqual(r, {
+    machineMemoryUsedPercent: 75,
+    machineMemoryTotalGB: 16,
+    machineMemoryFreeGB: 4,
+    machineCpuPercent: 37.5,
+    deviceSheetCpuPercent: 12,
+    deviceSheetMemoryUsedPercent: 70,
+    deviceSheetMemoryTotalGB: 16,
+    appWorkingSetMB: 812.3,
+    appProcesses: 6,
+  });
+  assert.equal(machineReading({}).machineMemoryUsedPercent, null);
+});
+
+test("memorySplit: tells the machine apart from Aether", () => {
+  const machine = memorySplit({
+    totalBytes: 8 * 2 ** 30,
+    freeBytes: 0.5 * 2 ** 30,
+    appWorkingSetMB: 250,
+  });
+  assert.equal(machine.systemMemoryUsedPercent, 93.8);
+  assert.equal(machine.appWorkingSetMB, 250);
+  assert.equal(machine.appShareOfSystemPercent, 3.1);
+  assert.match(machine.reading, /machine/);
+  const aether = memorySplit({
+    totalBytes: 8 * 2 ** 30,
+    freeBytes: 0.5 * 2 ** 30,
+    appWorkingSetMB: 4000,
+  });
+  assert.match(aether.reading, /Aether/);
+  const fine = memorySplit({
+    totalBytes: 16 * 2 ** 30,
+    freeBytes: 12 * 2 ** 30,
+    appWorkingSetMB: 200,
+  });
+  assert.match(fine.reading, /normal/);
+  assert.equal(memorySplit({}).systemMemoryUsedPercent, null);
+});
+
+test("the voice check says it needs the microphone and takes about 3 minutes", () => {
+  const voice = CHECKS.find((c) => c.id === "voice");
+  const text = voice.steps.join(" ");
+  assert.match(text, /microphone/);
+  assert.match(text, /about 3 minutes/);
+});
+
+test("Enter prompts never accept 'y' to continue (strict and consistent)", () => {
+  assert.equal(parseChoice("y", "enter"), null);
 });
