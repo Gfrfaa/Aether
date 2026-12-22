@@ -337,22 +337,23 @@ const joinLead = {
 // matter most, so older ones make room: a request holds 5,000 letters.
 // The very first one says what it is all about, so it comes before those between.
 const joinRoom = 4700;
+const joiner = "”, then “";
 function joinWords(sorted, text) {
   if (!joins.has(sorted?.kind) || typeof sorted.objective !== "string")
     return text;
   let room = Math.max(200, joinRoom - text.length);
   const [first, ...later] = sorted.before ?? [];
   const said = [sorted.objective.slice(0, room)];
-  room -= said[0].length + 12;
+  room -= said[0].length + joiner.length;
   const start = first?.length <= room ? [first] : [];
-  if (start.length) room -= first.length + 12;
+  if (start.length) room -= first.length + joiner.length;
   for (const words of later.toReversed()) {
-    room -= words.length + 12;
+    room -= words.length + joiner.length;
     if (room < 0) break;
     said.unshift(words);
   }
-  const all = [...start, ...said].map((words) => "“" + words + "”");
-  return `${joinLead[sorted.kind]} ${all.join(", then ")}. The new words: ${text}`;
+  const all = [...start, ...said].join(joiner);
+  return `${joinLead[sorted.kind]} “${all}”. The new words: ${text}`;
 }
 
 module.exports = {

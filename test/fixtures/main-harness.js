@@ -495,6 +495,8 @@ function loadMain(
     "presenceState",
     // The AI in use, to say something to it (VOICE-18).
     "connect",
+    // What hears “Allow” while a question is open (ASK-5).
+    "listenForAnswer",
   ];
   const inside = names
     .map(
@@ -513,7 +515,7 @@ function loadMain(
       " now: () => ({ busy, voice, executing, live })," +
       " words: () => ({ request, typedRequest, spokenRequest, acted, runs })," +
       " holding: () => holding, setHolding: (value) => (holding = value)," +
-      " aim: () => aim," +
+      " aim: () => aim, answer: () => answer," +
       " setOverlay: (window) => (overlay = window)," +
       " setWorking: (strip) => (working = strip)," +
       // D31: the resting orb, made the way the app makes it on Windows.

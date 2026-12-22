@@ -284,8 +284,16 @@ function agree(quick, full) {
 }
 // `enough` says whether words from the short window can be used as they are.
 // When it says no, the clip is read in full, and both looks have to agree.
-// Without `enough` it is only read in full.
-async function transcribe(wav, request, signal, tr, enough) {
+// Without `enough` it is only read in full. With `marks`, what Whisper put in
+// brackets stays in the text, for an answer that has to be the whole of it.
+async function transcribe(
+  wav,
+  request,
+  signal,
+  tr,
+  enough,
+  { marks = false } = {},
+) {
   // Start the server before the time limit for this clip begins.
   const server = packaged;
   const readyDone = perf.start("voice.whisper.ready");
@@ -341,7 +349,8 @@ async function transcribe(wav, request, signal, tr, enough) {
     if (typeof text !== "string") throw Error("Missing local transcript.");
     runDone();
     const said = wordsIn(text);
-    return hint && hint.replace(/[.。]+$/u, "") === said ? "" : said;
+    if (hint && hint.replace(/[.。]+$/u, "") === said) return "";
+    return said && marks ? text : said;
   };
   if (server && enough && audio.length <= 44 + shortClip) {
     form.set("audio_ctx", String(shortWindow));

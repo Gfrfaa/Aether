@@ -28,7 +28,8 @@ const ordinary = [
   /[₹$€£]\s?\d{1,4}000\b/g,
   /\b\d{1,4}000\s?(?:rupees|rs|inr|dollars|usd|euros?|eur|pounds|gbp)\b/gi,
 ];
-const privateShapes = [
+// Private whatever is in it, also a date.
+const secretShapes = [
   secretValue,
   // An email address.
   /[^\s@]+@[^\s@]+\.[^\s@]+/,
@@ -37,9 +38,12 @@ const privateShapes = [
   // “Password is …” and “password hunter2”. “Pass” is also a battle pass.
   /\b(?:pass(?:word|code|phrase|wd)|pwd)(?:\s*(?:is\b|[:=])\s*\S|\s+\S*\d)/i,
   /\bpass\s*[:=]\s*\S*\d/i,
-  // “PIN: 4821”, a key with a digit in it, and “code 4821”. Not “error code
-  // 1001” or “VS Code 2026”.
+  // “PIN: 4821” and a key with a digit in it.
   /\b(?:pin|otp|code|key|token|secret)\s*(?:is\b|[:=])\s*\S*\d/i,
+];
+// Numbers and codes, once dates and round prices are left out.
+const numberShapes = [
+  // “code 4821”. Not “error code 1001” or “VS Code 2026”.
   /\b(?:pin|otp)\s+\d{4}/i,
   /(?<!\berror\s)\bcode\s+(?!(?:19|20)\d\d\b)\d{4}/i,
   // Six digits together or as 3 and 3, or seven in groups: a code, an
@@ -59,11 +63,15 @@ const privateShapes = [
 // phone number, an email address or a code. It can't know a private name.
 // shortcut: shapes only, so an unusual secret gets through; add its shape here.
 function looksPrivate(text) {
-  let plain = String(text)
+  const all = String(text)
     .normalize("NFKC")
     .replace(/\p{Cf}/gu, "");
+  let plain = all;
   for (const shape of ordinary) plain = plain.replace(shape, " ");
-  return privateShapes.some((shape) => shape.test(plain));
+  return (
+    secretShapes.some((shape) => shape.test(all)) ||
+    numberShapes.some((shape) => shape.test(plain))
+  );
 }
 
 module.exports = { lookupCommand, lookupLimit, looksPrivate };

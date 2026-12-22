@@ -12,10 +12,14 @@ const bare = (text) =>
 const refusals = ["no", "cancel", "stop", "dont", "no thanks", "dont do it"];
 
 // “Allow” counts only as the whole sentence. Saying no is easier on purpose.
+// Whisper puts what it isn't sure of in brackets, so a yes beside anything but
+// silence there may be “do not allow”.
 function spokenAnswer(text, { yes, no }) {
-  const said = bare(text);
+  const heard = String(text).replace(/\[blank_audio\]/gi, " ");
+  const said = bare(heard.replace(/\[[^\]]*\]/g, " "));
   if (!said) return null;
   if ([bare(no), ...refusals].includes(said)) return false;
+  if (heard.includes("[")) return null;
   return said === bare(yes) || said === "allow" ? true : null;
 }
 

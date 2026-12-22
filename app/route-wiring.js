@@ -73,9 +73,21 @@ function createRouting(deps) {
     );
   }
 
+  // Words that this computer served itself. They never go to an AI, also not
+  // with a later request (ROUTE-2).
+  const servedHere = (words) =>
+    typeof words === "string" &&
+    !!(
+      recognize.peek(words) ||
+      recognize.procedure(words) ||
+      recognize.device(words)
+    );
+
   // The person's own words against their own tasks (D20).
   function sortWords(input) {
-    const list = [...tasks().queue, ...tasks().finished];
+    const list = [...tasks().queue, ...tasks().finished].filter(
+      (task) => !(task?.done && servedHere(task.objective)),
+    );
     const context = sorting.contextOf(list, {
       now: Date.now(),
       sameTaskMinutes: config().sameTaskMinutes ?? 2,
@@ -83,6 +95,8 @@ function createRouting(deps) {
       floor,
     });
     const sorted = sorting.sort({ text: input, source: "typed" }, context);
+    if (servedHere(sorted.objective))
+      return { kind: sorting.kinds.NEW, text: input };
     // The words that task was joined to come along, up to five requests in all:
     // the first and the newest.
     const was = joined.get(list.find((task) => task?.id === sorted.task));
