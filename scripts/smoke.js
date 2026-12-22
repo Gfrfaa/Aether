@@ -20,6 +20,8 @@ const {
   shell,
   systemPreferences,
 } = require("electron");
+// The same size on every computer: sizes are compared to the pixel.
+app.commandLine.appendSwitch("force-device-scale-factor", "1");
 const { setTimeout: wait } = require("node:timers/promises");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -294,10 +296,15 @@ app
         workArea: { ...display.workArea, height: 320 },
       });
       await open("main");
-      await run('$("settings").style.maxHeight = "296px"');
+      // Each page works its limit out again from the display's height.
+      await run(
+        `Object.defineProperty(screen, "availHeight", { configurable: true, value: 320 }); setRoom()`,
+      );
       // With reduced motion every style change is a 0.01 ms transition, so the
       // limit only applies once a frame has passed. Wait for it, then measure.
-      await check('getComputedStyle($("settings")).maxHeight === "296px"');
+      await check(
+        'parseFloat(getComputedStyle($("settings")).maxHeight) <= 296',
+      );
       await run("fit()");
       await check("innerWidth === 352 && innerHeight <= 297");
       await run('$("settings").scrollTop = $("settings").scrollHeight');
@@ -323,7 +330,7 @@ app
       assert.equal(await run('$("settings").scrollTop'), top);
     } finally {
       screen.getDisplayMatching = matchDisplay;
-      await run("setRoom(); fit()");
+      await run("delete screen.availHeight; setRoom(); fit()");
     }
     console.log("Every settings page fits the bar and names its buttons");
 
