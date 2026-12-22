@@ -390,6 +390,17 @@ const collections = {
     full: "refuse",
     fields: { about: { t: "str", max: 600, re: /\S/, required: true } },
   },
+  // What the person said no to remembering (app/memory.js, PRODUCT MEMORY-16):
+  // never the words, only their hash with a random value of its own. A full
+  // list drops nothing: then nothing is suggested any more.
+  refusals: {
+    cap: 500,
+    full: "refuse",
+    fields: {
+      salt: { t: "str", max: 32, re: /^[0-9a-f]{32}$/, required: true },
+      code: { t: "str", max: 64, re: /^[0-9a-f]{64}$/, required: true },
+    },
+  },
   // Phase 6 skills (app/skills/library.js, PRODUCT SKILL-1 to SKILL-14): one
   // record per skill the person added and approved: its plain name, version,
   // whether it is on, the registry tools it lists, the apps it is for and the
@@ -432,6 +443,7 @@ const addedLater = Object.freeze([
   "playbooks",
   "notes",
   "about",
+  "refusals",
   "modes",
   "modeOn",
   "skills",

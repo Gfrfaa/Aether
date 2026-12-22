@@ -1,7 +1,9 @@
 "use strict";
 
+const { randomBytes } = require("node:crypto");
 const { takeOut } = require("./chat-secrets");
 const { createMemory, LIMITS } = require("./memory");
+const { bare, codeOf, pick } = require("./remember");
 
 // My notes (M2, PRODUCT.md MEMORY-1 to MEMORY-14): a plain list of short
 // preferences and facts the person writes, and one paragraph about themselves,
@@ -9,10 +11,14 @@ const { createMemory, LIMITS } = require("./memory");
 // changes or lists them, over app/memory.js.
 //
 // Ways in, all the person's own:
-//   words()  the bar's typed words (noteCommand() below), called only from
-//            main.js's `command` handler;
+//   words()  the person's typed words (noteCommand() below), called only from
+//            main.js: its `command` handler for the bar, and a message typed in
+//            Ask in the chat, with nothing pasted in it;
 //   call()   the Settings window's My notes page, called only from main.js's
-//            `notes` invoke after settingsWindow.owns(event).
+//            `notes` invoke after settingsWindow.owns(event);
+//   keep() and decline()  the person's press on the chat's card “Remember
+//            this?”, called only from app/chat-host.js. suggest() picks its
+//            words by a fixed rule (app/remember.js) and saves nothing.
 // Heard words never get here: run() tells the person to type them. No model
 // reply, tool result, screen text, file, web page, schedule or skill reaches
 // words() or call(), and no registry tool names a note.
@@ -31,6 +37,7 @@ const noteActs = Object.freeze([
   "edit",
   "private",
   "about",
+  "suggest",
   "on",
   "off",
 ]);
@@ -93,9 +100,12 @@ function createNotes({
   isOff = () => false,
   // Saves the switch (main.js change("notesOff", …)).
   setOff = () => {},
+  // And the one for the chat's card, on when unset.
+  mayAsk = () => true,
+  setAsk = () => {},
   // The Stored data path (app/stored-data.js call()): delete asks first.
   storedData = null,
-  note = () => {},
+  note: show = () => {},
   tr = same,
 } = {}) {
   if (!store) throw new Error("notes need the store");
@@ -119,10 +129,12 @@ function createNotes({
     id: n.id,
     note: n.note,
     private: n.private === true,
+    // Kept by a yes in the chat, not written on the page or in the bar.
+    yes: n.kind === "fact",
     at: n.createdAt,
   });
 
-  function add(text) {
+  function add(text, kind = "preference") {
     const words = clean(text);
     // “Remember this” points at something Aether can't save.
     if (!words || /^(?:this|that|it)[.!]*$/i.test(words))
@@ -130,7 +142,7 @@ function createNotes({
     if (off()) return { ok: false, reason: "disabled", text: say("disabled") };
     if (rows().some((n) => n.note.toLowerCase() === words.toLowerCase()))
       return { ok: false, reason: "same", text: say("same") };
-    const done = memory.add({ note: words, kind: "preference" }, OWNER);
+    const done = memory.add({ note: words, kind }, OWNER);
     if (!done.ok)
       return { ok: false, reason: why(done.reason), text: say(done.reason) };
     // Exactly what was saved, back to the person.
@@ -139,6 +151,32 @@ function createNotes({
       id: done.id,
       text: tr("Saved to your notes: “{note}”", { note: words }),
     };
+  }
+
+  // ---- “Remember this?” in the chat (MEMORY-15, MEMORY-16) ----
+  const full = () => memory.refusals().length >= LIMITS.refusals;
+  const suggests = () => !off() && mayAsk() === true && !full();
+  const refused = (words) =>
+    memory.refusals().some(({ salt, code }) => codeOf(words, salt) === code);
+  // The person's own words of one typed message that may be offered, or "".
+  function suggest(message) {
+    if (!suggests()) return "";
+    const words = pick(message);
+    if (!words || refused(words)) return "";
+    const known = [...rows().map((n) => n.note), memory.aboutMe()];
+    return known.some((text) => bare(text).includes(bare(words))) ? "" : words;
+  }
+  // Yes or Save: exactly these words. A fact, so the page can say so.
+  const keep = (text) =>
+    typeof text !== "string" || takeOut(text).found
+      ? { ok: false, text: say("secret-shaped") }
+      : add(text, "fact");
+  // No: only a code of the words is kept, so they aren't offered again.
+  function decline(words) {
+    if (refused(words)) return { ok: true };
+    const salt = randomBytes(16).toString("hex");
+    const done = memory.addRefusal({ salt, code: codeOf(words, salt) }, OWNER);
+    return done.ok ? done : { ok: false, text: say(done.reason) };
   }
 
   function edit(id, text) {
@@ -257,8 +295,9 @@ function createNotes({
     return storedData.call("clear", "notes");
   }
 
-  // The bar's typed words (from main.js's `command` handler only).
-  async function words(said) {
+  // The person's typed words, from the bar (main.js's `command` handler) or from
+  // Ask in the chat, which shows the answer itself (`note`).
+  async function words(said, note = show) {
     switch (said?.act) {
       case "add":
         return note(add(said.note).text);
@@ -294,10 +333,18 @@ function createNotes({
         on: !off(),
         rows: rows().map(view),
         about: memory.aboutMe(),
+        suggest: mayAsk() === true,
+        refused: memory.refusals().length,
         max: LIMITS.notes,
         chars: LIMITS.noteChars,
       };
     if (act === "on" || act === "off") return turn(act === "on");
+    if (act === "suggest") {
+      if (id !== undefined) return { ok: false, reason: "id" };
+      if (typeof value !== "boolean") return { ok: false, reason: "type" };
+      setAsk(value);
+      return { ok: true };
+    }
     if (act === "add" || act === "about") {
       if (id !== undefined) return { ok: false, reason: "id" };
       if (typeof value !== "string") return { ok: false, reason: "type" };
@@ -328,7 +375,17 @@ function createNotes({
   // And what goes with every one of them (MEMORY-11): "" while off.
   const aboutMe = () => (off() ? "" : memory.aboutMe());
 
-  return { words, call, forRequest, aboutMe, memory };
+  return {
+    words,
+    call,
+    forRequest,
+    aboutMe,
+    suggest,
+    suggests,
+    keep,
+    decline,
+    memory,
+  };
 }
 
 module.exports = { createNotes, noteCommand, noteActs, refusals };

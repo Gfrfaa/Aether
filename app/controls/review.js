@@ -83,7 +83,7 @@ let pending,
   counter = 0;
 const shortcut = "CommandOrControl+Shift+Enter";
 const width = 352;
-// A click that was already on its way shouldn't answer a new question.
+// A click or a key that was already on its way shouldn't answer a new question.
 const settle = 400;
 
 function pictureOf(step, frame, item) {
@@ -124,6 +124,8 @@ function approve(
     display,
     anchor,
     globalKeys = true,
+    // Whether the keys are for another window of Aether's now (ASK-14).
+    deaf = () => false,
     // A shorter wait for a question that must end sooner (review-wait.js).
     wait,
     listen,
@@ -211,7 +213,8 @@ function approve(
       registered =
         globalKeys &&
         globalShortcut.register(shortcut, () => {
-          if (pending !== panel || signal.aborted || !read) return;
+          if (pending !== panel || signal.aborted || !read || deaf()) return;
+          if (performance.now() - ready < settle) return;
           onShortcut?.();
           finish(true, "allow");
         });

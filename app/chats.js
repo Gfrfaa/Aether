@@ -20,8 +20,11 @@ const chatId = new RegExp(`^${uuid}$`);
 const ours = new RegExp(`^(${uuid})\\.chat(\\..*)?$`);
 
 const text = (value) => typeof value === "string";
-// One saved message. "pasted" and "web" say what an answer or a message rests
-// on (slices 3 and 4 read them); `sources` and `searched` go with "web".
+// One saved message. "pasted", "web" and "screen" say what an answer or a
+// message rests on. `sources` (a site's address, or its name) and `searched` (the
+// words, "" when no search came back) are an answer of a web search. "pc" is what came of
+// a task ("unused" when none began), and "needs" an answer that said it needs
+// the PC. "local" is what Claude never gets: it was done on this PC only.
 function message(value) {
   if (!value || !["person", "claude"].includes(value.from)) return null;
   const { from, text: words, pastes = [], at, searched, sources = [] } = value;
@@ -29,7 +32,18 @@ function message(value) {
   if (!text(words) || !Number.isFinite(at)) return null;
   if (!Array.isArray(pastes) || !pastes.every(text)) return null;
   if (!Array.isArray(sources) || !sources.every(text)) return null;
-  const marks = ["pasted", "web", "stopped", "cut", "taken"];
+  const marks = [
+    "pasted",
+    "web",
+    "screen",
+    "pc",
+    "unused",
+    "needs",
+    "local",
+    "stopped",
+    "cut",
+    "taken",
+  ];
   return {
     from,
     text: words,
@@ -52,6 +66,10 @@ function clean(each) {
       ...each,
       text: withoutKeys(each.text),
       ...(each.pastes ? { pastes: each.pastes.map(withoutKeys) } : {}),
+      ...(each.searched ? { searched: withoutKeys(each.searched) } : {}),
+      ...(each.sources
+        ? { sources: each.sources.filter((one) => withoutKeys(one) === one) }
+        : {}),
     };
     cleaned.set(each, done).set(done, done);
   }

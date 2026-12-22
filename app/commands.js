@@ -248,6 +248,12 @@ function namesApp(text, platform) {
     (platform === "win32" && isWindowsApp(name))
   );
 }
+// Words to type that only point at something said before: “type that”, “type your
+// answer”. In the chat that is Claude's last answer (CHAT-10).
+const pointing =
+  /^(?:(?:all of )?(?:that|this|it|these|those|them)|(?:the|your|that|this) (?:(?:last|whole|full|entire) )?(?:one|answer|reply|script|code|text|message|poem|story|list|lines?|sentence|paragraph|essay))(?: (?:out|down|in|here|there|again|now|please|for me))*[.!]*$/i;
+const pointsBack = (step) =>
+  step?.action === "type" && pointing.test(step.text.trim());
 function local(input, platform = process.platform) {
   const typed = /^type ([\s\S]+)$/i.exec(input.trimStart());
   // “Type hello in notepad” has two parts, so the AI does it (CMD-1).
@@ -595,6 +601,7 @@ module.exports = {
   local,
   navigation,
   normalizeShortcut,
+  pointsBack,
   LocalCommands,
   stopCommand,
   tasksCommand,

@@ -35,6 +35,7 @@ test("the collections exist and start empty", () => {
     "modeOn",
     "notes",
     "about",
+    "refusals",
     "skills",
   ]);
   for (const n of store.names) assert.deepEqual(store.list(n), []);

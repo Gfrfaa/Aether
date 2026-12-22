@@ -56,8 +56,12 @@ test("only the bar's typed command handler writes; heard words are told to type"
   const ends = main.indexOf("return ask(input);", start);
   assert.ok(typed > start && typed < ends, "typed words are matched");
   assert.match(main.slice(typed, typed + 200), /notesWired\(\)\.words\(/);
-  // Every other call of words() is that one.
-  assert.equal(main.split("notesWired().words(").length, 2);
+  // The one other call is a message typed in Ask (chat-host.js, noted).
+  assert.match(
+    main,
+    /noted: \(text\) => \{[\s\S]{0,200}notesWired\(\)\.words\(/,
+  );
+  assert.equal(main.split("notesWired().words(").length, 3);
   // run(): heard (or queued, scheduled or replayed) words never write.
   const runAt = main.indexOf("async function run(");
   const runHead = main.slice(runAt, runAt + 4000);
@@ -91,6 +95,6 @@ test("delete and export of a note use the Stored data path", () => {
   const preload = read("app", "settings-preload.js");
   assert.match(
     preload,
-    /const noteActs = \["list", "add", "edit", "private", "about", "on", "off"\]/,
+    /const noteActs = \[\s+"list",\s+"add",\s+"edit",\s+"private",\s+"about",\s+"suggest",\s+"on",\s+"off",\s+\]/,
   );
 });

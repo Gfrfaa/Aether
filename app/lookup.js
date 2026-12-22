@@ -74,4 +74,80 @@ function looksPrivate(text) {
   );
 }
 
-module.exports = { lookupCommand, lookupLimit, looksPrivate };
+// ---- where an answer came from, for the chat (CHAT-14) ----
+// A site's address, or null for anything the chat may not open: only https,
+// with no sign-in and no port of its own.
+function pageOf(address) {
+  try {
+    const url = new URL(address);
+    if (url.protocol !== "https:" || url.username || url.password || url.port)
+      return null;
+    return { host: url.hostname.replace(/^www\./, ""), href: url.href };
+  } catch {
+    return null;
+  }
+}
+// The addresses of a search's results, as Aether saw them come back: the `url` of
+// each entry in the list “Links: […]”. Only the first list counts, because words
+// written from the pages stand after it.
+function pagesOf(content) {
+  const texts = [content]
+    .flat()
+    .map((part) => (typeof part === "string" ? part : part?.text))
+    .filter((text) => typeof text === "string");
+  const list = /^Links: (\[.*\])\s*$/m.exec(texts.join("\n"))?.[1];
+  try {
+    const found = JSON.parse(list).map((entry) => entry?.url);
+    return [...new Set(found)]
+      .filter((url) => typeof url === "string" && url.length <= 500)
+      .slice(0, 60)
+      .filter(pageOf);
+  } catch {
+    return [];
+  }
+}
+// The part of a host that somebody registered: “wikipedia.org”, “bbc.co.uk”.
+// shortcut: no list of public endings, so it takes a short part before a country
+// for one; use the public suffix list if a wrong site ever gets a name.
+const registered = (host) =>
+  /[^.]+\.(?:(?:com?|net|org|gov|edu|ac)\.[a-z]{2}|[^.]+)$/.exec(host)?.[0] ??
+  host;
+// Claude names its sites in words. A name gets an address only when a page of
+// that site was among the results: “Wikipedia” is en.wikipedia.org, but not
+// wikipedia.evil.example. So no reply can bring an address of its own. A name
+// without one stays a name.
+function withPages(names, pages) {
+  const flat = (text) => text.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
+  const at = (name) =>
+    pages.find((address) => {
+      const { host } = pageOf(address);
+      const site = registered(host);
+      const said = name
+        .trim()
+        .toLowerCase()
+        .replace(/^www\./, "");
+      return (
+        said === site ||
+        said === host ||
+        (("." + host).endsWith("." + said) && said.endsWith("." + site)) ||
+        (flat(name).length > 1 && flat(name) === flat(site.split(".")[0]))
+      );
+    });
+  return [
+    ...new Set(
+      names.map((name) => {
+        const page = at(name);
+        return page ? pageOf(page).href : name;
+      }),
+    ),
+  ];
+}
+
+module.exports = {
+  lookupCommand,
+  lookupLimit,
+  looksPrivate,
+  pageOf,
+  pagesOf,
+  withPages,
+};

@@ -1925,6 +1925,42 @@ test("text too long for the bar goes to the chat with one button", async () => {
   assert.equal(get("sheet").hidden, true);
 });
 
+test("the outcome of a chat's task has the way back to it, once it ends", async () => {
+  for (const [end, others] of [
+    [{ kind: "done", text: "Done" }, 0],
+    [{ kind: "reply", text: "I added both lines.", note: "Not checked." }, 0],
+    [
+      {
+        kind: "notice",
+        notice: {
+          title: "Paused",
+          text: "The target changed.",
+          right: { label: "Carry on", act: "carry" },
+        },
+      },
+      1,
+    ],
+  ]) {
+    const { sent, ui, get } = loadBar({ windows: true });
+    const nodes = (node) => [node, ...(node.children ?? []).flatMap(nodes)];
+    const buttons = () =>
+      nodes(get("sheet")).filter(
+        (node) =>
+          node.localName === "button" && node.children[0] === "Open chat",
+      );
+    await ui("end", end);
+    assert.equal(buttons().length, 0);
+    await ui("end", { ...end, chat: true });
+    assert.equal(get("sheet").hidden, false);
+    assert.equal(buttons().length, 1);
+    // The step that carries on stays the main one.
+    assert.equal(buttons()[0].id, others ? "button.sec" : "button.pri");
+    buttons()[0].onclick();
+    assert.deepEqual(sent.at(-1), ["chat:open", ""]);
+    assert.equal(get("sheet").hidden, true);
+  }
+});
+
 test("a problem has a close button that does what Esc does, and says where the words are", async () => {
   const problem = {
     title: "Your server isn’t answering",

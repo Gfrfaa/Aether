@@ -216,7 +216,7 @@ Open [the Windows pill](prototype.html#pill-idle) or pick any state in the catal
 
 ### The chat
 
-On Windows. Claude only answers here. The window has the frame of Settings, 900 × 720, and can be made larger or as small as 440 × 560.
+On Windows. In Ask, Claude only answers. The window has the frame of Settings, 900 × 720, and can be made larger or as small as 440 × 560.
 
 | Step | What happens | Screens |
 | --- | --- | --- |
@@ -234,14 +234,13 @@ On Windows. Claude only answers here. The window has the frame of Settings, 900 
 | Delete | One or all, asked in the question window. On “no”, silence or Stop everything stays. While Aether works it says to try again later | `chat-delete-one`, `chat-delete` |
 | It fails | The message is back in the box with the reason and **Try again**. With another chat open, that waits until its own is opened. Chats that can’t be read say so on the same kind of card. A chat that can’t be saved goes on and says so. At 300 chats a new one waits until one is deleted | `chat-trouble`, `chat-not-saved`, `chat-full` |
 | No Claude | With another AI, or after Disconnect, the old chats can be read and deleted. The box keeps its words, to read, copy or change, and Send is off | `chat-no-claude` |
-
-Drawn and approved, not built yet:
-
-| Step | What happens | Screens |
-| --- | --- | --- |
-| Use the PC | One message at a time, chosen in the box or on a card. Claude can offer it, never start it. Then the chat steps aside and the bar shows the outcome | `chat-needs-pc`, `chat-use-pc`, `chat-pc-pasted`, `chat-pc-web`, `chat-parked`, `chat-result`, `chat-back` |
-| Search the web | The searched words show while it searches. A site opens only on a click | `chat-searching`, `chat-search` |
-| Remember something | A card with the person’s own words. Nothing is saved without Yes or Save | `chat-remember`, `chat-remember-edit`, `chat-remember-yes`, `chat-remember-no`, `chat-remember-later` |
+| Use the PC | One message at a time, with the switch beside Effort. The line says what goes along, and **Leave it out** keeps Claude’s last answer back. Too long for a task: Send is off, and Ask still takes it | `chat-use-pc`, `chat-pc-pasted`, `chat-pc-long` |
+| It needs the PC | Claude or a built-in command gets a card with the person’s own words. It starts nothing: only the click on **Use my PC** does, after 0.4 seconds. **Not now** leaves a line, **Ask Claude** sends the words as a question. Another message or another chat takes the card away | `chat-needs-pc`, `chat-command` |
+| It works | The chat steps aside to the taskbar and the bar and the strip take over, with every question as usual. Opened again, it says so, and Stop or Esc ends the task. Behind another task it waits for its turn, and Stop in the bar ends it too. After a pause it is on hold and the chat is free | `chat-parked`, `chat-working`, `chat-waiting` |
+| What came of it | Under the message in the chat, also after a no, a pause, a stop or a failure. If the task did something, the bar’s result has **Open chat**. After a failure the card has its usual buttons and **Open chat** under them. If it only looked, the chat comes back without the keyboard | `chat-result`, `chat-result-failed`, `chat-back` |
+| Search the web | Claude asks one question instead of guessing. The searched words show while it searches, with Stop. The answer says where it came from, and a site opens only on a press. Without a search it says so. If it is refused or fails, the message is back in the box with the reason. The answer stays out of a task | `chat-searching`, `chat-search`, `chat-search-none`, `chat-pc-web` |
+| Remember something | Under a whole answer, a card with a piece of what the person typed. **Yes** keeps those words, **Edit** opens them in a box with **Save** and **Cancel**, **No, don’t ask again** keeps only a code. Each leaves one small line. What can’t be saved says why, and the card stays. Not answered, it stays under the newest answer, and after the window was closed it waits above the box in any chat, until Aether quits | `chat-remember`, `chat-remember-edit`, `chat-remember-yes`, `chat-remember-no`, `chat-remember-later` |
+| Type a note | “Remember …” in Ask is answered at once with what was saved, or why not. While Aether works it is refused and the words stay in the box | `chat-note` |
 
 ### Asking first
 
@@ -425,7 +424,7 @@ Settings in the bar has the same groups and pages. It opens one page at a time. 
 | Stored data | Windows Settings window only. Each collection Aether keeps with its count, **Export everything** and **Delete everything**. With nothing kept, every count says so | `settings-data`, `settings-data-empty` |
 | One collection | Its newest 100 entries in Aether’s own words, **Delete** on each row, **Export** and **Delete all**. Device changes have no **Delete** per row: they go all together | `settings-data-list`, `settings-data-journal` |
 | Skills | Windows Settings window only. Each skill the person added, with its version, on or off and how many tools, and **Add a skill…**, which opens Windows’s folder picker. With none, one line says what a skill is | `settings-skills`, `settings-skills-empty` |
-| My notes | Windows Settings window only. **About me**, one paragraph with its count of 600 characters, then **Use my notes** (on or off), a field and **Add**, every note the person wrote, private ones marked, **Export…** and **Delete all…**. Claude gets About me and up to 5 notes that fit. With none, one line says what a note is and that only the person can add one. Off, it says Claude gets no notes and no About me; both stay on the page and can’t be changed. A list that can’t be read says so | `set-notes-about`, `set-notes-about-end`, `set-notes-about-off`, `settings-notes`, `settings-notes-empty`, `settings-notes-off`, `settings-notes-error` |
+| My notes | Windows Settings window only. **About me**, one paragraph with its count of 600 characters, then **Use my notes** (on or off), **Suggest things to remember** (on or off, off with notes), **Forget what I said no to** once there is something to forget, a field and **Add**, every note, private ones and those from a yes in the chat marked, **Export…** and **Delete all…**. Claude gets About me and up to 5 notes that fit. With none, one line says what a note is and that only the person can add one. Off, it says Claude gets no notes and no About me; both stay on the page and can’t be changed. A list that can’t be read says so | `set-notes-about`, `set-notes-about-end`, `set-notes-about-off`, `settings-notes`, `settings-notes-empty`, `settings-notes-off`, `settings-notes-error` |
 | One note | Its words to change, **Private**, **Save** and **Remove** | `settings-note` |
 | One skill | **On**, what it can do (each tool with its tier), the apps and MCP servers it names, its words for Claude, its steps and **Remove**. A skill whose file changed since it was approved is off and says so | `settings-skill`, `settings-skill-changed` |
 
@@ -443,6 +442,7 @@ Settings in the bar has the same groups and pages. It opens one page at a time. 
 | About me changed | **Discard** and **Save** appear under it. Back, Escape and closing the window wait for one of them and say so. With notes off the field and **Save** are off, and it says “Turn notes on to save this, or discard it.” | `set-notes-about-edit` |
 | **Save** under About me | Keeps up to 600 characters as one paragraph and says “Saved.” Saved empty, it is gone. A known key shape is refused, and the text stays in the field to correct | `set-notes-about`, `settings-notes-refused` |
 | **Remove** or **Delete all…** | Asks in the approval window first, as Stored data does. About me stays; **Keep it**, Stop or silence keeps them | `ask-data-delete`, `ask-data-delete-all` |
+| **Forget what I said no to** | Asks in the approval window first. Then Aether may offer those words again. At 500 the row says that nothing is suggested until it is cleared | `ask-data-delete-all` |
 | **Export…** | Windows’s own save dialog picks the file; only the notes are written | `settings-data-export` |
 | **Use my notes** off | Claude gets no notes and no About me; nothing is added or changed until it is on again | `set-notes-about-off`, `settings-notes-off` |
 | Aether is working | Remove and Delete all delete nothing and say to try again when it’s done | |

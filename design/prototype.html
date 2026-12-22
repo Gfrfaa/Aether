@@ -6529,7 +6529,7 @@
               go(() =>
                 dataAsk(
                   "Delete everything Aether keeps?",
-                  "174 entries in task history, schedules, saved procedures and their earlier versions, playbooks, modes, device changes, suggestions, notes, About me, skills and chats. This can’t be undone.",
+                  "174 entries in task history, schedules, saved procedures and their earlier versions, playbooks, modes, device changes, suggestions, notes, About me, what you said no to, skills and chats. This can’t be undone.",
                   "Keep them",
                 ),
               ),
@@ -6913,6 +6913,17 @@
         on
           ? "Claude gets About me and up to 5 notes that fit."
           : "Off. Claude gets no notes and no About me.";
+      const suggests = (on) =>
+        on
+          ? "From what you type in the chat, if you say yes."
+          : "Off, because notes are off.";
+      const forgetNo = () =>
+        link(
+          "Forget what I said no to",
+          "Then Aether may ask about it again",
+          "3",
+          'data-m="adataall"',
+        );
       const notesTip = () =>
         `<p class="tip">Kept only on ${here()}, in plain text.</p>`;
       const ABOUT =
@@ -6925,8 +6936,10 @@
             `<div class="set ${end}" style="overflow:hidden">` +
               aboutBox(draft || ABOUT, on, !!draft) +
               prow("Use my notes", useNotes(on), on) +
+              prow("Suggest things to remember", suggests(on), on) +
+              forgetNo() +
               `<div class="lab">Notes</div><input class="find" placeholder="Add a note, like “I use a controller”" aria-label="Add a note" style="width:100%"${on ? "" : " disabled"}><div class="two" style="padding:8px 0"><button class="btn sec"${on ? "" : " disabled"}>Add</button></div>` +
-              link("I play Fortnite", "You wrote this", "", "") +
+              link("I play Fortnite", "You said yes on 22 December", "", "") +
               link("My game is called Lava Hop", "You wrote this", "", "") +
               link("My tester is Sam", "Private: only you see it", "", "") +
               notesTip() +
@@ -6973,7 +6986,7 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
       const BIN =
         '<svg class="i more" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4.500h4V7M7 7l.8 12.500h8.400L17 7M10.500 10.500v5.500M13.500 10.500v5.500"/></svg>';
       const talkBox = (o = {}) =>
-        `<div class="comp ${o.focus ? "kf" : ""}"><div class="box ${o.text ? "" : "ph0"}">${o.text || "Write to Claude. Shift + Enter makes a new line"}</div>${o.chip || ""}<div class="row1">${o.pc === undefined ? "" : `<span class="two" role="radiogroup" aria-label="What this message does"><button role="radio" class="${o.pc ? "" : "on"}">Ask</button><button role="radio" class="${o.pc ? "on" : ""}">Use my PC</button></span>`}<button class="eff" aria-label="Effort: Normal. Also changes the bar" aria-expanded="${!!o.eff}">Effort: Normal${I.go}</button><span class="sp"></span><button class="rnd" ${o.bad || o.mute ? "disabled" : ""} aria-label="${o.stop ? "Stop" : "Send"}">${o.stop ? I.stop : I.send}</button></div><p class="goesrow ${o.pc ? "w" : ""} ${o.bad ? "bad" : ""}"><span>${o.mute ? "&nbsp;" : o.goes || (o.pc ? "Aether uses your PC. Claude also gets pictures of your screen" : "Claude gets this chat, About me and some notes, not your screen")}</span>${o.act ? `<button class="tiny">${o.act}</button>` : ""}</p></div>`;
+        `<div class="comp ${o.focus ? "kf" : ""}"><div class="box ${o.text ? "" : "ph0"}">${o.text || "Write to Claude. Shift + Enter makes a new line"}</div>${o.chip || ""}<div class="row1"><span class="two" role="radiogroup" aria-label="What this message does"><button role="radio" class="${o.pc ? "" : "on"}">Ask</button><button role="radio" class="${o.pc ? "on" : ""}">Use my PC</button></span><button class="eff" aria-label="Effort: Normal. Also changes the bar" aria-expanded="${!!o.eff}">Effort: Normal${I.go}</button><span class="sp"></span><button class="rnd" ${o.bad || o.mute ? "disabled" : ""} aria-label="${o.stop ? "Stop" : "Send"}">${o.stop ? I.stop : I.send}</button></div><p class="goesrow ${o.pc ? "w" : ""} ${o.bad ? "bad" : ""}"><span>${o.mute ? "&nbsp;" : o.goes || (o.pc ? "Claude gets pictures of your screen and its last answer" : "Claude gets this chat, About me and some notes, not your screen")}</span>${o.act ? `<button class="tiny">${o.act}</button>` : ""}</p></div>`;
       const cwin = (msgs, o = {}) =>
         `<div class="pset glass six chat ${o.size || ""}" role="dialog" aria-label="Aether chat"><div class="tbar">${img}<span>${o.title || "Aether chat"}</span><span class="wcap" aria-hidden="true"><i><svg viewBox="0 0 10 10"><path d="M0 5.5h10"/></svg></i><i><svg viewBox="0 0 10 10"><path d="M.5 .5h9v9h-9z"/></svg></i><i><svg viewBox="0 0 10 10"><path d="m0 0 10 10M10 0 0 10"/></svg></i></span></div><div class="cw">${
           o.size === "sm"
@@ -7068,7 +7081,7 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
             'class="rv ask glass" style="top:6px;z-index:30"',
           );
       const EMPTY =
-        '<div class="empty"><b>Ask about your game, a script or anything else</b>Claude only answers here. It can’t see your screen or touch your PC.<div class="starts"><button>Fix a Roblox script<small>Paste it and say what goes wrong</small></button><button>Plan a level<small>Say what you have and what players should learn</small></button><button>Pick a character<small>Name the game and how you like to play</small></button></div></div>';
+        '<div class="empty"><b>Ask about your game, a script or anything else</b>In Ask, Claude only answers. It can’t see your screen or touch your PC.<div class="starts"><button>Fix a Roblox script<small>Paste it and say what goes wrong</small></button><button>Plan a level<small>Say what you have and what players should learn</small></button><button>Pick a character<small>Name the game and how you like to play</small></button></div></div>';
       const cardx = (h, body, acts) =>
         `<div class="cardx" role="group"><b>${h}</b>${body}${acts ? `<div class="acts">${acts}</div>` : ""}</div>`;
       const sec = (t) => `<button class="btn sec">${t}</button>`,
@@ -7731,7 +7744,7 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
               : `<div class="two" style="padding:4px 0 8px">${b1("Export…", 'data-m="dataexport"')}${b1("Delete all…", 'data-m="adataall"')}</div>`;
           return page(
             "My notes",
-            `${note}${aboutBox(st === "empty" ? "" : ABOUT, on)}${line("Use my notes", useNotes(on), sw(on, "noteson", "Use my notes"))}<div class="lab">Notes</div><input class="find" placeholder="Add a note, like “I use a controller”" aria-label="Add a note" value="${S.noteDraft || ""}" maxlength="200"${on ? "" : " disabled"}><div class="two" style="padding:8px 0">${b1("Add", on ? 'data-a="noteadd"' : "disabled")}</div>${rows}${notesTip()}${tail}`,
+            `${note}${aboutBox(st === "empty" ? "" : ABOUT, on)}${line("Use my notes", useNotes(on), sw(on, "noteson", "Use my notes"))}${line("Suggest things to remember", suggests(on), sw(on, "notesask", "Suggest things to remember"))}${st === "empty" ? "" : forgetNo()}<div class="lab">Notes</div><input class="find" placeholder="Add a note, like “I use a controller”" aria-label="Add a note" value="${S.noteDraft || ""}" maxlength="200"${on ? "" : " disabled"}><div class="two" style="padding:8px 0">${b1("Add", on ? 'data-a="noteadd"' : "disabled")}</div>${rows}${notesTip()}${tail}`,
           );
         },
         // One note: its words, Private, Save and Remove (asks first, adata).
@@ -9837,7 +9850,7 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
                 pillScene(orb(), {
                   ...CHATNIGHT,
                   over: cwin(
-                    '<div class="empty"><b>Ask about your game, a script or anything else</b>Claude only answers here. It can’t see your screen or touch your PC.</div>',
+                    '<div class="empty"><b>Ask about your game, a script or anything else</b>In Ask, Claude only answers. It can’t see your screen or touch your PC.</div>',
                     {
                       at: "new",
                       focus: true,
@@ -10259,11 +10272,196 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
                 }),
               "win",
             ],
-          ],
-        ],
-        [
-          "The chat later",
-          [
+            [
+              "chat-use-pc",
+              "Use my PC",
+              "Chosen for one message, then it goes back to Ask. The line under the box says what goes along, in words and in colour. Leave it out keeps Claude’s last answer back.",
+              () =>
+                pillScene(orb(), {
+                  ...DAY,
+                  over: cwin(doorTalk, {
+                    pc: true,
+                    text: "Put that in my door script in Studio",
+                    focus: true,
+                    act: "Leave it out",
+                  }),
+                }),
+              "win",
+            ],
+            [
+              "chat-pc-pasted",
+              "Use my PC after a paste",
+              "When Claude’s last answer was written from pasted text, the line says it goes along. Leave it out is one click.",
+              () =>
+                pillScene(orb(), {
+                  ...DAY,
+                  over: cwin(pasteTalk, {
+                    pc: true,
+                    focus: true,
+                    text: "Put that in my door script in Studio",
+                    goes: "Claude gets pictures of your screen and its last answer, made from pasted text",
+                    act: "Leave it out",
+                  }),
+                }),
+              "win",
+            ],
+            [
+              "chat-pc-long",
+              "Too long for your PC",
+              "A task takes 4,000 typed and 12,000 pasted characters. Nothing is cut: Send is off, and Ask still takes it.",
+              () =>
+                pillScene(orb(), {
+                  ...CHATNIGHT,
+                  over: cwin(doorTalk, {
+                    pc: true,
+                    bad: true,
+                    focus: true,
+                    text: "Put this into the script of every door",
+                    chip: chip("Pasted text, 640 lines"),
+                    goes: "Too long for your PC: 18,240 of 12,000 pasted characters. Shorten the pasted text",
+                  }),
+                }),
+              "win",
+            ],
+            [
+              "chat-needs-pc",
+              "It needs your PC",
+              "Ask can’t act. When the words need the PC, a card offers it and says what goes along. Only a click starts it, after a short moment.",
+              () =>
+                pillScene(orb(), {
+                  ...CHATNIGHT,
+                  over: cwin(
+                    doorTalk +
+                      me("Put that in my door script in Studio") +
+                      cardx(
+                        "This needs your PC",
+                        "<span>Aether would do: “Put that in my door script in Studio”. Pictures of your screen go to Claude while it works. Its last answer goes along.</span>",
+                        sec("Not now") + pri("Use my PC"),
+                      ),
+                    {},
+                  ),
+                }),
+              "win",
+            ],
+            [
+              "chat-command",
+              "A built-in command in Ask",
+              "Aether can do this without Claude, but not from Ask. Ask Claude sends the words as a question.",
+              () =>
+                pillScene(orb(), {
+                  ...DAY,
+                  over: cwin(
+                    doorTalk +
+                      me("Open Roblox Studio") +
+                      cardx(
+                        "This needs your PC",
+                        "<span>Aether can do this without Claude: “Open Roblox Studio”.</span>",
+                        sec("Ask Claude") + pri("Use my PC"),
+                      ),
+                    {},
+                  ),
+                }),
+              "win",
+            ],
+            [
+              "chat-parked",
+              "Working on your PC",
+              "The chat steps down to the taskbar first, and the window behind it gets the keyboard. The strip shows the steps and Esc stops it.",
+              () => pillScene(pwork("working", "Typing", "Step 3"), NIGHT),
+              "win",
+            ],
+            [
+              "chat-working",
+              "Opened again while it works",
+              "Aether waits while the chat has the keyboard. Stop, or Esc, ends the task. The line under the box stays empty: what Claude gets now isn’t what that line says for Ask.",
+              () =>
+                pillScene(orb(), {
+                  ...CHATNIGHT,
+                  over: cwin(
+                    doorTalk +
+                      me("Put that in my door script in Studio") +
+                      wait(
+                        '<span class="dots"></span>',
+                        "Aether is working on your PC…",
+                      ),
+                    { stop: true, goes: "&nbsp;" },
+                  ),
+                }),
+              "win",
+            ],
+            [
+              "chat-waiting",
+              "Behind another task",
+              "When the bar has a task at work, the message waits for its turn and says so. Stop in the chat or in the bar ends it. After a pause it is on hold, and the chat can be used again.",
+              () =>
+                pillScene(orb(), {
+                  ...CHATNIGHT,
+                  over: cwin(
+                    doorTalk +
+                      me("Put that in my door script in Studio") +
+                      wait(
+                        '<span class="dots"></span>',
+                        "Waiting for its turn…",
+                      ),
+                    { stop: true, goes: "&nbsp;" },
+                  ),
+                }),
+              "win",
+            ],
+            [
+              "chat-result",
+              "The result, and the way back",
+              "After a task that clicked or typed, the chat stays on the taskbar. The bar shows the outcome, with one button that opens the chat again.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("idle", "Ask a follow-up"),
+                    psheet(
+                      "From your chat",
+                      "<p>Done, but Aether couldn’t confirm every step. Check the result.</p>",
+                      pbtn2("Open chat"),
+                    ),
+                  ),
+                  DAY,
+                ),
+              "win",
+            ],
+            [
+              "chat-result-failed",
+              "When its task failed",
+              "The bar’s usual card with its two buttons, and the way back to the chat in a row of its own.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("idle", "Ask a follow-up"),
+                    psheet(
+                      "That didn’t work",
+                      `<p>Claude can’t be reached. Check your network connection.</p><div class="two" style="margin-top:14px">${sec("OK")}${pri("Try again")}</div><div class="two" style="margin-top:9px">${sec("Open chat")}</div>`,
+                    ),
+                  ),
+                  DAY,
+                ),
+              "win",
+            ],
+            [
+              "chat-back",
+              "Back in the chat",
+              "What came of the task stands under your message, and says whether pictures went to Claude. After a task that did nothing but look, the chat comes back by itself, without taking the keyboard.",
+              () =>
+                pillScene(orb(), {
+                  ...DAY,
+                  over: cwin(
+                    doorTalk +
+                      me("Put that in my door script in Studio") +
+                      it(
+                        "<p>I added the two CanCollide lines to your door script.</p><p>Aether couldn’t check this result itself.</p>",
+                        "Used your PC. Pictures of your screen went to Claude",
+                      ),
+                    {},
+                  ),
+                }),
+              "win",
+            ],
             [
               "chat-searching",
               "Searching the web",
@@ -10301,54 +10499,20 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
               "win",
             ],
             [
-              "chat-needs-pc",
-              "It needs your PC",
-              "Ask can’t act. When the words need the PC, a card offers it. Only a click starts it.",
+              "chat-search-none",
+              "It didn’t search after all",
+              "When no search came back, the answer says so and names no site.",
               () =>
                 pillScene(orb(), {
                   ...CHATNIGHT,
                   over: cwin(
-                    doorTalk +
-                      me("Put that in my door script in Studio") +
-                      cardx(
-                        "This needs your PC",
-                        "<span>Aether would do: “Put that in my door script in Studio”. Pictures of your screen go to Claude while it works.</span>",
-                        sec("Not now") + pri("Use my PC"),
+                    me("What size does my game icon need to be?") +
+                      it(
+                        "<p>As far as I know, 512 by 512 pixels. Check it on the Roblox page before you upload.</p>",
+                        "Claude answered without searching the web",
                       ),
-                    { pc: false },
+                    { at: 3, pc: false },
                   ),
-                }),
-              "win",
-            ],
-            [
-              "chat-use-pc",
-              "Use my PC",
-              "Chosen for one message, then it goes back to Ask. The line under the box says what is different, in words and in colour.",
-              () =>
-                pillScene(orb(), {
-                  ...DAY,
-                  over: cwin(doorTalk, {
-                    pc: true,
-                    text: "Put that in my door script in Studio",
-                    focus: true,
-                  }),
-                }),
-              "win",
-            ],
-            [
-              "chat-pc-pasted",
-              "Use my PC after a paste",
-              "When Claude’s last answer was written from pasted text, the line says it goes along. Leave it out is one click.",
-              () =>
-                pillScene(orb(), {
-                  ...DAY,
-                  over: cwin(pasteTalk, {
-                    pc: true,
-                    focus: true,
-                    text: "Put that in my door script in Studio",
-                    goes: "Claude gets pictures of your screen and its last answer, made from pasted text",
-                    act: "Leave it out",
-                  }),
                 }),
               "win",
             ],
@@ -10366,50 +10530,6 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
                     text: "Open Marvel Rivals",
                     goes: "Claude gets pictures of your screen. Its last answer used the web and stays out",
                   }),
-                }),
-              "win",
-            ],
-            [
-              "chat-parked",
-              "Working on your PC",
-              "The chat steps down to the taskbar before the first picture. The strip shows the steps and Esc stops it.",
-              () => pillScene(pwork("working", "Typing", "Step 3"), NIGHT),
-              "win",
-            ],
-            [
-              "chat-result",
-              "The result, and the way back",
-              "After a task that clicked or typed, the chat stays on the taskbar. The bar shows the outcome and opens the chat again.",
-              () =>
-                pillScene(
-                  pstack(
-                    pill("idle", "Ask a follow-up"),
-                    psheet(
-                      "Check the result",
-                      "<p>Aether couldn’t confirm every step. It added the two CanCollide lines to your door script.</p>",
-                      pbtn2("Open chat"),
-                    ),
-                  ),
-                  DAY,
-                ),
-              "win",
-            ],
-            [
-              "chat-back",
-              "Back in the chat",
-              "After a task that clicked or typed, the chat waits on the taskbar and the bar shows the outcome, so it never covers the result. After a task that only looked, it comes back by itself, without taking the keyboard.",
-              () =>
-                pillScene(orb(), {
-                  ...DAY,
-                  over: cwin(
-                    doorTalk +
-                      me("Put that in my door script in Studio") +
-                      it(
-                        "<p>Done, but Aether couldn’t confirm every step. Check the result.</p><p>I added the two CanCollide lines to your door script.</p>",
-                        "Used your PC. Pictures of your screen went to Claude.",
-                      ),
-                    { pc: false },
-                  ),
                 }),
               "win",
             ],
@@ -10481,16 +10601,34 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
               "win",
             ],
             [
+              "chat-note",
+              "A note you type in the chat",
+              "“Remember …” in Ask saves a note, as in the bar, and says exactly what it saved. Claude isn’t asked.",
+              () =>
+                pillScene(orb(), {
+                  ...DAY,
+                  over: cwin(
+                    webTalk +
+                      me("remember I play Fortnite with a controller") +
+                      it(
+                        "<p>Saved to your notes: “I play Fortnite with a controller”</p>",
+                      ),
+                    { at: 1, pc: false },
+                  ),
+                }),
+              "win",
+            ],
+            [
               "chat-remember-later",
               "Asked next time",
-              "If you closed the chat before answering, the card waits above the box the next time you open it. It is gone when Aether quits.",
+              "If you closed the chat before answering, the card waits above the box the next time you open it, in any chat. It is gone when Aether quits or its chat is deleted.",
               () =>
                 pillScene(orb(), {
                   ...DAY,
                   over: cwin(EMPTY, {
                     at: "new",
                     pc: false,
-                    later: `<div class="later">${cardx("Remember this?", '<span>“I play Fortnite”</span><div class="under">From your chat about Marvel Rivals. Saved only if you say yes.</div>', sec("No, don’t ask again") + sec("Edit") + pri("Yes"))}</div>`,
+                    later: `<div class="later">${cardx("Remember this?", '<span>“I play Fortnite”</span><div class="under">From your chat “I play Fortnite and I’m new to Marvel Rivals”. Saved only if you say yes.</div>', sec("No, don’t ask again") + sec("Edit") + pri("Yes"))}</div>`,
                   }),
                 }),
               "win",

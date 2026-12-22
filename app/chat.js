@@ -1,10 +1,12 @@
 // The page of the chat window (app/chat.html). It shows what the main process
 // sends and says what was pressed. Every text goes in as text: a message, a
-// paste or an answer can't add markup, start anything or open an address.
+// paste or an answer can't add markup, start anything or open an address. Only
+// the sites under an answer from the web are links, and the page names one by
+// its place, never by its address.
 const $ = (id) => document.getElementById(id);
 const box = $("text");
 // The same numbers as app/roles.js, which checks them again.
-const limits = { message: 40000, paste: 4000 };
+const limits = { message: 40000, paste: 4000, pc: 4000, pcPastes: 12000 };
 const add = '<path d="M12 5v14M5 12h14"/>';
 const bin =
   '<path d="M5 7h14M10 7V4.500h4V7M7 7l.8 12.500h8.400L17 7M10.500 10.500v5.500M13.500 10.500v5.500"/>';
@@ -37,17 +39,30 @@ const starts = [
 let view;
 // Long pastes, each folded into one line that opens for editing.
 let pastes = [];
-// Something in the box was pasted or dropped, until it is empty again.
+// Something in the message was pasted or dropped, until it is empty again.
 let pasted = false;
+// Pasted text stands in the box itself, not only folded beside it. And whether
+// that ever happened here: undo brings such text back into an empty box.
+let mixed = false;
+let everMixed = false;
 // A question of this page: a key that was found, or why a message can't go.
 let card = null;
+// What the next message does: "ask", or "pc" for that one message. And whether
+// Claude's last answer stays out of it.
+let does = "ask";
+let left = false;
 let shown;
+// “Remember this?”: the words in its box while the person changes them, and its
+// card, which stays the same element while they do.
+let edit = null;
+let idea = null;
 
 const said = (error) => tr(reason(error));
 const say = (text) => ($("live").textContent = text);
 const count = (number) => number.toLocaleString("en");
-const length = () =>
-  pastes.reduce((sum, paste) => sum + paste.text.length, box.value.length);
+const pastedLength = () =>
+  pastes.reduce((sum, { text }) => sum + text.length, 0);
+const length = () => box.value.length + pastedLength();
 const lineCount = (text) => {
   const lines = text.split("\n").length;
   return lines === 1
@@ -180,6 +195,28 @@ function fold(text) {
     pre,
   );
 }
+// Where an answer from the web came from: what is a link shows its real site.
+function origin({ at, sources = [], searched }) {
+  if (!searched) return tr("Claude answered without searching the web");
+  const sites = sources.flatMap((source, i) => [
+    i ? ", " : " ",
+    source.startsWith("https://")
+      ? h(
+          "button.site",
+          { title: source, onclick: () => chat("site", at, i) },
+          // As the main process wrote it: no sign-in and no port before the “/”.
+          source.replace(/^https:\/\/(?:www\.)?/, "").split("/")[0],
+        )
+      : source,
+  ]);
+  return h(
+    "span",
+    null,
+    sites.length ? tr("From the web:") : tr("From the web"),
+    ...sites,
+    " · " + tr("searched “{words}”", { words: searched }),
+  );
+}
 function message(each) {
   if (each.from === "person")
     return h(
@@ -189,11 +226,19 @@ function message(each) {
       ...(each.pastes ?? []).map(fold),
     );
   const notes = [
+    typeof each.searched === "string" && origin(each),
     each.stopped && tr("You stopped this answer"),
     each.broken && tr("This answer broke off. {why}", { why: each.broken }),
     each.cut &&
       tr("This answer was longer than Aether keeps. The end is missing"),
     each.taken && tr("Aether took out something that looked like a key"),
+    each.needs && tr("This needed your PC"),
+    each.pc &&
+      !each.unused &&
+      (each.screen
+        ? tr("Used your PC. Pictures of your screen went to Claude")
+        : tr("Used your PC")),
+    each.pc && each.local && tr("Claude doesn’t get this"),
   ].filter(Boolean);
   return h(
     ".it",
@@ -209,12 +254,13 @@ function message(each) {
 }
 
 /* ---------- the conversation ---------- */
-const ask = ({ title, text, small, buttons = [] }) =>
+const ask = ({ title, text, body, small, buttons = [] }) =>
   h(
     ".ask",
     { role: "group", "aria-label": title },
     h("b", null, title),
     text && h("p", { dir: "auto" }, text),
+    body,
     small && h("p", null, small),
     buttons.length > 0 &&
       h(
@@ -223,6 +269,14 @@ const ask = ({ title, text, small, buttons = [] }) =>
         ...buttons.map(([kind, label, act]) => btn(kind, label, act)),
       ),
   );
+// What the card says about Claude's last answer.
+const along = {
+  plain: "Its last answer goes along.",
+  pasted: "Its last answer, made from pasted text, goes along.",
+  screen: "Its last answer, made from what it saw on your screen, goes along.",
+  web: "Its last answer used the web and stays out.",
+  long: "Its last answer is too long and stays out.",
+};
 const cards = {
   other: () => ({
     title: tr("The chat needs Claude"),
@@ -267,6 +321,32 @@ const cards = {
     title: tr("This chat is full"),
     text: tr("Start a new one to go on. Your message is still in the box."),
   }),
+  pclong: () => ({
+    title: tr("Too long for your PC"),
+    text: tr("Shorten it, or use Ask. Your message is still in the box."),
+  }),
+  needs: ({ at, text, kind, answer }) => ({
+    title: tr("This needs your PC"),
+    text:
+      kind === "local"
+        ? tr("Aether can do this without Claude: “{text}”.", { text })
+        : [
+            tr("Aether would do: “{text}”.", { text }),
+            view.gets.pictures &&
+              tr("Pictures of your screen go to Claude while it works."),
+            tr(along[answer] ?? ""),
+          ]
+            .filter(Boolean)
+            .join(" "),
+    buttons: [
+      [
+        "sec",
+        kind === "local" ? tr("Ask Claude") : tr("Not now"),
+        later(() => chat("offer", at, false)),
+      ],
+      ["pri", tr("Use my PC"), later(() => chat("offer", at, true))],
+    ],
+  }),
   key: (key) => ({
     title: tr("This looks like a key"),
     text: tr(
@@ -280,6 +360,66 @@ const cards = {
     ],
   }),
 };
+// “Remember this?” with the person's own words. Nothing is preset, no timer
+// answers, and it takes no press in its first moment.
+function rememberCard({ at, since, text, here, from }) {
+  const editing = edit?.at === at ? edit : null;
+  // Back after an answer, it is a new card and waits its moment again.
+  const key = [at, since, here, !!editing].join();
+  if (idea?.key === key) return idea.node;
+  const answer = (what, words) =>
+    later(() => {
+      card = null;
+      chat("remember", at, what, words?.());
+    });
+  const change = (next) =>
+    later(() => {
+      edit = next;
+      render();
+      const { node } = idea;
+      (node.querySelector("input") ?? node.querySelector("button")).focus();
+    });
+  const title = tr("Remember this?");
+  let node;
+  if (editing) {
+    const box = h("input.find", {
+      "aria-label": tr("What to remember"),
+      maxlength: 200,
+      dir: "auto",
+      spellcheck: "false",
+      oninput: () => (editing.text = box.value),
+    });
+    box.value = editing.text;
+    const save = answer("save", () => box.value);
+    box.onkeydown = (event) => {
+      if (event.key === "Enter" && !event.isComposing && !event.repeat) save();
+    };
+    node = ask({
+      title,
+      body: box,
+      buttons: [
+        ["sec", tr("Cancel"), change(null)],
+        ["pri", tr("Save"), save],
+      ],
+    });
+  } else
+    node = ask({
+      title,
+      text: "“" + text + "”",
+      small: here
+        ? tr("Your own words. Saved only if you say yes.")
+        : tr("From your chat “{title}”. Saved only if you say yes.", {
+            title: from,
+          }),
+      buttons: [
+        ["sec", tr("No, don’t ask again"), answer("no")],
+        ["sec", tr("Edit"), change({ at, text })],
+        ["pri", tr("Yes"), answer("yes")],
+      ],
+    });
+  idea = { key, node };
+  return node;
+}
 const empty = () =>
   h(
     ".empty",
@@ -289,7 +429,7 @@ const empty = () =>
       "p",
       null,
       tr(
-        "Claude only answers here. It can’t see your screen or touch your PC.",
+        "In Ask, Claude only answers. It can’t see your screen or touch your PC.",
       ),
     ),
     !view.claude &&
@@ -319,6 +459,9 @@ function grow(old, child) {
   if (!text.startsWith(has)) pre.textContent = text;
   else if (text !== has) pre.append(text.slice(has.length));
 }
+const pcWords = ({ waits }) =>
+  waits ? tr("Waiting for its turn…") : tr("Aether is working on your PC…");
+const searches = (words) => tr("Searching the web for “{words}”…", { words });
 // The answer being written, redrawn at most once a frame.
 let writing = null;
 let frame = 0;
@@ -326,8 +469,14 @@ function write() {
   frame = 0;
   if (!writing) return;
   const { node, text } = writing;
-  node.className = text ? "it writing" : "wait";
-  if (!text) node.textContent = tr("Thinking…");
+  const { searching } = view.answering;
+  node.className = text ? "it writing" : searching ? "wait finds" : "wait";
+  if (searching)
+    node.replaceChildren(draw("find"), h("span", null, searches(searching)));
+  else if (!text)
+    node.textContent = view.answering.pc
+      ? pcWords(view.answering)
+      : tr("Thinking…");
   else {
     const next = [
       // A new line, or half a mark, waits for what follows: shown now, it would
@@ -374,7 +523,9 @@ function drawMessages() {
   }
   shown = id;
   const nodes = messages.map((each, i) => {
-    const key = i + " " + each.at;
+    // Its card says it now. The line under the message is for later.
+    if (each.needs && !each.text && view.offer?.at === each.at) return null;
+    const key = [i, each.at, !!each.needs].join();
     if (!kept.has(key)) kept.set(key, message(each));
     return kept.get(key);
   });
@@ -396,14 +547,37 @@ function drawMessages() {
     unsaved && cards.unsaved(unsaved),
     trouble && {
       ...trouble,
-      buttons: [["pri", tr("Try again"), later(() => send())]],
+      buttons:
+        trouble.again === false
+          ? []
+          : [["pri", tr("Try again"), later(() => send())]],
     },
+    view.offer && cards.needs(view.offer),
     card,
   ].filter(Boolean);
+  const { remember, told } = view;
   if (!nodes.length && !asked.length) nodes.push(empty());
-  const held = pane.contains(document.activeElement);
-  place([...nodes, ...asked.map(ask)]);
-  if (held && !pane.contains(document.activeElement)) box.focus();
+  if (typeof told === "boolean")
+    nodes.push(
+      h(
+        ".old",
+        null,
+        told
+          ? tr("Saved in My notes")
+          : tr("Not saved. Aether won’t ask that again"),
+      ),
+    );
+  const has = () =>
+    [pane, $("later")].some((node) => node.contains(document.activeElement));
+  const held = has();
+  const memo = remember ? rememberCard(remember) : null;
+  if (memo && remember.here) nodes.push(memo);
+  // From another chat, or an earlier one: above the box.
+  if (memo && !remember.here) {
+    if (!$("later").contains(memo)) $("later").replaceChildren(memo);
+  } else $("later").replaceChildren();
+  place([...nodes.filter(Boolean), ...asked.map(ask)]);
+  if (held && !has()) box.focus();
   write();
   down ||= asked.length > 0;
   if (down) toEnd();
@@ -510,7 +684,80 @@ function folded(on) {
 }
 
 /* ---------- the box ---------- */
+// What a message for the PC takes along (CHAT-11), or why it can't go.
+const sees = "Claude gets pictures of your screen";
+const goesAlong = {
+  plain: sees + " and its last answer",
+  pasted: sees + " and its last answer, made from pasted text",
+  screen: sees + " and its last answer, made from what it saw there",
+  web: sees + ". Its last answer used the web and stays out",
+  long: sees + ". Its last answer is too long and stays out",
+};
+function pcLine() {
+  const typed = box.value.length;
+  const bad = (text, total = 0, most = 0) => ({
+    kind: "bad",
+    text: tr(text, { total: count(total), most: count(most) }),
+  });
+  if (typed > limits.pc)
+    return bad(
+      "Too long for your PC: {total} of {most} typed characters. Shorten it or use Ask",
+      typed,
+      limits.pc,
+    );
+  if (pastedLength() > limits.pcPastes)
+    return bad(
+      "Too long for your PC: {total} of {most} pasted characters. Shorten the pasted text",
+      pastedLength(),
+      limits.pcPastes,
+    );
+  if (pastes.length && !box.value.trim())
+    return bad("Say in your own words what Aether should do with it");
+  const last = left ? "" : view.last;
+  const leave = ["plain", "pasted", "screen"].includes(last);
+  if (view.gets.pictures)
+    return {
+      kind: "pc",
+      text: tr(
+        goesAlong[last] ??
+          "Aether uses your PC. Claude also gets pictures of your screen",
+      ),
+      leave,
+    };
+  const blind = tr(
+    "Aether uses your PC. Claude can’t see your screen yet, so it can only open apps",
+  );
+  return {
+    kind: "pc",
+    text: along[last] ? blind + ". " + tr(along[last]) : blind,
+    leave,
+  };
+}
+// Ask or Use my PC. It goes back to Ask after each message.
+function chosen(next) {
+  does = next;
+  left = false;
+  measure();
+}
+function askAgain() {
+  $("does").replaceChildren(
+    segments(
+      tr("What this message does"),
+      [
+        ["ask", tr("Ask")],
+        ["pc", tr("Use my PC")],
+      ],
+      "ask",
+      (next) => {
+        chosen(next);
+        say($("goes").textContent);
+      },
+    ),
+  );
+  chosen("ask");
+}
 function measure() {
+  if (!box.value) mixed = false;
   if (!box.value && !pastes.length) pasted = false;
   const total = length();
   pane.classList.toggle("typed", total > 0);
@@ -524,30 +771,39 @@ function measure() {
     go.replaceChildren(draw(busy ? "stop" : "send"));
   }
   // Without Claude the words stay in view, to read, copy or change.
-  go.disabled = !busy && (long || !!view?.claude);
+  const pc = does === "pc" && !busy && !view?.claude ? pcLine() : null;
+  go.disabled = !busy && (long || !!view?.claude || pc?.kind === "bad");
   const { notes, about } = view?.gets ?? {};
-  $("goes").className = long ? "bad" : "";
-  $("goes").textContent = long
-    ? tr(
-        pastes.length
-          ? "Too long: {total} of {most} characters. Shorten the pasted text"
-          : "Too long: {total} of {most} characters. Shorten it",
-        { total: count(total), most: count(limits.message) },
-      )
-    : busy && !view.answering.here
-      ? tr("Claude is still writing in another chat")
-      : view?.claude
-        ? ""
-        : tr(
-            about && notes
-              ? "Claude gets this chat, About me and some notes, not your screen"
-              : notes
-                ? "Claude gets this chat and some notes, not your screen"
-                : "Claude gets this chat, not your screen",
-          );
-  const chosen = efforts.find(([tier]) => tier === view?.effort);
+  $("leave").hidden = !pc?.leave;
+  $("goes").className = pc ? pc.kind : long ? "bad" : "";
+  if (pc) $("goes").textContent = pc.text;
+  else
+    $("goes").textContent = long
+      ? tr(
+          pastes.length
+            ? "Too long: {total} of {most} characters. Shorten the pasted text"
+            : "Too long: {total} of {most} characters. Shorten it",
+          { total: count(total), most: count(limits.message) },
+        )
+      : busy && !view.answering.here
+        ? view.answering.waits
+          ? tr("A message from another chat waits for its turn on your PC")
+          : view.answering.pc
+            ? tr("Aether is still working on your PC for another chat")
+            : tr("Claude is still writing in another chat")
+        : // While its task works, what Claude gets isn't what this line says.
+          view?.claude || view?.answering?.pc
+          ? ""
+          : tr(
+              about && notes
+                ? "Claude gets this chat, About me and some notes, not your screen"
+                : notes
+                  ? "Claude gets this chat and some notes, not your screen"
+                  : "Claude gets this chat, not your screen",
+            );
+  const effort = efforts.find(([tier]) => tier === view?.effort);
   $("effort").replaceChildren(
-    tr("Effort: {name}", { name: tr(chosen?.[1] ?? "Normal") }),
+    tr("Effort: {name}", { name: tr(effort?.[1] ?? "Normal") }),
     draw("go"),
   );
 }
@@ -611,10 +867,12 @@ function drawPastes() {
 // Text from the clipboard, a drop or the bar. A short one is the box's own.
 function take(event, data) {
   const text = data?.getData("text/plain") ?? "";
-  if (text) pasted = true;
-  if (text && text.length <= limits.paste) return;
+  if (text && text.length <= limits.paste) return void mix();
   event.preventDefault();
   if (text) hold(text);
+}
+function mix() {
+  pasted = mixed = everMixed = true;
 }
 function hold(text) {
   pasted = true;
@@ -626,12 +884,14 @@ const draft = () => ({
   text: box.value,
   pastes: pastes.map(({ text }) => text),
   pasted,
+  mixed,
 });
 // What was in the box before, in front of what is in it now.
 function restore(from) {
   box.value = [from.text, box.value].filter(Boolean).join("\n\n");
   pastes = [...from.pastes.map((text) => ({ text })), ...pastes];
   pasted ||= from.pasted;
+  if (from.mixed) mix();
   drawPastes();
 }
 let sending = false;
@@ -646,9 +906,19 @@ async function send(keys) {
   box.value = "";
   pastes = [];
   drawPastes();
-  const done = await chat("send", sent, keys);
+  const done = await chat(
+    "send",
+    sent,
+    keys,
+    ...(does === "pc" ? [{ leave: left }] : []),
+  );
   sending = false;
-  if (done?.ok) return say(tr("Thinking…"));
+  if (done?.ok) {
+    const pc = does === "pc";
+    if (pc) askAgain();
+    if (done.said) return say(done.said);
+    return say(pc ? pcWords(view.answering ?? {}) : tr("Thinking…"));
+  }
   restore(sent);
   if (done && cards[done.reason]) {
     card = cards[done.reason](done.key);
@@ -700,7 +970,10 @@ document.addEventListener("pointerdown", (event) => {
 /* ---------- keys and messages ---------- */
 box.placeholder = tr("Write to Claude. Shift + Enter makes a new line");
 box.setAttribute("aria-label", tr("Write to Claude"));
-box.oninput = edited;
+box.oninput = (event) => {
+  if (everMixed && /^history/.test(event.inputType)) mix();
+  edited();
+};
 box.onpaste = (event) => take(event, event.clipboardData);
 // A file dropped anywhere does nothing, and never replaces the page.
 document.ondragover = (event) => event.preventDefault();
@@ -717,6 +990,12 @@ $("box").onsubmit = (event) => {
   event.preventDefault();
   if (view?.answering) chat("stop");
   else send();
+};
+$("leave").textContent = tr("Leave it out");
+$("leave").onclick = () => {
+  left = true;
+  measure();
+  box.focus();
 };
 $("toggle").append(icon(lines), tr("Chats"));
 $("toggle").onclick = () =>
@@ -748,15 +1027,28 @@ sky.on((name, data) => {
   } else if (name === "draft") restore(data);
   else if (name === "words") {
     // The bar doesn't say what was pasted there, so all of it counts as pasted.
-    pasted = true;
     if (data.length > limits.paste) hold(data);
-    else box.value = [box.value, data].filter(Boolean).join("\n\n");
+    else {
+      mix();
+      box.value = [box.value, data].filter(Boolean).join("\n\n");
+    }
     measure();
     box.focus();
   } else if (name === "state") {
     const wrote = view?.answering;
     const first = !view;
+    const before = view;
+    if (view && view.chat.id !== data.chat.id && does === "pc") askAgain();
     view = data;
+    if (first) askAgain();
+    const words = data.answering?.searching;
+    if (words && words !== wrote?.searching) say(searches(words));
+    if (typeof data.told === "boolean" && data.told !== before?.told)
+      say(
+        data.told
+          ? tr("Saved in My notes")
+          : tr("Not saved. Aether won’t ask that again"),
+      );
     if (data.trouble) say(data.trouble.title + ". " + data.trouble.text);
     else if (wrote && !data.answering) {
       const last = data.chat.messages.at(-1);
@@ -765,7 +1057,15 @@ sky.on((name, data) => {
           ? tr("You stopped this answer")
           : last?.broken
             ? tr("This answer broke off. {why}", { why: last.broken })
-            : tr("Claude answered"),
+            : wrote.pc
+              ? last?.unused
+                ? last.text
+                : tr("Aether is done on your PC")
+              : last?.needs
+                ? tr("This needs your PC")
+                : data.remember
+                  ? tr("Claude answered. Remember this?")
+                  : tr("Claude answered"),
       );
     }
     render();

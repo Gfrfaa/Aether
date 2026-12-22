@@ -88,9 +88,9 @@ The [Settings window](#settings-window)’s frame and frost, 900 × 720 at first
 | Conversation | One column of at most 760 in the middle, `body`, just above the box. The person’s message is a tile on the right, an answer has no tile. It stays at the end until the person scrolls up |
 | Script | A `smoke-solid` block. The row with the language and **Copy code** stays on top while the block scrolls by. Long lines scroll sideways inside it |
 | Pasted text | One line with its number of lines. Open shows it: in the box it can be changed, in the conversation only read |
-| Card | A question or a problem in the conversation, primary button on the right. A button that takes the place of another waits 0.4 seconds |
-| Box | A dark well with an iris edge while it has the keyboard, up to 45% of the window. Under it Effort, then Send or Stop in the same place, then one line that says what goes to Claude. The line turns `stop` when the text is too long |
-| Marks | “You stopped this answer”, why an answer broke off, or that a key was taken out, in `caption` under the answer. The line “Claude no longer reads above this line” crosses the column |
+| Card | A question or a problem in the conversation, primary button on the right. A button that takes the place of another waits 0.4 seconds. “Remember this?” is the same card with the person’s words, or with a `.find` box while they change them. From another chat it stands above the box (`.later`) |
+| Box | A dark well with an iris edge while it has the keyboard, up to 45% of the window. Under it the switch **Ask**, **Use my PC** (`segments()`, the chosen half as bright as Send), Effort, then Send or Stop in the same place, then one line that says what goes to Claude. For the PC the line is `warn` and can have **Leave it out** at its end. It turns `stop` when the text is too long |
+| Marks | “You stopped this answer”, why an answer broke off, that a key was taken out, “This needed your PC” or “Used your PC”, in `caption` under the answer. An answer from the web says which sites, underlined in iris when they open, and the searched words. While it searches, a line with the `find` icon stands where the answer will. “Saved in My notes” crosses the column. The line “Claude no longer reads above this line” crosses the column |
 
 **Accessibility.** The box has the keyboard at first. Enter sends, Shift + Enter makes a new line, Ctrl + N a new chat, Esc closes the menu or stops the answer. One polite region says that Claude thinks, writes, answered or was stopped, never the words as they come.
 

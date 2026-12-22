@@ -66,6 +66,9 @@ const options = {
   // none and nothing is saved; they can still be listed, exported and
   // deleted. On when unset.
   notesOff: flag,
+  // Whether the chat may offer to remember something the person typed
+  // (app/remember.js). On when unset. A yes is still needed each time.
+  suggestNotes: flag,
   // Proactive suggestions (Phase 9, app/suggest.js): the kinds that are on
   // (none when unset: everything is off by default) and how many a day at
   // most (1 to 10, 3 when unset). The task list's switches are the only
