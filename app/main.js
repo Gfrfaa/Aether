@@ -2690,6 +2690,8 @@ async function show({ listen = true } = {}) {
   if (warm) guard.access.warm?.();
   // The pill opening and push-to-talk wake a spare Claude process (D18).
   if (warm) wakeClaude();
+  // An app that was installed or updated since the last read opens too.
+  if (!fullScreen) quietly(() => loadStartApps());
   ui("focus");
   // The stop keys are told only when the bar really opens. A bar that is
   // already up may have Settings open, and a notice would close it. A
@@ -6783,7 +6785,7 @@ if (relaunch) {
   app.quit();
 else
   app.whenReady().then(() => {
-    // Read the Start menu once, after start-up, so "open <any app>" works.
+    // Read the Start menu soon after start-up, so "open <any app>" works.
     setTimeout(() => quietly(() => loadStartApps()), 3000).unref?.();
     // A crash or an exit lets go of held keys and buttons too (LEASE-5). The
     // monitor leaves Electron's own handling of the error as it was.

@@ -137,7 +137,15 @@ function loadMain(
     });
   }
   const directory = fs.mkdtempSync(path.join(os.tmpdir(), "main-harness-"));
-  t.after(() => fs.rmSync(directory, { recursive: true, force: true }));
+  // Windows keeps the folder until a stopped MCP server has really ended.
+  t.after(() =>
+    fs.rmSync(directory, {
+      recursive: true,
+      force: true,
+      maxRetries: 10,
+      retryDelay: 50,
+    }),
+  );
   const opened = [];
   const approvals = [];
   // Each review's step and its wait, when one was given (a device question).
@@ -265,6 +273,12 @@ function loadMain(
     },
     run: async () => null,
   };
+  // No test reads the real Start menu.
+  const menuReads = [];
+  stub("../../app/windows-apps", {
+    ...require("../../app/windows-apps"),
+    loadStartApps: async () => menuReads.push(platform),
+  });
   stub("../../app/controls/platform", { platformAccess: () => helpers });
   stub("../../app/controls/windows", { facts: () => windows() });
   stub("../../app/controls/device", {
@@ -472,6 +486,7 @@ function loadMain(
     tasks,
     guard,
     helpers,
+    menuReads,
     labelWorkers,
     shortcuts,
     bar: testBar,

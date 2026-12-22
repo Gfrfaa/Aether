@@ -760,11 +760,38 @@ function sameTarget(reply, window, expected) {
   );
 }
 
+// Everything a fixed PowerShell helper needs from this app's environment.
+function helperEnv(env = process.env) {
+  const { SystemRoot = "C:\\Windows", TEMP, TMP } = env;
+  const dir = path.join(SystemRoot, "System32", "WindowsPowerShell", "v1.0");
+  return {
+    SystemRoot,
+    WINDIR: SystemRoot,
+    TEMP,
+    TMP,
+    // PowerShell and the .NET compiler need their normal per-user cache
+    // directories. Keep provider keys and third-party module paths out.
+    USERPROFILE: env.USERPROFILE,
+    APPDATA: env.APPDATA,
+    LOCALAPPDATA: env.LOCALAPPDATA,
+    ProgramData: env.ProgramData,
+    ProgramFiles: env.ProgramFiles,
+    ComSpec: path.join(SystemRoot, "System32", "cmd.exe"),
+    PATH: [path.join(SystemRoot, "System32"), SystemRoot, dir].join(";"),
+    PSModulePath: path.join(dir, "Modules"),
+  };
+}
+
 // The device helper (app/controls/device.js) starts its own constant script
 // the same way, with the same minimal environment (Q6: a second instance).
 function openHelper(start, command = script) {
-  const { SystemRoot = "C:\\Windows", TEMP, TMP } = process.env;
-  const dir = path.join(SystemRoot, "System32", "WindowsPowerShell", "v1.0");
+  const env = helperEnv();
+  const dir = path.join(
+    env.SystemRoot,
+    "System32",
+    "WindowsPowerShell",
+    "v1.0",
+  );
   return start(
     path.join(dir, "powershell.exe"),
     ["-NoLogo", "-NoProfile", "-NonInteractive", "-Mta", "-Command", command],
@@ -773,22 +800,7 @@ function openHelper(start, command = script) {
       windowsHide: true,
       stdio: ["pipe", "pipe", "ignore"],
       cwd: dir,
-      env: {
-        SystemRoot,
-        WINDIR: SystemRoot,
-        TEMP,
-        TMP,
-        // PowerShell and the .NET compiler need their normal per-user cache
-        // directories. Keep provider keys and third-party module paths out.
-        USERPROFILE: process.env.USERPROFILE,
-        APPDATA: process.env.APPDATA,
-        LOCALAPPDATA: process.env.LOCALAPPDATA,
-        ProgramData: process.env.ProgramData,
-        ProgramFiles: process.env.ProgramFiles,
-        ComSpec: path.join(SystemRoot, "System32", "cmd.exe"),
-        PATH: [path.join(SystemRoot, "System32"), SystemRoot, dir].join(";"),
-        PSModulePath: path.join(dir, "Modules"),
-      },
+      env,
     },
   );
 }
@@ -1285,6 +1297,7 @@ module.exports = {
   createKeys,
   requestLine,
   facts,
+  helperEnv,
   openHelper,
   ...shared,
 };

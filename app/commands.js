@@ -1,7 +1,11 @@
 const { quickCommand } = require("./languages");
 const { shortcut, systemKeys } = require("./shortcuts");
 const phrases = require("./phrases.json");
-const { windowsApps, isWindowsApp } = require("./windows-apps");
+const {
+  windowsApps,
+  isWindowsApp,
+  windowsAppNames,
+} = require("./windows-apps");
 const folders = ["desktop", "downloads", "documents", "pictures", "videos"];
 const programs = {
   calendar: ["Calendar", "outlookcal:"],
@@ -19,8 +23,13 @@ const programs = {
   textedit: ["TextEdit", "notepad.exe"],
   notepad: ["TextEdit", "notepad.exe"],
 };
-const appNames = [...Object.keys(programs), ...folders];
-if (process.platform === "win32") appNames.push(...windowsApps);
+const appNames = [
+  ...new Set([
+    ...Object.keys(programs),
+    ...folders,
+    ...(process.platform === "win32" ? windowsApps : []),
+  ]),
+];
 // Names models often use for the same programs.
 const aliases = {
   safari: "browser",
@@ -48,6 +57,27 @@ function appName(text) {
     .replace(/\s+/g, " ")
     .replace(/\.app$/, "");
   return Object.hasOwn(aliases, name) ? aliases[name] : name;
+}
+// Whisper writes a name it doesn't know as words that sound like it: "fort
+// night", "Spatifio". The consonants still match. Four or more must, and only
+// one app may fit. Anything less sure goes the usual way.
+const consonants = (name) =>
+  name
+    .replace(/ph/g, "f")
+    .replace(/gh/g, "")
+    .replace(/c(?=[eiy])/g, "s")
+    .replace(/ck|[cq]/g, "k")
+    .replace(/x/g, "ks")
+    .replace(/z/g, "s")
+    .replace(/[^a-z0-9]|[aeiouhwy]/g, "")
+    .replace(/(.)\1+/g, "$1");
+function soundsLike(name) {
+  const sound = consonants(name);
+  if (sound.length < 4) return;
+  const found = [
+    ...new Set([...Object.keys(programs), ...windowsAppNames()]),
+  ].filter((other) => consonants(other) === sound);
+  return found.length === 1 ? found[0] : undefined;
 }
 // Every desktop driver accepts these chords.
 const chordPattern =
@@ -273,19 +303,35 @@ function local(input, language, platform = process.platform) {
     if (arrow) return { action: "press", text: arrows[arrow[1]] };
   }
   const text = spoken(input);
-  // "Open up Safari", "open the calculator app" and "open my pictures folder".
+  // "Open up Safari", "launch the calculator app", "hey, start Roblox for me".
   const open =
-    /^open (?:up )?(?:(?:my|the) )?([a-z ]+?)(?: (app|folder))?$/.exec(text);
+    /^(?:(?:hey|okay|ok),? )?(?:(?:can|could) you )?(open|launch|start|run|turn on|fire up|play) (?:up )?(?:(?:my|the) )?(.+?)(?: (app|folder|game))?(?:,? (?:for me|now))*$/.exec(
+      text,
+    );
   if (open) {
-    const name = appName(open[1]);
-    const kind = open[2];
+    const [, verb, words, kind] = open;
+    const name = appName(words);
+    const installed = platform === "win32" && isWindowsApp(name);
     if (
-      (kind !== "app" && folders.includes(name)) ||
-      (kind !== "folder" &&
-        (Object.hasOwn(programs, name) ||
-          (platform === "win32" && isWindowsApp(name))))
+      verb === "play"
+        ? // "Play music" is about sound, so only a game or app from the Start
+          // menu counts here.
+          installed &&
+          !Object.hasOwn(programs, name) &&
+          !windowsApps.includes(name)
+        : (verb === "open" && kind !== "app" && folders.includes(name)) ||
+          (kind !== "folder" &&
+            !(verb !== "open" && name === "music") &&
+            (Object.hasOwn(programs, name) || installed))
     )
       return { action: "open", text: name };
+    const near =
+      platform === "win32" &&
+      kind !== "folder" &&
+      !Object.hasOwn(programs, name) &&
+      !installed &&
+      soundsLike(name);
+    if (near) return { action: "open", text: near };
   }
   const step = shortcut(text, platform) || hindiStep(input, language, platform);
   if (step) return trusted(step);
@@ -518,7 +564,7 @@ const tool = {
               description:
                 "Literal typing, label, shortcut or app name" +
                 (process.platform === "win32"
-                  ? " (on Windows also any Start menu app by its exact name)"
+                  ? " (on Windows also any Start menu app or installed game by its name)"
                   : "") +
                 ": " +
                 appNames.join(", "),

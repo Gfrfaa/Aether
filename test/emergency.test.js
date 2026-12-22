@@ -411,6 +411,9 @@ function opening(emergency, { visible, waylandOnly = false, target } = {}) {
     resourceState: () => ({ mode: "idle", warmHelpers: true }),
     // D18: opening the bar may wake a spare Claude process.
     wakeClaude() {},
+    // It also reads the Start menu again when the list is old.
+    quietly: (fn) => fn(),
+    loadStartApps() {},
     reviewing: () => false,
     ui: (name) => sent.push(name),
     problems: [],
