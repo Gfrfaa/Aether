@@ -187,8 +187,8 @@ function createSkills({
       if (!stat.isFile()) return refuse("missing");
       if (stat.size > limits.bytes) return refuse("too-big");
       bytes = io.readFileSync(file);
-    } catch {
-      return refuse("unreadable");
+    } catch (error) {
+      return refuse(error.code === "ENOENT" ? "missing" : "unreadable");
     }
     if (bytes.length > limits.bytes) return refuse("too-big");
     let text;

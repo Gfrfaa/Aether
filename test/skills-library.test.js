@@ -199,6 +199,12 @@ test("relative paths, traversal, links and files that aren't SKILL.md are refuse
     (await skills.add(path.join(root, "notes.md"), { origin: "typed" })).reason,
     "missing",
   );
+  const empty = path.join(root, "empty");
+  fs.mkdirSync(empty);
+  assert.equal(
+    (await skills.add(empty, { origin: "typed" })).reason,
+    "missing",
+  );
   assert.equal((await skills.add("", { origin: "typed" })).reason, "location");
   // Only this computer's own disk: no network share or device path.
   for (const share of [
