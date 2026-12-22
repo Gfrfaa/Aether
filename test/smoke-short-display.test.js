@@ -11,11 +11,9 @@ test("the short-display smoke waits for the height limit to apply", () => {
     path.join(__dirname, "../scripts/smoke.js"),
     "utf8",
   );
-  const set = smoke.indexOf(
-    '"availHeight", { configurable: true, value: 320 }',
-  );
+  const set = smoke.indexOf("value: 320 }); setRoom()");
   const wait = smoke.indexOf(
-    'getComputedStyle($("settings")).maxHeight) <= 296',
+    'parseFloat(getComputedStyle($("settings")).maxHeight) <= 296',
     set,
   );
   const scroll = smoke.indexOf('$("settings").scrollTop = $("settings")', set);
@@ -36,4 +34,18 @@ test("the compact-bar smoke expects the Settings window on Windows", () => {
   const other = smoke.indexOf("innerWidth === 352 && page ===", win);
   assert(win > 0 && title > win && title < start, "no Windows branch");
   assert(other > title && other < start, "the in-bar path is still checked");
+});
+
+// The log of a run needs a sign-in; an annotation on the run's page doesn't.
+test("the smoke's own error becomes one GitHub annotation", () => {
+  const { smokeError } = require("../scripts/ci-reporter");
+  const error = Error("Timeout: 5% done\r\nBar: idle" + "x".repeat(2000));
+  error.stack = "Error: …\n at check (a/smoke.js:186:13)\n at b/smoke.js:806:5";
+  const line = smokeError(error);
+  assert.match(
+    line,
+    /^::error title=smoke::smoke\.js:186 smoke\.js:806 Timeout: 5%25 done%0D%0ABar: idlex+$/,
+  );
+  assert(line.length < 1000);
+  assert.equal(smokeError("gone"), "::error title=smoke::gone");
 });

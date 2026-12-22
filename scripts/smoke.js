@@ -1,9 +1,14 @@
-process.on("uncaughtException", (e) => {
+const { smokeError } = require("./ci-reporter");
+const failed = (e) => {
   console.error(e);
+  if (process.env.GITHUB_ACTIONS) console.log(smokeError(e));
+};
+process.on("uncaughtException", (e) => {
+  failed(e);
   process.exitCode = 1;
 });
 setTimeout(() => {
-  console.error("Smoke timeout");
+  failed(Error("Smoke timeout"));
   process.exit(1);
 }, 60000).unref();
 const {
@@ -800,13 +805,31 @@ app
     // On Windows an idle bar without the keyboard rests as the orb (D31).
     const windows = process.platform === "win32";
     const wide = windows ? 320 : 240;
-    const resting = "innerWidth === 42 && innerHeight === 42";
+    // Windows makes no window lower than SM_CYMINTRACK (35), in the physical
+    // pixels of the computer's own scaling: 39 at 100%, 47 at 125%. The switch
+    // at the top doesn't change that, so at 125% the window stays 5 too high
+    // here. The page and the part that takes clicks must still be 42.
+    const user32 = windows && require("koffi").load("user32.dll");
+    const least = windows ? user32.func("int GetSystemMetrics(int)")(35) : 0;
+    const tall = Math.max(42, least);
+    const low = `innerHeight === ${tall} && panel.offsetHeight === 42`;
+    const resting = `innerWidth === 42 && innerHeight === ${tall}`;
+    const clickable = () => {
+      const box = Buffer.alloc(16);
+      user32.func("int GetWindowRgnBox(uint64, void *)")(
+        bar.getNativeWindowHandle().readBigUInt64LE(),
+        box,
+      );
+      return box.readInt32LE(12) - box.readInt32LE(4);
+    };
     if (windows) secondLaunch([], false);
     await run('over = false; closeSheet(); show("idle")');
-    await check(`innerWidth === ${wide} && innerHeight === 42`);
+    await check(`innerWidth === ${wide} && ${low}`);
+    if (windows)
+      await until(() => clickable() === 42, "only the bar to take clicks");
     // Whole physical pixels can add up to 2 DIP at a fractional scale.
     assert(Math.abs(bar.getBounds().width - wide) <= 2);
-    assert(Math.abs(bar.getBounds().height - 42) <= 2);
+    assert(Math.abs(bar.getBounds().height - tall) <= 2);
     await run('finish({ kind: "reply", text: "مرحبا ".repeat(200) })');
     await check("innerHeight > 200 && innerHeight < 340 && innerWidth === 352");
     const reply = 'document.querySelector(".reply")';
@@ -859,13 +882,13 @@ app
     await run(
       'document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); document.onkeydown(new KeyboardEvent("keydown", { key: "Escape" }))',
     );
-    if (windows) await check(resting);
-    else
+    if (windows) {
+      await check(resting);
+      await until(() => clickable() === 42, "only the orb to take clicks");
+    } else
       await until(() => !bar.isVisible(), "Esc to close the reply, then hide");
     secondLaunch([], false);
-    await check(
-      `$("sheet").hidden && innerWidth === ${wide} && innerHeight === 42`,
-    );
+    await check(`$("sheet").hidden && innerWidth === ${wide} && ${low}`);
     if (windows) {
       // On Windows the gear opens the separate Settings window. The bar has
       // nothing in it, so it rests, and closing that window leaves the orb.
@@ -895,7 +918,7 @@ app
       await run('$("gear").click()');
     }
     await check(
-      `innerWidth === ${wide} && innerHeight === 42 && document.activeElement === input`,
+      `innerWidth === ${wide} && ${low} && document.activeElement === input`,
     );
     console.log("Compact bar, long reply and settings round trip passed");
     await send("label مرحبًا");
@@ -972,6 +995,8 @@ app
           const focus = driver.focus;
           const typing = driver.typing;
           const cursor = screen.getCursorScreenPoint;
+          const { OnDevice } = require("../app/on-device");
+          const { start } = OnDevice.prototype;
           const transcript = Promise.withResolvers();
           const keys = [];
           // A few words, then enough quiet to end a request whose words aren't
@@ -989,10 +1014,13 @@ app
           };
           try {
             driver.press = (key) => keys.push(key);
-            const ready = async (url) =>
-              url.endsWith("/health")
-                ? Response.json({ status: "ok" })
-                : transcript.promise;
+            let reading;
+            const ready = async (url, options) => {
+              if (url.endsWith("/health"))
+                return Response.json({ status: "ok" });
+              reading = options.signal;
+              return Response.json({ text: await transcript.promise });
+            };
             global.fetch = ready;
             target.focus();
             assert(target.isFocused());
@@ -1050,11 +1078,21 @@ app
             assert(bar.isVisible() && !bar.isFocused());
             assert(target.isFocused());
 
-            // Hold transcription open while the user returns to the bar.
+            // Hold transcription open while the user returns to the bar. Until
+            // there are words, Aether listens and nothing has begun (VOICE-18).
             driver.typing = () => false;
             screen.getCursorScreenPoint = () => ({ x: 1, y: 1 });
             speak();
-            await check('said === "Working"');
+            await until(() => reading, "the words to be looked for");
+            secondLaunch([], false);
+            assert(bar.isFocused());
+            await new Promise((resolve) => setTimeout(resolve, 200));
+            assert(!reading.aborted, "Opening the bar dropped what was said");
+            await check('!busy && pillState() === "listening"');
+            // With words, it works. Its model starts for as long as this takes.
+            OnDevice.prototype.start = () => new Promise(() => {});
+            transcript.resolve("What is on my screen");
+            await check('busy && pillState() === "thinking"');
             secondLaunch([], false);
             assert(bar.isFocused());
             // Nothing is sent while they speak or Aether thinks, so this
@@ -1067,9 +1105,10 @@ app
             driver.active = active;
             driver.focus = focus;
             driver.typing = typing;
+            OnDevice.prototype.start = start;
             screen.getCursorScreenPoint = cursor;
             await run('sky.send("stop")');
-            transcript.resolve(Response.json({ text: "" }));
+            transcript.resolve("");
             dialog.destroy();
             target.destroy();
           }
@@ -1293,7 +1332,8 @@ app
     await check('voice && audioReady && mode === "listening"');
     // Listening is visible and Stop is always in reach.
     await check(
-      'innerHeight === 42 && !$("wave").hidden && !$("stop").hidden && $("stop").getBoundingClientRect().right <= innerWidth',
+      low +
+        ' && !$("wave").hidden && !$("stop").hidden && $("stop").getBoundingClientRect().right <= innerWidth',
     );
     bar.webContents.send("ui", "partial", "where did I go over budget");
     await check(
@@ -1481,6 +1521,6 @@ app
     app.exit(process.exitCode || 0);
   })
   .catch((e) => {
-    console.error(e);
+    failed(e);
     app.exit(1);
   });
