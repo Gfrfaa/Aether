@@ -138,6 +138,8 @@ class Working {
     this.aside = false;
     // When the bar or the strip last came or went.
     this.movedAt = -Infinity;
+    // When it stepped aside. A press can still be on its way then.
+    this.leftAt = -Infinity;
   }
   // The presentation state and whether a task is in progress (busy, a
   // review open or input being sent), with the step in Aether's own words.
@@ -178,7 +180,7 @@ class Working {
     this.aside = true;
     if (visible) {
       this.win.hide();
-      this.movedAt = performance.now();
+      this.movedAt = this.leftAt = performance.now();
     }
     return visible;
   }
@@ -189,13 +191,13 @@ class Working {
     if (this.active) this.sync();
   }
   // Whether this message is a click on its Stop. A strip that isn't on screen
-  // can't have been clicked by the person.
+  // can't have been clicked by the person, unless the press was on its way as it
+  // stepped aside. Aether's own click comes 35 ms after that (main.js).
   pressed(event) {
     const page = this.win?.webContents;
     return (
       this.clicks &&
-      this.visible &&
-      !this.aside &&
+      ((this.visible && !this.aside) || performance.now() - this.leftAt < 35) &&
       event?.sender === page &&
       event.senderFrame === page.mainFrame
     );

@@ -143,6 +143,22 @@ test("closing an app is a frozen plan: the approval window's id, once, within 60
   assert.match(expired.text, /expired/);
 });
 
+test("a stopped Tier 2 change leaves only its intention in the journal", async () => {
+  const { helper, journal, t2 } = setup();
+  const stop = new AbortController();
+  const { plan } = await t2.prepare({ tool: "temp.clean", args: {} }, owner);
+  t2.approve(plan);
+  helper.change = async () => {
+    stop.abort();
+    return null;
+  };
+  await t2.perform(plan, { signal: stop.signal });
+  assert.deepEqual(
+    journal.map((entry) => entry.outcome),
+    ["intended"],
+  );
+});
+
 test("what the helper finds changed since the preview is skipped and said, never re-resolved (S2, S3)", async () => {
   const { helper, t2 } = setup();
   helper.state.answers.endprocess = { state: "changed", done: 0, skipped: 1 };

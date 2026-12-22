@@ -2091,6 +2091,37 @@ eachPlatform(
   },
 );
 
+test("queued Claude requests pass notes and typing through and let the next task run", async (t) => {
+  const harness = require("./fixtures/main-harness");
+  const first = Promise.withResolvers();
+  const driver = harness.desk();
+  const main = harness.loadMain(t, {
+    platform: "win32",
+    driver,
+    request: async (_, _options, round) => {
+      if (round === 1) await first.promise;
+      return { answer: "Fine.", steps: [], sawScreen: false };
+    },
+  });
+  main.inside.setConfig({ provider: "claude" });
+  main.command("explain rain");
+  await until(() => main.claude.requests.length === 1);
+  await main.command("use Claude for this: remember the meeting");
+  await main.command("use Claude for this: type hello");
+  await main.command("explain sand");
+  first.resolve();
+  for (let count = 1; count <= 4; count++) {
+    await harness.untilEnded(main, count);
+    main.send("held", false);
+  }
+  assert.deepEqual(
+    main.claude.requests.map(({ input }) => input.objective),
+    ["explain rain", "remember the meeting", "type hello", "explain sand"],
+  );
+  assert.deepEqual(driver.log.typed, []);
+  assert.equal(main.tasks.waiting().length, 0);
+});
+
 eachPlatform(
   "past 20 waiting tasks a request is refused in plain words (finding 13)",
   async (t, platform) => {
@@ -2098,16 +2129,17 @@ eachPlatform(
     const main = loadMain(t, { platform, driver });
     const first = main.command("scroll down");
     await started.promise;
-    for (let i = 0; i < 21; i++) main.command("scroll up");
+    for (let i = 0; i < 20; i++) main.command("scroll up");
+    const words = "use Claude for this: type hello";
+    await main.command(words);
     assert.equal(main.tasks.waiting().length, 20);
-    assert.ok(
-      main.sent.some(
-        ([channel, name, text]) =>
-          channel === "ui" &&
-          name === "status" &&
-          text ===
-            "Too many tasks are waiting. Ask again when one has finished.",
-      ),
+    assert.deepEqual(lastEnd(main), {
+      kind: "reply",
+      text: "Too many tasks are waiting. Ask again when one has finished.",
+    });
+    assert.deepEqual(
+      main.sent.find(([, name]) => name === "draft"),
+      ["ui", "draft", words],
     );
     main.hooks.emergencyStop();
     held.resolve();

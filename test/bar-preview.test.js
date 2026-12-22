@@ -1007,6 +1007,44 @@ test("L12 a pending voice start cannot hide a long pasted draft", async () => {
   }
 });
 
+test("typing while main starts the voice keeps the microphone closed and the draft visible", async () => {
+  for (const windows of [true, false])
+    for (const way of ["field", "key"]) {
+      const { promise, resolve } = Promise.withResolvers();
+      let opened = 0;
+      const bar = loadBar({
+        windows,
+        invoke: () => promise,
+        getUserMedia: async () => {
+          opened++;
+          throw Error("No microphone here");
+        },
+      });
+      const pending = bar.submit();
+      await bar.ui("busy", true);
+      await bar.ui("status", "Starting voice…");
+      if (windows)
+        bar.state({
+          state: "thinking",
+          text: "Starting voice…",
+          progress: null,
+          canStop: true,
+        });
+      if (way === "field") {
+        bar.get("prompt").value = "h";
+        bar.get("prompt").oninput();
+      } else bar.key({ key: "h", target: {}, preventDefault() {} });
+      resolve({ rate: 24000, capture: false });
+      await pending;
+      assert.equal(opened, 0, way);
+      assert.deepEqual(bar.sent[0], ["stop"]);
+      assert.equal(bar.sent.filter(([name]) => name === "stop").length, 1);
+      assert.equal(bar.get("prompt").value, "h");
+      assert.equal(bar.get("prompt").hidden, false);
+      await bar.ui("reset");
+    }
+});
+
 test("L12 native editing, review, recording and settings keep their own input", async () => {
   const bar = loadBar({ windows: true });
   const paste = () =>

@@ -1001,6 +1001,32 @@ test("a media word that waited: typed it is pressed here, pasted it is no comman
   assert.equal(main.claude.requests[1].input.objective, "mute");
 });
 
+for (const emergency of [false, true]) {
+  test(`${emergency ? "Emergency stop" : "Stop"} cancels an open delete chat question`, async (t) => {
+    const asked = Promise.withResolvers();
+    const allow = Promise.withResolvers();
+    const { main, act, answer, state } = atWork(t, {
+      approve: async (_, { signal }) => {
+        asked.resolve(signal);
+        await allow.promise;
+        return !signal.aborted;
+      },
+    });
+    await answer(says("Hello"), "Hi");
+    const id = state().chat.id;
+    const deleted = act("delete", id);
+    const signal = await asked.promise;
+    assert.equal(signal.aborted, false);
+    if (emergency) main.hooks.emergencyStop();
+    else main.send("stop");
+    allow.resolve();
+    assert.equal((await deleted).ok, false);
+    assert.equal(signal.aborted, true);
+    assert.equal(state().list.length, 1);
+    assert.equal(state().chat.id, id);
+  });
+}
+
 test("deleting a chat takes its paused task and its pasted text away for good", async (t) => {
   const { main, act, use, state } = atWork(t, { steps: typing });
   main.guard.before = async () => {

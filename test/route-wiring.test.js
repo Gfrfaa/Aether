@@ -43,6 +43,49 @@ const task = (id, objective, extra = {}) => ({
   ...extra,
 });
 
+for (const words of [
+  "use Claude for this: type hello",
+  "use Claude for this: volume up",
+  "use Claude for this: remember the meeting",
+  "use Claude for this: open notepad and type hello",
+  "new task: type hello",
+]) {
+  test(`the queue keeps the route for “${words}”`, async (t) => {
+    const {
+      loadMain,
+      desk,
+      until,
+      untilEnded,
+    } = require("./fixtures/main-harness");
+    const first = Promise.withResolvers();
+    const driver = desk();
+    const main = loadMain(t, {
+      platform: "win32",
+      driver,
+      request: async (_, _options, round) => {
+        if (round === 1) await first.promise;
+        return { answer: "Fine.", steps: [], sawScreen: false };
+      },
+    });
+    main.inside.setConfig({ provider: "claude" });
+    main.command("explain rain");
+    await until(() => main.claude.requests.length === 1);
+    await main.command(words);
+    first.resolve();
+    await untilEnded(main);
+    main.send("held", false);
+    await until(() => main.tasks.waiting().length === 0, 2000);
+    assert.deepEqual(driver.log.typed, []);
+    assert.deepEqual(driver.log.pressed, []);
+    assert.deepEqual(main.opened, []);
+    await untilEnded(main, 2);
+    assert.equal(main.claude.requests.length, 2);
+    assert.ok(
+      main.claude.requests[1].input.objective.endsWith(words.split(": ")[1]),
+    );
+  });
+}
+
 test("each request is counted on its rung, by name only", () => {
   const { routing, log } = fake();
   routing.ladder("volume up");

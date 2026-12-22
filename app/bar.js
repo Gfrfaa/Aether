@@ -1477,11 +1477,10 @@ function leavePause() {
 }
 input.oninput = () => {
   preparingInput = false;
-  if (workingNow()) return refresh();
   if (starting === version && !voice) {
     reset();
     sky.send("stop");
-  }
+  } else if (workingNow()) return refresh();
   if (mode === "paused") leavePause();
   speaker.cancel();
   refresh();
@@ -1790,7 +1789,8 @@ function typeInstead(e, text) {
     // draft intact on Enter so a truncated command can never run.
     input.value += text.replace(/[\r\n]+/g, " ");
   }
-  if (workingNow()) {
+  // A microphone that is still starting looks like work, but typing ends it.
+  if (workingNow() && starting !== version) {
     // Process and dead keys need an editable target before there is text.
     preparingInput = text === undefined;
     holdClick = false;

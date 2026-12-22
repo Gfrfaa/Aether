@@ -467,10 +467,9 @@ function createTier2({
         countdown = now() + powerWait;
       else if (plan.tool === "power.cancel" && answer?.state === "done")
         countdown = undefined;
-      const done =
-        signal?.aborted && !answer
-          ? { text: null, outcome: "refused" }
-          : result(plan.tool, plan, answer);
+      // Stopped in the middle: nobody knows, and the journal says so later.
+      if (signal?.aborted && !answer) return { text: null, outcome: "refused" };
+      const done = result(plan.tool, plan, answer);
       try {
         journal.finish(intent, { outcome: done.outcome, undoable: false });
       } catch {}

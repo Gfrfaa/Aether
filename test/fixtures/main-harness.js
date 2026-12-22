@@ -96,6 +96,7 @@ function loadMain(
     client,
     request,
     approve,
+    reviewing = () => false,
     front = () => null,
     media = () => "data:image/jpeg;base64,AAAA",
     access,
@@ -411,7 +412,7 @@ function loadMain(
   });
   stub("../../app/controls/review", {
     ...require("../../app/controls/review"),
-    reviewing: () => false,
+    reviewing,
     reviewCount: () => 0,
     patchMatches: (a, b) => a === b,
     async approve(proposal, _tr, options) {
@@ -423,7 +424,7 @@ function loadMain(
       });
       options?.onVisible?.(true);
       try {
-        return approve ? await approve(proposal.step) : true;
+        return approve ? await approve(proposal.step, proposal) : true;
       } finally {
         options?.onVisible?.(false);
       }
@@ -512,6 +513,7 @@ function loadMain(
     "ownWhisper",
     "ownOnDevice",
     "show",
+    "watchPrevious",
     "toggleBar",
     "mark",
     "displayChanged",
