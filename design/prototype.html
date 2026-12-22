@@ -1494,6 +1494,51 @@
       #dock .pill.orb:focus-visible {
         outline-offset: 1px;
       }
+      /* something to offer (PROACT-8): a still dot inside the orb. Windows cuts
+         off anything outside the round 42 DIP window (bar-bounds.js). A warning
+         is amber and has a mark in it, so colour is never the only sign */
+      .pill.orb .dot {
+        position: absolute;
+        z-index: 3;
+        right: 4px;
+        bottom: 4px;
+        width: 10px;
+        height: 10px;
+        border-radius: var(--radius-capsule);
+        background: var(--color-iris-deep);
+        box-shadow:
+          0 0 0 1.5px var(--color-text),
+          0 0 0 2.5px var(--color-smoke-solid);
+      }
+      .pill.orb .dot.w {
+        background: var(--color-warn);
+      }
+      .pill.orb .dot.w::before {
+        content: "";
+        position: absolute;
+        left: 4px;
+        top: 1.5px;
+        width: 2px;
+        height: 7px;
+        background: linear-gradient(
+          var(--color-smoke-solid) 0 4px,
+          transparent 4px 5px,
+          var(--color-smoke-solid) 5px
+        );
+      }
+      .pill.orb.glass:has(.dot) {
+        overflow: visible;
+      }
+      /* the answer that does something takes the room its words need */
+      .offer .pf .btn {
+        flex: 0 0 auto;
+      }
+      .offer .pf .pri {
+        flex: 1 0 auto;
+      }
+      .offer .ln {
+        padding: var(--space-2) 0;
+      }
       .rmo .pill .shim::before {
         opacity: 0;
       }
@@ -6667,6 +6712,17 @@
       // Aether at rest: one button, 36 across in a 42 window.
       const orb = () =>
         `<span class="hit"><button class="pill glass orb" data-pill="idle" aria-label="Ask Aether" title="Ask Aether (Ctrl + Space)">${img}</button></span>`;
+      const orbDot = (warn = "") =>
+        orb()
+          .replace(
+            'aria-label="Ask Aether"',
+            'aria-label="Ask Aether. One offer waiting"',
+          )
+          .replace(
+            'title="Ask Aether (Ctrl + Space)"',
+            'title="Aether has an offer. Click to see it"',
+          )
+          .replace("</button>", `<i class="dot ${warn}"></i></button>`);
       const PW = {
         idle: 320,
         type: 320,
@@ -6679,6 +6735,7 @@
         hold: 400,
         away: 400,
         ok: 260,
+        peek: 320,
         rec: 360,
         err: 352,
         auto: 400,
@@ -6709,6 +6766,9 @@
             `<span class="t">${text}</span><button class="btn pri" data-a="carry">Carry on</button>${pstop()}`,
           hold: () =>
             `<span class="warn">${PI.alert}</span><span class="t">${text}</span><button class="btn pri" data-a="carry">Carry on</button>${pstop()}`,
+          /* one line for 8 seconds, without the keyboard. A click anywhere on it only opens the card */
+          peek: () =>
+            `${o.warn ? `<span class="warn">${PI.alert}</span>` : ""}<span class="t">${text}</span><button class="rnd" data-pill="offer-battery" aria-label="Show">${I.go}</button>`,
           ok: () =>
             `<span class="t">${text}</span><span class="st ok" style="margin-right:6px"></span>`,
           rec: () =>
@@ -6739,6 +6799,14 @@
       /* the trusted question: its own window, never drawn inside the pill */
       const preview = (h, to, text, no, focus = "no") =>
         `<div class="rv glass" role="alertdialog" aria-labelledby="rvh" aria-describedby="rvd"><div class="ph"><b class="sh" id="rvh">${h}</b></div><div class="pb" id="rvd"><div class="to">${to}</div><div class="draft">${text}</div><div class="tm"><span>Closes in</span><b>0:18</b><span class="up1"><i style="width:75%"></i></span></div><p class="cap">If you don’t answer, Aether cancels the message.</p></div><div class="pf"><button class="btn sec ${focus === "no" ? "kf" : ""}" data-pill="refusal" id="no">${no}</button><button class="btn pri" data-pill="allow" id="yes">Allow</button></div></div>`;
+      /* an offer (PROACT-3): what, why, and three answers. Closing it is Not now */
+      const offer = (title, body, why, go) =>
+        psheet(
+          title,
+          body + `<p class="cap">Why: ${why}</p>`,
+          `<button class="btn sec" data-pill="offer-never">Never</button><button class="btn sec" data-pill="idle">Not now</button><button class="btn pri" data-pill="idle">${go}</button>`,
+          "offer",
+        );
       const pbtn1 = (l, a = "idle") =>
         `<button class="btn sec" data-pill="${a}">${l}</button>`;
       const pbtn2 = (l, a = "idle") =>
@@ -9773,6 +9841,506 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
           ],
         ],
         [
+          "Offers",
+          [
+            [
+              "offer-hello",
+              "The first question",
+              "Opens from the line or the dot, by a click. Off until the person says yes; nothing is read or kept before that. No thanks and the cross both leave it off and it is never asked again: the switch stays in Settings, Permissions. The words name what a yes covers, so a new kind of offer is added here first.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("idle"),
+                    psheet(
+                      "Want a hand now and then?",
+                      "<p>Aether can offer a next step by itself, like carrying on a task you paused or running your usual steps.</p><p>At most 10 a day. Never in a game, full screen or a call. Nothing happens until you click, and it is all made on this PC.</p>",
+                      '<button class="btn sec" data-pill="idle">No thanks</button><button class="btn pri" data-pill="idle">Yes, please</button>',
+                      "offer",
+                    ),
+                  ),
+                  NIGHT,
+                ),
+              "win",
+            ],
+            [
+              "offer-hello-line",
+              "The first question arrives",
+              "Five minutes after the start, under the same holds. The big card never opens by itself. Without an answer the line comes again on two more days, then never.",
+              () =>
+                pillScene(
+                  pill("peek", "Want a hand now and then?", { w: 340 }),
+                  NIGHT,
+                ),
+              "win",
+            ],
+            [
+              "offer-peek",
+              "An offer arrives",
+              "The orb opens to one line for 8 seconds. No sound, no keyboard, no Windows notification. The line never holds the person’s own words or names. A click on it only opens the card, and one in the first half second does nothing. It waits only for a pointer that was moved onto it, and stays drawn until the orb is back.",
+              () =>
+                pillScene(
+                  pill("peek", "Claude is back. Try that again?", { w: 340 }),
+                  NIGHT,
+                ),
+              "win",
+            ],
+            [
+              "offer-peek-warn",
+              "A warning arrives",
+              "The same line with the amber sign.",
+              () =>
+                pillScene(
+                  pill("peek", "Battery is at 20%. Save some?", {
+                    warn: true,
+                    w: 340,
+                  }),
+                  DAY,
+                ),
+              "win",
+            ],
+            [
+              "offer-orb",
+              "Still waiting",
+              "After the line, the orb keeps a small still dot until the offer is answered or no longer true. It costs no timer and no animation. The large copy is a close-up.",
+              () =>
+                pillScene(orbDot(), {
+                  bg: "bloom",
+                  night: true,
+                  over:
+                    '<div class="zoom" style="left:316px;top:260px">' +
+                    orbDot() +
+                    "</div>",
+                }),
+              "win",
+            ],
+            [
+              "offer-orb-warn",
+              "A warning is waiting",
+              "Amber with a mark in it, so the colour isn’t the only sign. Here on a bright desktop.",
+              () =>
+                pillScene(orbDot("w"), {
+                  ...DAY,
+                  over:
+                    '<div class="zoom" style="left:316px;top:500px">' +
+                    orbDot("w") +
+                    "</div>",
+                }),
+              "win",
+            ],
+            [
+              "offer-next",
+              "A next step",
+              "Claude’s limit is over and the last request is still kept in memory. Try again sends the same words again, as the bar’s own Try again does. Only after the click does anything go to Claude.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("idle"),
+                    offer(
+                      "Claude is back. Try that again?",
+                      '<div class="draft">Make a sound play when the door on level 2 opens</div>',
+                      "you reached your Claude limit at 14:05, and it should be over now.",
+                      "Try again",
+                    ),
+                  ),
+                  NIGHT,
+                ),
+              "win",
+            ],
+            [
+              "offer-paused",
+              "A paused task",
+              "Offered an hour after a pause, only while Aether still has the words of the task, so not after a restart. Their own words are on the card, two lines at most, and never in the line. Carry on is the button the bar already has: Aether looks at the screen again first and asks as usual.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("idle"),
+                    offer(
+                      "Carry on the task you paused?",
+                      '<div class="draft">Rename the photos from last weekend so that every name starts with the date</div><p>Aether looks at the screen again before it goes on.</p>',
+                      "it has been paused for 3 h and can still be carried on.",
+                      "Carry on",
+                    ),
+                  ),
+                  DAY,
+                ),
+              "win",
+            ],
+            [
+              "offer-missed",
+              "A check that didn’t run",
+              "A schedule that failed, was missed or waits for the person. Run it now is the same as Run now in the task list.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("idle"),
+                    offer(
+                      "Run the disk check now?",
+                      "<p>It was planned for 18:00 and didn’t run.</p>",
+                      "the laptop was off at that time.",
+                      "Run it now",
+                    ),
+                  ),
+                  NIGHT,
+                ),
+              "win",
+            ],
+            [
+              "offer-brief",
+              "The morning brief",
+              "Once a day, after the quiet hours and before 14:00, and only with something to say. Built on this PC from Aether’s own lists. Plan my day opens the chat with these lines in the box; nothing goes to Claude until Send.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("idle"),
+                    offer(
+                      "Good morning. Today in short",
+                      line(
+                        "1 paused task",
+                        "Can be carried on until 15:20",
+                        "",
+                      ) +
+                        line("Disk check at 18:00", "Planned by you", "") +
+                        line(
+                          "The battery check failed",
+                          "Yesterday at 21:00",
+                          "",
+                        ) +
+                        line("Battery 64%, 127 GB free on C:", "", ""),
+                      "once a day, when there is something to tell.",
+                      "Plan my day",
+                    ),
+                  ),
+                  DAY,
+                ),
+              "win",
+            ],
+            [
+              "offer-brief-chat",
+              "Plan my day",
+              "The chat with the brief’s own lines in the box. The person reads, changes and sends them, or closes the window and nothing was sent.",
+              () =>
+                pillScene("", {
+                  ...CHATNIGHT,
+                  over: cwin(EMPTY, {
+                    at: "new",
+                    focus: true,
+                    text: "Help me plan today. I have 1 paused task, a disk check at 18:00, and yesterday’s battery check failed.",
+                  }),
+                }),
+              "win",
+            ],
+            [
+              "offer-battery",
+              "Low battery",
+              "Once per discharge, at 20%. Windows has no way for an app to turn on Energy saver, so the button opens Windows’ own page with the switch. It goes away by itself when the charger is plugged in.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("idle"),
+                    offer(
+                      "Battery is at 20%. Save some?",
+                      "<p>Opens the Windows page with the Energy saver switch.</p>",
+                      "the laptop runs on battery and is at 20%.",
+                      "Open Energy saver",
+                    ),
+                  ),
+                  NIGHT,
+                ),
+              "win",
+            ],
+            [
+              "offer-disk",
+              "Almost full",
+              "Under 10 GB free on the Windows drive. Free up space opens the question window with the whole list first. Not now rests three days.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("idle"),
+                    offer(
+                      "Drive C: is almost full. Make room?",
+                      "<p>Clears temporary files and empties the Recycle Bin. You see the whole list first. What is in the bin is then gone for good.</p>",
+                      "only 8 GB of 476 GB is free.",
+                      "Free up space",
+                    ),
+                  ),
+                  DAY,
+                ),
+              "win",
+            ],
+            [
+              "offer-spot",
+              "A habit, spotted",
+              "The same words on three different days at about the same time. Until the click Aether keeps only a code of them, never the words. Yes keeps the words on this PC, protected with Windows.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("idle"),
+                    offer(
+                      "Offer this around 9:00?",
+                      '<div class="draft">Open Spotify and play my focus mix</div><p>Aether then keeps these words on this PC and offers them around 9:00. It never does it by itself.</p>',
+                      "you asked this on 3 days, at 8:55, 9:10 and 9:02.",
+                      "Yes, offer it",
+                    ),
+                  ),
+                  NIGHT,
+                ),
+              "win",
+            ],
+            [
+              "offer-habit",
+              "The usual",
+              "Only for a habit the person said yes to, on its usual days, within 45 minutes and not when it was already asked today. Do it sends exactly the words shown, as a request of their own, with every review.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("idle"),
+                    offer(
+                      "It’s about 9:00. The usual?",
+                      '<div class="draft">Open Spotify and play my focus mix</div>',
+                      "you asked Aether to offer this around 9:00.",
+                      "Do it",
+                    ),
+                  ),
+                  DAY,
+                ),
+              "win",
+            ],
+            [
+              "offer-usual",
+              "The usual steps",
+              "A saved procedure that ran around this time on three days. Its name is only on the card, never in the line. Run it is the same press as Run in the task list, with every question that has.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("idle"),
+                    offer(
+                      "Run Save notes now?",
+                      "<p>Each step still asks you first.</p>",
+                      "it ran around this time on 3 days.",
+                      "Run it",
+                    ),
+                  ),
+                  DAY,
+                ),
+              "win",
+            ],
+            [
+              "offer-steps",
+              "The same steps again",
+              "The same steps three times in 30 days. Show how says what to type; a recording only starts from the person’s own words.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("idle"),
+                    offer(
+                      "Save these steps for next time?",
+                      "<p>Show Aether once how you do it. After that one line does all of it.</p>",
+                      "Aether did the same 6 steps 3 times in 30 days.",
+                      "Show how",
+                    ),
+                  ),
+                  NIGHT,
+                ),
+              "win",
+            ],
+            [
+              "offer-never",
+              "After Never",
+              "One line, then the orb. That offer never comes back; Settings lists it with Allow again.",
+              () => pillScene(pill("idle", "Okay. Not offered again"), NIGHT),
+              "win",
+            ],
+            [
+              "offer-over",
+              "Too late",
+              "What an offer was about can change while the card is open. The button then does nothing and says so.",
+              () =>
+                pillScene(
+                  pill("idle", "Not needed any more. Nothing ran", { w: 400 }),
+                  DAY,
+                ),
+              "win",
+            ],
+            [
+              "offer-solid",
+              "Solid and still",
+              "Transparency off, or high contrast, with Windows animations off: solid surfaces, and the line and the card are just there.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("idle"),
+                    offer(
+                      "Battery is at 20%. Save some?",
+                      "<p>Opens the Windows page with the Energy saver switch.</p>",
+                      "the laptop runs on battery and is at 20%.",
+                      "Open Energy saver",
+                    ),
+                  ),
+                  { ...DAY, opq: true, rmo: true },
+                ),
+              "win",
+            ],
+            [
+              "set-offers",
+              "The one switch",
+              "In Permissions, because it is something Aether may do. Off is the start.",
+              () =>
+                pillScene(orb(), {
+                  ...DAY,
+                  over: swin(
+                    "Permissions",
+                    '<div class="set">' +
+                      link(
+                        "Ask before",
+                        "Asks before moving, sending, buying, deleting",
+                        "When it matters",
+                        "",
+                      ) +
+                      link("Access", "Everything is on", "", "") +
+                      prow(
+                        "Offer help",
+                        "A next step, like carrying on a task you paused. Up to 10 a day, only shown until you click. Made on this PC.",
+                        true,
+                      ) +
+                      link(
+                        "Offers",
+                        "Quiet from 22:00 to 7:00",
+                        "3 of 10 today",
+                        "",
+                      ) +
+                      prow("Slower mouse", "So you can follow along", false) +
+                      "</div>",
+                  ),
+                }),
+              "win",
+            ],
+            [
+              "set-offers-off",
+              "Switched off",
+              "Everything about offers stops and the row under it goes. Words of habits are deleted; Never answers are kept.",
+              () =>
+                pillScene(orb(), {
+                  ...DAY,
+                  over: swin(
+                    "Permissions",
+                    '<div class="set">' +
+                      link(
+                        "Ask before",
+                        "Asks before moving, sending, buying, deleting",
+                        "When it matters",
+                        "",
+                      ) +
+                      link("Access", "Everything is on", "", "") +
+                      prow(
+                        "Offer help",
+                        "A next step, like carrying on a task you paused. Up to 10 a day, only shown until you click. Made on this PC.",
+                        false,
+                      ) +
+                      prow("Slower mouse", "So you can follow along", false) +
+                      "</div>",
+                  ),
+                }),
+              "win",
+            ],
+            [
+              "set-offers-page",
+              "Offers",
+              "Why an offer was last held back, when offers rest, and what the person said yes and Never to.",
+              () =>
+                pillScene(orb(), {
+                  ...DAY,
+                  over: swin(
+                    "Offers",
+                    '<div class="set">' +
+                      line(
+                        "3 of 10 today",
+                        "Last held back at 14:20: the microphone was in use",
+                        "",
+                      ) +
+                      link(
+                        "Quiet hours",
+                        "No offers then",
+                        "22:00 to 7:00",
+                        "",
+                      ) +
+                      '<div class="lab">Offered at their time</div>' +
+                      line(
+                        "Open Spotify and play my focus mix",
+                        "Around 9:00, every day",
+                        '<button class="btn sec sm">Remove</button>',
+                      ) +
+                      '<div class="lab">You said Never</div>' +
+                      line(
+                        "Low battery",
+                        "19 December",
+                        '<button class="btn sec sm">Allow again</button>',
+                      ) +
+                      line(
+                        "A habit",
+                        "17 December",
+                        '<button class="btn sec sm">Allow again</button>',
+                      ) +
+                      '<div class="two" style="padding:8px 0"><button class="btn sec">Delete all of this…</button></div><p class="tip">Kept on this PC. Claude gets a habit’s words only when you press Do it.</p>' +
+                      "</div>",
+                    {},
+                  ),
+                }),
+              "win",
+            ],
+            [
+              "set-offers-lost",
+              "A damaged list",
+              "Aether keeps every Never in its own file. If that is damaged it starts empty, offers nothing until the next day, and says so here with the name of the kept copy.",
+              () =>
+                pillScene(orb(), {
+                  ...DAY,
+                  over: swin(
+                    "Offers",
+                    '<div class="set">' +
+                      line("0 of 10 today", "", "") +
+                      link(
+                        "Quiet hours",
+                        "No offers then",
+                        "22:00 to 7:00",
+                        "",
+                      ) +
+                      '<p class="tip w">Aether’s own list was damaged on 23 December, so every Never from before is gone. The damaged copy is kept as store.json.corrupt-1797996000000.</p>' +
+                      '<div class="two" style="padding:8px 0"><button class="btn sec">Delete all of this…</button></div><p class="tip">Kept only on this PC.</p>' +
+                      "</div>",
+                    {},
+                  ),
+                }),
+              "win",
+            ],
+            [
+              "set-offers-quiet",
+              "Quiet hours",
+              "Four choices and no clock to set.",
+              () =>
+                pillScene(orb(), {
+                  ...DAY,
+                  over: swin(
+                    "Quiet hours",
+                    '<div class="set">' +
+                      [
+                        ["22:00 to 7:00", "Suggested", 1],
+                        ["21:00 to 8:00", "", 0],
+                        ["Midnight to 6:00", "", 0],
+                        ["No quiet hours", "Offers can come at any hour", 0],
+                      ]
+                        .map(
+                          ([a, b, on]) =>
+                            `<button class="md" aria-pressed="${!!on}"><i></i><span>${a}${b && b !== "Suggested" ? `<small>${b}</small>` : ""}</span>${b === "Suggested" ? `<em>${b}</em>` : ""}</button>`,
+                        )
+                        .join("") +
+                      '<p class="tip">Hours you choose also rest Aether’s other notifications.</p></div>',
+                  ),
+                }),
+              "win",
+            ],
+          ],
+        ],
+        [
           "The chat",
           [
             [
@@ -10981,38 +11549,6 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
                     psheet(
                       "Tasks",
                       '<p class="sp2">Versions of Save notes</p><div class="ln"><div>Version 2 · 4 steps</div><span class="r"><button class="btn sec" data-pill="pill-procedures">Restore</button></span></div><div class="ln"><div>Version 1 · 5 steps</div><span class="r"><button class="btn sec" data-pill="pill-procedures">Restore</button></span></div>',
-                    ),
-                  ),
-                ),
-              "win",
-            ],
-            [
-              "pill-suggestion",
-              "A suggestion",
-              "Off until the person turns a kind on. A suggestion is Aether’s own sentence and why it appeared, from its own task history only; the toast says only that there is one, and clicking it opens this list. Do it starts the person’s own request with every review; Not now waits a day; Never is kept. On failure (the task can’t be carried on any more) the bar says nothing ran.",
-              () =>
-                pillScene(
-                  pstack(
-                    pill("idle"),
-                    psheet(
-                      "Tasks",
-                      '<p class="sp2">Suggestions</p><div class="ln"><div>Carry on the task you paused?<small>Why: it has been paused for 3 h and can still be carried on.</small></div></div><div class="two"><button class="btn sec" data-pill="idle">Carry on</button><button class="btn sec" data-pill="idle">Not now</button><button class="btn sec" data-pill="idle">Never</button></div><p class="sp2">Waiting</p><div class="ln"><div>A task from before Aether restarted<small>Paused · Aether restarted.</small></div><span class="r"><button class="btn sec" data-pill="idle">Resume</button><button class="btn sec" data-pill="idle">Stop</button></span></div><div class="ln"><div>Suggestions<small>2 kinds on</small></div><span class="r"><button class="btn sec" data-pill="pill-suggestion-kinds">Choose</button></span></div>',
-                    ),
-                  ),
-                ),
-              "win",
-            ],
-            [
-              "pill-suggestion-kinds",
-              "Choosing suggestions",
-              "Each kind has its own switch, all off at first. The two about learned procedures only say how to run one: “run” and its name, or Run beside it. The history lists every suggestion answered and the choice. Nothing here is a setting a model, a screen or a file can change.",
-              () =>
-                pillScene(
-                  pstack(
-                    pill("idle"),
-                    psheet(
-                      "Tasks",
-                      '<div class="ln"><div>Suggestions<small>2 kinds on</small></div><span class="r"><button class="btn sec" data-pill="pill-suggestion">Done</button></span></div><div class="ln"><div>Repeated steps<small>On</small></div><span class="r"><button class="btn sec" data-pill="idle">Turn off</button></span></div><div class="ln"><div>Paused tasks<small>On</small></div><span class="r"><button class="btn sec" data-pill="idle">Turn off</button></span></div><div class="ln"><div>Usual times<small>Off</small></div><span class="r"><button class="btn sec" data-pill="idle">Turn on</button></span></div><div class="ln"><div>A simpler way<small>Off</small></div><span class="r"><button class="btn sec" data-pill="idle">Turn on</button></span></div><p class="sp2">Suggestions use only Aether’s own task history and procedures, never your screen or files. At most 3 a day.</p><p class="sp2">Suggestion history</p><div class="ln"><div>Repeated steps<small>Not now</small></div></div><div class="ln"><div>Paused tasks<small>You chose it</small></div></div>',
                     ),
                   ),
                 ),

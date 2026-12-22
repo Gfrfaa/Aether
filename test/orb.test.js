@@ -302,6 +302,12 @@ test("clicks count only on the glass: a circle at rest, the bar and its card whe
       if (far < 20.5) assert.ok(inside(ring, x, y), x + "," + y);
       if (far > 23) assert.ok(!inside(ring, x, y), x + "," + y);
     }
+  // The dot of an offer: 10 across, 7 in from the window, and its two rings.
+  const dot = 42 - 7 - 5;
+  for (let y = 0; y < 42; y++)
+    for (let x = 0; x < 42; x++)
+      if (Math.hypot(x + 0.5 - dot, y + 0.5 - dot) < 7.5)
+        assert.ok(inside(ring, x, y), "the dot at " + x + "," + y);
   const open = shape({ width: 352, height: 200 }, 320);
   for (const [x, y, counts] of [
     [176, 21, true],
@@ -314,6 +320,13 @@ test("clicks count only on the glass: a circle at rest, the bar and its card whe
     assert.equal(inside(open, x, y), counts, x + "," + y);
   // Settings in the bar has no bar row.
   assert.equal(inside(shape({ width: 352, height: 200 }, 0), 176, 2), true);
+});
+
+test("a warning's dot is the amber itself, which glass doesn't change", () => {
+  const css = fs.readFileSync(path.join(__dirname, "../app/bar.css"), "utf8");
+  assert.match(css, /:root \{\s+--offer-warn: var\(--color-warn\);/);
+  const from = css.indexOf('[data-offer="warn"]::after');
+  assert.match(css.slice(from, css.indexOf("}", from)), /var\(--offer-warn\)/);
 });
 
 test("the orb rests where the bar was, and doesn't creep at any scale", () => {

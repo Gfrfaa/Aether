@@ -18,11 +18,17 @@ const { createRequire } = require("node:module");
 // A program that would have been opened goes on `opened`, like a folder.
 const processes = require("node:child_process");
 let programs = [];
+// Answers reg.exe for one test: (args) => what it prints.
+let registry = null;
 for (const name of ["spawn", "exec", "execFile", "fork"]) {
   const real = processes[name];
   processes[name] = (file, ...rest) => {
     if (name !== "exec" && file === process.execPath)
       return real(file, ...rest);
+    if (name === "execFile" && registry && /reg\.exe$/i.test(file)) {
+      process.nextTick(() => rest.at(-1)(null, registry(rest[0])));
+      return { kill: () => false };
+    }
     const opens = rest.some((value) => value?.detached === true);
     if (opens) programs.push(file);
     const error = opens ? null : Error("The tests start no program: " + file);
@@ -79,6 +85,7 @@ for (const name of ["spawnSync", "execSync", "execFileSync"]) {
 //   electron  more members of the fake Electron, such as BrowserWindow
 //   theme     Electron's nativeTheme, for the glass of the open bar
 //   power     Electron's powerMonitor
+//   reg       what reg.exe prints: (args) => text; by default it fails
 //   save      answers Electron's save dialog: (options) => { canceled,
 //             filePath }; by default the person cancels it
 function loadMain(
@@ -113,6 +120,7 @@ function loadMain(
     electron = {},
     theme,
     power,
+    reg = null,
     // Escape counts as already registered, unless a test wants to press it.
     escape = false,
     // D19 look-ahead drafts are an extra Claude request per batch. Tests
@@ -126,6 +134,8 @@ function loadMain(
     Object.defineProperty(process, "platform", { value: platform });
     t.after(() => Object.defineProperty(process, "platform", real));
   }
+  registry = reg;
+  t.after(() => (registry = null));
   const ipcMain = new EventEmitter();
   const handlers = new Map();
   ipcMain.handle = (name, fn) => handlers.set(name, fn);
@@ -333,6 +343,7 @@ function loadMain(
     Updates: class {
       constructor(options) {
         hooks.updates = options;
+        hooks.updater = this;
       }
       installs() {
         return false;
@@ -545,6 +556,9 @@ function loadMain(
     "listenForAnswer",
     // What holds an offer back (PROACT-5).
     "suggestFacts",
+    // The offers themselves, the way the app begins with them.
+    "suggestions",
+    "startOffers",
   ];
   const inside = names
     .map(

@@ -1,11 +1,12 @@
 const { createHash } = require("node:crypto");
 const { powerOk, batteryLevel } = require("./schedule");
 
-// Offers (Phase 9, PRODUCT.md PROACT-1 to PROACT-13, DECISIONS D80): the
+// Offers (Phase 9, PRODUCT.md PROACT-1 to PROACT-14, DECISIONS D80, D81): the
 // rules, with nothing of the screen, a window or a model in them.
 //
-// Off until the person's own yes (the `offers` setting is exactly true). Off,
-// no rule runs, nothing is read and no timer exists. The rules here read only
+// Off until the person's own yes (the `offers` setting is exactly true). Until
+// they answered, there is only the question whether they want offers, "hello".
+// Off, no rule runs, nothing is read and no timer exists. The rules here read only
 // Aether's own local store (app/store.js): task history as tool codes and
 // times, paused checkpoints, learned procedures' steps and names, and earlier
 // offers. What other parts of Aether know (`others`) comes in as a kind and a
@@ -38,6 +39,9 @@ const KINDS = Object.freeze([
   "repeat",
 ]);
 const WARNINGS = new Set(["battery", "disk"]);
+// The first question (PROACT-14): on this many days at most.
+const HELLO = Object.freeze({ kind: "hello", about: digest("hello", "") });
+const HELLO_DAYS = 3;
 const DEFAULT_DAILY = 10;
 // The last two of the day are kept for warnings.
 const ORDINARY_DAILY = 8;
@@ -52,8 +56,8 @@ const RETRIES = [1, 2, 5, 10, 15].map((minutes) => minutes * MINUTE);
 const UNANSWERED_REST = 14 * DAY;
 // How long an answer has to be on screen before a click on it counts.
 const SETTLE = 500;
-// Seconds without a key or the mouse, and how far the pointer stays from the
-// orb, in DIP.
+// Seconds without a key or the mouse, and how far the pointer is from where the
+// line will be, in DIP.
 const STILL = 3;
 const NEAR = 60;
 const HISTORY_DAYS = 30;
@@ -109,11 +113,13 @@ function minuteOfDay(time) {
 
 // Every offer the store has a reason for now. Pure: the records come from the
 // store and nothing else. `canRun`: a learned procedure can run here.
+// `canResume(id)`: Aether still has the words of that paused task.
 function candidates({
   tasks = [],
   procedures = [],
   now,
   canRun = false,
+  canResume = () => false,
   hours = 24,
 }) {
   const out = [];
@@ -137,7 +143,8 @@ function candidates({
         typeof task.id === "string" &&
         Number.isSafeInteger(task.pausedAt) &&
         now - task.pausedAt >= RESUME_AFTER &&
-        now - task.pausedAt <= hours * 3600e3,
+        now - task.pausedAt <= hours * 3600e3 &&
+        canResume(task.id) === true,
     )
     .sort((a, b) => b.pausedAt - a.pausedAt);
   for (const task of paused)
@@ -289,8 +296,8 @@ function hold(facts, { warn = false } = {}) {
   if (facts.here !== "active") return "away";
   if (
     !facts.pointer ||
-    !facts.orb ||
-    !(distance(facts.pointer, facts.orb) >= NEAR)
+    !facts.line ||
+    !(distance(facts.pointer, facts.line) >= NEAR)
   )
     return "pointer";
   if (facts.front !== "no") return "excluded";
@@ -385,7 +392,8 @@ async function gameFact({
 
 const choices = { accept: "accepted", later: "snoozed", never: "never" };
 
-// `on` is the person's yes, exactly true. `others` are the offers other parts
+// `on` is the person's yes, exactly true. `asks`: they haven't answered the
+// first question yet, and it may be asked. `others` are the offers other parts
 // of Aether have a reason for: `{ kind, about, ref?, values?, since? }`.
 // `facts({ warn })` is what hold() reads, asked only when one is due.
 // `changed()` says that what waits came, left or was answered. `uptime()` is a
@@ -395,8 +403,10 @@ function createSuggester({
   now = Date.now,
   uptime = () => performance.now(),
   on = () => false,
+  asks = () => false,
   daily = () => undefined,
   canRun = () => false,
+  canResume = () => false,
   hours = () => 24,
   others = () => [],
   facts = async () => null,
@@ -424,6 +434,7 @@ function createSuggester({
     }
   };
   const enabled = () => ask(on, false) === true;
+  const active = () => enabled() || ask(asks, false) === true;
   function end(name) {
     if (timers[name]) clearTimer(timers[name]);
     timers[name] = null;
@@ -449,7 +460,7 @@ function createSuggester({
   function current() {
     if (
       waiting &&
-      (!enabled() ||
+      (!active() ||
         now() >= waiting.until ||
         !store.get("suggestions", waiting.record))
     )
@@ -461,16 +472,19 @@ function createSuggester({
     each.kind === offer.kind && each.about === offer.about;
   // Everything there is a reason for now, the most useful first.
   const due = (time) =>
-    [
-      ...ask(others, []),
-      ...candidates({
-        tasks: store.list("tasks"),
-        procedures: store.list("procedures"),
-        now: time,
-        canRun: ask(canRun, false) === true,
-        hours: ask(hours, 24),
-      }),
-    ].sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind));
+    !enabled()
+      ? [HELLO]
+      : [
+          ...ask(others, []),
+          ...candidates({
+            tasks: store.list("tasks"),
+            procedures: store.list("procedures"),
+            now: time,
+            canRun: ask(canRun, false) === true,
+            canResume: (id) => ask(() => canResume(id), false),
+            hours: ask(hours, 24),
+          }),
+        ].sort((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind));
   // The one to show now, or why there is none.
   function choose(time) {
     const answers = store.list("suggestions");
@@ -485,6 +499,19 @@ function createSuggester({
     // A record from the future was made while the clock was wrong. It holds
     // nothing back.
     const history = answers.filter((r) => r.createdAt <= time);
+    if (!enabled()) {
+      const days = new Set(
+        history
+          .filter((r) => r.about === HELLO.about)
+          .map((r) => startOfDay(r.createdAt)),
+      );
+      return days.size < HELLO_DAYS && !days.has(startOfDay(time))
+        ? { offer: HELLO }
+        : { reason: "none" };
+    }
+    // A damaged store file took every Never and today's count with it.
+    const lost = store.aside()?.at;
+    if (lost >= startOfDay(time) && lost <= time) return { reason: "lost" };
     const limit = dailyLimit(ask(daily, undefined));
     let reason = "none";
     for (const offer of due(time)) {
@@ -522,7 +549,7 @@ function createSuggester({
     } catch {
       // Unknown holds.
     }
-    if (!enabled()) return { reason: "off" };
+    if (!active()) return { reason: "off" };
     if (began !== round) return { reason: "stopped" };
     const reason = hold(read, { warn });
     if (reason) {
@@ -551,7 +578,7 @@ function createSuggester({
   // Something happened that makes this a moment to look: a start, a wake, a
   // task that ended, the hourly look.
   async function poke(event = "tick") {
-    if (!enabled()) {
+    if (!active()) {
       stop();
       leave();
       return { reason: "off" };
@@ -582,6 +609,7 @@ function createSuggester({
 
   return {
     enabled,
+    active,
     poke,
     start,
     stop,
@@ -596,7 +624,10 @@ function createSuggester({
     answer(id, choice, { origin } = {}) {
       const item = current();
       if (!item || item.id !== id) return { ok: false, reason: "not-found" };
-      if (!Object.hasOwn(choices, choice))
+      if (
+        !Object.hasOwn(choices, choice) ||
+        (choice === "never" && item.kind === "hello")
+      )
         return { ok: false, reason: "choice" };
       if (origin !== "owner") return { ok: false, reason: "not-owner" };
       if (item.seen === undefined) return { ok: false, reason: "unseen" };
@@ -631,14 +662,21 @@ function createSuggester({
       if (item.values?.name) handoff.name = item.values.name;
       return { ok: true, handoff };
     },
-    // What waits (one or none) and why the last one was held. Values are
-    // counts, hours and the owner's own procedure names; the caller puts them
+    // What waits (one or none), the stored id it is about, and why the last one
+    // was held. Values are counts, hours and the owner's own procedure names; the caller puts them
     // into fixed sentences.
     view() {
       const item = current();
       return {
         pending: item
-          ? [{ id: item.id, kind: item.kind, values: { ...item.values } }]
+          ? [
+              {
+                id: item.id,
+                kind: item.kind,
+                ref: item.ref,
+                values: { ...item.values },
+              },
+            ]
           : [],
         held,
       };
@@ -647,7 +685,9 @@ function createSuggester({
     forget() {
       round++;
       end("again");
+      const had = waiting;
       leave();
+      if (had) ask(changed);
     },
   };
 }

@@ -41,6 +41,8 @@ const labels = {
   // Phase 6: skills the person added.
   skills: "Skills",
 };
+// The Offers page deletes its two lists together (PROACT-10).
+const offerLists = Object.freeze(["suggestions", "offersOff"]);
 // The fields a list reads, per collection. Each is a code or a count, except
 // a procedure's name, which the person typed themselves (LEARN-12), and a
 // schedule's procedure and a journal entry's tool, which are Aether's own
@@ -146,7 +148,7 @@ function createStoredData({
   chats = { count: () => 0, unread: () => false, clear: () => true },
   tr = same,
 } = {}) {
-  const label = (name) => tr(labels[name]);
+  const label = (name) => tr(name === "offers" ? "Offers" : labels[name]);
   const refuse = (reason, text = results[reason]) => ({
     ok: false,
     reason,
@@ -300,13 +302,15 @@ function createStoredData({
   }
 
   async function clear(name) {
-    if (name !== "all" && !known(name)) return refuse("unknown", "Unknown.");
+    const lists =
+      name === "all" ? names : name === "offers" ? offerLists : [name];
+    if (!lists.every(known)) return refuse("unknown", "Unknown.");
     if (busy()) return refuse("busy");
     const counts = store.counts();
-    const count =
-      name === "all"
-        ? names.reduce((sum, each) => sum + counts[each].records, chats.count())
-        : counts[name].records;
+    const count = lists.reduce(
+      (sum, each) => sum + counts[each].records,
+      name === "all" ? chats.count() : 0,
+    );
     const chatsLeft = () =>
       refuse("failed", "Couldn’t delete every chat. The rest is gone.");
     if (!count)
@@ -339,8 +343,12 @@ function createStoredData({
     );
     if (!yes) return refuse("kept");
     if (busy()) return refuse("busy");
-    const done = name === "all" ? store.clearAll() : store.clear(name);
-    if (!done.ok) return refuse("failed");
+    const done = { ok: true, removed: 0 };
+    for (const each of name === "all" ? ["all"] : lists) {
+      const one = each === "all" ? store.clearAll() : store.clear(each);
+      if (!one.ok) return refuse("failed");
+      done.removed += one.removed;
+    }
     if (name === "all") {
       done.removed += chats.count();
       if (!chats.clear()) return chatsLeft();
@@ -399,4 +407,11 @@ function createStoredData({
   };
 }
 
-module.exports = { createStoredData, acts, shown, labels, LIST_MAX };
+module.exports = {
+  createStoredData,
+  acts,
+  shown,
+  labels,
+  kindWords,
+  LIST_MAX,
+};

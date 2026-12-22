@@ -489,8 +489,22 @@ PRODUCT.md CHAT-1 to CHAT-9, DECISIONS D61 and D62. Restart Aether first, with C
 
 ## Offers (row 180)
 
-PRODUCT.md PROACT-1 to PROACT-13, DECISIONS D80. Only the rules are built and nothing can switch them on yet, so there is little to see. A game in a window, a crosshair, a call and the half second are for the step that shows offers.
+PRODUCT.md PROACT-1 to PROACT-13, DECISIONS D80. Replaced by rows 181 to 187: the question and the switch are built now.
 
 | # | Check | Pass when |
 | --- | --- | --- |
 | 180 | Start Aether and type `tasks`. Use the laptop as usual for a day. Then open Settings, Stored data | The task list has no row Suggestions and no switches. Aether offers nothing and shows no notification about a suggestion. Stored data has a row “Never offered again”, and everything that was there before is still there |
+
+## Offers on screen (rows 181 to 187)
+
+PRODUCT.md PROACT-1 to PROACT-14, DECISIONS D81. Built and tried with fakes only: no line, dot or card has been seen in the running app. For a quick try, `quietFrom` and `quietTo` can be equal in Settings, Permissions, Offers, Quiet hours, **No quiet hours**. The three kinds need a history: the same steps three times on any days, a task paused for more than an hour, or a saved procedure run around this time on three days.
+
+| # | Check | Pass when |
+| --- | --- | --- |
+| 181 | Start Aether, let it rest as the orb and work in another window for more than 5 minutes. Take your hands off now and then for a few seconds. Go on typing while the line is up. Watch how the line goes. Wait until it has gone. Then click the orb | One line, “Want a hand now and then?”, for about 8 seconds. Your typing stays in your window, and there is no sound. The line becomes the orb with no flash of the full bar and its microphone. Then a small violet dot on the orb that doesn’t move. The click opens the card and doesn’t start listening |
+| 182 | On that card click **Yes, please** as fast as you can after it opens, then again calmly. Open Settings, Permissions | The very fast click does nothing. The second one says that offers are on. **Offer help** is on, and the row **Offers** says how many came today |
+| 183 | With a dot on the orb: press Ctrl + Space. Let it rest again and use push to talk. Let it rest, open the card from the tray menu (**See the offer**), press Ctrl + Space with the card open. When the next line comes, press Ctrl + Space during it | Each time Aether listens at once, and nothing of the offer is in the way. The tray row is there only while something waits |
+| 184 | Pause a real task by moving the mouse, close the bar with Escape, wait an hour, then click **Carry on** on the card. Do it once with a task you typed and once with one you said. Restart Aether with a paused task | The card shows what you had asked. It looks at the screen first and goes on with your own words, without asking for them. The spoken one asks as spoken requests do. After the restart no offer comes for that task |
+| 185 | With an offer due, one after the other: Roblox in a window; a borderless game; your crosshair app on with nothing else; a video in full screen; a Discord or browser call; Gaming mode. Look at Settings, Permissions, Offers each time | No line comes in any of them, except with only the crosshair on. “Last held back” names the reason. A line that is up goes when a full-screen app opens |
+| 186 | With a dot: press the emergency stop. With another one: **Hide Aether** in the tray menu, then Ctrl + Space. With another one: switch **Offer help** off. Make a screen recording while a line is up. Click a browser tab at the top while a line opens near it, and leave the mouse lying there | The dot is gone each time, also after Aether comes back, and no new line comes in the minutes after the emergency stop. A click right as the line opens doesn’t take the keyboard from the browser, and a mouse that lies still doesn’t keep the line up. The recording shows neither the line nor the orb |
+| 187 | Look at the line, the dot and the card over a white window, a dark one and a busy picture, at your usual scaling, then with transparency effects off and with a contrast theme. On the Offers page say Never to something first, press **Allow again**, choose each of the quiet hours, press **Delete all of this…** and **Keep them** | Everything can be read, and the dot is whole. Never and its date are on the page and go with Allow again. The chosen hours stay chosen. Delete asks in the approval window and keeps everything after **Keep them** |

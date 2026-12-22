@@ -42,13 +42,14 @@ The [Windows prototype](prototype.html#pill-idle) follows the [Aether design](..
 | Trailing buttons | The chat, Settings, then the microphone or Send; Stop alone while live. The field takes the rest, with room for “Ask a follow-up” still. The chat button makes room together with Settings. |
 | Activity | Sample microphone and playback levels have different labels and glyphs. With reduced motion, hold the levels and progress cue still. The idle pill parks the prototype’s animation loop. |
 | Reply or recovery | The 352 DIP sheet has a fixed header and reachable actions. Its body scrolls and wraps as text grows. Preserve the draft on close. |
+| Offer | The line is the capsule with a warning’s sign if it is one, the words and one trailing button (`#peek`, the chevron); a click anywhere on it opens the card. The card is the sheet with a title and ×, for a paused task the person’s own words in a well of two lines (`.quote`), what, why (`.tip`), then `.two.ask`: **Never** and **Not now** as wide as their words, and one primary that takes the rest. Buttons take no answer in the first half second. See `offer-peek`, `offer-paused`. |
 | Review | A separate window in the bar’s place, solid, with its own Stop in the bar’s spot. It shows the question, exactly what, a picture of the button when the name might mislead, the safe choice and Allow, then the keys. Only the separate question presents Allow. See `orb-ask`, `orb-ask-bright`, `ask-address`. |
 | Settings | See [Settings window](#settings-window). |
 | Working indicator | `.pill.wk`: its own 320 × 42 DIP window where the pill hangs (400 when it names the long keys), shown only while the pill is parked for a task (app/working.js, PRODUCT WORK-1 to WORK-9). Mark with its [step ring](#step-ring) while working, the status circle waiting (`.st`) or paused (`.st.no`), `label` with the step in fixed words, `caption` with its number, then `.esc`, a key cap, and the pill’s own Stop (`.rnd.stop`, 30 DIP, named “Stop”). The cap says Esc while Esc is registered, otherwise the registered stop keys, otherwise it isn’t drawn. Working has the shimmer. The window can’t take the keyboard; <kbd>Esc</kbd> does the same as Stop. Stop acts as the button goes down. On a Mac and on Linux the window ignores the mouse: no Stop, and “stops” after the cap. Reduced motion: no shimmer, the arc stands still. See `orb-parked`, `orb-rounds`, `orb-keys`, `pill-working`, `pill-working-waiting`, `pill-working-paused`, `pill-working-still`. |
 
 ## Orb
 
-`.orb` · `.hit` · see `orb-rest`, `orb-rest-bright`, `orb-opening`, `orb-hide`
+`.orb` · `.hit` · `.dot` · see `orb-rest`, `orb-rest-bright`, `orb-opening`, `orb-hide`, `offer-orb`, `offer-orb-warn`
 
 Aether at rest: one button, and nothing else on the screen.
 
@@ -58,6 +59,7 @@ Aether at rest: one button, and nothing else on the screen.
 | Glass | `glass-orb`, 36 across, band included. Clear all through (`orb-*`), because it holds no words |
 | Window | 42 × 42. The 3 round the glass is the only margin in Aether that takes clicks |
 | Place | Where the open bar’s center was, 7 below the work area at first |
+| Dot | Something to offer: 10 across, 4 inside the glass, `iris-deep` with a white and a smoke ring. A warning is `warn` itself, not the glass’s colour for words, with a mark in it. Still. Its colours don’t follow the glass |
 
 **Behavior.** Pointing at it lights the rim. A click opens the bar: the glass widens from the middle, the bead leads the left end, keys typed now already land in the field, and the microphone arrives last. It only takes clicks. To move it, open the bar and drag the bead. It has no timer and no animation at rest.
 

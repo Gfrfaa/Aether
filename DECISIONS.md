@@ -597,4 +597,36 @@ The owner wants Aether to offer help by itself. Phase 9 had the start of that, b
 
 **“A simpler way” is gone.** Its button did nothing. Its old records stay readable, or the whole store file would count as damaged.
 
-**What stays for the next step.** Carry on works only for a task from before a restart, and then asks for its words again. That is how it was; it changes before anybody can switch offers on.
+**What stays for the next step.** Carry on works only for a task from before a restart, and then asks for its words again. That is how it was; it changes before anybody can switch offers on. (Done in D81.)
+
+## D81 · Offers on screen: a line, a dot and a card · Accepted · 2026-12-23
+
+The second step of D80: offers can be seen, answered and switched on. The owner slept, so these are the choices I would recommend. Everything ran with fakes; nothing was tried in the running app yet.
+
+**The question names only what is built.** The drawing promised a morning brief, warnings and habits. Those follow later, so the question and the switch name a paused task and the usual steps. A yes covers what its words name: whoever adds a kind of offer adds it to these words first (`sentences.hello` in `app/suggest-wiring.js`, the switch in `app/settings.js`, and `offer-hello` in the prototype).
+
+**Carry on is the bar's Carry on.** The fault in D80 had two halves. The offer looked for a row from before a restart, and the task list's Resume sent a task's working text, not the words the person gave. Now each task keeps its own words and whether they were typed (`task.asked`, in memory only). Only the task in front whose words are still there is offered. Spoken words stay spoken, whatever was typed or said to the microphone since (CMD-3). The same goes for Resume in the task list.
+
+**Run it runs.** It said what to type. A click on a card that shows the procedure's name is as much the person's own press as Run beside that name in the task list, so it does the same (LEARN-25). If the owner doesn't want that, `run` in `suggestions()` goes back to a note.
+
+**Leaving a card is Not now.** Another window, Escape, a request or the microphone closes it, and the offer rests a day. Left in the first half second it isn't an answer, so a card nobody could have read isn't lost. The first question is the exception: only No thanks and the cross answer it, because that answer is for good, and a note then says so. One Escape closes the card and the bar, since nobody asked for either. Enter in the empty field does nothing: a yes by Enter would be too easy, and starting the microphone instead was wrong.
+
+**A dot, not a badge that moves.** The dot is 10 DIP, 4 inside the glass, because Windows cuts the window to a circle. Its colours don't follow the light or dark of the glass: at rest nobody knows what is behind the orb. The warning's mark makes it readable without colour. Measured in the real page over made-up light, dark and coloured pictures, the words keep at least 4.9 to 1 at their worst pixel, except the bold title of a card over dark lines of bright text: 4.1 there. That is the glass's own strength (D40), not something this step changed.
+
+**20 seconds after a moment, not at once.** When a task ends or the laptop wakes, the person is about to do something. A look at once would nearly always be held.
+
+**A damaged store file rests offers for a day.** It takes every Never and the day's count with it (D80). The Offers page says so and names the kept copy, for as long as that copy exists.
+
+**Quiet hours are the same two settings as before.** The page has four choices. “No quiet hours” is stored as the same start and end, which every reader already takes as none. Hours chosen there also rest Aether's other notifications, and the page says so.
+
+**The line stays drawn until the orb is back.** When its 8 seconds are over it only stops holding the bar. Drawing the full bar for that moment put the microphone where the arrow had just been. The line also takes the keyboard no more than the orb does, and a click in its first half second counts for nothing.
+
+**The pointer is measured from where the line will be.** It reaches much farther than the orb. A pointer that lies still where the line opens doesn't keep it up either; only one that moved does.
+
+**Usual steps are now recorded.** Checkpoints keep only an AI's steps, so a finished run of a saved procedure left nothing, and that offer could never have come. It now leaves its times and the procedure's id, but no step codes. So an edited or deleted procedure isn't offered again as “the same steps”.
+
+**Carry on takes the task's own words.** A run of a saved procedure had none of its own and stored the request before it, which Resume then sent to the AI. It now has its name, and Carry on, Look again and Try again start it again as Run does, unless it already typed or clicked something (CMD-9).
+
+**Closing the bar keeps a paused task.** Escape and Ctrl + Space cancelled it without a word, although ORB-3 said that it can still be carried on. Now only Stop, the emergency stop, a new request and the age limit end it. That is a change for every pause, not only for offers.
+
+**Quiet after an emergency stop.** The stopped task and the resting orb would have counted as fresh moments, and an offer could have come 25 seconds later.

@@ -165,10 +165,6 @@ const taskActs = [
   "try-close",
   "proc-versions",
   "proc-restore",
-  // The offer that waits (Phase 9): its id.
-  "sug-do",
-  "sug-later",
-  "sug-never",
   // The Device sheet (DM4) and playbooks (DM6): "all", "on", "off", "last"
   // or a playbook's id.
   "dev-open",
@@ -244,6 +240,19 @@ contextBridge.exposeInMainWorld("sky", {
         id.length <= 64
       )
         ipc.send("task", act, id);
+      return;
+    }
+    // The offer that waits (Phase 9): one act and its id. The page asks only
+    // for a real click or key press, and main.js checks both again.
+    if (name === "offer") {
+      const [act, id] = args;
+      if (
+        args.length === 2 &&
+        ["open", "do", "later", "never", "left"].includes(act) &&
+        typeof id === "string" &&
+        id.length <= 64
+      )
+        ipc.send("offer", act, id);
       return;
     }
     // The procedure editor's step buttons (8C): one act and a step's place.

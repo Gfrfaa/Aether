@@ -212,7 +212,8 @@ test("main.js: only the typed command and the task list's buttons reach the wiri
   const trying = main.slice(main.indexOf("async function tryLearned("));
   const tryBody = trying.slice(0, trying.indexOf("\n}\n"));
   assert.doesNotMatch(tryBody, /inputLease|runBatch|execute\(|act\(|release\(/);
-  // Suggestions may offer a run but never start one.
+  // None of these starts a run by itself. A click on an offer's card does, in
+  // main.js, through the same act as Run in the task list.
   assert.match(main, /canRun: \(\) => process\.platform === "win32"/);
   for (const name of [
     "suggest.js",

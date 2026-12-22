@@ -261,6 +261,23 @@ test("delete all asks with the count, and an empty collection asks nothing", asy
   );
 });
 
+test("the Offers page deletes its history and every Never together, and asks once", async (t) => {
+  const { store, data, asked } = setup(t);
+  fill(store);
+  store.add("offersOff", { kind: "missed", about: "0123456789abcdef" });
+  const before = store.counts();
+  const count = before.suggestions.records + before.offersOff.records;
+  assert.equal((await data.call("clear", "offers")).ok, true);
+  assert.equal(asked.length, 1);
+  assert.equal(asked[0].title, `Delete all ${count} from Offers?`);
+  const after = store.counts();
+  assert.equal(after.suggestions.records + after.offersOff.records, 0);
+  assert.equal(after.tasks.records, before.tasks.records);
+  // It is no list of its own.
+  for (const act of ["list", "export"])
+    assert.equal((await data.call(act, "offers")).reason, "unknown");
+});
+
 test("nothing is deleted while Aether is working, and nothing is asked", async (t) => {
   const { store, data, asked } = setup(t, { busy: () => true });
   const ids = fill(store);

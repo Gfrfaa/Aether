@@ -32,7 +32,7 @@ const LOOK = HOUR + MINUTE;
 const calm = () => ({
   busy: false,
   resting: true,
-  orb: { x: 0, y: 0, width: 42, height: 42 },
+  line: { x: 0, y: 0, width: 42, height: 42 },
   pointer: { x: 500, y: 500 },
   typing: false,
   idle: 10,
@@ -76,13 +76,23 @@ function setup(
   const clock = { now: start, set: 0 };
   const store = createStore({ dir, now: () => clock.now });
   const log = { facts: 0, asked: [], changes: 0, timers: [] };
-  const state = { on, daily, canRun, others: [], facts };
+  const state = {
+    on,
+    asks: false,
+    canResume: () => true,
+    daily,
+    canRun,
+    others: [],
+    facts,
+  };
   const make = () =>
     createSuggester({
       store,
       now: () => clock.now,
       uptime: () => clock.now - clock.set,
       on: () => state.on,
+      asks: () => state.asks,
+      canResume: (id) => state.canResume(id),
       daily: () => state.daily,
       canRun: () => state.canRun,
       hours: () => 24,
@@ -320,6 +330,7 @@ test("a task paused at least an hour ago suggests carrying it on", async (t) => 
   const fresh = candidates({
     now: s.clock.now,
     hours: 24,
+    canResume: () => true,
     tasks: [
       { id: "a", status: "paused", pausedAt: s.clock.now - 10 * 60e3 },
       { id: "b", status: "paused", pausedAt: s.clock.now - 25 * HOUR },
@@ -327,6 +338,65 @@ test("a task paused at least an hour ago suggests carrying it on", async (t) => 
     procedures: [],
   });
   assert.deepEqual(fresh, []);
+});
+
+test("a paused task Aether has no words for any more is not offered", async (t) => {
+  const s = setup(t);
+  const { id } = s.paused();
+  const asked = [];
+  s.state.canResume = (task) => (asked.push(task), false);
+  assert.equal((await s.suggester.poke("start")).reason, "none");
+  assert.deepEqual(asked, [id]);
+  // Its words go while the offer waits: a yes does nothing.
+  s.state.canResume = () => true;
+  await s.suggester.poke("tick");
+  s.state.canResume = () => false;
+  assert.equal(s.answer("accept").reason, "untrue");
+});
+
+test("the first question: once a day on three days at most, and nothing else before a yes", async (t) => {
+  const s = setup(t, { on: undefined });
+  s.state.on = undefined;
+  s.state.asks = true;
+  threeRepeats(s);
+  s.paused();
+  const lists = [];
+  const list = s.store.list.bind(s.store);
+  s.store.list = (name) => (lists.push(name), list(name));
+  // The same good moment as every offer, and no hourly look of its own.
+  s.suggester.start();
+  s.state.facts = () => ({ ...calm(), call: "yes" });
+  assert.equal((await s.suggester.poke("start")).reason, "call");
+  assert.equal(s.shown().length, 0);
+  s.state.facts = calm;
+  for (const day of [1, 2, 3]) {
+    assert.equal((await s.suggester.poke("start")).shown, "hello", day);
+    assert.equal((await s.suggester.poke("tick")).shown, undefined);
+    await s.pass(2 * HOUR);
+    assert.equal(s.waiting(), undefined);
+    assert.equal((await s.suggester.poke("tick")).reason, "none", day);
+    await s.pass(DAY);
+  }
+  assert.equal((await s.suggester.poke("start")).reason, "none");
+  assert.equal(s.log.timers.length, 0);
+  // Before the yes it looks at nothing but its own showings and Nevers.
+  assert.deepEqual([...new Set(lists)].sort(), ["offersOff", "suggestions"]);
+});
+
+test("the first question has a yes and a no, never a Never", async (t) => {
+  const s = setup(t);
+  s.state.on = undefined;
+  s.state.asks = true;
+  await s.suggester.poke("start");
+  assert.equal(s.answer("never").reason, "choice");
+  assert.deepEqual(s.answer("accept"), {
+    ok: true,
+    handoff: { kind: "hello" },
+  });
+  s.state.on = true;
+  s.state.asks = false;
+  assert.equal(s.waiting(), undefined);
+  assert.equal(s.store.list("offersOff").length, 0);
 });
 
 test("usual: a learned procedure run around this time on three days", async (t) => {
@@ -679,7 +749,7 @@ test("every hold alone stops an offer, and so does a fact that is missing or unc
     [{ pointer: { x: 20, y: 20 } }, "pointer"],
     [{ pointer: { x: 101, y: 20 } }, "pointer"],
     [{ pointer: null }, "pointer"],
-    [{ orb: undefined }, "pointer"],
+    [{ line: undefined }, "pointer"],
     [{ front: "yes" }, "excluded"],
     [{ front: "unknown" }, "excluded"],
     [{ quiet: true }, "quiet"],
@@ -1093,6 +1163,34 @@ test("a damaged store file starts empty, and the kept copy still holds the Never
     fs.readFileSync(path.join(path.dirname(s.file), kept), "utf8"),
     /"outcome":"never"/,
   );
+  assert.deepEqual(store.aside(), { name: kept, at: s.clock.now });
+});
+
+test("after a damaged store file there are no offers until the next day", async (t) => {
+  const s = setup(t);
+  s.state.others = [other("missed")];
+  const lost = { name: "store.json.corrupt-1", at: s.clock.now };
+  s.store.aside = () => lost;
+  assert.equal((await s.suggester.poke("start")).reason, "lost");
+  s.clock.now += DAY;
+  assert.equal((await s.suggester.poke("wake")).shown, "missed");
+  // Kept aside while the clock was a year ahead: it holds nothing.
+  const s2 = setup(t);
+  s2.state.others = [other("missed")];
+  s2.store.aside = () => ({ ...lost, at: s2.clock.now + 365 * DAY });
+  assert.equal((await s2.suggester.poke("start")).shown, "missed");
+});
+
+test("the emergency stop says so when something waited", async (t) => {
+  const s = setup(t);
+  threeRepeats(s);
+  await s.suggester.poke("start");
+  const changes = s.log.changes;
+  s.suggester.forget();
+  assert.equal(s.waiting(), undefined);
+  assert.equal(s.log.changes, changes + 1);
+  s.suggester.forget();
+  assert.equal(s.log.changes, changes + 1);
 });
 
 test("only the person's own click on a card open for half a second answers", async (t) => {
@@ -1155,6 +1253,7 @@ test("no timer, look or event ever answers", async (t) => {
   // The object has no way to add an offer from outside, or to accept one
   // without a choice.
   assert.deepEqual(Object.keys(s.suggester).sort(), [
+    "active",
     "answer",
     "enabled",
     "forget",

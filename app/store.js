@@ -910,6 +910,13 @@ function createStore({
       return { ok: true, removed };
     },
 
+    // The newest copy kept aside after a damaged file, or null (PROACT-10).
+    aside() {
+      load();
+      const [name] = asideFiles();
+      return name ? { name, at: Number(name.split("-").at(-1)) } : null;
+    },
+
     counts() {
       load();
       const out = {};

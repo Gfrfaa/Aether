@@ -76,6 +76,12 @@ contextBridge.exposeInMainWorld("sky", {
     if (act === "edit" ? noteText(value) : typeof value === "boolean")
       return ipc.invoke("notes", act, id, value);
   },
+  // The Offers page (PROACT-10): what it shows, and Allow again for one Never.
+  offers: (act, id) => {
+    if (act === "view") return ipc.invoke("offers", "view", undefined);
+    if (act === "again" && typeof id === "string" && noteId.test(id))
+      return ipc.invoke("offers", "again", id);
+  },
   // The Tool servers page (Phase 6, K6): list, turn on or off and
   // remove one by its name. Nothing here can add a server or mark a tool.
   mcp: (act, name) => {

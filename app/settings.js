@@ -439,7 +439,7 @@ const group = (name) => {
 const searched = [
   ["ai", "ai", "switch"],
   ["voice", "voice", "speechmodel", "speechpause"],
-  ["permissions", "permissions", "ask", "access"],
+  ["permissions", "permissions", "ask", "access", "offers"],
   ["start", "start", "updates", "setup"],
   ["keys", "keys", "commands"],
   ["privacy", "privacy"],
@@ -1017,6 +1017,43 @@ async function storedAct(act, name, id) {
   await loadStored();
 }
 
+// The Offers page (PROACT-10, app/suggest-wiring.js): main says what it shows,
+// each time it opens and after Allow again. Delete all is the Stored data
+// channel's, which asks in the approval window.
+const offerView = { page: null, note: "", warn: false };
+const offersAvailable = () =>
+  separateSettings && typeof sky.offers === "function";
+async function offerAct(act = "view", id) {
+  if (!offersAvailable()) return;
+  try {
+    offerView.page = await sky.offers(act, id);
+  } catch {
+    Object.assign(offerView, {
+      page: null,
+      note: tr("Couldn’t read what Aether keeps."),
+      warn: true,
+    });
+  }
+  redraw("permissions", "offers");
+}
+async function deleteOffers() {
+  await storedAct("clear", "offers");
+  Object.assign(offerView, { note: storedView.note, warn: storedView.warn });
+  await offerAct();
+}
+const clock = (minute) =>
+  Math.floor(minute / 60) + ":" + String(minute % 60).padStart(2, "0");
+const quietText = ([from, to], start = clock(from)) =>
+  from === to
+    ? tr("No quiet hours")
+    : tr("{from} to {to}", { from: start, to: clock(to) });
+const quietChoices = [
+  [1320, 420],
+  [1260, 480],
+  [0, 360],
+  [0, 0],
+];
+
 // The Skills pages (Phase 6, app/skills/wiring.js) ask main each time they
 // open and after every act. Adding opens Windows's folder picker in main, so
 // the page never names or learns a path; add, update, a changed skill turned
@@ -1240,6 +1277,37 @@ const pages = {
         off ? tr("{name} is off", { name: off.title }) : tr("Everything is on"),
         { warn: !!off },
       ),
+      // Aether offers something on Windows only: it needs the orb.
+      prefs.platform === "win32" &&
+        toggles(
+          tr("Offer help"),
+          tr(
+            "A next step, like carrying on a task you paused. Up to 10 a day, only shown until you click. Made on this PC.",
+          ),
+          prefs.offers,
+          attempt(async (on) => {
+            await set("offers", on);
+            await offerAct();
+          }),
+        ),
+      prefs.platform === "win32" &&
+        prefs.offers &&
+        offersAvailable() &&
+        section(
+          "offers",
+          tr("Offers"),
+          prefs.quietHours[0] === prefs.quietHours[1]
+            ? tr("No quiet hours")
+            : tr("Quiet from {hours}", { hours: quietText(prefs.quietHours) }),
+          {
+            value:
+              offerView.page &&
+              tr("{count} of {most} today", {
+                count: offerView.page.today,
+                most: offerView.page.most,
+              }),
+          },
+        ),
       toggles(
         tr("Slower mouse"),
         tr("So you can follow along"),
@@ -1262,6 +1330,83 @@ const pages = {
             attempt((mode) => set("pointerMode", mode)),
           ),
         ),
+    ];
+  },
+  offers() {
+    const view = offerView.page;
+    const note =
+      offerView.note && tip(offerView.note, offerView.warn ? "warn" : "");
+    if (!view) return [note || tip(tr("Looking…"))];
+    const day = (at) =>
+      new Date(at).toLocaleDateString("en-GB", {
+        day: "numeric",
+        month: "long",
+      });
+    const time = (at) => {
+      const then = new Date(at);
+      const today = then.toDateString() === new Date().toDateString();
+      const words = clock(then.getHours() * 60 + then.getMinutes());
+      return today ? words : day(at) + ", " + words;
+    };
+    return [
+      note,
+      row(
+        tr("{count} of {most} today", { count: view.today, most: view.most }),
+        view.held &&
+          tr("Last held back at {time}: {why}", {
+            time: time(view.held.at),
+            why: view.held.why,
+          }),
+      ),
+      section(
+        "quiet",
+        tr("Quiet hours"),
+        prefs.quietHours[0] === prefs.quietHours[1]
+          ? tr("Offers can come at any hour")
+          : tr("No offers then"),
+        { value: quietText(prefs.quietHours) },
+      ),
+      view.lost &&
+        tip(
+          tr(
+            "Aether’s own list was damaged on {day}, so every Never from before is gone. The damaged copy is kept as {name}.",
+            { day: day(view.lost.at), name: view.lost.name },
+          ),
+          "warn",
+        ),
+      view.never.length > 0 && h(".lab", null, tr("You said Never")),
+      ...view.never.map(({ id, title, at }) =>
+        row(
+          title,
+          day(at),
+          btn("sec.sm", tr("Allow again"), () => offerAct("again", id), {
+            "aria-label": tr("Allow {name} again", { name: title }),
+          }),
+        ),
+      ),
+      two(btn("sec", tr("Delete all of this…"), deleteOffers)),
+      tip(tr("Kept only on {computer}.", { computer: here() })),
+    ];
+  },
+  quiet() {
+    const [from, to] = prefs.quietHours;
+    return [
+      choices(
+        tr("Quiet hours"),
+        quietChoices.map((hours, i) => ({
+          value: String(hours),
+          title: quietText(hours, hours[0] ? undefined : tr("Midnight")),
+          detail: hours[0] === hours[1] && tr("Offers can come at any hour"),
+          badge: !i && tr("Suggested"),
+        })),
+        String([from, to]),
+        attempt(async (value) => {
+          const [start, end] = value.split(",").map(Number);
+          await set("quietFrom", start);
+          await set("quietTo", end);
+        }),
+      ),
+      tip(tr("Hours you choose also rest Aether’s other notifications.")),
     ];
   },
   start() {
@@ -2303,6 +2448,8 @@ const titles = {
   speechmodel: ["Speech model", "voice"],
   speechpause: ["Pause before sending", "voice"],
   ask: ["Ask before", "permissions"],
+  offers: ["Offers", "permissions"],
+  quiet: ["Quiet hours", "offers"],
   access: ["Access", "permissions"],
   shortcut: ["Shortcut", "keys"],
   talk: ["Push to talk", "keys"],
@@ -2512,6 +2659,10 @@ function go(next, row = "") {
     serverAct("list");
   }
   loadValues(next);
+  if (next === "permissions" || next === "offers") {
+    if (from !== "quiet") Object.assign(offerView, { note: "", warn: false });
+    offerAct();
+  }
   // My notes reads the list each time its page opens.
   if (next === "notes") {
     if (from !== "note")

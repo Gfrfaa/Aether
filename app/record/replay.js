@@ -12,9 +12,10 @@ const { procedureName } = require("./procedures");
 // lease, the approval window for every input step (Q12, option a), the
 // locator and its recheck (LV1, LV2), verification and D5.
 //
-// - Only the person's own typed "run <name>" or their click on Run starts a
-//   run (main.js passes `origin: "owner"`). Nothing here runs by itself, and
-//   a schedule, a suggestion, a model reply or text on the screen can't call
+// - Only the person's own typed "run <name>" or their click on Run (in the
+//   task list, or on an offer's card) starts a run (main.js passes
+//   `origin: "owner"`). Nothing here runs by itself, and a schedule, an offer
+//   nobody clicked, a model reply or text on the screen can't call
 //   it: none of them is a registry tool, and none reaches fill().
 // - The whole procedure is checked first: every stored row again, then every
 //   desktop step through the registry. One refusal refuses the run.

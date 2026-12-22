@@ -27,6 +27,7 @@ function entries({
   updateReady,
   settings,
   hide,
+  offer,
 }) {
   const list = [];
   if (fix) list.push({ ...fix, fix: true });
@@ -36,6 +37,8 @@ function entries({
     label: tr("Ask Aether"),
     hint: keys.join(mac ? " " : " + "),
   });
+  // Windows: what the dot on the orb says, for the keyboard (PROACT-8).
+  if (offer) list.push({ id: "offer", label: tr("See the offer") });
   if (!busy && listening !== undefined)
     list.push(
       listening

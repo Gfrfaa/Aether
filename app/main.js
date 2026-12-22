@@ -228,7 +228,11 @@ const {
   reviewAsk: scheduleAsk,
 } = require("./schedule");
 const { createNotifier } = require("./notify");
-const { createSuggestWiring, suggestActs } = require("./suggest-wiring");
+const {
+  createSuggestWiring,
+  offerActs,
+  quietHours,
+} = require("./suggest-wiring");
 const {
   createDeviceScreen,
   deviceScreenCommand,
@@ -614,6 +618,7 @@ let planned = null;
 // nothing yet, so it gets the current state.
 function barLoaded() {
   if (orb) toBar("ui", "rest", orb.resting);
+  suggestWire?.loaded();
   behind?.loaded();
   stateChanged();
 }
@@ -731,7 +736,8 @@ let request = "",
 // (P4b, app/checkpoint.js) in the local store. A checkpoint that can't be
 // written changes nothing about the task.
 // Only a model's steps are kept, so a quick command or a saved workflow
-// never opens the store.
+// never opens the store. A saved procedure's run has a parent, and leaves its
+// times there.
 const tasks = new Tasks({
   // False only when a model's step couldn't be written ahead: Task#start
   // then refuses it (CHECKPOINT-5).
@@ -739,6 +745,7 @@ const tasks = new Tasks({
     if (
       checkpoints ||
       task.resumed ||
+      task.parent ||
       task.steps.some((step) => !step.own) ||
       (task.step && !task.step.own)
     )
@@ -1916,7 +1923,9 @@ const updates = new Updates({
   // An update is waiting, or was taken back.
   offered: () => {
     presence?.refresh();
-    if (barOpen()) updates.offer ? tellNews() : ui("offer");
+    // Never over an offer: nobody opened the bar for this.
+    if (barOpen() && !suggestWire?.up())
+      updates.offer ? tellNews() : ui("offer");
   },
   progress: (text, percent) => {
     updateProgress = text;
@@ -2034,6 +2043,7 @@ function change(name, value) {
   if (name === "shareVideo" && !value && unsentWatch())
     watchIsOff(videoWatch.input);
   if (name === "speak" && value === "off") silence();
+  if (name === "offers") suggestions().switched(value);
   // These shape a session, so the next request starts a new one.
   if (
     [
@@ -2119,6 +2129,9 @@ function settings() {
     show: config.show || "both",
     // The low-resource setting, and the resource mode it leads to.
     lowResource: config.lowResource === true,
+    // Offers (PROACT-1), and the hours in which none comes.
+    offers: config.offers === true,
+    quietHours: quietHours(config),
     resourceMode: resourceState().mode,
     // Whether a model's task works on the display in front. No page yet.
     multiDisplay: config.multiDisplay === true,
@@ -2286,7 +2299,17 @@ function storedDataOf() {
 }
 ipcMain.handle("store", async (event, act, collection, id) => {
   if (!settingsWindow.owns(event)) throw Error("Unknown window.");
-  return storedDataOf().call(act, collection, id);
+  const done = await storedDataOf().call(act, collection, id);
+  // What waits goes with its history (PROACT-10).
+  if (act === "delete" || act === "clear") suggestWire?.loaded();
+  return done;
+});
+// The Offers page (PROACT-10): the Settings window's own top frame only. It
+// reads, and Allow again takes one Never away. The switch is a setting.
+ipcMain.handle("offers", (event, act, id) => {
+  if (!settingsWindow.owns(event)) throw Error("Unknown window.");
+  if (act !== "view" && act !== "again") throw Error("Unknown act.");
+  return suggestions().page(act, id);
 });
 // My notes (M2, app/notes.js): the Settings window's own top frame only,
 // with seven acts. Nothing here deletes or exports: that is "store" above.
@@ -2817,6 +2840,7 @@ function fullScreenTold(on) {
   full.now = on && fillsScreen();
   full.unsure = on && ownFocused();
   orb?.refresh();
+  if (full.now && suggestWire?.up() === "line") suggestWire.left();
   watchFull();
   behind?.look();
 }
@@ -2829,14 +2853,17 @@ const screenBusy = () => {
 };
 // A see-through window on top, such as a crosshair, keeps the Shell from saying
 // when an app really fills the screen (L11). So only while it calls the screen
-// busy does a resting orb look which window is in front.
+// busy does a resting orb look which window is in front, and so does the line of
+// an offer.
+const alone = () => orb?.resting === true || suggestWire?.up() === "line";
 function watchFull() {
   clearInterval(fullTimer);
-  if (!orb?.resting || !screenBusy()) return;
+  if (!alone() || !screenBusy()) return;
   fullTimer = setInterval(() => {
-    if (!orb.resting) return clearInterval(fullTimer);
+    if (!alone()) return clearInterval(fullTimer);
     full.now = fillsScreen();
     orb.refresh();
+    if (full.now && suggestWire?.up() === "line") suggestWire.left();
     if (!screenBusy()) clearInterval(fullTimer);
   }, 2000);
   fullTimer.unref?.();
@@ -2848,12 +2875,15 @@ const fillsScreen = () => {
     return false;
   }
 };
+// Whether a click may give the bar's window the keyboard.
+const takesKeys = (on) =>
+  quietly(() => driver.activates?.(bar.getNativeWindowHandle(), on));
 function makeOrb() {
   return new Orb({
     win: bar,
     tell: (resting) => toBar("ui", "rest", resting),
-    activates: (on) =>
-      quietly(() => driver.activates?.(bar.getNativeWindowHandle(), on)),
+    // The line of an offer takes it no more than the orb does (PROACT-8).
+    activates: (on) => takesKeys(on && suggestWire?.up() !== "line"),
     protect: protectBar,
     away: () => full.now || full.back || modeHolds().mode === "gaming",
     live: () =>
@@ -2886,7 +2916,10 @@ function makeOrb() {
           full.now = fillsScreen();
           orb?.refresh();
         }, 1000);
+      suggestWire?.rested();
     },
+    // Hide Aether, or a second Escape: nothing stays offered (PROACT-8).
+    gone: () => suggestWire?.forget(),
   });
 }
 // What is in front before the bar takes the keyboard: the app that gets it
@@ -2907,13 +2940,15 @@ function orbPressed() {
   if (orb?.resting) seeFront(gameInFront());
   else behind?.ask();
 }
-// At rest the orb stays out of every picture (ORB-7), and so does the bar
-// while a watch takes its pictures (WATCH-7). Where the open bar has real
-// glass it is left out all the time, or it would see itself (GLASS-6).
+// At rest the orb stays out of every picture (ORB-7), and so does the line of
+// an offer, which nobody opened, and the bar while a watch takes its pictures
+// (WATCH-7). Where the open bar has real glass it is left out all the time, or
+// it would see itself (GLASS-6).
 function protectBar(taking = false) {
   bar.setContentProtection(
     taking ||
       orb?.resting === true ||
+      suggestWire?.up() === "line" ||
       behind?.wanted() === true ||
       glassProtected,
   );
@@ -3058,6 +3093,7 @@ function presenceState() {
       (!orb.held || pauseShown()) &&
       !busy &&
       !voice,
+    offer: suggestWire?.waits() === true && offerReady(),
     text: tr("Ready"),
   };
   if (waylandOnly) return state;
@@ -3090,6 +3126,8 @@ function choose(id) {
   if (id === "access") return setup.open("access");
   if (id === "mic") return openMicrophone();
   if (id === "show") return open();
+  // The keyboard's way to what the dot says (PROACT-8).
+  if (id === "offer") return suggestWire?.open();
   if (id === "hide") {
     endPause();
     return orb?.sendAway();
@@ -3112,11 +3150,13 @@ function choose(id) {
 }
 function openSettingsWindow(page = "main") {
   // Closing it gives the keyboard back to the bar if the bar is still open,
-  // with whatever was typed in it. The orb never takes the keyboard.
-  const returnTo = barOpen()
+  // with whatever was typed in it. The orb never takes the keyboard, and
+  // neither does the line of an offer.
+  const theirs = () => barOpen() && suggestWire?.up() !== "line";
+  const returnTo = theirs()
     ? {
         isDestroyed: () => bar.isDestroyed(),
-        isVisible: barOpen,
+        isVisible: theirs,
         focus: () => bar.focus(),
       }
     : null;
@@ -3129,9 +3169,13 @@ function openSettingsWindow(page = "main") {
 }
 // Opening the bar starts listening. Coming back to one that was only out of
 // the way, or opening it for something else, doesn't.
-async function show({ listen = true } = {}) {
+// `offer`: it opens for the card of an offer. Whatever else opens it comes before
+// an offer that is on screen, and Ctrl + Space listens then too (PROACT-8).
+async function show({ listen = true, offer = false } = {}) {
   if (!bar || bar.isDestroyed()) return;
-  const opened = listen && !barOpen() && !visibility?.parked && !setup?.active;
+  const instead = !offer && suggestWire?.opened() === true;
+  const opened =
+    listen && (instead || !barOpen()) && !visibility?.parked && !setup?.active;
   // Opening a bar that shows a pause starts something new as well.
   const paused = listen && pauseShown();
   if (visibility) visibility.parked = false;
@@ -3164,7 +3208,7 @@ async function show({ listen = true } = {}) {
   // already up may have Settings open, and a notice would close it. A
   // problem shown first is not covered by the stop notice.
   if (waylandOnly && previous?.error) problem(previous.error.message);
-  else if (!(opened && tellStop())) tellNews();
+  else if (!offer && !(opened && tellStop())) tellNews();
   if ((opened || paused) && !busy && !voice) ui("opened");
   else if (paused) endPause();
 }
@@ -3404,7 +3448,9 @@ function cancel() {
   ui("cancel");
   if (!numbers.active) clearOverlay();
 }
-function stop(message = "") {
+// `keep`: the bar only closes. A task that waits for the person goes on waiting
+// (ORB-3).
+function stop(message = "", { keep = false } = {}) {
   // The refusal already said why the request ended.
   if (message && refusedEpoch === epoch) message = "";
   const stopping = perf.start("stop.total");
@@ -3416,7 +3462,7 @@ function stop(message = "") {
   const ending = book(() =>
     tasks.current && !tasks.current.done ? tasks.current : null,
   );
-  endTask(message);
+  if (!keep || ending?.status !== taskStates.PAUSED) endTask(message);
   queuedRun = undefined;
   cancel();
   aim = null;
@@ -4037,6 +4083,9 @@ function newTask(text, resume = null, procedure = null) {
           ...(procedure ? { parent: procedure } : {}),
         }),
   );
+  // The words themselves, and whether they were heard: Carry on needs both,
+  // whatever was asked, or said to the microphone, since.
+  if (task) task.asked = { words: request, heard: !typedRequest, procedure };
   if (task && resume) {
     quietly(() => marks().adopt(task, resume));
     // The row it came from after a restart is carried on by this task.
@@ -6209,7 +6258,7 @@ ipcMain.on("quit", (event) => {
 });
 ipcMain.on("hide", (event) => {
   if (!fromBar(event)) return;
-  stop();
+  stop("", { keep: true });
   readBack.cancel();
   // Its indicator would be hidden, so a recording ends too, and the Device
   // sheet stops reading facts.
@@ -6602,10 +6651,16 @@ async function waitKeys(lifted, options) {
 // keyboard goes back to their window and the bar stays, with Stop in reach.
 function toggleBar() {
   if (!barOpen() && setup?.pressed()) return;
-  if (!barOpen() || !bar.isFocused() || pauseShown()) return void open();
+  if (
+    !barOpen() ||
+    !bar.isFocused() ||
+    pauseShown() ||
+    suggestWire?.up() === "card"
+  )
+    return void open();
   if (process.platform === "win32" && busy && foregroundAtWork())
     return leaveBar();
-  stop();
+  stop("", { keep: true });
   closeBar();
 }
 // They asked for something else while a task works. The keyboard goes back to
@@ -6853,7 +6908,6 @@ const taskActs = [
   ...scheduleActs,
   ...learnActs,
   ...procActs,
-  ...suggestActs,
   ...screenActs,
 ];
 ipcMain.on("task", (event, act, id) => {
@@ -6861,6 +6915,14 @@ ipcMain.on("task", (event, act, id) => {
   if (typeof id !== "string" || id.length > 64) return;
   if (waylandOnly) return;
   taskAction(act, id);
+});
+// The offer that waits (Phase 9, PROACT-3): an act and its id, nothing else.
+// The bar sends them only for a real click or key press.
+ipcMain.on("offer", (event, act, id) => {
+  if (!fromBar(event) || !offerActs.includes(act)) return;
+  if (typeof id !== "string" || id.length > 64) return;
+  if (waylandOnly || process.platform !== "win32") return;
+  suggestions().action(act, id);
 });
 // The procedure editor's step buttons (8C): one act and a step's place,
 // nothing else. They change the copy being edited, in memory; only the
@@ -6942,15 +7004,25 @@ function carryOn(act, id = null) {
   // on, and nothing is queued behind it.
   if (busy || executing !== undefined) return;
   resuming = null;
+  const asked = id ? null : tasks.current?.asked;
+  // The paused task's own words, whatever was asked since.
+  if (act === "carry" && asked?.words) {
+    request = asked.words;
+    typedRequest = !asked.heard;
+  }
+  const saved = asked?.words === request && asked?.procedure;
   // A watch never starts again from a button: its words go back in the field.
   if (watchCommand(request)) return void ui("draft", request);
-  const local = !!request && (shortcuts.match(request) || isWorkflow(request));
+  const local =
+    !!saved || (!!request && (shortcuts.match(request) || isWorkflow(request)));
   // It would begin again from the first letter. Their words go back in the
   // field, so only they send them twice (CMD-9).
   if (local && tasks.current?.sentInput) {
     refuseCarry("begun");
     return void ui("draft", request);
   }
+  // Saved steps begin again as Run does, never as words for a model.
+  if (saved) return void procedureRuns().act("proc-run", saved);
   // Carry on takes the paused task's checkpoint (P4b), if it has one: the
   // person's press of the button is the only thing that ever resumes a task.
   if (act === "carry" && !local) {
@@ -7208,6 +7280,13 @@ async function run(
   // on the display of the control map it was made from.
   const numbered = numbers.active && command !== "show" && !voice;
   if (!numbered) dropAim();
+  // Saved steps are no words of the request before them, which Try again and
+  // Carry on would otherwise repeat.
+  if (learnedRun) {
+    request = input;
+    typedRequest = true;
+    spokenRequest = false;
+  }
   // A new task for every request, after the old one was cancelled, so only
   // one is ever in control.
   newTask(input, resumed, learnedRun?.plan.id ?? null);
@@ -7723,13 +7802,6 @@ function showTasks(open = false) {
     for (const row of list)
       if (typeof row.reason === "string") row.reason = tr(row.reason);
   const shown = learnedView(open);
-  // Suggestions (Phase 9): only what the rules offered, in fixed sentences.
-  // Made when the list opens (or at start), not on every refresh.
-  const offered =
-    (!waylandOnly &&
-      (open || suggestWire) &&
-      book(() => suggestions().view())) ||
-    {};
   const runs = (replayWire && book(() => replayWire.view(editLine))) || {};
   ui("tasks", {
     open,
@@ -7737,22 +7809,16 @@ function showTasks(open = false) {
     ...scheduleView(),
     ...shown,
     ...runs,
-    ...offered,
   });
   // The preview counts as seen only when this opens the list (LEARN-16).
   if (open && shown.learned) book(() => learnedStore.shown(shown.learned.id));
-  // A suggestion can be accepted only once the opened list showed it.
-  if (open && offered.suggest) book(() => suggestWire.seen(offered));
-  // A task ended or moved: the rules may look (throttled, and nothing at
-  // all while every kind is off).
-  if (!waylandOnly && !busy && executing === undefined)
-    void suggestWire?.poke("finished");
+  // A task ended or moved: a moment to look for an offer.
+  if (!busy && executing === undefined) suggestWire?.moment("finished");
 }
 // The sheet's buttons (the bar's "task" message). Each names one task; none
 // approves anything. Resume of a paused task is the person's Carry on.
 function taskAction(act, id) {
   if (act === "list") return showTasks(true);
-  if (suggestActs.includes(act)) return suggestions().action(act, id);
   // The Device sheet (DM4, DM6). Undo and Run come back as the person's own
   // request; nothing on the sheet approves anything.
   if (screenActs.includes(act))
@@ -7798,6 +7864,7 @@ function taskAction(act, id) {
           carryOn("carry", task.id);
         }
       } else if (task === tasks.current && !busy) {
+        // carryOn() takes its own words, if it still has them.
         request = task.objective;
         carryOn("carry");
       } else
@@ -7927,32 +7994,78 @@ function schedules() {
   return scheduler;
 }
 // Offers (Phase 9, app/suggest.js, app/suggest-wiring.js, PRODUCT PROACT-1 to
-// PROACT-13). Off until the person's own yes. They are only shown: "do it"
-// starts a Carry on as the person's own request, with every review, or says
-// what to type.
+// PROACT-14). Off until the person's own yes. They are only shown: a yes on
+// the card is the person's own press of Carry on or Run, with every review.
 let suggestWire = null;
 function suggestions() {
   suggestWire ??= createSuggestWiring({
     store: stored(),
     tr,
     settings: () => config,
-    // Learned procedures can run (Phase 8D), from the person's own typed
-    // words or Run only: the "do it" of "usual" says how to run one instead
-    // of running it.
+    asks: () =>
+      config.offers === undefined &&
+      !!config.onboarded &&
+      process.platform === "win32" &&
+      !waylandOnly,
     canRun: () => process.platform === "win32" && !waylandOnly,
+    canResume: (id) => pausedHere(id) !== null,
+    said: (id) => pausedHere(id)?.asked.words,
     facts: suggestFacts,
     execFile,
-    refresh: (open) => showTasks(open),
-    resume: (id) => {
-      const row = book(() => tasks.find(id));
-      if (!row?.restored || row.done || busy || executing !== undefined)
-        return false;
-      taskAction("resume", id);
+    ready: offerReady,
+    front() {
+      takesKeys(true);
+      void show({ listen: false, offer: true });
+    },
+    // A moment later: the page first says whether a note keeps the bar open.
+    close: () => setTimeout(() => atRest() && closeBar(), 150).unref?.(),
+    send(view) {
+      ui("suggest", view);
+      if (!orb || bar.isDestroyed()) return;
+      protectBar(!!videoWatch);
+      if (!orb.resting) takesKeys(view?.show !== "line");
+    },
+    setOn: (value) => change("offers", value),
+    resume(id) {
+      const task = atRest() && pausedHere(id);
+      if (!task) return false;
+      taskAction("resume", task.id);
       return true;
     },
+    run: (id) => procedureRuns().act("proc-run", id),
     note: (text) => end("note", text),
   });
   return suggestWire;
+}
+// The paused task whose checkpoint this is, while Aether still has its words:
+// not one from before a restart.
+function pausedHere(id) {
+  const task = tasks.current;
+  return task?.status === taskStates.PAUSED &&
+    !task.restored &&
+    task.asked?.words &&
+    marks().owns(task, id)
+    ? task
+    : null;
+}
+const atRest = () =>
+  !busy &&
+  !voice &&
+  executing === undefined &&
+  !reviewing() &&
+  !recording.active();
+// A card opens over nothing: from the resting orb, or from its own line.
+const offerReady = () =>
+  atRest() && (orb?.resting === true || !!suggestWire?.up());
+// At start, when the settings are known. Everything else that is a moment to
+// look: the laptop is back, or the orb is in view again.
+function startOffers() {
+  suggestions().begin();
+  for (const back of ["resume", "unlock-screen"])
+    powerMonitor?.on?.(back, () => quietly(() => suggestWire.moment(back)));
+  bar.on("show", () => orb?.resting && suggestWire.moment("back"));
+  // The person went on with something else.
+  bar.on("blur", () => suggestWire.up() === "card" && suggestWire.left());
 }
 // What holds an offer back (PROACT-5), read only when one is due. A fact that
 // can't be read throws, and the offer waits.
@@ -7961,15 +8074,13 @@ async function suggestFacts() {
   const program = frontApp();
   const front = exclusions.excluded(program, excludedList(), process.platform);
   return {
-    busy: Boolean(
-      busy ||
-      voice ||
-      executing !== undefined ||
-      reviewing() ||
-      recording.active(),
-    ),
+    busy: !atRest(),
     resting: orb?.resting === true && bar.isVisible(),
-    orb: bar.getBounds(),
+    // Where the widest line would open. A copy, so nothing moves.
+    line: Object.assign(new BarBounds(), layout).fit(screen, bar.getBounds(), {
+      width: 400,
+      height: 42,
+    }),
     pointer: screen.getCursorScreenPoint(),
     typing: ownFocused() || driver.typing(),
     idle: powerMonitor.getSystemIdleTime(),
@@ -7998,7 +8109,6 @@ function startSchedules() {
       .catch(() => {});
     powerMonitor?.on?.("resume", () =>
       quietly(() => {
-        void suggestions().poke("wake");
         void schedules().tick();
         void schedules()
           .event("wake")
@@ -8453,6 +8563,7 @@ function emergencyStop() {
   // That includes freeing the pointer, whatever pinned it.
   inputLease.revoke("emergency");
   autonomy.stop("stop");
+  quietly(() => suggestWire?.halt());
   mcpServers?.stop();
   // Then the whole queue (Phase 7A, QUEUE-6): every running, waiting and
   // background task is cancelled, and nothing begins again in this tick.
@@ -8808,13 +8919,8 @@ else
     startShortcuts();
     presence = new Presence({ state: presenceState, choose, open: show, tr });
     applyPresence();
-    // Offers look now and once an hour, and not at all while they are off
-    // (PROACT-1). Not earlier: the saved settings say whether they are on.
-    if (!waylandOnly)
-      quietly(() => {
-        suggestions().start();
-        void suggestions().poke("start");
-      });
+    // Not earlier: the saved settings say whether offers are on (PROACT-1).
+    if (process.platform === "win32" && !waylandOnly) quietly(startOffers);
     if (!waylandOnly) updates.schedule(config.automaticUpdates);
     // Learn whether Claude is ready once start-up is over, but only for
     // someone who chose Claude or connected it before. Everyone else is

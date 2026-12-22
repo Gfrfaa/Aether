@@ -8,7 +8,16 @@ const { pages: hostPages } = require("../app/settings-host");
 
 // Load the Settings document with a narrow synthetic bridge. There is no bar,
 // microphone, command, approval, warm-up, or desktop in this context.
-async function load(initial, shortcut, store, skills, notes, mcp, more) {
+async function load(
+  initial,
+  shortcut,
+  store,
+  skills,
+  notes,
+  mcp,
+  more,
+  offers,
+) {
   const calls = [],
     events = new Map();
   const saved = {
@@ -105,6 +114,12 @@ async function load(initial, shortcut, store, skills, notes, mcp, more) {
           return mcp(...args);
         },
       }),
+      ...(offers && {
+        async offers(...args) {
+          calls.push(["offers", ...args]);
+          return offers(...args);
+        },
+      }),
       send(name) {
         calls.push([name]);
       },
@@ -182,6 +197,151 @@ test("Settings keeps unsaved instructions across open, back, preference refresh 
     },
   });
   assert.deepEqual(calls, []);
+});
+
+// Offers (PROACT-1, PROACT-10).
+const offerPage = (more = {}) => ({
+  ok: true,
+  today: 3,
+  most: 10,
+  held: null,
+  never: [],
+  lost: null,
+  ...more,
+});
+const wordsOf = (node) =>
+  typeof node === "string"
+    ? node
+    : [node?.textContent, ...(node?.children ?? []).map(wordsOf)].join("");
+const everything = (node) => [
+  node,
+  ...(node?.children ?? []).flatMap(everything),
+];
+const named = (root, text) =>
+  everything(root).find(
+    (node) => /^button/.test(node?.tag) && wordsOf(node).startsWith(text),
+  );
+const loadOffers = (page, more, offers = () => offerPage(), store) =>
+  load(
+    page,
+    undefined,
+    store,
+    undefined,
+    undefined,
+    undefined,
+    { quietHours: [1320, 420], ...more },
+    offers,
+  );
+
+test("Permissions has the one switch for offers, off at first, and the page only while it is on", async () => {
+  const off = await loadOffers("permissions", { offers: false });
+  const button = named(off.root, "Offer help");
+  assert.equal(button["aria-checked"], "false");
+  assert.equal(named(off.root, "Offers"), undefined);
+  assert.match(wordsOf(button), /only shown until you click/);
+  await button.onclick();
+  assert.deepEqual(
+    off.calls.find(([name]) => name === "set"),
+    ["set", "offers", true],
+  );
+  await new Promise(setImmediate);
+  const row = named(off.root, "Offers");
+  assert.match(wordsOf(row), /Quiet from 22:00 to 7:00.*3 of 10 today/);
+  row.onclick();
+  assert.equal(off.run("page"), "offers");
+  // Aether has offers on Windows only.
+  const mac = await loadOffers("permissions", { platform: "darwin" });
+  assert.equal(named(mac.root, "Offer help"), undefined);
+});
+
+test("the Offers page says why the last one was held, what Never is kept, and what was lost", async () => {
+  const at = new Date();
+  at.setHours(14, 20, 0, 0);
+  const id = "0f8f7c1e-1111-4222-8333-444455556666";
+  let never = [{ id, title: "Paused tasks", at: at.getTime() }];
+  const asked = [];
+  const page = await loadOffers(
+    "permissions",
+    { offers: true },
+    (act, which) => {
+      if (act === "again") {
+        asked.push(which);
+        never = [];
+      }
+      return offerPage({
+        never,
+        held: { at: at.getTime(), why: "a game was in front" },
+        lost: { name: "store.json.corrupt-5", at: at.getTime() },
+      });
+    },
+    async (act) =>
+      act === "summary"
+        ? { ok: true, collections: [], chats: 0, total: 0 }
+        : { ok: false, reason: "kept", text: "Nothing deleted." },
+  );
+  await new Promise(setImmediate);
+  page.run('go("offers")');
+  await new Promise(setImmediate);
+  const text = wordsOf(page.root);
+  assert.match(text, /3 of 10 today/);
+  assert.match(text, /Last held back at 14:20: a game was in front/);
+  assert.match(text, /every Never from before is gone.*store\.json\.corrupt-5/);
+  named(page.root, "Allow again").onclick();
+  await new Promise(setImmediate);
+  assert.deepEqual(asked, [id]);
+  assert.equal(named(page.root, "Allow again"), undefined);
+  // Deleting asks in its own window, through Stored data.
+  named(page.root, "Delete all of this").onclick();
+  await new Promise(setImmediate);
+  assert.deepEqual(
+    page.calls
+      .filter(([name, act]) => name === "store" && act !== "summary")
+      .map((call) => call.slice(0, 3)),
+    [["store", "clear", "offers"]],
+  );
+  assert.match(wordsOf(page.root), /Nothing deleted\./);
+});
+
+test("quiet hours: four choices, and none of them is no choice at all", async () => {
+  const page = await loadOffers("permissions", { offers: true });
+  page.run('go("offers")');
+  await new Promise(setImmediate);
+  named(page.root, "Quiet hours").onclick();
+  assert.equal(page.run("page"), "quiet");
+  const choice = (text) => named(page.root, text);
+  assert.equal(choice("22:00 to 7:00").ariaChecked, "true");
+  for (const [text, from, to] of [
+    ["21:00 to 8:00", 1260, 480],
+    ["Midnight to 6:00", 0, 360],
+    ["No quiet hours", 0, 0],
+  ]) {
+    page.calls.length = 0;
+    await choice(text).onclick();
+    assert.deepEqual(
+      page.calls.filter(([name]) => name === "set"),
+      [
+        ["set", "quietFrom", from],
+        ["set", "quietTo", to],
+      ],
+    );
+  }
+  // Only hours do that: none of them rest nothing.
+  assert.match(
+    wordsOf(page.root),
+    /Hours you choose also rest Aether’s other notifications\./,
+  );
+});
+
+test("with no quiet hours chosen, the row doesn't say that no offers come then", async () => {
+  for (const [quietHours, says] of [
+    [[1320, 420], /Quiet hoursNo offers then/],
+    [[0, 0], /Quiet hoursOffers can come at any hour/],
+  ]) {
+    const page = await loadOffers("permissions", { offers: true, quietHours });
+    page.run('go("offers")');
+    await new Promise(setImmediate);
+    assert.match(wordsOf(named(page.root, "Quiet hours")), says);
+  }
 });
 
 test("Privacy and data lets the person turn Claude's watching on and off, only with Claude on Windows", async () => {
@@ -881,7 +1041,8 @@ test("a setting has one home, and none got lost", async () => {
         speechmodel: ["speechModel"],
         speechpause: ["speechPause"],
         ask: ["reviewMode"],
-        permissions: ["slow", "pointerMode"],
+        permissions: ["offers", "slow", "pointerMode"],
+        quiet: ["quietFrom", "quietTo"],
         start: ["show"],
         privacy: ["shareVideo", "searchWeb", "shareControls"],
         instructions: ["preferences"],
@@ -926,7 +1087,7 @@ test("search finds every row on every page, by title and by description", async 
   );
   assert.equal(
     skipped,
-    "main,servers,skills,notes,note,skill,models,claude,speechwords,shortcut,talk,instructions,data,datalist",
+    "main,quiet,servers,skills,notes,note,skill,models,claude,speechwords,shortcut,talk,instructions,data,datalist",
   );
 });
 

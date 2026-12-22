@@ -337,7 +337,7 @@ test("start-up and the bar tell the person about the stop keys", () => {
   const show = source.slice(source.indexOf("async function show("));
   assert.match(
     show.slice(0, show.indexOf("\n}\n")),
-    /if \(!\(opened && tellStop\(\)\)\) tellNews\(\);/,
+    /if \(!offer && !\(opened && tellStop\(\)\)\) tellNews\(\);/,
   );
   // Every start of the stop is followed by a check of what it got.
   const starts = source.match(/emergency\.start\([^)]*\);\n\s*(\S+)/g) || [];
@@ -399,6 +399,8 @@ function opening(emergency, { visible, waylandOnly = false, target } = {}) {
     loadStartApps() {},
     // D40: the glass of the open bar. None here.
     behind: null,
+    // Phase 9: nothing is offered.
+    suggestWire: null,
     reviewing: () => false,
     ui: (name) => sent.push(name),
     problems: [],

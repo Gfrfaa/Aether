@@ -145,21 +145,7 @@ Approve: yes / no / change
 
 ## Suggestions
 
-### A suggestion
-
-`pill-suggestion` · Off until the person turns a kind on.
-
-![](../../design/screens/pill-suggestion.jpg)
-
-Approve: yes / no / change
-
-### Choosing suggestions
-
-`pill-suggestion-kinds` · Each kind has its own switch, all off at first.
-
-![](../../design/screens/pill-suggestion-kinds.jpg)
-
-Approve: yes / no / change
+Replaced: these two screens are gone. The offers’ screens start with `offer-` and `set-offers` ([SCREENS.md](../../design/SCREENS.md), DECISIONS D81).
 
 ## The Device sheet and playbooks
 

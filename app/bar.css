@@ -282,6 +282,45 @@
   position: absolute;
   z-index: 3;
 }
+/* The amber itself: on glass --color-warn is a colour for words. */
+:root {
+  --offer-warn: var(--color-warn);
+}
+/* Something to offer (PROACT-8): a still dot, 10 across and 4 inside the glass,
+   because Windows cuts off what is outside the round window. A warning has a
+   mark in it, so colour is never the only sign. Its colours don't follow the
+   glass: nobody knows what is behind the orb. */
+.windows.orb #orb[data-offer]::after {
+  background: var(--color-iris-deep);
+  border-radius: 50%;
+  bottom: 7px;
+  box-shadow:
+    0 0 0 1.5px var(--color-white),
+    0 0 0 2.5px var(--color-smoke-solid);
+  content: "";
+  forced-color-adjust: none;
+  height: 10px;
+  position: absolute;
+  right: 7px;
+  width: 10px;
+}
+.windows.orb #orb[data-offer="warn"]::after {
+  background:
+    linear-gradient(
+        var(--color-smoke-solid) 0 4px,
+        transparent 4px 5px,
+        var(--color-smoke-solid) 5px
+      )
+      center / 2px 7px no-repeat,
+    var(--offer-warn);
+}
+/* Its line (PROACT-8): a click anywhere on it opens the card. */
+.windows.peeks #command {
+  cursor: pointer;
+}
+.windows.peeks #bead {
+  -webkit-app-region: no-drag;
+}
 /* Opening: the glass widens, the words arrive, the last button comes last. */
 @keyframes arrive {
   from {
@@ -372,6 +411,38 @@
 }
 .windows .replyHead .sh {
   flex: 1;
+}
+/* What the person had asked for, on the card of a paused task. */
+.windows .quote {
+  background: var(--color-well);
+  border-radius: var(--radius-tile);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+  margin-bottom: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+}
+.windows .quote p {
+  -webkit-box-orient: vertical;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+/* The card of an offer: the answer that does something takes the room its words
+   need. */
+.windows .say + .say {
+  margin-top: var(--space-2);
+}
+.windows .ask {
+  margin-top: var(--space-2);
+}
+.windows .say + .ask {
+  margin-top: var(--space-4);
+}
+.windows .ask .btn {
+  flex: none;
+}
+.windows .ask .pri {
+  flex: 1 0 auto;
 }
 /* The small line under a problem: near its text, clear of the buttons. */
 .windows #sheet .sp2:has(+ .tip:not([hidden])) {

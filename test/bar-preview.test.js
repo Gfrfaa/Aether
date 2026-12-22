@@ -1995,3 +1995,325 @@ test("Space goes into a field of its own, such as the Settings search", async ()
   await press(field(false));
   assert.equal(prevented, 1);
 });
+
+// Offers (PROACT-8, PROACT-3): the line, the dot on the orb and the card.
+const offered = (more = {}) => ({
+  id: "sug-1",
+  show: "line",
+  warn: false,
+  line: "Time for your usual steps?",
+  title: "Run Save notes now?",
+  body: ["Each step still asks you first."],
+  why: "Why: it ran around this time on 3 days.",
+  accept: "Run it",
+  ...more,
+});
+const real = { isTrusted: true };
+async function restingBar(options = {}) {
+  const bar = loadBar({ windows: true, ...options });
+  await bar.ui("rest", true);
+  return bar;
+}
+
+test("an offer's line opens the orb without the keyboard for 8 seconds, then a dot stays", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
+  let now = 0;
+  const { get, ui, held, sent, focused } = await restingBar({
+    now: () => now,
+  });
+  assert.equal(get("orb").dataset.offer, undefined);
+  await ui("suggest", offered());
+  // It holds the bar, but it isn't live: a hidden orb stays away.
+  assert.deepEqual(held.at(-1), [true, false]);
+  await ui("rest", false);
+  assert.equal(get("words").textContent, "Time for your usual steps?");
+  assert.equal(get("words").hidden, false);
+  assert.equal(get("peek").hidden, false);
+  for (const id of ["prompt", "go", "gear", "chat", "stop", "signal"])
+    assert.equal(get(id).hidden, true, id);
+  assert.notEqual(focused(), get("prompt"));
+  assert.equal(get("live").textContent, "Time for your usual steps?");
+  // Its time is over: nothing holds the bar any more, but the line stays drawn
+  // until the orb is back. The full bar never shows in between.
+  t.mock.timers.tick(8000);
+  now = 8000;
+  assert.deepEqual(held.at(-1), [false, false]);
+  const stays = () => {
+    assert.equal(get("words").textContent, "Time for your usual steps?");
+    assert.equal(get("peek").hidden, false);
+    for (const id of ["prompt", "go", "gear", "chat"])
+      assert.equal(get(id).hidden, true, id);
+  };
+  stays();
+  get("command").onclick(real);
+  assert.deepEqual(sent.splice(0), [["offer", "open", "sug-1"]]);
+  await ui("rest", true);
+  assert.equal(get("orb").dataset.offer, "on");
+  assert.equal(get("peek").hidden, true);
+  // Nothing was sent, and the dot goes with the offer.
+  assert.deepEqual(sent, []);
+  await ui("suggest", null);
+  assert.equal(get("orb").dataset.offer, undefined);
+});
+
+test("the line stays longer only while the pointer has really moved on it", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout", "setInterval"] });
+  const at = (screenX) => ({ screenX, screenY: 20 });
+  for (const moved of [false, true]) {
+    const { get, ui, held } = await restingBar();
+    await ui("suggest", offered());
+    await ui("rest", false);
+    // It opened under a pointer that lies still: Windows says that it is there.
+    get("bar").onmouseenter(at(850));
+    get("bar").onmousemove(at(850));
+    if (moved) get("bar").onmousemove(at(853));
+    t.mock.timers.tick(20000);
+    assert.deepEqual(held.at(-1), [moved, false]);
+    get("bar").onmouseleave();
+    assert.deepEqual(held.at(-1), [false, false]);
+    // Not the full bar, here either.
+    assert.equal(get("peek").hidden, false);
+    assert.equal(get("go").hidden, true);
+  }
+});
+
+test("main takes the line away: no full bar in between, unless the person opens it", async () => {
+  const bar = await restingBar();
+  const { get, ui, held } = bar;
+  // Only the line, or the whole offer (switched off meanwhile).
+  for (const [end, left] of [
+    ["rest", offered({ show: null })],
+    ["focus", offered({ show: null })],
+    ["rest", null],
+  ]) {
+    await ui("suggest", offered());
+    await ui("rest", false);
+    await ui("suggest", left);
+    assert.deepEqual(held.at(-1), [false, false]);
+    assert.equal(get("peek").hidden, false);
+    assert.equal(get("go").hidden, true);
+    await ui(end, end === "rest" ? true : undefined);
+    assert.equal(get("peek").hidden, true, end);
+    if (end === "focus") assert.equal(get("go").hidden, false);
+    await ui("rest", true);
+    assert.equal(get("orb").dataset.offer, left ? "on" : undefined);
+  }
+  assert.deepEqual(bar.sent, []);
+});
+
+test("a click on the line in its first half second was meant for another app", async () => {
+  let now = 1000;
+  const { get, ui, sent } = await restingBar({ now: () => now });
+  await ui("suggest", offered());
+  now += 200;
+  await ui("rest", false);
+  now += 499;
+  get("command").onclick(real);
+  assert.deepEqual(sent, []);
+  now += 1;
+  get("command").onclick(real);
+  assert.deepEqual(sent, [["offer", "open", "sug-1"]]);
+});
+
+test("Enter in the empty field does nothing while the card is open", async () => {
+  const { get, ui, key, sent } = await restingBar();
+  await ui("suggest", offered({ show: "card" }));
+  await ui("rest", false);
+  let stopped = 0;
+  const enter = (target) =>
+    key({ key: "Enter", target, preventDefault: () => stopped++ });
+  enter(get("prompt"));
+  assert.equal(stopped, 1);
+  // The microphone button, and a request that is typed, work as always.
+  enter(get("go"));
+  get("prompt").value = "scroll down";
+  enter(get("prompt"));
+  assert.equal(stopped, 1);
+  assert.equal(get("sheet").dataset.kind, "suggest");
+  get("prompt").value = "";
+  await ui("suggest", null);
+  enter(get("prompt"));
+  assert.equal(stopped, 1);
+  assert.deepEqual(sent, []);
+});
+
+test("one Escape closes the card and the bar", async () => {
+  const { ui, key, sent, get, held } = await restingBar();
+  await ui("suggest", offered({ show: "card" }));
+  await ui("rest", false);
+  await key({ key: "Escape" });
+  assert.deepEqual(sent, [["offer", "left", "sug-1"], ["hide"]]);
+  assert.equal(get("sheet").hidden, true);
+  assert.deepEqual(held.at(-1), [false, false]);
+});
+
+test("the card shows the person's own words where there are any, as plain text", async () => {
+  const { ui, text, get } = await restingBar();
+  const quote = "Rename <b>the photos</b>";
+  await ui("suggest", offered({ show: "card", quote }));
+  await ui("rest", false);
+  assert.ok(text("sheet").includes(quote));
+  assert.ok(get("live").textContent.includes(quote));
+});
+
+test("a warning has its sign in the line and on the dot", async () => {
+  const { get, ui } = await restingBar();
+  await ui("suggest", offered({ warn: true }));
+  await ui("rest", false);
+  assert.equal(get("signal").hidden, false);
+  assert.equal(get("signal").dataset.icon, "warning");
+  assert.equal(get("orb").dataset.offer, "warn");
+});
+
+test("the line gives way at once to anything else", async () => {
+  for (const other of [
+    (bar) => bar.ui("busy", true),
+    (bar) => bar.ui("status", "Clicking"),
+    (bar) => bar.ui("end", { kind: "note", text: "Something else" }),
+    (bar) => bar.ui("end", { kind: "paused", text: "Paused" }),
+    (bar) => bar.ui("tasks", { open: true }),
+    (bar) => bar.ui("suggest", offered({ show: null })),
+    (bar) => {
+      bar.get("prompt").value = "a";
+      bar.get("prompt").oninput();
+    },
+  ]) {
+    const bar = await restingBar();
+    await bar.ui("suggest", offered());
+    await bar.ui("rest", false);
+    assert.equal(bar.get("peek").hidden, false);
+    await other(bar);
+    // `suggest` is main's own: the page has nothing to tell it.
+    const mine = String(other).includes('"suggest"');
+    if (mine) await bar.ui("focus");
+    assert.deepEqual(
+      bar.sent.filter(([name]) => name === "offer"),
+      mine ? [] : [["offer", "left", "sug-1"]],
+      String(other),
+    );
+    assert.equal(bar.get("peek").hidden, true, String(other));
+    assert.notEqual(
+      bar.get("words").textContent,
+      "Time for your usual steps?",
+      String(other),
+    );
+  }
+});
+
+test("a click on the line or the orb only opens the card; without an offer the orb opens the bar", async () => {
+  let now = 0;
+  const { get, ui, sent } = await restingBar({ now: () => (now += 500) });
+  get("orb").onclick(real);
+  assert.deepEqual(sent.splice(0), [["open"]]);
+  await ui("suggest", offered());
+  get("orb").onclick({ isTrusted: false });
+  assert.deepEqual(sent, []);
+  get("orb").onclick(real);
+  await ui("rest", false);
+  get("command").onclick({});
+  get("command").onclick(real);
+  assert.deepEqual(sent, [
+    ["offer", "open", "sug-1"],
+    ["offer", "open", "sug-1"],
+  ]);
+});
+
+test("the card: what, why and three answers, dead for half a second and for scripts", async () => {
+  let now = 1000;
+  const { get, ui, sent, text, buttons, held } = await restingBar({
+    now: () => now,
+  });
+  const open = async () => {
+    await ui("suggest", offered({ show: "card" }));
+    await ui("rest", false);
+    sent.length = 0;
+  };
+  await open();
+  assert.equal(
+    text("sheet").replace("close", ""),
+    "Run Save notes now?Each step still asks you first.Why: it ran around this time on 3 days.NeverNot nowRun it",
+  );
+  // The bar stays open for it, and the field is there for something else.
+  assert.deepEqual(held.at(-1), [true, true]);
+  assert.equal(get("prompt").hidden, false);
+  now += 499;
+  for (const button of buttons()) button.onclick(real);
+  now += 1;
+  for (const button of buttons()) button.onclick({ isTrusted: false });
+  assert.deepEqual(sent, []);
+  for (const [i, act] of ["never", "later", "do"].entries()) {
+    await open();
+    now += 500;
+    const button = buttons()[i];
+    button.onclick(real);
+    button.onclick(real);
+    assert.deepEqual(sent, [["offer", act, "sug-1"]]);
+    assert.equal(get("sheet").hidden, true);
+  }
+  // The cross is Not now.
+  await open();
+  now += 500;
+  get("sheet").children[0].children[1].onclick(real);
+  assert.deepEqual(sent, [["offer", "later", "sug-1"]]);
+});
+
+test("the first question has two answers and no Never", async () => {
+  const { ui, buttons, text } = await restingBar();
+  await ui(
+    "suggest",
+    offered({
+      show: "card",
+      why: undefined,
+      no: "No thanks",
+      accept: "Yes, please",
+    }),
+  );
+  assert.equal(buttons().length, 2);
+  assert.match(text("sheet"), /No thanksYes, please$/);
+});
+
+test("a card that goes for something else says that it was left, before that begins", async () => {
+  for (const [other, then] of [
+    [
+      (bar) => {
+        bar.get("prompt").value = "scroll down";
+        return bar.submit();
+      },
+      ["command", "scroll down"],
+    ],
+    [(bar) => bar.key({ key: "Escape" })],
+    [(bar) => bar.ui("status", "Clicking")],
+    [(bar) => bar.ui("tasks", { open: true })],
+    [(bar) => bar.ui("listen")],
+  ]) {
+    const bar = await restingBar();
+    await bar.ui("suggest", offered({ show: "card" }));
+    await bar.ui("rest", false);
+    bar.sent.length = 0;
+    await other(bar);
+    assert.deepEqual(
+      bar.sent.filter(([name]) => ["offer", "command"].includes(name)),
+      [["offer", "left", "sug-1"], then].filter(Boolean),
+      String(other),
+    );
+    assert.notEqual(bar.get("sheet").dataset.kind, "suggest");
+  }
+  // Main took it away: there is nothing to say.
+  const bar = await restingBar();
+  await bar.ui("suggest", offered({ show: "card" }));
+  await bar.ui("suggest", null);
+  assert.deepEqual(bar.sent, []);
+  assert.equal(bar.get("sheet").hidden, true);
+});
+
+test("the card is no answer, no problem and no news: those are never covered by an offer", async () => {
+  const { ui, get, text } = await restingBar();
+  await ui("rest", false);
+  await ui("end", {
+    kind: "notice",
+    notice: { title: "Not sent", text: "Try again." },
+  });
+  await ui("suggest", offered());
+  assert.equal(get("peek").hidden, true);
+  assert.match(text("sheet"), /^Not sent/);
+});

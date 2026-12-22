@@ -2,7 +2,7 @@
 
 # Every screen
 
-322 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+345 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
@@ -10,9 +10,10 @@
 - [Practice](#practice) (5)
 - [The bar](#the-bar) (12)
 - [The refresh](#the-refresh) (31)
+- [Offers](#offers) (25)
 - [The chat](#the-chat) (30)
 - [The chat later](#the-chat-later) (14)
-- [The Windows pill](#the-windows-pill) (75)
+- [The Windows pill](#the-windows-pill) (73)
 - [Asking first](#asking-first) (39)
 - [On screen marks](#on-screen-marks) (4)
 - [Settings](#settings) (52)
@@ -494,6 +495,158 @@
 `set-notes-about-off` · Windows · Your words stay on this PC, and the lines say what Claude no longer gets.
 
 <img src="screens/set-notes-about-off.jpg" width="500" alt="My notes, switched off" />
+
+## Offers
+
+### The first question
+
+`offer-hello` · Windows · Opens from the line or the dot, by a click. Off until the person says yes; nothing is read or kept before that. No thanks and the cross both leave it off and it is never asked again: the switch stays in Settings, Permissions. The words name what a yes covers, so a new kind of offer is added here first.
+
+<img src="screens/offer-hello.jpg" width="500" alt="The first question" />
+
+### The first question arrives
+
+`offer-hello-line` · Windows · Five minutes after the start, under the same holds. The big card never opens by itself. Without an answer the line comes again on two more days, then never.
+
+<img src="screens/offer-hello-line.jpg" width="500" alt="The first question arrives" />
+
+### An offer arrives
+
+`offer-peek` · Windows · The orb opens to one line for 8 seconds. No sound, no keyboard, no Windows notification. The line never holds the person’s own words or names. A click on it only opens the card, and one in the first half second does nothing. It waits only for a pointer that was moved onto it, and stays drawn until the orb is back.
+
+<img src="screens/offer-peek.jpg" width="500" alt="An offer arrives" />
+
+### A warning arrives
+
+`offer-peek-warn` · Windows · The same line with the amber sign.
+
+<img src="screens/offer-peek-warn.jpg" width="500" alt="A warning arrives" />
+
+### Still waiting
+
+`offer-orb` · Windows · After the line, the orb keeps a small still dot until the offer is answered or no longer true. It costs no timer and no animation. The large copy is a close-up.
+
+<img src="screens/offer-orb.jpg" width="500" alt="Still waiting" />
+
+### A warning is waiting
+
+`offer-orb-warn` · Windows · Amber with a mark in it, so the colour isn’t the only sign. Here on a bright desktop.
+
+<img src="screens/offer-orb-warn.jpg" width="500" alt="A warning is waiting" />
+
+### A next step
+
+`offer-next` · Windows · Claude’s limit is over and the last request is still kept in memory. Try again sends the same words again, as the bar’s own Try again does. Only after the click does anything go to Claude.
+
+<img src="screens/offer-next.jpg" width="500" alt="A next step" />
+
+### A paused task
+
+`offer-paused` · Windows · Offered an hour after a pause, only while Aether still has the words of the task, so not after a restart. Their own words are on the card, two lines at most, and never in the line. Carry on is the button the bar already has: Aether looks at the screen again first and asks as usual.
+
+<img src="screens/offer-paused.jpg" width="500" alt="A paused task" />
+
+### A check that didn’t run
+
+`offer-missed` · Windows · A schedule that failed, was missed or waits for the person. Run it now is the same as Run now in the task list.
+
+<img src="screens/offer-missed.jpg" width="500" alt="A check that didn’t run" />
+
+### The morning brief
+
+`offer-brief` · Windows · Once a day, after the quiet hours and before 14:00, and only with something to say. Built on this PC from Aether’s own lists. Plan my day opens the chat with these lines in the box; nothing goes to Claude until Send.
+
+<img src="screens/offer-brief.jpg" width="500" alt="The morning brief" />
+
+### Plan my day
+
+`offer-brief-chat` · Windows · The chat with the brief’s own lines in the box. The person reads, changes and sends them, or closes the window and nothing was sent.
+
+<img src="screens/offer-brief-chat.jpg" width="500" alt="Plan my day" />
+
+### Low battery
+
+`offer-battery` · Windows · Once per discharge, at 20%. Windows has no way for an app to turn on Energy saver, so the button opens Windows’ own page with the switch. It goes away by itself when the charger is plugged in.
+
+<img src="screens/offer-battery.jpg" width="500" alt="Low battery" />
+
+### Almost full
+
+`offer-disk` · Windows · Under 10 GB free on the Windows drive. Free up space opens the question window with the whole list first. Not now rests three days.
+
+<img src="screens/offer-disk.jpg" width="500" alt="Almost full" />
+
+### A habit, spotted
+
+`offer-spot` · Windows · The same words on three different days at about the same time. Until the click Aether keeps only a code of them, never the words. Yes keeps the words on this PC, protected with Windows.
+
+<img src="screens/offer-spot.jpg" width="500" alt="A habit, spotted" />
+
+### The usual
+
+`offer-habit` · Windows · Only for a habit the person said yes to, on its usual days, within 45 minutes and not when it was already asked today. Do it sends exactly the words shown, as a request of their own, with every review.
+
+<img src="screens/offer-habit.jpg" width="500" alt="The usual" />
+
+### The usual steps
+
+`offer-usual` · Windows · A saved procedure that ran around this time on three days. Its name is only on the card, never in the line. Run it is the same press as Run in the task list, with every question that has.
+
+<img src="screens/offer-usual.jpg" width="500" alt="The usual steps" />
+
+### The same steps again
+
+`offer-steps` · Windows · The same steps three times in 30 days. Show how says what to type; a recording only starts from the person’s own words.
+
+<img src="screens/offer-steps.jpg" width="500" alt="The same steps again" />
+
+### After Never
+
+`offer-never` · Windows · One line, then the orb. That offer never comes back; Settings lists it with Allow again.
+
+<img src="screens/offer-never.jpg" width="500" alt="After Never" />
+
+### Too late
+
+`offer-over` · Windows · What an offer was about can change while the card is open. The button then does nothing and says so.
+
+<img src="screens/offer-over.jpg" width="500" alt="Too late" />
+
+### Solid and still
+
+`offer-solid` · Windows · Transparency off, or high contrast, with Windows animations off: solid surfaces, and the line and the card are just there.
+
+<img src="screens/offer-solid.jpg" width="500" alt="Solid and still" />
+
+### The one switch
+
+`set-offers` · Windows · In Permissions, because it is something Aether may do. Off is the start.
+
+<img src="screens/set-offers.jpg" width="500" alt="The one switch" />
+
+### Switched off
+
+`set-offers-off` · Windows · Everything about offers stops and the row under it goes. Words of habits are deleted; Never answers are kept.
+
+<img src="screens/set-offers-off.jpg" width="500" alt="Switched off" />
+
+### Offers
+
+`set-offers-page` · Windows · Why an offer was last held back, when offers rest, and what the person said yes and Never to.
+
+<img src="screens/set-offers-page.jpg" width="500" alt="Offers" />
+
+### A damaged list
+
+`set-offers-lost` · Windows · Aether keeps every Never in its own file. If that is damaged it starts empty, offers nothing until the next day, and says so here with the name of the kept copy.
+
+<img src="screens/set-offers-lost.jpg" width="500" alt="A damaged list" />
+
+### Quiet hours
+
+`set-offers-quiet` · Windows · Four choices and no clock to set.
+
+<img src="screens/set-offers-quiet.jpg" width="500" alt="Quiet hours" />
 
 ## The chat
 
@@ -1010,18 +1163,6 @@
 `pill-procedure-versions` · Windows · Every Save and every Restore keeps the procedure as it was, up to ten versions. Restore brings one back as the newest version; the one it replaced is kept too. A run started before an edit stops at its next step.
 
 <img src="screens/pill-procedure-versions.jpg" width="500" alt="Versions" />
-
-### A suggestion
-
-`pill-suggestion` · Windows · Off until the person turns a kind on. A suggestion is Aether’s own sentence and why it appeared, from its own task history only; the toast says only that there is one, and clicking it opens this list. Do it starts the person’s own request with every review; Not now waits a day; Never is kept. On failure (the task can’t be carried on any more) the bar says nothing ran.
-
-<img src="screens/pill-suggestion.jpg" width="500" alt="A suggestion" />
-
-### Choosing suggestions
-
-`pill-suggestion-kinds` · Windows · Each kind has its own switch, all off at first. The two about learned procedures only say how to run one: “run” and its name, or Run beside it. The history lists every suggestion answered and the choice. Nothing here is a setting a model, a screen or a file can change.
-
-<img src="screens/pill-suggestion-kinds.jpg" width="500" alt="Choosing suggestions" />
 
 ### Device
 

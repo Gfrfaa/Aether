@@ -65,6 +65,25 @@ test("the bar cannot impersonate the approval panel or change IPC direction", ()
   ]);
 });
 
+test("an offer's answer is one act and an id, nothing else (PROACT-3)", () => {
+  const { sky, calls } = bar();
+  for (const bad of [
+    ["accept", "sug-1"],
+    ["open"],
+    ["open", 1],
+    ["do", "x".repeat(65)],
+    ["do", "sug-1", true],
+    [["do"], "sug-1"],
+  ])
+    sky.send("offer", ...bad);
+  sky.invoke("offers", "view");
+  assert.deepEqual(calls, []);
+  for (const act of ["open", "do", "later", "never", "left"])
+    sky.send("offer", act, "sug-1");
+  assert.equal(calls.length, 5);
+  assert.deepEqual(calls[0], ["send", "offer", "open", "sug-1"]);
+});
+
 test("the bar receives UI data without the privileged Electron event", () => {
   const { sky, calls } = bar();
   let received;

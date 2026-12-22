@@ -255,6 +255,9 @@ const messages = Object.freeze({
     "error",
   ]),
   offer: null,
+  // What Aether offers by itself (Phase 9, PROACT-8): its line, its card or the
+  // dot on the orb, or null for nothing.
+  suggest: null,
   update: null,
   reset: Object.freeze(["idle", "completed", "paused", "error"]),
   release: null,

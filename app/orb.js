@@ -15,6 +15,7 @@ class Orb {
   // parked()       the bar only stepped aside for a picture or a click
   // keyboardBack() gives the keyboard back to the app that had it
   // opened(), rested()  after each change
+  // gone()         the person sent it away
   constructor(deps) {
     Object.assign(this, deps);
     this.resting = false;
@@ -94,6 +95,7 @@ class Orb {
     if (!this.resting) this.rest();
     this.sent = true;
     this.refresh();
+    this.gone?.();
   }
   // Becomes the bar again. The caller shows the window and focuses it.
   unrest() {

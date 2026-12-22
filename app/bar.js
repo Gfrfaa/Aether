@@ -7,6 +7,7 @@ $("screenActive").append(draw("screen"));
 $("go").append(draw("mic"));
 $("stop").append(draw("stop"));
 $("chat").append(draw("chat"));
+$("peek").append(draw("go"));
 
 let prefs,
   // What the bar is doing. Only the main process changes it, except for a
@@ -164,6 +165,12 @@ const hintShown = () => !!hint && !input.value;
 // How wide the capsule is on Windows. The card hangs under it, 352 wide.
 function pillWidth() {
   if (resting) return 36;
+  // The bead, the button and the space round them, then a warning's sign.
+  if (peek)
+    return Math.min(
+      400,
+      Math.max(320, textWidth(help.line) + 98 + (help.warn ? 24 : 0)),
+    );
   if (mode === "idle" && hintShown())
     return Math.min(400, Math.max(320, hintWidth(hint)));
   const most = card.open() ? card.width : 400;
@@ -305,7 +312,12 @@ function sayHeld() {
     !!watching ||
     !!autoView;
   const held =
-    live || !!input.value || !$("settings").hidden || mode !== "idle" || !!hint;
+    live ||
+    peekHolds ||
+    !!input.value ||
+    !$("settings").hidden ||
+    mode !== "idle" ||
+    !!hint;
   const said = held + "/" + live;
   if (said === heldSaid) return;
   heldSaid = said;
@@ -318,13 +330,155 @@ function rest(on) {
   if (resting === on) return;
   resting = on;
   over = false;
+  if (on) endPeek();
+  peekAt = performance.now();
   clearTimeout(arriving);
   panel.classList.toggle("opening", !on);
   if (!on)
     arriving = setTimeout(() => panel.classList.toggle("opening", false), 600);
   refresh();
 }
-$("orb").onclick = () => sky.send("open");
+$("orb").onclick = (event) => {
+  if (!help) return sky.send("open");
+  if (event?.isTrusted === true) sky.send("offer", "open", help.id);
+};
+// What Aether offers by itself (Phase 9, PROACT-8). Main sends the words and
+// what to show: the line for 8 seconds, the card after a click, or only the dot
+// on the orb. The page names the offer and an answer, and only for a real click
+// or key press. The line gives way to anything else, and its end answers
+// nothing. When its time is over it no longer holds the bar, but it stays drawn
+// until the orb is back: the full bar has its microphone where the line has its
+// arrow.
+const peekMs = 8000;
+// As in app/suggest.js: a card this new takes no answer, and a click on a line
+// this new was meant for the app under it.
+const settleMs = 500;
+let help = null,
+  peek = false,
+  peekHolds = false,
+  peekLate = false,
+  peekGone = false,
+  peekTimer,
+  peekAt = 0,
+  pointerAt,
+  pointerMoved = false,
+  helpAt = 0;
+const canPeek = () =>
+  mode === "idle" &&
+  !voice &&
+  !busy &&
+  starting === undefined &&
+  !presentation?.canStop &&
+  !card.open() &&
+  !hint &&
+  !input.value;
+function peekDone() {
+  clearTimeout(peekTimer);
+  peekHolds = peekLate = false;
+}
+function endPeek() {
+  peekDone();
+  if (peekGone) help = null;
+  peek = peekGone = false;
+}
+function helpShown(view) {
+  // Main took only the line away, or the whole offer. The orb comes next.
+  const leaves = peek && !view?.show && (!view || view.id === help.id);
+  if (leaves && !view) {
+    peekDone();
+    peekGone = true;
+    return refresh();
+  }
+  endPeek();
+  // Main took it away, so there is nothing to tell it.
+  if ($("sheet").dataset.kind === "suggest") {
+    $("sheet").dataset.kind = "";
+    closeSheet();
+  }
+  help = typeof view?.id === "string" ? view : null;
+  if (help?.show === "card") return helpCard();
+  peekHolds = help?.show === "line";
+  peek = leaves || peekHolds;
+  if (peekHolds) {
+    peekAt = performance.now();
+    pointerAt = undefined;
+    pointerMoved = false;
+    peekTimer = setTimeout(() => {
+      // Under a pointer that came to it, it stays until that leaves.
+      if (over && pointerMoved) return void (peekLate = true);
+      peekDone();
+      refresh();
+    }, peekMs);
+  }
+  refresh();
+}
+// A line that opens under a pointer that lies still gets its events too. Only a
+// place that changes is the person's.
+function pointed(event) {
+  if (!peek || !event) return;
+  const at = event.screenX + " " + event.screenY;
+  pointerAt ??= at;
+  if (at !== pointerAt) pointerMoved = true;
+}
+$("command").onclick = (event) => {
+  if (
+    peek &&
+    !resting &&
+    event?.isTrusted === true &&
+    performance.now() - peekAt >= settleMs
+  )
+    sky.send("offer", "open", help.id);
+};
+function helpCard() {
+  const { id, title, quote, body, why, no } = help;
+  const answer = (act) => (event) => {
+    if (
+      event?.isTrusted !== true ||
+      $("sheet").dataset.kind !== "suggest" ||
+      performance.now() - helpAt < settleMs
+    )
+      return;
+    $("sheet").dataset.kind = "";
+    closeSheet();
+    refresh();
+    sky.send("offer", act, id);
+  };
+  openSheet(
+    "suggest",
+    h(
+      ".replyHead",
+      null,
+      h("b.sh", { role: "heading", "aria-level": "1", dir: "auto" }, title),
+      h(
+        "button.rnd",
+        {
+          type: "button",
+          "aria-label": tr("Close"),
+          onclick: answer("later"),
+        },
+        draw("close"),
+      ),
+    ),
+    quote && h(".quote", { dir: "auto" }, h("p", null, quote)),
+    ...body.map((text) => h("p.say", null, text)),
+    why && h("p.tip", null, why),
+    h(
+      ".two.ask",
+      null,
+      !no && btn("sec", tr("Never"), answer("never")),
+      btn("sec", no || tr("Not now"), answer("later")),
+      btn("pri", help.accept, answer("do")),
+    ),
+  );
+  helpAt = performance.now();
+  announce([title, quote, ...body, why].filter(Boolean).join(" "));
+}
+// The card goes because something else comes.
+function leaveHelp() {
+  if ($("sheet").dataset.kind !== "suggest") return;
+  $("sheet").dataset.kind = "";
+  sky.send("offer", "left", help.id);
+}
 // The ring is drawn again only when it says something else.
 let ringed = "";
 // What Aether says while it waits for a window, and Carry on goes on in it
@@ -347,13 +501,18 @@ let editing = false,
 function refresh() {
   const typed = !!input.value.trim();
   const windows = onWindows();
-  const state = windows ? pillState() : mode;
+  if (peek && !canPeek()) {
+    endPeek();
+    if (help) sky.send("offer", "left", help.id);
+  }
+  const peeks = peek && !resting;
+  const state = peeks ? "idle" : windows ? pillState() : mode;
   const recording = mode === "recording";
   const replyOpen = !$("sheet").hidden && $("sheet").dataset.kind === "reply";
   const listening = state === "listening" && (!windows || !replyOpen);
   const working = workingNow(state);
   if (!working) preparingInput = false;
-  const label = windows ? pillLabel(state) : said;
+  const label = peeks ? help.line : windows ? pillLabel(state) : said;
   const done = mode === "done" && (!windows || state === "completed");
   // While Claude watches, who gets the pictures needs the room.
   const draft =
@@ -365,11 +524,12 @@ function refresh() {
     sky.send("editing", draft);
   }
   const idle = windows
-    ? state === "idle" ||
-      state === "error" ||
-      state === "paused" ||
-      (state === "completed" && !done) ||
-      (replyOpen && state === "listening")
+    ? !peeks &&
+      (state === "idle" ||
+        state === "error" ||
+        state === "paused" ||
+        (state === "completed" && !done) ||
+        (replyOpen && state === "listening"))
     : mode === "idle";
   const running =
     voice ||
@@ -384,7 +544,17 @@ function refresh() {
   panel.classList.toggle("orb", windows && resting);
   $("orb").hidden = !(windows && resting);
   const opens = (prefs?.shortcutKeys || []).join(" + ");
-  $("orb").title = tr("Ask Aether") + (opens ? " (" + opens + ")" : "");
+  $("orb").title = help
+    ? tr("Aether has an offer. Click to see it")
+    : tr("Ask Aether") + (opens ? " (" + opens + ")" : "");
+  $("orb").setAttribute(
+    "aria-label",
+    tr(help ? "Ask Aether. One offer waiting" : "Ask Aether"),
+  );
+  if (help) $("orb").dataset.offer = help.warn ? "warn" : "on";
+  else delete $("orb").dataset.offer;
+  panel.classList.toggle("peeks", peeks);
+  $("peek").hidden = !peeks;
   panel.classList.toggle(
     "wide",
     idle && (over || typed || !$("settings").hidden),
@@ -428,12 +598,14 @@ function refresh() {
         ? tr("{now} of {total}", { now, total })
         : tr("Step {now}", { now });
     drawRing(!working ? "" : total ? now + "/" + total : "turns", now, total);
-    const glyph = {
-      awaitingApproval: "waiting",
-      paused: "warning",
-      error: "warning",
-      speaking: "speaker",
-    }[state];
+    const glyph = peeks
+      ? help.warn && "warning"
+      : {
+          awaitingApproval: "waiting",
+          paused: "warning",
+          error: "warning",
+          speaking: "speaker",
+        }[state];
     $("signal").hidden = !glyph;
     if (glyph && $("signal").dataset.icon !== glyph) {
       $("signal").replaceChildren(draw(glyph));
@@ -494,12 +666,14 @@ function show(next, text = "") {
 }
 function closeSheet() {
   leaveDevice();
+  leaveHelp();
   $("sheet").hidden = true;
   $("sheet").dataset.kind = "";
   $("sheet").replaceChildren();
 }
 function openSheet(kind, ...nodes) {
   if (kind !== "device") leaveDevice();
+  if (kind !== "suggest") leaveHelp();
   if (!$("settings").hidden) closeSettings();
   if (onWindows()) setRoom();
   $("sheet").replaceChildren(...nodes.filter(Boolean));
@@ -652,7 +826,7 @@ function taskSheet(view) {
   // same action for the same task, never the button at the old position.
   let match;
   // `trusted`: only a real click or key press sends it, never a script's
-  // synthetic event (the suggestion buttons, Phase 9).
+  // synthetic event.
   const action = (label, name, id, trusted = false) => {
     const button = btn("sec", label, (event) => {
       if (trusted && event?.isTrusted !== true) return;
@@ -677,24 +851,6 @@ function taskSheet(view) {
     );
   };
   const sections = [];
-  // Suggestions (Phase 9): Aether's own sentences, why each appeared, and
-  // the person's choice. "Do it" names a suggestion only; main starts it as
-  // the person's own request, with every review it always has.
-  const suggest =
-    view.suggest && typeof view.suggest === "object" ? view.suggest : null;
-  const offered = Array.isArray(suggest?.pending) ? suggest.pending : [];
-  if (offered.length) sections.push(h("p.sp2", null, tr("Suggestions")));
-  for (const item of offered) {
-    if (typeof item?.id !== "string") continue;
-    sections.push(row(String(item.text || ""), String(item.why || ""), null));
-    sections.push(
-      two(
-        action(String(item.accept || tr("Do it")), "sug-do", item.id, true),
-        action(tr("Not now"), "sug-later", item.id, true),
-        action(tr("Never"), "sug-never", item.id, true),
-      ),
-    );
-  }
   // A schedule the person typed, shown back for their Schedule button
   // (Phase 7D). Main sends the words; the buttons only name the proposal.
   const proposal = view.proposal;
@@ -1260,12 +1416,15 @@ function finish({ kind, text, note, notice: problem }) {
   }, 2000);
 }
 
-panel.onmouseenter = () => {
+panel.onmouseenter = (event) => {
   over = true;
+  pointed(event);
   refresh();
 };
+panel.onmousemove = pointed;
 panel.onmouseleave = () => {
   over = false;
+  if (peekLate) peekDone();
   refresh();
 };
 // They ask for something else instead of carrying on. The microphone can still
@@ -1463,8 +1622,9 @@ function holdStart() {
   if (hold && !voice && starting === undefined) hold = null;
   if (!prefs?.talkKeys || hold || voice || busy || starting) return;
   if (mode !== "idle" || input.value.trim() || prefs.wayland) return;
-  if (prefs.voice === false || !$("settings").hidden || !$("sheet").hidden)
-    return;
+  if (prefs.voice === false || !$("settings").hidden) return;
+  // An offer is never in the way of what the person wants to say.
+  if (!$("sheet").hidden && $("sheet").dataset.kind !== "suggest") return;
   const h = (hold = { at: performance.now(), up: false, away: false });
   return beginVoice().then(() => {
     if (!h.up || !voice) return;
@@ -1522,7 +1682,7 @@ let startErrorTimer;
 async function beginVoice(automatic = false) {
   if (starting === version) return;
   clearTimeout(startErrorTimer);
-  if ($("sheet").dataset.kind === "offer") closeSheet();
+  if (["offer", "suggest"].includes($("sheet").dataset.kind)) closeSheet();
   const requested = (starting = version);
   try {
     await startVoice(automatic);
@@ -1684,6 +1844,8 @@ function dismissSheet() {
   if (kind === "offer" && closing) sky.send("next", closing);
   closeSheet();
   refresh();
+  // Nobody asked for an offer's card, so the bar goes with it.
+  if (kind === "suggest") return sky.send("hide");
   if (onWindows() && !input.hidden) input.focus();
 }
 document.onkeyup = (e) => {
@@ -1703,6 +1865,15 @@ document.onkeydown = (e) => {
     if (!e.repeat) holdStart();
     return;
   }
+  // With an offer's card open, Enter in the empty field is meant for the card,
+  // but is no answer to it, and it must not start the microphone instead.
+  if (
+    e.key === "Enter" &&
+    e.target === input &&
+    !input.value.trim() &&
+    $("sheet").dataset.kind === "suggest"
+  )
+    return e.preventDefault();
   if (e.key !== "Escape") {
     // Give the IME a real editing target before it starts composing.
     if (e.key === "Process" || e.key === "Dead") return typeInstead(e);
@@ -1884,6 +2055,10 @@ sky.on("ui", async (name, data) => {
       openSettings(data);
       break;
     case "focus":
+      if (peek) {
+        endPeek();
+        refresh();
+      }
       if ($("settings").hidden) input.focus();
       break;
     case "rest":
@@ -1976,6 +2151,9 @@ sky.on("ui", async (name, data) => {
       // Nothing to offer any more, for example after a rejected update.
       if (!data && $("sheet").dataset.kind === "offer") closeSheet();
       offer(data ?? null);
+      break;
+    case "suggest":
+      helpShown(data);
       break;
     case "update":
       // Progress stays where it is. Closing it doesn't stop the download.

@@ -384,13 +384,27 @@ function createCheckpoints({
     }
     if (entry.released) return true;
     // Only a model's steps are kept: Carry on for the person's own command
-    // or saved workflow runs it again as they asked (main.js).
+    // or saved workflow runs it again as they asked (main.js). A finished run of
+    // a saved procedure leaves its times, for the usual ones (Phase 9).
     const model =
       task.steps.some((step) => !step.own) ||
       (task.step?.started && !task.step.own);
     if (!model && !entry.base) {
       remove(entry.id);
       entry.id = null;
+      if (
+        task.status === "COMPLETED" &&
+        task.parent &&
+        store.get("procedures", task.parent) &&
+        !store.add("tasks", {
+          status: "done",
+          startedAt: task.created,
+          endedAt: Math.max(task.created, now()),
+          steps: task.steps.length,
+          ...placement(task),
+        }).ok
+      )
+        onProblem("history-write");
       return true;
     }
     // The program in front when a step starts. When it can't be told, a
