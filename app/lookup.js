@@ -2,6 +2,7 @@
 // person's own words that ask for one, and the words it may not send.
 // Pure: nothing here searches, and it never reads the screen.
 const { withoutCommandPrefix } = require("./commands");
+const { takeOut } = require("./chat-secrets");
 const { secretValue } = require("./store");
 
 const lookupLimit = 200;
@@ -69,6 +70,7 @@ function looksPrivate(text) {
   let plain = all;
   for (const shape of ordinary) plain = plain.replace(shape, " ");
   return (
+    !!takeOut(all).found ||
     secretShapes.some((shape) => shape.test(all)) ||
     numberShapes.some((shape) => shape.test(plain))
   );

@@ -140,6 +140,8 @@ function createNotes({
     if (!words || /^(?:this|that|it)[.!]*$/i.test(words))
       return { ok: false, reason: "empty", text: say("empty") };
     if (off()) return { ok: false, reason: "disabled", text: say("disabled") };
+    if (takeOut(words).found)
+      return { ok: false, reason: "secret-shaped", text: say("secret-shaped") };
     if (rows().some((n) => n.note.toLowerCase() === words.toLowerCase()))
       return { ok: false, reason: "same", text: say("same") };
     const done = memory.add({ note: words, kind }, OWNER);
@@ -168,7 +170,7 @@ function createNotes({
   }
   // Yes or Save: exactly these words. A fact, so the page can say so.
   const keep = (text) =>
-    typeof text !== "string" || takeOut(text).found
+    typeof text !== "string"
       ? { ok: false, text: say("secret-shaped") }
       : add(text, "fact");
   // No: only a code of the words is kept, so they aren't offered again.
@@ -183,7 +185,9 @@ function createNotes({
     const words = clean(text);
     if (!words) return { ok: false, reason: "empty", text: say("format") };
     if (off()) return { ok: false, reason: "disabled", text: say("disabled") };
-    const done = memory.update(id, { note: words }, OWNER);
+    const done = takeOut(words).found
+      ? { ok: false, reason: "secret-shaped" }
+      : memory.update(id, { note: words }, OWNER);
     if (!done.ok)
       return { ok: false, reason: why(done.reason), text: say(done.reason) };
     return { ok: true, text: tr("Changed to: “{note}”", { note: words }) };
@@ -312,11 +316,11 @@ function createNotes({
       case "forget": {
         const found = find(said.which);
         if (!found.n) return note(tr(findWords[found.reason]));
-        // Asked in the approval window; the answer names the note.
+        // The approval question names the note. The chat keeps only the answer.
         const done = await remove(found.n.id);
         return note(
           done?.ok === true
-            ? tr("Forgot: “{note}”", { note: found.n.note })
+            ? tr("Forgot that note.")
             : (done?.text ?? say("write-failed")),
         );
       }

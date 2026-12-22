@@ -249,18 +249,20 @@ function createChat({
         ? tr("Say in your own words what Aether should do on your PC.")
         : answer.text;
     const text = withoutKeys(said);
-    messages.push({
-      from: "claude",
-      text,
-      at: Date.now(),
-      ...(text === said ? {} : { taken: true }),
-      ...(answer.broken ? { broken: answer.broken } : {}),
-      ...(answer.stopped ? { stopped: true } : {}),
-      ...(answer.cut ? { cut: true } : {}),
-      ...(needs ? { needs } : {}),
-      ...marks(seen),
-      ...answer.found,
-    });
+    messages.push(
+      clean({
+        from: "claude",
+        text,
+        at: Date.now(),
+        ...(text === said ? {} : { taken: true }),
+        ...(answer.broken ? { broken: answer.broken } : {}),
+        ...(answer.stopped ? { stopped: true } : {}),
+        ...(answer.cut ? { cut: true } : {}),
+        ...(needs ? { needs } : {}),
+        ...marks(seen),
+        ...answer.found,
+      }),
+    );
     if (needs && mine.chat === current) {
       if (long) trouble = tooLong();
       else offers("claude", mine);
@@ -453,8 +455,9 @@ function createChat({
     claude
       .request(
         {
-          objective:
-            text && !mixed && text.length <= searchMessage ? text : question,
+          ...(text && !mixed && text.length <= searchMessage
+            ? { objective: text }
+            : {}),
           lookup: question,
           preferences: preferences(),
         },
@@ -568,7 +571,7 @@ function createChat({
     const mine = { chat: current, pc: true, text: "", at: said.at };
     round = mine;
     tasks.add(mine);
-    mine.stop = use({
+    const work = {
       text,
       pastes,
       answer,
@@ -582,7 +585,13 @@ function createChat({
         if (round === mine) push();
       },
       done: (result) => report(mine, [...seen, result], result),
-    });
+    };
+    mine.stop = use(work);
+    // Known already, so also a chat that is saved while it waits says it (CHAT-11).
+    if (work.local)
+      current.messages.find(
+        (each) => each.from === "person" && each.at === mine.at,
+      ).local = true;
   }
   // What came of it, in the chat it was asked in. Also after a pause that was
   // carried on, so there can be more than one. `local`: Claude had no part in it

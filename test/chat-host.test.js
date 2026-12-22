@@ -1097,6 +1097,24 @@ test("a question Claude asks is searched once, with its words in view, and the a
   assert.equal(host.log.works.at(-1).answer, "");
 });
 
+test("a source with a key in its address cannot open even in the live chat", async (t) => {
+  const visits = [];
+  const host = setup(t, { visit: (address) => visits.push(address) });
+  host.open();
+  const asked = await looks(host, says("What size is my icon?"));
+  asked.resolve(
+    found({
+      sources: ["example.com"],
+      pages: ["https://example.com/share/ghp_" + "a".repeat(30)],
+    }),
+  );
+  await tick();
+  const last = host.state().chat.messages.at(-1);
+  await host.act("site", last.at, 0);
+  assert.deepEqual(last.sources, []);
+  assert.deepEqual(visits, []);
+});
+
 test("without a search that came back no site is named, and nothing counts as from the web", async (t) => {
   const host = setup(t);
   host.open();
@@ -1113,11 +1131,11 @@ test("a long message or a paste stays out of the search", async (t) => {
   const host = setup(t);
   host.open();
   const long = await looks(host, says("a".repeat(4001)));
-  assert.equal(long.input.objective, "Roblox icon size?");
+  assert.equal(long.input.objective, undefined);
   long.resolve(found());
   await tick();
   const paste = await looks(host, says("", ["Who is best in Rivals?"]));
-  assert.equal(paste.input.objective, "Roblox icon size?");
+  assert.equal(paste.input.objective, undefined);
 });
 
 test("Stop ends a search, and one that fails gives the message back", async (t) => {
@@ -1638,7 +1656,7 @@ test("text pasted into the box gets no card, isn't searched, and both Claudes ar
   assert.equal(host.state().offer, null);
   assert.match(host.state().chat.messages.at(-1).text, /your own words/);
   const asked = await looks(host, mixes("Diary of Ana: she is ill. Look up."));
-  assert.equal(asked.input.objective, "Roblox icon size?");
+  assert.equal(asked.input.objective, undefined);
   asked.resolve(found());
   await tick();
   // A folded paste leaves the typed words the person's own.
