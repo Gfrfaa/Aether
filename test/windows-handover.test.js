@@ -546,10 +546,12 @@ test("text for an app waits for its new window, not the one that's open", async 
   const music = working(t);
   music.app = "Spotify.exe";
   music.later(300, () => music.frame++);
+  let typed;
+  music.onType = () => (typed ??= music.now);
   await music.api.look();
   await music.api.act([{ action: "open", text: "spotify" }, type]);
   assert.equal(music.sent.length, 2);
-  assert(music.now < 1500, "waited " + music.now + " ms");
+  assert(typed < 1500, "waited " + typed + " ms");
 });
 
 test("held back text is explained as a pause, not as a click", async (t) => {

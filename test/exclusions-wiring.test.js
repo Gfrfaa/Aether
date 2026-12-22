@@ -72,6 +72,70 @@ for (const platform of ["win32", "darwin"]) {
   });
 }
 
+test("on a task's own display, the app in front is checked again right before every picture", async (t) => {
+  // The strip steps aside first, and KeePass comes to the front meanwhile.
+  let front = notepad;
+  const main = loadMain(t, {
+    platform: "win32",
+    driver: desk(),
+    front: () => front,
+    client: fakeClient(async (client) => {
+      assert.notEqual(main.inside.aim(), null);
+      main.inside.setWorking({
+        update() {},
+        close() {},
+        look: async (read) => {
+          front = keepass;
+          return read();
+        },
+      });
+      await client.frame();
+    }),
+  });
+  main.inside.setConfig({ multiDisplay: true });
+  main.command("Look further down");
+  await untilEnded(main);
+  assert.equal(captures(main).length, 0);
+  assert.deepEqual(lastEnd(main), refusal("KeePass"));
+});
+
+test("Stop, or the person typing, during the wait after a click sends nothing more", async (t) => {
+  for (const [name, interrupt] of [
+    ["Stop", (main) => main.send("stop")],
+    ["typing", (_main, driver) => (driver.typing = () => true)],
+  ]) {
+    const driver = desk();
+    const main = loadMain(t, {
+      platform: "win32",
+      driver,
+      front: () => notepad,
+      client: fakeClient((client) =>
+        client.act([
+          { action: "click", x: 500, y: 500 },
+          { action: "type", text: "hello" },
+        ]),
+      ),
+    });
+    // Nothing changes on this screen, so the wait is a long one.
+    let waits = 0;
+    let taken = 0;
+    main.guard.read = async () => (taken++, "frame");
+    let before;
+    main.guard.delay = async () => {
+      if (!driver.log.clicks.length || ++waits !== 8) return;
+      before = taken;
+      interrupt(main, driver);
+    };
+    main.command("Write hello there");
+    await untilEnded(main);
+    await until(() => !main.inside.now().busy);
+    assert.equal(waits >= 8, true, name);
+    assert.equal(driver.log.clicks.length, 1, name);
+    assert.deepEqual(driver.log.typed, [], name);
+    if (name === "Stop") assert.equal(taken, before, "no more pictures");
+  }
+});
+
 test("volume keys still work in front of a sensitive app; its window keys don't", async (t) => {
   const driver = desk();
   const main = loadMain(t, { platform: "win32", driver, front: () => keepass });

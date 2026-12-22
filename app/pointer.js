@@ -61,13 +61,14 @@ class Pointer {
 // Aether checks that nothing changed at a target before it clicks, and its own
 // pointer is right there. macOS and Windows 11 leave it out of pictures of the
 // screen. Windows 10 can't do that for a see-through window, so it fades there
-// until the picture is taken.
+// until the picture is taken. `needed` is asked at each picture, while the
+// pointer shows: Windows says no for a window it has never shown.
 class Unseen {
   constructor({ win, needed, showing, delay = wait }) {
     Object.assign(this, { win, needed, showing, delay, reading: 0 });
   }
   async read(picture) {
-    if (!this.needed || !this.showing() || this.win.isDestroyed())
+    if (this.win.isDestroyed() || !this.showing() || !this.needed())
       return picture();
     if (!this.reading++) this.win.setOpacity(0);
     try {

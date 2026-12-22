@@ -58,8 +58,10 @@ const screen = {
   getDisplayMatching: (r) => (r.x < 0 ? left : primary),
 };
 
+// leftOut answers for Windows: a value, or a function of the window.
 function indicator({ leftOut = true, keys = "Ctrl + Alt + Shift + S" } = {}) {
   const made = [];
+  const waits = [];
   const working = new Working({
     create: (options) => {
       const win = fakeWindow(options);
@@ -70,12 +72,13 @@ function indicator({ leftOut = true, keys = "Ctrl + Alt + Shift + S" } = {}) {
     barBounds: () => ({ x: 840, y: 7, width: 240, height: 42 }),
     tr: (text, values) => translate("en", text, values),
     keys: () => keys,
-    leftOut: () => leftOut,
-    delay: async () => {},
+    leftOut: typeof leftOut === "function" ? leftOut : () => leftOut,
+    delay: async (ms) => waits.push(ms),
   });
   return {
     working,
     made,
+    waits,
     load: () => made.at(-1).webContents.emit("did-finish-load"),
   };
 }
@@ -265,9 +268,13 @@ test("it hangs where the bar is, on the bar's display, inside its work area", ()
 });
 
 test("it stays on screen for a picture the system leaves it out of", async () => {
-  const { working, made } = indicator({ leftOut: true });
+  // Windows says no for a window it has never shown, and yes once it shows.
+  const { working, made, waits } = indicator({ leftOut: (win) => win.shown });
   working.bar(false);
   working.update(thinking, true);
+  let hides = 0;
+  const { hide } = made[0];
+  made[0].hide = () => (hides++, hide());
   let during;
   const result = await working.look(async () => {
     during = made[0].shown;
@@ -275,10 +282,76 @@ test("it stays on screen for a picture the system leaves it out of", async () =>
   });
   assert.equal(result, "picture");
   assert.equal(during, true);
+  assert.equal(hides, 0);
+});
+
+test("the first picture after the bar steps away waits for a fresh frame, the next doesn't", async (t) => {
+  // A shared screen can still hand out a frame with the bar and its text in it.
+  let now = 5000;
+  t.mock.method(performance, "now", () => now);
+  const { working, waits } = indicator();
+  working.delay = async (ms) => {
+    waits.push(ms);
+    now += ms;
+  };
+  working.update(thinking, true);
+  const look = () => working.look(async () => now);
+  assert.equal(await look(), 5000);
+  // The bar hides and the strip shows. Other work took 50 ms of the wait.
+  working.bar(false);
+  now += 50;
+  assert.equal(await look(), 5120);
+  assert.equal(await look(), 5120);
+  assert.deepEqual(waits, [70]);
+  // Told again that it is hidden, or another state: nothing moved.
+  working.bar(false);
+  working.update({ state: "executing" }, true);
+  await look();
+  assert.equal(waits.length, 1);
+  // Windows is asked again after that wait. By now it says no.
+  working.bar(true);
+  working.bar(false);
+  let asked = 0;
+  working.leftOut = () => !asked++;
+  await look();
+  assert.deepEqual(waits, [70, 120, 120]);
+  assert.equal(asked, 2);
+  // Without a strip, the bar that just hid still counts.
+  working.update(thinking, false);
+  now += 1000;
+  working.bar(true);
+  working.bar(false);
+  await look();
+  assert.deepEqual(waits.slice(3), [120]);
+});
+
+test("Windows is asked at every picture, and never for a hidden strip", async (t) => {
+  // Long after the bar or the strip last came or went.
+  let now = 0;
+  t.mock.method(performance, "now", () => (now += 1000));
+  let answer = true;
+  const asked = [];
+  const { working, made, waits } = indicator({
+    leftOut: (win) => (asked.push(win.shown), answer),
+  });
+  working.bar(false);
+  working.update(thinking, true);
+  const shown = () => working.look(async () => made[0].shown);
+  assert.equal(await shown(), true);
+  // It can stop leaving the window out, and start again.
+  answer = false;
+  assert.equal(await shown(), false);
+  answer = true;
+  assert.equal(await shown(), true);
+  assert.deepEqual(asked, [true, true, true]);
+  assert.deepEqual(waits, [120]);
+  working.bar(true);
+  assert.equal(await shown(), false);
+  assert.equal(asked.length, 3);
 });
 
 test("where it can't be left out, it hides for the picture and comes back", async () => {
-  const { working, made } = indicator({ leftOut: false });
+  const { working, made, waits } = indicator({ leftOut: false });
   working.bar(false);
   working.update(thinking, true);
   let during;
@@ -290,12 +363,26 @@ test("where it can't be left out, it hides for the picture and comes back", asyn
   });
   assert.equal(during, false);
   assert.equal(made[0].shown, true);
+  assert.deepEqual(waits, [120]);
   // A failed picture brings it back as well.
   await assert.rejects(
     working.look(async () => {
       throw Error("Cancelled");
     }),
   );
+  assert.equal(made[0].shown, true);
+  assert.deepEqual(waits, [120, 120]);
+  // With nobody to ask, it hides as well.
+  working.leftOut = undefined;
+  assert.equal(await working.look(async () => made[0].shown), false);
+  assert.equal(made[0].shown, true);
+  // A second picture meanwhile waits too: the first frames can still show it.
+  waits.length = 0;
+  await Promise.all([
+    working.look(async () => {}),
+    working.look(async () => {}),
+  ]);
+  assert.deepEqual(waits, [120, 120]);
   assert.equal(made[0].shown, true);
   // Nothing on screen: the picture is taken as it is.
   working.close();

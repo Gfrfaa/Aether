@@ -102,7 +102,7 @@ class Working {
   // create(options) makes the window (main.js windowFor with this page and
   // preload). screen is Electron's. barBounds() is where the bar is now.
   // keys() names the emergency stop, or null. leftOut(win) says whether the
-  // system agreed to keep the window out of pictures. delay waits.
+  // system keeps the window out of pictures right now. delay waits.
   constructor({ create, screen, barBounds, tr, keys, leftOut, delay }) {
     Object.assign(this, { create, screen, barBounds, tr, keys, leftOut });
     this.delay = delay ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
@@ -111,6 +111,8 @@ class Working {
     this.active = false;
     this.barVisible = true;
     this.reading = 0;
+    // When the bar or the strip last came or went.
+    this.movedAt = -Infinity;
   }
   // The presentation state and whether a task is in progress (busy, a
   // review open or input being sent). Called on every state change.
@@ -122,6 +124,7 @@ class Working {
   }
   // The bar was shown or hidden, by parking or by the person.
   bar(visible) {
+    if (this.barVisible !== !!visible) this.movedAt = performance.now();
     this.barVisible = !!visible;
     if (this.win || this.active) this.sync();
   }
@@ -146,7 +149,9 @@ class Working {
     this.send(said);
     // A picture being taken while it can't be left out of it: it comes back
     // when the picture is done.
-    if (!this.reading && !win.isVisible()) win.showInactive();
+    if (this.reading || win.isVisible()) return;
+    win.showInactive();
+    this.movedAt = performance.now();
   }
   open() {
     if (this.win && !this.win.isDestroyed()) return this.win;
@@ -163,13 +168,6 @@ class Working {
     win.setContentProtection(true);
     // Above full-screen apps and the taskbar: the highest level there is.
     win.setAlwaysOnTop(true, "screen-saver");
-    let hidden = false;
-    try {
-      hidden = this.leftOut?.(win) === true;
-    } catch {
-      hidden = false;
-    }
-    this.needsHiding = !hidden;
     this.queue = [];
     this.loaded = false;
     win.webContents.once?.("did-finish-load", () => {
@@ -196,9 +194,25 @@ class Working {
   }
   // Every picture of the screen passes through here. Where the system keeps
   // the strip out of pictures, nothing happens. Elsewhere it hides until the
-  // picture is taken, waiting for a fresh frame of a shared screen.
+  // picture is taken, waiting for a fresh frame of a shared screen. The system
+  // is asked each time, while the strip shows: Windows says no for a window it
+  // has never shown. A strip hidden for another picture may still be in the
+  // first frames, so that one waits too.
+  clear() {
+    return (
+      !this.reading && (!this.visible || this.leftOut?.(this.win) === true)
+    );
+  }
   async look(picture) {
-    if (!this.needsHiding || !this.visible) return picture();
+    let clear = this.clear();
+    // The yes is about now, and a shared screen can still hand out a frame from
+    // before the bar hid or the strip showed. Once per change, never twice.
+    const rest = 120 - (performance.now() - this.movedAt);
+    if (clear && rest > 0) {
+      await this.delay(rest);
+      clear = this.clear();
+    }
+    if (clear) return picture();
     if (!this.reading++) this.win.hide();
     try {
       await this.delay(120);

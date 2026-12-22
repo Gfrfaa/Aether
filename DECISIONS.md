@@ -233,3 +233,31 @@ A typed `watch 5s what happened?` lets Claude see nine moments of the screen, sp
 **Dropped.** Sending words read from the screen instead of a picture, and the fast tier for pictures: the same check showed no gain. They are not to be built. **Not now:** video files and sound.
 
 **Known limits.** The whole display is in the picture, and an app that is in front for a moment between two checks can be missed ([SECURITY](SECURITY.md#letting-claude-watch-windows-d25)). Tried with fakes only; the first real try is LAPTOP row 110.
+
+## D26 · The strip and the pointer stay on screen for a picture · Accepted · 2026-12-22
+
+The owner saw Aether stop and blink between clicks. Two changes, shipped together (PRODUCT.md WORK-5, SEE-6 and ACT-9).
+
+**Measured cause.** Windows can leave a window out of pictures, and Aether read that back once: for the pointer when the app started, for the strip when its window was made. Neither had been shown yet, and Windows says no for a window it has never shown. So Aether hid both for every picture, waited 120 ms twice, and one picture took 266 ms. Asked while they show, Windows says yes for both, and a picture takes 11 ms. Now Aether asks at every picture. Without a clear yes it hides and waits as before.
+
+**Why the page wait stayed.** The guard counted pictures, so the slow pictures were also what gave a page time to load. With only the hiding removed, 28 of 41 made-up late pages were missed after a last click. The wait now goes by the clock (ACT-9), and it is as long as the old one really was, checks included. A first version waited 0.6 seconds after a last click and 0.35 before a next step. The review found that it sent clicks and keys to a page that was still loading, so it was not kept.
+
+**What it gives.** No hiding at all: before, 15 to 26 times in three tries. On the owner's laptop, off-screen, with made-up pages and three tries of each, middle values: from a click to the next look 1120 ms before and 994 ms now when the page changes at once, 1551 and 1361 ms when it changes after 400 ms. The check beside the pointer's glide (220 ms) took 275 ms and now takes 19, and the last check before the click 278 and now 17. That is about 0.4 to 0.5 seconds less for each click that Claude looks at. Between the steps of one plan nothing is gained: a next click goes out after 1327 ms instead of 1359, and typing after 1139 instead of 1044.
+
+**What it costs.** Compared on a fake clock with ten kinds of made-up pages, each arriving at 200 moments in the first two seconds. After a last step the wrong picture was kept 3144 times in 8000, against 3812 before. Between steps the input went to the old page 1300 times in 14000, against 1723 before (the first version: 5950). Some cases got worse:
+
+- An outline that stays a whole second after a last click, key or opening an app is now always taken for the page. Before, that was 75 to 90 in 100.
+- A page behind a pressed button or a spinner, after a last key or opening an app, is missed 2 or 3 times in 100 more.
+- When nothing changes after a last key, the wait is about 0.3 seconds longer. A last key that changes only something small, such as a checkbox, takes about as long as before.
+- On a screen that keeps moving, the wait after a last click is up to 0.4 seconds longer. When the first change comes late, or the page then draws in parts, any wait can be up to about 1.2 seconds longer, or 1.6 after a last key.
+- Where a picture still needs hiding (Windows 10, a Mac), a next step in a plan goes out 0.3 to 0.7 seconds later than before.
+
+The check before a next step still stops it if the target has changed, but only for a change it can see: a page that comes after the input went out is never caught, as before.
+
+**Second open question to the owner.** Shorter waits would make each step in a plan about 0.5 seconds faster, and each last click 0.1 to 0.25. In the same comparison they sent more than three times as many clicks and keys to the wrong page. Recommended: no.
+
+**Open question to the owner.** Removing Claude's second look at the end of a task (the checker, ROLE-3) would show the answer about 2 seconds sooner. Nothing was removed. It waits for the owner's yes or no.
+
+**On hold.** Waiting for a named control and longer plans by control name. The first read of a page can miss all its controls, later reads stop at 96 controls, and a matching button in another window counts. The owner's link checks on real pages come first.
+
+**Not proved.** Everything was tried with fakes and off-screen windows. Whether the strip and the pointer are really missing from a picture of the screen during a task is LAPTOP row 111.

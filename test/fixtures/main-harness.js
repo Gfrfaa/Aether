@@ -407,6 +407,7 @@ function loadMain(
     "finish",
     "stop",
     "media",
+    "leftOut",
     "perfState",
     "resourceState",
     "checkClaude",

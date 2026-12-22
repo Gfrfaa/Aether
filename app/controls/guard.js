@@ -119,6 +119,18 @@ const left = (from, to) =>
 const elsewhereNow = (from, to) =>
   left(from, to) &&
   (from.window !== to.window || !overlap(from.field, to.field));
+// Time since it was made, by the clock and not by the number of pictures. How
+// long a picture takes differs from computer to computer. A wait counts at
+// least as long as it was asked for.
+const stopwatch = () => ({
+  spent: 0,
+  async took(ms, work) {
+    const began = performance.now();
+    const result = await work();
+    this.spent += Math.max(ms, performance.now() - began);
+    return result;
+  },
+});
 const keys = (step) => step.action === "type" || step.action === "press";
 
 class Guard {
@@ -446,12 +458,21 @@ class Guard {
       await beforeTyping();
       signal.throwIfAborted();
     }
+    // Right after Aether's own input the picture it compares with is new. Two
+    // pictures a moment apart are the same even while a page is loading.
+    const rest = 300 - (performance.now() - this.settledAt);
+    if (rest > 0 && !allowed) {
+      await this.delay(rest);
+      signal.throwIfAborted();
+      await check();
+    }
     // A target must still look as it did in the proposal after confirmation.
     // This also protects unlabelled controls and apps with no accessibility API.
     // The bar and the question can still be in the first picture after it closed,
-    // so look again for a moment. A change that stays still stops the step.
-    for (let looks = allowed ? 4 : 1; ;) {
-      const now = await this.read();
+    // so look again for 1.3 seconds. A change that stays still stops the step.
+    const clock = stopwatch();
+    for (;;) {
+      const now = await clock.took(0, () => this.read());
       signal.throwIfAborted();
       let area = null;
       if (seen) {
@@ -473,8 +494,8 @@ class Guard {
         this.aimed = at;
       }
       if (this.patchMatches(frame, now, step, area)) break;
-      if (!--looks) stale();
-      await this.delay(100);
+      if (!allowed || clock.spent >= 1300) stale();
+      await clock.took(100, () => this.delay(100));
       signal.throwIfAborted();
       await check();
     }
@@ -557,16 +578,25 @@ class Guard {
   async hover(step, { hover } = {}) {
     if (!hover) return;
     const { signal } = this;
-    let frame;
-    for (let i = 0; i < 4; i++) {
-      const last = frame;
-      frame = await this.read();
+    const clock = stopwatch();
+    const look = async () => {
+      const now = await clock.took(0, () => this.read());
       signal.throwIfAborted();
-      if (last && this.patchMatches(last, frame, asClick(step))) break;
-      await this.delay(100);
+      return now;
+    };
+    let frame = await look(),
+      last = frame,
+      since = 0;
+    // Until it has been still for 0.6 seconds, but never much over 1.4.
+    while (clock.spent - since < 600 && clock.spent < 1400) {
+      await clock.took(100, () => this.delay(100));
       signal.throwIfAborted();
+      frame = await look();
+      if (!this.patchMatches(last, frame, asClick(step)))
+        [last, since] = [frame, clock.spent];
     }
     this.hovered = { x: step.x, y: step.y, frame };
+    this.settledAt = performance.now();
   }
   hoverFrame({ x, y }) {
     const at = this.hovered;
@@ -609,11 +639,18 @@ class Guard {
       Number.isFinite(step.y);
     const unchanged = (frame) =>
       frame === earlier || (local && this.patchMatches(earlier, frame, step));
-    let frame = await next();
+    const clock = stopwatch();
+    // `since` is when the last picture before the change was taken, so the
+    // screen has been still for almost that long.
+    let since = 0;
+    let frame = await clock.took(0, next);
     let same = unchanged(frame);
-    if (same) {
-      await this.delay(120);
-      frame = await next();
+    for (let i = 0; same && (!i || clock.spent < 600); i++) {
+      since = clock.spent;
+      frame = await clock.took(120, async () => {
+        await this.delay(120);
+        return next();
+      });
       same = unchanged(frame);
     }
     // A click can fade something in, such as the ring around a text box. An app
@@ -655,24 +692,33 @@ class Guard {
         if (at?.frame && !area) return same;
         return this.patchMatches(earlier, frame, { action: "wait" }, area);
       };
-      const [rounds, limit] = opening
-        ? [patience ? 45 : 10, 2000]
-        : local
-          ? [6, 1200]
-          : looking
-            ? [5, 1000]
-            : [4, 800];
-      const until = performance.now() + limit;
-      at = await this.focused();
-      let quiet = 0,
-        moved = looking && turned();
-      for (let i = 0; i < rounds; i++) {
-        await this.delay(100);
-        const last = frame,
-          from = at;
-        [frame, at] = await Promise.all([next(), this.focused()]);
+      // In milliseconds: how long the screen must stay still, how long to wait
+      // for a first change, and when to stop waiting for a moving screen. A page
+      // often shows a pressed button or its outline first and the rest later.
+      // Before a next step, before() takes 0.3 seconds more. A click there is
+      // compared a second time soon after, so it gets the rest here.
+      const extra = following?.action.includes("click") ? 200 : 0;
+      const hold = (opening || looking ? 900 : 600) + extra;
+      const first = opening ? 2800 : looking ? 2000 : 1700 + extra;
+      const limit = (opening ? 2400 : local ? 1700 : 1350) + extra;
+      at = await clock.took(0, () => this.focused());
+      // The picture that began the still period. Comparing with the one just
+      // before would miss a slow fade.
+      let last = frame,
+        from = at,
+        moved = looking && turned(),
+        changedAt = !same || moved ? clock.spent : null;
+      for (;;) {
+        const previous = clock.spent;
+        [frame, at] = await clock.took(100, async () => {
+          await this.delay(100);
+          return Promise.all([next(), this.focused()]);
+        });
         same &&= unchanged(frame);
         moved ||= looking && turned();
+        // A fade can begin too slowly to notice. The still time starts with it.
+        if (changedAt === null && (!same || moved))
+          [changedAt, since] = [clock.spent, previous];
         waiting = opening && !hand?.there && behind();
         const early = opening && patience > 0 && (waiting || blank());
         const area = keyArea(from, at);
@@ -687,12 +733,19 @@ class Guard {
               narrow ? area : null,
             ) &&
               (!local || this.patchMatches(last, frame, step))));
-        quiet = calm ? quiet + 1 : 0;
+        if (!calm) [last, from, since] = [frame, at, previous];
+        const waited = clock.spent >= first;
         const done = looking
-          ? moved || i > 2
-          : !early && ((!same && !waiting) || i > (opening ? 4 : 1));
-        if (done && quiet >= (opening || looking ? 2 : 1)) break;
-        if (performance.now() >= until + (early ? patience : 0)) break;
+          ? moved || waited
+          : !early && ((!same && !waiting) || waited);
+        if (done && clock.spent - since >= hold) break;
+        // A page that came late gets time to finish drawing too.
+        const most = early
+          ? first + patience
+          : changedAt === null
+            ? first
+            : Math.max(limit, changedAt + 1200);
+        if (clock.spent >= most) break;
       }
     }
     const sent = same && local && arrived;
@@ -717,7 +770,8 @@ class Guard {
     this.unverified = this.unseen || lost;
     this.unverifiedClick = this.unverified && local;
     this.retry = same ? this.attempt : null;
-    this.cached = { frame, hands, at: performance.now() };
+    this.settledAt = performance.now();
+    this.cached = { frame, hands, at: this.settledAt };
     // Another complete call can arrive in this same model response.
     // Keep its baseline, but never reuse the previous control identities.
     this.observation = { frame, map: null, focus: at };

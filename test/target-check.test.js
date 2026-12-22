@@ -127,9 +127,9 @@ function desktop({ focus, approve = () => true, time = {} } = {}) {
     patchMatches,
     approve: async () => approve(desk),
     showLabel() {},
-    delay: async () => {
+    delay: async (ms) => {
       desk.waits++;
-      desk.onWait?.(desk.waits);
+      desk.onWait?.(desk.waits, ms);
     },
     reviewMode: () => (time.review ? "all" : "never"),
     front: () => ({ id: desk.app ?? "browser" }),
@@ -146,6 +146,24 @@ function desktop({ focus, approve = () => true, time = {} } = {}) {
   return Object.assign(desk, { guard, look, last: () => last });
 }
 const changed = /target changed/;
+
+// A clock that only moves while the guard waits or takes a picture, so a test
+// can say when something shows and how long the guard may take. `shows(ms)`
+// draws what the screen looks like that long after the input.
+function clocked(t, desk, { picture = 15, shows = () => {} } = {}) {
+  // One at a time: mocks of the same method aren't undone in reverse.
+  t.mock.restoreAll();
+  const began = performance.now();
+  let passed = 0;
+  t.mock.method(performance, "now", () => began + passed);
+  const pass = (ms) => shows((passed += ms));
+  shows(0);
+  desk.onRead = () => pass(picture);
+  desk.onWait = (_, ms) => pass(ms);
+  return { passed: () => passed };
+}
+// What the AI would be shown next.
+const last = (desk) => JSON.parse(desk.guard.observation.frame);
 
 test("a video or a clock elsewhere doesn't stop typing or keys", async () => {
   for (const step of [type, enter]) {
@@ -409,25 +427,29 @@ test("a box as small as a cursor doesn't hide what changed around it", async () 
   await assert.rejects(desk.guard.before(enter, fine), changed);
 });
 
-test("opening an app that's already in front isn't waited for", async () => {
+test("opening an app that's already in front isn't waited for", async (t) => {
   const open = { action: "open", text: "editor" };
   const desk = desktop();
   await desk.look();
-  desk.onWait = (n) => n === 1 && desk.draw("video", 60);
+  const clock = clocked(t, desk, {
+    shows: (ms) => ms >= 100 && desk.draw("video", 60),
+  });
   const hand = { clicks: 0, own: {}, keys: true, there: true };
   await desk.guard.after(open, type, { settle: true, hand });
   assert.equal(desk.guard.unverified, false);
-  assert(desk.waits < 8, "waited " + desk.waits + " times");
+  assert(clock.passed() <= 1100, "waited " + clock.passed() + " ms");
   await desk.guard.before(type, fine);
 });
 
-test("the bar may still be fading in the first picture after Allow", async () => {
+test("the bar may still be fading in the first picture after Allow", async (t) => {
   for (const step of [type, enter, click])
+    // An app that is busy can need over a second to draw itself again.
     for (const [gone, stops] of [
-      [3, false],
+      [250, false],
+      [1200, false],
       [Infinity, true],
     ]) {
-      let asked = false;
+      let clock;
       const desk = desktop({
         // Nothing says where the keys go yet, so the whole screen counts.
         focus: null,
@@ -435,16 +457,17 @@ test("the bar may still be fading in the first picture after Allow", async () =>
         approve(desk) {
           desk.draw("list", 20);
           desk.draw("video", 20);
-          desk.waits = 0;
-          return (asked = true);
+          clock = clocked(t, desk, {
+            shows: (ms) => ms >= gone && (desk.shades = {}),
+          });
+          return true;
         },
       });
       await desk.look();
-      desk.onWait = (n) => asked && n >= gone && (desk.shades = {});
       const doing = desk.guard.before(step, fine);
       if (stops) await assert.rejects(doing, changed);
       else await doing;
-      assert(desk.waits < 8);
+      assert(clock.passed() <= 1600, clock.passed() + " ms");
     }
   // Without a question, the first look decides.
   const desk = desktop({ focus: null });
@@ -756,33 +779,38 @@ test("an app that opens slowly the first time still gets its text", async () => 
   }
 });
 
-test("a new window isn't ready because a clock moved meanwhile", async () => {
+test("a new window isn't ready because a clock moved meanwhile", async (t) => {
   const open = { action: "open", text: "editor" };
   const desk = desktop();
   await desk.look();
   const frame = box(60, 400, 700, 400);
-  desk.onWait = (n) => {
-    if (n === 1) desk.draw("clock", 90);
-    if (n === 2) desk.focus = { window: "editor", frame, field: null };
-    if (n === 12) desk.draw("video", 100);
-  };
+  const clock = clocked(t, desk, {
+    shows(ms) {
+      if (ms >= 100) desk.draw("clock", 90);
+      if (ms >= 200) desk.focus = { window: "editor", frame, field: null };
+      if (ms >= 3000) desk.draw("video", 100);
+    },
+  });
   const hand = { clicks: 0, own: {}, keys: true };
   await desk.guard.after(open, type, { settle: true, hand });
   assert.equal(desk.guard.unverified, false);
-  assert(desk.waits > 12 && desk.waits < 20, "waited " + desk.waits);
+  assert.equal(last(desk).video, 100);
+  assert(clock.passed() < 4200, "waited " + clock.passed() + " ms");
   await desk.guard.before(type, fine);
 
   // One on another display is never seen here, so it isn't waited for as long.
   const far = desktop();
   await far.look();
-  far.onWait = (n) => {
-    // Too small to count as a change of the screen.
-    if (n === 1) far.draw("caret", 90);
-    if (n === 2)
-      far.focus = { window: "editor", frame: box(1500, 0, 600, 600) };
-  };
+  const wait = clocked(t, far, {
+    shows(ms) {
+      // Too small to count as a change of the screen.
+      if (ms >= 100) far.draw("caret", 90);
+      if (ms >= 200)
+        far.focus = { window: "editor", frame: box(1500, 0, 600, 600) };
+    },
+  });
   await far.guard.after(open, type, { settle: true, hand });
-  assert(far.waits < 12, "waited " + far.waits);
+  assert(wait.passed() < 1500, "waited " + wait.passed() + " ms");
 });
 
 test("nothing is typed into the old window when an app is slow to open", async () => {
@@ -796,18 +824,21 @@ test("nothing is typed into the old window when an app is slow to open", async (
   await assert.rejects(desk.guard.before(type, fine), /Waiting/);
 });
 
-test("a screen that never stops moving is only waited for briefly", async () => {
-  for (const [step, next, limit] of [
-    [{ action: "open", text: "editor" }, undefined, 12],
-    [enter, undefined, 6],
-    [type, undefined, 3],
-    [click, click, 8],
+test("a screen that never stops moving is only waited for briefly", async (t) => {
+  for (const [step, next, most] of [
+    [{ action: "open", text: "editor" }, undefined, 2600],
+    [enter, undefined, 1500],
+    [type, undefined, 1000],
+    [click, click, 2100],
+    [click, undefined, 1900],
   ]) {
     const desk = desktop();
     await desk.look();
-    desk.onRead = (n) => desk.draw("video", (n * 60) % 250);
+    const clock = clocked(t, desk, {
+      shows: (ms) => desk.draw("video", Math.round(ms) % 250),
+    });
     await desk.guard.after(step, next, { settle: true, arrived: true });
-    assert(desk.reads <= limit, step.action + " " + desk.reads);
+    assert(clock.passed() <= most, step.action + " " + clock.passed() + " ms");
   }
 });
 
@@ -847,13 +878,284 @@ for (const [name, step, options] of [
     }
   });
 
-test("a key that does nothing is only waited for briefly", async () => {
+test("a key that does nothing is only waited for briefly", async (t) => {
   const desk = desktop();
   await desk.look();
   const step = { action: "press", text: "ctrl+tab" };
   await desk.guard.before(step, fine);
+  const clock = clocked(t, desk);
   await desk.guard.after(step, undefined, { settle: true });
-  assert(desk.waits <= 6, desk.waits + " waits");
+  assert(clock.passed() <= 2200, clock.passed() + " ms");
+});
+
+// The last step of an answer: the AI looks next, so the page must be there.
+const lastSteps = [
+  [click, { settle: true, arrived: true }],
+  [{ action: "press", text: "ctrl+tab" }, { settle: true }],
+];
+
+test("a page that arrives late is in the picture after a last click or key", async (t) => {
+  for (const [step, options] of lastSteps)
+    for (const at of [0, 300, 600, 900, 1200, 1900]) {
+      const desk = desktop();
+      await desk.look();
+      clocked(t, desk, { shows: (ms) => ms >= at && desk.draw("video", 90) });
+      await desk.guard.after(step, undefined, options);
+      assert.equal(last(desk).video, 90, step.action + " " + at);
+      assert.equal(desk.guard.unverified, false);
+    }
+});
+
+const opened = { settle: true, hand: { clicks: 0, own: {}, there: true } };
+const open = { action: "open", text: "editor" };
+
+test("a loading outline of 0.8 seconds isn't taken for the page after a last step", async (t) => {
+  for (const [step, options] of [...lastSteps, [open, opened]])
+    for (const lasts of [500, 800])
+      for (const at of [0, 150, 400, 800, 1300, 1700]) {
+        const desk = desktop();
+        await desk.look();
+        clocked(t, desk, {
+          shows: (ms) =>
+            ms >= at && desk.draw("video", ms >= at + lasts ? 90 : 200),
+        });
+        await desk.guard.after(step, undefined, options);
+        assert.equal(last(desk).video, 90, step.action + " " + at);
+      }
+});
+
+test("a page behind a pressed button or a spinner is waited for after a last step", async (t) => {
+  for (const [[step, options], spins] of [
+    [lastSteps[0], 1600],
+    [lastSteps[1], 1330],
+    [[open, opened], 2300],
+  ])
+    for (const [at, spinner] of [
+      [400, false],
+      [800, false],
+      [1000, true],
+      [spins, true],
+    ]) {
+      const desk = desktop();
+      await desk.look();
+      clocked(t, desk, {
+        shows(ms) {
+          if (ms >= at) return void (desk.shades = { list: 90 });
+          desk.draw("video", spinner ? Math.round(ms) % 250 : 150);
+        },
+      });
+      await desk.guard.after(step, undefined, options);
+      assert.equal(last(desk).list, 90, step.action + " " + at);
+    }
+});
+
+test("a page that comes late can finish fading in", async (t) => {
+  for (const [step, next, options] of [
+    [click, undefined, lastSteps[0][1]],
+    [click, type, lastSteps[0][1]],
+    [open, undefined, opened],
+  ])
+    for (const at of [600, 1000, 1500]) {
+      const desk = desktop();
+      await desk.look();
+      clocked(t, desk, {
+        shows: (ms) =>
+          ms >= at &&
+          desk.draw("video", Math.round(240 - Math.min(ms - at, 1000) * 0.15)),
+      });
+      await desk.guard.after(step, next, options);
+      assert.equal(last(desk).video, 90, step.action + " " + at);
+    }
+});
+
+test("an app that takes 2.7 seconds to draw is still in the last picture", async (t) => {
+  const desk = desktop();
+  await desk.look();
+  clocked(t, desk, { shows: (ms) => ms >= 2700 && desk.draw("video", 90) });
+  await desk.guard.after(open, undefined, opened);
+  assert.equal(last(desk).video, 90);
+});
+
+// The whole way to the next input: the wait, and the check before it. A page
+// that changes until then is waited for, or it stops the step. The input never
+// goes to what was there before.
+test("a next step never goes to an outline, a pressed button or a spinner", async (t) => {
+  const tab = { action: "press", text: "ctrl+tab" };
+  const away = { ...click, x: 1000, y: 800 };
+  const arrived = lastSteps[0][1];
+  for (const [step, next, options] of [
+    [click, enter, arrived],
+    [click, type, arrived],
+    [click, away, arrived],
+    [tab, enter, { settle: true }],
+    [tab, away, { settle: true }],
+    [open, type, opened],
+  ])
+    for (const [from, lasts, spinner] of [
+      [0, 500],
+      [0, 800],
+      [0, 1300, true],
+      ...(next === away ? [[0, 1080]] : []),
+      ...(step === tab
+        ? []
+        : [
+            [400, 500],
+            [400, 800],
+            [900, 600],
+          ]),
+    ]) {
+      const desk = desktop({ focus: { window: "browser" } });
+      await desk.look();
+      let now;
+      clocked(t, desk, {
+        shows(ms) {
+          now = ms;
+          if (ms < from) return;
+          const page = ms >= from + lasts;
+          desk.shades = page
+            ? { browser: 90 }
+            : { list: spinner ? Math.round(ms) % 250 : 150 };
+        },
+      });
+      const name = [step.action, next.action, from, lasts].join(" ");
+      await desk.guard.after(step, next, options);
+      assert.equal(desk.guard.unverified, false, name);
+      try {
+        const began = now;
+        const before = await desk.guard.before(next, fine);
+        // The pointer glides for 220 ms from when the check began.
+        if (next === away) {
+          await desk.guard.delay(Math.max(0, began + 220 - now));
+          await desk.guard.recheck(before, next);
+        }
+      } catch (error) {
+        assert.match(error.message, changed);
+        continue;
+      }
+      assert(now >= from + lasts, name + ": sent after " + now + " ms");
+    }
+});
+
+test("a screen that keeps moving still stops a key after a step", async (t) => {
+  // Two pictures 15 ms apart look the same, and the key would go out.
+  const desk = desktop({ focus: { window: "browser" } });
+  await desk.look();
+  clocked(t, desk, {
+    shows: (ms) => desk.draw("list", Math.round(ms / 5) % 250),
+  });
+  await desk.guard.after(type, enter, { settle: true });
+  await assert.rejects(desk.guard.before(enter, fine), changed);
+});
+
+test("a button that lights up late under Aether's pointer can be clicked", async (t) => {
+  const move = { ...click, action: "move" };
+  for (const at of [0, 200, 300, 500]) {
+    const desk = desktop();
+    await desk.look();
+    const before = await desk.guard.before(move, fine);
+    const clock = clocked(t, desk, {
+      shows: (ms) => ms >= at && desk.draw("video", 90),
+    });
+    await desk.guard.hover(move, before);
+    assert(clock.passed() <= 1300, clock.passed() + " ms");
+    // The pointer glides for 220 ms from when the first check began.
+    const seen = await desk.guard.before(click, fine);
+    await desk.guard.delay(220 - 15);
+    await desk.guard.recheck(seen, click);
+  }
+  // One that never stops moving isn't waited for longer than 1.5 seconds.
+  const desk = desktop();
+  await desk.look();
+  const before = await desk.guard.before(move, fine);
+  const clock = clocked(t, desk, {
+    shows: (ms) => desk.draw("video", Math.round(ms) % 250),
+  });
+  await desk.guard.hover(move, before);
+  assert(clock.passed() <= 1530, clock.passed() + " ms");
+});
+
+test("a last key that ticks a small box isn't waited for as long as one that does nothing", async (t) => {
+  const desk = desktop();
+  await desk.look();
+  const clock = clocked(t, desk, { shows: () => desk.draw("caret", 60) });
+  await desk.guard.after({ action: "press", text: "space" }, undefined, {
+    settle: true,
+  });
+  assert(clock.passed() <= 1500, clock.passed() + " ms");
+});
+
+test("a slow first picture is still followed by a second one", async (t) => {
+  const desk = desktop();
+  await desk.look();
+  clocked(t, desk, {
+    picture: 650,
+    shows: (ms) => ms >= 800 && desk.draw("words", 60),
+  });
+  await desk.guard.after(type, enter, { settle: true });
+  assert.equal(desk.guard.unverified, false);
+});
+
+test("where the pointer still has to fade, a page that changes at once takes no longer than before", async (t) => {
+  // 120 ms of hiding and the picture itself. Before, waits were counted in
+  // pictures and this took 965 ms after either.
+  for (const [step, options] of lastSteps) {
+    const desk = desktop();
+    await desk.look();
+    const clock = clocked(t, desk, {
+      picture: 255,
+      shows: () => desk.draw("video", 90),
+    });
+    await desk.guard.after(step, undefined, options);
+    assert(clock.passed() <= 965, step.action + " " + clock.passed());
+  }
+});
+
+test("a fade too slow to notice between two pictures still counts as movement", async (t) => {
+  for (const [step, options] of lastSteps) {
+    const desk = desktop();
+    await desk.look();
+    // 150 shades in a second: about 17 from one picture to the next, where
+    // 28 would be noticed.
+    clocked(t, desk, {
+      shows: (ms) =>
+        desk.draw("video", Math.round(240 - Math.min(ms, 1000) * 0.15)),
+    });
+    await desk.guard.after(step, undefined, options);
+    assert(last(desk).video <= 118, step.action + " " + last(desk).video);
+  }
+});
+
+test("words that appear half a second after typing count, and the plan goes on", async (t) => {
+  const desk = desktop();
+  await desk.look();
+  await desk.guard.before(type, fine);
+  clocked(t, desk, { shows: (ms) => ms >= 500 && desk.draw("words", 60) });
+  await desk.guard.after(type, enter, { settle: true });
+  assert.equal(desk.guard.unverified, false);
+  await desk.guard.before(enter, fine);
+});
+
+test("Stop during a wait ends it before the next picture", async (t) => {
+  for (const [step, options] of lastSteps)
+    for (const at of [100, 700, 1500]) {
+      const desk = desktop();
+      await desk.look();
+      let reads;
+      const clock = clocked(t, desk, {
+        shows: (ms) => {
+          if (ms < at || reads !== undefined) return;
+          reads = desk.reads;
+          desk.guard.reset();
+        },
+      });
+      await assert.rejects(desk.guard.after(step, undefined, options), {
+        name: "AbortError",
+      });
+      assert.equal(desk.reads, reads, "no more pictures");
+      assert(clock.passed() <= at + 135, at + " " + clock.passed());
+      // Nothing it learned is kept for whatever comes next.
+      assert.equal(desk.guard.observation, null);
+    }
 });
 
 test("a button that redraws itself after each click can be clicked again", async () => {

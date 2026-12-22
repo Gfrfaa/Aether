@@ -61,6 +61,20 @@ function setup({
   });
   return { guard, events };
 }
+// A clock that only moves while the guard waits or takes a picture (15 ms).
+function clocked(t, guard) {
+  // One at a time: mocks of the same method aren't undone in reverse.
+  t.mock.restoreAll();
+  const began = performance.now();
+  let passed = 0;
+  t.mock.method(performance, "now", () => began + passed);
+  const { read } = guard;
+  guard.read = async () => ((passed += 15), read());
+  guard.delay = async (ms) => {
+    passed += ms;
+  };
+  return { passed: () => passed };
+}
 
 test("only named, in-bounds controls are eligible and native identities stay private", () => {
   const list = controlMap(
@@ -408,7 +422,7 @@ test("reducing model prompts never waives sensitive workflow approvals", async (
 test("if an approved target changes, or a native press fails, never retry with the pointer", async () => {
   for (const options of [
     // It stays changed, however often Aether looks.
-    { screen: Array(9).fill("changed") },
+    { screen: Array(30).fill("changed") },
     { press: () => false },
     {
       press: () => {
@@ -596,10 +610,13 @@ test("a late screen update is sampled once without sending more input", async ()
   assert.match(await guard.after(click, false), /screen changed/);
   assert.deepEqual(events, ["ask", "press", "ask", "press"]);
 });
-test("unrelated motion cannot confirm a click or unlock dependent input", async () => {
-  const { guard } = setup({ screen: ["before", "clock1", "clock2"] });
+test("unrelated motion cannot confirm a click or unlock dependent input", async (t) => {
+  const { guard } = setup();
   await guard.observe("before");
   await guard.before(click, noop);
+  let reads = 0;
+  guard.read = async () => "clock" + ++reads;
+  const clock = clocked(t, guard);
   const samples = [];
   guard.patchMatches = (baseline, current, step) => {
     assert.equal(baseline, "before");
@@ -611,8 +628,15 @@ test("unrelated motion cannot confirm a click or unlock dependent input", async 
     await guard.after(click, true),
     /near the click.*Remaining actions were skipped/,
   );
-  assert.deepEqual(samples, ["clock1", "clock2"]);
-  assert.equal(guard.takeFrame().frame, "clock2");
+  // Every picture was compared, the last one is kept, and it looked for no
+  // longer than 800 ms.
+  assert(reads > 1);
+  assert.deepEqual(
+    samples,
+    Array.from({ length: reads }, (_, i) => "clock" + (i + 1)),
+  );
+  assert(clock.passed() <= 800, clock.passed() + " ms");
+  assert.equal(guard.takeFrame().frame, "clock" + reads);
   assert.equal(guard.unverifiedClick, true);
   await assert.rejects(
     guard.before({ action: "press", text: "enter" }, noop),
@@ -655,16 +679,43 @@ test("typing waits until the effect of the click has finished drawing", async ()
     await guard.before({ action: "type", text: "hi" }, noop);
   }
 });
-test("waiting for a click to finish drawing ends on a screen that always moves", async () => {
+test("typing waits for a click that shows nothing for almost two seconds", async (t) => {
+  for (const [first, done] of [
+    [900, 1400],
+    [1600, 1900],
+  ]) {
+    const { guard } = setup({ snapshot: () => view() });
+    await guard.observe("before");
+    let clock;
+    guard.read = async () => {
+      const now = clock?.passed() ?? 0;
+      return now >= done ? "ring" : now >= first ? "ring 1" : "before";
+    };
+    clock = clocked(t, guard);
+    const said = await guard.after(
+      click,
+      { action: "type", text: "hi" },
+      {
+        arrived: true,
+        settle: true,
+      },
+    );
+    assert.match(said, /screen changed/);
+    assert.equal(guard.observation.frame, "ring");
+    await guard.before({ action: "type", text: "hi" }, noop);
+  }
+});
+test("waiting for a click to finish drawing ends on a screen that always moves", async (t) => {
   const { guard } = setup({ snapshot: () => view() });
   let reads = 0;
   guard.read = async () => "video " + ++reads;
   await guard.observe("before");
+  const clock = clocked(t, guard);
   await guard.after(click, true, {
     arrived: true,
     settle: true,
   });
-  assert(reads <= 8, String(reads));
+  assert(clock.passed() <= 1900, clock.passed() + " ms");
   // The next action still compares with the latest picture, and stops.
   await assert.rejects(
     guard.before({ action: "type", text: "hi" }, noop),

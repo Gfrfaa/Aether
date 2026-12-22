@@ -4,6 +4,9 @@ const { readFileSync } = require("node:fs");
 const { createRequire } = require("node:module");
 const { compileFunction } = require("node:vm");
 const { EventEmitter } = require("node:events");
+const { loadMain, desk: fakeDesk } = require("./fixtures/main-harness");
+const { Working } = require("../app/working");
+const { Unseen } = require("../app/pointer");
 
 // The working indicator's wiring in main.js (WORK-4, WORK-5, WORK-7), with
 // the real batch dispatcher and fake drivers: a click over the indicator goes
@@ -163,12 +166,96 @@ test("main.js wires it to every picture, every state and every end", () => {
   assert.match(body("cleanup"), /working\?\.close\(\)/);
   assert.match(body("stateChanged"), /working\?\.update\(state, /);
   assert.match(body("overOwnWindow"), /working\?\.owns\(win\)/);
+  // Windows is asked about both windows, by the same question, each time.
+  assert.match(main, /new Working\(\{[\s\S]{0,900}\n\s+leftOut,\n/);
+  assert.match(
+    main,
+    /new Unseen\(\{\s+win: overlay,\s+needed: \(\) => !leftOut\(overlay\),/,
+  );
+  assert.doesNotMatch(main, /needed: (?!\(\) =>)|const needed/);
   // One indicator, made in one place, told when the bar shows and hides.
   assert.equal(main.match(/new Working\(/g).length, 1);
   assert.match(main, /bar\.on\("show", \(\) => working\.bar\(true\)\)/);
   assert.match(main, /bar\.on\("hide", \(\) => working\.bar\(false\)\)/);
   // Its page has its own one-way preload, not the bar's.
   assert.match(main, /windowFor\("working"[\s\S]{0,200}working-preload\.js/);
+});
+
+test("the strip and the pointer hide for a picture unless Windows says yes", async (t) => {
+  const said = {};
+  const main = loadMain(t, {
+    platform: "win32",
+    driver: fakeDesk({
+      leftOut: () => {
+        if (said.answer === "fails") throw Error("no answer");
+        return said.answer;
+      },
+    }),
+  });
+  const { leftOut } = main.inside;
+  // Long after the bar or the strip last came or went.
+  let now = 0;
+  t.mock.method(performance, "now", () => (now += 1000));
+  for (const [answer, hides] of [
+    [true, false],
+    [false, true],
+    [undefined, true],
+    [1, true],
+    ["fails", true],
+  ]) {
+    said.answer = answer;
+    const log = [];
+    const delay = async (ms) => log.push(ms);
+    let shown = false;
+    const win = {
+      on() {},
+      isDestroyed: () => false,
+      isVisible: () => shown,
+      showInactive: () => (shown = true),
+      hide: () => ((shown = false), log.push("strip hides")),
+      setBounds() {},
+      setIgnoreMouseEvents() {},
+      setContentProtection() {},
+      setAlwaysOnTop() {},
+      setOpacity: (value) => log.push("pointer " + value),
+      getNativeWindowHandle: () => "handle",
+      webContents: {},
+    };
+    const place = { x: 0, y: 0, width: 1000, height: 800 };
+    const display = { bounds: place, workArea: place };
+    const strip = new Working({
+      create: () => win,
+      screen: {
+        getDisplayMatching: () => display,
+        getPrimaryDisplay: () => display,
+      },
+      barBounds: () => place,
+      tr: (text) => text,
+      leftOut,
+      delay,
+    });
+    strip.bar(false);
+    strip.update({ state: "thinking" }, true);
+    const pointer = new Unseen({
+      win,
+      needed: () => !leftOut(win),
+      showing: () => true,
+      delay,
+    });
+    main.inside.setWorking({
+      look: (read) => strip.look(() => pointer.read(read)),
+      update() {},
+      bar() {},
+      close() {},
+    });
+    assert.match(await main.inside.media("frame"), /^data:image/);
+    assert.deepEqual(
+      log,
+      hides ? ["strip hides", 120, "pointer 0", 120, "pointer 1"] : [],
+      String(answer),
+    );
+    assert.equal(shown, true);
+  }
 });
 
 test("its preload only listens, on one channel", () => {

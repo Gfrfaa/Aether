@@ -129,14 +129,20 @@ test("it fades its pointer for a picture where Windows can't leave it out", asyn
   };
   const delay = async () => log.push("wait");
   const read = async () => (log.push("read"), "picture");
+  let answer = false,
+    asked = 0;
+  const needed = () => (asked++, answer);
   // Windows 11 and macOS leave the window out, so nothing flickers.
-  let unseen = new Unseen({ win, needed: false, showing: () => true, delay });
+  let unseen = new Unseen({ win, needed, showing: () => true, delay });
   assert.equal(await unseen.read(read), "picture");
-  unseen = new Unseen({ win, needed: true, showing: () => false, delay });
+  // While it doesn't show, nobody asks: Windows would say no.
+  answer = true;
+  unseen = new Unseen({ win, needed, showing: () => false, delay });
   assert.equal(await unseen.read(read), "picture");
   assert.deepEqual(log.splice(0), ["read", "read"]);
+  assert.equal(asked, 1);
 
-  unseen = new Unseen({ win, needed: true, showing: () => true, delay });
+  unseen = new Unseen({ win, needed, showing: () => true, delay });
   assert.equal(await unseen.read(read), "picture");
   assert.deepEqual(log.splice(0), [0, "wait", "read", 1]);
   // It comes back after a failure, and only after the last of two pictures.
@@ -148,4 +154,9 @@ test("it fades its pointer for a picture where Windows can't leave it out", asyn
     log.filter((entry) => typeof entry === "number"),
     [0, 1],
   );
+  // It asks at every picture, so a yes ends the fading.
+  log.length = 0;
+  answer = false;
+  assert.equal(await unseen.read(read), "picture");
+  assert.deepEqual(log, ["read"]);
 });

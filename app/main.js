@@ -3116,6 +3116,17 @@ function arm() {
     driver.hypr ? 140 : 45,
   ));
 }
+// Whether Windows keeps this window out of pictures of the screen. Asked while
+// the window shows, at each picture: Windows says no for one it has never
+// shown. No answer is a no, and then the window hides.
+function leftOut(win) {
+  if (process.platform !== "win32") return false;
+  try {
+    return driver.leftOut?.(win.getNativeWindowHandle()) === true;
+  } catch {
+    return false;
+  }
+}
 let requestId = 0;
 const requests = new Map();
 // How long the bar has to answer a capture request.
@@ -3167,7 +3178,7 @@ function media(kind, arg) {
   };
   const take = async () => {
     current();
-    if (held && unseen?.needed) keepOut("capture");
+    if (held) keepOut("capture");
     const result = await takeMedia(kind, arg);
     current();
     if (held) keepOut("capture");
@@ -5892,8 +5903,7 @@ function watchIsBlind(input) {
 }
 // Whether the bar is out of the picture: Windows left it out, or it isn't on
 // screen. Read back from Windows each time, never assumed.
-const barLeftOut = () =>
-  !bar.isVisible() || driver.leftOut?.(bar.getNativeWindowHandle()) === true;
+const barLeftOut = () => !bar.isVisible() || leftOut(bar);
 // Whether the watch may go on. Asked around every picture and every 50 ms in
 // between. When it may not, this ends it and says why. It never throws:
 // app/watch.js also calls it from a timer.
@@ -7155,12 +7165,12 @@ else
       ...primary().bounds,
     });
     overlay.setIgnoreMouseEvents(true);
-    if (process.platform === "win32") {
-      overlay.setContentProtection(true);
-      const needed = !driver.leftOut(overlay.getNativeWindowHandle());
-      overlay.setContentProtection(false);
-      unseen = new Unseen({ win: overlay, needed, showing: () => pointing });
-    }
+    if (process.platform === "win32")
+      unseen = new Unseen({
+        win: overlay,
+        needed: () => !leftOut(overlay),
+        showing: () => pointing,
+      });
     bar = windowFor("bar", {
       ...compact,
       ...(mac ? { type: "panel" } : type),
@@ -7192,9 +7202,7 @@ else
           const keys = stopStatus().shortcut;
           return keys ? spell(keys) : null;
         },
-        leftOut: (win) =>
-          process.platform === "win32" &&
-          driver.leftOut?.(win.getNativeWindowHandle()) === true,
+        leftOut,
       });
       working.bar(bar.isVisible());
       bar.on("show", () => working.bar(true));

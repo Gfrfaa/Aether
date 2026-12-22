@@ -354,3 +354,11 @@ DECISIONS D25, PRODUCT.md WATCH-1 to WATCH-12. After row 109 has turned pictures
 | #   | Check | Pass when |
 | --- | ----- | --------- |
 | 110 | Type `watch 5s`, press **Open Settings** and turn on **Let Claude watch video**. Play a video with sound and a clear change. Type `watch 5s what happened?`. Type `watch 1s` and `watch 15s who moved?`. Type `watch 10s` and press Stop at 3 seconds; again with Escape, with the emergency stop, and with your push-to-talk key or the tray's Start listening. Type `watch 10s` and bring KeePass (or another app Aether leaves alone) to the front for a moment. While one counts, press Win + Shift + S and look at the picture. Switch to another AI and back to Claude, and look at the switch | With the switch off it says “Watching is off”, and Open Settings opens More. The answer matches the video and says it is based on a few moments. The bar counts up, isn't red, and Stop works. The bar is not in the Win + Shift + S picture. Stopped ones say “You stopped it. Nothing was sent.”; the video's sound never becomes a request; the push-to-talk key does nothing while it counts. KeePass ends it and is named. The switch is off again after changing AI. Note how long 5 s took in all |
+
+## No blinking (row 111)
+
+DECISIONS D26, PRODUCT.md WORK-5, SEE-6 and ACT-9. After row 109 has turned pictures on, with Claude as your AI. The pictures of your screen go to Anthropic, so close private windows first. No automatic test can see the real screen, so D26 isn't finished until this row passes.
+
+| #   | Check | Pass when |
+| --- | ----- | --------- |
+| 111 | Open a browser on an ordinary site and ask for something that takes three or more clicks. Watch the strip at the top and Aether's blue pointer the whole time. While both show, press Win + Shift + S and look at the picture. Do it again with a page that loads slowly, and press Stop once while Aether waits for a page. Then use your voice: ask something about the screen, and while the bar still shows the answer ask “what is at the top of my screen?” | The strip and the pointer never blink or fade while Aether works, and neither is in the picture. Aether waits for the slow page before it goes on. After Stop nothing more is clicked or typed. The second spoken answer doesn't mention Aether's own bar or its text. Note the Windows build and any blink |

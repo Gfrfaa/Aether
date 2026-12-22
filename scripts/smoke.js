@@ -1168,11 +1168,15 @@ app
         .createFromBitmap(pixels, { width, height })
         .toDataURL();
     };
-    const samples = [image(40), image(80), image(300)];
+    // The square moves away from the click, for as long as the guard looks.
+    const elsewhere = [image(40), image(80)];
+    const near = image(300);
+    let looks = 0,
+      arrived = false;
     const feedback = new Guard({
       access: { close() {} },
       bounds: () => null,
-      read: () => samples.shift(),
+      read: () => (arrived ? near : elsewhere[looks++ % 2]),
       delay: async () => {},
       patchMatches,
     });
@@ -1182,6 +1186,7 @@ app
       await feedback.after(centerClick, true),
       /Remaining actions were skipped/,
     );
+    arrived = true;
     assert.match(await feedback.after(centerClick, false), /screen changed/);
     console.log("Local click feedback ignores motion elsewhere");
     // Test launch and teardown with a synthetic microphone and no external provider.
