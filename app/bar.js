@@ -2089,6 +2089,11 @@ sky.on("ui", async (name, data) => {
       break;
     case "unpause":
       if (mode === "paused") show(voice ? "listening" : "idle");
+      // A problem goes too, when its Try again has nothing left to repeat.
+      if ($("sheet").dataset.kind === "notice") {
+        closeSheet();
+        refresh();
+      }
       break;
     case "draft":
       preparingInput = false;

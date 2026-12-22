@@ -1859,6 +1859,18 @@ test("a pause goes when main says so, and not with anything else on screen", asy
   assert.equal(get("stop").hidden, false, "work goes on");
 });
 
+test("a problem's Try again goes when main says that nothing is left to repeat", async () => {
+  const { get, ui } = loadBar({ windows: true });
+  const right = { label: "Try again", act: "retry" };
+  await ui("end", {
+    kind: "notice",
+    notice: { title: "No", text: "x", right },
+  });
+  assert.equal(get("sheet").hidden, false);
+  await ui("unpause");
+  assert.equal(get("sheet").hidden, true);
+});
+
 test("a short message shows whole in the bar, a long one in the card", async () => {
   const { get, ui, sizes, text, setPrefs } = loadBar({ windows: true });
   const settled = async () => {

@@ -384,6 +384,8 @@ function opening(emergency, { visible, waylandOnly = false, target } = {}) {
     busy: false,
     voice: false,
     previous: undefined,
+    opener: undefined,
+    seeBehind() {},
     driver: { active: () => null },
     wayland: { target: target || (async () => ({})) },
     stop() {},

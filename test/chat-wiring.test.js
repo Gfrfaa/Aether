@@ -34,6 +34,9 @@ function windows() {
     static getAllWindows() {
       return made.filter((win) => !win.gone);
     }
+    static getFocusedWindow() {
+      return made.find((win) => win.focused) ?? null;
+    }
     isDestroyed() {
       return this.gone;
     }
@@ -1050,4 +1053,359 @@ test("“remember …” in Ask saves a note and answers in the chat", async (t)
     assert.equal(chat.asked.input.request, text);
     await act("stop");
   }
+});
+
+// ---- what the final review of input and data found ----
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+// Windows: what is in front follows which of Aether's windows has the keyboard.
+function behindChat(t, options = {}) {
+  let front = "notepad";
+  let world;
+  const driver = desk({
+    active: () => {
+      if (world?.main.bar.focused) return "bar";
+      if (world?.made[0]?.focused) return "chat";
+      return world?.made.some((win) => win.focused) ? "own" : front;
+    },
+    passing: (window) => window === "taskbar",
+    waitForEnterRelease: async () => {},
+  });
+  // A window that gets the keyboard is in front from then on.
+  const focus = Object.assign([], {
+    push: (window) => ((front = window), (focus[focus.length] = window)),
+  });
+  world = atWork(t, { driver, focus, ...options });
+  const { main, made } = world;
+  main.bar.focus = () => {
+    if (made[0]) made[0].focused = false;
+    main.bar.focused = true;
+  };
+  main.bar.blur = () => (main.bar.focused = false);
+  main.inside.setConfig({ onboarded: true });
+  const go = async (window) => {
+    main.bar.focused = made[0].focused = false;
+    front = window;
+    await wait(450);
+  };
+  return { ...world, driver, go };
+}
+
+test("CHAT-12: a request in the bar opened over the chat or Settings is for the window behind", async (t) => {
+  for (const over of ["chat", "settings"])
+    for (const words of ["type hello", "write hello for me"]) {
+      const { main, made, focus, go, driver } = behindChat(t);
+      await go("notepad");
+      made[0].focused = over === "chat";
+      if (over === "settings") {
+        const { settingsWindow } = main.inside;
+        settingsWindow.focused = () => driver.active() === "settings";
+        await go("settings");
+      }
+      main.inside.toggleBar();
+      assert.equal(main.bar.focused, true);
+      main.command(words);
+      await untilEnded(main);
+      assert.equal(focus.at(-1), "notepad", over + ": " + words);
+      const { length } = main.claude.requests;
+      assert.equal(length, words === "type hello" ? 0 : 1);
+    }
+});
+
+test("QUEUE-1: a draft sent from the bar over the chat gives the keyboard to the app", async (t) => {
+  const { main, made, focus, go } = behindChat(t, {
+    request: () => new Promise(() => {}),
+  });
+  await go("notepad");
+  main.command("Explain this page");
+  await until(() => main.claude.requests.length === 1);
+  made[0].focused = true;
+  main.inside.toggleBar();
+  focus.length = 0;
+  main.command("then read it to me");
+  assert.deepEqual([...focus], ["notepad"]);
+  assert.equal(made[0].focused, false);
+});
+
+test("closing the bar without a request gives the keyboard back to the chat", async (t) => {
+  const { main, made, focus, go } = behindChat(t);
+  await go("notepad");
+  const orb = main.inside.useOrb();
+  main.bar.setBounds = main.bar.setShape = () => {};
+  t.after(() => orb.unrest());
+  made[0].focused = true;
+  main.inside.toggleBar();
+  orb.keyboardBack();
+  assert.equal(focus.at(-1), "chat");
+});
+
+test("the taskbar is never the window behind the bar", async (t) => {
+  const { main, made, focus, go, use } = behindChat(t);
+  await go("notepad");
+  // The bar's own look at what is in front, as after a click on the orb.
+  const orb = main.inside.useOrb();
+  main.bar.setBounds = main.bar.setShape = () => {};
+  t.after(() => orb.unrest());
+  orb.opened();
+  await go("taskbar");
+  made[0].focused = true;
+  await use(says("type hello"));
+  await until(() => focus.length > 0);
+  assert.equal(focus.at(-1), "notepad");
+  await untilEnded(main);
+  assert.ok(!focus.includes("taskbar"));
+});
+
+test("CHAT-12: a window they left while nobody looked is not the one behind", async (t) => {
+  for (const [first, over] of [
+    ["chat closed", "taskbar"],
+    ["bar rests", "taskbar"],
+    ["bar rests", "settings"],
+  ]) {
+    const { main, made, focus, go } = behindChat(t);
+    const orb = main.inside.useOrb();
+    main.bar.setBounds = main.bar.setShape = () => {};
+    t.after(() => orb.unrest());
+    orb.opened();
+    await go("notepad");
+    if (first === "bar rests") orb.rest();
+    made[0].destroy();
+    await wait(0);
+    if (first !== "bar rests") orb.rest();
+    // The orb rests, so nobody sees that they went to another app.
+    await go("discord");
+    if (over === "taskbar") await go("taskbar");
+    else {
+      main.inside.settingsWindow.open();
+      made.at(-1).focus();
+      await wait(250);
+    }
+    main.inside.toggleBar();
+    made.at(-1).focused = false;
+    await wait(0);
+    main.command("type hello");
+    if (over === "taskbar") {
+      await untilEnded(main);
+      assert.deepEqual([...focus], [], first);
+    } else await until(() => focus.at(-1) === "discord");
+    main.inside.personStop();
+  }
+});
+
+test("a question of Aether's own is never the window behind the chat", async (t) => {
+  const { main, made, focus, go, use } = behindChat(t);
+  await go("notepad");
+  const question = new made[0].constructor({});
+  question.focus();
+  await wait(450);
+  question.destroy();
+  made.pop();
+  made[0].focused = true;
+  await use(says("type hello"));
+  await untilEnded(main);
+  assert.deepEqual([...new Set(focus)], ["notepad"]);
+});
+
+test("LEASE-8: a bar without glass is out of the pictures while a task runs", async (t) => {
+  const first = Promise.withResolvers();
+  const { main } = start(t, { request: () => first.promise });
+  assert.equal(main.bar.leftOut, false);
+  main.command("Explain this page");
+  await until(() => main.claude.requests.length === 1);
+  assert.equal(main.bar.leftOut, true);
+  first.resolve({ answer: "A page.", steps: [], sawScreen: true });
+  await untilEnded(main);
+  await until(() => !main.bar.leftOut);
+});
+
+test("CHAT-13: Try again has nothing left of a chat that was deleted", async (t) => {
+  for (const how of ["chat", "everything", "retried"]) {
+    let round = 0;
+    const { main, act, made, use, state } = atWork(t, {
+      request: async () => {
+        if (++round === 1) throw Error("Could not reach Claude: network");
+        return {
+          answer: "ok",
+          sawScreen: true,
+          steps: round === 2 ? typing : [],
+        };
+      },
+    });
+    await use(pastes("Summarise this", "PRIVATE PASTE"));
+    await untilEnded(main);
+    await until(() => !state().answering);
+    assert.equal(lastEnd(main).notice.right.act, "retry");
+    if (how === "retried") {
+      main.guard.before = async () => {
+        throw Error("Paused · You took control");
+      };
+      main.send("next", "retry");
+      await untilEnded(main, 2);
+      await until(() => !state().answering);
+      assert.equal(main.tasks.current.status, "PAUSED");
+    }
+    const { length } = main.claude.requests;
+    main.sent.length = 0;
+    made[0].focused = true;
+    main.inside.settingsWindow.owns = () => true;
+    if (how === "everything")
+      await main.invokeAs(
+        { sender: {}, senderFrame: {} },
+        "store",
+        "clear",
+        "all",
+      );
+    else await act("delete", state().chat.id);
+    // The button goes from the bar as well.
+    assert.ok(on(main.sent, "ui").some(([name]) => name === "unpause"));
+    await wait(20);
+    const shown = on(main.sent, "state").at(-1)[0];
+    assert.deepEqual([shown.state, shown.recovery], ["idle", []], how);
+    assert.equal(main.tasks.current.asked, undefined);
+    made[0].focused = false;
+    main.send("next", how === "retried" ? "carry" : "retry");
+    await wait(50);
+    assert.equal(main.claude.requests.length, length, how);
+  }
+});
+
+test("CHAT-10: Try again keeps what was pasted apart after a volume key that waited", async (t) => {
+  let held = Promise.withResolvers();
+  let round = 0;
+  const driver = desk({ waitForEnterRelease: async () => {} });
+  const { main, made, use, state, answer } = atWork(t, {
+    driver,
+    config: { reviewMode: "never" },
+    request: async () => {
+      if (++round > 1)
+        return { answer: "The bar's.", steps: [], sawScreen: true };
+      await held.promise;
+      throw Error("Could not reach Claude: network");
+    },
+  });
+  await use(mixed("open notepad"));
+  await until(() => round === 1);
+  main.command("mute");
+  held.resolve();
+  await until(() => driver.log.pressed.length === 1);
+  await wait(20);
+  main.send("next", "retry");
+  await until(() => round === 2 || main.opened.length > 0);
+  assert.deepEqual(main.opened, []);
+  assert.equal(main.claude.requests[1].input.requestPasted, true);
+  await untilEnded(main, 2);
+  await until(() => !state().answering);
+  // And the other way round: the chat's key behind the bar's own request.
+  made[0].focused = true;
+  await answer(says("Tell me"), "CHAT ANSWER");
+  held = Promise.withResolvers();
+  round = 0;
+  made[0].focused = false;
+  main.command("Explain this page");
+  await until(() => round === 1);
+  made[0].focused = true;
+  await use(says("mute"));
+  held.resolve();
+  await until(() => driver.log.pressed.length === 2);
+  await until(() => !state().answering);
+  main.send("next", "retry");
+  await until(() => round === 2);
+  const { input } = main.claude.requests.at(-1);
+  assert.equal(input.objective, "Explain this page");
+  assert.equal(input.chatAnswer, undefined);
+  await untilEnded(main, 4);
+  await wait(20);
+  assert.equal(state().chat.messages.at(-1).text, "Done");
+});
+
+test("CHAT-7: Esc in the chat stops its task again after Carry on", async (t) => {
+  const { main, made, use, state } = atWork(t, {
+    escape: true,
+    request: (_input, { signal }) =>
+      new Promise((_, reject) =>
+        signal.addEventListener("abort", () => reject(Error("Cancelled"))),
+      ),
+  });
+  await use(says("Tidy my notes"));
+  await until(() => main.claude.requests.length === 1);
+  main.send("task", "pause", main.tasks.current.id);
+  await until(() => !state().answering);
+  main.send("next", "carry");
+  await until(() => main.claude.requests.length === 2);
+  assert.equal(state().answering.pc, true);
+  made[0].focused = true;
+  main.shortcuts.held.get("Escape")();
+  assert.equal(main.inside.now().busy, false);
+  assert.equal(main.tasks.current.status, "CANCELLED");
+});
+
+test("LEASE-9: a paste that names an app brings no window forward", async (t) => {
+  for (const pasted of [false, true]) {
+    let front = "notepad";
+    let clicks = 0;
+    const brought = [];
+    const think = Promise.withResolvers();
+    const driver = desk({
+      active: () => front,
+      clicks: () => clicks,
+      exists: () => true,
+      appOf: (window) => window + ".exe",
+      bringForward: (window) => (brought.push(window), (front = window), 1),
+    });
+    const { main, made, use } = atWork(t, {
+      driver,
+      request: async (_input, _options, round) => {
+        if (round === 1) await think.promise;
+        return {
+          answer: round === 1 ? "" : "ok",
+          steps: round === 1 ? typing : [],
+          sawScreen: true,
+        };
+      },
+    });
+    made[0].focused = false;
+    await wait(250);
+    made[0].focused = true;
+    const text = "the text in notepad is old";
+    await use(pasted ? mixed(text) : says(text));
+    await until(() => main.claude.requests.length === 1);
+    front = "discord";
+    clicks++;
+    think.resolve();
+    await wait(2600);
+    assert.deepEqual(brought, pasted ? [] : ["notepad"]);
+    main.inside.personStop();
+  }
+});
+
+test("a full queue says so in the chat, which comes back", async (t) => {
+  const { main, made, use, state } = atWork(t, {
+    request: () => new Promise(() => {}),
+  });
+  made[0].focused = false;
+  main.command("Explain this page");
+  await until(() => main.claude.requests.length === 1);
+  for (let i = 0; i < 20; i++) main.command("Explain page " + i);
+  made[0].focused = true;
+  await use(says("Tell me the title"));
+  assert.equal(made[0].minimized, false);
+  assert.match(
+    state().chat.messages.at(-1).text,
+    /^Too many tasks are waiting\./,
+  );
+});
+
+test("ASK-13: the emergency stop forgets the sites that were named", async (t) => {
+  const { main, made, asks } = atWork(t, {
+    request: async () => ({ answer: "", steps: typing, sawScreen: true }),
+  });
+  made[0].focused = false;
+  main.command("read evil.example for me");
+  await until(() => asks.length > 0);
+  main.hooks.emergencyStop();
+  await wait(60);
+  asks.length = 0;
+  main.command("write a poem please");
+  await until(() => asks.length > 0);
+  assert.equal(asks[0].said.includes("evil.example"), false);
+  main.send("stop");
 });

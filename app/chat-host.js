@@ -135,7 +135,8 @@ function createChat({
   // The one answer being written, { chat, sent, text, controller }, or the one
   // task at work, { chat, pc, stop, waits }.
   let round = null;
-  // The tasks that aren't over: one that was paused goes on in the bar.
+  // Every task of the chats that are still here: one that was paused goes on in
+  // the bar, and one that failed can have Try again there. `runs`: it is at work.
   const tasks = new Set();
   // The card “This needs your PC”: { at, since, kind, said, sent }. In memory
   // only, so it is gone once the chat is left.
@@ -143,10 +144,22 @@ function createChat({
   // The card “Remember this?”: { chat, at, since, words, waits }. In memory only.
   // It is asked in its own chat, and anywhere once the window was closed.
   let idea = null;
-  // Nothing is written any more, so that card shows again and waits its moment.
+  // A chat as it is now. Another copy of it can be older, and saving that would
+  // lose what came since.
+  const chatOf = (id) =>
+    round?.chat.id === id
+      ? round.chat
+      : current.id === id
+        ? current
+        : chats.get(id);
+  // Nothing is written any more, so a card shows again and waits its moment.
+  // A task that was carried on is the one at work again.
   function rest() {
-    round = null;
+    const next = [...tasks].find((each) => each.runs) ?? null;
+    if (next) next.chat = chatOf(next.chat.id) ?? next.chat;
+    round = next;
     if (idea) idea.since = now();
+    if (offer) offer.since = now();
   }
   // What was said to it, for one small line: { chat, saved }.
   let told = null;
@@ -180,12 +193,15 @@ function createChat({
       ...(round.searching ? { searching: round.searching } : {}),
     },
     last: lastAnswer(current.messages).kind,
-    offer: offer && {
-      at: offer.at,
-      text: offer.said.text,
-      kind: offer.kind,
-      answer: lastAnswer(current.messages).kind,
-    },
+    // Its press would do nothing while a task that was carried on works.
+    offer: round
+      ? null
+      : offer && {
+          at: offer.at,
+          text: offer.said.text,
+          kind: offer.kind,
+          answer: lastAnswer(current.messages).kind,
+        },
     remember: asksNow() && {
       at: idea.at,
       since: idea.since,
@@ -254,9 +270,12 @@ function createChat({
     push();
     if (active() && win.isFocused()) wake();
   }
-  // The open chat's last message was not answered: it goes back in the box.
-  function takeBack({ sent, said }) {
-    current.messages.pop();
+  // A message in the open chat was not answered: it goes back in the box. By its
+  // time, because what came of a task can stand after it.
+  function takeBack({ sent, said, at }) {
+    current.messages = current.messages.filter(
+      (each) => each.from !== "person" || each.at !== at,
+    );
     if (current.messages.length) keep(current);
     else chats.remove(current.id);
     trouble = said;
@@ -264,7 +283,7 @@ function createChat({
   }
   // In another chat by now: when that one is opened.
   function giveBack(mine, said) {
-    const lost = { sent: mine.sent, said };
+    const lost = { sent: mine.sent, said, at: mine.said.at };
     if (mine.chat === current) takeBack(lost);
     else failed.set(mine.chat.id, lost);
   }
@@ -297,6 +316,7 @@ function createChat({
     const mine = round;
     if (!mine) return false;
     if (mine.pc) {
+      mine.runs = false;
       rest();
       mine.stop?.();
       push();
@@ -362,9 +382,9 @@ function createChat({
     push();
     return { ok: true, said: text };
   }
-  // The person's last message goes to Claude, for an answer in words.
-  function askClaude(said, value) {
-    const before = current.messages.slice(0, -1);
+  // A message of the person's goes to Claude, for an answer in words.
+  function askClaude(said, value, asked = current.messages.at(-1)) {
+    const before = current.messages.filter((each) => each !== asked);
     const from = readsFrom(before);
     const earlier = before.slice(from).filter((each) => !each.local);
     const mine = {
@@ -557,6 +577,8 @@ function createChat({
       // Whether it stands in the queue behind another task.
       waits: (on) => {
         mine.waits = on;
+        mine.runs = !on;
+        if (mine.runs && !round) rest();
         if (round === mine) push();
       },
       done: (result) => report(mine, [...seen, result], result),
@@ -565,12 +587,10 @@ function createChat({
   // What came of it, in the chat it was asked in. Also after a pause that was
   // carried on, so there can be more than one. `local`: Claude had no part in it
   // or may not know the answer, so neither it nor the message goes there later.
-  function report(mine, seen, { text, note, paused, unused, local: stays }) {
-    const { id } = mine.chat;
-    const chat =
-      round === mine ? mine.chat : current.id === id ? current : chats.get(id);
+  function report(mine, seen, { text, note, unused, local: stays }) {
+    const chat = chatOf(mine.chat.id);
+    mine.runs = false;
     if (round === mine) rest();
-    if (!paused) tasks.delete(mine);
     if (chat) {
       const asked = chat.messages.find(
         (each) => each.from === "person" && each.at === mine.at,
@@ -597,17 +617,22 @@ function createChat({
     if (round || refuses()) return push();
     if (yes === true && !win.isFocused()) return;
     offer = null;
+    // The card's own message. What came of a task can stand after it.
     const { messages } = current;
+    const from = mine.kind === "claude" ? "claude" : "person";
+    const place = messages.findIndex(
+      (each) => each.from === from && each.at === at,
+    );
     if (yes === true) {
       if (mine.kind === "claude") {
         // An answer that came with the card stays, without its mark.
-        const { needs, ...answer } = messages.pop();
-        if (answer.text) messages.push(answer);
+        const { needs, ...answer } = messages[place];
+        messages.splice(place, 1, ...(answer.text ? [answer] : []));
       }
       start(mine.said, false);
     } else if (mine.kind === "local") {
-      delete messages.at(-1).local;
-      return askClaude(mine.said, mine.sent);
+      delete messages[place].local;
+      return askClaude(mine.said, mine.sent, messages[place]);
     }
     keep(current);
     push();
@@ -930,7 +955,13 @@ function createChat({
     count: () => chats.count(),
     unread: () => chats.unread(),
     // Delete everything, on the Stored data page, which has asked (STORE-10).
-    clear: () => forget(),
+    clear() {
+      draft = null;
+      words = "";
+      const done = forget();
+      push();
+      return done;
+    },
   };
 }
 

@@ -1409,13 +1409,166 @@ test("deleting a chat ends its paused and waiting tasks, and tells the app to fo
   await pc(host, says("Scroll"));
   over(host);
   await host.act("delete", host.state().chat.id);
-  assert.deepEqual(gone, [], "a task that is over needs no end");
-  await host.act("delete", id);
+  // Also one that is over: the bar can still have Try again for it.
   assert.deepEqual(gone, [true]);
+  await host.act("delete", id);
+  assert.deepEqual(gone, [true, true]);
   await pc(host, says("Click it"));
   over(host, { paused: true });
   host.chat.clear();
-  assert.deepEqual(gone, [true, true]);
+  assert.deepEqual(gone, [true, true, true]);
+});
+
+test("a task that is carried on is the chat's again, for Esc and Stop", async (t) => {
+  const host = setup(t);
+  host.open();
+  await pc(host, says("Tidy my notes"));
+  const [work] = host.log.works;
+  work.waits(false);
+  over(host, { text: "Paused. You took over.", paused: true });
+  assert.equal(host.chat.stop(), false);
+  // Another question is being answered when it is carried on: Esc is for that
+  // first, and then for the task.
+  await host.act("send", says("What is lava?"));
+  work.waits(false);
+  assert.equal(host.chat.stop(), true);
+  assert.equal(host.log.stops, 0);
+  assert.equal(host.state().answering.pc, true);
+  assert.equal(host.chat.stop(), true);
+  assert.equal(host.log.stops, 1);
+  assert.equal(host.state().answering, null);
+});
+
+test("carried on while its chat was opened again, nothing written since is lost", async (t) => {
+  const host = setup(t);
+  host.open();
+  await pc(host, says("Tidy my notes"));
+  const { id } = host.state().chat;
+  over(host, { text: "Paused.", paused: true });
+  await host.act("new");
+  await host.act("open", id);
+  await turn(host, says("What is lava?"), "Rock.");
+  await host.act("new");
+  host.log.works[0].waits(false);
+  assert.equal(host.state().answering.here, false);
+  over(host, { text: "Tidied." });
+  await host.act("open", id);
+  assert.deepEqual(
+    host.state().chat.messages.map(({ text }) => text),
+    ["Tidy my notes", "Paused.", "What is lava?", "Rock.", "Tidied."],
+  );
+});
+
+test("CHAT-11: Ask Claude lets only the person's command go along, not an outcome that came since", async (t) => {
+  const host = setup(t);
+  host.open();
+  await pc(host, says("Look my locker up"));
+  over(host, { text: "Paused.", paused: true });
+  await host.act("send", says("open notepad"));
+  const { at } = host.state().offer;
+  over(host, { text: "Locker 7.", local: true });
+  host.world.now += 500;
+  await host.act("offer", at, false);
+  const [asked] = host.log.asked;
+  assert.equal(asked.input.request, "open notepad");
+  asked.resolve({ answer: "It opens Notepad.", cut: false });
+  await tick();
+  await host.act("send", says("Thanks"));
+  const earlier = host.log.asked[1].input.earlier.map(({ text }) => text);
+  assert.ok(!earlier.includes("Locker 7."), "it stays on this PC");
+  assert.ok(earlier.includes("open notepad"));
+});
+
+test("a yes to Claude's card takes the mark off that card's answer", async (t) => {
+  const host = setup(t);
+  host.open();
+  await pc(host, says("Tidy my notes"));
+  over(host, { text: "Paused.", paused: true });
+  await host.act("send", says("Close the door app"));
+  host.log.asked[0].resolve({ answer: "I can do that.", cut: false, pc: true });
+  await tick();
+  const { at } = host.state().offer;
+  over(host, { text: "Tidied." });
+  host.world.now += 500;
+  await host.act("offer", at, true);
+  const { messages } = host.state().chat;
+  assert.deepEqual(
+    messages.map(({ text }) => text),
+    ["Tidy my notes", "Paused.", "Close the door app"].concat([
+      "I can do that.",
+      "Tidied.",
+    ]),
+  );
+  assert.ok(!messages.some(({ needs }) => needs));
+});
+
+test("a card waits while a task of the chat that was carried on works", async (t) => {
+  for (const command of [false, true]) {
+    const host = setup(t);
+    host.open();
+    await pc(host, says("Tidy my notes"));
+    over(host, { text: "Paused.", paused: true });
+    await host.act("send", says(command ? "open notepad" : "Close it"));
+    if (!command) {
+      host.log.asked[0].resolve({ answer: "I can.", cut: false, pc: true });
+      await tick();
+    }
+    const { at } = host.state().offer;
+    host.world.now += 500;
+    host.log.works[0].waits(false);
+    // Its buttons would do nothing now, so they don't show.
+    assert.equal(host.state().offer, null);
+    await host.act("offer", at, true);
+    assert.equal(host.log.works.length, 1);
+    over(host, { text: "Tidied." });
+    assert.equal(host.state().offer.at, at);
+    // A press that was on its way when it came back isn't an answer to it.
+    await host.act("offer", at, true);
+    assert.equal(host.log.works.length, 1);
+    host.world.now += 500;
+    await host.act("offer", at, true);
+    assert.equal(host.log.works.length, 2);
+  }
+});
+
+test("CHAT-13: an outcome that comes while Claude answers in the same chat stays", async (t) => {
+  for (const away of [false, true]) {
+    const host = setup(t);
+    host.open();
+    await pc(host, says("Tidy my notes"));
+    const { id } = host.state().chat;
+    over(host, { text: "Paused.", paused: true });
+    await host.act("send", says("What is lava?"));
+    if (away) await host.act("new");
+    over(host, { text: "Tidied." });
+    const [asked] = host.log.asked;
+    const texts = () => host.state().chat.messages.map(({ text }) => text);
+    if (away) {
+      asked.resolve({ answer: "Rock.", cut: false });
+      await tick();
+      await host.act("open", id);
+      assert.deepEqual(texts().slice(2), ["What is lava?", "Tidied.", "Rock."]);
+      continue;
+    }
+    asked.reject(Error("network"));
+    await tick();
+    assert.deepEqual(texts(), ["Tidy my notes", "Paused.", "Tidied."]);
+    assert.equal(host.texts().at(-1)[2].text, "What is lava?");
+  }
+});
+
+test("Delete everything empties the open window and forgets what was in the box", async (t) => {
+  const host = setup(t);
+  const win = host.open();
+  await turn(host, says("My private question"), "A private answer");
+  assert.ok(host.chat.clear());
+  assert.deepEqual(host.state().chat.messages, []);
+  assert.deepEqual(host.state().list, []);
+  host.ipcMain.emit("chat:draft", host.from(win), says("SECRET DRAFT"));
+  win.close();
+  host.chat.clear();
+  host.open();
+  assert.ok(!host.texts().some(([, name]) => name === "draft"));
 });
 
 test("a task that waits says so, and on hold it lets the chat go on", async (t) => {

@@ -694,3 +694,11 @@ The second step of D80: offers can be seen, answered and switched on. The owner 
 **Closing the bar keeps a paused task.** Escape and Ctrl + Space cancelled it without a word, although ORB-3 said that it can still be carried on. Now only Stop, the emergency stop, a new request and the age limit end it. That is a change for every pause, not only for offers.
 
 **Quiet after an emergency stop.** The stopped task and the resting orb would have counted as fresh moments, and an offer could have come 25 seconds later.
+
+## D90 · The bar stays out of pictures while a task works · Accepted · 2026-12-23
+
+LEASE-8 says that opening the bar never ends a task. Where Windows shows no glass (transparency effects off, or high contrast), it could: the check picture right after a step had the open bar in it, and once the person went back to their app that looked like a changed screen. So on Windows the bar is left out of every picture for as long as a task works, as the chat already is. A watch keeps its own rule (WATCH-7).
+
+**What it costs.** Without the glass, the bar is now also missing from the owner’s own screenshots and recordings during a task. With the glass it already was (D40).
+
+**Not proved.** Fakes only; not tried with transparency effects off on the real screen.

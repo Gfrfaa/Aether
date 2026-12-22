@@ -554,6 +554,8 @@ function noteShown(name, data) {
   // still waits.
   if (["opened", "unpause"].includes(name) && pauseShown())
     shownResult = { kind: "opened" };
+  // Nor is a problem told any more once its Try again has nothing to repeat.
+  else if (name === "unpause") shownResult = { kind: "note" };
   if (name === "status") shownStatus = typeof data === "string" ? data : "";
   if (name === "partial") heardWords = !!data;
   if (name === "review") approvalShown = !!data;
@@ -635,6 +637,12 @@ function stateChanged() {
       const active = busy || executing !== undefined || reviewing();
       working?.update(state, active, stripWords);
       chat.guard(active || voice);
+      // A watch sends no input, and sees to the bar itself (WATCH-7).
+      const atTask = (busy && !videoWatch) || executing !== undefined;
+      if (process.platform === "win32" && bar && atTask !== barGuarded) {
+        barGuarded = atTask;
+        protectBar(!!videoWatch);
+      }
       orb?.settle();
     } catch {
       perf.record("ui.state.failed", 1);
@@ -802,7 +810,6 @@ function tellChat(task) {
     screen: task.screenshots > 0,
     web: task.chat.web === true,
     local: task.chat.local === true,
-    paused: task.status === taskStates.PAUSED,
     // Stopped while it still waited its turn.
     unused: !task.chat.began,
   });
@@ -815,7 +822,6 @@ function tellHeld() {
       work.done({
         text: tr("On hold. Press Resume in the bar’s task list."),
         local: work.local === true,
-        paused: true,
         unused: true,
       });
     if (work) work.held = held;
@@ -2315,7 +2321,7 @@ const ours = (event) => setup?.owns(event) || fromBar(event);
 // Settings calls and nothing else: no listening, commands, Stop, capture or
 // answers. Closing it changes nothing about a task or the bar.
 const settingsWindow = new SettingsWindow({
-  create: (options) => new BrowserWindow(options),
+  create: watched,
   ipcMain,
   screen,
   prefs: () => settings(),
@@ -2438,11 +2444,7 @@ const everyClaude = (tell) => claudes.forEach((each) => tell(each));
 // The chat (D61, app/chat-host.js): a window that only gets answers. Its request
 // is no task: it has no lease, no steps and no place in the queue.
 const chat = createChat({
-  create: (options) => {
-    const window = new BrowserWindow(options);
-    watchActiveWindow(window, seeBehind);
-    return window;
-  },
+  create: watched,
   ipcMain,
   screen,
   theme: nativeTheme,
@@ -3024,7 +3026,7 @@ function makeOrb() {
     parked: () => !!visibility?.parked,
     keyboardBack() {
       full.back = full.before;
-      withKeyboard((input) => letGo(bar, previous, input.focus));
+      withKeyboard((input) => letGo(bar, opener ?? previous, input.focus));
     },
     opened() {
       watchPrevious();
@@ -3034,6 +3036,7 @@ function makeOrb() {
       behind?.look();
       stopActiveWatch?.();
       stopActiveWatch = null;
+      nobodyLooks();
       full.now = fillsScreen();
       watchFull();
       clearTimeout(backTimer);
@@ -3058,7 +3061,10 @@ function seeFront(fullScreen) {
     full.before = fillsScreen();
     full.back = false;
   }
-  previous = driver.active?.();
+  if (process.platform === "win32") {
+    seeBehind();
+    opener = driver.active?.();
+  } else previous = driver.active?.();
   behind?.ask();
 }
 // Windows asks a clicked window whether it wants the keyboard, before it can
@@ -3069,11 +3075,15 @@ function orbPressed() {
 }
 // At rest the orb stays out of every picture (ORB-7), and so does the line of
 // an offer, which nobody opened, and the bar while a watch takes its pictures
-// (WATCH-7). Where the open bar has real glass it is left out all the time, or
-// it would see itself (GLASS-6).
+// (WATCH-7). So does the bar while a task works: opened between two steps it
+// would look like a change on the screen, and end the task (LEASE-8). Where the
+// open bar has real glass it is left out all the time, or it would see itself
+// (GLASS-6).
+let barGuarded = false;
 function protectBar(taking = false) {
   bar.setContentProtection(
     taking ||
+      barGuarded ||
       orb?.resting === true ||
       suggestWire?.up() === "line" ||
       behind?.wanted() === true ||
@@ -3186,18 +3196,37 @@ function frontBehind() {
 function watchPrevious() {
   stopActiveWatch?.();
   stopActiveWatch = watchActiveWindow(bar, () => {
-    // Settings is no app a task could be for (D32).
-    if (!settingsWindow.focused() && !chat.focused())
-      previous = driver.active();
+    seeBehind();
     if (full.before) full.before = fillsScreen();
   });
 }
-// The window behind the chat, while the chat is open without the keyboard. The
-// orb rests by then, so nothing else follows it (CHAT-12).
+// The window a request is for, on Windows: the last one in front that is not
+// Aether's own (D32, CHAT-12), nor the taskbar on the way to another. The chat
+// and Settings ask too while they are open without the keyboard, because the
+// orb rests by then.
 function seeBehind() {
-  const window = ownFocused() ? null : driver.active?.();
-  if (window && !driver.passing?.(window)) previous = window;
+  // A question or the tray's menu is Aether's own as well.
+  const own = ownFocused() || BrowserWindow?.getFocusedWindow?.();
+  const window = own ? null : driver.active?.();
+  if (window && !driver.passing?.(window)) previous = opener = window;
 }
+function watched(options) {
+  const window = new BrowserWindow(options);
+  seeBehind();
+  watchActiveWindow(window, seeBehind);
+  // Later, when its owner knows that it is gone.
+  window.on("closed", () => queueMicrotask(nobodyLooks));
+  return window;
+}
+// The last window that asked is gone. What it saw is soon a window they left long
+// ago, and no request may go there.
+function nobodyLooks() {
+  if (!stopActiveWatch && !chat.window && !settingsWindow.window)
+    previous = opener = undefined;
+}
+// The window that gets the keyboard back when the bar closes without a request.
+// It can be the chat or Settings.
+let opener;
 // The person closed the bar.
 function closeBar() {
   endPause();
@@ -4860,14 +4889,15 @@ function awayFrom(
   return app ? inApp + app : "own";
 }
 // The programs that the request at work has opened. Aether may put their windows
-// in front by itself, and those of an app the person named (LEASE-9).
+// in front by itself, and those of an app the person named (LEASE-9). A message
+// with a paste in it names none, as in ownWords().
 let openedApps = { token: null, files: new Set() };
 function mayBring(window) {
   const file = driver.appOf?.(window);
   return (
     !!file &&
     ((openedApps.token === epoch && openedApps.files.has(file)) ||
-      namesApp(request, file))
+      namesApp(tasks.current?.chat?.pasted ? "" : request, file))
   );
 }
 // Not over an app that fills the screen, and never away from one that Aether
@@ -7011,8 +7041,9 @@ function useFromChat(work) {
   // Nothing began: words that only the bar takes, “stop”, or a full queue.
   if (!work.task) {
     const said = shownResult === before ? null : shownResult;
+    chat.back();
     work.done({
-      text: said?.text || tr("Nothing was done."),
+      text: work.refused || said?.text || tr("Nothing was done."),
       unused: true,
       local: true,
     });
@@ -7022,11 +7053,12 @@ function useFromChat(work) {
     if (task && !task.done) taskAction("stop", task.id);
     // Its chat was deleted: nothing may carry on with its text.
     if (!forget || !task) return;
-    task.chat = undefined;
-    if (task === tasks.current) {
-      request = "";
-      endPause();
-    }
+    task.chat = task.asked = undefined;
+    if (task !== tasks.current) return;
+    request = "";
+    const { act } = shownResult?.notice?.right ?? {};
+    if (["retry", "carry"].includes(act)) ui("unpause");
+    else endPause();
   };
 }
 function effortWords({ tier }) {
@@ -7497,6 +7529,7 @@ async function run(
         input,
         routing.joins.has(join?.kind) && join,
         step && sendsInput(step, true),
+        work,
       ),
     );
   }
@@ -7906,7 +7939,7 @@ function alongside(input, device) {
 // could tell.
 const meantFor = new WeakMap();
 // Anything else waits behind the foreground task (QUEUE-1).
-function queueBehind(input, join = null, keys = false) {
+function queueBehind(input, join = null, keys = false, work = null) {
   let full = false;
   const task = book(() => {
     try {
@@ -7918,11 +7951,13 @@ function queueBehind(input, join = null, keys = false) {
   });
   // Too many waiting: the pill says so, and the request isn't kept.
   if (!task) {
-    if (full)
-      ui(
-        "status",
-        tr("Too many tasks are waiting. Ask again when one has finished."),
+    if (full) {
+      const words = tr(
+        "Too many tasks are waiting. Ask again when one has finished.",
       );
+      ui("status", words);
+      if (work) work.refused = words;
+    }
     return;
   }
   if (keys && process.platform === "win32")
@@ -7972,7 +8007,10 @@ function drain() {
 }
 // A volume or media key goes to the system and to no window, so it needn't wait
 // until an answer is read. It says nothing, so the answer stays on screen.
+// The task in front stays the one that Try again and Carry on are about: its
+// words are still in `request`, and it says whether they were pasted (CHAT-10).
 async function pressSound(task, key) {
+  const front = tasks.current;
   if (task.chat) Object.assign(task.chat, { quiet: true, began: true });
   if (!book(() => tasks.begin(task))) return;
   let input;
@@ -7984,6 +8022,8 @@ async function pressSound(task, key) {
     advance(task, taskStates.FAILED, "The task failed.");
   } finally {
     input?.release("finished");
+    // Not when the person asked for something new meanwhile.
+    if (front && tasks.current === task) tasks.current = front;
   }
   showTasks();
   setImmediate(drain);
@@ -8802,6 +8842,7 @@ function emergencyStop() {
   // every key and button Aether held is let go (LEASE-6).
   // That includes freeing the pointer, whatever pinned it.
   inputLease.revoke("emergency");
+  earlier = [];
   autonomy.stop("stop");
   quietly(() => suggestWire?.halt());
   mcpServers?.stop();
