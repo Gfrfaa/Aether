@@ -58,6 +58,8 @@ const {
   validate,
   stopCommand,
   tasksCommand,
+  watchCommand,
+  watchSeconds,
   deviceQuestion,
 } = require("./commands");
 const {
@@ -135,7 +137,13 @@ const { createReadBack } = require("./readback");
 const { EmergencyStop, warning: stopNotice } = require("./emergency");
 const { migrateUserData } = require("./migrate");
 const { ClaudeCode } = require("./intelligence/claude-code");
-const { ClaudeClient } = require("./intelligence/claude-client");
+const {
+  ClaudeClient,
+  message: claudeTrouble,
+} = require("./intelligence/claude-client");
+const { errors, ProviderError } = require("./intelligence/provider");
+const { Roles } = require("./roles");
+const { createSheet, takeMoments } = require("./watch");
 const { provenFor } = require("./intelligence/image-proof");
 const {
   fromWindow,
@@ -558,7 +566,7 @@ function interfaceState() {
     approval: approvalShown,
     speaking: speakingNow !== 0,
     busy,
-    executing: executing !== undefined,
+    executing: executing !== undefined || videoWatch?.taking === true,
     recording: recordingShown,
     watch: watchShown?.state,
     result: result && {
@@ -642,12 +650,14 @@ function withQueue(text) {
 // Show how a request ended: “done”, “reply”, “paused”, “missed” or “notice”.
 // A notice is a problem unless `problem` is false (an update offer, a setting
 // explained): the interface state shows only a problem as an error.
-// `spoken`, when given, is what is said aloud in place of the reply.
-function end(kind, data, { problem = true, spoken } = {}) {
+// `spoken`, when given, is what is said aloud in place of the reply. `note` is
+// a small line under a reply: what it is based on. It is said after the reply.
+function end(kind, data, { problem = true, spoken, note } = {}) {
   endingProblem = problem;
   ui("end", {
     kind,
     ...(kind === "notice" ? { notice: data } : { text: data }),
+    ...(note ? { note } : {}),
   });
   endingProblem = true;
   if (kind === "reply" && typeof data === "string") {
@@ -658,7 +668,7 @@ function end(kind, data, { problem = true, spoken } = {}) {
     if (text && bar && !bar.isDestroyed()) {
       silence();
       saying = speechId;
-      toBar("say", { id: speechId, text });
+      toBar("say", { id: speechId, text: note ? text + " " + note : text });
     }
   }
   // The practice in setup moves on when a request has worked.
@@ -986,14 +996,22 @@ function excludedNow(kind) {
 // Ends the request with a plain message. Nothing is captured and no input is
 // sent; the caller throws the returned error so nothing after it runs.
 function refuseFor({ template, name }) {
-  const text = tr(template, { name });
+  const watched = unsentWatch();
+  const text = tr(
+    watched
+      ? "{name} came to the front, so Aether stopped watching. It never looks at {name}."
+      : template,
+    { name },
+  );
   stop();
   refusedEpoch = epoch;
   end("notice", {
     title: tr("This app is protected"),
     text,
+    ...(watched ? { note: tr(watchUnsent) } : {}),
     right: { label: tr("OK"), act: "dismiss" },
   });
+  if (watched) ui("draft", watched.input);
   return Error(text);
 }
 function keepOut(kind) {
@@ -1955,6 +1973,9 @@ function change(name, value) {
     else claude.connect();
   }
   if (name === "show") applyPresence();
+  // Turned off while a watch has sent nothing yet: it ends here (WATCH-5).
+  if (name === "shareVideo" && !value && unsentWatch())
+    watchIsOff(videoWatch.input);
   if (name === "speak" && value === "off") silence();
   // These shape a session, so the next request starts a new one.
   if (
@@ -2017,6 +2038,8 @@ function settings() {
     slow: !!config.slow,
     reviewMode: reviewMode(),
     shareControls: config.shareControls === true,
+    // Whether a typed “watch” may send Claude moments of the screen (D25).
+    shareVideo: config.shareVideo === true,
     // Whether replies are said aloud, and by which Windows voice ("" picks
     // one). Always a voice on this computer (app/speak.js).
     speak: speakMode(),
@@ -2822,6 +2845,7 @@ function watchEscape() {
   if (!globalShortcut.isRegistered("Escape"))
     globalShortcut.register("Escape", () => {
       const now = Date.now();
+      const watched = unsentWatch();
       if (now - escapeTime < 1000) {
         personStop();
         bar.hide();
@@ -2833,7 +2857,8 @@ function watchEscape() {
           if (!busy && !voice && !numbers.active)
             globalShortcut.unregister("Escape");
         }, 1050);
-        end("note", tr("Stopped. Press Esc again to hide."));
+        // A watch has already said that nothing was sent.
+        if (!watched) end("note", tr("Stopped. Press Esc again to hide."));
       }
       escapeTime = now;
     });
@@ -2872,6 +2897,7 @@ const sharing = createShare(async () => {
     : null;
 });
 function cancel() {
+  videoWatch = null;
   // Whatever was in flight is abandoned. A task that waits for the person
   // stays until they answer or ask something else.
   const task = tasks.current;
@@ -2945,7 +2971,7 @@ function personStop() {
   autonomy.stop("stop");
   mcpServers?.stop();
   claude.cancelLogin();
-  stop();
+  if (!endWatch()) stop();
   holdQueue();
   recording.stop();
   // A learned run waiting for its blanks drops what was typed (LEARN-27).
@@ -2971,7 +2997,7 @@ function listeningTip() {
     ? tr("Aether · Sharing screen and microphone")
     : tr("Aether · Listening");
 }
-function finish(message, kind = "done") {
+function finish(message, kind = "done", { note } = {}) {
   timeEnd();
   // A control map keeps its target for the numbered choices made from it.
   if (!numbers.active) dropAim();
@@ -3019,7 +3045,7 @@ function finish(message, kind = "done") {
   disarm();
   busy = false;
   queuedRun = undefined;
-  end(kind, message, { spoken });
+  end(kind, message, { spoken, note });
   ui("busy", false);
   if (!voice) idle();
   // The next task in the queue may begin (Phase 7A), in a later tick.
@@ -3135,11 +3161,15 @@ function media(kind, arg) {
   // Hiding the pointer and opening a stream can each take time. Never
   // start a delayed read on another display or return a stale picture.
   const held = aim;
+  const asked = epoch;
+  const current = () => {
+    if (held !== aim || asked !== epoch) throw Error("Cancelled");
+  };
   const take = async () => {
-    if (held !== aim) throw Error("Cancelled");
+    current();
     if (held && unseen?.needed) keepOut("capture");
     const result = await takeMedia(kind, arg);
-    if (held !== aim) throw Error("Cancelled");
+    current();
     if (held) keepOut("capture");
     return result;
   };
@@ -3150,16 +3180,20 @@ function media(kind, arg) {
 }
 // The app in front can change while a picture is taken. It is looked at
 // again once the picture is here, and if a sensitive app came to the front
-// meanwhile the picture is dropped and the request refused.
-function kept(value) {
+// meanwhile the picture is dropped and the request refused. A picture that was
+// asked for by a request that has ended (`asked`, its epoch) is only dropped:
+// it must not stop or answer the one that came after.
+function kept(value, asked) {
+  if (asked !== epoch) throw Error("Cancelled");
   const reason = excludedNow("capture");
   if (reason) throw refuseFor(reason);
   return value;
 }
 async function takeMedia(kind, arg) {
+  const asked = epoch;
   if (driver.gnome && kind === "record") shared();
   if (compositor && kind !== "record") {
-    let img = kept(await capture());
+    let img = kept(await capture(), asked);
     const size = img.getSize();
     if (kind === "crop") {
       // The region at full resolution, as a PNG.
@@ -3206,7 +3240,7 @@ async function takeMedia(kind, arg) {
     const watch =
       kind === "record" &&
       setInterval(() => {
-        const reason = excludedNow("capture");
+        const reason = asked === epoch && excludedNow("capture");
         if (!reason) return;
         clearInterval(watch);
         requests.get(id)?.(null, refuseFor(reason).message);
@@ -3227,7 +3261,7 @@ async function takeMedia(kind, arg) {
       if (error) reject(Error(error));
       else
         try {
-          resolve(kept(value));
+          resolve(kept(value, asked));
         } catch (refused) {
           reject(refused);
         }
@@ -4592,6 +4626,11 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
 }
 // The model ChatGPT picked when nobody chose one.
 let chosen = "";
+// The person's language and saved instructions, sent with every request.
+const ownPreferences = () =>
+  [languageInstructions(config.language), config.preferences]
+    .filter(Boolean)
+    .join("\n");
 function configured() {
   return Boolean(config.provider || availableKey(config, providerEnv));
 }
@@ -4674,9 +4713,7 @@ function connect() {
     audioEnabled: !!config.routerAudio,
     localVoice: mode === "chatgpt" && !!config.localVoice,
     language: languageCode(config.language),
-    preferences: [languageInstructions(config.language), config.preferences]
-      .filter(Boolean)
-      .join("\n"),
+    preferences: ownPreferences(),
     cancel,
     shortcuts,
     // app/speech.js submitted an utterance, after a pause or a second press.
@@ -4818,7 +4855,11 @@ function connect() {
       // A picture from a moment ago comes with the counts from back then.
       const { frame, hands } = (background !== true && guard.takeFrame()) || {
         hands: guard.hands(),
-        frame: await media("frame"),
+        frame: await media("frame").catch((error) => {
+          // Its request ended meanwhile: no picture, and nothing to report.
+          if (token !== epoch && error.message === "Cancelled") return "";
+          throw error;
+        }),
       };
       if (token === epoch && (background !== true || working))
         guard.saw(frame, hands);
@@ -4892,6 +4933,8 @@ ipcMain.on("talk", (event) => {
 });
 ipcMain.handle("voice", async (event, automatic = false) => {
   if (!fromBar(event)) return;
+  // Opening the microphone ends a watch (WATCH-5). It stays closed this time.
+  if (endWatch()) return;
   // Trying the voice in setup uses the same microphone, and nothing else.
   if (setup?.trial) {
     if (mac) {
@@ -5229,6 +5272,7 @@ ipcMain.on("command", (event, input) => {
   if (!input.trim() || input.length > 4000) return;
   // “Stop” typed in the bar stops here, like the Stop button. No model sees it.
   if (stopCommand(input, config.language)) return personStop();
+  dropWatch();
   // Control words and "new task" (SORT-3, SORT-6): local, at once.
   if (routing.control(input)) return;
   if (routing.isSeparate(input)) return routing.separate();
@@ -5259,6 +5303,15 @@ ipcMain.on("command", (event, input) => {
     procedureRuns().words(input)
   )
     return;
+  // “Watch 5s what happened?” (WATCH-1). Only typed here: no voice, model
+  // reply, schedule, suggestion, replay or screen text reaches this.
+  const watching = waylandOnly ? null : watchCommand(input);
+  if (watching?.range)
+    return void end(
+      "note",
+      tr("Aether can watch for {least} to {most} seconds.", watchSeconds),
+    );
+  if (watching) return void watchScreen({ ...watching, input });
   // “Tasks” opens the task list (Phase 7A), here too. No model sees it.
   if (tasksCommand(input)) return showTasks(true);
   // “Device” opens the Device sheet (DM4); “new playbook …”, “edit
@@ -5449,6 +5502,8 @@ function carryOn(act, id = null) {
   // on, and nothing is queued behind it.
   if (busy || executing !== undefined) return;
   resuming = null;
+  // A watch never starts again from a button: its words go back in the field.
+  if (watchCommand(request)) return void ui("draft", request);
   const local =
     !!request &&
     (shortcuts.match(request, config.language) || isWorkflow(request));
@@ -5547,6 +5602,8 @@ async function run(
   input,
   { queued = null, call = null, learned: learnedRun = null } = {},
 ) {
+  // A new request ends a watch; one from the queue waits for it (WATCH-5).
+  if (!queued) dropWatch();
   // A learned run never waits in the queue: queued, it would be words.
   if (learnedRun && (busy || executing !== undefined || recording.active()))
     return void end(
@@ -5786,6 +5843,210 @@ async function run(
     }
   } catch (e) {
     if (token === epoch) stop(e.message);
+  }
+}
+// One typed watch (D25, WATCH-1 to WATCH-12, app/watch.js), or null: its typed
+// words, whether it is taking pictures, and whether its one picture has gone
+// to Claude. Everything that ends a request (cancel()) ends it.
+let videoWatch = null;
+const unsentWatch = () => (videoWatch?.sent === false ? videoWatch : null);
+const watchUnsent = "Nothing was sent. Your request is still in the field.";
+const watchStopped = () => end("done", tr("You stopped it. Nothing was sent."));
+// The person ended it before anything went. False when there was none.
+function endWatch() {
+  if (!unsentWatch()) return false;
+  stop();
+  watchStopped();
+  return true;
+}
+// Something else begins: what was watched is dropped without a word.
+function dropWatch() {
+  if (unsentWatch()) stop();
+}
+// It can't start or go on. Nothing was sent, and the words stay in the field.
+function refuseWatch(input, notice) {
+  if (unsentWatch()) stop();
+  end("notice", { ...notice, note: tr(watchUnsent) });
+  ui("draft", input);
+}
+function watchIsOff(input) {
+  const strong = tr("Let Claude watch video");
+  refuseWatch(input, {
+    title: tr("Watching is off"),
+    text: tr("To use this, turn on {name} in Settings, More.", {
+      name: strong,
+    }),
+    strong,
+    left: { label: tr("Not now"), act: "dismiss" },
+    right: { label: tr("Open Settings"), act: "settings", page: "more" },
+  });
+}
+function watchIsBlind(input) {
+  refuseWatch(input, {
+    title: tr("Claude can’t see your screen yet"),
+    text: tr(
+      "Turn on pictures for Claude first. You do that by running the picture check on this PC.",
+    ),
+    right: { label: tr("OK"), act: "dismiss" },
+  });
+}
+// Whether the bar is out of the picture: Windows left it out, or it isn't on
+// screen. Read back from Windows each time, never assumed.
+const barLeftOut = () =>
+  !bar.isVisible() || driver.leftOut?.(bar.getNativeWindowHandle()) === true;
+// Whether the watch may go on. Asked around every picture and every 50 ms in
+// between. When it may not, this ends it and says why. It never throws:
+// app/watch.js also calls it from a timer.
+function watchHolds() {
+  const watch = unsentWatch();
+  if (!watch) return false;
+  // Hidden by something other than the watch itself (visibility.park()).
+  if (!bar.isVisible() && !visibility.parked) dropWatch();
+  else if (!claude.picturesOn()) watchIsBlind(watch.input);
+  else if (!barLeftOut())
+    stop(
+      trace(
+        "Aether couldn’t keep its own bar out of the pictures, so it stopped watching. Nothing was sent.",
+      ),
+    );
+  else
+    try {
+      keepOut("capture");
+    } catch (error) {
+      // An app to leave alone has said so and ended it already.
+      if (videoWatch === watch) stop(error.message);
+    }
+  return videoWatch === watch;
+}
+// Only the bar's typed command calls this.
+async function watchScreen({ seconds, question, input }) {
+  if (process.platform !== "win32")
+    return end("note", tr("Watching the screen works on Windows only."));
+  if (
+    busy ||
+    executing !== undefined ||
+    reviewing() ||
+    tasks.runningBackground() > 0
+  )
+    return end("note", tr("Finish or stop the current task first."));
+  if (provider() !== "claude")
+    return end(
+      "note",
+      tr("Only Claude can watch the screen. Choose it in Settings."),
+    );
+  if (config.shareVideo !== true) return watchIsOff(input);
+  numbers.clear();
+  if (live) live.interrupt({ next: true });
+  else cancel();
+  // The video's own sound must never be heard as a request.
+  if (voice) closeMic();
+  dropAim();
+  request = input;
+  typedRequest = true;
+  spokenRequest = acted = false;
+  newTask(input);
+  const task = tasks.current;
+  // New words never join it: its moments are gone (app/sort.js contextOf()).
+  if (task) task.watched = true;
+  timeCommand("model");
+  watchEscape();
+  clearTimeout(idleTimer);
+  const token = epoch;
+  const { signal } = guard;
+  const watch = (videoWatch = { input, sent: false, taking: false });
+  busy = true;
+  ui("busy", true);
+  const sheet = createSheet(nativeImage);
+  let slot;
+  try {
+    await claude.requireReady?.({ signal });
+    if (token !== epoch) return;
+    if (!claude.picturesOn()) return watchIsBlind(input);
+    await release();
+    if (token !== epoch) return;
+    await rested();
+    if (token !== epoch) return;
+    await pickAim();
+    if (token !== epoch) return;
+    // Windows leaves the bar out of every picture, so Stop stays on screen.
+    // Where it won't, the bar steps aside; Esc and the stop keys still work.
+    bar.setContentProtection(true);
+    if (!barLeftOut()) visibility.park();
+    // A stream opened before that could still show it, so this one is new.
+    ui("release");
+    watch.taking = true;
+    const times = await takeMoments({
+      seconds,
+      signal,
+      take: () => media("frame"),
+      add: sheet.add,
+      check: watchHolds,
+      tick: (now) =>
+        status(
+          tr("Watching, {now} of {total} s. Goes to Claude", {
+            now,
+            total: seconds,
+          }),
+        ),
+    });
+    watch.taking = false;
+    ui("release");
+    bar.setContentProtection(false);
+    visibility.restore();
+    if (token !== epoch) return;
+    const screenshot = sheet.picture();
+    sheet.drop();
+    progress("Thinking…");
+    slot = book(() => tasks.claude(task));
+    if (!slot) throw Error(trace(claudeLimit));
+    let answered = "";
+    const { answer } = await new Roles({
+      provider: claude,
+      charge: () => book(() => task.round()) ?? true,
+    }).ask(
+      "reader",
+      {
+        objective: question,
+        preferences: ownPreferences() || undefined,
+        screenshot,
+        times,
+      },
+      {
+        signal,
+        tier: chooseTier({ role: "reader", choice: config.brainTier }),
+        // From here “Nothing was sent” is no longer true (WATCH-8).
+        onSent: () => {
+          watch.sent = true;
+          if (!task.done) for (const _ of times) book(() => task.screenshot());
+        },
+        onText: (text) => {
+          if (token !== epoch || typeof text !== "string") return;
+          answered += text;
+          progress(answered);
+        },
+      },
+    );
+    if (token !== epoch) return;
+    finish(answer, "reply", {
+      note: tr(
+        "Claude saw a few moments, not the whole video, and heard nothing. It can miss fast action and small text.",
+      ),
+    });
+  } catch (error) {
+    if (token !== epoch) return;
+    if (error?.detail?.reason === "pictures") return watchIsBlind(input);
+    // Its words for a refused request are about length, which this isn't.
+    stop(
+      error instanceof ProviderError
+        ? claudeTrouble(error.code === errors.badRequest ? null : error, trace)
+        : trace(error.message),
+    );
+  } finally {
+    slot?.();
+    sheet.drop();
+    if (videoWatch === watch) videoWatch = null;
+    // Another watch may have begun meanwhile, and needs it.
+    if (!videoWatch && !bar.isDestroyed()) bar.setContentProtection(false);
   }
 }
 // The task queue (Phase 7A). app/task.js decides what may begin; this part
@@ -6680,9 +6941,11 @@ function emergencyStop() {
   book(() => replayWire?.cancel());
   // What the person said before the stop is never joined (SORT-7).
   routing.clear();
+  const watched = unsentWatch();
   stop();
   done();
-  end("note", tr("Stopped."));
+  if (watched) watchStopped();
+  else end("note", tr("Stopped."));
 }
 // Ask only when making a resource decision. No polling, screenshots,
 // window names or process list. A failed query leaves the manual setting
@@ -7039,7 +7302,7 @@ function displayChanged(_, display, metrics) {
 // A new display moves nothing on the primary one. It changes the arrangement
 // a task's target was chosen in, so that task stops (multiDisplay).
 function displayAdded(...event) {
-  if (waylandOnly || aim) displayChanged(...event);
+  if (waylandOnly || aim || unsentWatch()) displayChanged(...event);
 }
 // Quitting closes Settings without waiting for its page, and silences
 // speech first (SPEAK-4).

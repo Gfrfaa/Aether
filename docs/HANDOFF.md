@@ -74,7 +74,10 @@ The old kit gave 4 pass, 2 fail, 5 skipped, but its scoring was partly wrong (fi
 - **No local vision model.** The 4B model was removed at the owner's request. Don't download it again unless asked. ChatGPT stays a possible fallback, unaudited (D21).
 - **Smoke test.** `npm run smoke` fails on this laptop at window size and scroll checks (`scripts/smoke.js` lines 319, 498 and 792), the same on the commit before these changes. It passes on Windows CI. The cause is not found.
 
-**Planned next, after the owner's sight check:** use the fast tier with a picture if the check says it wins; then `watch 5s <question>`, which sends Claude one sheet of a few moments from the screen, with its own switch (off), typed only, microphone closed, and a reader role that can't propose steps. Words read by Windows' own OCR come only if they clearly beat a picture. Sound and video files come later.
+- **The owner's check, 2026-12-22.** Claude sees pictures: 1.8 s for a short answer with the standard tier, 1.5 s with the fast one, 2.2 s for words instead of a picture, all 8 of 8 right. So words read by OCR and the fast tier for pictures were dropped (D25). A 3x3 sheet of video moments was read 5 of 5 right in 3.8 s.
+- **Watching video (D25).** `watch 5s <question>` is built, typed only, answer only. Its switch in Settings, More is off until the owner turns it on. Not tried on a real screen yet (LAPTOP row 110). Sound and video files are not built.
+
+**Planned next:** faster navigation, without a visible stop for a picture between steps.
 
 ## Do this first
 

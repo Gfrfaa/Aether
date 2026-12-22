@@ -11,6 +11,7 @@ const {
   ClaudeCode,
   claudeArgs,
   defaultWarmMs,
+  rolePrompts,
 } = require("../app/intelligence/claude-code");
 const { ClaudeClient } = require("../app/intelligence/claude-client");
 const { errors, ProviderError } = require("../app/intelligence/provider");
@@ -444,6 +445,43 @@ test("a spare for another model or another kind of round is not used for this on
     .request({ objective: "plan it" }, { role: "planner", tier: "fast" })
     .catch(() => {});
   assert.equal(fake.calls[0].writes, 0);
+  claude.close();
+});
+
+test("a watch's reader request neither uses nor ends the waiting spare", async () => {
+  const { claude, fake } = provider({
+    imageVerified: true,
+    behave: (io) => {
+      if (!io.args.includes("--system-prompt")) return;
+      const reads =
+        io.args[io.args.indexOf("--system-prompt") + 1] === rolePrompts.reader;
+      if (!reads) return streamClaude(io);
+      io.send(init);
+      io.send({ ...reply("x"), structured_output: { answer: "It moved." } });
+      io.exit(0);
+    },
+  });
+  assert.equal(await claude.warm({ tier: "standard" }), true);
+  const read = await claude.request(
+    {
+      objective: "what moved?",
+      screenshot: "data:image/png;base64,QUJD",
+      times: [0, 1, 2, 3, 4, 5, 6, 7, 8],
+    },
+    { role: "reader", tier: "standard" },
+  );
+  assert.equal(read.answer, "It moved.");
+  assert.equal(fake.calls.length, 2);
+  assert.equal(claude.warmReady, true);
+  assert.equal(fake.calls[0].input, "");
+  assert.deepEqual(fake.calls[0].kills, []);
+  // The next request still gets that spare.
+  await claude.request(
+    { objective: "next", screenshot: "data:image/png;base64,QUJD" },
+    { tier: "standard" },
+  );
+  assert.equal(fake.calls.length, 2);
+  assert.match(fake.calls[0].input, /next/);
   claude.close();
 });
 

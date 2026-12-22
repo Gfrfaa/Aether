@@ -2,17 +2,17 @@
 
 # Every screen
 
-230 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+238 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
 - [Permissions](#permissions) (5)
 - [Practice](#practice) (5)
 - [The bar](#the-bar) (12)
-- [The Windows pill](#the-windows-pill) (65)
+- [The Windows pill](#the-windows-pill) (71)
 - [Asking first](#asking-first) (35)
 - [On screen marks](#on-screen-marks) (4)
-- [Settings](#settings) (49)
+- [Settings](#settings) (51)
 - [Menus](#menus) (6)
 - [When something is off](#when-something-is-off) (14)
 - [Updates](#updates) (5)
@@ -371,6 +371,42 @@
 `pill-recording` · Windows · The only red. The elapsed time and Stop stay visible.
 
 <img src="screens/pill-recording.jpg" width="500" alt="Recording" />
+
+### Watching for Claude
+
+`pill-video` · Windows · Typed “watch 5s”. The seconds count up, the words name who gets the pictures, and Stop stays. Not red: nothing is recorded or kept.
+
+<img src="screens/pill-video.jpg" width="500" alt="Watching for Claude" />
+
+### What Claude saw
+
+`pill-video-answer` · Windows · The answer, then what it is based on: a few moments and no sound.
+
+<img src="screens/pill-video-answer.jpg" width="500" alt="What Claude saw" />
+
+### Watching is off
+
+`pill-video-off` · Windows · The switch is off, so nothing was looked at. Says where to turn it on. Open Settings opens More.
+
+<img src="screens/pill-video-off.jpg" width="500" alt="Watching is off" />
+
+### Claude can’t see pictures yet
+
+`pill-video-blind` · Windows · Pictures for Claude come first. Only the person’s own check turns them on, so there is no button for it.
+
+<img src="screens/pill-video-blind.jpg" width="500" alt="Claude can’t see pictures yet" />
+
+### A protected app came up
+
+`pill-video-protected` · Windows · An app Aether leaves alone came to the front. Every picture so far is thrown away.
+
+<img src="screens/pill-video-protected.jpg" width="500" alt="A protected app came up" />
+
+### Watching stopped
+
+`pill-video-stopped` · Windows · Stop while it watches throws every picture away. It clears itself after two seconds.
+
+<img src="screens/pill-video-stopped.jpg" width="500" alt="Watching stopped" />
 
 ### Autonomous mode on
 
@@ -1061,6 +1097,18 @@
 `settings-more` · Everything most people never need.
 
 <img src="screens/settings-more.jpg" width="500" alt="More" />
+
+### More: let Claude watch video
+
+`settings-more-video` · Windows · Off until the person turns it on, and off again when they switch AI. Shown only when the AI is Claude, below the other sharing switch.
+
+<img src="screens/settings-more-video.jpg" width="500" alt="More: let Claude watch video" />
+
+### More: Claude can watch video
+
+`settings-more-video-on` · Windows · On, nothing goes by itself. Each watch still needs its own typed “watch”.
+
+<img src="screens/settings-more-video-on.jpg" width="500" alt="More: Claude can watch video" />
 
 ### What you can say
 

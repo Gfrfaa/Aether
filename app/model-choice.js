@@ -50,7 +50,7 @@ function validChoice(value) {
 }
 
 // facts: { objective, role, sees, outline, failedPlans, choice }
-//   role         "doer" (default), "planner" or "checker"
+//   role         "doer" (default), "planner", "checker" or "reader"
 //   sees         a screenshot goes with this request
 //   outline      the request carries a planner's outline
 //   failedPlans  how many of this task's plans needed a replan so far
@@ -68,7 +68,7 @@ function chooseTier(facts = {}) {
   const failed = Number.isInteger(failedPlans) ? failedPlans : 0;
   if (failed >= strongestAfter) return "strongest";
   // Plans and reading the screen.
-  if (role === "planner" || role === "checker") return "standard";
+  if (["planner", "checker", "reader"].includes(role)) return "standard";
   if (sees === true) return "standard";
   if (Array.isArray(outline) && outline.length) return "standard";
   const text = typeof objective === "string" ? objective.trim() : "";

@@ -159,3 +159,10 @@ In build order. O = Opus, S = Sonnet. Owner questions Q5 to Q24 are in docs/over
 - [ ] Laptop rows 47 and 48: each alias answers (then fill `confirmedModels`); first action with and without the spare; no `claude` in Task Manager 5 minutes after the pill closed and after Aether is ended from Task Manager
 - [ ] Laptop row 49: gap between batches with and without look-ahead on three tasks, and the discard rate
 - [ ] Settings rows for `warmMinutes`, `brainTier` and `lookAhead` (U1; drawn first)
+
+## Watching for Claude (D25; PRODUCT.md WATCH-1 to WATCH-12, ROLE-9)
+
+- [x] The reader role: one picture in, one answer out (`app/roles.js`, `app/intelligence/claude-code.js`, `claude-prompt.js`)
+- [x] Typed `watch 5s …`, nine moments in one picture (`app/watch.js`, `watchScreen()` in `app/main.js`), the bar's messages and the **Let Claude watch video** switch, off by default. Fakes only
+- [ ] Laptop row 110: a real watch on the owner's screen with real Claude
+- Dropped (D25): words read from the screen, the fast tier for pictures. Not now: video files, sound

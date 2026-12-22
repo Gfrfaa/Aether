@@ -70,6 +70,8 @@ function loadMain(
       close() {},
     },
     save = async () => ({ canceled: true }),
+    // Escape counts as already registered, unless a test wants to press it.
+    escape = false,
     // D19 look-ahead drafts are an extra Claude request per batch. Tests
     // that count requests were written without them, so they are off here
     // unless a test turns them on.
@@ -92,6 +94,7 @@ function loadMain(
     warms: [],
     drops: [],
   };
+  const { ClaudeCode } = require("../../app/intelligence/claude-code");
   class FakeClaudeCode {
     constructor(options) {
       Object.assign(this, { id: "claude-code", name: "Claude" });
@@ -101,6 +104,9 @@ function loadMain(
     }
     async status() {
       return { state: "ready" };
+    }
+    picturesOn() {
+      return ClaudeCode.prototype.picturesOn.call(this);
     }
     async request(input, options) {
       claude.requests.push({ input: structuredClone(input), options });
@@ -175,6 +181,7 @@ function loadMain(
       images.push(["png", { width, height }]),
       "data:image/png;base64,AAAA"
     ),
+    toBitmap: () => Buffer.alloc(width * height * 4, 9),
   });
   stub("electron", {
     ipcMain,
@@ -182,6 +189,10 @@ function loadMain(
     desktopCapturer: { getSources: () => sources() },
     nativeImage: {
       createFromBuffer: (shot) => image(shot),
+      createFromBitmap: (pixels, size) => (
+        images.push(["bitmap", pixels, size]),
+        image(size)
+      ),
       createFromDataURL: (url) =>
         dataImage ? dataImage(url) : image({ width: 1, height: 1 }),
     },
@@ -198,7 +209,8 @@ function loadMain(
       isPackaged: false,
     },
     globalShortcut: {
-      isRegistered: (value) => shortcuts.held.has(value) || value === "Escape",
+      isRegistered: (value) =>
+        shortcuts.held.has(value) || (!escape && value === "Escape"),
       // Keys another app holds are listed in shortcuts.taken.
       register: (value, fn) => {
         if (shortcuts.taken.includes(value) || shortcuts.held.has(value))
@@ -350,6 +362,10 @@ function loadMain(
     isFocused: () => testBar.focused,
     isVisible: () => testBar.visible,
     getBounds: () => ({ x: 0, y: 0, width: 240, height: 42 }),
+    // Whether Windows was asked to leave it out of pictures of the screen.
+    leftOut: false,
+    setContentProtection: (on) => (testBar.leftOut = on),
+    getNativeWindowHandle: () => testBar,
     hide() {
       testBar.visible = false;
     },
@@ -441,6 +457,7 @@ function loadMain(
       " holding: () => holding, setHolding: (value) => (holding = value)," +
       " aim: () => aim," +
       " setOverlay: (window) => (overlay = window)," +
+      " setWorking: (strip) => (working = strip)," +
       " setHotkey: (value) => (hotkey = value)," +
       " setShortcut: (value) => (shortcut = value)," +
       " setVerify: (fn) => (verifyStep = fn)," +

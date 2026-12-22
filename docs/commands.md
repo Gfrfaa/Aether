@@ -147,6 +147,17 @@ If input goes to the wrong window, use **Stop**, refocus the app and try a singl
 
 [All supported phrases](../app/shortcuts.js) · [Matching and limits](../app/commands.js) · [Tests](../test/shortcuts.test.js)
 
+## Let Claude watch for a few seconds (Windows)
+
+This one is not local: it sends a picture of your screen to Claude. It works only when Claude is your AI, [pictures for Claude](../PRODUCT.md#claude-through-claude-code) are on and you turned on **Settings → More → Let Claude watch video**. That switch is off at first, and off again after you switch AI.
+
+| Type | Result |
+| --- | --- |
+| `watch 5s what happened?` | Look at the screen nine times over 5 seconds, send the nine as one picture and answer the question. |
+| `watch 12 seconds` | The same without a question. Choose 1–15 seconds. |
+
+Type it in the bar; spoken words don't start one. The whole display is in the picture, including notifications. There is no sound. Press Stop or Escape while it counts and nothing is sent. `watch how I do this` is something else: it [shows Aether how](../PRODUCT.md#showing-aether-how) and stays on your computer. [Rules](../PRODUCT.md#letting-claude-watch)
+
 ## Choose a control by number
 
 Try this in a window with several buttons on your primary display. Type the commands or say them. Stop a live conversation first. Typed commands work without a model.

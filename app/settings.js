@@ -816,6 +816,8 @@ async function noteAct(channel, act, id, value) {
   return result;
 }
 
+// A typed “watch” (PRODUCT.md, WATCH-1) is for Claude, on Windows.
+const watches = () => prefs.provider === "claude" && prefs.platform === "win32";
 const pages = {
   main() {
     const off = accessRows().some((r) => r.off);
@@ -1604,6 +1606,15 @@ const pages = {
           tr("Helps your AI find things. Names can include private text."),
           prefs.shareControls,
           attempt((on) => set("shareControls", on)),
+        ),
+      watches() &&
+        toggles(
+          tr("Let Claude watch video"),
+          tr(
+            "Each time you type “watch”, a few moments of your whole screen go to Claude. That includes anything on top, like a message that pops up.",
+          ),
+          prefs.shareVideo,
+          attempt((on) => set("shareVideo", on)),
         ),
       section("updates", tr("Updates"), ""),
       opens(tr("Set up again"), "", () =>

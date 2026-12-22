@@ -172,6 +172,35 @@ test("Settings keeps unsaved instructions across open, back, preference refresh 
   assert.deepEqual(calls, []);
 });
 
+test("More lets the person turn Claude's watching on and off, only with Claude on Windows", async () => {
+  const { root, emit, calls, saved } = await load("more");
+  const words = (node) =>
+    typeof node === "string"
+      ? node
+      : [node?.textContent, ...(node?.children ?? []).map(words)].join("");
+  const label = "Let Claude watch video";
+  const find = (node) =>
+    node?.role === "switch" && words(node).startsWith(label)
+      ? node
+      : (node?.children ?? []).map(find).find(Boolean);
+  assert.ok(!words(root).includes(label), "another AI");
+  const claude = { ...saved, provider: "claude", shareVideo: false };
+  emit("prefs", { ...claude, platform: "darwin" });
+  assert.ok(!words(root).includes(label), "another system");
+  emit("prefs", claude);
+  assert.match(
+    words(root),
+    /Each time you type “watch”, a few moments of your whole screen go to Claude\. That includes anything on top, like a message that pops up\./,
+  );
+  for (const shareVideo of [false, true]) {
+    emit("prefs", { ...claude, shareVideo });
+    const button = find(root);
+    assert.equal(String(button["aria-checked"]), String(shareVideo));
+    await button.onclick();
+    assert.deepEqual(calls.at(-1), ["set", "shareVideo", !shareVideo]);
+  }
+});
+
 test("Settings saves through the same preferences call as the bar", async () => {
   const { run, root, calls } = await load("instructions");
   root.querySelector("textarea").value = "Use metric units.";

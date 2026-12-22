@@ -16,17 +16,21 @@ const { createHash } = require("node:crypto");
 //   could not confirm every step, it looks at a fresh screenshot and says
 //   yes, no or unclear. That is a note for the person (QUESTIONS.md Q11 b):
 //   it never makes a step verified and never answers a question for them.
+// - reader: answers the question of one typed `watch` from one picture of
+//   nine past moments. Its reply is an answer and nothing else, so nothing
+//   in the picture can propose a step. No other role or round asks it.
 //
-// Rules (PRODUCT.md ROLE-1 to ROLE-8): no role starts another role (one
+// Rules (PRODUCT.md ROLE-1 to ROLE-9): no role starts another role (one
 // request at a time, one level deep); a role can't raise a tier or lane,
 // take the lease or approve, because nothing here can; each task has a
-// request budget, a wall-time budget and its 20 rounds (each planner and
-// checker request spends one); the same planner or checker question is sent
-// once and answered from a cache in memory, keyed by a hash of its content.
+// request budget, a wall-time budget and its 20 rounds (each planner,
+// checker and reader request spends one); the same planner or checker
+// question is sent once and answered from a cache in memory, keyed by a hash
+// of its content. The doer and the reader are never cached.
 // Requests run one at a time inside the one Claude slot the request already
 // holds (queueClaude), so roles never add a request in flight.
 
-const roleNames = Object.freeze(["planner", "doer", "checker"]);
+const roleNames = Object.freeze(["planner", "doer", "checker", "reader"]);
 const checkerVerdicts = Object.freeze(["yes", "no", "unclear"]);
 // Every request a task may make to Claude, all roles together, and how long
 // its requests may take in all. Only time spent waiting for Claude counts:
@@ -34,6 +38,9 @@ const checkerVerdicts = Object.freeze(["yes", "no", "unclear"]);
 const roleBudget = Object.freeze({ requests: 24, wallMs: 15 * 60 * 1000 });
 const outlineLimits = Object.freeze({ items: 6, item: 160 });
 const whyLimit = 200;
+const answerLimit = 8000;
+// The reader's one picture: this many moments, 3 by 3 in reading order.
+const sheetTiles = 9;
 const cacheKept = 32;
 
 class RoleError extends Error {
@@ -75,9 +82,9 @@ function needsPlanner(objective) {
 const isObject = (value) =>
   !!value && typeof value === "object" && !Array.isArray(value);
 
-// A planner or checker reply, checked by its own shape. Anything else (a
-// step list, a tier, a lane, an approval, a verdict of "verified") is
-// refused whole. Strings stay strings: JSON inside one is never read.
+// A planner, checker or reader reply, checked by its own shape. Anything
+// else (a step list, a tier, a lane, an approval, a verdict of "verified")
+// is refused whole. Strings stay strings: JSON inside one is never read.
 function checkRoleReply(role, output) {
   const bad = () =>
     new RoleError("reply", "A role’s answer wasn’t in the agreed form.");
@@ -103,6 +110,12 @@ function checkRoleReply(role, output) {
       why: output.why.trim().slice(0, whyLimit),
     });
   }
+  if (role === "reader") {
+    if (keys.length !== 1 || typeof output.answer !== "string") throw bad();
+    const answer = output.answer.trim().slice(0, answerLimit);
+    if (!answer) throw bad();
+    return Object.freeze({ answer });
+  }
   throw new RoleError("role", "Unknown role.");
 }
 
@@ -123,8 +136,8 @@ function contentKey(role, input) {
 }
 
 // One set of role requests for one task's request. `provider` is the
-// ClaudeCode provider (request(input, { signal, onText, role })). `charge`
-// spends one of the task's rounds and answers false when none are left.
+// ClaudeCode provider (request(input, { signal, onText, onSent, role })).
+// `charge` spends one of the task's rounds and answers false when none are left.
 // `onRole(name | null)` says which role is working, for the task sheet.
 // `cache` is a Map the caller may keep between requests.
 class Roles {
@@ -148,7 +161,7 @@ class Roles {
     this.spent = 0;
     this.active = null;
     // Requests actually sent, by role, for the measurement and the tests.
-    this.sent = { planner: 0, doer: 0, checker: 0 };
+    this.sent = { planner: 0, doer: 0, checker: 0, reader: 0 };
   }
   left() {
     return this.budget.wallMs - this.spent;
@@ -162,18 +175,20 @@ class Roles {
   // one for the same planner or checker content.
   // `tier` is the model tier the client chose (app/model-choice.js); it is
   // passed on as it is and changes nothing else here.
-  async ask(role, input, { signal, onText, tier } = {}) {
+  // `onSent` is called once, when the reader's picture has gone.
+  async ask(role, input, { signal, onText, onSent, tier } = {}) {
     if (!roleNames.includes(role)) throw new RoleError("role", "Unknown role.");
     // No role starts a role, and only one request runs at a time.
     if (this.active)
       throw new RoleError("nested", "Another role is still working.");
     const reads = role !== "doer";
-    const key = reads ? contentKey(role, input) : null;
-    if (reads && this.cache.has(key)) return this.cache.get(key);
+    const kept = role === "planner" || role === "checker";
+    const key = kept ? contentKey(role, input) : null;
+    if (kept && this.cache.has(key)) return this.cache.get(key);
     if (this.requests >= this.budget.requests)
       throw new RoleError("budget", budgetWords.requests);
     if (this.left() <= 0) throw new RoleError("budget", budgetWords.time);
-    // A planner or checker request spends one of the task's rounds, so
+    // A planner, checker or reader request spends one of the task's rounds, so
     // roles are no way around the 20 (the doer's rounds are spent by the
     // client after each batch, as before).
     if (reads && this.charge() === false)
@@ -198,7 +213,9 @@ class Roles {
     try {
       const reply = await this.provider.request(input, {
         signal: controller.signal,
-        ...(reads ? { role } : { onText }),
+        ...(reads ? { role } : {}),
+        ...(kept ? {} : { onText }),
+        ...(role === "reader" ? { onSent } : {}),
         ...(tier !== undefined ? { tier } : {}),
       });
       if (late) throw new RoleError("budget", budgetWords.time);
@@ -208,6 +225,9 @@ class Roles {
       const checked = checkRoleReply(role, rest);
       if (role === "checker" && sawScreen !== true)
         throw new RoleError("blind", "The checker couldn’t see the screen.");
+      if (role === "reader" && sawScreen !== true)
+        throw new RoleError("blind", "The reader couldn’t see the picture.");
+      if (!kept) return checked;
       this.cache.set(key, checked);
       while (this.cache.size > cacheKept)
         this.cache.delete(this.cache.keys().next().value);
@@ -242,6 +262,7 @@ class Roles {
 module.exports = {
   Roles,
   RoleError,
+  answerLimit,
   budgetWords,
   checkRoleReply,
   checkerVerdicts,
@@ -250,5 +271,6 @@ module.exports = {
   outlineLimits,
   roleBudget,
   roleNames,
+  sheetTiles,
   whyLimit,
 };

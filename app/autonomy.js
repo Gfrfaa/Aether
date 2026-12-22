@@ -129,6 +129,8 @@ function lowersConsent(name, before, value) {
       return list(before).some((item) => !list(value).includes(item));
     case "autonomous":
       return true;
+    case "shareVideo":
+      return value === true && before !== true;
     default:
       return false;
   }

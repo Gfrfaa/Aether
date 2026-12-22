@@ -5935,7 +5935,7 @@
         more() {
           return page(
             "More",
-            `${link("What you can say", "Quick commands that skip your AI", "", 'data-pg="cmds"')}${link("Instructions", "How Aether should work with you", "", 'data-pg="inst"')}${line("Slower mouse", "So you can follow along", sw(S.set.slow, "slow", "Slower mouse"))}${line("Share button names", "Helps your AI find things. Names can include private text.", sw(S.set.names, "names", "Share button names"))}${link("Updates", "Up to date", "", 'data-pg="upd"')}${link("Set up again", "", "", 'data-go="welcome"')}`,
+            `${link("What you can say", "Quick commands that skip your AI", "", 'data-pg="cmds"')}${link("Instructions", "How Aether should work with you", "", 'data-pg="inst"')}${line("Slower mouse", "So you can follow along", sw(S.set.slow, "slow", "Slower mouse"))}${line("Share button names", "Helps your AI find things. Names can include private text.", sw(S.set.names, "names", "Share button names"))}${S.ai === "Claude" ? line("Let Claude watch video", "Each time you type “watch”, a few moments of your whole screen go to Claude. That includes anything on top, like a message that pops up.", sw(S.set.video, "video", "Let Claude watch video")) : ""}${link("Updates", "Up to date", "", 'data-pg="upd"')}${link("Set up again", "", "", 'data-go="welcome"')}`,
           );
         },
         cmds() {
@@ -7684,6 +7684,91 @@
               "win",
             ],
             [
+              "pill-video",
+              "Watching for Claude",
+              "Typed “watch 5s”. The seconds count up, the words name who gets the pictures, and Stop stays. Not red: nothing is recorded or kept.",
+              () =>
+                pillScene(pill("exec", "Watching, 2 of 5 s. Goes to Claude")),
+              "win",
+            ],
+            [
+              "pill-video-answer",
+              "What Claude saw",
+              "The answer, then what it is based on: a few moments and no sound.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("idle", "Ask a follow-up"),
+                    psheet(
+                      "What changed",
+                      '<p class="sp2">The <b>Groceries</b> number went up from 600 to 742. Then the amount left turned red.</p><p class="cap">Claude saw a few moments, not the whole video, and heard nothing. It can miss fast action and small text.</p>',
+                    ),
+                  ),
+                ),
+              "win",
+            ],
+            [
+              "pill-video-off",
+              "Watching is off",
+              "The switch is off, so nothing was looked at. Says where to turn it on. Open Settings opens More.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("err", "watch 5s what changed?"),
+                    psheet(
+                      "Watching is off",
+                      '<p class="sp2">To use this, turn on <b>Let Claude watch video</b> in Settings, More.</p><p class="cap">Nothing was sent. Your request is still in the field.</p>',
+                      pbtn1("Not now") + pbtn2("Open Settings", "settings"),
+                    ),
+                  ),
+                ),
+              "win",
+            ],
+            [
+              "pill-video-blind",
+              "Claude can’t see pictures yet",
+              "Pictures for Claude come first. Only the person’s own check turns them on, so there is no button for it.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("err", "watch 5s what changed?"),
+                    psheet(
+                      "Claude can’t see your screen yet",
+                      '<p class="sp2">Turn on pictures for Claude first. You do that by running the picture check on this PC.</p><p class="cap">Nothing was sent. Your request is still in the field.</p>',
+                      pbtn2("OK"),
+                    ),
+                  ),
+                ),
+              "win",
+            ],
+            [
+              "pill-video-protected",
+              "A protected app came up",
+              "An app Aether leaves alone came to the front. Every picture so far is thrown away.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("err", "watch 5s what changed?"),
+                    psheet(
+                      "This app is protected",
+                      '<p class="sp2">KeePass came to the front, so Aether stopped watching. It never looks at KeePass.</p><p class="cap">Nothing was sent. Your request is still in the field.</p>',
+                      pbtn2("OK"),
+                    ),
+                  ),
+                ),
+              "win",
+            ],
+            [
+              "pill-video-stopped",
+              "Watching stopped",
+              "Stop while it watches throws every picture away. It clears itself after two seconds.",
+              () =>
+                pillScene(
+                  pill("ok", "You stopped it. Nothing was sent.", { w: 320 }),
+                ),
+              "win",
+            ],
+            [
               "pill-autonomous-on",
               "Autonomous mode on",
               "Typed only. Says how long, and what it still asks about.",
@@ -8859,6 +8944,27 @@
               "More",
               "Everything most people never need.",
               () => sett("more"),
+            ],
+            [
+              "settings-more-video",
+              "More: let Claude watch video",
+              "Off until the person turns it on, and off again when they switch AI. Shown only when the AI is Claude, below the other sharing switch.",
+              () => {
+                S.ai = "Claude";
+                sett("more");
+              },
+              "win",
+            ],
+            [
+              "settings-more-video-on",
+              "More: Claude can watch video",
+              "On, nothing goes by itself. Each watch still needs its own typed “watch”.",
+              () => {
+                S.ai = "Claude";
+                S.set.video = true;
+                sett("more");
+              },
+              "win",
             ],
             [
               "settings-commands",

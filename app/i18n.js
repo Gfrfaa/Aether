@@ -1,4 +1,33 @@
 const korean = {
+  // A typed watch (WATCH-1 to WATCH-12).
+  "{name} came to the front, so Aether stopped watching. It never looks at {name}.":
+    "{name}이(가) 앞으로 나와서 Aether가 보기를 멈췄습니다. Aether는 {name}을(를) 절대 보지 않습니다.",
+  "Nothing was sent. Your request is still in the field.":
+    "아무것도 보내지 않았습니다. 요청은 입력란에 그대로 있습니다.",
+  "You stopped it. Nothing was sent.":
+    "중지했습니다. 아무것도 보내지 않았습니다.",
+  "Aether couldn’t keep its own bar out of the pictures, so it stopped watching. Nothing was sent.":
+    "Aether가 자신의 막대를 화면 사진에서 뺄 수 없어 보기를 멈췄습니다. 아무것도 보내지 않았습니다.",
+  "Aether can watch for {least} to {most} seconds.":
+    "Aether는 {least}초에서 {most}초까지 볼 수 있습니다.",
+  "Watching the screen works on Windows only.":
+    "화면 보기는 Windows에서만 됩니다.",
+  "Only Claude can watch the screen. Choose it in Settings.":
+    "Claude만 화면을 볼 수 있습니다. 설정에서 Claude를 선택하세요.",
+  "Watching, {now} of {total} s. Goes to Claude":
+    "보는 중, {now}/{total}초. Claude에게 보냄",
+  "Claude saw a few moments, not the whole video, and heard nothing. It can miss fast action and small text.":
+    "Claude는 영상 전체가 아니라 몇 순간만 보았고 소리는 듣지 못했습니다. 빠른 움직임과 작은 글자는 놓칠 수 있습니다.",
+  "Watching is off": "보기가 꺼져 있습니다",
+  "To use this, turn on {name} in Settings, More.":
+    "사용하려면 설정, 더 보기에서 {name}을(를) 켜세요.",
+  "Open Settings": "설정 열기",
+  "Let Claude watch video": "Claude가 영상 보기 허용",
+  "Each time you type “watch”, a few moments of your whole screen go to Claude. That includes anything on top, like a message that pops up.":
+    "“watch”를 입력할 때마다 전체 화면의 몇 순간이 Claude에게 갑니다. 갑자기 뜨는 메시지처럼 위에 있는 것도 모두 포함됩니다.",
+  "Claude can’t see your screen yet": "Claude가 아직 화면을 볼 수 없습니다",
+  "Turn on pictures for Claude first. You do that by running the picture check on this PC.":
+    "먼저 Claude의 사진 보기를 켜세요. 이 PC에서 사진 확인을 실행하면 됩니다.",
   // Routing and sorting what you say (ROUTE, SORT).
   "These are built-in commands. Send them one at a time to run them here, or start with “use Claude for this:” to ask Claude for all of it.":
     "내장 명령입니다. 여기서 실행하려면 하나씩 보내고, Claude에게 모두 맡기려면 “Claude로:”로 시작하세요.",
@@ -2231,6 +2260,33 @@ const korean = {
 };
 
 const simplifiedChinese = {
+  // A typed watch (WATCH-1 to WATCH-12).
+  "{name} came to the front, so Aether stopped watching. It never looks at {name}.":
+    "{name} 到了最前面，所以 Aether 停止了观看。它从不查看 {name}。",
+  "Nothing was sent. Your request is still in the field.":
+    "没有发送任何内容。你的请求仍在输入框中。",
+  "You stopped it. Nothing was sent.": "你已停止。没有发送任何内容。",
+  "Aether couldn’t keep its own bar out of the pictures, so it stopped watching. Nothing was sent.":
+    "Aether 无法让自己的栏不出现在画面中，所以停止了观看。没有发送任何内容。",
+  "Aether can watch for {least} to {most} seconds.":
+    "Aether 可以观看 {least} 到 {most} 秒。",
+  "Watching the screen works on Windows only.": "观看屏幕仅适用于 Windows。",
+  "Only Claude can watch the screen. Choose it in Settings.":
+    "只有 Claude 可以观看屏幕。请在设置中选择它。",
+  "Watching, {now} of {total} s. Goes to Claude":
+    "正在观看，{now}/{total} 秒。将发送给 Claude",
+  "Claude saw a few moments, not the whole video, and heard nothing. It can miss fast action and small text.":
+    "Claude 只看到几个瞬间，不是整段视频，也没有听到声音。它可能会漏掉快速动作和小字。",
+  "Watching is off": "观看已关闭",
+  "To use this, turn on {name} in Settings, More.":
+    "要使用此功能，请在“设置”的“更多”中打开 {name}。",
+  "Open Settings": "打开设置",
+  "Let Claude watch video": "允许 Claude 观看视频",
+  "Each time you type “watch”, a few moments of your whole screen go to Claude. That includes anything on top, like a message that pops up.":
+    "每次你输入“watch”，整个屏幕的几个瞬间就会发送给 Claude。这包括显示在最上层的任何内容，例如弹出的消息。",
+  "Claude can’t see your screen yet": "Claude 还看不到你的屏幕",
+  "Turn on pictures for Claude first. You do that by running the picture check on this PC.":
+    "请先为 Claude 打开图片功能。在这台电脑上运行图片检查即可打开。",
   // Routing and sorting what you say (ROUTE, SORT).
   "These are built-in commands. Send them one at a time to run them here, or start with “use Claude for this:” to ask Claude for all of it.":
     "这些是内置命令。逐条发送即可在这里运行，或以“用Claude：”开头，让 Claude 处理全部。",
@@ -4382,6 +4438,33 @@ const simplifiedChinese = {
 };
 
 const traditionalChinese = {
+  // A typed watch (WATCH-1 to WATCH-12).
+  "{name} came to the front, so Aether stopped watching. It never looks at {name}.":
+    "{name} 到了最前面，所以 Aether 停止了觀看。它從不查看 {name}。",
+  "Nothing was sent. Your request is still in the field.":
+    "沒有傳送任何內容。你的要求仍在輸入框中。",
+  "You stopped it. Nothing was sent.": "你已停止。沒有傳送任何內容。",
+  "Aether couldn’t keep its own bar out of the pictures, so it stopped watching. Nothing was sent.":
+    "Aether 無法讓自己的列不出現在畫面中，所以停止了觀看。沒有傳送任何內容。",
+  "Aether can watch for {least} to {most} seconds.":
+    "Aether 可以觀看 {least} 到 {most} 秒。",
+  "Watching the screen works on Windows only.": "觀看螢幕僅適用於 Windows。",
+  "Only Claude can watch the screen. Choose it in Settings.":
+    "只有 Claude 可以觀看螢幕。請在設定中選擇它。",
+  "Watching, {now} of {total} s. Goes to Claude":
+    "正在觀看，{now}/{total} 秒。將傳送給 Claude",
+  "Claude saw a few moments, not the whole video, and heard nothing. It can miss fast action and small text.":
+    "Claude 只看到幾個瞬間，不是整段影片，也沒有聽到聲音。它可能會漏掉快速動作和小字。",
+  "Watching is off": "觀看已關閉",
+  "To use this, turn on {name} in Settings, More.":
+    "要使用此功能，請在「設定」的「更多」中開啟 {name}。",
+  "Open Settings": "開啟設定",
+  "Let Claude watch video": "允許 Claude 觀看影片",
+  "Each time you type “watch”, a few moments of your whole screen go to Claude. That includes anything on top, like a message that pops up.":
+    "每次你輸入「watch」，整個螢幕的幾個瞬間就會傳送給 Claude。這包括顯示在最上層的任何內容，例如彈出的訊息。",
+  "Claude can’t see your screen yet": "Claude 還看不到你的螢幕",
+  "Turn on pictures for Claude first. You do that by running the picture check on this PC.":
+    "請先為 Claude 開啟圖片功能。在這台電腦上執行圖片檢查即可開啟。",
   // Routing and sorting what you say (ROUTE, SORT).
   "These are built-in commands. Send them one at a time to run them here, or start with “use Claude for this:” to ask Claude for all of it.":
     "這些是內建指令。逐條傳送即可在這裡執行，或以「用Claude：」開頭，讓 Claude 處理全部。",

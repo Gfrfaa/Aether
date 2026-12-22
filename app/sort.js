@@ -280,12 +280,20 @@ class Answers {
 // person's own foreground tasks only (not scheduled, not brought back after
 // a restart), and only their id, words, whether they are live and when they
 // ended. Nothing else from a task is read.
+// A typed watch (WATCH-11) can't be joined, and nothing before it either: “and
+// who scored it?” after one isn't about the request before that.
 function contextOf(list, options = {}) {
   const tasks = [];
   const seen = new Set();
+  let { floor } = options;
   for (const task of list) {
     if (!task || seen.has(task.id)) continue;
     seen.add(task.id);
+    if (task.watched) {
+      // Everything else ended before a watch that is still going.
+      floor = Math.max(floor ?? -Infinity, task.done ? task.updated : Infinity);
+      continue;
+    }
     if (task.lane !== "foreground" || task.scheduled != null || task.restored)
       continue;
     if (typeof task.objective !== "string" || typeof task.id !== "string")
@@ -300,7 +308,7 @@ function contextOf(list, options = {}) {
         : {}),
     });
   }
-  return { ...options, tasks };
+  return { ...options, ...(floor === undefined ? {} : { floor }), tasks };
 }
 
 // What the brain is told about a join: the person's earlier words and their

@@ -16,6 +16,10 @@ const options = {
   localVoice: flag,
   slow: flag,
   shareControls: flag,
+  // Whether a typed “watch” may send Claude moments of the screen (D25). Off
+  // when unset, and again when the AI changes. It only allows one: nothing
+  // but the person's own typed command ever starts a watch.
+  shareVideo: flag,
   automaticUpdates: flag,
   // Only Aether stops using Claude. Claude Code stays signed in.
   claudeDisconnected: flag,

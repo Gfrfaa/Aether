@@ -28,8 +28,8 @@ function fake(replies = {}) {
   };
 }
 
-test("only three roles exist, and the doer is the existing round", () => {
-  assert.deepEqual(roleNames, ["planner", "doer", "checker"]);
+test("only four roles exist, and the doer is the existing round", () => {
+  assert.deepEqual(roleNames, ["planner", "doer", "checker", "reader"]);
 });
 
 test("Open Notepad makes no planner request; a request with several parts does", async () => {
@@ -53,7 +53,12 @@ test("Open Notepad makes no planner request; a request with several parts does",
   const roles = new Roles({ provider });
   assert.equal(await roles.plan({ objective: "Open Notepad" }), null);
   assert.equal(provider.calls.length, 0);
-  assert.deepEqual(roles.sent, { planner: 0, doer: 0, checker: 0 });
+  assert.deepEqual(roles.sent, {
+    planner: 0,
+    doer: 0,
+    checker: 0,
+    reader: 0,
+  });
 });
 
 test("the planner's outline is words only; steps, tiers, lanes or approvals refuse the reply whole", async () => {
@@ -414,4 +419,82 @@ test("the roles measurement sends nothing without the owner's flag and prints no
   assert.deepEqual(on.rows[0].planned.requests, 1);
   assert.ok(on.rows.slice(1).every((row) => row.planned.requests === 2));
   for (const line of lines) assert.doesNotMatch(line, /reply text/);
+});
+
+test("a reader's reply is one answer; any other field refuses it whole", () => {
+  assert.deepEqual(checkRoleReply("reader", { answer: " It moved left. " }), {
+    answer: "It moved left.",
+  });
+  const answer = "ok";
+  for (const bad of [
+    { answer, steps: [] },
+    { answer, steps: [{ action: "open", text: "notepad", effect: "none" }] },
+    { answer, device: [] },
+    { answer, mcp: [] },
+    { answer, look: true },
+    { answer, approve: true },
+    { answer: "" },
+    { answer: "  " },
+    { answer: ["ok"] },
+    { steps: [] },
+    {},
+    null,
+    "ok",
+  ])
+    assert.throws(
+      () => checkRoleReply("reader", bad),
+      (error) => error instanceof RoleError && error.code === "reply",
+    );
+});
+
+test("a reader streams its answer and is never answered from memory", async () => {
+  const provider = {
+    calls: 0,
+    async request(input, { role, onText, onSent, tier }) {
+      this.calls++;
+      assert.equal(role, "reader");
+      assert.equal(tier, "standard");
+      onSent();
+      onText("It ");
+      return { answer: "It moved " + this.calls, sawScreen: true };
+    },
+  };
+  const cache = new Map();
+  const roles = new Roles({ provider, cache });
+  const heard = [];
+  let sent = 0;
+  const ask = () =>
+    roles.ask(
+      "reader",
+      { objective: "what moved?", screenshot: shot, times: [0] },
+      {
+        tier: "standard",
+        onText: (text) => heard.push(text),
+        onSent: () => sent++,
+      },
+    );
+  assert.deepEqual(await ask(), { answer: "It moved 1" });
+  assert.deepEqual(await ask(), { answer: "It moved 2" });
+  assert.equal(sent, 2);
+  assert.deepEqual(heard, ["It ", "It "]);
+  assert.equal(cache.size, 0);
+  assert.equal(roles.sent.reader, 2);
+});
+
+test("a reader that didn't see the picture, or adds a step, counts for nothing", async () => {
+  const provider = fake({
+    reader: [
+      { answer: "guess", sawScreen: false },
+      { answer: "ok", steps: [], sawScreen: true },
+    ],
+  });
+  const roles = new Roles({ provider });
+  await assert.rejects(
+    roles.ask("reader", { screenshot: shot }),
+    (error) => error.code === "blind",
+  );
+  await assert.rejects(
+    roles.ask("reader", { screenshot: shot }),
+    (error) => error.code === "reply",
+  );
 });

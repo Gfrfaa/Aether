@@ -242,6 +242,26 @@ function tasksCommand(input) {
   if (typeof input !== "string") return false;
   return tasksWords.has(spoken(input).replace(/[。！？]+$/u, ""));
 }
+// “Watch 5s what happened?” (PRODUCT.md, WATCH-1): the seconds, and whatever
+// follows as the question. Only app/main.js's typed command asks this. Null
+// for anything else, such as “watch me”, “watch 10 things I hate” or “watch
+// 1980s music”; `range` for a number of seconds Aether doesn't watch.
+// Punctuation may follow the seconds, but “watch 5s.mp4” is a file.
+const watchSeconds = Object.freeze({ least: 1, most: 15 });
+function watchCommand(input) {
+  if (typeof input !== "string") return null;
+  const found =
+    /^\s*watch\s+(-?\d+(?:[.,]\d+)*)\s?(s|secs?|seconds?)(?:(?:[\s,:;!?…。，：；！？、–—()\[\]"'“”‘’]|[.-](?![\p{L}\p{N}]))+(.*))?$/isu.exec(
+      input,
+    );
+  if (!found || /^\s*watch\s+(?:1[89]|20)\d0s\b/i.test(input)) return null;
+  const seconds = /^\d+$/.test(found[1]) ? Number(found[1]) : 0;
+  // “Watch 10 second videos” is about videos.
+  if (found[2].toLowerCase() === "second" && seconds !== 1) return null;
+  if (seconds < watchSeconds.least || seconds > watchSeconds.most)
+    return { range: true };
+  return { seconds, question: (found[3] ?? "").trim() };
+}
 function hindiStep(input, language, platform) {
   if (!hindiLanguage(language)) return;
   const command = hindiCommands.get(hindi(input));
@@ -680,6 +700,8 @@ module.exports = {
   LocalCommands,
   stopCommand,
   tasksCommand,
+  watchCommand,
+  watchSeconds,
   deviceQuestion,
   hindi,
   hindiLanguage,

@@ -74,6 +74,7 @@ function loadBar(options = {}) {
   };
   const sandbox = {
     document: {
+      documentElement: { lang: "en" },
       getElementById: get,
       querySelector: () => null,
       createElement: (tag) => options.createElement?.(tag) ?? element(tag),
@@ -144,7 +145,7 @@ function loadBar(options = {}) {
     },
     tr: (text, values) => translate("en", text, values),
     closeSettings() {},
-    openSettings() {},
+    openSettings: options.openSettings || (() => {}),
   };
   const source = fs.readFileSync(path.join(__dirname, "../app/bar.js"), "utf8");
   vm.runInNewContext(source, sandbox, { filename: "bar.js" });
@@ -262,6 +263,130 @@ test("a reply is shown as text, with only bold, lists and web addresses formatte
   assert.equal(list.children[1].children[0].localName, "a");
   assert.equal(list.children[1].children[1], ".");
   assert.deepEqual([...last.children], ["http://example.com"]);
+});
+
+test("a watch that is off says how to turn it on, and Open Settings opens More", async () => {
+  const pages = [];
+  const { get, ui, sent, buttons, text } = loadBar({
+    windows: true,
+    openSettings: (page) => pages.push(page),
+  });
+  await ui("end", {
+    kind: "notice",
+    notice: {
+      title: "Watching is off",
+      text: "To use this, turn on Let Claude watch video in Settings, More.",
+      strong: "Let Claude watch video",
+      note: "Nothing was sent. Your request is still in the field.",
+      left: { label: "Not now", act: "dismiss" },
+      right: { label: "Open Settings", act: "settings", page: "more" },
+    },
+  });
+  await ui("draft", "watch 5s what changed?");
+  assert.equal(
+    text("sheet"),
+    "Watching is offTo use this, turn on Let Claude watch video in Settings, More." +
+      "Nothing was sent. Your request is still in the field.Not nowOpen Settings",
+  );
+  const [, words, note] = get("sheet").children;
+  assert.equal(words.children[1].localName, "b");
+  assert.equal(words.children[1].children[0], "Let Claude watch video");
+  assert.equal(note.id, "p.tip");
+  assert.equal(get("prompt").value, "watch 5s what changed?");
+  buttons()[1].onclick();
+  assert.deepEqual(pages, ["more"]);
+  assert.deepEqual(sent, []);
+});
+
+test("an answer from a watch says what it is based on, under the answer", async () => {
+  const { get, ui } = loadBar({ windows: true });
+  await ui("end", { kind: "reply", text: "It moved.", note: "A few moments." });
+  const [, reply] = get("sheet").children;
+  assert.deepEqual(
+    reply.children.map((node) => node.id),
+    ["p", "p.tip"],
+  );
+  assert.equal(get("live").textContent, "It moved. A few moments.");
+  // The note is Aether's own, whatever the language of the answer.
+  assert.equal(reply.children[1].dir, "auto");
+  assert.equal(reply.children[1].lang, "en");
+  await ui("end", { kind: "reply", text: "Plain." });
+  assert.equal(get("sheet").children[1].children.length, 1);
+});
+
+test("the seconds of a watch count up on the pill, but are read out only once", async () => {
+  const { get, ui, state } = loadBar({ windows: true });
+  const read = [];
+  let now = "";
+  Object.defineProperty(get("live"), "textContent", {
+    get: () => now,
+    set: (text) => read.push((now = text)),
+  });
+  for (const second of [0, 1, 2]) {
+    const text = `Watching, ${second} of 5 s. Goes to Claude`;
+    await ui("status", text);
+    state({
+      state: "executing",
+      text,
+      progress: null,
+      canStop: true,
+      recovery: [],
+      heard: false,
+    });
+    assert.equal(get("words").textContent, text);
+    assert.equal(get("stop").hidden, false);
+    assert.equal(get("rec").hidden, true);
+  }
+  assert.deepEqual(read.filter(Boolean), [
+    "Watching, 0 of 5 s. Goes to Claude",
+  ]);
+});
+
+test("any other status that counts is read out each time", async () => {
+  const { get, ui } = loadBar({ windows: true });
+  const read = [];
+  let now = "";
+  Object.defineProperty(get("live"), "textContent", {
+    get: () => now,
+    set: (text) => read.push((now = text)),
+  });
+  const said = ["Thinking · 1 queued", "Thinking · 2 queued"];
+  for (const text of said) await ui("status", text);
+  assert.deepEqual(read, said);
+});
+
+test("the words about what goes to Claude get the room of the autonomous button", async (t) => {
+  const { get, ui } = loadBar({ windows: true });
+  // Its minute counter would keep the test alive.
+  t.after(() => ui("auto", null));
+  await ui("auto", { endsAt: Date.now() + 45 * 60000 });
+  assert.equal(get("auto").hidden, false);
+  await ui("status", "Watching, 2 of 15 s. Goes to Claude");
+  assert.equal(get("auto").hidden, true);
+  assert.equal(get("stop").hidden, false, "Stop ends both");
+  await ui("status", "Thinking");
+  assert.equal(get("auto").hidden, false);
+  await ui("auto", null);
+  assert.equal(get("auto").hidden, true);
+});
+
+test("how a request ended is shown whole, in any script", async () => {
+  // Widths as the real page measured them, in pixels.
+  for (const [text, width, pill] of [
+    ["Done", 34, 260],
+    ["You stopped it. Nothing was sent.", 205, 320],
+    ["중지했습니다. 아무것도 보내지 않았습니다.", 266, 343],
+    ["A".repeat(90), 700, 400],
+  ]) {
+    const { get, ui } = loadBar({
+      windows: true,
+      createElement: () => ({
+        getContext: () => ({ measureText: () => ({ width }) }),
+      }),
+    });
+    await ui("end", { kind: "done", text });
+    assert.equal(get("bar").style.width, pill + "px", text);
+  }
 });
 
 test("download progress doesn't cover a reply or come back after it is closed", async () => {

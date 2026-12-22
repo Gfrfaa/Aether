@@ -140,6 +140,11 @@ document.addEventListener?.("visibilitychange", paintWave);
 let size = { width: 240, height: 42 },
   shrink;
 const measure = document.createElement("canvas").getContext("2d");
+function textWidth(text) {
+  const style = getComputedStyle(input);
+  measure.font = style.font || style.fontSize + " sans-serif";
+  return Math.ceil(measure.measureText(text).width);
+}
 function wantedWidth() {
   if (!$("sheet").hidden || !$("settings").hidden) return 352;
   if (onWindows()) {
@@ -150,7 +155,11 @@ function wantedWidth() {
     if (mode === "recording") return 360;
     if (state === "executing" || state === "paused") return 400;
     if (state === "thinking") return 320;
-    if (state === "completed" && mode === "done") return 260;
+    if (state === "completed" && mode === "done") {
+      // The mark, the tick and the space around them take 77.
+      const wide = textWidth(said) + 77;
+      return wide > 260 ? Math.min(400, Math.max(320, wide)) : 260;
+    }
     if (state === "error" && presentation?.text) return 352;
   }
   // The autonomous-mode indicator takes its own room in every state.
@@ -158,17 +167,10 @@ function wantedWidth() {
   if (mode === "idle" && (!hint || input.value))
     return (over || input.value ? 320 : 240) + auto;
   if (mode === "listening" && !said) return 190;
-  const style = getComputedStyle(input);
-  measure.font = style.font || style.fontSize + " sans-serif";
   const extra = { listening: 180, paused: 88 + $("carry").offsetWidth };
   return Math.min(
     400 + auto,
-    Math.max(
-      220,
-      Math.ceil(measure.measureText(said || hint).width) +
-        (extra[mode] || 118) +
-        auto,
-    ),
+    Math.max(220, textWidth(said || hint) + (extra[mode] || 118) + auto),
   );
 }
 function resize(width, height) {
@@ -217,7 +219,17 @@ globalThis.addEventListener?.("resize", () => {
   if (onWindows() && roomHeight !== screen.availHeight) setRoom();
 });
 
+// The status of a typed watch (WATCH-1), whichever second it is at.
+const counted = (text) => text.replace(/\d+/g, "0");
+const watchingClaude = (text) =>
+  mode === "working" &&
+  counted(text).startsWith(
+    tr("Watching, {now} of {total} s. Goes to Claude", { now: 0, total: 0 }),
+  );
 function announce(text) {
+  // Its seconds count up on the pill, but are read out once.
+  if (watchingClaude(text) && counted($("live").textContent) === counted(text))
+    return;
   if ($("live").textContent !== text) $("live").textContent = text;
 }
 function refresh() {
@@ -286,6 +298,9 @@ function refresh() {
     if (!idle && label && !recording && !replyOpen) announce(label);
   }
   updateIndicators();
+  // For the seconds of a watch, who gets the pictures needs the room. Stop
+  // ends autonomous mode as well.
+  $("auto").hidden = !autoView || watchingClaude(label);
   $("gear").hidden = !idle || !!prefs?.wayland;
   const open = !$("settings").hidden;
   $("gear").replaceChildren(draw(open ? "close" : "gear"));
@@ -387,9 +402,15 @@ function dismissReply() {
   refresh();
   if (!input.hidden) input.focus();
 }
-function showReply(text) {
+// `note` says what the answer is based on, in Aether's own words.
+function showReply(text, note) {
   if (replyDismissed) return;
   const next = reply(text);
+  // Not in the language or direction of the answer it stands under.
+  if (note)
+    next.append(
+      h("p.tip", { dir: "auto", lang: document.documentElement.lang }, note),
+    );
   const current = document.querySelector("#sheet .reply");
   if (!current) {
     const header =
@@ -931,7 +952,8 @@ function deviceSheet(view) {
 }
 // A problem or a decision. The main process sends the words and names the
 // action behind each button. Nothing here can approve anything.
-function notice({ title, text, left, right, progress }) {
+// `strong` is the part of the text shown in bold, `note` a small line under it.
+function notice({ title, text, strong, note, left, right, progress }) {
   clearTimeout(doneTimer);
   presentation = undefined;
   mode = "idle";
@@ -948,12 +970,21 @@ function notice({ title, text, left, right, progress }) {
   openSheet(
     "notice",
     h("b.sh", null, title),
-    h("p.sp2", { dir: "auto" }, text),
+    h(
+      "p.sp2",
+      { dir: "auto" },
+      ...(strong
+        ? text
+            .split(strong)
+            .flatMap((part, i) => (i ? [h("b", null, strong), part] : [part]))
+        : [text]),
+    ),
+    note && h("p.tip", null, note),
     progress !== undefined &&
       h(".prog", null, h("i", { style: `width:${progress}%` })),
     (left || right) && two(...buttons.filter(Boolean)),
   );
-  announce(title + ". " + text);
+  announce(title + ". " + text + (note ? " " + note : ""));
 }
 // "Read it back" (Settings, Voice): what was heard, to fix before anything is
 // sent. The main process asks and takes the answer; this only shows the words
@@ -1049,7 +1080,7 @@ function fail(e) {
     right: { label: tr("OK"), act: "dismiss" },
   });
 }
-function finish({ kind, text, notice: problem }) {
+function finish({ kind, text, note, notice: problem }) {
   presentation = undefined;
   clearTimeout(startErrorTimer);
   if (kind === "notice") return notice(problem);
@@ -1069,8 +1100,8 @@ function finish({ kind, text, notice: problem }) {
       replyDismissed = false;
       return;
     }
-    showReply(text);
-    return announce(text);
+    showReply(text, note);
+    return announce(note ? text + " " + note : text);
   }
   show("done", text);
   doneTimer = setTimeout(() => {
@@ -1388,7 +1419,8 @@ $("stop").onclick = () => {
 };
 $("carry").onclick = () => sky.send("next", "carry");
 // Autonomous mode (AUTO-4): always on the pill while it is on. One real
-// click stops it, and the task with it. It can't turn anything on.
+// click stops it, and the task with it. It can't turn anything on. refresh()
+// hides it for the seconds of a watch.
 let autoView = null,
   autoTick;
 $("auto").onclick = (event) => {

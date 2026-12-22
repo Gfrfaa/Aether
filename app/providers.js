@@ -190,6 +190,8 @@ function saveConfig(config, prefs, storage, env = process.env) {
       ? prefs.reviewMode
       : reviewLevel(config),
     shareControls: id !== "minicpm" && prefs.shareControls === true,
+    // Allowed for the AI they had, never for a new one (D25).
+    shareVideo: id === config.provider && config.shareVideo === true,
     localVoice:
       id === "chatgpt" && typeof prefs.localVoice === "boolean"
         ? prefs.localVoice

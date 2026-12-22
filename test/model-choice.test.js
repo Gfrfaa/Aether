@@ -50,6 +50,10 @@ test("short requests get fast; plans and the screen get standard", () => {
   );
   assert.equal(chooseTier({ role: "planner" }), "standard");
   assert.equal(chooseTier({ role: "checker" }), "standard");
+  assert.equal(
+    chooseTier({ role: "reader", objective: "what moved?" }),
+    "standard",
+  );
 });
 
 test("the strongest only after a plan failed twice", () => {

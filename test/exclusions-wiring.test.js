@@ -259,6 +259,27 @@ test("a sensitive app that comes to the front while the bar captures gets no fra
   assert.ok(!JSON.stringify(main.claude.requests).includes("SECRET"));
 });
 
+test("a picture that comes after its request was stopped is no picture, and no error", async (t) => {
+  const got = [];
+  let id;
+  const main = loadMain(t, {
+    platform: "win32",
+    driver: desk(),
+    front: () => notepad,
+    media: (data) => void (id = data.id),
+    client: fakeClient(async (client) => {
+      got.push(await client.frame());
+      return "";
+    }),
+  });
+  main.command("Look further down");
+  await until(() => id !== undefined);
+  main.send("stop");
+  main.send("result", id, "data:image/jpeg;base64,LATE");
+  await until(() => got.length === 1);
+  assert.deepEqual(got, [""]);
+});
+
 for (const kind of ["frame", "crop", "record"])
   test(`the bar's ${kind} is dropped when a sensitive app came to the front meanwhile`, async (t) => {
     let front = notepad;

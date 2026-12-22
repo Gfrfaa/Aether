@@ -219,3 +219,17 @@ Aether never sent Claude a screenshot, because `imageVerified` was off and nothi
 **Known limit.** The picture is the whole display. The list of apps Aether leaves alone is checked for the app in front only, so a listed app's window that can be seen behind it is in the picture ([SECURITY](SECURITY.md#apps-aether-leaves-alone)).
 
 **Why not the local 4B model.** Under Claude it isn't used to look at the screen instead. On this laptop it runs on the processor only: 33 to 57 seconds per picture, 1 of 3 sample answers wrong, and free memory nearly gone.
+
+## D25 · Claude can watch the screen for a few seconds · Accepted · 2026-12-22
+
+A typed `watch 5s what happened?` lets Claude see nine moments of the screen, spread over 1 to 15 seconds and joined in one picture, and answer a question about them (PRODUCT.md WATCH-1 to WATCH-12).
+
+**Off until the owner turns it on.** **Let Claude watch video** (`shareVideo`) is off by default, as drawn in `settings-more-video`. Only the owner turns it on, in Settings, More, and a change of AI turns it off again, like **Share button names**. **It is only the permission.** Aether never watches by itself, and each watch needs the owner's own typed command. Pictures for Claude (D24) must be on too. The owner approved the eight drawn screens the same day.
+
+**Nine moments, 3 by 3.** In the owner's own check (`scripts/sight-check.js`, made-up clips) the 3 by 3 sheet got 5 of 5 right in 3.8 seconds and 2 by 2 got 5 of 5 in 5.3 seconds. One run each, so it shows that nine small moments can be read, not that they always are.
+
+**Answer only.** What is on the screen is untrusted, and a video can show any words. The request goes to the reader role, whose reply has no field for a step.
+
+**Dropped.** Sending words read from the screen instead of a picture, and the fast tier for pictures: the same check showed no gain. They are not to be built. **Not now:** video files and sound.
+
+**Known limits.** The whole display is in the picture, and an app that is in front for a moment between two checks can be missed ([SECURITY](SECURITY.md#letting-claude-watch-windows-d25)). Tried with fakes only; the first real try is LAPTOP row 110.
