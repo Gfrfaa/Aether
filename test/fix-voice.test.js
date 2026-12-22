@@ -147,7 +147,8 @@ for (const block of ["review", "voice startup"]) {
       reviewing: () => reviewing,
       request: async (_, _options, round) => {
         if (round === 1) await first.promise;
-        return { answer: "Fine.", steps: [], sawScreen: false };
+        // Seen, or a line about that stands under it and takes longer to read.
+        return { answer: "Fine.", steps: [], sawScreen: true };
       },
     });
     main.inside.setConfig({ provider: "claude" });
