@@ -69,7 +69,8 @@ class Speech {
     this.reset();
   }
   // `complete` says whether these words are a whole built-in command. It must
-  // not act on them.
+  // not act on them. `recognize` may answer from a quicker, rougher look only
+  // when the check it gets as its third argument accepts the words.
   useLocalTranscription(recognize, onPartial, complete = () => false) {
     this.pauseBlocks = 13;
     this.recognize = recognize;
@@ -93,6 +94,8 @@ class Speech {
     this.recognize(
       wave(Buffer.concat(this.parts), this.rate),
       controller.signal,
+      // The preview is only shown, so a quick look is enough.
+      () => true,
     )
       .then((text) => {
         if (this.partialRequest === request && text && text.trim())
@@ -148,6 +151,7 @@ class Speech {
     pending.result = this.recognize(
       wave(Buffer.concat(this.parts), this.rate),
       controller.signal,
+      this.complete,
     )
       .then(
         (text) => (pending.text = text),

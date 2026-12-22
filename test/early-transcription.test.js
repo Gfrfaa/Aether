@@ -1,7 +1,12 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { setImmediate: tick } = require("node:timers/promises");
-const { endpoint } = require("../app/local-services");
+const {
+  endpoint,
+  transcribe,
+  usePackagedWhisper,
+} = require("../app/local-services");
+const { Speech, wave } = require("../app/speech");
 const LocalVision = require("../app/local-vision");
 const { Vercel, CustomGateway } = require("../app/vercel");
 const { OpenRouter } = require("../app/openrouter");
@@ -404,4 +409,79 @@ test("a remote audio provider gets no speculative request", async () => {
   client.close();
   assert.equal(signals.length, 0);
   assert.deepEqual(actions, []);
+});
+
+test("a short first look counts only when it is already a whole command", async (t) => {
+  usePackagedWhisper({ start: async () => "http://127.0.0.1:1/x" });
+  t.after(() => usePackagedWhisper(null));
+  const run = async (texts, seconds, enough) => {
+    const windows = [];
+    const text = await transcribe(
+      wave(Buffer.alloc(32000 * seconds), 16000),
+      async (url, init) => {
+        windows.push(init.body.get("audio_ctx"));
+        return Response.json({ text: texts[windows.length - 1] });
+      },
+      new AbortController().signal,
+      "en",
+      undefined,
+      enough,
+    );
+    return { text, windows };
+  };
+  const enough = (text) => text === "open chrome";
+  assert.deepEqual(await run(["Open Chrome."], 2, (t) => /chrome/i.test(t)), {
+    text: "Open Chrome",
+    windows: ["512"],
+  });
+  // Anything else is read again in full, so accuracy is what it was.
+  assert.deepEqual(await run(["open crow", "open chrome"], 2, enough), {
+    text: "open chrome",
+    windows: ["512", null],
+  });
+  // The short look can't hold a long clip, and nobody else asks for one.
+  assert.deepEqual((await run(["open chrome"], 8, enough)).windows, [null]);
+  assert.deepEqual((await run(["open chrome"], 2)).windows, [null]);
+});
+
+test("a server the person runs is asked once, in full", async () => {
+  const windows = [];
+  await transcribe(
+    wave(Buffer.alloc(64000), 16000),
+    async (url, init) => {
+      windows.push(init.body.get("audio_ctx"));
+      return Response.json({ text: "hello" });
+    },
+    new AbortController().signal,
+    "en",
+    undefined,
+    () => false,
+  );
+  assert.deepEqual(windows, [null]);
+});
+
+test("only the early transcript and the preview may use the short look", async () => {
+  const asked = [];
+  const speech = new Speech(
+    () => {},
+    () => {},
+    undefined,
+    16000,
+  );
+  const complete = () => false;
+  speech.useLocalTranscription(
+    async (audio, signal, enough) => (asked.push(enough), ""),
+    () => {},
+    complete,
+  );
+  const input = (n, loud) => {
+    for (let i = 0; i < n; i++) speech.push(Buffer.alloc(640, loud ? 20 : 0));
+  };
+  input(25, true);
+  assert.equal(asked.length, 1);
+  assert.equal(asked[0]("any words"), true);
+  input(6);
+  assert.equal(asked[1], complete);
+  await speech.recognizeOnce("clip", new AbortController().signal, null);
+  assert.equal(asked[2], undefined);
 });

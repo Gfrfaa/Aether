@@ -2198,9 +2198,14 @@ function wakeClaude() {
   claude.warmMs = minutes * 60 * 1000;
   if (!minutes || provider() !== "claude" || config.claudeDisconnected) return;
   if (!resourceState().warmHelpers) return claude.dropSpare();
-  claude
-    .warm({ tier: chooseTier({ objective: "", choice: config.brainTier }) })
-    .catch(() => {});
+  // A spare serves only its own model, and nothing is asked yet: start the
+  // one a short request will ask for, the usual first request.
+  const tier = chooseTier({
+    objective: "Open an app",
+    sees: claude.imageVerified === true,
+    choice: config.brainTier,
+  });
+  claude.warm({ tier }).catch(() => {});
 }
 // Per kind of task, how often look-ahead drafts came true (D19): counts
 // only, for this session.

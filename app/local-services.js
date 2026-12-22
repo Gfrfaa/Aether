@@ -245,7 +245,14 @@ function timeoutError(error, signal, ms, text, tr) {
   });
 }
 const whisperTimeout = 30000;
-async function transcribe(wav, request, signal, language, tr) {
+// Whisper always reads a 30-second window (1500 steps), even for two words.
+// The packaged server can read about 10 seconds instead, three times as fast,
+// but it mishears a little more in a noisy room.
+const shortWindow = 512;
+const shortClip = 7 * 32000; // seconds of 16 kHz, 16-bit sound
+// `enough` says whether words from the short window can be used as they are.
+// Without it, or when it says no, the clip is read in full.
+async function transcribe(wav, request, signal, language, tr, enough) {
   const token = whisperLanguage(language);
   if (!token)
     throw Error(
@@ -258,12 +265,9 @@ async function transcribe(wav, request, signal, language, tr) {
     ? await ready("whisper", request, signal)
     : endpoint("whisper");
   readyDone();
+  const audio = Buffer.from(wav.split(",")[1], "base64");
   const form = new FormData();
-  form.append(
-    "file",
-    new Blob([Buffer.from(wav.split(",")[1], "base64")], { type: "audio/wav" }),
-    "command.wav",
-  );
+  form.append("file", new Blob([audio], { type: "audio/wav" }), "command.wav");
   form.append("response_format", "json");
   form.append("temperature", "0");
   form.append("language", token);
@@ -284,41 +288,50 @@ async function transcribe(wav, request, signal, language, tr) {
       "Local Whisper took more than {seconds} seconds. Try a shorter command or a smaller Whisper model.",
       tr,
     );
-  const runDone = perf.start("voice.whisper.run");
-  const res = await request(url + "/inference", {
-    method: "POST",
-    body: form,
-    redirect: "error",
-    signal: requestSignal,
-  }).catch((error) => {
-    if (error.message === "fetch failed")
-      throw Error(
-        server
-          ? "Voice stopped unexpectedly. Try again."
-          : "Local Whisper disconnected. Restart whisper-server and try again.",
-      );
-    throw timeout(error);
-  });
-  if (!res.ok)
-    throw Error("Local speech recognition failed. Check whisper-server.");
-  const data = await res.json().catch((error) => {
-    if (requestSignal.aborted || error?.name === "TimeoutError")
-      throw timeout(requestSignal.reason ?? error);
-    throw Error("Local speech recognition failed. Check whisper-server.");
-  });
-  const text = data?.text;
-  if (typeof text !== "string") throw Error("Missing local transcript.");
-  runDone();
-  const trimmed = text
-    .trim()
-    .replace(/[.!?。]+$/u, "")
-    .trim();
-  if (hint && hint.replace(/[.。]+$/u, "") === trimmed) return "";
-  return /^(?:\[.*\]|\(.*\)|♪.*|you|thank you|thanks for watching)$/i.test(
-    trimmed,
-  )
-    ? ""
-    : trimmed;
+  const read = async () => {
+    const runDone = perf.start("voice.whisper.run");
+    const res = await request(url + "/inference", {
+      method: "POST",
+      body: form,
+      redirect: "error",
+      signal: requestSignal,
+    }).catch((error) => {
+      if (error.message === "fetch failed")
+        throw Error(
+          server
+            ? "Voice stopped unexpectedly. Try again."
+            : "Local Whisper disconnected. Restart whisper-server and try again.",
+        );
+      throw timeout(error);
+    });
+    if (!res.ok)
+      throw Error("Local speech recognition failed. Check whisper-server.");
+    const data = await res.json().catch((error) => {
+      if (requestSignal.aborted || error?.name === "TimeoutError")
+        throw timeout(requestSignal.reason ?? error);
+      throw Error("Local speech recognition failed. Check whisper-server.");
+    });
+    const text = data?.text;
+    if (typeof text !== "string") throw Error("Missing local transcript.");
+    runDone();
+    const trimmed = text
+      .trim()
+      .replace(/[.!?。]+$/u, "")
+      .trim();
+    if (hint && hint.replace(/[.。]+$/u, "") === trimmed) return "";
+    return /^(?:\[.*\]|\(.*\)|♪.*|you|thank you|thanks for watching)$/i.test(
+      trimmed,
+    )
+      ? ""
+      : trimmed;
+  };
+  if (server && enough && audio.length <= 44 + shortClip) {
+    form.set("audio_ctx", String(shortWindow));
+    const text = await read();
+    if (enough(text)) return text;
+    form.delete("audio_ctx");
+  }
+  return read();
 }
 module.exports = {
   WhisperUnavailable,

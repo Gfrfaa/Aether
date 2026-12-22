@@ -31,7 +31,7 @@ Audio stays on your computer while **Settings → Voice → Turn speech into tex
 
 ### I want speech and vision to stay on my computer
 
-On Mac or Windows, choose **Keep it on this Mac** or **this PC** in setup. It downloads Qwen3-VL 2B once, 1.9 GB, and uses it with the speech recognition that’s already included. To keep everything offline after that, turn off **Settings → More → Updates → Check every day**.
+On Mac or Windows, choose **Keep it on this Mac** or **this PC** in setup. It downloads Qwen3-VL 4B once, 3.3 GB, and uses it with the speech recognition that’s already included. To keep everything offline after that, turn off **Settings → More → Updates → Check every day**.
 
 On Linux, or to use your own model, set up [Ollama](local.md#ollama) or [MonstarX Studio](local.md#monstarx-studio) and choose **Connect your own server**.
 
@@ -57,6 +57,8 @@ Setup builds whisper.cpp and downloads the multilingual `base` weights (148 MB).
 ![Two routes through Opensky. Local speech recognition starts during the pause and either runs a built-in action or asks a model. Gemini Live streams audio and samples the screen while acting.](voice-paths.svg)
 
 The [speech detector](../app/speech.js) works in 20 ms blocks. On the local speech path it needs 13 quiet blocks, 260 ms, to end a command. Six blocks in, it can start Whisper. That gives transcription **140 ms** to run while the detector waits for the rest of the pause.
+
+**Whisper reads a short command twice at most.** It normally reads a 30-second window, even for two words. For a clip of up to seven seconds, the packaged Whisper first reads about ten seconds instead, which takes a third of the time. If that already gives a whole built-in command, Opensky uses it. If not, it reads the clip again in full, because the short window mishears a little more in a noisy room.
 
 **What you’ve said so far decides how long it waits.** If the words are a whole command that runs on this computer, such as “scroll down”, “open Chrome” or “new tab”, it goes straight to the desktop controller after those 260 ms. Anything else could be half a sentence, so Opensky waits for **900 ms** of quiet before it takes the model route. Go on within that time and it stays one request. That includes “click”, typing and keys such as Return, because “click” is often followed by what to click. The bar keeps listening during the pause, with **Stop** in reach, and nothing goes to an AI until it’s over.
 

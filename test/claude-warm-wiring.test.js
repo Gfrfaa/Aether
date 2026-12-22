@@ -25,16 +25,50 @@ test("opening the pill wakes a spare only with Claude chosen and outside gaming"
   }
 });
 
+test("opening the pill refreshes the app list, but not over a full-screen game", async (t) => {
+  for (const [fullScreen, reads] of [
+    [false, 1],
+    [true, 0],
+  ]) {
+    const main = loadMain(t, {
+      platform: "win32",
+      driver: { ...desk(), fullScreen: () => fullScreen },
+    });
+    main.bar.visible = false;
+    await main.inside.show({ listen: false });
+    assert.equal(main.menuReads.length, reads, "full screen " + fullScreen);
+  }
+});
+
 test("the wait is the owner's warmMinutes, 5 when unset; the first tier follows brainTier", async (t) => {
   const main = loadMain(t, { platform: "win32", driver: desk() });
   main.inside.setConfig({ provider: "claude" });
   main.inside.wakeClaude();
   assert.equal(main.claude.warms[0].warmMs, 5 * 60 * 1000);
-  assert.equal(main.claude.warms[0].tier, "standard");
+  assert.equal(main.claude.warms[0].tier, "fast");
   main.inside.setConfig({ warmMinutes: 2, brainTier: "fast" });
   main.inside.wakeClaude();
   assert.equal(main.claude.warms[1].warmMs, 2 * 60 * 1000);
   assert.equal(main.claude.warms[1].tier, "fast");
+});
+
+// request() takes a spare only when its model matches exactly, so one
+// started for another tier is a process nobody uses.
+test("the spare from opening the pill is the tier a short first request asks for", async (t) => {
+  const cases = [
+    [{ provider: "claude" }, false, "fast"],
+    [{ provider: "claude" }, true, "standard"],
+    [{ provider: "claude", brainTier: "strongest" }, false, "strongest"],
+  ];
+  for (const [config, sees, tier] of cases) {
+    const main = loadMain(t, { platform: "win32", driver: desk() });
+    main.inside.setConfig(config);
+    main.claude.instance.imageVerified = sees;
+    main.inside.wakeClaude();
+    await main.command("Describe what is on my screen");
+    assert.equal(main.claude.requests[0].options.tier, tier);
+    assert.equal(main.claude.warms[0].tier, tier);
+  }
 });
 
 test("a full-screen game in front ends the spare instead of starting one", async (t) => {

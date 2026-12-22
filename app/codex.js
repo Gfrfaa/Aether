@@ -194,8 +194,15 @@ class Subscription {
       this.shortcuts ??= new LocalCommands();
       this.request ??= fetch;
       this.speech.useLocalTranscription(
-        (audio, signal) =>
-          transcribe(audio, this.request, signal, this.language, this.tr),
+        (audio, signal, enough) =>
+          transcribe(
+            audio,
+            this.request,
+            signal,
+            this.language,
+            this.tr,
+            enough,
+          ),
         this.partial && ((text) => this.partial(text)),
         (text) => {
           // Other commands go to ChatGPT, so they wait for the rest too.
