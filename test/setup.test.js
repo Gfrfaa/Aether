@@ -199,7 +199,7 @@ test("the private model only starts when all of it is here", async (t) => {
   assert.equal(device.state().state, "idle");
   assert.equal(device.state().memory, 8);
   await assert.rejects(device.start(), /isn’t here yet/);
-  // Sparse files stand in for 1.9 GB of weights.
+  // Sparse files stand in for 3.3 GB of weights.
   for (const { name, size } of model.files) {
     const file = fs.openSync(path.join(dir, name), "w");
     fs.ftruncateSync(file, size);

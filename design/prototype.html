@@ -4341,7 +4341,7 @@
         },
         ai() {
           view(
-            `${copy("Choose your AI", "It reads your screen and works out the steps. You can switch any time.", "top")}<div class="ways in d2"><button class="way big" data-a="chatgpt"><span class="rec">Best for most people</span>${I.chat}<strong>Use ChatGPT</strong><p>Sign in with the account you have. Requests count toward your plan.</p></button><button class="way glass" data-a="local">${I.lock}<span><strong>Keep it on ${here()}</strong><p>Private and free. One 1.9 GB download.</p></span></button><button class="way glass" data-a="key">${I.key}<span><strong>Use an API key</strong><p>OpenAI, Google, OpenRouter, Vercel and more.</p></span></button><button class="way glass" data-a="server">${I.net}<span><strong>Connect your own server</strong><p>On your network or online, if it’s OpenAI compatible.</p></span></button></div>${foot("")}`,
+            `${copy("Choose your AI", "It reads your screen and works out the steps. You can switch any time.", "top")}<div class="ways in d2"><button class="way big" data-a="chatgpt"><span class="rec">Best for most people</span>${I.chat}<strong>Use ChatGPT</strong><p>Sign in with the account you have. Requests count toward your plan.</p></button><button class="way glass" data-a="local">${I.lock}<span><strong>Keep it on ${here()}</strong><p>Private and free. One 3.3 GB download.</p></span></button><button class="way glass" data-a="key">${I.key}<span><strong>Use an API key</strong><p>OpenAI, Google, OpenRouter, Vercel and more.</p></span></button><button class="way glass" data-a="server">${I.net}<span><strong>Connect your own server</strong><p>On your network or online, if it’s OpenAI compatible.</p></span></button></div>${foot("")}`,
           );
         },
         chatgpt() {
@@ -4380,12 +4380,12 @@
         },
         local() {
           view(
-            `${copy(`Private on ${here()}`, "Your screen and voice stay here. Works offline once downloaded.", "top")}<div class="card glass in d2"><div class="ln"><span class="st ok"></span><div>Enough memory<small>Needs 8 GB</small></div><span class="r">48 GB</span></div><div class="ln"><span class="st ok"></span><div>Enough storage<small>Needs 3 GB free</small></div><span class="r">212 GB free</span></div><div class="ln"><span class="st" id="d"></span><div>Qwen3-VL 2B<small>Good at questions and simple steps. ChatGPT does better at longer tasks.</small></div><span class="r" id="dr">1.9 GB</span></div><div class="prog"><i id="p"></i></div></div>${foot('<button class="btn pri" id="nx" data-a="dl">Download</button>')}`,
+            `${copy(`Private on ${here()}`, "Your screen and voice stay here. Works offline once downloaded.", "top")}<div class="card glass in d2"><div class="ln"><span class="st ok"></span><div>Enough memory<small>Needs 8 GB</small></div><span class="r">48 GB</span></div><div class="ln"><span class="st ok"></span><div>Enough storage<small>Needs 4 GB free</small></div><span class="r">212 GB free</span></div><div class="ln"><span class="st" id="d"></span><div>Qwen3-VL 4B<small>Good at questions and simple steps. ChatGPT does better at longer tasks.</small></div><span class="r" id="dr">3.3 GB</span></div><div class="prog"><i id="p"></i></div></div>${foot('<button class="btn pri" id="nx" data-a="dl">Download</button>')}`,
           );
         },
         dl() {
           S.ai = "On-device AI";
-          S.model = "Qwen3-VL 2B";
+          S.model = "Qwen3-VL 4B";
           S.liveOk = S.live = false;
           const b = $("#nx");
           b.dataset.a = "next";
@@ -4395,7 +4395,7 @@
             for (let i = 0; i <= 100; i += 2) {
               $("#p").style.width = i + "%";
               $("#dr").textContent =
-                ((1.9 * i) / 100).toFixed(1) + " of 1.9 GB";
+                ((3.3 * i) / 100).toFixed(1) + " of 3.3 GB";
               await sleep(95);
             }
             $("#d").className = "st ok";
@@ -5789,7 +5789,7 @@
         switch() {
           return page(
             "Switch AI",
-            `${link("ChatGPT", "Uses the plan you already have", "", 'data-go="chatgpt"')}${link("On " + here(), "Private and free. One 1.9 GB download.", "", 'data-go="local"')}${link("API key", "OpenAI, Google, OpenRouter, Vercel and more", "", 'data-go="key"')}${link("Your own server", "On your network or online", "", 'data-go="server"')}<p class="tip">Your current AI stays connected until the new one works.</p>`,
+            `${link("ChatGPT", "Uses the plan you already have", "", 'data-go="chatgpt"')}${link("On " + here(), "Private and free. One 3.3 GB download.", "", 'data-go="local"')}${link("API key", "OpenAI, Google, OpenRouter, Vercel and more", "", 'data-go="key"')}${link("Your own server", "On your network or online", "", 'data-go="server"')}<p class="tip">Your current AI stays connected until the new one works.</p>`,
             "ai",
           );
         },
@@ -6150,15 +6150,15 @@
                 : "";
           const eyes =
             st === "getting"
-              ? `${line("Eyes model, 2B", "Downloading 0.6 of 1.9 GB", `<button class="btn sec sm" data-a="setupcancel">Cancel</button>`)}<div class="prog"><i style="width:31%"></i></div>`
+              ? `${line("Eyes model, 4B", "Downloading 1.0 of 3.3 GB", `<button class="btn sec sm" data-a="setupcancel">Cancel</button>`)}<div class="prog"><i style="width:31%"></i></div>`
               : line(
-                  "Eyes model, 2B",
-                  "Finds buttons and checks a click worked, only when Windows can’t say. 1.9 GB, needs 8 GB of memory",
-                  `<button class="btn sec sm" data-a="setupget">${st === "failed" ? "Try again" : st === "cancelled" ? "Carry on" : "Download 1.9 GB"}</button>`,
+                  "Eyes model, 4B",
+                  "Finds buttons and checks a click worked, only when Windows can’t say. 3.3 GB, needs 8 GB of memory",
+                  `<button class="btn sec sm" data-a="setupget">${st === "failed" ? "Try again" : st === "cancelled" ? "Carry on" : "Download 3.3 GB"}</button>`,
                 );
           return page(
             "Set up",
-            `${note}<p class="tip">Claude and ChatGPT</p>${line("Claude Code", "Found on this PC", tag("Done"))}${line("Claude models", "Fast haiku, standard sonnet, strongest opus. To be checked on the laptop", tag("Optional"))}${line("ChatGPT sign-in", "Opens OpenAI’s own page. Aether never sees your password", open("Sign in"))}<p class="tip">Voice</p>${line("Microphone", "Allowed", tag("Done"))}${line("Speech to text", "The built-in base model is in use", tag("Done"))}${line("Better speech, small or medium", "Not available yet: Aether can’t check these files", tag("Not available yet", "warn"))}<p class="tip">On this PC</p>${eyes}${line("Eyes model, 4B", "Not available yet: Aether can’t check this file", tag("Not available yet", "warn"))}${line("Backup brain, Qwen 35B-A3B", "Large. Never started unless both clouds are away or you pick local only", open("Open page"))}${line("Local runner", "llama-server comes with Aether. Magnitude isn’t checked and isn’t used", tag("Done"))}${line("Ollama", "Another way to run local models", open("Open page"))}<p class="tip">Windows</p>${line("Reading text on screen", "Add a language in Windows settings if one is missing", open("Open"))}${line("Speech voices", "One per language, in Windows settings", open("Open"))}${link("Word hints", "Names and words Aether should know", "", 'data-pg="instructions"')}<p class="tip">On the laptop: plug in, set best performance, point the eyes model at a Settings screenshot and expect the right spot in under half a second.</p>${servers()}`,
+            `${note}<p class="tip">Claude and ChatGPT</p>${line("Claude Code", "Found on this PC", tag("Done"))}${line("Claude models", "Fast haiku, standard sonnet, strongest opus. To be checked on the laptop", tag("Optional"))}${line("ChatGPT sign-in", "Opens OpenAI’s own page. Aether never sees your password", open("Sign in"))}<p class="tip">Voice</p>${line("Microphone", "Allowed", tag("Done"))}${line("Speech to text", "The built-in base model is in use", tag("Done"))}${line("Better speech, small or medium", "Not available yet: Aether can’t check these files", tag("Not available yet", "warn"))}<p class="tip">On this PC</p>${eyes}${line("Backup brain, Qwen 35B-A3B", "Large. Never started unless both clouds are away or you pick local only", open("Open page"))}${line("Local runner", "llama-server comes with Aether. Magnitude isn’t checked and isn’t used", tag("Done"))}${line("Ollama", "Another way to run local models", open("Open page"))}<p class="tip">Windows</p>${line("Reading text on screen", "Add a language in Windows settings if one is missing", open("Open"))}${line("Speech voices", "One per language, in Windows settings", open("Open"))}${link("Word hints", "Names and words Aether should know", "", 'data-pg="instructions"')}<p class="tip">On the laptop: plug in, set best performance, point the eyes model at a Settings screenshot and expect the right spot in under half a second.</p>${servers()}`,
           );
         },
         upd() {
@@ -7259,7 +7259,7 @@
                 $("#nx").textContent = "Continue while it downloads";
                 $("#d").className = "st go";
                 $("#p").style.width = "48%";
-                $("#dr").textContent = "0.9 of 1.9 GB";
+                $("#dr").textContent = "1.6 of 3.3 GB";
               },
             ],
             [
@@ -7274,7 +7274,7 @@
                   "The connection dropped. Aether kept the first 1.1 GB and can carry on from there.";
                 $("#d").className = "st no";
                 $("#p").style.width = "58%";
-                $("#dr").textContent = "1.1 of 1.9 GB";
+                $("#dr").textContent = "1.9 of 3.3 GB";
                 $("#nx").textContent = "Resume";
               },
             ],

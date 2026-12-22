@@ -714,8 +714,8 @@ const korean = {
   "Nothing found. Only models that can see are listed.":
     "찾을 수 없습니다. 이미지를 볼 수 있는 모델만 표시됩니다.",
   "Uses the plan you already have": "이미 사용 중인 요금제를 사용합니다",
-  "Private and free. One 1.9 GB download.":
-    "비공개이며 무료입니다. 1.9GB를 한 번 다운로드합니다.",
+  "Private and free. One 3.3 GB download.":
+    "비공개이며 무료입니다. 3.3GB를 한 번 다운로드합니다.",
   "API key": "API 키",
   "OpenAI, Google, OpenRouter, Vercel and more":
     "OpenAI, Google, OpenRouter, Vercel 등",
@@ -1791,7 +1791,7 @@ const korean = {
   "Better speech, small or medium": "더 나은 음성 인식, small 또는 medium",
   "Aether can’t check these files yet. Not available yet":
     "Aether가 아직 이 파일을 확인할 수 없습니다. 아직 사용할 수 없음",
-  "Eyes model, 4B": "눈 모델, 2B",
+  "Eyes model, 4B": "눈 모델, 4B",
   "Not part of this version yet": "이 버전에는 아직 없습니다",
   "Here and checked": "받아서 확인했습니다",
   "Checking the file": "파일을 확인하는 중",
@@ -1803,8 +1803,6 @@ const korean = {
   "Finds buttons and checks a click worked, only when Windows can’t say":
     "Windows가 알려 주지 못할 때만 버튼을 찾고 클릭이 됐는지 확인합니다",
   "Eyes model, 4B": "눈 모델, 4B",
-  "Aether can’t check this file yet. Not available yet":
-    "Aether가 아직 이 파일을 확인할 수 없습니다. 아직 사용할 수 없음",
   "Backup brain, Qwen 35B-A3B": "백업 두뇌, Qwen 35B-A3B",
   "Large. Listed only: Aether never starts it unless both clouds are away and you choose local only":
     "용량이 큽니다. 목록에만 있습니다. 두 클라우드를 모두 쓸 수 없고 로컬 전용을 선택한 경우가 아니면 Aether가 시작하지 않습니다",
@@ -2884,7 +2882,7 @@ const simplifiedChinese = {
   "Nothing found. Only models that can see are listed.":
     "未找到。仅列出能看图的模型。",
   "Uses the plan you already have": "使用你已有的套餐",
-  "Private and free. One 1.9 GB download.": "私密且免费。只需下载一次 1.9 GB。",
+  "Private and free. One 3.3 GB download.": "私密且免费。只需下载一次 3.3 GB。",
   "API key": "API 密钥",
   "OpenAI, Google, OpenRouter, Vercel and more":
     "OpenAI、Google、OpenRouter、Vercel 等",
@@ -3965,7 +3963,7 @@ const simplifiedChinese = {
   "Better speech, small or medium": "更好的语音识别，small 或 medium",
   "Aether can’t check these files yet. Not available yet":
     "Aether 还无法校验这些文件。暂不可用",
-  "Eyes model, 4B": "视觉模型，2B",
+  "Eyes model, 4B": "视觉模型，4B",
   "Not part of this version yet": "这个版本中还没有",
   "Here and checked": "已下载并校验",
   "Checking the file": "正在校验文件",
@@ -3976,8 +3974,6 @@ const simplifiedChinese = {
   "Finds buttons and checks a click worked, only when Windows can’t say":
     "仅在 Windows 无法告知时，查找按钮并确认点击是否生效",
   "Eyes model, 4B": "视觉模型，4B",
-  "Aether can’t check this file yet. Not available yet":
-    "Aether 还无法校验这个文件。暂不可用",
   "Backup brain, Qwen 35B-A3B": "备用大脑，Qwen 35B-A3B",
   "Large. Listed only: Aether never starts it unless both clouds are away and you choose local only":
     "体积很大。仅作列出：除非两个云端都不可用且你选择仅本地，否则 Aether 不会启动它",
@@ -5038,7 +5034,7 @@ const traditionalChinese = {
   "Nothing found. Only models that can see are listed.":
     "找不到。僅列出能看圖的模型。",
   "Uses the plan you already have": "使用你現有的方案",
-  "Private and free. One 1.9 GB download.": "私密且免費。只需下載一次 1.9 GB。",
+  "Private and free. One 3.3 GB download.": "私密且免費。只需下載一次 3.3 GB。",
   "API key": "API 金鑰",
   "OpenAI, Google, OpenRouter, Vercel and more":
     "OpenAI、Google、OpenRouter、Vercel 等",
@@ -6120,7 +6116,7 @@ const traditionalChinese = {
   "Better speech, small or medium": "更好的語音辨識，small 或 medium",
   "Aether can’t check these files yet. Not available yet":
     "Aether 還無法驗證這些檔案。暫不可用",
-  "Eyes model, 4B": "視覺模型，2B",
+  "Eyes model, 4B": "視覺模型，4B",
   "Not part of this version yet": "這個版本中還沒有",
   "Here and checked": "已下載並驗證",
   "Checking the file": "正在驗證檔案",
@@ -6131,8 +6127,6 @@ const traditionalChinese = {
   "Finds buttons and checks a click worked, only when Windows can’t say":
     "僅在 Windows 無法告知時，尋找按鈕並確認點擊是否生效",
   "Eyes model, 4B": "視覺模型，4B",
-  "Aether can’t check this file yet. Not available yet":
-    "Aether 還無法驗證這個檔案。暫不可用",
   "Backup brain, Qwen 35B-A3B": "備用大腦，Qwen 35B-A3B",
   "Large. Listed only: Aether never starts it unless both clouds are away and you choose local only":
     "體積很大。僅作列出：除非兩個雲端都無法使用且你選擇僅限本機，否則 Aether 不會啟動它",

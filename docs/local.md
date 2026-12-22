@@ -1,6 +1,6 @@
 # Run Opensky locally
 
-**On a Mac or Windows PC, choose Keep it on this Mac or this PC in setup.** Opensky downloads a vision model once, 1.9 GB, and runs it together with the speech recognition that’s already included. There’s nothing else to install, no account, no API key and no charge. After that it works with the internet disconnected.
+**On a Mac or Windows PC, choose Keep it on this Mac or this PC in setup.** Opensky downloads a vision model once, 3.3 GB, and runs it together with the speech recognition that’s already included. There’s nothing else to install, no account, no API key and no charge. After that it works with the internet disconnected.
 
 The rest of this page is for Linux, or for running a model of your own with **Ollama**, [MonstarX Studio](https://github.com/saadkamal/monstarx-studio) or **Rapid-MLX**. Those servers run separately from Opensky. Choose one and connect it with **Connect your own server**.
 

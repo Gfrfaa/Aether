@@ -10,9 +10,6 @@ const links = Object.freeze({
   whisperModels: Object.freeze({
     url: "https://huggingface.co/ggerganov/whisper.cpp/tree/main",
   }),
-  eyes4b: Object.freeze({
-    url: "https://huggingface.co/Qwen/Qwen3-VL-4B-Instruct-GGUF",
-  }),
   backupBrain: Object.freeze({
     url: "https://huggingface.co/unsloth/Qwen3.5-35B-A3B-GGUF",
   }),
@@ -180,14 +177,6 @@ function build({ claude, microphone, device } = {}) {
       action: "download",
     });
   else add({ ...eyes, state: "missing", detail: what, action: "download" });
-  add({
-    id: "eyes4b",
-    group: "local",
-    title: "Eyes model, 4B",
-    state: "unavailable",
-    detail: "Aether can’t check this file yet. Not available yet",
-    link: "eyes4b",
-  });
   add({
     id: "backup",
     group: "local",

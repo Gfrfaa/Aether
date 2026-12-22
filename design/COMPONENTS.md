@@ -291,7 +291,7 @@ One of several, with a circle at the left. A name, then one sentence on why you�
 
 `.prog` in setup, `.up1` in the bar · see `local-getting`, `update-getting`
 
-Real progress only, with numbers beside it: “0.9 of 1.9 GB”. If there’s no number, use the spinner. Never moves backward.
+Real progress only, with numbers beside it: “1.6 of 3.3 GB”. If there’s no number, use the spinner. Never moves backward.
 
 ## Privacy line
 

@@ -312,7 +312,7 @@ const screens = {
           "",
           "here",
           tr("Keep it on {computer}", { computer: here() }),
-          tr("Private and free. One 1.9 GB download."),
+          tr("Private and free. One 3.3 GB download."),
           "local",
         ),
         way(
@@ -434,7 +434,7 @@ const screens = {
       tr(
         "Good at questions and simple steps. ChatGPT does better at longer tasks.",
       ),
-      "1.9 GB",
+      "3.3 GB",
     );
     const bar = h("i");
     const next = primary(tr("Download"), null, { disabled: true });

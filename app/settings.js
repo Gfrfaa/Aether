@@ -1234,7 +1234,7 @@ const pages = {
       ),
       opens(
         tr("On {computer}", { computer: here() }),
-        tr("Private and free. One 1.9 GB download."),
+        tr("Private and free. One 3.3 GB download."),
         setup("local"),
       ),
       opens(

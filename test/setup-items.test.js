@@ -67,15 +67,19 @@ test("Claude Code, microphone and Whisper show what was found", () => {
   assert.match(rows().speech.detail, /base/);
 });
 
+test("each row has its own title, so no model is listed twice", () => {
+  const titles = items.build(ready).map((r) => r.title);
+  assert.deepEqual(titles, [...new Set(titles)]);
+});
+
 test("a model whose file is not pinned has no download, only a page", () => {
-  for (const id of ["speechMore", "eyes4b", "backup"]) {
+  for (const id of ["speechMore", "backup"]) {
     const row = rows()[id];
     assert.ok(row, id);
     assert.notEqual(row.action, "download", id);
     assert.ok(["unavailable", "optional"].includes(row.state), id);
   }
   assert.equal(rows().speechMore.state, "unavailable");
-  assert.equal(rows().eyes4b.state, "unavailable");
   assert.equal(rows().backup.link, "backupBrain");
   // Only rows backed by a pinned file may offer Download.
   const downloads = items.build(ready).filter((r) => r.action === "download");

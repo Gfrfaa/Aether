@@ -1,4 +1,4 @@
-// Check the packaged model server without its 1.9 GB model. It has to start on
+// Check the packaged model server without its 3.3 GB model. It has to start on
 // this computer, refuse a missing model and never leave a process behind.
 // Pass --model <folder> to also load a downloaded model and ask it something.
 const assert = require("node:assert/strict");
