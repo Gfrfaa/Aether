@@ -7800,31 +7800,22 @@ function schedules() {
   });
   return scheduler;
 }
-// Proactive suggestions (Phase 9, app/suggest.js, app/suggest-wiring.js,
-// PRODUCT PROACT-1 to PROACT-12). Off until the person turns a kind on with
-// the task list's own switch. They are only shown: "do it" starts a Carry
-// on as the person's own request, with every review, or says what to type.
+// Offers (Phase 9, app/suggest.js, app/suggest-wiring.js, PRODUCT PROACT-1 to
+// PROACT-13). Off until the person's own yes. They are only shown: "do it"
+// starts a Carry on as the person's own request, with every review, or says
+// what to type.
 let suggestWire = null;
 function suggestions() {
   suggestWire ??= createSuggestWiring({
     store: stored(),
     tr,
     settings: () => config,
-    // The task list's switch is the only caller (the bar's "task" message).
-    setKinds: (next) => {
-      try {
-        change("suggestKinds", next);
-      } catch {
-        // Left as it was.
-      }
-    },
     // Learned procedures can run (Phase 8D), from the person's own typed
-    // words or Run only: "usual" and "simpler" may be switched on, and
-    // their "do it" says how to run one instead of running it.
+    // words or Run only: the "do it" of "usual" says how to run one instead
+    // of running it.
     canRun: () => process.platform === "win32" && !waylandOnly,
     facts: suggestFacts,
     execFile,
-    toast: (body) => notifications().show({ title: "Aether", body }),
     refresh: (open) => showTasks(open),
     resume: (id) => {
       const row = book(() => tasks.find(id));
@@ -7837,32 +7828,34 @@ function suggestions() {
   });
   return suggestWire;
 }
-// What holds a suggestion back, read only when one is about to be shown.
+// What holds an offer back (PROACT-5), read only when one is due. A fact that
+// can't be read throws, and the offer waits.
 async function suggestFacts() {
-  const front = exclusions.excluded(
-    frontApp(),
-    excludedList(),
-    process.platform,
-  );
-  let typing = true;
-  try {
-    typing = ownFocused() || driver.typing?.() === true;
-  } catch {
-    // Unknown counts as typing.
-  }
+  const power = await schedulePower().catch(() => null);
+  const program = frontApp();
+  const front = exclusions.excluded(program, excludedList(), process.platform);
   return {
     busy: Boolean(
-      busy || executing !== undefined || reviewing() || recording.active(),
+      busy ||
+      voice ||
+      executing !== undefined ||
+      reviewing() ||
+      recording.active(),
     ),
-    typing,
+    resting: orb?.resting === true && bar.isVisible(),
+    orb: bar.getBounds(),
+    pointer: screen.getCursorScreenPoint(),
+    typing: ownFocused() || driver.typing(),
+    idle: powerMonitor.getSystemIdleTime(),
+    here: powerMonitor.getSystemIdleState(120),
     front: front.excluded ? "yes" : front.unknown ? "unknown" : "no",
-    quiet: quietNow(Date.now(), config.quietFrom, config.quietTo),
-    fullScreen: gameInFront(),
-    // A mode on (DM7) holds suggestions; so does lowResource.
+    program: program?.id,
+    // The window in front, not what Windows tells: a see-through crosshair
+    // makes it say full screen all day (D52).
+    fullScreen: driver.fullScreenApp(),
+    // A mode on (DM7) holds offers.
     mode: modeHolds().mode,
-    lowResource: config.lowResource === true,
-    power: await schedulePower().catch(() => null),
-    level: config.scheduleBattery,
+    power,
   };
 }
 // At start: runs missed while Aether was off are dealt with once, then one
@@ -7877,9 +7870,6 @@ function startSchedules() {
     void schedules()
       .start({ signIn: startedAtLogin })
       .catch(() => {});
-    // Suggestions: one hourly look, and on start and wake (Phase 9).
-    suggestions().start();
-    void suggestions().poke("start");
     powerMonitor?.on?.("resume", () =>
       quietly(() => {
         void suggestions().poke("wake");
@@ -8684,6 +8674,13 @@ else
     startShortcuts();
     presence = new Presence({ state: presenceState, choose, open: show, tr });
     applyPresence();
+    // Offers look now and once an hour, and not at all while they are off
+    // (PROACT-1). Not earlier: the saved settings say whether they are on.
+    if (!waylandOnly)
+      quietly(() => {
+        suggestions().start();
+        void suggestions().poke("start");
+      });
     if (!waylandOnly) updates.schedule(config.automaticUpdates);
     // Learn whether Claude is ready once start-up is over, but only for
     // someone who chose Claude or connected it before. Everyone else is

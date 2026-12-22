@@ -198,6 +198,8 @@ Do this once 8B and 8C are built ([plan](../prompts/08-plan-7-8-9-device.md), 8B
 
 ## Suggestions (row 34)
 
+Replaced by row 180 (DECISIONS D80): these switches and the notification are gone.
+
 Do this once 9 is built ([plan](../prompts/08-plan-7-8-9-device.md), 9). Nothing here goes to Claude or sends input; "Do it" only carries on a paused task with its usual reviews, or says what to type. Have three earlier finished Aether tasks with the same steps (for example `open Notepad` three times), or pause a task and wait an hour.
 
 | #   | Check                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           | Pass when                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
@@ -476,3 +478,11 @@ PRODUCT.md CHAT-1 to CHAT-9, DECISIONS D61 and D62. Restart Aether first, with C
 | 164 | Open a chat, quit Aether, start it and open the chat again. In `%APPDATA%\Aether\chats` open a file in Notepad. Delete one chat with **Keep**, then with **Delete**. Under Settings, Stored data, look at the count and press **Export everything** | The chat is there. The file can’t be read as text. **Keep** keeps it, **Delete** removes the row and the file. The export says that it is without your chats, and holds none |
 | 165 | With pictures on for Claude, leave the chat open beside Notepad and ask in the bar `what do you see on my screen`. Click Notepad when the bar waits for it. Do it with the chat over the middle of the screen. Write half a sentence in the chat, click Notepad, and ask in the bar for a click on something behind the chat. Then drag a Snipping Tool picture over the chat with nothing running | Claude never names the chat or its words. The chat stays where it is or goes to the taskbar. For the click it goes to the taskbar, Notepad keeps the keyboard, the click lands, and the half sentence is still there when you open the chat again. With nothing running your own picture shows the chat |
 | 166 | While Claude writes in the chat, press **Disconnect** in Settings. Try to send. Connect again. Ask something long in the chat and something in the bar, then press the emergency stop keys. Send `my key is ghp_` followed by 36 made-up letters and digits, choose **Take it out** | After Disconnect the answer ends, Send is off, a card says why and what you type stays in the box. The emergency stop ends both. The card asks before anything goes, and the message shows “[key taken out]” |
+
+## Offers (row 180)
+
+PRODUCT.md PROACT-1 to PROACT-13, DECISIONS D80. Only the rules are built and nothing can switch them on yet, so there is little to see. A game in a window, a crosshair, a call and the half second are for the step that shows offers.
+
+| # | Check | Pass when |
+| --- | --- | --- |
+| 180 | Start Aether and type `tasks`. Use the laptop as usual for a day. Then open Settings, Stored data | The task list has no row Suggestions and no switches. Aether offers nothing and shows no notification about a suggestion. Stored data has a row “Never offered again”, and everything that was there before is still there |

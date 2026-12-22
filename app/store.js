@@ -23,6 +23,26 @@ const key = { t: "str", max: 64, re: /^[A-Za-z0-9_.:-]+$/ };
 const time = { t: "int", min: 0, max: 8.64e15 };
 const count = { t: "int", min: 0, max: 100000 };
 const yes = { t: "bool", required: true };
+// What an offer can be (test/suggest.test.js holds this and `KINDS` in
+// app/suggest.js equal), and the code for what one was about.
+const offerKinds = [
+  "battery",
+  "disk",
+  "missed",
+  "back",
+  "brief",
+  "habit",
+  "usual",
+  "resume",
+  "spot",
+  "repeat",
+];
+const offerCode = {
+  t: "str",
+  max: 16,
+  re: /^[0-9a-f]{16}$/,
+  required: true,
+};
 // What a step's outcome was (app/task.js verdicts, and "interrupted").
 const outcomes = ["verified", "failed", "unverified", "changed", "interrupted"];
 // Kinds of control, as the recording helper names them (app/record/watch.js
@@ -257,25 +277,36 @@ const collections = {
       intent: { t: "str", max: 36, re: /^[0-9a-f-]{36}$/ },
     },
   },
-  // Phase 9 (app/suggest.js, PRODUCT PROACT-1 to PROACT-12): which kind,
+  // Phase 9 (app/suggest.js, PRODUCT PROACT-1 to PROACT-13): which kind,
   // a 16-hex code for what it was about (a hash, never the steps or a
   // name), and what happened: shown, or the person's choice ("snoozed" is
-  // Not now, "never" is Never suggest this again). Never words.
+  // Not now). Never words. "hello" is the first question. "simpler" is no
+  // longer offered, but older files still hold it.
   suggestions: {
     cap: 1000,
     full: "drop",
     fields: {
       kind: {
         t: "enum",
-        values: ["repeat", "resume", "usual", "simpler"],
+        values: [...offerKinds, "hello", "simpler"],
         required: true,
       },
-      about: { t: "str", max: 16, re: /^[0-9a-f]{16}$/, required: true },
+      about: offerCode,
       outcome: {
         t: "enum",
         values: ["shown", "accepted", "dismissed", "snoozed", "never"],
         required: true,
       },
+    },
+  },
+  // What the person never wants offered again (PROACT-7), by the same code.
+  // Apart from the history above, which drops its oldest. This list doesn't.
+  offersOff: {
+    cap: 300,
+    full: "refuse",
+    fields: {
+      kind: { t: "enum", values: offerKinds, required: true },
+      about: offerCode,
     },
   },
   // DM6 (app/device/playbooks.js, PRODUCT DEVICE-21 to DEVICE-26): the
@@ -428,6 +459,7 @@ const names = Object.freeze(Object.keys(collections));
 // of them gains it empty, with every other record kept; any other missing
 // collection is still a damaged file.
 const addedLater = Object.freeze([
+  "offersOff",
   "versions",
   "playbooks",
   "notes",
@@ -623,6 +655,23 @@ function checkData(data) {
   return null;
 }
 
+// The Nevers in a file from before they had their own list, each once. One
+// about a paused task stays in the history (app/suggest.js).
+function earlierNevers(group) {
+  const records = group.suggestions?.records;
+  const found = new Map();
+  for (const record of Array.isArray(records) ? records : [])
+    if (
+      record?.outcome === "never" &&
+      record.kind !== "resume" &&
+      offerKinds.includes(record.kind)
+    ) {
+      const { outcome, ...never } = record;
+      found.set(never.about, never);
+    }
+  return [...found.values()].slice(-collections.offersOff.cap);
+}
+
 // `migrations[n]` turns a version-n file into a version n+1 file. A file from
 // a newer Aether is never rewritten: it is kept aside and the store starts
 // empty, so going back to an older build can't damage it.
@@ -726,7 +775,10 @@ function createStore({
     if (group && typeof group === "object" && !Array.isArray(group))
       for (const name of addedLater)
         if (!Object.hasOwn(group, name))
-          group[name] = { records: [], dropped: 0 };
+          group[name] = {
+            records: name === "offersOff" ? earlierNevers(group) : [],
+            dropped: 0,
+          };
     const problem = checkData(parsed);
     if (problem) {
       keepAside("invalid:" + problem);

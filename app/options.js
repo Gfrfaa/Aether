@@ -3,7 +3,6 @@ const { parse } = require("./hotkey");
 const exclusions = require("./exclusions");
 const { modelFor, validWords } = require("./whisper");
 const { allowable } = require("./device/tier2");
-const { validKinds } = require("./suggest");
 const { validChoice } = require("./model-choice");
 
 // Settings apply one at a time, as soon as someone changes them. Each has its
@@ -66,11 +65,10 @@ const options = {
   // none and nothing is saved; they can still be listed, exported and
   // deleted. On when unset.
   notesOff: flag,
-  // Proactive suggestions (Phase 9, app/suggest.js): the kinds that are on
-  // (none when unset: everything is off by default) and how many a day at
-  // most (1 to 10, 3 when unset). The task list's switches are the only
-  // place Aether itself changes the kinds.
-  suggestKinds: validKinds,
+  // Offers (Phase 9, app/suggest.js): off when unset, until the person's own
+  // yes, and how many a day at most (1 to 10, 10 when unset). The older list
+  // of kinds (`suggestKinds`) is dropped when the file is read: it is no yes.
+  offers: flag,
   suggestDaily: (value) => Number.isInteger(value) && value >= 1 && value <= 10,
   // How sure the locator (app/locate.js, LV1) must be of a target before it
   // can be used for input, 0.5 to 1. 0.9 when unset. Below it Aether stops

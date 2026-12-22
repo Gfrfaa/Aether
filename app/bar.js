@@ -900,64 +900,6 @@ function taskSheet(view) {
     );
   }
   if (!sections.length) sections.push(h("p.sp2", null, tr("No tasks.")));
-  // The suggestion switches, off by default, and the choices made. Only
-  // these buttons turn a kind on (Phase 9).
-  if (suggest) {
-    const count = Number.isInteger(suggest.on) ? suggest.on : 0;
-    sections.push(
-      row(
-        tr("Suggestions"),
-        count ? tr("{count} kinds on", { count }) : tr("Off"),
-        h(
-          "span",
-          null,
-          action(
-            suggest.choosing ? tr("Done") : tr("Choose"),
-            "sug-choose",
-            "all",
-            true,
-          ),
-        ),
-      ),
-    );
-    if (suggest.choosing) {
-      const kinds = Array.isArray(suggest.kinds) ? suggest.kinds : [];
-      for (const kind of kinds) {
-        if (typeof kind?.kind !== "string") continue;
-        sections.push(
-          row(
-            String(kind.label || ""),
-            String(kind.detail || ""),
-            h(
-              "span",
-              null,
-              kind.available &&
-                (kind.on
-                  ? action(tr("Turn off"), "sug-off", kind.kind, true)
-                  : action(tr("Turn on"), "sug-on", kind.kind, true)),
-            ),
-          ),
-        );
-      }
-      sections.push(
-        h(
-          "p.sp2",
-          null,
-          tr(
-            "Suggestions use only Aether’s own task history and procedures, never your screen or files. At most {count} a day.",
-            { count: Number.isInteger(suggest.daily) ? suggest.daily : 3 },
-          ),
-        ),
-      );
-      const history = Array.isArray(suggest.history) ? suggest.history : [];
-      if (history.length)
-        sections.push(h("p.sp2", null, tr("Suggestion history")));
-      for (const item of history.slice(0, 20))
-        sections.push(
-          row(String(item?.label || ""), String(item?.detail || ""), null),
-        );
-    }
-  }
   const close = h(
     "button.rnd",
     { type: "button", "aria-label": tr("Close"), onclick: closeSheet },

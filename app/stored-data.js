@@ -30,6 +30,7 @@ const labels = {
   versions: "Procedure versions",
   journal: "Device changes",
   suggestions: "Suggestion history",
+  offersOff: "Never offered again",
   // DM6: the person's own playbooks.
   playbooks: "Playbooks",
   // DM7: the apps a mode closes, and the mode on now.
@@ -51,6 +52,7 @@ const shown = Object.freeze({
   versions: ["name", "rev", "steps"],
   journal: ["tool", "outcome"],
   suggestions: ["kind", "outcome"],
+  offersOff: ["kind"],
   playbooks: ["name", "steps"],
   modes: ["mode"],
   modeOn: ["mode"],
@@ -93,6 +95,14 @@ const journalWords = {
   unknown: "Can’t tell",
 };
 const kindWords = {
+  hello: "The first question",
+  battery: "Battery",
+  disk: "Free space",
+  missed: "Planned checks",
+  back: "Claude is back",
+  brief: "Today in short",
+  habit: "Habits",
+  spot: "A new habit",
   repeat: "Repeated steps",
   resume: "Paused tasks",
   usual: "Usual times",
@@ -187,6 +197,9 @@ function createStoredData({
       case "suggestions":
         out.title = tr(kindWords[record.kind] ?? "Suggestions");
         out.detail = tr(outcomeWords[record.outcome] ?? "Shown");
+        break;
+      case "offersOff":
+        out.title = tr(kindWords[record.kind] ?? "Suggestions");
         break;
       // The name the person typed and how many steps (DM6).
       case "playbooks":

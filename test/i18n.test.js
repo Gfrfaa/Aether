@@ -47,6 +47,9 @@ test("a saved file that names a language loads, and only that value is dropped",
   for (const language of ["auto", "ko", "zh-Hant", "nonsense", 7, null, {}])
     assert.deepEqual(fromFile({ ...rest, language }), rest);
   assert.deepEqual(fromFile(rest), rest);
+  // The old switches for suggestions go too: they are no Yes to offers
+  // (PROACT-1).
+  assert.deepEqual(fromFile({ ...rest, suggestKinds: ["repeat"] }), rest);
   assert.deepEqual(fromFile({}), {});
   // main.js reads the file this way at start.
   assert.match(

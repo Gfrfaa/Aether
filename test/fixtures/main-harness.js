@@ -536,6 +536,8 @@ function loadMain(
     "connect",
     // What hears “Allow” while a question is open (ASK-5).
     "listenForAnswer",
+    // What holds an offer back (PROACT-5).
+    "suggestFacts",
   ];
   const inside = names
     .map(

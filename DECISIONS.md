@@ -532,3 +532,25 @@ The owner wanted room for long prompts and to go back to old chats. He approved 
 People paste whole scripts, and scripts hold keys. `app/chat-secrets.js` looks for shapes on this PC and asks: **Take it out** or **Send anyway**. It uses no model. The pattern for notes (`secretValue` in `app/store.js`) refuses a note and may be strict; this one runs over game scripts, so it wants a digit and a letter in a named value and leaves `password = "opensesame"` alone.
 
 What is kept never holds a match, whatever the person chose, also not in an answer or a title. So a chat can show “[key taken out]” where Claude did get the key. That is on purpose: the file lives longer than the question. It can also hit a harmless value in a script Claude wrote, so a line under the answer says that something was taken out.
+
+## D80 · Offers: one yes, one at a time, at a good moment · Accepted · 2026-12-23
+
+The owner wants Aether to offer help by itself. Phase 9 had the start of that, but it would hardly ever have worked on this laptop. This is the first of seven steps: only the rules, tried with a fake clock. Nothing can switch offers on until the question and the switch are built.
+
+**One yes, and an old switch isn't it.** The four switches in the task list are gone and `suggestKinds` is dropped. A single old switch read as a yes to everything would break PROACT-1. Setting `offers` is refused while Aether works, so a click of its own can't be the yes.
+
+**What was wrong.** A look that one pressed key held still used up its turn, for 5 minutes to an hour. A Never was one record in a list that drops its oldest at 1000. The look at the start ran before the saved settings were read, so it never did anything. Only a key held down at that instant counted as typing.
+
+**Ten a day, two of them for warnings.** The numbers in PROACT-4 and PROACT-7 are a guess at what is calm, not measured. If `suggestDaily` is below 10, ordinary offers may use all of it.
+
+**Games by Windows' own list.** It names games that run in a window, which no full-screen check sees. Roblox Studio is on that list and is left out, because the owner works there. A game Windows doesn't know isn't recognized. Where the list can't be read, or Windows isn't in English, nothing is offered.
+
+**Away comes from Electron.** The plan wanted the shell's state 1. `powerMonitor.getSystemIdleState(120)` says idle or locked in one word and needs nothing new in `app/native.js`.
+
+**A full drive warns once a day.** The plan said every 6 hours. Two or three of those would use up both places kept for warnings, and the battery warning would then be refused.
+
+**A damaged store file forgets every Never.** That is STORE-5 for everything Aether keeps. PROACT-4 and PROACT-7 say so. The Offers page (step 3) is the place to tell the person and name the kept copy; nothing tells them yet.
+
+**“A simpler way” is gone.** Its button did nothing. Its old records stay readable, or the whole store file would count as damaged.
+
+**What stays for the next step.** Carry on works only for a task from before a restart, and then asks for its words again. That is how it was; it changes before anybody can switch offers on.

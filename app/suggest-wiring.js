@@ -1,25 +1,19 @@
-const {
-  createSuggester,
-  callFact,
-  kindsOn,
-  KINDS,
-  NEEDS_RUNNER,
-  dailyLimit,
-} = require("./suggest");
+const { createSuggester, callFact, gameFact, hold } = require("./suggest");
+const { quietNow } = require("./schedule");
 
-// Proactive suggestions (Phase 9) between app/suggest.js and main.js: the
-// task list's words, its buttons, the facts that hold a suggestion back and
-// the toast. main.js passes in what it owns; this file starts nothing of its
-// own but reg.exe through main's `execFile`, with a constant argv and no
-// shell, to tell whether a microphone or camera is in use (Q15).
+// Offers (Phase 9, DECISIONS D80) between app/suggest.js and main.js: the
+// task list's words and buttons, and the facts that hold an offer back.
+// main.js passes in what it owns; this file starts nothing of its own but
+// reg.exe through main's `execFile`, with a constant argv and no shell, to
+// tell whether a game is in front (Windows' own list) and whether a
+// microphone or camera is in use (Q15).
 //
-// The task list's buttons are the only way in: "sug-on" and "sug-off" with a
-// kind, "sug-do", "sug-later" and "sug-never" with a suggestion's id, and
-// "sug-choose" to show the switches. main.js receives them only from the
-// bar's own "task" message. "Do it" hands main.js a kind and a stored id;
-// main.js then starts it as the person's own request (a Carry on), with
-// every review it always has, or says how to do it (a recording starts only
-// from the person's own typed words). Nothing here approves,
+// The task list's buttons are the only way in: "sug-do", "sug-later" and
+// "sug-never" with an offer's id. main.js receives them only from the bar's
+// own "task" message. "Do it" hands main.js a kind and a stored id; main.js
+// then starts it as the person's own request (a Carry on), with every review
+// it always has, or says how to do it (a recording starts only from the
+// person's own typed words). Nothing here switches offers on, approves,
 // schedules or saves anything.
 
 const sentences = {
@@ -38,37 +32,16 @@ const sentences = {
     why: "Why: it ran around this time on {days} different days.",
     accept: "Run it",
   },
-  simpler: {
-    text: "{name} does these same steps. Use it next time?",
-    why: "Why: your last task did the same {steps} steps as {name}.",
-    accept: "Got it",
-  },
-};
-const kindNames = {
-  repeat: "Repeated steps",
-  resume: "Paused tasks",
-  usual: "Usual times",
-  simpler: "A simpler way",
-};
-const outcomeNames = {
-  accepted: "You chose it",
-  snoozed: "Not now",
-  never: "Never again",
-  dismissed: "Dismissed",
 };
 const choiceOf = {
   "sug-do": "accept",
   "sug-later": "later",
   "sug-never": "never",
 };
-const suggestActs = Object.freeze([
-  "sug-do",
-  "sug-later",
-  "sug-never",
-  "sug-on",
-  "sug-off",
-  "sug-choose",
-]);
+const suggestActs = Object.freeze(["sug-do", "sug-later", "sug-never"]);
+// Quiet hours for offers when the person set none: 22:00 to 7:00.
+const QUIET_FROM = 22 * 60;
+const QUIET_TO = 7 * 60;
 const systemRoot = (value) =>
   typeof value === "string" &&
   /^[A-Za-z]:\\[A-Za-z0-9 _.\\-]{1,200}$/.test(value)
@@ -79,24 +52,22 @@ function createSuggestWiring({
   store,
   tr,
   now = Date.now,
+  uptime,
   settings,
-  setKinds,
   canRun = () => false,
   facts,
   execFile,
   platform = process.platform,
   root = process.env.SystemRoot,
-  toast = () => {},
   refresh = () => {},
   resume = () => false,
   note = () => {},
   setTimer,
   clearTimer,
 }) {
-  let choosing = false;
   // reg.exe, read-only, with nothing from the person, a screen or a model in
   // its arguments, no shell and no Aether environment.
-  // At most two, each ending within 3 seconds; stop() (quit) ends any left.
+  // At most three, one after the other, each ending within 3 seconds; stop() (quit) ends any left.
   const children = new Set();
   const run = (file, args) =>
     new Promise((resolve, reject) => {
@@ -120,59 +91,63 @@ function createSuggestWiring({
       );
       if (child && !finished) children.add(child);
     });
+  const windows = { run, platform, root: systemRoot(root) };
+  const read = async () => {
+    const chosen = settings();
+    return {
+      ...(await facts()),
+      quiet: quietNow(
+        now(),
+        chosen.quietFrom ?? QUIET_FROM,
+        chosen.quietTo ?? QUIET_TO,
+      ),
+      lowResource: chosen.lowResource === true,
+      level: chosen.scheduleBattery,
+      game: "no",
+      call: "no",
+    };
+  };
   const suggester = createSuggester({
     store,
     now,
-    kinds: () => settings().suggestKinds,
+    on: () => settings().offers,
     daily: () => settings().suggestDaily,
     canRun,
     hours: () => settings().checkpointHours ?? 24,
-    facts: async () => ({
-      ...(await facts()),
-      call: await callFact({ run, platform, root: systemRoot(root) }),
-    }),
-    // Generic on purpose: Windows keeps toasts in its notification centre.
-    notify: () => toast(tr("Aether has a suggestion. Open Tasks to see it.")),
+    // reg.exe starts only when nothing else holds the offer back. The rest is
+    // read once more after it, because the person may have moved on.
+    facts: async (about) => {
+      const before = await read();
+      if (hold(before, about)) return before;
+      const { program } = before;
+      const game = await gameFact({ ...windows, program });
+      const call = await callFact(windows);
+      const after = await read();
+      return {
+        ...after,
+        game: after.program === program ? game : "unknown",
+        call,
+      };
+    },
     changed: () => refresh(false),
+    ...(uptime && { uptime }),
     ...(setTimer && { setTimer }),
     ...(clearTimer && { clearTimer }),
   });
 
-  const fill = (template, values) => tr(template, values);
-  function view() {
-    const seen = suggester.view();
-    const runner = canRun() === true;
-    const on = kindsOn(settings().suggestKinds, { canRun: runner });
-    return {
-      suggest: {
-        choosing,
-        on: on.length,
-        daily: dailyLimit(settings().suggestDaily),
-        pending: seen.pending.map((p) => ({
+  const view = () => ({
+    suggest: {
+      pending: suggester
+        .view()
+        .pending.filter((p) => Object.hasOwn(sentences, p.kind))
+        .map((p) => ({
           id: p.id,
-          text: fill(sentences[p.kind].text, p.values),
-          why: fill(sentences[p.kind].why, p.values),
+          text: tr(sentences[p.kind].text, p.values),
+          why: tr(sentences[p.kind].why, p.values),
           accept: tr(sentences[p.kind].accept),
         })),
-        kinds: seen.kinds.map((k) => ({
-          kind: k.kind,
-          label: tr(kindNames[k.kind]),
-          on: k.on,
-          available: k.available,
-          detail: !k.available
-            ? tr("Comes when Aether can run learned procedures")
-            : k.on
-              ? tr("On")
-              : tr("Off"),
-        })),
-        history: seen.history.map((h) => ({
-          label: tr(kindNames[h.kind]),
-          detail: tr(outcomeNames[h.outcome]),
-          at: h.at,
-        })),
-      },
-    };
-  }
+    },
+  });
 
   function accept(handoff) {
     if (handoff.kind === "resume") {
@@ -188,10 +163,6 @@ function createSuggestWiring({
           "Type “watch how I do this” in the bar, then do it once. Aether shows the steps before anything is kept.",
         ),
       );
-    if (handoff.kind === "simpler")
-      return note(
-        tr("Next time, ask Aether to run {name}.", { name: handoff.name }),
-      );
     // "usual": a learned procedure runs only from the person's own typed
     // "run <name>" or their click on Run (Phase 8D), never from here.
     note(
@@ -201,30 +172,24 @@ function createSuggestWiring({
     );
   }
 
-  // One button of the task list. `id` is a kind for the switches and a
-  // suggestion's id for the rest.
+  // One button of the task list, with the offer's id.
   function action(act, id) {
     if (!suggestActs.includes(act) || typeof id !== "string") return;
-    if (act === "sug-choose") {
-      choosing = !choosing;
-      return refresh(true);
-    }
-    if (act === "sug-on" || act === "sug-off") {
-      if (!KINDS.includes(id)) return;
-      const runner = canRun() === true;
-      if (act === "sug-on" && NEEDS_RUNNER.has(id) && !runner) return;
-      const current = kindsOn(settings().suggestKinds, { canRun: true });
-      const next =
-        act === "sug-on"
-          ? KINDS.filter((k) => k === id || current.includes(k))
-          : current.filter((k) => k !== id);
-      setKinds(next);
-      if (!kindsOn(next, { canRun: runner }).length) suggester.forget();
-      refresh(true);
-      if (act === "sug-on") void suggester.poke("switch").catch(() => {});
-      return;
-    }
     const done = suggester.answer(id, choiceOf[act], { origin: "owner" });
+    if (done.reason === "untrue")
+      return note(tr("Not needed any more. Nothing ran."));
+    if (done.reason === "full")
+      return note(
+        tr(
+          "That Never couldn’t be kept: the list is full. Delete some in Settings, Stored data, “Never offered again”.",
+        ),
+      );
+    if (done.reason === "store")
+      return note(
+        tr("That couldn’t be kept, so the offer may come back. Nothing ran."),
+      );
+    // Showing it again would start the half second again.
+    if (done.reason === "early") return;
     // Not seen yet (it arrived while the list was open): show it again.
     if (!done.ok) return refresh(true);
     if (done.handoff) accept(done.handoff);
@@ -245,12 +210,9 @@ function createSuggestWiring({
       for (const child of children) child.kill?.();
       children.clear();
     },
-    forget: () => {
-      choosing = false;
-      suggester.forget();
-    },
+    forget: () => suggester.forget(),
     enabled: () => suggester.enabled(),
   };
 }
 
-module.exports = { createSuggestWiring, suggestActs, sentences, kindNames };
+module.exports = { createSuggestWiring, suggestActs };

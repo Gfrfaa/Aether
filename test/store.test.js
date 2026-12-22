@@ -30,6 +30,7 @@ test("the collections exist and start empty", () => {
     "versions",
     "journal",
     "suggestions",
+    "offersOff",
     "playbooks",
     "modes",
     "modeOn",

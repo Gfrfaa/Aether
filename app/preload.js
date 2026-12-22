@@ -150,13 +150,10 @@ const taskActs = [
   "try-close",
   "proc-versions",
   "proc-restore",
-  // Suggestions (Phase 9): a suggestion's id, or a kind for the switches.
+  // The offer that waits (Phase 9): its id.
   "sug-do",
   "sug-later",
   "sug-never",
-  "sug-on",
-  "sug-off",
-  "sug-choose",
   // The Device sheet (DM4) and playbooks (DM6): "all", "on", "off", "last"
   // or a playbook's id.
   "dev-open",

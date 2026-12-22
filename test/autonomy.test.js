@@ -201,6 +201,9 @@ test("consent-lowering settings are recognised (final review 2, high 1)", () => 
   assert.equal(lowersConsent("deviceAllow", [], ["power.sleep"]), true);
   assert.equal(lowersConsent("deviceAllow", ["a.b"], []), false);
   assert.equal(lowersConsent("excludedApps", ["x.exe"], []), true);
+  // A click from a batch is no Yes to offers (PROACT-1).
+  assert.equal(lowersConsent("offers", undefined, true), true);
+  assert.equal(lowersConsent("offers", true, false), false);
   assert.equal(lowersConsent("excludedAppsRemoved", [], ["x.exe"]), true);
   assert.equal(lowersConsent("shareVideo", undefined, true), true);
   assert.equal(lowersConsent("shareVideo", true, false), false);

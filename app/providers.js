@@ -14,8 +14,9 @@ const askLess = (config) =>
     ? { ...config, reviewMode: "matters", asksLess: false }
     : config;
 // A saved preferences file, as it is read at start. It may still name a
-// language from before D27: only that is dropped.
-const fromFile = ({ language, ...saved }) => askLess(saved);
+// language from before D27, or the switches for suggestions from before D80:
+// only those are dropped.
+const fromFile = ({ language, suggestKinds, ...saved }) => askLess(saved);
 // Opening the bar starts listening, unless someone turned that off. A live
 // conversation sends sound and the screen away, so there it waits for a yes.
 const listensOnOpen = (config, { voiceHere, direct }) =>

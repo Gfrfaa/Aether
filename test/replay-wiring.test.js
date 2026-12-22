@@ -262,7 +262,7 @@ test("usual times counts the procedure's own runs; a click by name is a click", 
     tasks: runs,
     procedures: [procedure],
     now,
-    kinds: ["usual"],
+    canRun: true,
   });
   assert.equal(out[0]?.kind, "usual");
   // The same steps done by hand are covered by the procedure: no "repeat".
@@ -277,7 +277,6 @@ test("usual times counts the procedure's own runs; a click by name is a click", 
       tasks: byHand,
       procedures: [procedure],
       now,
-      kinds: ["repeat"],
     }),
     [],
   );

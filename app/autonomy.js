@@ -126,6 +126,7 @@ function lowersConsent(name, before, value) {
     case "autonomous":
       return true;
     case "shareVideo":
+    case "offers":
       return value === true && before !== true;
     // On when unset (D30).
     case "searchWeb":
