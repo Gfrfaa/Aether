@@ -368,6 +368,10 @@ pre:focus-visible {
   margin: 0 max(var(--space-4), (100% - 760px) / 2) var(--space-3);
   padding: 8px 8px 8px 14px;
 }
+/* The box round it shows the keyboard. */
+#text:focus-visible {
+  outline: 0;
+}
 #box:has(#text:focus-visible) {
   box-shadow: inset 0 0 0 2px var(--color-iris);
 }
@@ -614,6 +618,10 @@ textarea::placeholder {
   .paste,
   #efforts {
     border: 1px solid ButtonText;
+  }
+  #text:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 0;
   }
   .chat.on,
   #list > button.on,

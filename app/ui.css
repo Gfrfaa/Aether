@@ -111,6 +111,7 @@ svg.i {
   display: flex;
   gap: 9px;
 }
+.reply + .two,
 .two + .two {
   margin-top: 9px;
 }

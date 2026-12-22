@@ -176,7 +176,7 @@ function pillWidth() {
   const most = card.open() ? card.width : 400;
   if (editing) return most;
   const state = pillState();
-  if (state === "listening") return said ? 352 : 280;
+  if (state === "listening") return !$("auto").hidden ? most : said ? 352 : 280;
   if (state === "speaking" || state === "awaitingApproval") return 280;
   if (mode === "recording") return Math.min(most, 360);
   if (state === "paused") return most;
@@ -292,6 +292,10 @@ const watchingClaude = (text) =>
   counted(text).startsWith(
     tr("Watching, {now} of {total} s. Goes to Claude", { now: 0, total: 0 }),
   );
+// What Aether waits for before its input (waitingFor() in app/main.js). The name
+// of the task that a request joined can stand before it.
+const waitsForThem = (text) =>
+  mode === "working" && text.includes(tr("Waiting until"));
 function announce(text) {
   // Its seconds count up on the pill, but are read out once.
   if (watchingClaude(text) && counted($("live").textContent) === counted(text))
@@ -497,7 +501,9 @@ function drawRing(key, step, of) {
 const workingNow = (state = onWindows() ? pillState() : mode) =>
   mode !== "recording" && ["working", "thinking", "executing"].includes(state);
 let editing = false,
-  preparingInput = false;
+  preparingInput = false,
+  // The pause on the bar is of a task from the chat.
+  chatPaused = false;
 function refresh() {
   const typed = !!input.value.trim();
   const windows = onWindows();
@@ -572,14 +578,17 @@ function refresh() {
     [null, document.body, $("stop")].includes(document.activeElement)
   )
     input.focus();
-  input.placeholder = replyOpen
-    ? tr("Ask a follow-up…")
-    : hint ||
-      (windows &&
-        ["error", "paused"].includes(state) &&
-        $("sheet").hidden &&
-        label) ||
-      (windows ? tr("Ask Aether") : tr("Ask Aether…"));
+  // Beside the autonomous-mode indicator there is room for one short word.
+  const narrow = windows && !!autoView;
+  input.placeholder =
+    replyOpen && !narrow
+      ? tr("Ask a follow-up…")
+      : hint ||
+        (windows &&
+          ["error", "paused"].includes(state) &&
+          $("sheet").hidden &&
+          label) ||
+        (windows ? tr(narrow ? "Ask…" : "Ask Aether") : tr("Ask Aether…"));
   $("words").hidden = idle || draft || (!windows && listening && !said);
   $("words").textContent = label;
   $("rec").hidden = !recording;
@@ -614,21 +623,32 @@ function refresh() {
     if (!idle && label && !recording && !replyOpen) announce(label);
   }
   updateIndicators();
-  // For the seconds of a watch, who gets the pictures needs the room. Stop
-  // ends autonomous mode as well.
-  $("auto").hidden = !autoView || watchingClaude(label);
   const open = !$("settings").hidden;
   $("gear").hidden =
     !idle ||
     !!prefs?.wayland ||
-    (windows && !open && (hintShown() || state === "paused"));
-  $("chat").hidden = $("gear").hidden || !windows || open;
+    (windows &&
+      !open &&
+      (hintShown() ||
+        state === "paused" ||
+        (narrow && (typed || !$("sheet").hidden))));
+  // After a pause of the chat's own task it is the way back (CHAT-13).
+  $("chat").hidden =
+    ($("gear").hidden && !(chatPaused && state === "paused")) ||
+    !windows ||
+    open;
   $("gear").replaceChildren(draw(open ? "close" : "gear"));
   $("gear").title = tr(open ? "Close" : "Settings");
   $("gear").setAttribute("aria-label", $("gear").title);
   $("carry").hidden = goesOn
     ? !["thinking", "executing"].includes(state)
     : mode !== "paused" || state !== "paused";
+  // For the seconds of a watch, who gets the pictures needs the room, and in a
+  // wait what Aether waits for. Stop ends autonomous mode as well.
+  $("auto").hidden =
+    !autoView ||
+    watchingClaude(label) ||
+    (windows && (!$("carry").hidden || waitsForThem(label)));
   // On Windows the ring round the bead says it works.
   $("mark").hidden = !((working && !windows) || done);
   $("mark").className = "st " + (done ? "ok" : "go");
@@ -655,6 +675,7 @@ function show(next, text = "") {
   mode = next;
   said = text;
   hint = "";
+  chatPaused = false;
   // A question about what was heard stays until it is answered or cancelled.
   if (
     !["idle", "listening"].includes(next) &&
@@ -760,7 +781,8 @@ function showReply(text, note, back = false) {
   const next = reply(text);
   // Not in the direction of the answer it stands under.
   if (note) next.append(h("p.tip", { dir: "auto" }, note));
-  if (back) next.append(backToChat("pri"));
+  // Under the part that scrolls, or a long answer would hide it.
+  const row = back && backToChat("pri");
   const current = document.querySelector("#sheet .reply");
   if (!current) {
     const header =
@@ -779,8 +801,10 @@ function showReply(text, note, back = false) {
           draw("close"),
         ),
       );
-    return openSheet("reply", header, next);
+    return openSheet("reply", header, next, row);
   }
+  current.nextElementSibling?.remove();
+  if (row) current.after(row);
   const top = current.scrollTop;
   const focused = current.contains(document.activeElement);
   let index = 0;
@@ -1228,10 +1252,12 @@ function deviceSheet(view) {
 // `strong` is the part of the text shown in bold, `note` a small line under it.
 // `kept` says so while the request is back in the field.
 // `back` adds the way back to the chat that asked for the task (CHAT-13).
+// `kind` is another one for news that is no problem.
 let kept;
 function notice(
   { title, text, strong, note, left, right, progress },
   back = false,
+  kind = "notice",
 ) {
   clearTimeout(doneTimer);
   presentation = undefined;
@@ -1253,7 +1279,7 @@ function notice(
     h("p.tip", null, tr("Your request is still in the field."));
   if (kept) kept.hidden = !input.value.trim();
   openSheet(
-    "notice",
+    kind,
     onWindows()
       ? h(
           ".replyHead",
@@ -1388,8 +1414,12 @@ function finish({ kind, text, note, notice: problem, chat }) {
   if (kind === "notice") return notice(problem, chat);
   // The chat asked for it and waits on the taskbar (CHAT-13).
   if (kind === "done" && chat)
-    return notice({ title: tr("From your chat"), text }, chat);
-  if (kind === "paused") return show("paused", text);
+    return notice({ title: tr("From your chat"), text }, chat, "fromChat");
+  if (kind === "paused") {
+    show("paused", text);
+    chatPaused = chat === true;
+    return refresh();
+  }
   // Too long to read in the bar: it goes in the card, unless something is
   // already open there.
   if (
@@ -1822,7 +1852,7 @@ const backToChat = (kind) =>
   );
 // Autonomous mode (AUTO-4): always on the pill while it is on. One real
 // click stops it, and the task with it. It can't turn anything on. refresh()
-// hides it for the seconds of a watch.
+// hides it for the seconds of a watch and while Aether waits for them.
 let autoView = null,
   autoTick;
 $("auto").onclick = (event) => {
@@ -1857,7 +1887,7 @@ function autoShown(view) {
 function dismissSheet() {
   const { kind } = $("sheet").dataset;
   if (onWindows() && kind === "reply") return dismissReply();
-  if (kind === "notice") sky.send("next", "dismiss");
+  if (["notice", "fromChat"].includes(kind)) sky.send("next", "dismiss");
   if (kind === "offer" && closing) sky.send("next", closing);
   closeSheet();
   refresh();

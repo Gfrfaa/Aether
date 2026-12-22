@@ -2151,6 +2151,12 @@ function change(name, value) {
     stop();
   // The chat's answer may be waiting for a search, or ask for one (SEARCH-3).
   if (name === "searchWeb" && !value) chatClaude.cancel();
+  // Its process that waits is for the old ones (TIER-3). A wake ends that and
+  // starts the right one, also while the old one is still being started.
+  else if (["brainTier", "searchWeb"].includes(name)) {
+    if (chat.focused()) wakeClaude(chatClaude);
+    else chatClaude.dropSpare();
+  }
   // D18: no spare in lowResource, and none once warmMinutes is 0.
   if (
     (name === "lowResource" && value === true) ||
@@ -2444,7 +2450,13 @@ const everyClaude = (tell) => claudes.forEach((each) => tell(each));
 // The chat (D61, app/chat-host.js): a window that only gets answers. Its request
 // is no task: it has no lease, no steps and no place in the queue.
 const chat = createChat({
-  create: watched,
+  create: (options) => {
+    const window = watched(options);
+    // The strip names the key that works now (WORK-8).
+    for (const name of ["focus", "blur", "closed"])
+      window.on(name, () => working?.active && stateChanged());
+    return window;
+  },
   ipcMain,
   screen,
   theme: nativeTheme,
@@ -2477,7 +2489,8 @@ const chat = createChat({
   copy: (text) => clipboard.writeText(text),
   room: {
     get: () => config.chatSize,
-    set: (chatSize) => write({ ...config, chatSize }),
+    // A size that can't be saved needs no message.
+    set: (chatSize) => book(() => write({ ...config, chatSize })),
   },
   leftOut,
   wake: () => wakeClaude(chatClaude),
@@ -2534,7 +2547,8 @@ resources.own("claude-spare", () => everyClaude((each) => each.dropSpare()));
 // opens, push-to-talk is pressed, speech starts), only with Claude chosen,
 // and never in Gaming mode, a full-screen game or lowResource. It receives
 // nothing until a whole request is ready, then serves that one request. The
-// chat's own starts when its window comes to the front.
+// chat's own starts when its window comes to the front and while the person
+// writes there.
 function wakeClaude(which = claude) {
   const minutes = config.warmMinutes ?? 5;
   which.warmMs = minutes * 60 * 1000;
@@ -4813,12 +4827,19 @@ async function runBatch(steps, localOnly, resolveStep, options = {}) {
     // with `wait`: the person may be in the middle of something.
     input =
       options.wait === true || (queuedRun !== undefined && queuedRun === runs)
-        ? await inputLease.acquire({
-            purpose: "task",
-            wait: true,
-            signal: guard.signal,
-            onWait: (why) => status(waitingFor(why)),
-          })
+        ? await inputLease
+            .acquire({
+              purpose: "task",
+              wait: true,
+              signal: guard.signal,
+              // Only the bar can say it, and Claude's picture may have put
+              // that away.
+              onWait: (why) => {
+                visibility.review(true);
+                status(waitingFor(why));
+              },
+            })
+            .finally(() => visibility.review(false))
         : inputLease.tryAcquire({ purpose: "task" });
     if (token !== epoch) throw Error("Cancelled");
     batchInput = input;
@@ -4869,7 +4890,7 @@ function waitingFor(why) {
   if (why === "typing") return tr("Waiting until you stop typing…");
   if (why === "pressing") return tr("Waiting until you let go of the mouse…");
   if (why === "moving") return tr("Waiting until you stop moving the mouse…");
-  if (why === "own") return tr("Waiting until you go back to your app…");
+  if (why === "own") return tr("Waiting until you’re in your app…");
   if (why.startsWith(inApp))
     return tr("Waiting until you’re in {app}…", {
       app: why.slice(inApp.length),
@@ -9125,8 +9146,10 @@ else
         barBounds: () => bar.getBounds(),
         tr,
         // The key that stops Aether now, and only a registered one (WORK-2).
+        // The chat in front can keep Esc for itself (CHAT-7).
         keys: () => {
-          if (globalShortcut.isRegistered("Escape")) return "Esc";
+          if (globalShortcut.isRegistered("Escape") && !chat.keepsEsc())
+            return "Esc";
           const keys = stopStatus().shortcut;
           return keys ? spell(keys) : null;
         },

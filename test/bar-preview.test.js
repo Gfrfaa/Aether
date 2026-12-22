@@ -374,7 +374,7 @@ test("any other status that counts is read out each time", async () => {
 });
 
 test("the words about what goes to Claude get the room of the autonomous button", async (t) => {
-  const { get, ui } = loadBar({ windows: true });
+  const { get, ui, sizes, state: say } = loadBar({ windows: true });
   // Its minute counter would keep the test alive.
   t.after(() => ui("auto", null));
   await ui("auto", { endsAt: Date.now() + 45 * 60000 });
@@ -384,8 +384,52 @@ test("the words about what goes to Claude get the room of the autonomous button"
   assert.equal(get("stop").hidden, false, "Stop ends both");
   await ui("status", "Thinking");
   assert.equal(get("auto").hidden, false);
-  await ui("auto", null);
+  // The app it waits for, beside Carry on and a Stop that ends both (LEASE-9).
+  const waits = "Waiting until you’re in Notepad…";
+  await ui("status", waits);
+  await ui("goOn", waits);
   assert.equal(get("auto").hidden, true);
+  assert.deepEqual([get("carry").hidden, get("stop").hidden], [false, false]);
+  await ui("goOn", false);
+  // And whatever else it waits for, which has no Carry on (LEASE-3).
+  for (const why of ["you stop typing", "the full-screen app is closed"]) {
+    await ui("status", `Waiting until ${why}… · 1 queued`);
+    assert.equal(get("auto").hidden, true, why);
+    assert.equal(get("stop").hidden, false);
+  }
+  await ui("status", "Thinking");
+  assert.equal(get("auto").hidden, false);
+  // And typed words get the room of Settings and the chat.
+  await ui("reset");
+  const buttons = () => [get("gear").hidden, get("chat").hidden];
+  assert.deepEqual(buttons(), [false, false]);
+  assert.equal(get("prompt").placeholder, "Ask…");
+  await ui("draft", "why won’t my door open");
+  assert.deepEqual(buttons(), [true, true]);
+  assert.equal(get("auto").hidden, false);
+  await ui("draft", "");
+  // While it listens, the heard words share the bar with it at its widest.
+  const now = (state) =>
+    say({
+      state,
+      text: "",
+      progress: null,
+      canStop: state === "listening",
+      recovery: [],
+      heard: false,
+    });
+  now("listening");
+  await new Promise((resolve) => setTimeout(resolve, 240));
+  assert.equal(sizes.at(-1).at(-1), 400);
+  now("idle");
+  // A card makes the bar narrower: the field would have no room at all.
+  await ui("end", { kind: "reply", text: "It is open now." });
+  assert.deepEqual(buttons(), [true, true]);
+  assert.equal(get("prompt").placeholder, "Ask…");
+  await ui("auto", null);
+  assert.equal(get("prompt").placeholder, "Ask a follow-up…");
+  assert.equal(get("auto").hidden, true);
+  assert.deepEqual(buttons(), [false, false]);
 });
 
 test("how a request ended is shown whole, in any script", async () => {
@@ -1971,6 +2015,46 @@ test("the outcome of a chat's task has the way back to it, once it ends", async 
     assert.deepEqual(sent.at(-1), ["chat:open", ""]);
     assert.equal(get("sheet").hidden, true);
   }
+});
+
+test("a chat task that worked is never drawn as a problem, and closing its card is told", async () => {
+  const { get, ui, sent, key } = loadBar({ windows: true });
+  const seen = [];
+  get("bar").dataset = new Proxy(
+    {},
+    {
+      set: (all, name, value) => (seen.push(value), (all[name] = value), true),
+    },
+  );
+  await ui("status", "Typing");
+  await ui("end", { kind: "done", text: "Done", chat: true });
+  assert.equal(get("sheet").hidden, false);
+  assert(!seen.includes("error"), seen.join());
+  await key({ key: "Escape" });
+  assert.equal(get("sheet").hidden, true);
+  assert.deepEqual(sent.at(-1), ["next", "dismiss"]);
+});
+
+test("Open chat stands under a long answer, outside the part that scrolls", async () => {
+  const { get, ui } = loadBar({ windows: true });
+  await ui("end", { kind: "reply", text: "One.\nTwo.", chat: true });
+  const [, answer, row] = get("sheet").children;
+  assert.equal(answer.id, ".reply");
+  assert.equal(answer.children.length, 2);
+  assert.equal(row.children[0].children[0], "Open chat");
+});
+
+test("a pause of the chat's task keeps the chat button until the pause is over", async () => {
+  const { get, ui } = loadBar({ windows: true });
+  const shown = () => [get("chat").hidden, get("gear").hidden];
+  const pause = { kind: "paused", text: "Paused. You took over." };
+  await ui("end", pause);
+  assert.deepEqual(shown(), [true, true]);
+  await ui("end", { ...pause, chat: true });
+  assert.deepEqual(shown(), [false, true]);
+  await ui("status", "Typing");
+  await ui("end", pause);
+  assert.deepEqual(shown(), [true, true]);
 });
 
 test("a problem has a close button that does what Esc does, and says where the words are", async () => {

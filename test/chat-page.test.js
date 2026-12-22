@@ -398,6 +398,19 @@ test("the page is asked for its draft when it goes", () => {
   ]);
 });
 
+test("the page says that somebody writes, at most twice a minute and never what", () => {
+  const page = ready();
+  page.type("H");
+  page.clock.now = 29999;
+  page.type("He");
+  assert.equal(page.typed(), 1);
+  page.clock.now = 30000;
+  page.type("");
+  assert.equal(page.typed(), 1);
+  page.type("Hel");
+  assert.equal(page.typed(), 2);
+});
+
 test("the preload passes on its acts and nothing else", () => {
   const sent = [];
   let sky;
@@ -414,7 +427,9 @@ test("the preload passes on its acts and nothing else", () => {
       }),
     },
   );
-  assert.deepEqual(Object.keys(sky).sort(), ["chat", "keep", "on"]);
+  assert.deepEqual(Object.keys(sky).sort(), ["chat", "keep", "on", "typing"]);
+  sky.typing("words");
+  assert.deepEqual(sent.splice(0), [["chat:typing"]]);
   sky.chat("open", "a");
   for (const act of ["command", "set", "pc", "openLink", "stop everything"])
     sky.chat(act, "x");
@@ -853,7 +868,10 @@ test("a task that works or waits says so, and the line promises no private scree
   assert.match(said(page), /Aether is working on your PC…/);
   assert.equal(line(page), "");
   at({ here: true, text: "", pc: true, waits: true });
-  assert.match(said(page), /Waiting for its turn…/);
+  assert.match(
+    said(page),
+    /Waiting for its turn\. It starts after you leave this window\./,
+  );
   assert.doesNotMatch(said(page), /working on your PC/);
   at({ here: false, text: "", pc: true, waits: true });
   assert.match(line(page), /another chat waits for its turn/);

@@ -490,6 +490,63 @@ test("a watch's reader request neither uses nor ends the waiting spare", async (
   claude.close();
 });
 
+test("WARM-3: a wake asks again in time, so a request needn't wait for it", async () => {
+  let now = 0;
+  const { claude, fake, auth } = provider({ now: () => now });
+  const asked = () => auth.filter((args) => args.startsWith("auth")).length;
+  await claude.warm({ tier: "fast" });
+  assert.equal(asked(), 1);
+  now = 29000;
+  assert.equal(await claude.warm({ tier: "fast" }), true);
+  await wait(5);
+  assert.equal(asked(), 1);
+  now = 30000;
+  // Two wakes, one question.
+  await Promise.all([
+    claude.warm({ tier: "fast" }),
+    claude.warm({ tier: "fast" }),
+  ]);
+  await wait(5);
+  assert.equal(asked(), 2);
+  now = 85000;
+  await claude.request({ objective: "Hello" }, { tier: "fast" });
+  assert.equal(asked(), 2);
+  assert.equal(fake.calls.length, 1);
+  claude.close();
+});
+
+test("a wake's own check that fails or comes late changes nothing", async () => {
+  let now = 0,
+    slow = false,
+    hold;
+  const { claude } = provider({ now: () => now, imageProof: () => true });
+  const { exec } = claude;
+  claude.exec = async (...args) => {
+    await hold;
+    return slow ? { killed: true } : exec(...args);
+  };
+  await claude.warm({ tier: "fast" });
+  assert.equal(claude.imageVerified, true);
+  now = 30000;
+  slow = true;
+  await claude.warm({ tier: "fast" });
+  await wait(5);
+  // The answer from before still counts, and the next request keeps its picture.
+  assert.equal(claude.checked.status.state, "ready");
+  assert.equal(claude.checked.at, 0);
+  assert.equal(claude.imageVerified, true);
+  // Asked before a sign-in ended, answered after it: the next request asks.
+  slow = false;
+  const { promise, resolve } = Promise.withResolvers();
+  hold = promise;
+  await claude.warm({ tier: "fast" });
+  claude.forget();
+  resolve();
+  await wait(5);
+  assert.equal(claude.checked, null);
+  claude.close();
+});
+
 test("one wake at a time: two wakes start one spare", async () => {
   const { claude, fake } = provider();
   const [a, b] = await Promise.all([

@@ -702,3 +702,11 @@ LEASE-8 says that opening the bar never ends a task. Where Windows shows no glas
 **What it costs.** Without the glass, the bar is now also missing from the owner’s own screenshots and recordings during a task. With the glass it already was (D40).
 
 **Not proved.** Fakes only; not tried with transparency effects off on the real screen.
+
+## D91 · Room for what Aether waits for, and a chat that stays warm · Accepted · 2026-12-23
+
+Two rules change after the final review. The owner slept, so these are the choices I would recommend.
+
+**The autonomous label steps aside while Aether waits for you.** AUTO-4 kept it on the pill except during a watch. Beside **Carry on** and Stop it left 42 px for the words, so the person read “Wai…” and not which app Aether waits for (LEASE-9). Without **Carry on** it read “Waiting until you st…”. A shorter label would still have been too long. Stop stays and ends autonomous mode too. With a card open the bar is narrower, so Settings and the chat’s button leave their room to the field, which had none. The generic wait now says “Waiting until you’re in your app…”, which fits. A long app name can still lose its last letters.
+
+**Writing in the chat is a wake.** D18 and WARM-1 named the pill, push-to-talk and speech. A chat stays in front for a long time, so its sign-in check was often over a minute old and its waiting process gone when a message was sent. The page now says at most every 30 seconds that somebody writes, never what. A wake also asks for the sign-in again when the last answer is half a minute old. The check before every request is as strict as before. How many seconds this saves was not measured.
