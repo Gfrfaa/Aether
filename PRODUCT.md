@@ -804,7 +804,7 @@ Aether understands many short requests by itself. They run at once, don’t need
 | **CMD-3** | Built-in commands that you say or type run without a question, because you asked for exactly that.                                                                  |
 | **CMD-4** | What comes after `type` is typed as it is, even if it looks like a command.                                                                                         |
 | **CMD-5** | “A little more” only works within 15 seconds of scrolling, and it scrolls the same way.                                                                             |
-| **CMD-6** | `open` only starts apps on a fixed list. Aether never searches for a program by a name it was given.                                                                |
+| **CMD-6** | `open` only starts apps on a fixed list, plus on Windows any app in the Start menu by its exact name (read once with a fixed `Get-StartApps` command, started by its Start-menu ID through `explorer.exe`, never a shell; web-link entries left out; owner's choice 2026-12-22). Aether never searches the disk or PATH for a program by a name it was given.                                                                |
 | **CMD-7** | “Stop” and “cancel”, typed or turned into text on this computer, in English or Hindi, stop like the Stop button. They aren’t sent to an AI and never become a step. |
 | **CMD-8** | Volume, media and window keys can only come from your own words. A step from an AI, or a copy of one of yours, can’t press them.                                    |
 | **CMD-9** | Hindi phrases match only as whole phrases, and only when the language is automatic or Hindi.                                                                        |

@@ -60,7 +60,11 @@ const {
   tasksCommand,
   deviceQuestion,
 } = require("./commands");
-const { windowsApps, openWindowsApp } = require("./windows-apps");
+const {
+  isWindowsApp,
+  openWindowsApp,
+  loadStartApps,
+} = require("./windows-apps");
 const { checkSteps } = require("./tools/steps");
 const {
   createLocator,
@@ -3272,7 +3276,7 @@ async function openProgram(name) {
     return;
   }
   if (linux) return driver.launch(name);
-  if (process.platform === "win32" && windowsApps.includes(name))
+  if (process.platform === "win32" && isWindowsApp(name))
     return openWindowsApp(name);
   const target = programs[name][mac ? 0 : 1];
   if (mac) await promisify(execFile)("/usr/bin/open", ["-a", target]);
@@ -6774,6 +6778,8 @@ if (relaunch) {
   app.quit();
 else
   app.whenReady().then(() => {
+    // Read the Start menu once, after start-up, so "open <any app>" works.
+    setTimeout(() => quietly(() => loadStartApps()), 3000).unref?.();
     // A crash or an exit lets go of held keys and buttons too (LEASE-5). The
     // monitor leaves Electron's own handling of the error as it was.
     process.on("uncaughtExceptionMonitor", () =>

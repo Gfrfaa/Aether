@@ -1,4 +1,4 @@
-const { spawn } = require("node:child_process");
+const { spawn, execFile } = require("node:child_process");
 const { once } = require("node:events");
 const { statSync, realpathSync } = require("node:fs");
 const { win32: path } = require("node:path");
@@ -26,6 +26,58 @@ const apps = {
   teams: { label: "Teams", id: "MSTeams_8wekyb3d8bbwe!MSTeams" },
 };
 const windowsApps = Object.freeze(Object.keys(apps));
+
+// Every app in the person's Start menu, read once from Windows with a fixed
+// command (no model, screen or file text in it). A name must match exactly,
+// and the app starts by its Start-menu ID through explorer, never a shell.
+let startApps = new Map();
+const plainName = (text) => text.trim().toLowerCase().replace(/\s+/g, " ");
+function setStartApps(list) {
+  const next = new Map();
+  for (const entry of Array.isArray(list) ? list : [list]) {
+    const label = entry?.Name;
+    const id = entry?.AppID;
+    if (typeof label !== "string" || typeof id !== "string") continue;
+    if (!/^[\p{L}\p{N} .()+&'-]{1,80}$/u.test(label)) continue;
+    // Web links and anything that could split into more arguments stay out.
+    if (/^[a-z][a-z0-9+.-]*:\/\//i.test(id) || /["\r\n]/.test(id)) continue;
+    const name = plainName(label);
+    if (!windowsApps.includes(name) && !next.has(name))
+      next.set(name, { label, id });
+  }
+  startApps = next;
+}
+let loading;
+function loadStartApps({ run = execFile, env = process.env } = {}) {
+  if (process.platform !== "win32" && run === execFile)
+    return Promise.resolve();
+  loading ??= new Promise((resolve) => {
+    const shell = path.join(
+      env.SystemRoot || "C:\\Windows",
+      "System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+    );
+    run(
+      shell,
+      [
+        "-NoProfile",
+        "-NonInteractive",
+        "-Command",
+        "Get-StartApps | ConvertTo-Json -Compress",
+      ],
+      { windowsHide: true, timeout: 20000, maxBuffer: 4 << 20 },
+      (error, stdout) => {
+        try {
+          if (!error) setStartApps(JSON.parse(String(stdout)));
+        } catch {}
+        resolve();
+      },
+    );
+  });
+  return loading;
+}
+const isWindowsApp = (name) =>
+  windowsApps.includes(name) || startApps.has(name);
+const startAppNames = () => [...startApps.keys()];
 
 function isFile(file) {
   try {
@@ -62,7 +114,27 @@ async function openWindowsApp(
     run = spawn,
   } = {},
 ) {
-  if (!windowsApps.includes(name)) throw Error("Unsupported app");
+  if (!windowsApps.includes(name)) {
+    const entry = startApps.get(name);
+    if (!entry) throw Error("Unsupported app");
+    const explorer = /^[a-z]:[\\/]/i.test(env.SystemRoot || "")
+      ? path.join(env.SystemRoot, "explorer.exe")
+      : null;
+    if (!explorer || !exists(explorer))
+      throw Error("Could not open " + entry.label + ".");
+    try {
+      const child = run(explorer, ["shell:AppsFolder\\" + entry.id], {
+        detached: true,
+        stdio: "ignore",
+        shell: false,
+      });
+      await once(child, "spawn");
+      child.unref();
+    } catch {
+      throw Error("Could not open " + entry.label + ".");
+    }
+    return;
+  }
   const app = apps[name];
   const candidates = [];
   const add = (root, relative) => {
@@ -105,4 +177,11 @@ async function openWindowsApp(
   }
 }
 
-module.exports = { windowsApps, openWindowsApp };
+module.exports = {
+  windowsApps,
+  openWindowsApp,
+  isWindowsApp,
+  setStartApps,
+  loadStartApps,
+  startAppNames,
+};

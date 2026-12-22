@@ -124,7 +124,7 @@ function build({ claude, microphone, device } = {}) {
   const eyes = {
     id: "eyes",
     group: "local",
-    title: "Eyes model, 2B",
+    title: "Eyes model, 4B",
     size: total,
   };
   const what =

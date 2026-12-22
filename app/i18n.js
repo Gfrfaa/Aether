@@ -1791,7 +1791,7 @@ const korean = {
   "Better speech, small or medium": "더 나은 음성 인식, small 또는 medium",
   "Aether can’t check these files yet. Not available yet":
     "Aether가 아직 이 파일을 확인할 수 없습니다. 아직 사용할 수 없음",
-  "Eyes model, 2B": "눈 모델, 2B",
+  "Eyes model, 4B": "눈 모델, 2B",
   "Not part of this version yet": "이 버전에는 아직 없습니다",
   "Here and checked": "받아서 확인했습니다",
   "Checking the file": "파일을 확인하는 중",
@@ -3965,7 +3965,7 @@ const simplifiedChinese = {
   "Better speech, small or medium": "更好的语音识别，small 或 medium",
   "Aether can’t check these files yet. Not available yet":
     "Aether 还无法校验这些文件。暂不可用",
-  "Eyes model, 2B": "视觉模型，2B",
+  "Eyes model, 4B": "视觉模型，2B",
   "Not part of this version yet": "这个版本中还没有",
   "Here and checked": "已下载并校验",
   "Checking the file": "正在校验文件",
@@ -6120,7 +6120,7 @@ const traditionalChinese = {
   "Better speech, small or medium": "更好的語音辨識，small 或 medium",
   "Aether can’t check these files yet. Not available yet":
     "Aether 還無法驗證這些檔案。暫不可用",
-  "Eyes model, 2B": "視覺模型，2B",
+  "Eyes model, 4B": "視覺模型，2B",
   "Not part of this version yet": "這個版本中還沒有",
   "Here and checked": "已下載並驗證",
   "Checking the file": "正在驗證檔案",

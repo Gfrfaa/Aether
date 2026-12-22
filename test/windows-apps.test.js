@@ -189,3 +189,90 @@ test(
     );
   },
 );
+
+test("any Start-menu app opens by its exact name through explorer", async () => {
+  const { setStartApps, isWindowsApp } = require("../app/windows-apps");
+  setStartApps([
+    { Name: "Roblox", AppID: "com.Roblox.Player" },
+    { Name: "Roblox Studio", AppID: "C:\\Roblox\\RobloxStudioBeta.exe" },
+    { Name: "Help Page", AppID: "https://example.org" },
+    { Name: "Two\nLines", AppID: "x" },
+    { Name: "Quote", AppID: 'a" b' },
+    { Name: "Word", AppID: "Some.Other.Word" },
+  ]);
+  try {
+    assert.equal(isWindowsApp("roblox"), true);
+    assert.equal(isWindowsApp("roblox studio"), true);
+    for (const name of [
+      "help page",
+      "two lines",
+      "quote",
+      "robl",
+      "roblox.exe",
+    ])
+      assert.equal(isWindowsApp(name), false, name);
+    if (process.platform === "win32") {
+      assert.deepEqual(local("open roblox", "en", "win32"), {
+        action: "open",
+        text: "roblox",
+      });
+      assert.deepEqual(validate([{ action: "open", text: "Roblox" }]), [
+        { action: "open", text: "roblox" },
+      ]);
+    }
+    assert.throws(
+      () => validate([{ action: "open", text: "roblox /x" }]),
+      /Unsupported app/,
+    );
+    const calls = [];
+    const run = (file, args, options) => {
+      calls.push([file, args, options.shell]);
+      const child = new EventEmitter();
+      child.unref = () => {};
+      setImmediate(() => child.emit("spawn"));
+      return child;
+    };
+    await openWindowsApp("roblox", {
+      env: { SystemRoot: "C:\\Windows" },
+      exists: () => true,
+      run,
+    });
+    assert.deepEqual(calls, [
+      [
+        "C:\\Windows\\explorer.exe",
+        ["shell:AppsFolder\\com.Roblox.Player"],
+        false,
+      ],
+    ]);
+    await assert.rejects(
+      openWindowsApp("help page", {
+        env: { SystemRoot: "C:\\Windows" },
+        exists: () => true,
+        run,
+      }),
+      /Unsupported app/,
+    );
+  } finally {
+    setStartApps([]);
+  }
+});
+
+test("the Start menu is read with one fixed command and bad output is ignored", async () => {
+  const { loadStartApps, isWindowsApp } = require("../app/windows-apps");
+  let seen;
+  await loadStartApps({
+    env: { SystemRoot: "C:\\Windows" },
+    run: (file, args, options, done) => {
+      seen = [file, args];
+      done(null, "not json");
+    },
+  });
+  assert.equal(
+    seen[0],
+    "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
+  );
+  assert.deepEqual(seen[1].slice(-1), [
+    "Get-StartApps | ConvertTo-Json -Compress",
+  ]);
+  assert.equal(isWindowsApp("roblox"), false);
+});

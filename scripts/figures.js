@@ -166,7 +166,7 @@ function checkbox() {
       x = (n) => dx + (n - 810) * 3.05;
     const bounds = i
       ? box
-      : rows("qwen3-vl-2b").find((r) => r.screen === "preferences").box;
+      : rows("qwen3-vl-4b").find((r) => r.screen === "preferences").box;
     const [left, top, right, bottom] = bounds;
     content.push(
       text(dx + 160, 92, name, 22, i ? teal : "#a44016", 600, "middle"),

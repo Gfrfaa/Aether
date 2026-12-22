@@ -430,7 +430,7 @@ const screens = {
     const storage = line("", tr("Enough storage"), " ");
     const model = line(
       "",
-      "Qwen3-VL 2B",
+      "Qwen3-VL 4B",
       tr(
         "Good at questions and simple steps. ChatGPT does better at longer tasks.",
       ),
@@ -525,7 +525,7 @@ const screens = {
     const use = async () => {
       prefs = await sky.invoke("connect", {
         connection: "here",
-        model: "qwen3-vl-2b",
+        model: "qwen3-vl-4b",
       });
     };
     download = update;

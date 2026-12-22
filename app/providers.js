@@ -85,7 +85,7 @@ const defaults = {
   trustedrouter: "anthropic/claude-haiku-5.5",
   gemini: liveModels.gemini[0],
   routerlive: liveModels.routerlive[0],
-  here: "qwen3-vl-2b",
+  here: "qwen3-vl-4b",
   ollama: "qwen3-vl:2b-instruct",
   studio: "",
   minicpm: "MiniCPM-o 4.5",
