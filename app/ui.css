@@ -389,6 +389,10 @@ button.ln:disabled {
 .find::placeholder {
   color: var(--color-text-3);
 }
+.area:disabled,
+.find:disabled {
+  opacity: 0.55;
+}
 .field {
   font: var(--size-body) var(--mono);
   height: 44px;
@@ -403,6 +407,10 @@ button.ln:disabled {
 .find {
   border-radius: var(--radius-control);
   height: 38px;
+}
+.area.about {
+  border-radius: var(--radius-control);
+  height: 84px;
 }
 .keyw {
   position: relative;

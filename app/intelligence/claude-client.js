@@ -340,7 +340,8 @@ class ClaudeClient {
       // Untrusted data in their own field; a lookup that fails sends none.
       let notes;
       try {
-        const found = this.notes?.(text);
+        // Without Aether's own report of the steps before a pause.
+        const found = this.notes?.(this.personWords?.(text) ?? text);
         if (
           Array.isArray(found) &&
           found.length &&
@@ -349,6 +350,13 @@ class ClaudeClient {
           notes = found.slice();
       } catch {
         notes = undefined;
+      }
+      // What the person wrote about themselves (MEMORY-11), the same way.
+      let about;
+      try {
+        about = this.about?.() || undefined;
+      } catch {
+        about = undefined;
       }
       // Roles (Phase 7C, app/roles.js): separate requests inside this one,
       // one at a time, under the task's budgets. Only a provider that can
@@ -460,6 +468,7 @@ class ClaudeClient {
                 ...(outline ? { outline } : {}),
                 ...(skills ? { skills } : {}),
                 ...(notes ? { notes } : {}),
+                ...(about ? { about } : {}),
                 // Phase 6: the tools of programs the person added, if any.
                 ...(mcpTools ? { mcpTools } : {}),
                 lookup,
@@ -584,6 +593,7 @@ class ClaudeClient {
             ...(outline ? { outline } : {}),
             ...(skills ? { skills } : {}),
             ...(notes ? { notes } : {}),
+            ...(about ? { about } : {}),
           },
         });
         if (!draft) this.claude.warm?.({ tier: tierNow() })?.catch?.(() => {});

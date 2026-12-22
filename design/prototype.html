@@ -4004,6 +4004,22 @@
         user-select: text;
         -webkit-user-select: text;
       }
+      .area.about {
+        border-radius: var(--radius-control);
+        height: 84px;
+      }
+      .area:disabled,
+      .find:disabled {
+        opacity: 0.55;
+      }
+      .set.endp {
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+      }
+      .set.endp > * {
+        flex: none;
+      }
       .area:focus,
       .find:focus {
         box-shadow: inset 0 0 0 2px var(--color-iris);
@@ -5660,7 +5676,7 @@
               go(() =>
                 dataAsk(
                   "Delete everything Aether keeps?",
-                  "174 entries in task history, schedules, saved procedures and their earlier versions, playbooks, modes, device changes, suggestions, notes and skills. This can’t be undone.",
+                  "174 entries in task history, schedules, saved procedures and their earlier versions, playbooks, modes, device changes, suggestions, notes, About me and skills. This can’t be undone.",
                   "Keep them",
                 ),
               ),
@@ -5995,7 +6011,7 @@
             ) +
             link(
               "My notes",
-              "Claude sees up to 5 of your notes with each request",
+              "Claude gets About me and up to 5 notes that fit",
               "3 notes",
               "",
             ) +
@@ -6008,6 +6024,34 @@
             ) +
             "</div>",
         );
+      // My notes: About me first, then the switch and the notes. `draft` is
+      // About me as it is being typed; `end` is the page scrolled down.
+      const aboutBox = (text, on = true, draft = false) =>
+        `<div class="lab">About me</div><textarea class="area about" aria-label="About me" placeholder="For example: I make Roblox games in Luau. Explain things simply." maxlength="600"${on ? "" : " disabled"}>${text}</textarea><p class="tip">${on ? "Goes with your requests to Claude. Don’t write passwords or keys on this page." : "Not sent while notes are off."} ${text.length} of 600 characters.</p>${draft ? '<div class="two"><button class="btn sec">Discard</button><button class="btn pri">Save</button></div>' : ""}`;
+      const useNotes = (on) =>
+        on
+          ? "Claude gets About me and up to 5 notes that fit."
+          : "Off. Claude gets no notes and no About me.";
+      const notesTip = () =>
+        `<p class="tip">Kept only on ${here()}, in plain text.</p>`;
+      const ABOUT =
+        "I make Roblox games in Luau. Explain things simply, keep code short and tell me where it goes.";
+      const notesPage = ({ on = true, end = "", draft = "" } = {}) =>
+        pillScene(orb(), {
+          ...DAY,
+          over: swin(
+            "My notes",
+            `<div class="set ${end}" style="overflow:hidden">` +
+              aboutBox(draft || ABOUT, on, !!draft) +
+              prow("Use my notes", useNotes(on), on) +
+              `<div class="lab">Notes</div><input class="find" placeholder="Add a note, like “I use a controller”" aria-label="Add a note" style="width:100%"${on ? "" : " disabled"}><div class="two" style="padding:8px 0"><button class="btn sec"${on ? "" : " disabled"}>Add</button></div>` +
+              link("I play Fortnite", "You wrote this", "", "") +
+              link("My game is called Lava Hop", "You wrote this", "", "") +
+              link("My tester is Sam", "Private: only you see it", "", "") +
+              notesTip() +
+              '<div class="two" style="padding:8px 0"><button class="btn sec">Export…</button><button class="btn sec">Delete all…</button></div></div>',
+          ),
+        });
       const tray = () =>
         `<div class="pmenu glass tray" role="menu" aria-label="Aether"><div role="menuitem">Ask Aether</div><div role="menuitem">Start listening</div><hr><div role="menuitem">Settings…</div><div role="menuitem">Check for updates</div><hr><div role="menuitem" class="on">Hide Aether</div><div role="menuitem">Quit Aether</div></div>`;
       const web = ({ x = 0, y = 0, max } = {}) =>
@@ -6346,7 +6390,7 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
                   `<button data-w="${v}" aria-pressed="${S.where === v}">${l}</button>`,
               )
               .join("")}</span>`,
-          )}${line("Open at login", "", sw(S.login, "login", "Open at login"))}${S.os === "win" ? link("Set up", "Claude, voice, local models and what this PC still needs", "", 'data-pg="setup"') + link("Stored data", "Only on " + here(), "", 'data-pg="data"') + link("My notes", "Claude sees up to 5 of your notes with each request", "", 'data-pg="notes"') + link("Skills", "2 added, 1 on", "", 'data-pg="skills"') : ""}${link("More", "", `<span>Version 0.9</span>`, 'data-pg="more"')}</div></div>`;
+          )}${line("Open at login", "", sw(S.login, "login", "Open at login"))}${S.os === "win" ? link("Set up", "Claude, voice, local models and what this PC still needs", "", 'data-pg="setup"') + link("Stored data", "Only on " + here(), "", 'data-pg="data"') + link("My notes", "Claude gets About me and up to 5 notes that fit", "", 'data-pg="notes"') + link("Skills", "2 added, 1 on", "", 'data-pg="skills"') : ""}${link("More", "", `<span>Version 0.9</span>`, 'data-pg="more"')}</div></div>`;
         },
         ai() {
           // Claude has no model list: the effort mode picks the model.
@@ -6600,7 +6644,7 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
               )
               .join(
                 "",
-              )}<p class="tip">Kept only on ${here()}. Two things here can go to Claude with a request they fit: your notes, except private ones, and skills that are on. Aether adds no passwords, pictures, window titles or file paths by itself. Your notes hold what you wrote.</p><div class="two" style="padding:4px 0 8px">${b1("Export everything", 'data-m="dataexport"')}${b1("Delete everything", 'data-m="adataall"')}</div>`,
+              )}<p class="tip">Kept only on ${here()}. Three things here can go to Claude: About me, your notes that fit a request, except private ones, and skills that are on. Aether adds no passwords, pictures, window titles or file paths by itself. Your notes hold what you wrote.</p><div class="two" style="padding:4px 0 8px">${b1("Export everything", 'data-m="dataexport"')}${b1("Delete everything", 'data-m="adataall"')}</div>`,
           );
         },
         datalist() {
@@ -6665,23 +6709,20 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
             st === "empty"
               ? `<p class="tip">No notes yet. Write a preference or a fact you want Claude to know. Only you can add one: nothing on the screen, in a file or from Claude can.</p>`
               : [
-                  ["I use metric units", "Claude can see it"],
-                  ["Keep emails short and friendly", "Claude can see it"],
+                  ["I use metric units", "You wrote this"],
+                  ["Keep emails short and friendly", "You wrote this"],
                   ["My manager is Priya", "Private: only you see it"],
-                  ["In Excel, dates are day first", "Claude can see it"],
+                  ["In Excel, dates are day first", "You wrote this"],
                 ]
                   .map(([a, b]) => link(a, b, "", 'data-pg="note"'))
                   .join("");
-          const off = on
-            ? ""
-            : `<p class="tip w">Notes are off. Claude sees none of them and nothing new is saved. You can still see, export and delete them.</p>`;
           const tail =
             st === "empty"
               ? ""
-              : `<div class="two" style="padding:4px 0 8px">${b1("Export…", 'data-m="dataexport"')}${b1("Delete all", 'data-m="adataall"')}</div>`;
+              : `<div class="two" style="padding:4px 0 8px">${b1("Export…", 'data-m="dataexport"')}${b1("Delete all…", 'data-m="adataall"')}</div>`;
           return page(
             "My notes",
-            `${note}${line("Use my notes", "Claude sees up to 5 of your notes with each request. Private ones never.", sw(on, "noteson", "Use my notes"))}${off}${rows}<input class="find" placeholder="Add a note, like “I use metric units”" aria-label="Add a note" value="${S.noteDraft || ""}" maxlength="200"${on ? "" : " disabled"}><div class="two" style="padding:8px 0">${b1("Add", on ? 'data-a="noteadd"' : "disabled")}</div><p class="tip">Kept only on ${here()}, in plain text. Don’t write passwords or keys here. The notes that fit a request go to Claude with it; nothing else leaves ${here()}.</p>${tail}`,
+            `${note}${aboutBox(st === "empty" ? "" : ABOUT, on)}${line("Use my notes", useNotes(on), sw(on, "noteson", "Use my notes"))}<div class="lab">Notes</div><input class="find" placeholder="Add a note, like “I use a controller”" aria-label="Add a note" value="${S.noteDraft || ""}" maxlength="200"${on ? "" : " disabled"}><div class="two" style="padding:8px 0">${b1("Add", on ? 'data-a="noteadd"' : "disabled")}</div>${rows}${notesTip()}${tail}`,
           );
         },
         // One note: its words, Private, Save and Remove (asks first, adata).
@@ -8632,6 +8673,37 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
                 }),
               "win",
             ],
+            [
+              "set-notes-about",
+              "My notes, with About me",
+              "One place for all of it: the text you wrote about yourself, the switch and every note.",
+              () => notesPage(),
+              "win",
+            ],
+            [
+              "set-notes-about-end",
+              "My notes, further down",
+              "The same page scrolled to the end: private notes, Export and Delete all are still there.",
+              () => notesPage({ end: "endp" }),
+              "win",
+            ],
+            [
+              "set-notes-about-edit",
+              "My notes, About me changed",
+              "Discard and Save show only while something isn’t saved. Back and closing wait for one of them.",
+              () =>
+                notesPage({
+                  draft: ABOUT + " I’m new to Blender.",
+                }),
+              "win",
+            ],
+            [
+              "set-notes-about-off",
+              "My notes, switched off",
+              "Your words stay on this PC, and the lines say what Claude no longer gets.",
+              () => notesPage({ on: false }),
+              "win",
+            ],
           ],
         ],
         [
@@ -10301,7 +10373,7 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
             [
               "settings-notes",
               "My notes",
-              "The person’s own notes, each marked if private, the switch, a field to add one, and the plain rule: Claude sees up to 5 with each request.",
+              "About me, the switch, a field to add a note and the person’s own notes, each marked if private. Claude gets About me and up to 5 notes that fit.",
               () => sett("notes"),
               "win",
             ],
@@ -10318,7 +10390,7 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
             [
               "settings-notes-off",
               "My notes: turned off",
-              "Off, Claude sees none and nothing new is saved. The list stays, to see, export and delete.",
+              "Off, Claude gets no notes and no About me, and nothing new is saved. The list stays, to see, export and delete.",
               () => {
                 S.notes = "off";
                 sett("notes");

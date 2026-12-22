@@ -87,6 +87,7 @@ The Windows Settings window: 440 × 640, with Windows’ own corners, shadow and
 | Privacy line | Built from the real switches: “Claude can get: screen pictures, notes, web search”, with button names, video, instructions, skills or your voice added when they go. It may take two lines. “Nothing extra goes to Claude” only when true |
 | Frost | Windows acrylic behind `frost-top` to `frost-bottom`, `divider` between rows. When another window is in front Windows stops the blur, and the tint, edge and lines stay. No acrylic, or light Windows colours: `smoke-solid` under the same tint |
 | Switch | Off is a white knob on a dark, outlined track. It isn’t disabled |
+| A long text (`.area.about`) | The label above it, how much of it is used below it. **Discard** and **Save** appear only while the text differs from what is kept; until then nothing waits. Off, a field is dimmed like a row that is off. See `set-notes-about-edit` |
 
 ## Bar
 

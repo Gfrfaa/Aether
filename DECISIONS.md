@@ -436,3 +436,17 @@ _Lost letters in Notepad._ Aether sent characters without a key (`VK_PACKET`). W
 **What the review of these fixes changed.** Three of them had opened a gap. A key that waits in the queue now remembers the window it was sent from, because the person may have moved on. When the bar has to step aside to let the keyboard go, only the window it was opened in counts. And Stop also ends a device command that runs beside a task. Heard device changes, new in this round, ask first unless one more word puts them back.
 
 **Not proved.** Everything else was tried with fake drivers. Why the key was down is unknown; the owner’s keyboard, a game and a controller are LAPTOP row 118.
+
+## D60 · Better note choice and About me · Accepted · 2026-12-22
+
+The owner approved a plan for a chat window and a better memory (“Yes, build it”). This is its first part. It helps the bar at once. The chat and the suggestions to remember something come later.
+
+**Which notes go along (PRODUCT.md MEMORY-8).** Still at most 5 notes and 600 characters, chosen on this computer without a model. Now all meaningful words of the request count, not only the first 40. “Games” finds “game”, a word that few notes have counts more, “Fortnite” in a note matches the game’s own .exe in front (technical words such as “shipping” and “client” in it don’t count), and one long note no longer ends the list. On 24 made-up notes and 20 made-up requests it finds 22 of the 25 notes a person would expect and adds 7 that they wouldn’t. Before, it found 19 and added 9. The rule was tuned on this same data, so real notes will do worse. A meaning without a shared word, such as “graphics card” for “RTX 4060”, isn’t found.
+
+**About me (MEMORY-11).** One paragraph of up to 600 characters, written on the My notes page only. It goes with every round Claude acts on or answers, as its own untrusted field, never to the planner, reader or researcher. The notes switch turns it off too. It is a separate record in the store, not a long note, because it always goes along and must not push notes out. Like a note it is checked for a few known key shapes and doesn’t mark a task as tainted, because only the owner can write it.
+
+**Merge step: a better key check.** That check misses GitHub, Google, GitLab, Hugging Face, Stripe, npm and Discord keys, private keys and `password: …`, and About me goes along every time. So About me isn’t released before `app/chat-secrets.js` from the chat is merged and `setAbout()` in `app/notes.js` refuses what its `takeOut()` finds. The test “ordinary keys and a named password in About me are refused” is skipped until that file is there. Then it fails until the check is wired. A card number and a password without a name still get through after that.
+
+**Where the page differs from the approved drawing.** The two rows about suggestions aren’t there yet, because nothing suggests anything. **Add** and the line about plain text stayed, so nothing that was on the page got lost; “Don’t write passwords or keys on this page” moved from the end to right under About me. The drawing had no way to save About me: **Discard** and **Save** now appear while it is changed. “Delete all…” deletes the notes and leaves About me.
+
+**Not proved.** Everything was tried with fakes. Real Claude and the real page are LAPTOP rows 160 and 161.

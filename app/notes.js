@@ -3,8 +3,9 @@
 const { createMemory, LIMITS } = require("./memory");
 
 // My notes (M2, PRODUCT.md MEMORY-1 to MEMORY-14): a plain list of short
-// preferences and facts the person writes, and Claude refers to. This is the
-// one place in Aether that adds, changes or lists a note, over app/memory.js.
+// preferences and facts the person writes, and one paragraph about themselves,
+// About me. Claude refers to both. This is the one place in Aether that adds,
+// changes or lists them, over app/memory.js.
 //
 // Ways in, all the person's own:
 //   words()  the bar's typed words (noteCommand() below), called only from
@@ -18,11 +19,20 @@ const { createMemory, LIMITS } = require("./memory");
 // Deleting one note or all of them, and exporting, go through the Stored data
 // path (app/stored-data.js): delete asks in the approval window first.
 //
-// forRequest() is the only reader a model-bound caller has: at most 5 notes
-// and 600 characters, never a private one, none while notes are off.
+// forRequest() and aboutMe() are the only readers a model-bound caller has: at
+// most 5 notes and 600 characters, never a private one, and About me. Neither
+// gives anything while notes are off.
 
 const OWNER = Object.freeze({ origin: "owner" });
-const noteActs = Object.freeze(["list", "add", "edit", "private", "on", "off"]);
+const noteActs = Object.freeze([
+  "list",
+  "add",
+  "edit",
+  "private",
+  "about",
+  "on",
+  "off",
+]);
 const recordId =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const same = (text, values = {}) =>
@@ -156,6 +166,22 @@ function createNotes({
     };
   }
 
+  // About me, whole: a line break becomes a space, and empty clears it.
+  function setAbout(text) {
+    const about = text.trim().replace(/\s+/g, " ");
+    const done = memory.setAbout(about, OWNER);
+    if (done.ok) return { ok: true, text: tr("Saved.") };
+    const reason = why(done.reason);
+    return {
+      ok: false,
+      reason,
+      text:
+        reason === "too-long"
+          ? tr("About me is up to 600 characters. Nothing was saved.")
+          : say(reason),
+    };
+  }
+
   function turn(on) {
     setOff(!on);
     // Working memory goes when notes go off (MEMORY-6, MEMORY-9).
@@ -164,8 +190,8 @@ function createNotes({
       ok: true,
       text: tr(
         on
-          ? "Notes are on. Claude sees up to 5 of your notes with each request."
-          : "Notes are off. Claude sees none of them, and nothing is saved.",
+          ? "Notes are on. Claude gets About me and up to 5 notes that fit."
+          : "Notes are off. Claude gets no notes and no About me, and nothing is saved.",
       ),
     };
   }
@@ -262,14 +288,15 @@ function createNotes({
         ok: true,
         on: !off(),
         rows: rows().map(view),
+        about: memory.aboutMe(),
         max: LIMITS.notes,
         chars: LIMITS.noteChars,
       };
     if (act === "on" || act === "off") return turn(act === "on");
-    if (act === "add") {
+    if (act === "add" || act === "about") {
       if (id !== undefined) return { ok: false, reason: "id" };
       if (typeof value !== "string") return { ok: false, reason: "type" };
-      return strip(add(value));
+      return strip(act === "add" ? add(value) : setAbout(value));
     }
     if (typeof id !== "string" || !recordId.test(id))
       return { ok: false, reason: "id" };
@@ -286,14 +313,17 @@ function createNotes({
   });
 
   // What goes with a Claude request: plain strings, bounded and in the same
-  // order every time (MEMORY-8). Never a private note, none while off.
-  function forRequest(text, app) {
+  // order every time (MEMORY-8). Never a private note, none while off. `before`
+  // is what the person typed earlier in the same chat.
+  function forRequest(text, app, before) {
     return memory
-      .retrieve({ words: text, app: app || undefined })
+      .retrieve({ words: text, app: app || undefined, before })
       .map((n) => n.note);
   }
+  // And what goes with every one of them (MEMORY-11): "" while off.
+  const aboutMe = () => (off() ? "" : memory.aboutMe());
 
-  return { words, call, forRequest, memory };
+  return { words, call, forRequest, aboutMe, memory };
 }
 
 module.exports = { createNotes, noteCommand, noteActs, refusals };

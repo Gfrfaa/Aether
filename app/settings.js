@@ -650,7 +650,7 @@ const controls = () =>
   [fixedHead, $("settings")]
     .filter(Boolean)
     .flatMap((from) => [
-      ...from.querySelectorAll("[role=heading], button, input"),
+      ...from.querySelectorAll("[role=heading], button, input, textarea"),
     ]);
 function redraw(...names) {
   if (names.length && !names.includes(page) && !(page === "main" && query))
@@ -1087,18 +1087,80 @@ async function skillAct(act, id) {
 // channel. Remove, Delete all and Export use the Stored data channel, which
 // asks in the approval window first and picks the file in Windows's own
 // save dialog.
-const noteView = { rows: null, on: true, open: null, note: "", warn: false };
+const noteView = {
+  rows: null,
+  on: true,
+  open: null,
+  note: "",
+  warn: false,
+  about: "",
+  // About me as it is being typed, until it is saved.
+  draft: null,
+};
 const notesAvailable = () =>
   separateSettings && typeof sky.notes === "function";
 const noteTip = () =>
   noteView.note && tip(noteView.note, noteView.warn ? "warn" : "");
 const maxNotes = 200;
+const maxAbout = 600;
+// About me: the field, how much of it is used and, once it differs from what is
+// kept, Discard and Save.
+function aboutRows() {
+  const area = h("textarea.area.about", {
+    "aria-label": tr("About me"),
+    placeholder: tr(
+      "For example: I make Roblox games in Luau. Explain things simply.",
+    ),
+    maxlength: maxAbout,
+    dir: "auto",
+    disabled: !noteView.on,
+  });
+  area.saved = noteView.about;
+  area.value = noteView.draft ?? noteView.about;
+  const used = tip("");
+  const save = two(
+    btn("sec", tr("Discard"), () => {
+      area.value = noteView.about;
+      area.oninput();
+      $("settings").querySelector(".unsaved")?.remove();
+      area.focus();
+    }),
+    btn(
+      "pri",
+      tr("Save"),
+      async () => {
+        const done = await noteAct("notes", "about", undefined, area.value);
+        if (done?.ok) $("settings").querySelector("textarea")?.focus();
+      },
+      { disabled: !noteView.on },
+    ),
+  );
+  const show = () => {
+    used.textContent = tr(
+      noteView.on
+        ? "Goes with your requests to Claude. Don’t write passwords or keys on this page. {used} of {max} characters."
+        : "Not sent while notes are off. {used} of {max} characters.",
+      { used: area.value.length, max: maxAbout },
+    );
+    save.hidden = area.value === noteView.about;
+  };
+  area.oninput = () => {
+    noteView.draft = area.value === noteView.about ? null : area.value;
+    show();
+  };
+  show();
+  return [h(".lab", null, tr("About me")), area, used, save];
+}
 const redrawNotes = () => redraw("notes", "note", "privacy");
 async function loadNotes() {
   try {
     const list = await sky.notes("list");
     noteView.rows = list?.ok ? list.rows : null;
-    if (list?.ok) noteView.on = list.on !== false;
+    if (list?.ok)
+      Object.assign(noteView, {
+        on: list.on !== false,
+        about: list.about ?? "",
+      });
   } catch {
     noteView.rows = null;
   }
@@ -1147,6 +1209,9 @@ async function noteAct(channel, act, id, value) {
     go("notes");
     return result;
   }
+  // Words typed while it was saving stay, unsaved.
+  if (act === "about" && result?.ok && noteView.draft === value)
+    noteView.draft = null;
   if (act === "add" && result?.ok) {
     const field = $("settings").querySelector("input.find");
     if (field) field.value = "";
@@ -1308,15 +1373,15 @@ const pages = {
       section(
         "notes",
         tr("My notes"),
-        tr("Claude sees up to 5 of your notes with each request"),
+        tr("Claude gets About me and up to 5 notes that fit"),
         {
           value:
             noteView.rows && !noteView.on
               ? tr("Off")
               : count(noteView.rows?.length, "1 note", "{count} notes"),
-          // The switch on its page, so search finds it. The notes themselves
+          // What is on its page, so search finds it. The notes themselves
           // are not searched.
-          also: [tr("Use my notes")],
+          also: [tr("Use my notes"), tr("About me")],
         },
       );
     const stays = [
@@ -1429,14 +1494,15 @@ const pages = {
       two(btn("sec", tr("Add a skill…"), () => skillAct("add"))),
     ];
   },
-  // My notes (M2, PRODUCT MEMORY-10 to MEMORY-14): the switch, every note
-  // (private ones marked), a field to add one, Export and Delete all.
+  // My notes (M2, PRODUCT MEMORY-10 to MEMORY-14): About me, the switch, a
+  // field to add a note, every note (private ones marked), Export and Delete
+  // all.
   notes() {
     const rows = noteView.rows;
     if (!rows) return [noteTip() || tip(tr("Looking…"))];
     const full = rows.length >= maxNotes;
     const field = h("input.find", {
-      placeholder: tr("Add a note, like “I use metric units”"),
+      placeholder: tr("Add a note, like “I use a controller”"),
       "aria-label": tr("Add a note"),
       maxlength: 200,
       dir: "auto",
@@ -1455,25 +1521,25 @@ const pages = {
     };
     return [
       noteTip(),
+      ...aboutRows(),
       toggles(
         tr("Use my notes"),
         tr(
-          "Claude sees up to 5 of your notes with each request. Private ones never.",
+          noteView.on
+            ? "Claude gets About me and up to 5 notes that fit."
+            : "Off. Claude gets no notes and no About me.",
         ),
         noteView.on,
         attempt((on) => noteAct("notes", on ? "on" : "off")),
       ),
-      !noteView.on &&
-        tip(
-          tr(
-            "Notes are off. Claude sees none of them and nothing new is saved. You can still see, export and delete them.",
-          ),
-          "warn",
-        ),
+      h(".lab", null, tr("Notes")),
+      field,
+      two(btn("sec", tr("Add"), add, { disabled: !noteView.on || full })),
+      full && tip(tr("You have 200 notes. Remove one first.")),
       ...rows.map((row) =>
         opens(
           row.note,
-          tr(row.private ? "Private: only you see it" : "Claude can see it"),
+          tr(row.private ? "Private: only you see it" : "You wrote this"),
           () => openNote(row.id),
           { "data-note": row.id },
         ),
@@ -1484,19 +1550,11 @@ const pages = {
             "No notes yet. Write a preference or a fact you want Claude to know. Only you can add one: nothing on the screen, in a file or from Claude can.",
           ),
         ),
-      field,
-      two(btn("sec", tr("Add"), add, { disabled: !noteView.on || full })),
-      full && tip(tr("You have 200 notes. Remove one first.")),
-      tip(
-        tr(
-          "Kept only on {computer}, in plain text. Don’t write passwords or keys here. The notes that fit a request go to Claude with it; nothing else leaves {computer}.",
-          { computer: here() },
-        ),
-      ),
+      tip(tr("Kept only on {computer}, in plain text.", { computer: here() })),
       rows.length > 0 &&
         two(
           btn("sec", tr("Export…"), () => noteAct("store", "export")),
-          btn("sec", tr("Delete all"), () => noteAct("store", "clear")),
+          btn("sec", tr("Delete all…"), () => noteAct("store", "clear")),
         ),
     ];
   },
@@ -2125,7 +2183,7 @@ const pages = {
       ),
       tip(
         tr(
-          "Kept only on {computer}. Two things here can go to Claude with a request they fit: your notes, except private ones, and skills that are on. Aether adds no passwords, pictures, window titles or file paths by itself. Your notes hold what you wrote.",
+          "Kept only on {computer}. Three things here can go to Claude: About me, your notes that fit a request, except private ones, and skills that are on. Aether adds no passwords, pictures, window titles or file paths by itself. Your notes hold what you wrote.",
           { computer: here() },
         ),
       ),
@@ -2450,7 +2508,12 @@ function go(next, row = "") {
   // My notes reads the list each time its page opens.
   if (next === "notes") {
     if (from !== "note")
-      Object.assign(noteView, { rows: null, note: "", warn: false });
+      Object.assign(noteView, {
+        rows: null,
+        note: "",
+        warn: false,
+        draft: null,
+      });
     loadNotes();
   }
   // Skills read what is kept each time their pages open.

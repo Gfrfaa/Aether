@@ -383,6 +383,13 @@ const collections = {
       private: { t: "bool" },
     },
   },
+  // About me (app/memory.js, PRODUCT MEMORY-11): one paragraph the person wrote
+  // about themselves on the My notes page. Never more than one record.
+  about: {
+    cap: 1,
+    full: "refuse",
+    fields: { about: { t: "str", max: 600, re: /\S/, required: true } },
+  },
   // Phase 6 skills (app/skills/library.js, PRODUCT SKILL-1 to SKILL-14): one
   // record per skill the person added and approved: its plain name, version,
   // whether it is on, the registry tools it lists, the apps it is for and the
@@ -424,6 +431,7 @@ const addedLater = Object.freeze([
   "versions",
   "playbooks",
   "notes",
+  "about",
   "modes",
   "modeOn",
   "skills",

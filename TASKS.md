@@ -169,6 +169,9 @@ In build order. O = Opus, S = Sonnet. Owner questions Q5 to Q24 are in docs/over
 - [ ] Laptop row 120: finishing what was asked, with real Claude, Discord and Notepad
 - [ ] Laptop row 121: listening in a real room
 - [ ] Laptop row 122: the bar, Settings, notes and how long a search takes
+- [x] Better note choice and About me (D60; PRODUCT.md MEMORY-8, MEMORY-11): `app/memory.js` `retrieve()`, the store’s `about` record, the My notes page. Fakes only
+- [ ] Before About me is released, when `app/chat-secrets.js` is merged: `setAbout()` in `app/notes.js` refuses what `takeOut()` finds. `test/about-me.test.js` fails until then (D60, MEMORY-5)
+- [ ] Laptop rows 160 and 161: About me on the real page and with real Claude
 - [ ] Settings rows for `warmMinutes` and `lookAhead` (U1; drawn first)
 
 ## Watching for Claude (D25; PRODUCT.md WATCH-1 to WATCH-12, ROLE-9)

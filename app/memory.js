@@ -10,12 +10,13 @@ const { secretValue } = require("./store");
 //               written, forgotten on stop and whenever memory is off;
 //   episodic    task history (the store's `tasks`, written by app/checkpoint.js);
 //   procedural  saved procedures and kept plans (the store's `procedures`);
-//   semantic    `notes`: short preferences and facts the person chose to keep.
+//   semantic    `notes`: short preferences and facts the person chose to keep,
+//               and `about`: one paragraph the person wrote about themselves.
 //
-// A note is written only by the person's own action: add() and update() need
-// `origin: "owner"`, passed in one place by the Settings page's own invoke.
-// Nothing read from the screen, a file, a web page, a tool or a model reply
-// can reach them. The store refuses secret-shaped values, unknown fields and
+// Both are written only by the person's own action: add(), update() and
+// setAbout() need `origin: "owner"`, passed only by app/notes.js for the bar's
+// typed words and the Settings page's own invoke. Nothing read from the screen,
+// a file, a web page, a tool or a model reply can reach them. The store refuses secret-shaped values, unknown fields and
 // names like a password, token, path or window title (STORE-1, STORE-2).
 //
 // `disabled()` is the person's switch. While it is true nothing is retrieved,
@@ -29,7 +30,7 @@ const LIMITS = Object.freeze({
   noteChars: 200,
   retrieved: 5,
   retrievedChars: 600,
-  queryWords: 40,
+  aboutChars: 600,
   working: 16,
   workingChars: 200,
 });
@@ -40,22 +41,49 @@ const workingKey = /^[a-z][a-z0-9-]{0,31}$/;
 const isOwner = (options) =>
   options !== null && typeof options === "object" && options.origin === OWNER;
 
+// "games" and "game", or "scripts" and "scripting", are one word here. A short
+// word keeps its last "e", and "coding" gets it back: "code" isn't "cod".
+const stem = (word) =>
+  word.length < 4
+    ? word
+    : word
+        .replace(/(?<!s)s$/, "")
+        .replace(/^([^aeiou]*[aeiou][^aeiouwxy])(?:ing|ed)$/, "$1e")
+        .replace(/(?<=.{3})(?:ing|(?<!e)ed)$/, "")
+        .replace(/(?<=.{4})e$/, "")
+        .replace(/y$/, "i")
+        .replace(/(\p{L})\1$/u, "$1");
 // Words nearly every request and note has. Sharing one doesn't make a note fit,
-// and a note that doesn't fit must not go to Claude (MEMORY-11).
+// and a note that doesn't fit must not go to Claude (MEMORY-11). Compared as
+// typed: "news" isn't "new", and "mining" isn't "mine".
 const common = new Set(
   (
     "a an the my me mine you your he she it its we us our they them their " +
     "this that these those there here is am are was were be been have has " +
-    "had do does did don can could will would should may might must what " +
-    "which who when where why how and or but if so not no to of in on at by " +
-    "for from with as into about up out please pls tell give get make want " +
-    "need know let just really very now called ve ll re"
+    "had do does did don doesn didn isn aren wasn won can could will would " +
+    "should may might must what which who when where why how and or but if " +
+    "so not no than then to of in on at by for from with as into about up " +
+    "out any some please pls tell show give get gets getting set make makes " +
+    "making made want wants need needs know let help use used using just really like good best new very now called ve " +
+    "ll re"
   ).split(" "),
 );
-function wordsOf(text, max = Infinity) {
-  if (typeof text !== "string") return [];
-  const found = text.toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) || [];
-  return [...new Set(found)].filter((w) => !common.has(w)).slice(0, max);
+// Words of a program's file name that say nothing about what it is for.
+const technical = new Set(
+  (
+    "shipping client launcher application frame search helper windows system " +
+    "settings player experience shell input start editor microsoft"
+  )
+    .split(" ")
+    .map(stem),
+);
+// Each meaningful word of a text once, by its stem.
+function wordsOf(text) {
+  const found =
+    typeof text === "string"
+      ? text.toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) || []
+      : [];
+  return new Map(found.filter((w) => !common.has(w)).map((w) => [stem(w), w]));
 }
 
 function createMemory({ store, disabled = () => false } = {}) {
@@ -122,21 +150,41 @@ function createMemory({ store, disabled = () => false } = {}) {
   // What the person sees and exports: every note, private ones too.
   const list = () => store.list("notes");
 
-  function retrieve({ app, words, limit } = {}) {
+  // At most 5 notes that fit, best first and the same every time: by the
+  // words of the request, the two messages `before` it in a chat (half) and
+  // the program in front. A word few notes have counts more.
+  function retrieve({ app, words, before, limit } = {}) {
     if (off()) return [];
     let count = LIMITS.retrieved;
     if (Number.isSafeInteger(limit)) count = Math.min(limit, LIMITS.retrieved);
     if (count <= 0) return [];
-    const want = new Set(wordsOf(words, LIMITS.queryWords));
+    const want = wordsOf(words);
+    const earlier = wordsOf(
+      Array.isArray(before) ? before.slice(-2).join("\n") : "",
+    );
     const here = typeof app === "string" ? app.toLowerCase() : "";
-    const scored = [];
-    for (const n of store.list("notes")) {
-      if (n.private === true) continue;
-      let score = 0;
-      if (here && n.app === here) score += 3;
-      for (const w of wordsOf(n.note)) if (want.has(w)) score += 1;
-      if (score > 0) scored.push({ n, score });
+    const notes = store
+      .list("notes")
+      .filter((n) => n.private !== true)
+      .map((n) => ({ n, words: wordsOf(n.note), score: 0 }));
+    const uses = new Map();
+    for (const { words: own } of notes)
+      for (const key of own.keys()) uses.set(key, (uses.get(key) ?? 0) + 1);
+    for (const each of notes) {
+      if (here && each.n.app === here) each.score += 3;
+      for (const [key, word] of each.words) {
+        // "Fortnite" is in FortniteClient-Win64-Shipping.exe.
+        const fits =
+          want.has(key) ||
+          (word.length >= 5 && !technical.has(key) && here.includes(word))
+            ? 1
+            : earlier.has(key)
+              ? 0.5
+              : 0;
+        each.score += fits * (0.5 + 1 / uses.get(key));
+      }
     }
+    const scored = notes.filter(({ score }) => score > 0);
     scored.sort(
       (a, b) =>
         b.score - a.score ||
@@ -147,11 +195,25 @@ function createMemory({ store, disabled = () => false } = {}) {
     let chars = 0;
     for (const { n } of scored) {
       if (out.length >= count) break;
-      if (chars + n.note.length > LIMITS.retrievedChars) break;
+      if (chars + n.note.length > LIMITS.retrievedChars) continue;
       chars += n.note.length;
       out.push(Object.freeze({ note: n.note, kind: n.kind, app: n.app || "" }));
     }
     return out;
+  }
+
+  // ---- About me: one paragraph in the store ----
+  const aboutMe = () => store.list("about")[0]?.about ?? "";
+
+  // The whole paragraph, or "" to clear it. The store checks it like a note.
+  function setAbout(about, options) {
+    if (!isOwner(options)) return refuse;
+    if (off()) return gone;
+    if (about === "") return store.clear("about");
+    const [old] = store.list("about");
+    return old
+      ? store.update("about", old.id, { about })
+      : store.add("about", { about });
   }
 
   // Exactly the stored notes, nothing from another collection.
@@ -162,7 +224,18 @@ function createMemory({ store, disabled = () => false } = {}) {
     return store.clear("notes");
   }
 
-  return { working, add, update, remove, list, retrieve, exportNotes, forget };
+  return {
+    working,
+    add,
+    update,
+    remove,
+    list,
+    retrieve,
+    aboutMe,
+    setAbout,
+    exportNotes,
+    forget,
+  };
 }
 
-module.exports = { createMemory, LIMITS, wordsOf };
+module.exports = { createMemory, LIMITS };

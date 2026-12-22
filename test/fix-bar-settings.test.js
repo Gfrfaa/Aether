@@ -334,7 +334,10 @@ test("Stored data shows each note, names all it deletes and says what can go to 
   });
   store.add("notes", { note: "I use metric units", kind: "preference" });
   await data.call("clear", "all");
-  assert.match(asked[0].details, /^1 entry in .*modes.*notes and skills\./);
+  assert.match(
+    asked[0].details,
+    /^1 entry in .*modes.*notes, About me and skills\./,
+  );
   store.add("notes", { note: "Mine", kind: "preference", private: true });
   await data.call("clear", "all");
   assert.match(asked[1].details, /^2 entries in /);
@@ -347,7 +350,10 @@ test("Stored data shows each note, names all it deletes and says what can go to 
     bridges: { store: async (act) => data.call(act) },
   });
   await page.open("data");
-  assert.match(page.text(), /can go to Claude.*your notes, except private/);
+  assert.match(
+    page.text(),
+    /can go to Claude: About me, your notes that fit a request, except private/,
+  );
   assert.doesNotMatch(page.text(), /never sent anywhere|typed text/);
 });
 

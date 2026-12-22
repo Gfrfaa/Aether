@@ -29,9 +29,9 @@ const storeActs = ["summary", "list", "delete", "clear", "export"];
 // one channel. Adding opens the folder picker in main, so no path is sent.
 const skillActs = ["list", "view", "add", "enable", "disable", "remove"];
 const mcpActs = ["list", "on", "off", "remove"];
-// My notes (M2, app/notes.js): six acts, a note's id and one value. Delete
+// My notes (M2, app/notes.js): seven acts, a note's id and one value. Delete
 // and export are the store's acts above, which ask first.
-const noteActs = ["list", "add", "edit", "private", "on", "off"];
+const noteActs = ["list", "add", "edit", "private", "about", "on", "off"];
 const noteId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const noteText = (value) => typeof value === "string" && value.length <= 400;
 contextBridge.exposeInMainWorld("sky", {
@@ -64,6 +64,11 @@ contextBridge.exposeInMainWorld("sky", {
     }
     if (act === "add") {
       if (id === undefined && noteText(value))
+        return ipc.invoke("notes", act, undefined, value);
+      return;
+    }
+    if (act === "about") {
+      if (id === undefined && typeof value === "string" && value.length <= 1200)
         return ipc.invoke("notes", act, undefined, value);
       return;
     }

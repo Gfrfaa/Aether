@@ -77,7 +77,7 @@ test("only whole typed forms are notes commands", () => {
     assert.equal(noteCommand(text), null, String(text));
   assert.deepEqual(
     [...noteActs],
-    ["list", "add", "edit", "private", "on", "off"],
+    ["list", "add", "edit", "private", "about", "on", "off"],
   );
 });
 
@@ -153,7 +153,7 @@ test("notes off writes nothing and retrieves nothing; the list still shows", asy
   assert.match(said.at(-1), /1\. I like dark mode in notepad/);
   await notes.words(noteCommand("notes on"));
   assert.equal(isOff(), false);
-  assert.match(said.at(-1), /Claude sees up to 5 of your notes/);
+  assert.match(said.at(-1), /Claude gets About me and up to 5 notes that fit/);
 });
 
 test("a private note is listed for the person and never retrieved", async (t) => {

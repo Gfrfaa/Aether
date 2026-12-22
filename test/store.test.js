@@ -21,7 +21,7 @@ const journal = { tool: "volume.set", tier: 1, outcome: "done" };
 const task = { status: "done", startedAt: 5, tools: ["volume.set"], steps: 1 };
 const file = (dir) => path.join(dir, "store.json");
 
-test("the ten collections exist and start empty", () => {
+test("the collections exist and start empty", () => {
   const store = open(folder());
   assert.deepEqual(store.names, [
     "tasks",
@@ -34,6 +34,7 @@ test("the ten collections exist and start empty", () => {
     "modes",
     "modeOn",
     "notes",
+    "about",
     "skills",
   ]);
   for (const n of store.names) assert.deepEqual(store.list(n), []);

@@ -444,9 +444,9 @@ test("the Settings page reaches skills only with its six acts and an id", () => 
   ]);
 });
 
-// My notes (M2): six acts, an id and one value on one channel. Nothing
+// My notes (M2): seven acts, an id and one value on one channel. Nothing
 // here deletes or exports a note: that is the store channel's.
-test("the Settings page reaches notes only with its six acts", () => {
+test("the Settings page reaches notes only with its seven acts", () => {
   const { sky, calls: sent } = preload();
   assert.equal(typeof sky.notes, "function");
   const id = "0f8fad5b-d9cb-469f-a165-70867728950e";
@@ -455,6 +455,9 @@ test("the Settings page reaches notes only with its six acts", () => {
   sky.notes("add", id, "text");
   sky.notes("add", undefined, { note: "x" });
   sky.notes("add", undefined, "x".repeat(401));
+  sky.notes("about", id, "text");
+  sky.notes("about", undefined, "x".repeat(1201));
+  sky.notes("about", undefined, { about: "x" });
   sky.notes("edit", "../x", "text");
   sky.notes("private", id, "yes");
   sky.notes("list", undefined, "extra");
@@ -466,6 +469,7 @@ test("the Settings page reaches notes only with its six acts", () => {
   sky.notes("add", undefined, "I use metric units");
   sky.notes("edit", id, "I use metric units, always");
   sky.notes("private", id, true);
+  sky.notes("about", undefined, "I make Roblox games.");
   assert.deepEqual(sent, [
     ["invoke", "notes", "list", undefined, undefined],
     ["invoke", "notes", "on", undefined, undefined],
@@ -473,6 +477,7 @@ test("the Settings page reaches notes only with its six acts", () => {
     ["invoke", "notes", "add", undefined, "I use metric units"],
     ["invoke", "notes", "edit", id, "I use metric units, always"],
     ["invoke", "notes", "private", id, true],
+    ["invoke", "notes", "about", undefined, "I make Roblox games."],
   ]);
 });
 

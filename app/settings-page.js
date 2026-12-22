@@ -8,17 +8,23 @@ function fail(error) {
 
 function keepEditing() {
   const area = $("settings").querySelector("textarea");
-  if (!area || area.value === prefs.preferences) return false;
+  // Instructions, or About me on the My notes page.
+  const saved = () => area.saved ?? prefs.preferences;
+  if (!area || area.value === saved()) return false;
   if (!$("settings").querySelector(".unsaved")) {
     const message = h(
       "p.unsaved",
       { role: "alert" },
-      tr("Save or discard your changes first."),
+      tr(
+        area.disabled
+          ? "Turn notes on to save this, or discard it."
+          : "Save or discard your changes first.",
+      ),
     );
-    $("settings").append(message);
-    area.oninput = () => {
-      if (area.value === prefs.preferences) message.remove();
-    };
+    area.after(message);
+    area.addEventListener("input", () => {
+      if (area.value === saved()) message.remove();
+    });
   }
   area.focus();
   return true;

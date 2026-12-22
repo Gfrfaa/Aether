@@ -443,3 +443,12 @@ PRODUCT.md SET-11, SORT-2, MEMORY-11 and SEARCH-12, DECISIONS D30. Restart Aethe
 | #   | Check | Pass when |
 | --- | ----- | --------- |
 | 122 | Click the bar’s Settings button once. Put another app in front, then click a row of the Settings window behind it. In Settings, press **Test everything** under Permissions, Access. Type `look up which Marvel Rivals hero is best for beginners` three times and note the seconds. Ask Claude for a paragraph about photosynthesis, then `make it 100 words`, then `now type it in notepad`. Type `remember my dog is called Leo`, then ask `what is the time in London`. Open Set up | Settings opens on the first click and nothing covers its title. The row opens on the first click. “Everything works.” stays. The search is clearly faster than 27 seconds and as good as before. Notepad gets a text about photosynthesis. Claude doesn’t mention the dog. Set up says that Claude Code was found |
+
+## About me and the choice of notes (rows 160 and 161)
+
+PRODUCT.md MEMORY-6, MEMORY-8, MEMORY-10 and MEMORY-11, DECISIONS D60. Restart Aether first. Row 161 uses a little of your Claude plan.
+
+| #   | Check | Pass when |
+| --- | ----- | --------- |
+| 160 | Open Settings → **Privacy and data → My notes**. Write `I make Roblox games in Luau. Explain things simply.` in **About me**, press the back arrow, then **Save**. Restart Aether and open the page again. Add ` my key is sk-ant-abcdefghijk` (made up), press **Save**, then **Discard**. Type something more, turn **Use my notes** off, press the back arrow, then **Discard**, and turn it on again. Try the page with Tab only and with the text size of Windows at 125% | The back arrow stays on the page and says to save or discard first. The text is still there after the restart, and the count is right. The made-up key is refused, never shown in the message, and your text stays in the field until **Discard**. Off, both lines say that Claude gets no About me, the field is dimmed and can’t be changed, and the back arrow says to turn notes on or discard. Nothing is cut off |
+| 161 | With About me from row 160, ask Claude `what is a raycast?`. Type `remember I play Fortnite with a controller`, put Fortnite in front and ask `which settings should I change?`. Then ask `what is the capital of Japan?`. Type `notes off` and ask the first question again, then `notes on` | The first answer is simple and fits Roblox and Luau. The second one knows Fortnite and the controller. The third doesn’t mention either. With notes off, the answer doesn’t know about Roblox |

@@ -44,6 +44,9 @@ async function load(initial, shortcut, store, skills, notes, mcp, more) {
     replaceChildren(...nodes) {
       this.children = nodes;
     },
+    after(...nodes) {
+      root.append(...nodes);
+    },
     querySelector(selector) {
       if (selector.includes("[role=heading]")) return this.children[0];
       return this.children.find(
@@ -621,15 +624,12 @@ test("My notes lists, adds, marks private, turns off and removes through main", 
   await tick();
   assert.match(text(root), /My notes/);
   assert.match(text(root), /1 note\b/);
-  assert.match(
-    text(root),
-    /Claude sees up to 5 of your notes with each request/,
-  );
+  assert.match(text(root), /Claude gets About me and up to 5 notes that fit/);
   calls.length = 0;
   run("go('notes')");
   await tick();
   assert.match(text(root), /I use metric units/);
-  assert.match(text(root), /Claude can see it/);
+  assert.match(text(root), /You wrote this/);
   const field = find(root, (n) => n.tag === "input");
   field.value = "Keep emails short";
   find(root, (n) => n.tag === "button" && text(n) === "Add").onclick();
@@ -652,7 +652,7 @@ test("My notes lists, adds, marks private, turns off and removes through main", 
   find(root, (n) => n.role === "switch").onclick();
   await tick();
   await tick();
-  assert.match(text(root), /Notes are off\. Claude sees none of them/);
+  assert.match(text(root), /Off\. Claude gets no notes and no About me\./);
   assert.deepEqual(
     calls
       .filter(([name]) => name === "notes" || name === "store")

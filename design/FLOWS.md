@@ -321,7 +321,10 @@ The menu shows only what works now. While Aether is busy, **Stop** is first: `me
 flowchart LR
   set-home --> set-search --> set-none
   set-home --> set-privacy --> settings-data
-  set-privacy --> settings-notes
+  set-privacy --> set-notes-about --> settings-note
+  set-notes-about --> set-notes-about-end
+  set-notes-about --> set-notes-about-edit
+  set-notes-about --> set-notes-about-off
   set-home --> settings-ai-claude
   set-home --> set-keys --> settings-skills
   set-keys --> settings-shortcut
@@ -391,7 +394,7 @@ Settings in the bar has the same groups and pages. It opens one page at a time. 
 | Stored data | Windows Settings window only. Each collection Aether keeps with its count, **Export everything** and **Delete everything**. With nothing kept, every count says so | `settings-data`, `settings-data-empty` |
 | One collection | Its newest 100 entries in Aether’s own words, **Delete** on each row, **Export** and **Delete all**. Device changes have no **Delete** per row: they go all together | `settings-data-list`, `settings-data-journal` |
 | Skills | Windows Settings window only. Each skill the person added, with its version, on or off and how many tools, and **Add a skill…**, which opens Windows’s folder picker. With none, one line says what a skill is | `settings-skills`, `settings-skills-empty` |
-| My notes | Windows Settings window only. **Use my notes** (on or off), every note the person wrote, private ones marked, a field and **Add**, the rule that Claude sees up to 5 of them with each request, **Export…** and **Delete all**. With none, one line says what a note is and that only the person can add one. Off, it says Claude sees none and nothing new is saved; the list stays. A list that can’t be read says so | `settings-notes`, `settings-notes-empty`, `settings-notes-off`, `settings-notes-error` |
+| My notes | Windows Settings window only. **About me**, one paragraph with its count of 600 characters, then **Use my notes** (on or off), a field and **Add**, every note the person wrote, private ones marked, **Export…** and **Delete all…**. Claude gets About me and up to 5 notes that fit. With none, one line says what a note is and that only the person can add one. Off, it says Claude gets no notes and no About me; both stay on the page and can’t be changed. A list that can’t be read says so | `set-notes-about`, `set-notes-about-end`, `set-notes-about-off`, `settings-notes`, `settings-notes-empty`, `settings-notes-off`, `settings-notes-error` |
 | One note | Its words to change, **Private**, **Save** and **Remove** | `settings-note` |
 | One skill | **On**, what it can do (each tool with its tier), the apps and MCP servers it names, its words for Claude, its steps and **Remove**. A skill whose file changed since it was approved is off and says so | `settings-skill`, `settings-skill-changed` |
 
@@ -406,9 +409,11 @@ Settings in the bar has the same groups and pages. It opens one page at a time. 
 | --- | --- | --- |
 | **Add** or **Save** with plain words of up to 200 characters | Keeps it and says back exactly what was kept | `settings-notes` |
 | A note shaped like a password, key or token, more than one line or more than 200 characters | Says why and keeps nothing. The value isn’t repeated | `settings-notes-refused` |
-| **Remove** or **Delete all** | Asks in the approval window first, as Stored data does; **Keep it**, Stop or silence keeps them | `ask-data-delete`, `ask-data-delete-all` |
+| About me changed | **Discard** and **Save** appear under it. Back, Escape and closing the window wait for one of them and say so. With notes off the field and **Save** are off, and it says “Turn notes on to save this, or discard it.” | `set-notes-about-edit` |
+| **Save** under About me | Keeps up to 600 characters as one paragraph and says “Saved.” Saved empty, it is gone. A known key shape is refused, and the text stays in the field to correct | `set-notes-about`, `settings-notes-refused` |
+| **Remove** or **Delete all…** | Asks in the approval window first, as Stored data does. About me stays; **Keep it**, Stop or silence keeps them | `ask-data-delete`, `ask-data-delete-all` |
 | **Export…** | Windows’s own save dialog picks the file; only the notes are written | `settings-data-export` |
-| **Use my notes** off | Claude sees none; nothing is added or changed until it is on again | `settings-notes-off` |
+| **Use my notes** off | Claude gets no notes and no About me; nothing is added or changed until it is on again | `set-notes-about-off`, `settings-notes-off` |
 | Aether is working | Remove and Delete all delete nothing and say to try again when it’s done | |
 
 | Answer on Set up | Then | Screen |

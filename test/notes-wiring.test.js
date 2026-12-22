@@ -78,6 +78,8 @@ test("only the bar's typed command handler writes; heard words are told to type"
   // The reader goes to the Claude client only.
   assert.match(main, /notes: notesFor,/);
   assert.equal(main.split("notesFor").length, 3);
+  // About me too, and nothing else in main reads it.
+  assert.equal(main.split("notesWired().aboutMe()").length, 2);
 });
 
 test("delete and export of a note use the Stored data path", () => {
@@ -89,6 +91,6 @@ test("delete and export of a note use the Stored data path", () => {
   const preload = read("app", "settings-preload.js");
   assert.match(
     preload,
-    /const noteActs = \["list", "add", "edit", "private", "on", "off"\]/,
+    /const noteActs = \["list", "add", "edit", "private", "about", "on", "off"\]/,
   );
 });

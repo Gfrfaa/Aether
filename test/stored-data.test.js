@@ -256,7 +256,7 @@ test("delete all asks with the count, and an empty collection asks nothing", asy
   // Final review 1, finding 10: the question names everything it deletes.
   assert.match(
     asked.at(-1).details,
-    /task history, schedules, saved procedures and their earlier versions, playbooks, modes, device changes, suggestions, notes and skills\./,
+    /task history, schedules, saved procedures and their earlier versions, playbooks, modes, device changes, suggestions, notes, About me and skills\./,
   );
 });
 

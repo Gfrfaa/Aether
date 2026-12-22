@@ -2280,7 +2280,7 @@ ipcMain.handle("store", async (event, act, collection, id) => {
   return storedDataOf().call(act, collection, id);
 });
 // My notes (M2, app/notes.js): the Settings window's own top frame only,
-// with six acts. Nothing here deletes or exports: that is "store" above.
+// with seven acts. Nothing here deletes or exports: that is "store" above.
 ipcMain.handle("notes", async (event, act, id, value) => {
   if (!settingsWindow.owns(event)) throw Error("Unknown window.");
   if (!noteActs.includes(act)) throw Error("Unknown act.");
@@ -5493,6 +5493,7 @@ function connect() {
           skills: skillsFor,
           // And the person's own notes that fit it (M2).
           notes: notesFor,
+          about: () => book(() => notesWired().aboutMe()) ?? "",
           // D29: the person's effort mode.
           brainTier: config.brainTier,
           // D30: whether a search may start: from the person's own words

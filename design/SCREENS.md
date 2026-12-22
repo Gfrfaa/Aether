@@ -2,14 +2,14 @@
 
 # Every screen
 
-270 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+274 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
 - [Permissions](#permissions) (5)
 - [Practice](#practice) (5)
 - [The bar](#the-bar) (12)
-- [The refresh](#the-refresh) (23)
+- [The refresh](#the-refresh) (27)
 - [The Windows pill](#the-windows-pill) (75)
 - [Asking first](#asking-first) (39)
 - [On screen marks](#on-screen-marks) (4)
@@ -444,6 +444,30 @@
 `set-keys` · Windows · The keys that stop everything are written here, as they are registered now. They are a line to read, not a button.
 
 <img src="screens/set-keys.jpg" width="500" alt="Shortcuts and skills" />
+
+### My notes, with About me
+
+`set-notes-about` · Windows · One place for all of it: the text you wrote about yourself, the switch and every note.
+
+<img src="screens/set-notes-about.jpg" width="500" alt="My notes, with About me" />
+
+### My notes, further down
+
+`set-notes-about-end` · Windows · The same page scrolled to the end: private notes, Export and Delete all are still there.
+
+<img src="screens/set-notes-about-end.jpg" width="500" alt="My notes, further down" />
+
+### My notes, About me changed
+
+`set-notes-about-edit` · Windows · Discard and Save show only while something isn’t saved. Back and closing wait for one of them.
+
+<img src="screens/set-notes-about-edit.jpg" width="500" alt="My notes, About me changed" />
+
+### My notes, switched off
+
+`set-notes-about-off` · Windows · Your words stay on this PC, and the lines say what Claude no longer gets.
+
+<img src="screens/set-notes-about-off.jpg" width="500" alt="My notes, switched off" />
 
 ## The Windows pill
 
@@ -1403,7 +1427,7 @@
 
 ### My notes
 
-`settings-notes` · Windows · The person’s own notes, each marked if private, the switch, a field to add one, and the plain rule: Claude sees up to 5 with each request.
+`settings-notes` · Windows · About me, the switch, a field to add a note and the person’s own notes, each marked if private. Claude gets About me and up to 5 notes that fit.
 
 <img src="screens/settings-notes.jpg" width="500" alt="My notes" />
 
@@ -1415,7 +1439,7 @@
 
 ### My notes: turned off
 
-`settings-notes-off` · Windows · Off, Claude sees none and nothing new is saved. The list stays, to see, export and delete.
+`settings-notes-off` · Windows · Off, Claude gets no notes and no About me, and nothing new is saved. The list stays, to see, export and delete.
 
 <img src="screens/settings-notes-off.jpg" width="500" alt="My notes: turned off" />
 

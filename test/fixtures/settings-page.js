@@ -79,6 +79,11 @@ function loadSettings({ prefs = {}, answer = () => {}, bridges = {} } = {}) {
       this.children = [];
       this.append(...nodes);
     }
+    after(node) {
+      node.parent = this.parent;
+      const at = this.parent.children.indexOf(this) + 1;
+      this.parent.children.splice(at, 0, node);
+    }
     remove() {
       this.parent.children = this.parent.children.filter((c) => c !== this);
       this.parent = null;
