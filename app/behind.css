@@ -1,0 +1,113 @@
+/*
+ * Real liquid glass for the open bar on Windows (DESIGN.md, Liquid glass).
+ * app/behind-page.js adds .real and .behind only while it has a picture of what
+ * is behind the bar. Without them the smoked glass of glass.css shows.
+ */
+.behind {
+  /* The bar's own children fade in as it opens. This must not. */
+  animation: none !important;
+  border-radius: inherit;
+  display: none;
+  inset: calc(-1 * var(--band));
+  overflow: hidden;
+  pointer-events: none;
+  position: absolute;
+  z-index: -3;
+}
+/* .behind stays in a card whose answer was closed. It doesn't hold it open. */
+.windows #card:not(:has(> section:not([hidden]))) {
+  display: none;
+}
+@media not ((prefers-reduced-transparency: reduce) or (prefers-contrast: more) or
+    (forced-colors: active)) {
+  .glass.real {
+    --blur: var(--glass-behind-blur);
+    --color-text-2: var(--color-glass-text-2);
+    --color-text-3: var(--color-glass-text-2);
+    --glass-lit: 1px;
+    background: none;
+    box-shadow: none;
+  }
+  #card.real {
+    --blur: var(--glass-behind-blur-card);
+  }
+  .real > .behind {
+    display: block;
+  }
+  .behind > * {
+    border-radius: inherit;
+    display: block;
+    height: 100%;
+    inset: 0;
+    position: absolute;
+    width: 100%;
+  }
+  /* The picture is blurred and bent where it is drawn (behind-page.js). A filter
+     or a mask here would be worked out again at every frame of the thinking
+     light and the ring. */
+
+  /* As dark as the words need, from 9 px inside. At the edge it is thinner: one
+     part covers everything, the core lies over the middle. */
+  .behind .tint {
+    --dark: var(--tint);
+    background: var(--color-glass-tint);
+    opacity: calc(0.62 * var(--dark));
+  }
+  .behind .core {
+    /* Twice, so its soft edge meets the solid part without a line. */
+    box-shadow:
+      0 0 6px 3px var(--color-glass-tint),
+      0 0 6px 3px var(--color-glass-tint);
+    height: calc(100% - 18px);
+    inset: 9px;
+    opacity: calc(0.38 * var(--dark) / (1 - 0.62 * var(--dark)));
+    width: calc(100% - 18px);
+  }
+  /* A faint white lift, on dark glass only. */
+  .behind .lift {
+    background: linear-gradient(
+      var(--color-glass-sheen),
+      transparent 60%,
+      var(--color-glass-sheen)
+    );
+    opacity: clamp(0, (0.7 - var(--tint)) / 0.15, 1);
+  }
+  .glass.real::before {
+    background: linear-gradient(
+      135deg,
+      var(--color-glass-lit),
+      var(--color-glass-edge) 24%,
+      var(--color-glass-edge) 76%,
+      var(--color-glass-lit)
+    );
+  }
+  .glass.real[data-lit]::before {
+    background:
+      radial-gradient(
+        90px 60px at var(--lg-x, 18%) var(--lg-y, 0%),
+        var(--color-glass-lit),
+        transparent 72%
+      ),
+      linear-gradient(
+        135deg,
+        var(--color-glass-lit),
+        var(--color-glass-edge) 24%,
+        var(--color-glass-edge) 76%,
+        var(--color-glass-lit)
+      );
+  }
+  .glass.real::after {
+    display: none;
+  }
+  /* What lies between the tint and the words takes contrast from them. */
+  .real .shim {
+    opacity: 0.5;
+  }
+  .glass.real[data-state="error"] .tint {
+    --dark: calc(var(--tint) + 0.08);
+  }
+  .glass.real[data-state="error"] .lift {
+    background: var(--color-glass-error);
+    opacity: 1;
+  }
+}

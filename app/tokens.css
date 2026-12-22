@@ -37,6 +37,8 @@
   --color-glass-band-a: #9a83ff8c;
   --color-glass-band-b: #3fcfcb80;
   --color-glass-hair: #0b0d18a6;
+  --color-glass-tint: #121022;
+  --color-glass-text-2: #e9e6f7;
   --color-orb-top: #8f88b54d;
   --color-frost-top: #1f2038a6;
   --color-frost-bottom: #0e111bb3;
@@ -93,6 +95,10 @@
   --glass-lit: 1.5px;
   --glass-frost-blur: 40px;
   --glass-frost-bright: 0.75;
+  --glass-behind-blur: 7px;
+  --glass-behind-blur-card: 12px;
+  --glass-behind-saturate: 1.6;
+  --glass-behind-bezel: 14px;
   --glass-hair: 1px;
   --glass-band: 4px;
   --glass-orb: 36px;

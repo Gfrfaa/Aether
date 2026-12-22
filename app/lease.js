@@ -29,6 +29,7 @@ const inputMethods = Object.freeze([
 const readMethods = Object.freeze([
   "activates",
   "active",
+  "bareDesktop",
   "clicks",
   "enterHeld",
   "escapeHeld",
@@ -42,11 +43,13 @@ const readMethods = Object.freeze([
   "passing",
   "pressing",
   "primaryScreen",
+  "strip",
   "strokes",
   "typing",
   "waitForApprovalRelease",
   "waitForEnterRelease",
   "watchFullScreen",
+  "windowBounds",
 ]);
 // The Linux drivers' session helpers (GNOME's portal, Hyprland, app
 // launching). Some of them act on the desktop without the lease; Aether is

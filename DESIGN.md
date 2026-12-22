@@ -56,16 +56,31 @@ Build every surface in this order. Names are in [tokens.json](design/tokens.json
 | Edge | A 1 px line between the body and the band, with a faint warm and cool fringe on opposite edges | `glass-edge`, `glass-chroma-a`, `glass-chroma-b` |
 | Sheen | A faint lift across the upper half. No outer shadow: the window ends where the glass does | `glass-sheen` |
 | Specular | A soft highlight that rests at the top left and follows the pointer | `glass-spec` |
+| Behind | Only the open bar on Windows and the card with an answer, and only while Aether may look ([real glass](#real-glass-behind-the-open-bar)). A copy of what is behind, blurred and with stronger colours; a second copy bent at the edge; a tint over both, as dark as the words need. It takes the place of the body, the band and the sheen, and the rim gets thinner | `glass-tint`, `glass-text-2`, `glass-behind-blur`, `glass-behind-blur-card`, `glass-behind-saturate`, `glass-behind-bezel` |
 | Lens | A bezel that bends the content **inside the window** by Snell’s law: the level wave, switch thumbs, slider knobs and the selected segment | `glass-bezel`, `glass-refraction`, `glass-curvature`, `glass-chroma`, `glass-specular` |
 
 ### What glass cannot do
 
-A filter bends only what its own window draws. A transparent Electron window **cannot refract the desktop behind it**, and Aether never captures the desktop to fake it. So:
+A filter bends only what its own window draws. A transparent Electron window **cannot refract the desktop behind it**. Aether may read what is behind a window to draw it into the glass **only for the open bar on Windows**, within the limits below ([D40](DECISIONS.md)). Nothing else may. So:
 
-- The orb, the pill, the sheets and the question show tint, band, rim and light. They do not blur or bend the desktop. Do not promise or draw either.
+- The orb, the working strip, the question and Settings show tint, band, rim and light. They do not blur or bend the desktop. Do not promise or draw either. The same goes for the open bar whenever Aether may not look.
 - Real refraction is used where the content is ours: the listening and speaking wave bends at the pill’s rim, and thumbs bend the track under them.
 - Windows acrylic fills a whole window rectangle with Windows’ own 8 DIP corners. It cannot be shaped into a capsule. So only the Settings window asks for `backgroundMaterial: "acrylic"`, and it keeps today’s solid surface elsewhere. How bright the real blur is has not been measured: check it over a white window.
 - Chromium supports `backdrop-filter: url(#filter)` with `feDisplacementMap`. Safari and Firefox do not matter here.
+
+### Real glass behind the open bar
+
+The owner asked for real glass on 2026-12-22. These limits are part of the look, not a detail of the code ([PRODUCT](PRODUCT.md#real-glass) GLASS-1 to GLASS-9):
+
+- **Only the bar’s own rectangle, only while it is open.** The picture stays in this laptop’s memory. It is never saved, logged or sent, to Claude or anywhere else.
+- **Never at rest**, in a game, in full screen, on the lock screen, in gaming mode, or with an app to leave alone in front.
+- **Questions stay solid.** That includes “Did Aether hear you right?”, whose card hangs under the bar.
+- **The words decide how dark it is.** At least 7 to 1 for the main words and 4.5 to 1 for smaller ones, over anything. White gives a smoky grey, dark windows the clearest glass. Yellow looks olive. Don’t lighten it for looks.
+- **Every failure ends in the smoked glass**, never in a gap or an error. Draw and test both.
+- **It bends about 13 px at the edge and only blurs in the middle.** A stronger bend turns letters upside down.
+- No shadow: the window still ends where the glass does.
+
+See `real-open`, `real-answer`, `real-dark`; `orb-open` and `orb-answer` are the smoked glass it falls back to.
 
 ### How glass reacts
 
@@ -83,9 +98,12 @@ A filter bends only what its own window draws. A transparent Electron window **c
 
 One frame loop serves all springs. It runs only while something moves, at 60 frames per second at most, and stops when the window is hidden. The orb at rest has no timer and no animation, so it costs no processor time. Animate only transform, opacity and the `scale` and `translate` properties. Never animate blur, filters or layout.
 
+The one exception is the [real glass](#real-glass-behind-the-open-bar) of the open bar. It works out its blur and its bend once for each new picture of what is behind it and keeps them as a finished picture: 30 times a second at most, 15 with an answer open or on battery, and not at all while nothing changes, also while the ring turns and the light crosses. Never put a CSS filter or a mask on it: those are worked out again whenever anything in the bar moves. Its tint gets darker at once. It gets lighter only when nothing has needed the dark for a second, then in steps, never with a transition, so a blinking cursor or a page that scrolls doesn’t make it pulse.
+
 ### When glass steps back
 
 - **Reduced motion** (Windows animations off): static glass. The orb becomes the pill at once and the quarter arc stands still. No springs, no ring, no swings, no shimmer. The wave shows the level as a still shape and the tint still marks an error.
+- **Aether may not look, or Windows won’t say:** the open bar has the smoked glass, at once.
 - **Transparency off, more contrast or forced colors:** a solid `smoke-solid` surface with a 1 px outline. No blur, band, rim, light or lens.
 - **Light and dark desktops:** the tint is dark enough on both. Check white, black and a busy picture, and keep text at 4.5 to 1 (7 to 1 for the main text) over all three.
 - **Keyboard:** focus needs no hover. Press feedback also plays for Enter and Space, at least 120 ms.

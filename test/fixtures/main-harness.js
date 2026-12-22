@@ -76,6 +76,8 @@ for (const name of ["spawnSync", "execSync", "execFileSync"]) {
 //   changer   the fake change helper (app/controls/device-change.js
 //             createChanger()): read, change and close; by default every
 //             answer is null, so nothing on the computer changes
+//   theme     Electron's nativeTheme, for the glass of the open bar
+//   power     Electron's powerMonitor
 //   save      answers Electron's save dialog: (options) => { canceled,
 //             filePath }; by default the person cancels it
 function loadMain(
@@ -107,6 +109,8 @@ function loadMain(
       close() {},
     },
     save = async () => ({ canceled: true }),
+    theme,
+    power,
     // Escape counts as already registered, unless a test wants to press it.
     escape = false,
     // D19 look-ahead drafts are an extra Claude request per batch. Tests
@@ -222,6 +226,8 @@ function loadMain(
   });
   stub("electron", {
     ipcMain,
+    nativeTheme: theme,
+    powerMonitor: power,
     dialog: { showSaveDialog: async (_window, options) => save(options) },
     desktopCapturer: { getSources: () => sources() },
     nativeImage: {
@@ -513,6 +519,8 @@ function loadMain(
       " setWorking: (strip) => (working = strip)," +
       // D31: the resting orb, made the way the app makes it on Windows.
       " useOrb: () => (orb = makeOrb())," +
+      // D40: the glass of the open bar, the same way.
+      " useGlass: () => ((behind = makeBehind()), protectBar(), behind)," +
       " setHotkey: (value) => (hotkey = value)," +
       " setShortcut: (value) => (shortcut = value)," +
       " setVerify: (fn) => (verifyStep = fn)," +

@@ -45,6 +45,8 @@
         --color-glass-band-a: #9a83ff8c;
         --color-glass-band-b: #3fcfcb80;
         --color-glass-hair: #0b0d18a6;
+        --color-glass-tint: #121022;
+        --color-glass-text-2: #e9e6f7;
         --color-orb-top: #8f88b54d;
         --color-frost-top: #1f2038a6;
         --color-frost-bottom: #0e111bb3;
@@ -101,6 +103,10 @@
         --glass-lit: 1.5px;
         --glass-frost-blur: 40px;
         --glass-frost-bright: 0.75;
+        --glass-behind-blur: 7px;
+        --glass-behind-blur-card: 12px;
+        --glass-behind-saturate: 1.6;
+        --glass-behind-bezel: 14px;
         --glass-hair: 1px;
         --glass-band: 4px;
         --glass-orb: 36px;
@@ -892,6 +898,65 @@
       .pmenu.glass,
       .psheet.glass {
         position: relative;
+      }
+      /* real glass for the open bar (D40). In the app a copy of what is behind it is
+       drawn into it (app/behind-page.js). Here the page has the desktop, so a
+       backdrop filter stands in, and --tint is what the app would choose. */
+      #dock.pillhost .real.glass {
+        --color-text-2: var(--color-glass-text-2);
+        --color-text-3: var(--color-glass-text-2);
+        --glass-lit: 1px;
+        --blur: var(--glass-behind-blur);
+        background: none;
+        box-shadow: none;
+      }
+      #dock.pillhost .psheet.real {
+        --blur: var(--glass-behind-blur-card);
+      }
+      .real .behind {
+        position: absolute;
+        inset: calc(-1 * var(--glass-band));
+        border-radius: inherit;
+        overflow: hidden;
+        pointer-events: none;
+        z-index: -3;
+      }
+      .behind > * {
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        mask-size: 100% 100%;
+      }
+      .behind .bent {
+        --glass-bezel: var(--glass-behind-bezel);
+      }
+      .behind .blurred {
+        backdrop-filter: blur(var(--blur))
+          saturate(var(--glass-behind-saturate));
+      }
+      .behind .tint {
+        background: var(--color-glass-tint);
+        opacity: var(--tint);
+      }
+      .behind .lift {
+        background: linear-gradient(
+          var(--color-glass-sheen),
+          transparent 60%,
+          var(--color-glass-sheen)
+        );
+        opacity: clamp(0, (0.7 - var(--tint)) / 0.15, 1);
+      }
+      #dock.pillhost .real.glass::before {
+        background: linear-gradient(
+          135deg,
+          var(--color-glass-lit),
+          var(--color-glass-edge) 24%,
+          var(--color-glass-edge) 76%,
+          var(--color-glass-lit)
+        );
+      }
+      #dock.pillhost .real.glass::after {
+        display: none;
       }
       /* states: thinking shimmers inside, executing holds steady, errors tint and shake */
       .pill .shim {
@@ -5929,6 +5994,31 @@
           b.style.scale = "1.12";
         }
         if (o.squash) $(".pill").style.scale = o.squash;
+        if (o.real) $$("#dock .glass").forEach((el) => realGlass(el, o.real));
+      }
+      // The layers of app/behind-page.js. The bend lies under the blur here,
+      // because a backdrop filter also takes in the layers below it.
+      function realGlass(el, tint) {
+        el.classList.add("real");
+        el.insertAdjacentHTML(
+          "afterbegin",
+          `<i class="behind" style="--tint:${tint}"><i class="bent"></i><i class="blurred"></i><i class="tint"></i><i class="lift"></i></i>`,
+        );
+        const [bent, blurred, dark] = el.firstElementChild.children;
+        const step = (from, to, d) => {
+          const t = Math.max(0, Math.min(1, (d - from) / (to - from)));
+          return t * t * (3 - 2 * t);
+        };
+        const edge = (layer, strength) =>
+          (layer.style.maskImage = SkyGlass.rim(
+            layer.offsetWidth,
+            layer.offsetHeight,
+            parseFloat(getComputedStyle(layer).borderTopLeftRadius),
+            strength,
+          ));
+        SkyGlass.lens(bent, { behind: true, scale: -0.45 });
+        edge(blurred, (d) => step(6, 13, d));
+        edge(dark, (d) => 0.62 + 0.38 * step(1, 9, d));
       }
       const pstack = (...p) => `<div class="pstack">${p.join("")}</div>`;
       /* a settings row that is its own switch: one action, one Tab stop */
@@ -8339,6 +8429,48 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
               "Asking first, on a bright desktop",
               "Questions are solid, so nothing behind can be read through them.",
               () => pillScene("", { ...DAY, over: asksend() }),
+              "win",
+            ],
+            [
+              "real-open",
+              "Real glass, open",
+              "What is behind the open bar shows through it, blurred, and bends at the edge. The glass is as dark as white words need there. Behind an app to leave alone, in a game or in full screen it is the smoked glass of the other pictures.",
+              () => {
+                pillScene(pill("idle"), { ...NIGHT, bg: "busy", real: 0.66 });
+                $(".pill .t").classList.add("kf");
+              },
+              "win",
+            ],
+            [
+              "real-answer",
+              "Real glass, an answer on a white page",
+              "Over white the glass is darkest, a smoky grey. The card blurs more than the bar, because it has more words.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("idle", "Ask a follow-up"),
+                    psheet(
+                      "Your door",
+                      '<p>The door turns see-through, but players still <b>bump into it</b>. Add this line under the first Transparency:</p><div class="draft">door.CanCollide = false</div><p>Then set it back to true after the wait, or the door stays open.</p><p class="cap">Based on one picture of your screen, sent to Claude.</p>',
+                    ),
+                  ),
+                  { ...DAY, real: 0.76 },
+                ),
+              "win",
+            ],
+            [
+              "real-dark",
+              "Real glass on a dark desktop",
+              "Over dark windows the glass is clearest, with a faint white lift so its shape still shows.",
+              () =>
+                pillScene(
+                  pill("exec", "Opening Chrome", {
+                    step: "2 of 4",
+                    quick: true,
+                    w: 320,
+                  }),
+                  { ...NIGHT, real: 0.33 },
+                ),
               "win",
             ],
             [

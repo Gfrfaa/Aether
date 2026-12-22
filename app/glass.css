@@ -5,7 +5,8 @@
  * body. Round it runs a clear band, a transparent border, with a white rim and
  * a dark hairline, so the shape shows on black and on white. The window is
  * exactly the size of the surface, so there is no outer shadow: it would be
- * cut off. Nothing here blurs the desktop: a transparent window can't.
+ * cut off. Nothing here blurs the desktop: a transparent window can't. The open
+ * bar draws a copy of it instead (behind.css).
  */
 .glass {
   --a: var(--color-glass-body-top);

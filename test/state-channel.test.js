@@ -27,6 +27,7 @@ function preload(file) {
   vm.runInNewContext(
     fs.readFileSync(filename, "utf8"),
     {
+      Uint8Array,
       require(name) {
         assert.equal(name, "electron");
         return {
@@ -65,6 +66,41 @@ function received() {
   const deliver = (...args) => listeners[0][2]({ sender: {} }, ...args);
   return { got, raw, deliver, calls };
 }
+
+test("the strip behind the bar only comes in, whole or as null", () => {
+  const { exposed, calls } = preload("preload.js");
+  const got = [];
+  // The page gets a copy, as it does from Electron.
+  exposed.sky.on("behind", (value) => got.push(structuredClone(value)));
+  const [[, , deliver]] = calls.filter(
+    ([m, c]) => m === "on" && c === "behind",
+  );
+  const picture = () => ({
+    ...{ width: 3, height: 2 },
+    data: new Uint8Array(24).fill(77),
+  });
+  const strip = picture();
+  exposed.sky.send("behind", null);
+  exposed.sky.invoke("behind");
+  assert.equal(calls.length, 1, "nothing goes out on it");
+  deliver({}, null);
+  deliver({}, strip);
+  for (const wrong of [
+    undefined,
+    {},
+    { ...strip, width: 0 },
+    { ...strip, height: 2.5 },
+    { ...strip, width: 9000, height: 9000 },
+    { ...strip, data: new Uint8Array(23) },
+    { ...strip, data: "x".repeat(24) },
+  ])
+    deliver({}, wrong);
+  assert.deepEqual(got, [null, picture()]);
+  assert.ok(
+    strip.data.every((byte) => byte === 0),
+    "its own copy is blanked",
+  );
+});
 
 test("the bar receives a valid state, without the Electron event", () => {
   const { got, raw, deliver } = received();

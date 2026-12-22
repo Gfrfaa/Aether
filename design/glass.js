@@ -161,6 +161,29 @@
     return canvas.toDataURL("image/png");
   }
 
+  /**
+   * A mask by distance from the edge of a rounded rectangle: `strength(d)` is 0
+   * to 1 for a point `d` inside it. Drawn once for each size.
+   */
+  function rim(w, h, radius, strength) {
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(w * 2);
+    canvas.height = Math.round(h * 2);
+    const ctx = canvas.getContext("2d");
+    const img = ctx.createImageData(canvas.width, canvas.height);
+    const r = clamp(radius, 0, Math.min(w, h) / 2);
+    for (let j = 0; j < canvas.height; j++)
+      for (let i = 0; i < canvas.width; i++) {
+        const x = i / 2 + 0.25 - w / 2;
+        const y = j / 2 + 0.25 - h / 2;
+        const { d } = edge(x, y, w / 2, h / 2, r, 2);
+        img.data[(j * canvas.width + i) * 4 + 3] =
+          255 * strength(Math.max(0, -d));
+      }
+    ctx.putImageData(img, 0, 0);
+    return `url(${canvas.toDataURL("image/png")})`;
+  }
+
   /* ---------- the lens: an SVG filter drawn for one element's shape */
   const NS = "http://www.w3.org/2000/svg";
   let host;
@@ -436,6 +459,7 @@
     spring,
     busy,
     lens,
+    rim,
     light,
     press,
     morph,

@@ -2,14 +2,14 @@
 
 # Every screen
 
-269 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+272 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
 - [Permissions](#permissions) (5)
 - [Practice](#practice) (5)
 - [The bar](#the-bar) (12)
-- [The refresh](#the-refresh) (23)
+- [The refresh](#the-refresh) (26)
 - [The Windows pill](#the-windows-pill) (74)
 - [Asking first](#asking-first) (39)
 - [On screen marks](#on-screen-marks) (4)
@@ -390,6 +390,24 @@
 `orb-ask-bright` · Windows · Questions are solid, so nothing behind can be read through them.
 
 <img src="screens/orb-ask-bright.jpg" width="500" alt="Asking first, on a bright desktop" />
+
+### Real glass, open
+
+`real-open` · Windows · What is behind the open bar shows through it, blurred, and bends at the edge. The glass is as dark as white words need there. Behind an app to leave alone, in a game or in full screen it is the smoked glass of the other pictures.
+
+<img src="screens/real-open.jpg" width="500" alt="Real glass, open" />
+
+### Real glass, an answer on a white page
+
+`real-answer` · Windows · Over white the glass is darkest, a smoky grey. The card blurs more than the bar, because it has more words.
+
+<img src="screens/real-answer.jpg" width="500" alt="Real glass, an answer on a white page" />
+
+### Real glass on a dark desktop
+
+`real-dark` · Windows · Over dark windows the glass is clearest, with a faint white lift so its shape still shows.
+
+<img src="screens/real-dark.jpg" width="500" alt="Real glass on a dark desktop" />
 
 ### Solid surface
 

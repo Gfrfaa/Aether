@@ -98,6 +98,20 @@ function sayShape(value) {
     return null;
   return { id, text };
 }
+// The strip of screen behind the open bar (app/behind-page.js), on "behind".
+// Receive only: 4 bytes a pixel, or null for the smoked glass.
+const maxSide = 8192;
+function stripShape(value) {
+  if (value === null) return true;
+  const { width, height, data } = value ?? {};
+  const side = (n) => Number.isSafeInteger(n) && n > 0 && n <= maxSide;
+  return (
+    side(width) &&
+    side(height) &&
+    data instanceof Uint8Array &&
+    data.length === width * height * 4
+  );
+}
 // The bar's report that speech began, ended or was interrupted by the person
 // speaking over it, on "spoke": only a request number and one of three words.
 // "interrupted" may add how many milliseconds it took to notice (0 to 10,000),
@@ -177,6 +191,13 @@ contextBridge.exposeInMainWorld("sky", {
       ipc.on("say", (_, value) => {
         const checked = sayShape(value);
         if (checked) fn(checked);
+      });
+    if (name === "behind")
+      ipc.on("behind", (_, value) => {
+        if (!stripShape(value)) return;
+        fn(value);
+        // The page got its own copy.
+        value?.data.fill(0);
       });
     if (name === "state")
       ipc.on("state", (_, value) => {
