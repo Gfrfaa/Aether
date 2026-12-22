@@ -19,7 +19,6 @@ function frame(image, marker) {
   ring.hidden = false;
 }
 ipcRenderer.once("proposal", async (_, data) => {
-  document.documentElement.lang = data.locale;
   if (data.platform !== "darwin") document.documentElement.classList.add("win");
   for (const key of ["title", "details", "waiting", "how"])
     get(key).textContent = data[key] || "";

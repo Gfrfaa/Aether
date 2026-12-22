@@ -117,12 +117,10 @@ test("the number and size of skills in a round are bounded, and none is cut", ()
   );
 });
 
-test("the planner and the checker never get a skill", () => {
+test("the planner never gets a skill", () => {
   const skills = [skill("Tidy", "words")];
-  for (const role of ["planner", "checker"]) {
-    const text = roundText({ objective: "x", skills }, "text", role);
-    assert.doesNotMatch(text, /"skills"/);
-  }
+  const text = roundText({ objective: "x", skills }, "text", "planner");
+  assert.doesNotMatch(text, /"skills"/);
 });
 
 function client({ skills, replies }) {
@@ -141,7 +139,6 @@ function client({ skills, replies }) {
     {
       claude,
       provider: "claude",
-      language: "en",
       arm() {},
       cancel() {},
       prepare() {},

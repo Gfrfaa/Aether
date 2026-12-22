@@ -64,8 +64,6 @@ test("the typed command is parsed locally, with limits", () => {
   assert.equal(parseCommand("autonomous for 5 hours").act, "invalid");
   assert.equal(parseCommand("autonomous off").act, "end");
   assert.equal(parseCommand("autonomous for this task").task, true);
-  assert.equal(parseCommand("자율 모드").act, "start");
-  assert.equal(parseCommand("自主模式").act, "start");
   assert.equal(parseCommand("please be autonomous"), null);
 });
 
@@ -87,6 +85,19 @@ test("ordinary steps and sends go, every question that matters stays", () => {
     go({ step: { action: "type", text: "hunter2" }, words: "Password" }).go,
     false,
   );
+  // A page can be in another language (LANG-4).
+  for (const words of [
+    "密码",
+    "비밀번호",
+    "contraseña",
+    "mot de passe",
+    "пароль",
+  ])
+    assert.equal(
+      go({ step: { action: "type", text: "hunter2" }, words }).go,
+      false,
+      words,
+    );
   assert.equal(
     go({ step: click, app: { name: "Windows Security" } }).go,
     false,
@@ -193,5 +204,5 @@ test("consent-lowering settings are recognised (final review 2, high 1)", () => 
   assert.equal(lowersConsent("excludedAppsRemoved", [], ["x.exe"]), true);
   assert.equal(lowersConsent("shareVideo", undefined, true), true);
   assert.equal(lowersConsent("shareVideo", true, false), false);
-  assert.equal(lowersConsent("language", "en", "ko"), false);
+  assert.equal(lowersConsent("speak", "off", "voice"), false);
 });

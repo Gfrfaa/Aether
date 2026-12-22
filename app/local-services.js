@@ -1,5 +1,4 @@
-const { whisperLanguage } = require("./languages");
-const { translate } = require("./i18n");
+const { tr: fill } = require("./i18n");
 const { perf } = require("./perf");
 // The only configurable part of a local endpoint is its TCP port. Never follow
 // redirects, send API credentials or route local requests through a hosted fallback.
@@ -37,7 +36,7 @@ class WhisperUnavailable extends Error {
   constructor(
     text = "The service at {url} did not report ready. Check the whisper-server port and model.",
   ) {
-    super(translate("en", text, { url: endpoint("whisper") }));
+    super(fill(text, { url: endpoint("whisper") }));
     this.text = text;
   }
 }
@@ -227,22 +226,11 @@ async function discover(provider, request = fetch, checkSpeech = true) {
     speech: provider === "minicpm" ? !result.error : await speech,
   };
 }
-// Short utterances in these scripts are prone to homophones and romanization.
-// Use nouns only. An echoed hint must never be an executable command.
-const vocabulary = {
-  ar: "الحاسوب، الآلة الحاسبة، المتصفح، البريد، الإعدادات، التقويم.",
-  hi: "डेस्कटॉप, कैलकुलेटर, ब्राउज़र, ईमेल, सेटिंग्स, कैलेंडर।",
-  ja: "デスクトップ、電卓、ブラウザ、メール、設定、カレンダー。",
-  ko: "데스크톱, 계산기, 브라우저, 메일, 설정, 달력.",
-};
 // A request that hit its own deadline, not a turn the person cancelled.
 // The message reports the limit, so it can't drift from the timer.
-function timeoutError(error, signal, ms, text, tr) {
+function timeoutError(error, signal, ms, text, tr = fill) {
   if (error?.name !== "TimeoutError" || signal?.aborted) return error;
-  const values = { seconds: ms / 1000 };
-  return Error(tr ? tr(text, values) : translate("en", text, values), {
-    cause: error,
-  });
+  return Error(tr(text, { seconds: ms / 1000 }), { cause: error });
 }
 const whisperTimeout = 30000;
 // Whisper always reads a 30-second window (1500 steps), even for two words.
@@ -252,12 +240,7 @@ const shortWindow = 512;
 const shortClip = 7 * 32000; // seconds of 16 kHz, 16-bit sound
 // `enough` says whether words from the short window can be used as they are.
 // Without it, or when it says no, the clip is read in full.
-async function transcribe(wav, request, signal, language, tr, enough) {
-  const token = whisperLanguage(language);
-  if (!token)
-    throw Error(
-      "Whisper has no speech model for this language. Type a command or choose another connection.",
-    );
+async function transcribe(wav, request, signal, tr, enough) {
   // Start the server before the time limit for this clip begins.
   const server = packaged;
   const readyDone = perf.start("voice.whisper.ready");
@@ -270,11 +253,9 @@ async function transcribe(wav, request, signal, language, tr, enough) {
   form.append("file", new Blob([audio], { type: "audio/wav" }), "command.wav");
   form.append("response_format", "json");
   form.append("temperature", "0");
-  form.append("language", token);
+  form.append("language", "en");
   form.append("translate", "false");
-  const hint = packaged?.hint
-    ? packaged.hint(vocabulary[token])
-    : vocabulary[token];
+  const hint = packaged?.hint?.();
   if (hint) form.append("prompt", hint);
   const requestSignal = AbortSignal.any([
     signal,

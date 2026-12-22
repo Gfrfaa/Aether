@@ -104,7 +104,7 @@ class ChatCompletions {
           if (!turn.signal.aborted) this.done(result);
           return;
         }
-        const step = this.shortcuts.match(text, this.language);
+        const step = this.shortcuts.match(text);
         const numbered = this.numbers?.(text);
         if (numbered) {
           const result = await numbered;

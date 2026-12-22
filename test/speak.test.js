@@ -52,11 +52,9 @@ test("the total is capped near 600 characters and says the rest is on screen", (
   assert.ok(said.endsWith(" The rest is on screen."));
   assert.ok(said.length <= speak.limit + 40, String(said.length));
   assert.ok(said.startsWith(sentence));
-  // A translated tail replaces the English one.
+  // The caller can give another tail.
   assert.ok(
-    speak
-      .forSpeech(long, { tail: "나머지는 화면에 있습니다." })
-      .endsWith("화면에 있습니다."),
+    speak.forSpeech(long, { tail: "See the rest." }).endsWith("See the rest."),
   );
   // A short reply is said whole, with no tail.
   assert.equal(speak.forSpeech("It is three o’clock."), "It is three o’clock.");
@@ -76,30 +74,22 @@ test("only a local voice is ever chosen", () => {
     localService: false,
     default: true,
   };
-  assert.equal(speak.pickVoice([cloud], {}), null);
-  assert.equal(speak.pickVoice([], {}), null);
-  assert.equal(speak.pickVoice(undefined, {}), null);
-  assert.equal(speak.pickVoice([{ name: "x", lang: "en" }], {}), null);
+  assert.equal(speak.voiceFor([cloud]), null);
+  assert.equal(speak.voiceFor([]), null);
+  assert.equal(speak.voiceFor(undefined), null);
+  assert.equal(speak.voiceFor([{ name: "x", lang: "en" }]), null);
   const zira = {
     name: "Zira",
     lang: "en-US",
     localService: true,
     default: false,
   };
-  const heami = {
-    name: "Heami",
-    lang: "ko-KR",
-    localService: true,
-    default: false,
-  };
-  const voices = [cloud, zira, heami];
-  assert.equal(speak.pickVoice(voices, {}), zira);
-  assert.equal(speak.pickVoice(voices, { lang: "ko" }), heami);
-  assert.equal(speak.pickVoice(voices, { lang: "ko-KR" }), heami);
-  assert.equal(speak.pickVoice(voices, { name: "Heami" }), heami);
+  const voices = [cloud, zira];
+  assert.deepEqual(speak.englishVoices(voices), [zira]);
+  assert.equal(speak.voiceFor(voices), zira);
   // A chosen voice that is not local, or gone, falls back to a local one.
-  assert.equal(speak.pickVoice(voices, { name: "Cloud" }), zira);
-  assert.equal(speak.pickVoice(voices, { name: "Gone" }), zira);
+  assert.equal(speak.voiceFor(voices, { name: "Cloud" }), zira);
+  assert.equal(speak.voiceFor(voices, { name: "Gone" }), zira);
 });
 
 function fakeSynth(voices) {
@@ -511,7 +501,7 @@ test("voices that load with none local, or a reply cancelled while waiting, say 
   assert.equal(other.it.speaking, false);
 });
 
-// ── Phase 3D: a voice for each language ────────────────────────────────────
+// ── Phase 3D: which voice, English only (D27) ──────────────────────────────
 const voice = (name, lang, extra = {}) => ({
   name,
   lang,
@@ -520,190 +510,60 @@ const voice = (name, lang, extra = {}) => ({
   ...extra,
 });
 const zira = voice("Zira", "en-US", { default: true });
+const david = voice("David", "en-US");
 const heera = voice("Heera", "en-IN");
 const swara = voice("Swara", "hi-IN");
-const heami = voice("Heami", "ko-KR");
-const huihui = voice("Huihui", "zh-CN");
 
-test("the script of a text says which language's voice it needs", () => {
-  assert.equal(speak.scriptOf("It is three o’clock."), "latin");
-  assert.equal(speak.scriptOf("अभी तीन बजे हैं।"), "hi");
-  assert.equal(speak.scriptOf("지금은 세 시입니다."), "ko");
-  assert.equal(speak.scriptOf("现在是三点钟。"), "zh");
-  assert.equal(speak.scriptOf("いま三時です。"), "ja");
-  // Hinglish written in Latin letters stays Latin: it uses an English voice.
-  assert.equal(speak.scriptOf("Abhi teen baje hain"), "latin");
-  // Mostly Devanagari, with a product name in Latin letters.
-  assert.equal(speak.scriptOf("अभी Chrome में खोलता हूँ"), "hi");
-  assert.equal(speak.scriptOf("123 !!"), "latin");
-  assert.equal(speak.scriptOf(""), "latin");
-  assert.equal(speak.scriptOf(undefined), "latin");
-});
-
-test("Hindi text needs a local Hindi voice and is never said with another", () => {
-  const text = "अभी तीन बजे हैं।";
-  assert.equal(speak.voiceFor([zira, heera, swara], { text }), swara);
-  // The person's own choice is kept only when it can read the text.
-  assert.equal(speak.voiceFor([zira, swara], { text, name: "Zira" }), swara);
-  assert.equal(speak.voiceFor([zira, swara], { text, name: "Swara" }), swara);
-  // No Hindi voice: nothing is spoken, not even with the default voice.
-  assert.equal(speak.voiceFor([zira, heera, heami], { text }), null);
-  assert.equal(speak.voiceFor([], { text }), null);
-  // A voice that is not local is never used.
-  assert.equal(
-    speak.voiceFor([voice("Cloud", "hi-IN", { localService: false })], {
-      text,
-    }),
-    null,
-  );
-});
-
-test("Korean and Chinese text use their own voices or stay silent", () => {
-  assert.equal(speak.voiceFor([zira, heami], { text: "안녕하세요." }), heami);
-  assert.equal(speak.voiceFor([zira, huihui], { text: "你好。" }), huihui);
-  assert.equal(speak.voiceFor([zira], { text: "안녕하세요." }), null);
-  assert.equal(speak.voiceFor([zira, heami], { text: "你好。" }), null);
-});
-
-test("Latin text uses the chosen voice, else en-IN for Hindi or automatic, else English", () => {
+test("a reply uses the chosen English voice, else an Indian English one, else any English one", () => {
   const text = "Opening the calculator.";
-  const all = [heami, zira, heera, swara];
-  assert.equal(
-    speak.voiceFor(all, { text, name: "Zira", setting: "hi" }),
-    zira,
-  );
-  assert.equal(speak.voiceFor(all, { text, setting: "hi" }), heera);
-  assert.equal(speak.voiceFor(all, { text, setting: "auto" }), heera);
-  assert.equal(speak.voiceFor(all, { text, setting: "en" }), zira);
-  // A Korean interface still says English words with an English voice.
-  assert.equal(
-    speak.voiceFor(all, { text, setting: "en", lang: "ko-KR" }),
-    zira,
-  );
-  // Hinglish in Latin letters is read by an English voice, not a Hindi one.
-  assert.equal(
-    speak.voiceFor(all, { text: "Abhi teen baje hain.", setting: "hi" }),
-    heera,
-  );
-  // Only Korean and Hindi voices are left: English is not said with them.
-  assert.equal(speak.voiceFor([heami, swara], { text }), null);
-  // The interface language picks its own voice for its own words.
-  const helena = voice("Helena", "es-ES");
-  assert.equal(
-    speak.voiceFor([zira, helena], {
-      text: "Abriendo la calculadora.",
-      lang: "es-ES",
-      setting: "es",
-    }),
-    helena,
-  );
+  const all = [swara, zira, david, heera];
+  assert.deepEqual(speak.englishVoices(all), [zira, david, heera]);
+  assert.equal(speak.voiceFor(all, { text, name: "David" }), david);
+  assert.equal(speak.voiceFor(all, { text }), heera);
+  assert.equal(speak.voiceFor([david, zira], { text }), zira);
+  assert.equal(speak.voiceFor([david], { text }), david);
+  // A voice for another language is never chosen, even when it was saved.
+  assert.equal(speak.voiceFor([zira, swara], { text, name: "Swara" }), zira);
+  assert.equal(speak.voiceFor([swara], { text }), null);
 });
 
-test("a reply is said sentence by sentence, each with the voice for its script", () => {
-  const { synth, made, it } = speaker([zira, swara]);
+test("text in another script stays on screen, whatever voices there are", () => {
+  for (const text of [
+    "अभी तीन बजे हैं।",
+    "지금은 세 시입니다.",
+    "现在是三点钟。",
+    "الساعة الثالثة الآن.",
+    "Сейчас три часа.",
+    // Mostly Devanagari, with a product name in Latin letters.
+    "अभी Chrome में खोलता हूँ",
+  ])
+    assert.equal(speak.voiceFor([zira, swara], { text }), null, text);
+  for (const text of ["It is 3 o’clock.", "The sign says 停.", "123 !!", ""])
+    assert.equal(speak.voiceFor([zira, swara], { text }), zira, text);
+});
+
+test("a sentence in another script is left out and the rest is said", () => {
+  const { synth, reports, made, it } = speaker([zira, swara]);
   assert.equal(
-    it.say({ id: 7, text: "Opening Chrome now. अभी तीन बजे हैं। Done." }),
+    it.say({ id: 8, text: "Opening Chrome now. अभी तीन बजे हैं। Done." }),
     true,
   );
   assert.deepEqual(
     synth.spoken.map((u) => [u.text, u.voice.name, u.lang]),
     [
       ["Opening Chrome now.", "Zira", "en-US"],
-      ["अभी तीन बजे हैं।", "Swara", "hi-IN"],
       ["Done.", "Zira", "en-US"],
     ],
   );
-  assert.deepEqual(it.skipped, []);
-  made[0].onstart();
-  made[2].onend();
-  assert.equal(it.speaking, false);
-});
-
-test("a sentence with no matching voice is skipped and named, never said with the wrong voice", () => {
-  const { synth, reports, made, it } = speaker([zira]);
-  assert.equal(
-    it.say({ id: 8, text: "Opening Chrome now. अभी तीन बजे हैं। Done." }),
-    true,
-  );
-  assert.deepEqual(
-    synth.spoken.map((u) => u.text),
-    ["Opening Chrome now.", "Done."],
-  );
-  assert.deepEqual(it.skipped, ["hi"]);
   made[0].onstart();
   made[1].onend();
   assert.deepEqual(reports, [
     [8, "started"],
     [8, "ended"],
   ]);
-  // A whole Hindi reply with no Hindi voice: nothing is queued at all.
+  // A whole reply in another script: nothing is queued at all.
   const none = speaker([zira]);
   assert.equal(none.it.say({ id: 9, text: "अभी तीन बजे हैं।" }), false);
   assert.deepEqual(none.synth.spoken, []);
-  assert.deepEqual(none.it.skipped, ["hi"]);
   assert.equal(none.it.speaking, false);
-});
-
-test("which languages have no voice on this computer", () => {
-  assert.deepEqual(speak.missingVoices([zira, heera], ["hi", "en"]), ["hi"]);
-  assert.deepEqual(speak.missingVoices([zira, swara], ["hi", "en"]), []);
-  assert.deepEqual(speak.missingVoices([], ["en", "ko"]), ["en", "ko"]);
-  assert.deepEqual(
-    speak.missingVoices(
-      [voice("Cloud", "hi-IN", { localService: false })],
-      ["hi"],
-    ),
-    ["hi"],
-  );
-});
-
-test("Arabic, Cyrillic and Tamil text need a voice of their own script", () => {
-  const arabic = "الساعة الثالثة الآن.";
-  const russian = "Сейчас три часа.";
-  const tamil = "இப்போது மணி மூன்று.";
-  assert.equal(speak.scriptOf(arabic), "arabic");
-  assert.equal(speak.scriptOf(russian), "cyrillic");
-  assert.equal(speak.scriptOf(tamil), "tamil");
-  const hoda = voice("Hoda", "ar-EG");
-  const irina = voice("Irina", "ru-RU");
-  const valluvar = voice("Valluvar", "ta-IN");
-  // Never the English voice, nor the chosen one when it can't read them.
-  for (const text of [arabic, russian, tamil]) {
-    assert.equal(speak.voiceFor([zira, heera], { text }), null);
-    assert.equal(speak.voiceFor([zira, swara], { text, name: "Swara" }), null);
-  }
-  assert.equal(speak.voiceFor([zira, hoda], { text: arabic }), hoda);
-  assert.equal(speak.voiceFor([zira, irina], { text: russian }), irina);
-  assert.equal(speak.voiceFor([zira, valluvar], { text: tamil }), valluvar);
-  // A Russian voice doesn't read Arabic.
-  assert.equal(speak.voiceFor([irina], { text: arabic }), null);
-  // A script with no table entry is left unsaid.
-  assert.equal(speak.scriptOf("ᏣᎳᎩ ᎦᏬᏂᎯᏍᏗ"), "other");
-  assert.equal(
-    speak.voiceFor([zira, hoda, irina], { text: "ᏣᎳᎩ ᎦᏬᏂᎯᏍᏗ" }),
-    null,
-  );
-});
-
-test("a chosen voice for another script doesn't read Latin text", () => {
-  const text = "Opening the calculator.";
-  assert.equal(speak.voiceFor([zira, swara], { text, name: "Swara" }), zira);
-  const irina = voice("Irina", "ru-RU");
-  assert.equal(speak.voiceFor([zira, irina], { text, name: "Irina" }), zira);
-  // An Arabic interface still says English words with an English voice.
-  const hoda = voice("Hoda", "ar-EG");
-  assert.equal(
-    speak.voiceFor([zira, hoda], { text, setting: "en", lang: "ar" }),
-    zira,
-  );
-});
-
-test("an Arabic sentence with no Arabic voice is skipped, never read in English", () => {
-  const { synth, it } = speaker([zira]);
-  it.say({ id: 11, text: "Done. الساعة الثالثة الآن." });
-  assert.deepEqual(
-    synth.spoken.map((u) => u.text),
-    ["Done."],
-  );
-  assert.deepEqual(it.skipped, ["arabic"]);
 });

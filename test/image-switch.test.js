@@ -232,7 +232,6 @@ function setup({ requireReady, imageVerified = false, replies = [], ...more }) {
     {
       claude,
       provider: "claude",
-      language: "en",
       arm() {},
       cancel() {},
       prepare() {},
@@ -383,30 +382,6 @@ test("a picture dropped before it is sent isn't counted, and its control names g
   assert.equal(log.requests[0].screenshot, undefined);
   assert.equal(log.requests[0].hints, undefined);
   assert.equal(shots, 0);
-});
-
-test("the checker takes no new picture once pictures are off", async () => {
-  let shots = 0;
-  const { client, claude, log } = setup({
-    imageVerified: true,
-    screenshotSent: () => shots++,
-    replies: [
-      {
-        answer: "",
-        steps: [{ action: "open", text: "notepad", effect: "none" }],
-      },
-      (claude) => {
-        claude.imageVerified = false;
-        return { answer: "Opened.", steps: [] };
-      },
-    ],
-  });
-  claude.roles = true;
-  await client.ask("Open Notepad");
-  assert.equal(log.requests.length, 2);
-  assert.equal(log.frames, 2);
-  assert.equal(shots, 2);
-  assert.deepEqual(log.done, ["Opened."]);
 });
 
 test("main.js reads the record from Aether's own folder", async (t) => {

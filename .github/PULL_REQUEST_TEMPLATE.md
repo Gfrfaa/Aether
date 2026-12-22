@@ -6,7 +6,7 @@
 [BUG - LINUX]  a bug on Linux
 [BUG - GEN]    a bug on more than one system, or not tied to one
 [FEATURE]      something new
-[DOCS]         only changes guides or translations
+[DOCS]         only changes guides
 [TEST]         only changes tests
 Example: [BUG - WIN] Open Chrome when it isn’t on PATH -->
 

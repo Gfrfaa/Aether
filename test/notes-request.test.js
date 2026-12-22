@@ -1,6 +1,6 @@
 // M2: the person's notes go to Claude as untrusted data in their own field,
-// bounded, never private, never to the planner or the checker, and change
-// nothing Aether checks, asks or does.
+// bounded, never private, never to the planner, and change nothing
+// Aether checks, asks or does.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
@@ -95,15 +95,13 @@ test("the number and size of notes in a round are bounded, none is cut", () => {
     );
 });
 
-test("the planner and the checker never get a note", () => {
-  for (const role of ["planner", "checker"]) {
-    const text = roundText(
-      { objective: "x", notes: ["I use metric units"] },
-      "text",
-      role,
-    );
-    assert.doesNotMatch(text, /"notes"|metric/);
-  }
+test("the planner never gets a note", () => {
+  const text = roundText(
+    { objective: "x", notes: ["I use metric units"] },
+    "text",
+    "planner",
+  );
+  assert.doesNotMatch(text, /"notes"|metric/);
 });
 
 function client({ notes, replies }) {
@@ -122,7 +120,6 @@ function client({ notes, replies }) {
     {
       claude,
       provider: "claude",
-      language: "en",
       arm() {},
       cancel() {},
       prepare() {},

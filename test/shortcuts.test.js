@@ -4,6 +4,7 @@ const {
   local,
   LocalCommands,
   normalizeShortcut,
+  stopCommand,
   validate,
 } = require("../app/commands");
 const { chord } = require("../app/linux");
@@ -70,64 +71,26 @@ test("allow only named folders and apps, including polite spoken requests", () =
   );
 });
 
-test("exact Chinese Chrome requests use the same local app as open Chrome", () => {
-  for (const language of ["auto", "zh", "zh-Hans", "zh-Hant"]) {
-    for (const input of [
-      "打开chrome",
-      "  打開 Chrome。 ",
-      "开启 Google Chrome!",
-      "開啟Google Chrome！",
-    ]) {
-      const step = local(input, language);
-      assert.deepEqual(step, { action: "open", text: "chrome" }, input);
-      validate([step]);
-    }
-    for (const input of [
-      "不要打开Chrome",
-      "打開 Chrome？",
-      "打开 Chrome 设置",
-      "開啟 Chrome 然後搜尋",
-      "打开Chrome.exe",
-      "打开Chrome https://example.com",
-      "打开企业微信",
-    ])
-      assert.equal(local(input, language), undefined, input);
-    assert.deepEqual(local("打开浏览器", language), {
-      action: "open",
-      text: "browser",
-    });
-  }
-  assert.equal(local("打开chrome", "en"), undefined);
-  assert.equal(local("開啟 Chrome", "ja"), undefined);
-});
-
-test("Chinese arrow commands send one key only for an exact request", () => {
-  for (const language of ["auto", "zh", "zh-Hans", "zh-Hant"]) {
-    for (const [direction, text] of [
-      ["左", "left"],
-      ["右", "right"],
-      ["上", "up"],
-      ["下", "down"],
-    ]) {
-      for (const input of [`按向${direction}键。`, `按下向${direction}鍵！ `]) {
-        const step = local(input, language);
-        assert.deepEqual(step, { action: "press", text }, input);
-        validate([step]);
-      }
-    }
-    for (const input of [
-      "向左",
-      "按左键",
-      "不要按向上键",
-      "按向右鍵兩次",
-      "按向下键然后回车",
-      "按 Shift 和向左键",
-      "按向上键？",
-    ])
-      assert.equal(local(input, language), undefined, input);
-  }
-  assert.equal(local("按向左键", "ja"), undefined);
-  assert.equal(local("按向右鍵", "yue"), undefined);
+test("English is the only language Aether's own commands are in (D27)", () => {
+  // Each of these was a built-in command before. Now it is a request like any
+  // other, and never a guess at a step.
+  const commands = new LocalCommands();
+  for (const input of [
+    "打开 Chrome",
+    "按向左键",
+    "向下滚动",
+    "Desplázate hacia abajo",
+    "Öffne den Taschenrechner",
+    "आवाज़ बढ़ाओ",
+    "awaaz badhao",
+    "downloads kholo",
+  ])
+    assert.equal(commands.match(input), undefined, input);
+  for (const input of ["रुको", "ruko", "cancel karo", "停止", "그만"])
+    assert.equal(stopCommand(input), undefined, input);
+  // What is typed may still be in any script.
+  assert.equal(local("type मराठी 日本語 café!").text, "मराठी 日本語 café!");
+  assert.equal(local("label مرحبا ١٢٣").text, "مرحبا ١٢٣");
 });
 
 test("model shortcuts are checked before any step in the batch runs", () => {
@@ -291,7 +254,7 @@ test("navigation, selection and formatting send chords supported by each platfor
     ["Please press enter.", "enter"],
   ]) {
     for (const platform of ["linux", "win32", "darwin"]) {
-      const step = local(input, "en", platform);
+      const step = local(input, platform);
       assert.deepEqual(
         step,
         { action: "press", text: platform === "darwin" ? mac : other },
@@ -325,21 +288,15 @@ test("type preserves spaces after the first separator, including at the end", ()
 });
 test("exact shortcuts accept whitespace after sentence-final punctuation", () => {
   const commands = new LocalCommands();
-  for (const [input, language, expected] of [
-    [" 向下滚动。   ", "zh-Hans", { action: "scroll", dy: 600 }],
-    ["向下捲動。\u3000", "zh-Hant", { action: "scroll", dy: 600 }],
-    ["Desplázate hacia abajo.\t", "es", { action: "scroll", dy: 600 }],
-    ["Open calculator.   ", "en", { action: "open", text: "calculator" }],
-  ])
-    assert.deepEqual(commands.match(input, language), expected, language);
-  for (const [input, language] of [
-    ["不要向下滚动。   ", "zh-Hans"],
-    ["向下捲動。接著停住。\u3000", "zh-Hant"],
-    ["No te desplaces; desplázate hacia abajo. ", "es"],
-    ["Desplázate hacia abajo. ", "zh-Hans"],
-    ["Don't open calculator. ", "en"],
-  ])
-    assert.equal(commands.match(input, language), undefined, input);
+  assert.deepEqual(commands.match("Open calculator.   "), {
+    action: "open",
+    text: "calculator",
+  });
+  assert.deepEqual(commands.match("Scroll down.\u3000"), {
+    action: "scroll",
+    dy: 600,
+  });
+  assert.equal(commands.match("Don't open calculator. "), undefined);
 });
 test("a little more follows only a recent, completed local scroll", () => {
   let now = 10;
@@ -372,47 +329,6 @@ test("a little more follows only a recent, completed local scroll", () => {
   }
 });
 
-test("Chinese scroll follow-ups need a recent local direction and an exact phrase", () => {
-  let now = 0;
-  const commands = new LocalCommands(() => now);
-  for (const language of ["auto", "zh", "zh-Hans", "zh-Hant"]) {
-    for (const text of ["再滚动一点。", "再滾動一點", "再捲動一點！ "]) {
-      const step = commands.match("向上滚动", language);
-      assert.equal(commands.match(text, language), undefined);
-      commands.completed(step);
-      assert.deepEqual(commands.match(text, language), {
-        action: "scroll",
-        dy: -200,
-      });
-      assert.equal(commands.match(text, language), undefined);
-    }
-  }
-  const down = local("向下滚动");
-  commands.completed(down);
-  now += 14999;
-  assert.deepEqual(commands.match("再滚动一点"), { action: "scroll", dy: 200 });
-  commands.completed(down);
-  commands.reset();
-  assert.equal(commands.match("再捲動一點"), undefined);
-  commands.completed(down);
-  commands.match("click");
-  assert.equal(commands.match("再滚动一点"), undefined);
-  for (const [text, language] of [
-    ["再滚动一点", "ja"],
-    ["再捲動一點", "yue"],
-    ["不要再滚动一点", "zh"],
-    ["再滚动一点然后点击", "zh-Hans"],
-    ["再一點", "zh-Hant"],
-  ]) {
-    commands.completed(down);
-    assert.equal(commands.match(text, language), undefined);
-    assert.equal(commands.match("再滚动一点"), undefined);
-  }
-  commands.completed(down);
-  now += 15000;
-  assert.equal(commands.match("再滾動一點"), undefined);
-});
-
 for (const Client of [LocalVision, Vercel])
   test(
     Client.name +
@@ -422,10 +338,7 @@ for (const Client of [LocalVision, Vercel])
         "Scroll down.",
         "A little more.",
         "Next tab.",
-        "向下捲動。",
-        "再滚动一点。",
-        "按向左键。",
-        "按下向右鍵！",
+        "Press the left arrow key.",
       ];
       const steps = [];
       const client = new Client(
@@ -454,10 +367,7 @@ for (const Client of [LocalVision, Vercel])
         { action: "scroll", dy: 600 },
         { action: "scroll", dy: 200 },
         { action: "press", text: "ctrl+tab" },
-        { action: "scroll", dy: 600 },
-        { action: "scroll", dy: 200 },
         { action: "press", text: "left" },
-        { action: "press", text: "right" },
       ]);
     },
   );

@@ -153,7 +153,7 @@ test("main.js wires it narrowly: bar only, Stop said aloud skips it, Stop and hi
     main.indexOf("useReadBack(") + 500,
   );
   assert.match(hook, /config\.readBack === true/);
-  assert.match(hook, /stopCommand\(text, config\.language\)/);
+  assert.match(hook, /stopCommand\(text\)/);
   const stop = main.slice(
     main.indexOf("function personStop"),
     main.indexOf("function personStop") + 400,

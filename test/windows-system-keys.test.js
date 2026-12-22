@@ -55,7 +55,7 @@ test("Windows sends its own volume and media virtual keys as extended keys", () 
     "previous track": 0xb1,
   };
   for (const [text, vk] of Object.entries(keys)) {
-    const [step] = validate([local(text, "auto", "win32")]);
+    const [step] = validate([local(text, "win32")]);
     driver.press(step.text);
     assert.deepEqual(
       events(),
@@ -75,7 +75,7 @@ test("Windows sets the state of the window in front without keys", () => {
     ["maximise the window", 3],
     ["restore the window", 9],
   ]) {
-    const [step] = validate([local(text, "auto", "win32")]);
+    const [step] = validate([local(text, "win32")]);
     driver.press(step.text);
     assert.deepEqual(shown.splice(0), [[front, command]], text);
   }
@@ -94,14 +94,14 @@ test("Windows sets the state of the window in front without keys", () => {
 });
 
 test("Windows switches windows with Alt+Tab and Alt+Shift+Tab", () => {
-  driver.press(local("next window", "auto", "win32").text);
+  driver.press(local("next window", "win32").text);
   assert.deepEqual(events(), [
     { vk: 18, flags: 0 },
     { vk: 9, flags: 0 },
     { vk: 9, flags: 2 },
     { vk: 18, flags: 2 },
   ]);
-  driver.press(local("previous window", "auto", "win32").text);
+  driver.press(local("previous window", "win32").text);
   assert.deepEqual(events(), [
     { vk: 18, flags: 0 },
     { vk: 16, flags: 0 },

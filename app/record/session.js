@@ -42,7 +42,7 @@ const kept = new Set([
 ]);
 
 // The person's own words that start a recording. Recognised here, never by a
-// model, and never a desktop step. Korean and Chinese spellings too.
+// model, and never a desktop step.
 const startWords = new Set([
   "watch how i do this",
   "watch me do this",
@@ -50,13 +50,6 @@ const startWords = new Set([
   "learn this",
   "learn how i do this",
   "record what i do",
-  "내가 하는 걸 봐",
-  "내가 하는 것을 봐",
-  "이거 배워",
-  "看我怎么做",
-  "看我怎麼做",
-  "学这个",
-  "學這個",
 ]);
 function recordCommand(input) {
   if (typeof input !== "string" || input.length > 200) return null;

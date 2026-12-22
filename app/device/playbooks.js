@@ -222,16 +222,14 @@ const shortWords = [
 ];
 // One step from the person's words, or null. Only the fixed device phrases
 // count, and only those that land on the short list.
-function stepFrom(phrase, language = "en") {
+function stepFrom(phrase) {
   if (typeof phrase !== "string" || !phrase.trim() || phrase.length > 120)
     return null;
   const text = spoken(phrase.replaceAll("’", "'"));
   for (const [pattern, step] of shortWords)
     if (pattern.test(text)) return { ...step };
   const call =
-    deviceChange(phrase, language) ||
-    tier2Words(phrase, language) ||
-    deviceQuestion(phrase, language);
+    deviceChange(phrase) || tier2Words(phrase) || deviceQuestion(phrase);
   if (!call || typeof call.tool !== "string") return null;
   if (!Object.hasOwn(stepTools, call.tool) || call.unsupported) return null;
   const spec = stepTools[call.tool];
@@ -250,8 +248,7 @@ const planNames = {
   performance: "High performance",
   saver: "Power saver",
 };
-// Each step in Aether's own words. One sentence per value, so every one can
-// be translated whole.
+// Each step in Aether's own words.
 function describeStep(step, tr) {
   switch (step.tool) {
     case "device.cpu":

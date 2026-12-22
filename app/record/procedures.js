@@ -30,19 +30,11 @@ const { named: costly } = require("../controls/cost");
 // asks; that can't be turned off.
 
 const startWords = /^(?:save this as|save this|save it as|save as)\s+(.+)$/iu;
-const koreanSave = /^(.+?)\s*(?:으로|로)\s*저장(?:해|해줘|하기)?$/u;
-const koreanSave2 = /^이(?:것|거)을?\s*저장\s+(.+)$/u;
-const chineseSave = /^(?:保存为|保存為|另存为|另存為|保存成)\s*(.+)$/u;
 const discardWords = new Set([
   "discard this",
   "discard it",
   "don't save this",
   "don’t save this",
-  "버리기",
-  "저장하지 마",
-  "丢弃",
-  "丟棄",
-  "不要保存",
 ]);
 
 // The person's own words about the preview: { act: "save", name } or
@@ -55,11 +47,7 @@ function learnCommand(input) {
     .replace(/[.!?。！？]+$/u, "")
     .replace(/\s+/g, " ");
   if (discardWords.has(text.toLowerCase())) return { act: "discard" };
-  const match =
-    startWords.exec(text) ||
-    koreanSave2.exec(text) ||
-    koreanSave.exec(text) ||
-    chineseSave.exec(text);
+  const match = startWords.exec(text);
   if (!match) return null;
   return {
     act: "save",

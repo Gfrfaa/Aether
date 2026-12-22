@@ -41,9 +41,7 @@ const plain = (value) =>
 
 // "run <name>" in the person's own words, typed. `run workflow …` stays the
 // saved workflows' command (app/workflows.js).
-const english = /^(?:please\s+)?run\s+(?!workflow\b)(.+?)(?:\s+now)?$/iu;
-const korean = /^(.+?)\s*(?:을|를)?\s*실행(?:해|해줘|하기|해 줘)?$/u;
-const chinese = /^(?:运行|運行|执行|執行)\s*(.+)$/u;
+const runPattern = /^(?:please\s+)?run\s+(?!workflow\b)(.+?)(?:\s+now)?$/iu;
 function runWords(input) {
   if (typeof input !== "string" || input.length > 200) return null;
   const text = input
@@ -51,7 +49,7 @@ function runWords(input) {
     .trim()
     .replace(/[.!?。！？]+$/u, "")
     .replace(/\s+/g, " ");
-  const match = english.exec(text) || chinese.exec(text) || korean.exec(text);
+  const match = runPattern.exec(text);
   if (!match) return null;
   const name = procedureName(match[1].replace(/^["“'‘]|["”'’]$/gu, ""));
   return name ? { name } : null;
@@ -234,7 +232,7 @@ function fill(plan, values, { origin, tools = registry } = {}) {
 }
 
 // Thrown just before a step, so nothing of it is sent. main.js shows the
-// message in the person's language; it starts "Paused · " like every pause.
+// message in plain words; it starts "Paused · " like every pause.
 class ReplayStop extends Error {
   constructor(code, step) {
     super(stopWords[code] ?? stopWords.changed);

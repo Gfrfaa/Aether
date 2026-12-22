@@ -62,14 +62,13 @@ const saveNotes = record(
   ],
 );
 
-test("only the person's typed “run <name>”, in English, Korean and Chinese", () => {
+test("only the person's typed “run <name>”", () => {
   assert.deepEqual(runWords("run Save notes"), { name: "Save notes" });
   assert.deepEqual(runWords("Run Save notes."), { name: "Save notes" });
   assert.deepEqual(runWords("please run weekly-report now"), {
     name: "weekly-report",
   });
-  assert.deepEqual(runWords("주간 보고 실행"), { name: "주간 보고" });
-  assert.deepEqual(runWords("运行 周报"), { name: "周报" });
+  assert.deepEqual(runWords("run 주간 보고"), { name: "주간 보고" });
   // The saved workflows keep their own command.
   assert.equal(runWords("run workflow notes"), null);
   for (const no of [

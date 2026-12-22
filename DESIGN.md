@@ -4,7 +4,7 @@
 
 Aether stays near the edge of the desktop. At rest, the pill holds a small mark, a field labelled “Ask Aether” and a microphone button. Press Ctrl + Space to bring it forward. Typing works with the microphone off. As a task progresses, the middle of the pill changes from a request to a short account of what is happening. Stop stays at the trailing end.
 
-This is the Phase 2 design target from [the project brief, sections 13–15](docs/prompts/00-project-brief.md). The [screen catalogue](design/SCREENS.md) records the current prototype. Until each Windows screen is redrawn, use it for behavior and content. Preserve existing setup, provider choices, built-in commands, translations, replies, recording and recovery. The [original Opensky guide](docs/upstream/DESIGN.md) documents inherited surfaces outside the Windows redesign. They keep the old look until the restyle in [RESTYLE.md](docs/overnight/RESTYLE.md) is built. The glass is ported from [glisse](THIRD-PARTY-NOTICES.md) (decision D12).
+This is the Phase 2 design target from [the project brief, sections 13–15](docs/prompts/00-project-brief.md). The [screen catalogue](design/SCREENS.md) records the current prototype. Until each Windows screen is redrawn, use it for behavior and content. Preserve existing setup, provider choices, built-in commands, replies, recording and recovery. The [original Opensky guide](docs/upstream/DESIGN.md) documents inherited surfaces outside the Windows redesign. They keep the old look until the restyle in [RESTYLE.md](docs/overnight/RESTYLE.md) is built. The glass is ported from [glisse](THIRD-PARTY-NOTICES.md) (decision D12).
 
 ## Rules
 
@@ -123,9 +123,9 @@ For example, “Open my budget” can become “Finding your budget”, “Openi
 
 Keep 30 DIP minimum pill targets and 38 DIP settings targets. Give focus a visible 2 DIP outline with a 3 DIP offset or an equally visible inset where the surface clips. Tab follows reading order. Enter submits the focused field. A review opens on the safe path. Route Escape through the existing cancellation rules. Preserve focus return to the original app before acting.
 
-Use one polite live region for state changes. Announce an outcome once. Skip individual animation frames, samples and timer ticks. At 200% text size, allow wrapping and scrolling with controls reachable. Test keyboard-only operation, screen readers, high contrast, right-to-left layout and longer translations.
+Use one polite live region for state changes. Announce an outcome once. Skip individual animation frames, samples and timer ticks. At 200% text size, allow wrapping and scrolling with controls reachable. Test keyboard-only operation, screen readers, high contrast, and names and typed text that read from right to left.
 
-Use “Aether”, “this PC”, “tray” and “taskbar”. Use short, specific sentences and verbs. Route strings through `tr()` and include Korean and Chinese translations in [i18n.js](app/i18n.js). Allow at least 40% text expansion. Isolate user text with automatic direction and render it as text.
+Use “Aether”, “this PC”, “tray” and “taskbar”. Use short, specific sentences and verbs. Aether’s own words are English only. Pass strings with gaps to fill in through `tr()` in [i18n.js](app/i18n.js). Isolate user text with automatic direction and render it as text.
 
 ## Change something
 

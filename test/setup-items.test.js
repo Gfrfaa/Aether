@@ -175,14 +175,3 @@ test("the Setup call is wired narrowly: Settings pages, bar preload, sender chec
     /openLink|URL\.parse/,
   );
 });
-
-test("Korean and Chinese words exist for the Setup page", () => {
-  const i18n = read("app", "i18n.js");
-  for (const text of ["Set up", "Not available yet", "Download {size}"])
-    assert.equal(
-      (i18n.match(new RegExp(`"${text.replace(/[{}]/g, "\\$&")}":`, "g")) || [])
-        .length,
-      3,
-      text,
-    );
-});

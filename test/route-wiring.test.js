@@ -9,23 +9,23 @@ function fake({ current = null, queue = [], finished = [] } = {}) {
   const state = { acted: false, runs: 1 };
   const list = { current, queue, finished };
   const routing = createRouting({
-    config: () => ({ language: "en" }),
+    config: () => ({}),
     tr: (text, values = {}) =>
       text.replace(/\{(\w+)\}/g, (_, key) => values[key]),
     ui: (...args) => log.ui.push(args),
     end: (kind, text) => log.end.push({ kind, text }),
     perf: { now: () => 0, record: (name) => log.perf.push(name) },
     tasks: () => list,
-    recognize: () => ({
-      stop: (text) => stopCommand(text, "en"),
+    recognize: {
+      stop: (text) => stopCommand(text),
       numbers: () => undefined,
-      command: (text) => local(text, "en", "win32"),
-      peek: (text) => local(text, "en", "win32"),
-      device: (text) => deviceQuestion(text, "en"),
+      command: (text) => local(text, "win32"),
+      peek: (text) => local(text, "win32"),
+      device: (text) => deviceQuestion(text),
       procedure: () => false,
       kept: () => null,
       point: () => null,
-    }),
+    },
     personStop: () => log.stops++,
     pause: (id) => log.pauses.push(id),
     showTasks: () => {},

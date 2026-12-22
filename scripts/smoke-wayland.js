@@ -7,7 +7,6 @@ const { setTimeout: wait } = require("node:timers/promises");
 const [parent, scenario] = process.argv.slice(-2);
 const dir = fs.mkdtempSync(path.join(parent, "wayland-"));
 app.setPath("userData", dir);
-app.getPreferredSystemLanguages = () => ["en-US"];
 const prefs = path.join(dir, "preferences.json");
 const saved = JSON.stringify({
   provider: "chatgpt",

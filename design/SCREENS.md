@@ -2,7 +2,7 @@
 
 # Every screen
 
-238 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+237 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
@@ -12,7 +12,7 @@
 - [The Windows pill](#the-windows-pill) (71)
 - [Asking first](#asking-first) (35)
 - [On screen marks](#on-screen-marks) (4)
-- [Settings](#settings) (51)
+- [Settings](#settings) (50)
 - [Menus](#menus) (6)
 - [When something is off](#when-something-is-off) (14)
 - [Updates](#updates) (5)
@@ -998,7 +998,7 @@
 
 ### Voice
 
-`settings-voice` · On or off, the language, and where the sound goes.
+`settings-voice` · On or off, and where the sound goes.
 
 <img src="screens/settings-voice.jpg" width="500" alt="Voice" />
 
@@ -1049,12 +1049,6 @@
 `settings-voice-pause` · Shorter or longer in 20 ms steps from 0.5 to 0.9 seconds. Shorter is faster but may cut you off.
 
 <img src="screens/settings-voice-pause.jpg" width="500" alt="Voice: pause before sending" />
-
-### Language
-
-`settings-language` · Each language in its own script. Search for the rest.
-
-<img src="screens/settings-language.jpg" width="500" alt="Language" />
 
 ### Ask before
 

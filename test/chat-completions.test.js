@@ -1,7 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { CustomGateway } = require("../app/vercel");
-const { translate } = require("../app/i18n");
+const { tr } = require("../app/i18n");
 
 function makeClient(request, errors) {
   return new CustomGateway(
@@ -174,7 +174,7 @@ test("only a standalone desktop plan on a tool-enabled turn gets the hint", asyn
     errors,
   );
   client.done = (answer) => answers.push(answer);
-  client.tr = (text) => translate("zh-Hans", text);
+  client.tr = (text) => "T:" + tr(text);
   for (content of [
     "For example, " + steps,
     "```json\n" + steps + "\n```",
@@ -189,7 +189,7 @@ test("only a standalone desktop plan on a tool-enabled turn gets the hint", asyn
   await client.ask("What did I just ask?");
   assert.equal(answers.at(-1), content);
   await client.ask("Click the sample button");
-  assert.match(answers.at(-1), /工具调用/);
+  assert.match(answers.at(-1), /\n\nT:These steps came back as text/);
   assert.deepEqual(errors, []);
 });
 
@@ -255,17 +255,12 @@ test("request failures use fixed messages without the key or upstream text", asy
         "{provider} timed out. Try again.",
       ],
     ]) {
-      for (const locale of ["en", "ko", "zh-Hans"]) {
-        const tr = (text, values) => translate(locale, text, values);
-        const errors = [];
-        await new Client("sample", options(errors, tr), async () =>
-          Promise.reject(error),
-        ).ask("What is on screen?");
-        const expected = translate(locale, message, { provider: label });
-        assert.deepEqual(errors, [expected]);
-        assert.ok(expected.includes(label));
-        if (locale !== "en") assert.notEqual(expected, message);
-      }
+      const errors = [];
+      await new Client("sample", options(errors, tr), async () =>
+        Promise.reject(error),
+      ).ask("What is on screen?");
+      assert.deepEqual(errors, [tr(message, { provider: label })]);
+      assert.ok(errors[0].includes(label));
     }
   }
 });
@@ -275,7 +270,7 @@ test("an interrupted gateway stream reports an incomplete reply and discards the
     "The response from {provider} ended early. Check your connection.";
   const values = { provider: "Custom gateway" };
   for (const abrupt of [true, false]) {
-    for (const locale of ["en", "ko", "zh-Hans", "zh-Hant"]) {
+    {
       const errors = [];
       let stream, preview;
       const body = new ReadableStream({
@@ -287,7 +282,7 @@ test("an interrupted gateway stream reports an incomplete reply and discards the
         headers: { "content-type": "text/event-stream" },
       });
       const client = makeClient(async () => response, errors);
-      client.tr = (text, data) => translate(locale, text, data);
+      client.tr = tr;
       client.status = (text) => (preview = text);
       const turn = client.ask("Describe this page");
       stream.enqueue(
@@ -299,11 +294,8 @@ test("an interrupted gateway stream reports an incomplete reply and discards the
       else stream.close();
       await turn;
 
-      const expected = translate(locale, message, values);
-      assert.deepEqual(errors, [expected]);
-      assert.ok(expected.includes(values.provider));
-      if (locale !== "en")
-        assert.notEqual(expected, translate("en", message, values));
+      assert.deepEqual(errors, [tr(message, values)]);
+      assert.ok(errors[0].includes(values.provider));
       assert.equal(response.body.locked, false);
       assert.deepEqual(client.history, []);
     }
@@ -331,9 +323,9 @@ test("a stream that outlasts the request deadline reports a timeout", async () =
       headers: { "content-type": "text/event-stream" },
     });
   }, errors);
-  client.tr = (text, values) => translate("zh-Hans", text, values);
+  client.tr = tr;
   await client.ask("What is on screen?");
-  assert.deepEqual(errors, ["Custom gateway 响应超时。请重试。"]);
+  assert.deepEqual(errors, ["Custom gateway timed out. Try again."]);
 });
 
 test("a submitted utterance tells the main process before it is sent", async () => {

@@ -91,24 +91,20 @@ function parseCommand(text) {
     .trim()
     .toLowerCase()
     .replace(/[.!]+$/, "");
-  const head =
-    /^(?:autonomous|autonomous mode|auto mode|自主模式|自主|자율 모드|자율)(?:\s+(.*))?$/u.exec(
-      words,
-    );
+  const head = /^(?:autonomous|autonomous mode|auto mode)(?:\s+(.*))?$/u.exec(
+    words,
+  );
   if (!head) return null;
   const rest = (head[1] ?? "").trim();
   if (!rest || rest === "on")
     return { act: "start", minutes: limits.defaultMinutes };
-  if (["off", "stop", "end", "关闭", "停止", "끄기", "중지"].includes(rest))
-    return { act: "end" };
-  if (/^(?:for )?(?:this|one|the next) task$|^本任务$|^이 작업$/u.test(rest))
+  if (["off", "stop", "end"].includes(rest)) return { act: "end" };
+  if (/^(?:for )?(?:this|one|the next) task$/u.test(rest))
     return { act: "start", task: true, minutes: limits.maxMinutes };
   const time =
-    /^(?:for )?(\d{1,3})\s*(m|min|mins|minutes?|h|hr|hrs|hours?|分钟|小时|분|시간)$/u.exec(
-      rest,
-    );
+    /^(?:for )?(\d{1,3})\s*(m|min|mins|minutes?|h|hr|hrs|hours?)$/u.exec(rest);
   if (!time) return { act: "invalid" };
-  const hours = /^(?:h|hr|hrs|hours?|小时|시간)$/u.test(time[2]);
+  const hours = /^(?:h|hr|hrs|hours?)$/u.test(time[2]);
   const minutes = Number(time[1]) * (hours ? 60 : 1);
   if (minutes < 1 || minutes > limits.maxMinutes) return { act: "invalid" };
   return { act: "start", minutes };

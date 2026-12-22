@@ -362,11 +362,3 @@ test("nothing a page sends can write a record: there is no add or update", async
   );
   assert.doesNotMatch(source, /store\.(add|update)\(/);
 });
-
-test("every word the Stored data page can show is in Korean and Chinese", () => {
-  const { tables } = require("../app/i18n");
-  const { words } = require("../app/stored-data");
-  for (const locale of ["ko", "zh-Hans", "zh-Hant"])
-    for (const text of words)
-      assert.ok(Object.hasOwn(tables[locale], text), locale + ": " + text);
-});

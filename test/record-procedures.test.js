@@ -255,7 +255,7 @@ test("the preview ends on its own after ten minutes, and a new draft replaces it
   });
 });
 
-test("the person's words: save this as, discard, in English, Korean and Chinese", () => {
+test("the person's words: save this as, discard", () => {
   assert.deepEqual(learnCommand("save this as Save notes"), {
     act: "save",
     name: "Save notes",
@@ -264,13 +264,12 @@ test("the person's words: save this as, discard, in English, Korean and Chinese"
     act: "save",
     name: "Weekly report",
   });
-  assert.deepEqual(learnCommand("주간 보고서로 저장"), {
+  // The name may be in any script.
+  assert.deepEqual(learnCommand("save this as 주간 보고서"), {
     act: "save",
     name: "주간 보고서",
   });
-  assert.deepEqual(learnCommand("保存为 周报"), { act: "save", name: "周报" });
   assert.deepEqual(learnCommand("discard this"), { act: "discard" });
-  assert.deepEqual(learnCommand("丢弃"), { act: "discard" });
   assert.equal(learnCommand("save workflow x"), null);
   assert.equal(learnCommand("open notepad"), null);
   assert.equal(learnCommand("x".repeat(300)), null);

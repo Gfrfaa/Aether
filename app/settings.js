@@ -23,10 +23,6 @@ const attempt = (fn) => async (value) => {
   }
 };
 const quietly = (fn) => (value) => attempt(fn)(value).catch(() => {});
-const languageName = (id) => {
-  const entry = prefs.languages.find((l) => l.id === id);
-  return entry?.native || entry?.label || tr("Automatic");
-};
 const askNames = {
   matters: "Moving, sending, buying, deleting",
   all: "Every click and keystroke",
@@ -313,12 +309,10 @@ const problem = (text) => {
   $("settings").querySelector(".problem")?.remove();
   $("settings").append(h("p.problem", { role: "alert" }, text));
 };
-// The voices Windows has on this computer. Only local ones are listed, so
-// nothing said here can reach a cloud voice.
+// The English voices Windows has on this computer. Only local ones are
+// listed, so nothing said here can reach a cloud voice.
 const windowsVoices = () =>
-  (globalThis.speechSynthesis?.getVoices?.() || []).filter(
-    (voice) => voice.localService === true,
-  );
+  speak.englishVoices(globalThis.speechSynthesis?.getVoices?.());
 // Only cancel the test sentence owned by this page. A spoken answer in
 // the bar has its own lifetime and its own Stop handling.
 let voiceTest;
@@ -332,7 +326,7 @@ window.addEventListener("pagehide", stopVoiceTest);
 window.addEventListener("blur", stopVoiceTest);
 
 // The Windows voice that speaks (Phase 3D): the choice, a Test button that says
-// one fixed sentence, and which languages have no voice on this computer.
+// one fixed sentence, and a note when Windows has no English voice.
 function speakingVoice() {
   const voices = windowsVoices();
   const note = tip("");
@@ -342,8 +336,6 @@ function speakingVoice() {
     const pick = speak.voiceFor(windowsVoices(), {
       text,
       name: prefs.speechVoice || "",
-      setting: prefs.language,
-      lang: prefs.locale || navigator.language,
     });
     stopVoiceTest();
     if (typeof speaker !== "undefined" && speaker.speaking) return;
@@ -351,7 +343,7 @@ function speakingVoice() {
     note.className = "tip warn";
     if (!pick) {
       note.textContent = tr(
-        "No voice on this computer can say this. Add one in Windows Settings under Time & language.",
+        "No English voice on this computer. Add one in Windows Settings under Time & language.",
       );
       return;
     }
@@ -364,13 +356,6 @@ function speakingVoice() {
     };
     globalThis.speechSynthesis.speak(said);
   });
-  const missing = speak.missingVoices(voices, ["hi", "en", "ko", "zh"]);
-  const want = (prefs.language || "auto").split("-")[0];
-  const lacking = voices.length
-    ? ["hi", "ko", "zh"].filter(
-        (code) => missing.includes(code) && (code === want || want === "auto"),
-      )
-    : [];
   return [
     choices(
       tr("Voice that speaks"),
@@ -394,21 +379,7 @@ function speakingVoice() {
     !voices.length &&
       tip(
         tr(
-          "Windows lists no voice on this computer yet. Replies stay on screen.",
-        ),
-        "warn",
-      ),
-    lacking.includes("hi") &&
-      tip(
-        tr(
-          "No Hindi voice is installed, so Hindi replies stay on screen. Add Hindi with speech in Windows Settings under Time & language.",
-        ),
-        "warn",
-      ),
-    lacking.some((code) => code !== "hi") &&
-      tip(
-        tr(
-          "Some languages have no voice on this computer, so those replies stay on screen. Add one in Windows Settings under Time & language.",
+          "Windows lists no English voice on this computer yet. Replies stay on screen.",
         ),
         "warn",
       ),
@@ -1260,7 +1231,6 @@ const pages = {
         prefs.voice,
         attempt((on) => set("voice", on)),
       ),
-      section("language", tr("Language"), languageName(prefs.language)),
       prefs.voice &&
         toggles(
           tr("Start listening when Aether opens"),
@@ -1421,56 +1391,6 @@ const pages = {
       tip(tr("From 0.5 to 0.9 seconds. 0.9 is the usual.")),
     ];
   },
-  language() {
-    const find = h("input.find", {
-      placeholder: tr("Search {count} languages", {
-        count: prefs.languages.length,
-      }),
-      "aria-label": tr("Search languages"),
-    });
-    const list = h("div");
-    const all = [
-      {
-        value: "auto",
-        title: tr("Automatic"),
-        detail: tr("Switches as you do"),
-        badge: tr("Suggested"),
-      },
-      ...prefs.languages.map((l) => ({
-        value: l.id,
-        title: l.native || l.label,
-        detail:
-          l.whisper === false && prefs.hears === "here"
-            ? tr("Typing only")
-            : l.native && l.native !== l.label
-              ? l.label
-              : "",
-      })),
-    ];
-    find.oninput = () => {
-      const query = find.value.trim().toLowerCase();
-      const shown = all.filter(
-        (l) =>
-          // Some have no name on this computer. A search by code finds them.
-          (query || l.title !== l.value) &&
-          (l.value + " " + l.title + " " + l.detail)
-            .toLowerCase()
-            .includes(query),
-      );
-      list.replaceChildren(
-        shown.length
-          ? choices(
-              tr("Language"),
-              shown,
-              prefs.language,
-              attempt((id) => set("language", id)),
-            )
-          : tip(tr("No language with that name.")),
-      );
-    };
-    find.oninput();
-    return [find, list];
-  },
   ask() {
     const never = prefs.reviewMode === "never";
     return [
@@ -1623,15 +1543,11 @@ const pages = {
     ];
   },
   commands() {
-    const own = prefs.languages.find((l) => l.id === prefs.language)?.examples;
     return [
       h(
         ".cmds",
         null,
         ...[
-          ...(own && prefs.language !== "en"
-            ? own.map((text) => ["“" + text + "”", ""])
-            : []),
           ["“Scroll down”", "Any page"],
           ["“Open Calculator”", "Any app"],
           ["“Press Command A”", "Any keys"],
@@ -1742,7 +1658,7 @@ const pages = {
     const list = storedView.list;
     if (!list) return [storedNote() || tip(tr("Looking…"))];
     const when = (at) =>
-      new Date(at).toLocaleString(prefs.locale || undefined, {
+      new Date(at).toLocaleString("en", {
         dateStyle: "medium",
         timeStyle: "short",
       });
@@ -1826,7 +1742,6 @@ const titles = {
   switch: ["Switch AI", "ai"],
   claude: ["Claude", "switch"],
   voice: ["Voice", "main"],
-  language: ["Language", "voice"],
   speechwords: ["Word hints", "voice"],
   speechmodel: ["Speech model", "voice"],
   speechpause: ["Pause before sending", "voice"],
@@ -2077,22 +1992,12 @@ function applyPrefs(next) {
   prefs = next;
   // The in-bar page has the speaker; the Settings window has none.
   if (prefs.speak === "off" && typeof speaker !== "undefined") speaker.cancel();
-  if (!separateSettings) {
-    input.lang = prefs.language === "auto" ? "" : prefs.language;
-    refresh();
-  }
+  if (!separateSettings) refresh();
   if (
     !page ||
     recording ||
     shortcutPending ||
-    [
-      "instructions",
-      "models",
-      "language",
-      "speechwords",
-      "notes",
-      "note",
-    ].includes(page)
+    ["instructions", "models", "speechwords", "notes", "note"].includes(page)
   )
     return;
   const top = $("settings").scrollTop;
@@ -2134,7 +2039,6 @@ if (!separateSettings) {
     .invoke("settings")
     .then(async (saved) => {
       setPlatform(saved.platform);
-      setUiLanguage(saved.locale);
       applyPrefs(saved);
       // A login launch stays quiet: no microphone, screen or ChatGPT process
       // until the bar is opened and the person asks.

@@ -25,15 +25,6 @@ const assumedWords =
 const blindNote =
   "Claude can’t see your screen yet. It can answer and open apps or folders, nothing else.";
 
-// What the checker role said (Phase 7C), in Aether's words, before its
-// own sentence. An opinion for the person (QUESTIONS.md Q11 b), never a
-// verdict.
-const checkerWords = Object.freeze({
-  yes: "Claude’s checker looked at the screen and thinks it’s done.",
-  no: "Claude’s checker looked at the screen and thinks it isn’t done.",
-  unclear: "Claude’s checker looked at the screen and can’t tell.",
-});
-
 // The cap on reasoning rounds for one request (DECISIONS.md D5).
 const maxRounds = 20;
 
@@ -42,14 +33,14 @@ const image = (frame) =>
   frame.startsWith("data:image/") &&
   frame.includes(",");
 
-// When the limit resets, in the computer's own words for the time.
+// When the limit resets.
 function resetTime(value) {
   const at = new Date(value);
   if (!value || Number.isNaN(at.getTime())) return "";
   const today = new Date().toDateString() === at.toDateString();
   return today
-    ? at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })
-    : at.toLocaleString([], {
+    ? at.toLocaleTimeString("en", { hour: "numeric", minute: "2-digit" })
+    : at.toLocaleString("en", {
         weekday: "short",
         hour: "numeric",
         minute: "2-digit",
@@ -142,9 +133,9 @@ class ClaudeClient {
     );
     this.speech.useLocalTranscription(
       (audio, signal, enough) =>
-        transcribe(audio, this.request, signal, this.language, this.tr, enough),
+        transcribe(audio, this.request, signal, this.tr, enough),
       this.partial && ((text) => this.partial(text)),
-      (text) => complete(text, this.shortcuts, this.language),
+      (text) => complete(text, this.shortcuts),
     );
   }
   voiceReady() {
@@ -177,7 +168,7 @@ class ClaudeClient {
       if (!signal.aborted) this.done(result);
       return { handled: true };
     }
-    const step = this.shortcuts.match(text, this.language);
+    const step = this.shortcuts.match(text);
     if (step) {
       const result = await this.act(validate([step]), true);
       if (signal.aborted) return { handled: true };
@@ -216,7 +207,7 @@ class ClaudeClient {
       let sees = await this.maySee(signal);
       if (signal.aborted) return;
       const history = [];
-      // The person's language and saved instructions, the same text the
+      // The reply rule and the person's saved instructions, the same text the
       // other providers put in their system prompt.
       const preferences =
         typeof this.preferences === "string" && this.preferences.trim()
@@ -406,14 +397,7 @@ class ClaudeClient {
             this.done(answer.trim() + "\n\n" + this.tr(blindNote));
             return;
           }
-          // Steps ran and Aether couldn't confirm them all, yet Claude says
-          // it has finished: the checker looks, and its opinion is a note.
-          const note =
-            roles && sees && history.length
-              ? await this.checkerNote(roles, text, history, signal)
-              : "";
-          if (signal.aborted) return;
-          this.done(answer.trim() + (note ? "\n\n" + note : ""));
+          this.done(answer.trim());
           return;
         }
         // Checked again here: without the screen only open and wait.
@@ -602,29 +586,6 @@ class ClaudeClient {
     await this.claude.requireReady?.({ signal });
     return this.claude.imageVerified === true;
   }
-  // The checker's opinion in words, or "" when it couldn't give one. A
-  // fresh screenshot only; it never acts, approves or verifies (Q11 b).
-  async checkerNote(roles, objective, history, signal) {
-    try {
-      if (!(await this.maySee(signal)) || signal.aborted) return "";
-      this.status(this.tr("Checking…"));
-      const frame = await this.frame();
-      if (!image(frame) || !(await this.maySee(signal)) || signal.aborted)
-        return "";
-      this.screenshotSent?.();
-      const { verdict, why } = await roles.check(
-        { objective, history: history.slice(), screenshot: frame },
-        {
-          signal,
-          tier: chooseTier({ role: "checker", choice: this.brainTier }),
-        },
-      );
-      const words = this.tr(checkerWords[verdict]);
-      return why ? words + " " + why : words;
-    } catch {
-      return "";
-    }
-  }
   // Stop and takeover, which end the waiting spare too, unless the caller
   // says a new request is next: that one keeps the spare to use it.
   interrupt({ next = false } = {}) {
@@ -649,7 +610,6 @@ class ClaudeClient {
 
 module.exports = {
   ClaudeClient,
-  checkerWords,
   message,
   maxRounds,
   resetTime,

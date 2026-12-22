@@ -6,7 +6,7 @@ const {
   setTimeout: delay,
 } = require("node:timers/promises");
 const { Gemini } = require("../app/gemini");
-const { translate } = require("../app/i18n");
+const { tr } = require("../app/i18n");
 const { typeWindowsText } = require("../app/input-guard");
 const {
   defaults,
@@ -597,13 +597,8 @@ test("Gemini Live opening errors use fixed messages without keys or upstream tex
   const certificate =
     "Could not verify the Gemini Live server certificate. Check your device clock or contact your network administrator.";
   const unknown = "Gemini Live connection failed. Try again.";
-  for (const [provider, locale] of [
-    ["gemini", "en"],
-    ["routerlive", "ko"],
-    ["gemini", "zh-Hans"],
-    ["routerlive", "zh-Hant"],
-  ]) {
-    const tr = (text) => translate(locale, text);
+  for (const provider of ["gemini", "routerlive"]) {
+    const said = (text) => "T:" + tr(text);
     for (const [code, message] of [
       [
         "ECONNREFUSED",
@@ -620,14 +615,13 @@ test("Gemini Live opening errors use fixed messages without keys or upstream tex
       ["CERT_UNKNOWN", unknown],
       [undefined, unknown],
     ]) {
-      const { bot } = setup(t, provider, { tr });
+      const { bot } = setup(t, provider, { tr: said });
       const pending = bot.voiceReady();
       const socket = bot.ws;
       const raw =
         "ECONNREFUSED " + socket.url + " " + socket.headers?.Authorization;
       socket.emit("error", Object.assign(Error(raw), { code }));
-      await assert.rejects(pending, { message: tr(message) });
-      if (locale !== "en") assert.notEqual(tr(message), message);
+      await assert.rejects(pending, { message: said(message) });
       assert.equal(socket.readyState, 3);
       assert.deepEqual(socket.sent, []);
     }

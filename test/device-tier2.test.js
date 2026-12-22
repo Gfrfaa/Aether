@@ -300,8 +300,6 @@ test("Tier 2 words: whole sentences in the person's own words", () => {
       tool: "network.forget_wifi",
       args: { name: "Home Net" },
     },
-    "computer restart karo": { tool: "power.restart", args: {} },
-    "कंप्यूटर बंद करो": { tool: "power.shutdown", args: {} },
   };
   for (const [input, call] of Object.entries(cases)) {
     assert.deepEqual(tier2Words(input), call, input);
@@ -314,10 +312,8 @@ test("Tier 2 words: whole sentences in the person's own words", () => {
     "sleep",
     "close the window",
     "close this tab",
-    "computer restart karo",
-  ].slice(0, 6))
+  ])
     assert.equal(tier2Words(input), undefined, input);
-  assert.equal(tier2Words("computer restart karo", "en"), undefined);
 });
 
 test("Tier 2 settings with no supported way here open their page (Q13 a, plan DM3 e)", () => {

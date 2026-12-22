@@ -11,9 +11,6 @@ async function load(initial, shortcut, store, skills, notes) {
     events = new Map();
   const saved = {
     platform: "win32",
-    locale: "en",
-    language: "en",
-    languages: [{ id: "en", label: "English" }],
     provider: "chatgpt",
     preferences: "saved",
     shortcutKeys: ["Control", "Space"],

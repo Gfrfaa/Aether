@@ -33,12 +33,8 @@ const stepActs = Object.freeze([
   "step-remove",
   "step-ask",
 ]);
-const cancelWords = new Set(["cancel", "cancel this", "취소", "取消"]);
-const renameWords = [
-  /^(?:rename (?:this |it )?to|call (?:this|it))\s+(.+)$/iu,
-  /^이름을\s*(.+?)\s*(?:으로|로)\s*(?:바꾸기|바꿔|바꿔줘|변경)$/u,
-  /^(?:重命名为|重新命名為|改名为|改名為)\s*(.+)$/u,
-];
+const cancelWords = new Set(["cancel", "cancel this"]);
+const renameWords = /^(?:rename (?:this |it )?to|call (?:this|it))\s+(.+)$/iu;
 // Why a procedure can't run, in Aether's own words.
 const refusals = {
   last: "Step {step} can only be found by where it was, and Aether never guesses a position. Delete it in Edit, then run again. Nothing ran.",
@@ -161,7 +157,7 @@ function createReplayWiring({
         .normalize("NFKC")
         .trim()
         .replace(/[.!?。！？]+$/u, "");
-      const match = renameWords.map((re) => re.exec(text)).find(Boolean);
+      const match = renameWords.exec(text);
       if (match) {
         const done = learned.rename(match[1].trim(), { origin: "typed" });
         note(
@@ -269,7 +265,7 @@ function createReplayWiring({
     refresh(true);
   }
 
-  // What the task list shows, in the person's language.
+  // What the task list shows.
   function view(stepLine) {
     const out = {};
     const waiting = fresh();

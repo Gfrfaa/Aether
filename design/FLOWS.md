@@ -310,8 +310,7 @@ The menu shows only what works now. While Aether is busy, **Stop** is first: `me
 ```mermaid
 flowchart LR
   settings --> settings-ai --> settings-switch
-  settings --> settings-voice --> settings-language
-  settings-voice --> settings-voice-words
+  settings --> settings-voice --> settings-voice-words
   settings-voice --> settings-voice-model
   settings-voice --> settings-voice-pause
   settings --> settings-ask
@@ -350,8 +349,7 @@ Settings opens inside the bar, one page at a time. The × on every page closes i
 | Settings | Eight rows, each with its current value. The Windows Settings window adds Stored data | `settings`, `win-settings` |
 | Your AI | The account, the model, speed on ChatGPT plans, live conversation where it exists | `settings-ai`, `settings-ai-google` |
 | Switch AI | The same four ways as setup. The old one stays until the new one works | `settings-switch` |
-| Voice | On or off, language, listen when opened. With ChatGPT, whether speech becomes text on this computer. With any other AI, one line says who hears you. When speech becomes text here: Word hints (add and remove, up to 50), Speech model (only a checked one can be chosen), Pause before sending (0.5 to 0.9 seconds) and Read it back before sending | `settings-voice`, `settings-voice-chatgpt`, `settings-voice-google`, `settings-voice-words`, `settings-voice-words-empty`, `settings-voice-words-error`, `settings-voice-words-full`, `settings-voice-model`, `settings-voice-pause` |
-| Language | Automatic, recent ones, search | `settings-language` |
+| Voice | On or off, listen when opened. With ChatGPT, whether speech becomes text on this computer. With any other AI, one line says who hears you. When speech becomes text here: Word hints (add and remove, up to 50), Speech model (only a checked one can be chosen), Pause before sending (0.5 to 0.9 seconds) and Read it back before sending | `settings-voice`, `settings-voice-chatgpt`, `settings-voice-google`, `settings-voice-words`, `settings-voice-words-empty`, `settings-voice-words-error`, `settings-voice-words-full`, `settings-voice-model`, `settings-voice-pause` |
 | Ask before | Only when it matters, every click and keystroke, never | `settings-ask`, `settings-ask-never` |
 | Access | Each permission, and one test for all of them | `settings-access` |
 | Shortcut | The keys. Press new ones to change them | `settings-shortcut`, `settings-shortcut-record`, `settings-shortcut-taken` |

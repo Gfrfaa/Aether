@@ -91,177 +91,46 @@ const speakModule = (() => {
     return said.join(" ");
   }
 
-  // Other scripts, and the languages whose voices read them. A sentence in
-  // one of these is said only by a local voice of one of its languages; a
-  // sentence in a script that isn't listed ("other") is never said.
-  const scripts = {
-    arabic: [/\p{Script=Arabic}/u, ["ar", "fa", "ur"]],
-    cyrillic: [
-      /\p{Script=Cyrillic}/u,
-      ["ru", "uk", "bg", "sr", "be", "kk", "mk"],
-    ],
-    greek: [/\p{Script=Greek}/u, ["el"]],
-    hebrew: [/\p{Script=Hebrew}/u, ["he"]],
-    thai: [/\p{Script=Thai}/u, ["th"]],
-    tamil: [/\p{Script=Tamil}/u, ["ta"]],
-    telugu: [/\p{Script=Telugu}/u, ["te"]],
-    bengali: [/\p{Script=Bengali}/u, ["bn"]],
-    gujarati: [/\p{Script=Gujarati}/u, ["gu"]],
-    gurmukhi: [/\p{Script=Gurmukhi}/u, ["pa"]],
-    kannada: [/\p{Script=Kannada}/u, ["kn"]],
-    malayalam: [/\p{Script=Malayalam}/u, ["ml"]],
-  };
-  // Voice languages that don't read Latin letters.
-  const notLatin = new Set(
-    ["hi", "ko", "zh", "ja"].concat(
-      ...Object.values(scripts).map(([, bases]) => bases),
-    ),
-  );
-
-  // Which language's voice a piece of text needs, from its letters: "hi" for
-  // mostly Devanagari, "ko" for Hangul, "ja" for kana, "zh" for Han, a name
-  // from `scripts` ("arabic", "cyrillic"...), "other" for any other letters,
-  // else "latin" (English, Hinglish in Latin letters and other Latin scripts).
-  function scriptOf(value) {
-    const count = { hi: 0, ko: 0, ja: 0, zh: 0, latin: 0, other: 0 };
-    for (const name of Object.keys(scripts)) count[name] = 0;
-    for (const char of typeof value === "string" ? value : "") {
-      if (/\p{Script=Devanagari}/u.test(char)) count.hi++;
-      else if (/\p{Script=Hangul}/u.test(char)) count.ko++;
-      else if (/[\p{Script=Hiragana}\p{Script=Katakana}]/u.test(char))
-        count.ja++;
-      else if (/\p{Script=Han}/u.test(char)) count.zh++;
-      else if (/\p{Script=Latin}/u.test(char)) count.latin++;
-      else if (/\p{L}/u.test(char)) {
-        const name = Object.keys(scripts).find((key) =>
-          scripts[key][0].test(char),
-        );
-        count[name || "other"]++;
-      }
-    }
-    // Japanese text mixes kana with Han: any kana makes it Japanese.
-    if (count.ja) {
-      count.ja += count.zh;
-      count.zh = 0;
-    }
-    const [top, size] = Object.entries(count).sort((a, b) => b[1] - a[1])[0];
-    return size > 0 && top !== "latin" && size >= count.latin ? top : "latin";
-  }
-
-  const baseOf = (voice) => voice.lang.toLowerCase().split(/[-_]/)[0];
-  const regionOf = (voice) => voice.lang.toLowerCase().replace("_", "-");
-  const localVoices = (voices) =>
+  // The English voices that run on this computer. `voices` are the objects
+  // speechSynthesis lists; a voice that is not local is never chosen, so no
+  // text can reach a cloud voice.
+  const englishVoices = (voices) =>
     (Array.isArray(voices) ? voices : []).filter(
       (voice) =>
         voice &&
         voice.localService === true &&
         typeof voice.name === "string" &&
-        typeof voice.lang === "string",
+        /^en(?:[-_]|$)/i.test(voice.lang),
     );
 
-  // The voice for one piece of text (Phase 3D), or null when Windows has none
-  // for its language: the caller then says nothing and keeps the text on
-  // screen. `text` is what is said, `name` the person's chosen voice, `setting`
-  // the language setting ("auto", "hi", "en"...) and `lang` the interface
-  // language. Text in Devanagari, Hangul, kana or Han is said only by a local
-  // voice of that language, never by another; text in a script from `scripts`
-  // only by a voice of one of its languages, and text in any other script not
-  // at all. Latin text is said by the chosen voice if it reads Latin letters,
-  // else an Indian English voice when the setting is Hindi or automatic, else
-  // the interface language's voice, else English.
-  function voiceFor(
-    voices,
-    { text = "", name = "", setting = "", lang = "" } = {},
-  ) {
-    const local = localVoices(voices);
-    const script = scriptOf(text);
-    const chosen = name && local.find((voice) => voice.name === name);
-    const first = (list) => list.find((voice) => voice.default) || list[0];
-    if (script === "other") return null;
-    if (scripts[script]) {
-      const bases = scripts[script][1];
-      const own = local.filter((voice) => bases.includes(baseOf(voice)));
-      if (chosen && own.includes(chosen)) return chosen;
-      // The language setting's or the interface's own, if it is one of them.
-      const wanted = [setting, String(lang).toLowerCase().split(/[-_]/)[0]];
-      return (
-        own.find((voice) => wanted.includes(baseOf(voice))) ||
-        first(own) ||
-        null
-      );
-    }
-    if (script !== "latin") {
-      if (chosen && baseOf(chosen) === script) return chosen;
-      return first(local.filter((voice) => baseOf(voice) === script)) || null;
-    }
-    if (chosen && !notLatin.has(baseOf(chosen))) return chosen;
-    const english = local.filter((voice) => baseOf(voice) === "en");
-    if (!setting || setting === "auto" || setting === "hi") {
-      const indian = english.filter((voice) => regionOf(voice) === "en-in");
-      if (indian.length) return first(indian);
-    }
-    const code = String(lang).toLowerCase().replace("_", "-");
-    const base = code.split("-")[0];
-    // The interface language's own voice, for its own words (Spanish, say).
-    // Korean, Chinese, Japanese and Hindi voices do not read Latin letters.
-    if (base && base !== "en" && !notLatin.has(base)) {
-      const same = local.filter((voice) => baseOf(voice) === base);
-      const exact = same.find((voice) => regionOf(voice) === code);
-      if (exact || same.length) return exact || first(same);
-    }
-    return first(english) || null;
-  }
-
-  // Of these language codes ("hi", "en", "ko", "zh"), the ones with no local
-  // voice on this computer. Settings names them so the person can add one.
-  function missingVoices(voices, codes) {
-    const local = localVoices(voices);
-    return codes.filter(
-      (code) => !local.some((voice) => baseOf(voice) === code),
-    );
-  }
-
-  // A Windows voice that runs on this computer. `voices` are the objects
-  // speechSynthesis lists; a voice that is not local is never chosen, so no
-  // text can reach a cloud voice. `name` is the person's choice, `lang` the
-  // language of the text or the interface ("en", "ko-KR"). Null: say nothing.
-  function pickVoice(voices, { name = "", lang = "" } = {}) {
-    const local = (Array.isArray(voices) ? voices : []).filter(
-      (voice) =>
-        voice &&
-        voice.localService === true &&
-        typeof voice.name === "string" &&
-        typeof voice.lang === "string",
-    );
-    if (!local.length) return null;
-    const chosen = name && local.find((voice) => voice.name === name);
-    if (chosen) return chosen;
-    const code = String(lang).toLowerCase();
-    const base = code.split(/[-_]/)[0];
-    const same = (voice) => voice.lang.toLowerCase().replace("_", "-");
+  // The voice for one piece of text, or null: the caller then says nothing
+  // and keeps the text on screen. Text that is mostly in another script than
+  // Latin is never said, because an English voice can't read it. `name` is
+  // the person's chosen voice; without it an Indian English voice comes first.
+  function voiceFor(voices, { text = "", name = "" } = {}) {
+    const letters = String(text).match(/\p{L}/gu) || [];
+    const latin = letters.filter((char) => /\p{Script=Latin}/u.test(char));
+    if (letters.length && latin.length * 2 <= letters.length) return null;
+    const english = englishVoices(voices);
+    const indian = english.filter((voice) => /^en[-_]in$/i.test(voice.lang));
+    const pool = indian.length ? indian : english;
     return (
-      (code && local.find((voice) => same(voice) === code.replace("_", "-"))) ||
-      (base &&
-        local.find(
-          (voice) => same(voice).split("-")[0] === base && voice.default,
-        )) ||
-      (base && local.find((voice) => same(voice).split("-")[0] === base)) ||
-      local.find((voice) => voice.default) ||
-      local[0]
+      english.find((voice) => voice.name === name) ||
+      pool.find((voice) => voice.default) ||
+      pool[0] ||
+      null
     );
   }
 
   // Says text with an injected speechSynthesis (the bar's, or a fake in tests).
   // `report(id, "started" | "ended" | "interrupted")` tells the main process, which only uses
-  // it for the speaking fact. `choose()` returns { name, lang } for pickVoice.
+  // it for the speaking fact. `choose()` returns { name } for voiceFor.
   // Nothing here can approve anything or start a request.
   function createSpeaker({ synth, utterance, report, choose = () => ({}) }) {
     let current = 0,
       started = false,
       // Whether the last reply was cut off rather than finished.
-      cut = false,
-      // The languages of sentences left unsaid for want of a local voice.
-      skipped = [];
+      cut = false;
     // Chromium often lists no voices until it has loaded them, then fires
     // voiceschanged. Ask at once so loading starts, and keep listening. A
     // reply sent before the list arrives waits for it (bounded by the bar's
@@ -284,23 +153,16 @@ const speakModule = (() => {
         if (!reply || current !== reply.id) return;
         if (!queue(reply.id, reply.parts)) done(reply.id, true);
       });
-    // Queues the sentences, each with the voice for its script. A sentence
-    // with no local voice is left out and its language noted in `skipped`;
+    // Queues the sentences an English voice can say and leaves out the rest;
     // false when nothing could be queued.
     const queue = (id, parts) => {
       const options = choose();
-      const lines = parts.map((part) => ({
-        part,
-        voice: voiceFor(voices(), { ...options, text: part }),
-      }));
-      skipped = [
-        ...new Set(
-          lines
-            .filter((line) => !line.voice)
-            .map((line) => scriptOf(line.part)),
-        ),
-      ];
-      const said = lines.filter((line) => line.voice);
+      const said = parts
+        .map((part) => ({
+          part,
+          voice: voiceFor(voices(), { ...options, text: part }),
+        }))
+        .filter((line) => line.voice);
       if (!said.length) return false;
       said.forEach(({ part, voice }, index) => {
         const next = utterance(part);
@@ -354,11 +216,6 @@ const speakModule = (() => {
       // rather than said to the end: its voice may still be in the room.
       get cut() {
         return cut;
-      },
-      // The languages ("hi", "ko"…) of the last reply's sentences that were
-      // not said because Windows has no local voice for them.
-      get skipped() {
-        return skipped;
       },
       // Whether its first sentence has begun, so its voice can be heard.
       get started() {
@@ -581,13 +438,11 @@ const speakModule = (() => {
     createHandover,
     createSpeaker,
     createWatchdog,
+    englishVoices,
     level,
     forSpeech,
-    missingVoices,
-    scriptOf,
     voiceFor,
     limit,
-    pickVoice,
     sentences,
     tail: fallbackTail,
     watchdog,

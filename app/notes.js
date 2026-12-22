@@ -72,25 +72,6 @@ const refusals = {
   empty: "Type what to remember after “remember”.",
   same: "That’s already in your notes.",
 };
-const words = Object.freeze([
-  ...Object.values(refusals),
-  "Saved to your notes: “{note}”",
-  "Changed to: “{note}”",
-  "Forgot: “{note}”",
-  "Private: Claude never sees this note.",
-  "Claude can see this note.",
-  "Notes are on. Claude sees up to 5 of your notes with each request.",
-  "Notes are off. Claude sees none of them, and nothing is saved.",
-  "No notes yet. Type “remember” and a preference, like “remember I use metric units”.",
-  "Your notes are off: Claude sees none of them.",
-  "Claude sees up to 5 of your notes with each request. Private ones never.",
-  "(private)",
-  "Which note? Type “forget note” and its number from “show my notes”.",
-  "No note matches that. Type “show my notes” to see them.",
-  "More than one note matches. Type “forget note” and its number from “show my notes”.",
-  "To see or change your notes, type it in the bar or use Settings.",
-]);
-
 function clean(text) {
   return typeof text === "string" ? text.trim().replace(/[ \t]+/g, " ") : "";
 }
@@ -313,4 +294,4 @@ function createNotes({
   return { words, call, forRequest, memory };
 }
 
-module.exports = { createNotes, noteCommand, noteActs, words, refusals };
+module.exports = { createNotes, noteCommand, noteActs, refusals };

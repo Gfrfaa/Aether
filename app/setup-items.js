@@ -215,7 +215,7 @@ function build({ claude, microphone, device } = {}) {
     group: "windows",
     title: "Speech voices",
     state: "optional",
-    detail: "One per language, in Windows settings",
+    detail: "Add an English voice in Windows settings",
     link: "speechVoices",
   });
   add({

@@ -40,7 +40,6 @@ function setup({ sees = false, replies = {}, ...overrides } = {}) {
     {
       claude,
       provider: "claude",
-      language: "en",
       arm() {},
       cancel() {},
       prepare() {},
@@ -71,7 +70,7 @@ function setup({ sees = false, replies = {}, ...overrides } = {}) {
 
 const openStep = { action: "open", text: "settings", effect: "none" };
 
-test("Open Notepad makes no planner request and no checker request", async () => {
+test("Open Notepad makes one request, with no planner", async () => {
   const { client, log } = setup({
     replies: { doer: [{ answer: "Opened.", steps: [] }] },
   });
@@ -141,7 +140,7 @@ test("a planner with no rounds left stops the task with words, and nothing is se
   assert.deepEqual(log.errors, [budgetWords.rounds]);
 });
 
-test("the checker looks only when the doer says done and Aether couldn't confirm; its words are a note", async () => {
+test("after steps Aether couldn't confirm, Claude's closing answer is shown at once", async () => {
   const { client, log } = setup({
     sees: true,
     replies: {
@@ -149,29 +148,44 @@ test("the checker looks only when the doer says done and Aether couldn't confirm
         { answer: "", steps: [openStep] },
         { answer: "Bluetooth is off.", steps: [] },
       ],
-      checker: [{ verdict: "yes", why: "The switch reads Off." }],
     },
   });
   await client.ask("turn off bluetooth");
+  // One picture for each round, and none after the closing answer.
   assert.deepEqual(
-    log.requests.map((r) => r.role),
-    ["doer", "doer", "checker"],
+    log.requests.map((r) => [r.role, r.input.screenshot]),
+    [
+      ["doer", shot(1)],
+      ["doer", shot(2)],
+    ],
   );
-  const checker = log.requests[2].input;
-  assert.equal(checker.screenshot, shot(3));
-  assert.equal(checker.history.length, 1);
-  assert.equal(log.shots, 3);
-  // Only the doer's one step was ever performed.
+  assert.equal(log.frames, 2);
+  assert.equal(log.shots, 2);
   assert.equal(log.acted.length, 1);
-  assert.equal(log.done.length, 1);
-  assert.equal(
-    log.done[0],
-    "Bluetooth is off.\n\nClaude’s checker looked at the screen and thinks it’s done. The switch reads Off.",
-  );
-  assert.deepEqual(log.roles, ["doer", null, "doer", null, "checker", null]);
+  assert.deepEqual(log.done, ["Bluetooth is off."]);
+  assert.deepEqual(log.errors, []);
+  assert.deepEqual(log.roles, ["doer", null, "doer", null]);
 });
 
-test("no checker when Aether confirmed every step, when nothing ran, or without the screen", async () => {
+test("a pay step nobody could confirm still goes to the person, with no further request or picture", async () => {
+  const pay = { action: "click", x: 500, y: 500, effect: "pay" };
+  const { client, log } = setup({
+    sees: true,
+    // What recovery says for it (app/recovery.js).
+    judge: async () => ({ action: "ask" }),
+    replies: { doer: [{ answer: "Paid.", steps: [pay] }] },
+  });
+  await client.ask("pay for the order");
+  assert.deepEqual(
+    log.requests.map((r) => r.role),
+    ["doer"],
+  );
+  assert.equal(log.frames, 1);
+  // done() is where main.js asks "Did that work?" instead of these words.
+  assert.deepEqual(log.done, ["Paid."]);
+});
+
+test("one request when Aether confirmed every step or nothing ran; two after a step without the screen", async () => {
   const confirmed = setup({
     sees: true,
     judge: async () => ({ action: "done", verified: true }),
@@ -204,34 +218,4 @@ test("no checker when Aether confirmed every step, when nothing ran, or without 
     blind.log.requests.map((r) => r.role),
     ["doer", "doer"],
   );
-});
-
-test("a checker that says no, can't tell or fails changes nothing but the note", async () => {
-  for (const [checker, note] of [
-    [
-      { verdict: "no", why: "" },
-      "\n\nClaude’s checker looked at the screen and thinks it isn’t done.",
-    ],
-    [
-      { verdict: "unclear", why: "Hidden." },
-      "\n\nClaude’s checker looked at the screen and can’t tell. Hidden.",
-    ],
-    [() => Promise.reject(new ProviderError(errors.badReply, "Bad")), ""],
-    [{ verdict: "yes", why: "", sawScreen: false }, ""],
-  ]) {
-    const { client, log } = setup({
-      sees: true,
-      replies: {
-        doer: [
-          { answer: "", steps: [openStep] },
-          { answer: "Opened.", steps: [] },
-        ],
-        checker: [checker],
-      },
-    });
-    await client.ask("open settings");
-    assert.deepEqual(log.done, ["Opened." + note]);
-    assert.deepEqual(log.errors, []);
-    assert.equal(log.acted.length, 1);
-  }
 });

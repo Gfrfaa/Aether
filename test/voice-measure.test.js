@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
-const { parse, codeFor, clips } = require("../scripts/voice-measure");
+const { parse, clips } = require("../scripts/voice-measure");
 
 function wav(rate = 16000) {
   const h = Buffer.alloc(48);
@@ -20,14 +20,11 @@ function wav(rate = 16000) {
   return h;
 }
 
-test("options and language folders", () => {
-  const a = parse(["clips", "--models", "a.bin,b.bin", "--language", "mix=hi"]);
+test("options", () => {
+  const a = parse(["clips", "--models", "a.bin,b.bin"]);
   assert.deepEqual(a.models, ["a.bin", "b.bin"]);
   assert.equal(a.folder, "clips");
   assert.throws(() => parse(["--upload"]), /Unknown option/);
-  assert.equal(codeFor("en", {}), "en");
-  assert.equal(codeFor("hinglish", {}), "auto");
-  assert.equal(codeFor("mix", a.languages), "hi");
 });
 
 test("clips need a reference text and a 16 kHz mono WAV; others are skipped", () => {
@@ -36,18 +33,18 @@ test("clips need a reference text and a 16 kHz mono WAV; others are skipped", ()
   const said = [];
   console.warn = (m) => said.push(m);
   try {
-    fs.mkdirSync(path.join(dir, "hi"));
+    fs.mkdirSync(path.join(dir, "quiet"));
     const put = (name, data) =>
-      fs.writeFileSync(path.join(dir, "hi", name), data);
+      fs.writeFileSync(path.join(dir, "quiet", name), data);
     put("a.wav", wav());
-    put("a.txt", "बैटरी कितनी है");
+    put("a.txt", "open notepad");
     put("b.wav", wav()); // no reference
     put("c.wav", wav(44100));
     put("c.txt", "x");
     const found = clips(dir);
     assert.equal(found.length, 1);
-    assert.equal(found[0].language, "hi");
-    assert.equal(found[0].reference, "बैटरी कितनी है");
+    assert.equal(found[0].group, "quiet");
+    assert.equal(found[0].reference, "open notepad");
     assert.match(found[0].wav, /^data:audio\/wav;base64,/);
     assert.equal(said.length, 2);
   } finally {

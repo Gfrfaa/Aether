@@ -561,7 +561,6 @@ function clientFor(claude, overrides = {}) {
     {
       claude,
       provider: "claude",
-      language: "en",
       arm() {},
       cancel() {},
       prepare() {},

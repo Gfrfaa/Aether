@@ -139,18 +139,6 @@ const spelled = (keys) =>
     .map((key) => (signs[key] || key).replace(/^./, (c) => c.toUpperCase()))
     .join(" + ");
 const say = (text) => "“" + text + "”";
-const spokenLanguage = () => {
-  const wanted = prefs.language === "auto" ? prefs.locale : prefs.language;
-  const base = (id) => id.split("-")[0];
-  return (
-    prefs.languages.find((l) => l.id === wanted) ||
-    prefs.languages.find((l) => base(l.id) === base(wanted))
-  );
-};
-const scrollPhrase = () =>
-  spokenLanguage()?.id === "en"
-    ? "Scroll down"
-    : spokenLanguage()?.examples?.[0] || "Scroll down";
 const spoken = () => prefs.voice;
 
 const screens = {
@@ -264,7 +252,7 @@ const screens = {
         h(".roll", null, roll),
       ),
       copy(
-        tr("Say {phrase}", { phrase: say(scrollPhrase()) }),
+        tr("Say {phrase}", { phrase: say("Scroll down") }),
         tr("Go ahead. It’s listening."),
       ),
       foot(link(tr("Skip"), after)),
@@ -1148,7 +1136,7 @@ function heard({ text, scroll, failed, reason }) {
     if (!$("next"))
       $("sub").textContent = tr("Heard {words}. Now try {phrase}.", {
         words: say(text),
-        phrase: say(scrollPhrase()),
+        phrase: say("Scroll down"),
       });
     return;
   }
@@ -1296,7 +1284,6 @@ Promise.all([sky.invoke("settings"), sky.invoke("setup", "begin")]).then(
   ([saved, wanted]) => {
     prefs = saved;
     setPlatform(prefs.platform);
-    setUiLanguage(prefs.locale);
     single =
       prefs.onboarded &&
       !!wanted.step &&

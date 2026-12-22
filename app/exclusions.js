@@ -185,7 +185,7 @@ function mustRefuse(result, { strict = false } = {}) {
   return strict === true && result.unknown === true;
 }
 
-// The message for the bar. The template is English and is translated by the
+// The message for the bar. The template goes through tr() in the
 // caller, which then puts the app's name in place of `{name}`.
 function reason(name) {
   return {

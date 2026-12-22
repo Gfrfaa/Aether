@@ -8,8 +8,7 @@ const wav = "data:audio/wav;base64,UklGRg==";
 
 test("an empty list changes nothing", () => {
   assert.equal(hintFor({}), "");
-  assert.equal(hintFor({ base: "डेस्कटॉप।", apps: ["Spotify"] }), "डेस्कटॉप।");
-  assert.equal(hintFor({ base: "x", words: [], apps: [] }), "x");
+  assert.equal(hintFor({ words: [], apps: ["Spotify"] }), "");
 });
 
 test("the hint is made from the person's words and app names only", () => {
@@ -36,7 +35,7 @@ test("nothing from the screen can reach it", () => {
     words: () => ["Priya"],
     apps: ["Spotify"],
   });
-  assert.doesNotMatch(server.hint("", screen), /hunter2|Invoice|Jane/);
+  assert.doesNotMatch(server.hint(screen), /hunter2|Invoice|Jane/);
 });
 
 test("words that could be read as commands or markup are dropped", () => {
@@ -64,9 +63,8 @@ test("words that could be read as commands or markup are dropped", () => {
 
 test("it is bounded, and the person's words come before app names", () => {
   const many = Array.from({ length: 200 }, (_, i) => "Word" + i);
-  const hint = hintFor({ words: many, apps: ["Spotify"], base: "base." });
+  const hint = hintFor({ words: many, apps: ["Spotify"] });
   assert.ok(hint.length <= hintLimit, hint.length);
-  assert.ok(hint.startsWith("base."));
   assert.match(hint, /Word0/);
   assert.doesNotMatch(hint, /Spotify/);
   const short = hintFor({ words: ["Priya"], apps: ["Spotify"] });
@@ -98,17 +96,17 @@ test("speechWords is a Settings value with a short, plain list", () => {
 
 test("apps alone never turn the hint on", () => {
   const server = new WhisperServer("/speech", { apps: ["Spotify"] });
-  assert.equal(server.hint("base."), "base.");
+  assert.equal(server.hint(), "");
   const off = new WhisperServer("/speech", {
     apps: ["Spotify"],
     words: () => [],
   });
-  assert.equal(off.hint("base."), "base.");
+  assert.equal(off.hint(), "");
   const on = new WhisperServer("/speech", {
     apps: ["Spotify"],
     words: () => ["Priya"],
   });
-  assert.match(on.hint("base."), /^base\. Priya, Spotify\.$/);
+  assert.match(on.hint(), /^Priya, Spotify\.$/);
 });
 
 test("a transcript that only repeats the hint is dropped", async (t) => {
@@ -126,18 +124,18 @@ test("a transcript that only repeats the hint is dropped", async (t) => {
     return { ok: true, json: async () => ({ text: reply }) };
   };
   assert.equal(
-    await transcribe(wav, request, new AbortController().signal, "en"),
+    await transcribe(wav, request, new AbortController().signal),
     "open Priya",
   );
   assert.equal(sent[0], "Priya, Spotify.");
   reply = " Priya, Spotify.";
   assert.equal(
-    await transcribe(wav, request, new AbortController().signal, "en"),
+    await transcribe(wav, request, new AbortController().signal),
     "",
   );
 });
 
-test("with no words, no prompt is sent for English", async (t) => {
+test("with no words, no prompt is sent", async (t) => {
   const sent = [];
   const server = new WhisperServer("/speech", { apps: ["Spotify"] });
   server.start = async () => "http://127.0.0.1:1/x";
@@ -147,6 +145,6 @@ test("with no words, no prompt is sent for English", async (t) => {
     if (init?.body) sent.push(init.body.get("prompt"));
     return { ok: true, json: async () => ({ text: "hello" }) };
   };
-  await transcribe(wav, request, new AbortController().signal, "en");
+  await transcribe(wav, request, new AbortController().signal);
   assert.deepEqual(sent, [null]);
 });

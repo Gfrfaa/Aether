@@ -34,7 +34,7 @@ function createRouting(deps) {
     const began = perf.now();
     const routed = route(
       { text: input, source: call ? "button" : "typed" },
-      recognize(config().language),
+      recognize,
       { call: call || undefined },
     );
     counts.add(routed);
@@ -142,7 +142,7 @@ function createRouting(deps) {
   // key) wins. None of them approves anything.
   function control(text) {
     const word = sorting.control(text);
-    if (!word || recognize(config().language).peek(text)) return false;
+    if (!word || recognize.peek(text)) return false;
     if (word.act === "stop") {
       personStop();
       end("note", tr("Stopped."));

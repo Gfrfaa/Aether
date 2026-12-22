@@ -102,16 +102,6 @@ test("“no, the other folder” is AMEND; “now email that to me” is NEXT", 
   assert.equal(next.task, "t2");
 });
 
-test("Korean and Chinese cues sort the same way", () => {
-  const ctx = context([live("t1", "제목 바꾸기")]);
-  assert.equal(sort(typed("그리고 굵게 해 줘"), ctx).kind, kinds.CONTINUE);
-  assert.equal(sort(typed("아니, 다른 폴더로"), ctx).kind, kinds.AMEND);
-  assert.equal(sort(typed("이제 그거 메일로 보내 줘"), ctx).kind, kinds.NEXT);
-  assert.equal(sort(typed("还有把它加粗"), ctx).kind, kinds.CONTINUE);
-  assert.equal(sort(typed("不对，换成另一个文件夹"), ctx).kind, kinds.AMEND);
-  assert.equal(sort(typed("然后把那个发给我"), ctx).kind, kinds.NEXT);
-});
-
 test("an ambiguous “do it” with two live tasks asks instead of guessing", () => {
   const ctx = context([
     live("t1", "Rename the photos"),
@@ -153,8 +143,6 @@ test("half an instruction waits; it never starts a step", () => {
     "rename the photos and then",
     "copy the table, after that",
     "move the files,",
-    "사진 이름을 바꾸고 그리고",
-    "把文件移动然后",
   ]) {
     assert.equal(open(text), true, text);
     assert.equal(sort(typed(text), ctx).kind, kinds.WAIT, text);
@@ -183,12 +171,6 @@ test("control words act at once, only on the person's own tasks, and never appro
     skip: "skip",
     "slow down": "slower",
     "undo that": "undo",
-    그만: "stop",
-    "일시 정지": "pause",
-    됐어: "stop",
-    停止: "stop",
-    暂停: "pause",
-    算了: "stop",
   };
   for (const [text, act] of Object.entries(cases)) {
     const sorted = sort(typed(text), ctx);
@@ -259,8 +241,6 @@ test("“new task” keeps words separate, and the answer is remembered for that
   assert.equal(sorted.kind, kinds.NEW);
   assert.equal(sorted.text, "and make a folder");
   assert.equal(separate("new task"), true);
-  assert.equal(separate("새 작업"), true);
-  assert.equal(separate("新任务"), true);
   assert.equal(separate("new task please do x"), false);
   const answers = new Answers();
   const joined = sort(typed("also add a date"), ctx);

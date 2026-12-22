@@ -191,9 +191,9 @@ test("speech uses the packaged server, restarts it and explains a failure", asyn
     urls.push(url);
     return healthy(url);
   };
-  assert.equal(await transcribe(wav, request, signal, "en"), "Scroll down");
+  assert.equal(await transcribe(wav, request, signal), "Scroll down");
   launched[0].emit("exit", 1);
-  assert.equal(await transcribe(wav, request, signal, "en"), "Scroll down");
+  assert.equal(await transcribe(wav, request, signal), "Scroll down");
   assert.equal(launched.length, 2);
   assert.notEqual(urls[0], urls[1]);
   assert(urls.every((url) => /\/[a-f0-9]{32}\/inference$/.test(url)));
@@ -252,14 +252,10 @@ test("an incomplete installation falls back to a separate server", () => {
 });
 
 test("voice problems never ask people to start a server", () => {
-  const { translate } = require("../app/i18n");
   for (const text of [
     "Voice couldn’t start. Try again, or reopen Aether. You can still type.",
     "Voice couldn’t start. You can skip this and type, then try again later.",
     "Voice stopped unexpectedly. Try again.",
-  ]) {
+  ])
     assert.doesNotMatch(text, /whisper|server/i);
-    for (const locale of ["ko", "zh-Hans", "zh-Hant"])
-      assert.notEqual(translate(locale, text), text, locale);
-  }
 });

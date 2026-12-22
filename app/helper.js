@@ -24,7 +24,6 @@ sky.invoke("setup", "helperKind").then(async (now) => {
   kind = now;
   const prefs = await sky.invoke("settings");
   setPlatform(prefs.platform);
-  setUiLanguage(prefs.locale);
   $("title").textContent = tr("Drag Aether into the list");
   $("text").textContent = tr(
     kind === "ctl"

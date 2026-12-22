@@ -25,7 +25,7 @@ const windows = {
   "maximise the window": "super+Up",
   "restore the window": "super+Down",
 };
-const step = (text) => validate([local(text, "auto", "linux")])[0].text;
+const step = (text) => validate([local(text, "linux")])[0].text;
 function recorder(env) {
   const calls = [];
   const driver = linux(env, async (file, args) => {
@@ -104,8 +104,8 @@ test("GNOME on Wayland sends key symbols and window shortcuts through the portal
 
 test("switching windows uses Alt+Tab on Linux", async () => {
   const { driver, calls } = recorder({});
-  await driver.press(local("next window", "auto", "linux").text);
-  await driver.press(local("previous window", "auto", "linux").text);
+  await driver.press(local("next window", "linux").text);
+  await driver.press(local("previous window", "linux").text);
   assert.deepEqual(calls, [
     ["xdotool", "key", "--clearmodifiers", "alt+Tab"],
     ["xdotool", "key", "--clearmodifiers", "alt+shift+Tab"],

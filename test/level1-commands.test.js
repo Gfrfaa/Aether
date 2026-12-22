@@ -9,12 +9,10 @@ const {
 } = require("../app/commands");
 const { systemKeys } = require("../app/shortcuts");
 const { cost, needsHand } = require("../app/controls/cost");
-const phrases = require("../app/phrases.json");
 
 const press = (text) => ({ action: "press", text });
 const platforms = ["win32", "darwin", "linux"];
-// What the person's words become, on every platform and in every language
-// mode that allows English.
+// What the person's words become, on every platform.
 const english = {
   volumeup: [
     "volume up",
@@ -42,15 +40,14 @@ const english = {
   restorewindow: ["restore the window", "restore window", "restore down"],
 };
 
-test("English Level 1 phrases press the system keys, with polite and named forms", () => {
+test("Level 1 phrases press the system keys, with polite and named forms", () => {
   for (const platform of platforms)
     for (const [key, list] of Object.entries(english))
-      for (const text of list)
-        for (const language of ["auto", "en", "hi", "de"]) {
-          const step = local(text, language, platform);
-          assert.deepEqual(step, press(key), text + " " + platform);
-          assert.deepEqual(validate([step]), [press(key)], text);
-        }
+      for (const text of list) {
+        const step = local(text, platform);
+        assert.deepEqual(step, press(key), text + " " + platform);
+        assert.deepEqual(validate([step]), [press(key)], text);
+      }
 });
 
 test("switching windows uses the platform's own switcher keys", () => {
@@ -67,9 +64,9 @@ test("switching windows uses the platform's own switcher keys", () => {
       "go to next window",
       "Aether, switch windows",
     ])
-      assert.deepEqual(local(text, "auto", platform), press(next), text);
+      assert.deepEqual(local(text, platform), press(next), text);
     for (const text of ["previous window", "switch to the previous window"])
-      assert.deepEqual(local(text, "auto", platform), press(previous), text);
+      assert.deepEqual(local(text, platform), press(previous), text);
     // These are ordinary shortcuts a model may also use.
     assert.deepEqual(
       validate([{ ...press(next), effect: "none" }])[0].text,
@@ -78,7 +75,7 @@ test("switching windows uses the platform's own switcher keys", () => {
   }
 });
 
-test("known folders open locally in English and Hindi", () => {
+test("known folders open locally", () => {
   for (const name of ["documents", "downloads", "desktop", "pictures"]) {
     for (const text of [
       "open " + name,
@@ -87,67 +84,6 @@ test("known folders open locally in English and Hindi", () => {
     ])
       assert.deepEqual(local(text), { action: "open", text: name }, text);
   }
-  const hindi = {
-    documents: ["डॉक्यूमेंट्स खोलो", "documents kholo"],
-    downloads: ["डाउनलोड्स खोलो", "डाउनलोड खोलो", "downloads kholo"],
-    desktop: ["डेस्कटॉप खोलो", "desktop folder kholo"],
-    pictures: ["पिक्चर्स खोलो", "तस्वीरें खोलो", "pictures kholo"],
-  };
-  for (const [name, list] of Object.entries(hindi))
-    for (const text of list)
-      for (const language of ["auto", "hi"])
-        assert.deepEqual(
-          validate([local(text, language)]),
-          [{ action: "open", text: name }],
-          text,
-        );
-});
-
-test("every Hindi phrase is exact, survives spelling variants and stays in Hindi mode", () => {
-  const steps = (command, platform) =>
-    ["documents", "downloads", "desktop", "pictures"].includes(command)
-      ? { action: "open", text: command }
-      : command === "nextwindow"
-        ? local("next window", "auto", platform)
-        : command === "previouswindow"
-          ? local("previous window", "auto", platform)
-          : press(command);
-  let count = 0;
-  for (const [command, list] of Object.entries(phrases.hi.commands)) {
-    if (command === "stop") continue;
-    for (const text of list)
-      for (const platform of platforms) {
-        count++;
-        const expected = steps(command, platform);
-        for (const variant of [
-          text,
-          text + "।",
-          text.normalize("NFD") + "!",
-          "Aether, " + text,
-          "ईथर, " + text,
-          // The name before the rename to Aether (D23) still works.
-          "SkyFall, " + text,
-          "स्काईफ़ॉल, " + text,
-          "कृपया " + text,
-          text + " please",
-          // Typed without the nukta.
-          text.normalize("NFD").replaceAll("\u093C", ""),
-        ])
-          for (const language of ["auto", "hi"]) {
-            const step = local(variant, language, platform);
-            assert.deepEqual(step, expected, variant + " " + platform);
-            assert.deepEqual(validate([step]), [expected], variant);
-          }
-        // Only whole phrases, and only when Hindi can be meant.
-        assert.equal(local(text + " और क्लिक करो", "auto", platform), undefined);
-        assert.equal(local(text, "de", platform), undefined, text);
-        assert.equal(local(text, "en", platform), undefined, text);
-      }
-  }
-  assert.ok(count > 100);
-  assert.deepEqual(local("आवाज़ बढ़ाएँ"), press("volumeup"));
-  assert.deepEqual(local("आवाज बढाओ"), press("volumeup"));
-  assert.deepEqual(local("Awaaz Badhao"), press("volumeup"));
 });
 
 test("stop and cancel are recognised, but never become a desktop step", () => {
@@ -160,16 +96,7 @@ test("stop and cancel are recognised, but never become a desktop step", () => {
     "stop the task",
     "Cancel this task!",
   ])
-    for (const language of ["auto", "en", "hi", "de"])
-      assert.deepEqual(stopCommand(text, language), { action: "stop" }, text);
-  for (const text of phrases.hi.commands.stop) {
-    for (const language of ["auto", "hi"]) {
-      assert.deepEqual(stopCommand(text, language), { action: "stop" }, text);
-      assert.deepEqual(stopCommand(text + "।", language), { action: "stop" });
-      assert.equal(local(text, language), undefined, text);
-    }
-    assert.equal(stopCommand(text, "de"), undefined, text);
-  }
+    assert.deepEqual(stopCommand(text), { action: "stop" }, text);
   for (const text of [
     "stop the music",
     "don't stop",
@@ -258,9 +185,9 @@ test("a model can't name the system keys, however it spells or copies them", () 
 
 test("LocalCommands returns trusted steps for the person's words", () => {
   const commands = new LocalCommands();
-  const step = commands.match("Aether, volume down", "auto");
+  const step = commands.match("Aether, volume down");
   assert.deepEqual(validate([step]), [press("volumedown")]);
-  assert.deepEqual(validate([commands.peek("अगला गाना", "hi")]), [
+  assert.deepEqual(validate([commands.peek("next song")]), [
     press("nexttrack"),
   ]);
 });
@@ -277,13 +204,10 @@ test("no Level 1 command asks for approval or reads as running something", () =>
     ...Object.values(english).flat(),
     "next window",
     "previous window",
-    ...Object.values(phrases.hi.commands)
-      .flat()
-      .filter((t) => !phrases.hi.commands.stop.includes(t)),
   ];
   for (const platform of platforms)
     for (const text of texts) {
-      const step = local(text, "auto", platform);
+      const step = local(text, platform);
       assert.ok(step, text);
       for (const app of apps) {
         const kind = cost({ ...step, effect: "none" }, { app, platform });
@@ -291,33 +215,4 @@ test("no Level 1 command asks for approval or reads as running something", () =>
         assert.equal(needsHand(step, kind), false, text);
       }
     }
-});
-
-// Second independent review, item 7: the play key is a toggle, so a phrase
-// that names one direction ("play the song", "stop the song") could do the
-// opposite. app/shortcuts.js leaves "play music" out for the same reason.
-test("Hindi music phrases that name a direction don't press the toggle", () => {
-  const directional = [
-    "गाना चलाओ",
-    "गाना रोको",
-    "gaana chalao",
-    "gana chalao",
-    "gaana roko",
-    "gana roko",
-  ];
-  for (const text of directional) {
-    assert.equal(phrases.hi.commands.playpause.includes(text), false, text);
-    for (const platform of platforms)
-      for (const language of ["auto", "hi"])
-        assert.notDeepEqual(
-          local(text, language, platform),
-          press("playpause"),
-          text,
-        );
-  }
-  // The neutral toggle words stay, like English "play" and "pause".
-  for (const text of ["प्ले करो", "पॉज़ करो", "play karo", "pause karo"])
-    assert.deepEqual(local(text, "hi"), press("playpause"), text);
-  // "Next song" and "previous song" aren't toggles and stay.
-  assert.deepEqual(local("अगला गाना", "hi"), press("nexttrack"));
 });

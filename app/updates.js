@@ -1,6 +1,6 @@
 const fs = require("node:fs");
 const path = require("node:path");
-const { translate } = require("./i18n");
+const { tr: fill } = require("./i18n");
 // Aether has no releases of its own yet, so by default nothing is checked
 // and nothing is sent. Checks need both a repository ("owner/name") and the
 // publisher names that Aether's Windows certificate carries (D9, D10).
@@ -152,7 +152,7 @@ function installsItself({
 
 class Updates {
   constructor({
-    tr = (text, values) => translate("en", text, values),
+    tr = fill,
     app,
     ask,
     shell,

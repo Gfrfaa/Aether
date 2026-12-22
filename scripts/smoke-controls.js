@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const { once } = require("node:events");
 const { setTimeout: wait } = require("node:timers/promises");
 const { approve, patchMatches, reviewing } = require("../app/controls/review");
-const { translate } = require("../app/i18n");
+const { tr } = require("../app/i18n");
 const { portalDisplay } = require("../app/gnome");
 
 module.exports = async function checkControls(bar) {
@@ -43,16 +43,12 @@ module.exports = async function checkControls(bar) {
     ]);
     const painted = once(ipcMain, "opensky:painted", { signal });
     const visibility = [];
-    const approval = approve(
-      { ...request, signal: controller.signal },
-      (text, values) => translate(allow ? "zh-Hans" : "en", text, values),
-      {
-        ...(allow ? { display, globalKeys: false, locale: "zh-Hans" } : {}),
-        onVisible: (visible) => visibility.push(visible),
-        // What the app passes while it isn't listening.
-        listen: false,
-      },
-    );
+    const approval = approve({ ...request, signal: controller.signal }, tr, {
+      ...(allow ? { display, globalKeys: false } : {}),
+      onVisible: (visible) => visibility.push(visible),
+      // What the app passes while it isn't listening.
+      listen: false,
+    });
     try {
       // Wait for the same ready message as the app. A closed panel should
       // fail immediately, even when the renderer never sent that message.
@@ -109,12 +105,6 @@ module.exports = async function checkControls(bar) {
         const area = selected.workArea;
         assert(
           Math.abs(panel.getBounds().x - (area.x + area.width / 2 - 176)) <= 1,
-        );
-        assert.equal(
-          await panel.webContents.executeJavaScript(
-            'document.documentElement.lang === "zh-Hans" && document.getElementById("title").textContent.startsWith("点按")',
-          ),
-          true,
         );
         assert.equal(
           await panel.webContents.executeJavaScript(

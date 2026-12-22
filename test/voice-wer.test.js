@@ -33,32 +33,11 @@ test("English: substitutions, deletions and insertions are counted apart", () =>
   assert.deepEqual([d.substitutions, d.deletions, d.insertions], [0, 1, 0]);
 });
 
-test("Hindi Devanagari: danda, digits, joiners and nukta are normalised", () => {
-  assert.deepEqual(words("बैटरी कितनी है।"), ["बैटरी", "कितनी", "है"]);
-  // Devanagari digits equal ASCII digits.
-  assert.equal(normalise("१२ बजे"), "12 बजे");
-  // Zero-width joiners and a composed or decomposed nukta are the same word.
-  assert.equal(normalise("ज़रूर"), normalise("ज\u093cरूर"));
-  assert.equal(normalise("क\u200dा"), normalise("का"));
-  // A different vowel sign is still an error.
-  const r = wordErrors("कितनी है", "कितने है");
-  assert.equal(r.errors, 1);
-  assert.equal(r.rate, 0.5);
+test("accents and joiners: the same word however it is written", () => {
+  assert.equal(normalise("cafe\u0301"), normalise("Café"));
+  assert.equal(normalise("no\u200dte"), "note");
   // Combining marks stay with their letters, so words are not split.
-  assert.equal(words("हिंदी में").length, 2);
-});
-
-test("Hinglish in Latin letters: case, apostrophes and punctuation", () => {
-  assert.deepEqual(words("Battery kitni hai?"), ["battery", "kitni", "hai"]);
-  assert.equal(
-    wordErrors("memory kitni use ho rahi hai", "Memory kitni use ho rahi hai.")
-      .errors,
-    0,
-  );
-  const r = wordErrors("kitni jagah bachi hai", "kitni jagah bachi he");
-  assert.equal(r.errors, 1);
-  // Script is not converted: Devanagari against Latin is wrong on every word.
-  assert.equal(wordErrors("battery kitni hai", "बैटरी कितनी है").errors, 3);
+  assert.equal(words("q\u0301a b").length, 2);
 });
 
 test("an empty reference has no rate, and an empty hypothesis is all deletions", () => {
@@ -71,39 +50,39 @@ test("an empty reference has no rate, and an empty hypothesis is all deletions",
 
 test("summaries add errors over all words, not average the clip rates", () => {
   const rows = [
-    { language: "en", model: "base", ...wordErrors("a b", "a x"), ms: 100 },
+    { group: "quiet", model: "base", ...wordErrors("a b", "a x"), ms: 100 },
     {
-      language: "en",
+      group: "quiet",
       model: "base",
       ...wordErrors("a b c d e f g h", "a b c d e f g h"),
       ms: 300,
     },
-    { language: "hi", model: "base", ...wordErrors("क ख", "क ख"), ms: 200 },
+    { group: "noisy", model: "base", ...wordErrors("a b", "a b"), ms: 200 },
   ];
   const out = summarise(rows);
-  const en = out.find((r) => r.language === "en" && r.model === "base");
-  assert.equal(en.clips, 2);
-  assert.equal(en.words, 10);
-  assert.equal(en.errors, 1);
-  assert.equal(en.rate, 0.1);
-  assert.equal(en.meanMs, 200);
-  assert.equal(en.maxMs, 300);
+  const quiet = out.find((r) => r.group === "quiet" && r.model === "base");
+  assert.equal(quiet.clips, 2);
+  assert.equal(quiet.words, 10);
+  assert.equal(quiet.errors, 1);
+  assert.equal(quiet.rate, 0.1);
+  assert.equal(quiet.meanMs, 200);
+  assert.equal(quiet.maxMs, 300);
   assert.equal(out.length, 2);
 });
 
-test("the table names language, model, WER and time, and claims nothing", () => {
+test("the table names group, model, WER and time, and claims nothing", () => {
   const text = table(
     summarise([
       {
-        language: "hinglish",
+        group: "noisy",
         model: "base",
         ...wordErrors("a b", "a"),
         ms: 50,
       },
     ]),
   );
-  assert.match(text, /language/);
-  assert.match(text, /hinglish/);
+  assert.match(text, /group/);
+  assert.match(text, /noisy/);
   assert.match(text, /50%/);
   assert.match(text, /50 ms/);
   assert.doesNotMatch(text, /accurate|accuracy/i);

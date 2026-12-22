@@ -49,7 +49,6 @@ test("short requests get fast; plans and the screen get standard", () => {
     "standard",
   );
   assert.equal(chooseTier({ role: "planner" }), "standard");
-  assert.equal(chooseTier({ role: "checker" }), "standard");
   assert.equal(
     chooseTier({ role: "reader", objective: "what moved?" }),
     "standard",
@@ -69,7 +68,7 @@ test("the strongest only after a plan failed twice", () => {
     chooseTier({ objective: "Open Notepad", failedPlans: 2 }),
     "strongest",
   );
-  assert.equal(chooseTier({ role: "checker", failedPlans: 3 }), "strongest");
+  assert.equal(chooseTier({ role: "planner", failedPlans: 3 }), "strongest");
 });
 
 test("the owner's choice holds; a model's words never change the tier", () => {
@@ -117,7 +116,6 @@ function client(replies, overrides = {}) {
     null,
     {
       claude,
-      language: "en",
       arm() {},
       cancel() {},
       prepare() {},

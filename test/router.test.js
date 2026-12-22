@@ -11,10 +11,10 @@ const { isWorkflow } = require("../app/workflows");
 function checks(overrides = {}) {
   const provider = { requests: 0, ask: () => provider.requests++ };
   const base = {
-    stop: (text) => stopCommand(text, "en"),
+    stop: (text) => stopCommand(text),
     numbers: () => undefined,
-    command: (text) => local(text, "en", "win32"),
-    device: (text) => deviceQuestion(text, "en"),
+    command: (text) => local(text, "win32"),
+    device: (text) => deviceQuestion(text),
     point: () => null,
     procedure: (text) => isWorkflow(text),
     kept: () => null,
@@ -122,8 +122,6 @@ test("use Claude for this forces Claude, but never past the stop", () => {
     "use Claude for this: volume up",
     "volume up, use Claude for this",
     "ask Claude: open notepad and write a poem",
-    "Claude로: volume up",
-    "用Claude：volume up",
   ]) {
     const result = route(typed(text), c);
     assert.equal(result.rung, 6, text);

@@ -1,13 +1,8 @@
 // The words that ask for a Tier 1 change (DM2, PRODUCT.md DEVICE-4): the
-// person's own English, Hindi and Hinglish sentences, matched whole, each to
+// person's own sentences, matched whole, each to
 // one registry call. Pure: nothing here runs, opens or reads anything.
 
-const {
-  spoken,
-  withoutCommandPrefix,
-  hindi,
-  hindiLanguage,
-} = require("../commands");
+const { spoken, withoutCommandPrefix } = require("../commands");
 const { fits } = require("../controls/device-change");
 
 // Settings Windows gives no supported way to change (Q7 default (a)): the
@@ -175,50 +170,6 @@ const refreshWords =
 const connectWords =
   /^connect to (?:the |my )?(?:wi-?fi|wireless)(?: network)? (.+)$/i;
 
-// Hindi and Hinglish, as whole phrases, only when the language is automatic
-// or Hindi (DEVICE-4). Unverified until the owner tries them (LAPTOP.md).
-const hindiNumber = [
-  [
-    /^(?:volume|awaaz|awaz|आवाज|वॉल्यूम) (\d{1,3}) (?:karo|kar do|करो|कर दो)$/u,
-    "sound.set_volume",
-  ],
-  [
-    /^(?:brightness|ब्राइटनेस|रोशनी) (\d{1,3}) (?:karo|kar do|करो|कर दो)$/u,
-    "display.set_brightness",
-  ],
-];
-const off = "(?:band karo|band kar do|बंद करो|बंद कर दो)";
-const on = "(?:chalu karo|chalu kar do|on karo|चालू करो|चालू कर दो|ऑन करो)";
-const hindiThings = [
-  ["(?:mic|microphone|माइक)", "sound.set_mic_mute", true],
-  ["(?:wifi|wi-fi|वाईफाई|वाई-फाई)", "network.set_wifi", false],
-  ["(?:bluetooth|ब्लूटूथ)", "bluetooth.set_radio", false],
-  ["(?:hotspot|हॉटस्पॉट)", "network.set_hotspot", false],
-];
-const hindiLock =
-  /^(?:computer|laptop|pc|कंप्यूटर|लैपटॉप) (?:lock karo|lock kar do|लॉक करो|लॉक कर दो)$/u;
-const hindiUndo =
-  /^(?:wapas karo|wapas kar do|undo karo|वापस करो|वापस कर दो)$/u;
-
-function hindiChange(input) {
-  const text = hindi(input);
-  let match;
-  for (const [pattern, tool] of hindiNumber)
-    if ((match = pattern.exec(text))) {
-      const level = Number(match[1]);
-      return level <= 100 ? { tool, args: { level } } : null;
-    }
-  for (const [thing, tool, mic] of hindiThings) {
-    // A microphone that is "off" is muted; a radio that is "off" is off.
-    if (new RegExp(`^${thing} ${off}$`, "u").test(text))
-      return { tool, args: { on: mic } };
-    if (new RegExp(`^${thing} ${on}$`, "u").test(text))
-      return { tool, args: { on: !mic } };
-  }
-  if (hindiLock.test(text)) return { tool: "session.lock", args: {} };
-  if (hindiUndo.test(text)) return { tool: "changes.undo", args: {} };
-}
-
 // The person's words with case kept, for a network's name.
 function asSaid(input) {
   return withoutCommandPrefix(
@@ -232,7 +183,7 @@ function asSaid(input) {
 
 // A Tier 1 change the person asked for in their own words, as a registry
 // call, or undefined. The whole sentence has to match (DEVICE-4).
-function deviceChange(input, language = "auto") {
+function deviceChange(input) {
   if (typeof input !== "string" || input.length > 200) return;
   const text = words(input);
   let match;
@@ -288,7 +239,6 @@ function deviceChange(input, language = "auto") {
   for (const [pattern, page, what] of unsupported)
     if (pattern.test(text))
       return { tool: "settings.open", args: { page }, unsupported: what };
-  if (hindiLanguage(language)) return hindiChange(input) ?? undefined;
 }
 
 module.exports = { deviceChange };

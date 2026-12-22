@@ -203,48 +203,6 @@ test("DM2b: the person's own words map to one Tier 1 call", () => {
   }
 });
 
-test("DM2b: Hindi and Hinglish phrases match whole, only when the language is automatic or Hindi (DEVICE-4)", () => {
-  const cases = {
-    "volume 40 karo": { tool: "sound.set_volume", args: { level: 40 } },
-    "awaaz 30 kar do": { tool: "sound.set_volume", args: { level: 30 } },
-    "आवाज़ 40 करो": { tool: "sound.set_volume", args: { level: 40 } },
-    "brightness 60 karo": {
-      tool: "display.set_brightness",
-      args: { level: 60 },
-    },
-    "ब्राइटनेस 60 करो": {
-      tool: "display.set_brightness",
-      args: { level: 60 },
-    },
-    "mic band karo": { tool: "sound.set_mic_mute", args: { on: true } },
-    "माइक बंद करो": { tool: "sound.set_mic_mute", args: { on: true } },
-    "mic chalu karo": { tool: "sound.set_mic_mute", args: { on: false } },
-    "wifi band karo": { tool: "network.set_wifi", args: { on: false } },
-    "वाईफाई चालू करो": { tool: "network.set_wifi", args: { on: true } },
-    "bluetooth chalu karo": {
-      tool: "bluetooth.set_radio",
-      args: { on: true },
-    },
-    "ब्लूटूथ बंद करो": { tool: "bluetooth.set_radio", args: { on: false } },
-    "hotspot chalu karo": { tool: "network.set_hotspot", args: { on: true } },
-    "computer lock karo": { tool: "session.lock", args: {} },
-    "कंप्यूटर लॉक करो": { tool: "session.lock", args: {} },
-    "wapas karo": { tool: "changes.undo", args: {} },
-  };
-  for (const [input, call] of Object.entries(cases)) {
-    assert.deepEqual(deviceChange(input, "auto"), call, input);
-    assert.deepEqual(deviceChange(input, "hi"), call, input);
-    assert.equal(deviceChange(input, "en"), undefined, input);
-    assert.equal(shortcuts.match(input, "auto") ?? null, null, input);
-  }
-  for (const input of [
-    "volume 400 karo",
-    "wifi band karo aur notepad kholo",
-    "mic band",
-  ])
-    assert.equal(deviceChange(input, "auto"), undefined, input);
-});
-
 test("DM2b: the new tools are registered at tier 1 with typed inputs only", () => {
   const expected = {
     "network.set_wifi": ["on"],

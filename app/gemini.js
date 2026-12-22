@@ -366,7 +366,7 @@ class Gemini {
       .trim()
       .replace(/[.!?]+$/, "")
       .trim();
-    const step = local(text, this.language);
+    const step = local(text);
     turn.builtin =
       step?.action === "scroll" || /^press space$/i.test(text) ? step : null;
     turn.target = /^(?:point (?:at|to)|highlight) (?:the )?(.{1,120})$/i.exec(
@@ -471,7 +471,7 @@ class Gemini {
     return hit;
   }
   stopSoFar(turn) {
-    return !!turn.heard && !!stopCommand(turn.heard, this.language);
+    return !!turn.heard && !!stopCommand(turn.heard);
   }
   // Decide a held turn once: a stop phrase stops, anything else is handled
   // in the order it arrived, as if it had just come from the socket.
@@ -522,7 +522,7 @@ class Gemini {
   // nothing the model already started for that utterance can arrive or act.
   // The whole phrase only: "stop the music" is a request.
   spokenStop(turn) {
-    if (!turn.heard || !stopCommand(turn.heard, this.language)) return false;
+    if (!turn.heard || !stopCommand(turn.heard)) return false;
     const text = turn.heard.trim();
     this.interrupt();
     Promise.resolve(this.workflow?.(text)).catch((e) => this.fail(e.message));

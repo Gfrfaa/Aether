@@ -8,8 +8,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { createStore } = require("../app/store");
 const { createStoredData } = require("../app/stored-data");
-const { createNotes, noteCommand, noteActs, words } = require("../app/notes");
-const { translate } = require("../app/i18n");
+const { createNotes, noteCommand, noteActs } = require("../app/notes");
 
 function setup(t, { answers = [true], busy = false } = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aether-notes-"));
@@ -284,10 +283,4 @@ test("a tool result or screen text saying “remember” writes nothing", async 
       false,
     );
   assert.equal(store.list("notes").length, 0);
-});
-
-test("every new word has Korean and both Chinese translations", () => {
-  for (const text of words)
-    for (const locale of ["ko", "zh-Hans", "zh-Hant"])
-      assert.notEqual(translate(locale, text), text, `${locale}: ${text}`);
 });

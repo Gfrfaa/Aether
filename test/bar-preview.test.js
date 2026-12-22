@@ -3,7 +3,7 @@ const path = require("node:path");
 const vm = require("node:vm");
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { translate } = require("../app/i18n");
+const { tr } = require("../app/i18n");
 const speak = require("../app/speak");
 
 // The real bar script with just enough of a page around it.
@@ -143,7 +143,7 @@ function loadBar(options = {}) {
         if (name === "say") say = fn;
       },
     },
-    tr: (text, values) => translate("en", text, values),
+    tr,
     closeSettings() {},
     openSettings: options.openSettings || (() => {}),
   };
@@ -307,9 +307,7 @@ test("an answer from a watch says what it is based on, under the answer", async 
     ["p", "p.tip"],
   );
   assert.equal(get("live").textContent, "It moved. A few moments.");
-  // The note is Aether's own, whatever the language of the answer.
   assert.equal(reply.children[1].dir, "auto");
-  assert.equal(reply.children[1].lang, "en");
   await ui("end", { kind: "reply", text: "Plain." });
   assert.equal(get("sheet").children[1].children.length, 1);
 });
@@ -1322,7 +1320,7 @@ test("A task row says which role is working, before its reason, and sends nothin
       {
         id: "a",
         objective: "Turn off Bluetooth",
-        role: "checker",
+        role: "doer",
         reason: "Looking",
         can: { stop: true },
       },
@@ -1331,7 +1329,7 @@ test("A task row says which role is working, before its reason, and sends nothin
     ],
   });
   const sheet = text("sheet");
-  assert.match(sheet, /Checker looking · Looking/);
+  assert.match(sheet, /Doer at work · Looking/);
   assert.match(sheet, /Planner at work/);
   assert.doesNotMatch(sheet, /approver/);
   assert.deepEqual(sent, []);

@@ -31,14 +31,14 @@ const command = 1 << 20,
   shift = 1 << 17;
 
 test("a Mac minimises with Command-M and goes full screen with Control-Command-F", () => {
-  driver.press(validate([local("minimise", "auto", "darwin")])[0].text);
+  driver.press(validate([local("minimise", "darwin")])[0].text);
   assert.deepEqual(posted.splice(0), [
     { code: 55, down: true, mask: command },
     { code: 46, down: true, mask: command },
     { code: 46, down: false, mask: command },
     { code: 55, down: false, mask: 0 },
   ]);
-  driver.press(validate([local("maximise", "auto", "darwin")])[0].text);
+  driver.press(validate([local("maximise", "darwin")])[0].text);
   assert.deepEqual(posted.splice(0), [
     { code: 59, down: true, mask: control },
     { code: 55, down: true, mask: control | command },
@@ -50,7 +50,7 @@ test("a Mac minimises with Command-M and goes full screen with Control-Command-F
 });
 
 test("a Mac switches apps with Command-Tab and Command-Shift-Tab", () => {
-  driver.press(local("next window", "auto", "darwin").text);
+  driver.press(local("next window", "darwin").text);
   assert.deepEqual(
     posted.splice(0).map((e) => [e.code, e.down]),
     [
@@ -60,7 +60,7 @@ test("a Mac switches apps with Command-Tab and Command-Shift-Tab", () => {
       [55, false],
     ],
   );
-  driver.press(local("previous window", "auto", "darwin").text);
+  driver.press(local("previous window", "darwin").text);
   assert.deepEqual(posted.splice(0)[1], {
     code: 56,
     down: true,
@@ -78,7 +78,7 @@ test("a Mac says volume, media and restore aren't available, and sends nothing",
     "previous track",
     "restore the window",
   ]) {
-    const [step] = validate([local(text, "auto", "darwin")]);
+    const [step] = validate([local(text, "darwin")]);
     assert.throws(
       () => driver.press(step.text),
       /That isn’t available on this computer yet\./,

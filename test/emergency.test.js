@@ -5,7 +5,7 @@ const path = require("node:path");
 const { compileFunction } = require("node:vm");
 const { EmergencyStop, defaults, warning } = require("../app/emergency");
 const { labels } = require("../app/hotkey");
-const { translate } = require("../app/i18n");
+const { tr } = require("../app/i18n");
 const { setOption } = require("../app/options");
 
 function shortcuts(refused = []) {
@@ -193,29 +193,6 @@ test("the warning names the keys that stop Aether now, or says none do", () => {
   );
   assert.equal(none.title, "No stop shortcut");
   assert.match(none.text, /Esc and the Stop button still work\./);
-  // Every word is translated, and the keys survive translation.
-  for (const locale of ["ko", "zh-Hans", "zh-Hant"]) {
-    const local = (text, values) => translate(locale, text, values);
-    for (const status of [
-      {
-        state: "moved",
-        shortcut: "Control+Alt+Shift+X",
-        chosen: "Control+Alt+Shift+S",
-      },
-      { state: "none", shortcut: null, chosen: "Control+Alt+Shift+S" },
-    ]) {
-      const english = warning(status, tr, spell);
-      const notice = warning(status, local, spell);
-      assert.notEqual(notice.title, english.title);
-      assert.notEqual(notice.text, english.text);
-      assert.notEqual(notice.right.label, "OK");
-      if (status.state === "moved") {
-        assert.match(notice.text, /Ctrl \+ Alt \+ Shift \+ X/);
-        assert.match(notice.text, /Ctrl \+ Alt \+ Shift \+ S/);
-      }
-      assert.match(notice.text, /Esc/);
-    }
-  }
 });
 
 // Runs the real main.js functions that decide when the bar is told.

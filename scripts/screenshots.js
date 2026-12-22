@@ -7,7 +7,6 @@ const { setTimeout: wait } = require("node:timers/promises");
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), "opensky-gallery-"));
 app.setPath("userData", dir);
 app.setVersion(require("../package.json").version);
-app.getPreferredSystemLanguages = () => ["en-US"];
 for (const name of [
   "OPENAI_API_KEY",
   "AI_GATEWAY_API_KEY",

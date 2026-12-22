@@ -5,10 +5,8 @@
 //
 //   node scripts/voice-measure.js <folder> [--whisper <dir>] [--models a.bin,b.bin]
 //
-// <folder> holds one subfolder per language: en, hi, hinglish (any name; a
-// name that is a language code such as en or hi is sent to Whisper as that
-// language, any other name is sent as "auto"; --language name=code changes it).
-// In each, a clip is name.wav (16 kHz, mono, 16-bit) and name.txt, the words
+// <folder> holds one subfolder per group, such as quiet and noisy (any name).
+// Speech is recognised as English. In each, a clip is name.wav (16 kHz, mono, 16-bit) and name.txt, the words
 // you said. Keep the folder out of Git (voice-samples/ is ignored).
 // --whisper is the folder with the speech server and model files; --models
 // lists model files in it to compare (default: the pinned base model).
@@ -19,26 +17,21 @@ const { transcribe, usePackagedWhisper } = require("../app/local-services");
 const { wordErrors, summarise, table, checkWav } = require("./voice-wer");
 
 function parse(argv) {
-  const out = { languages: {}, models: null, whisper: null, folder: null };
+  const out = { models: null, whisper: null, folder: null };
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
     if (a === "--whisper") out.whisper = argv[++i];
     else if (a === "--models") out.models = String(argv[++i]).split(",");
-    else if (a === "--language") {
-      const [name, code] = String(argv[++i]).split("=");
-      out.languages[name] = code;
-    } else if (a.startsWith("--")) throw Error("Unknown option " + a);
+    else if (a.startsWith("--")) throw Error("Unknown option " + a);
     else out.folder = a;
   }
   return out;
 }
-const codes = new Set(["en", "hi", "auto"]);
-const codeFor = (name, map) => map[name] ?? (codes.has(name) ? name : "auto");
 
 function clips(folder) {
   const found = [];
-  for (const language of fs.readdirSync(folder).sort()) {
-    const dir = path.join(folder, language);
+  for (const group of fs.readdirSync(folder).sort()) {
+    const dir = path.join(folder, group);
     if (!fs.statSync(dir).isDirectory()) continue;
     for (const name of fs.readdirSync(dir).sort()) {
       if (!name.toLowerCase().endsWith(".wav")) continue;
@@ -46,18 +39,18 @@ function clips(folder) {
       const reference = path.join(dir, base + ".txt");
       if (!fs.existsSync(reference)) {
         console.warn(
-          "Skipping " + language + "/" + name + ": no " + base + ".txt",
+          "Skipping " + group + "/" + name + ": no " + base + ".txt",
         );
         continue;
       }
       const wav = fs.readFileSync(path.join(dir, name));
       const problem = checkWav(wav);
       if (problem) {
-        console.warn("Skipping " + language + "/" + name + ": " + problem);
+        console.warn("Skipping " + group + "/" + name + ": " + problem);
         continue;
       }
       found.push({
-        language,
+        group,
         name: base,
         wav: "data:audio/wav;base64," + wav.toString("base64"),
         reference: fs.readFileSync(reference, "utf8"),
@@ -99,19 +92,18 @@ async function main() {
       await server.start();
       const { signal } = new AbortController();
       for (const clip of set) {
-        const language = codeFor(clip.language, args.languages);
         const start = performance.now();
         let heard = "";
         try {
-          heard = await transcribe(clip.wav, fetch, signal, language);
+          heard = await transcribe(clip.wav, fetch, signal);
         } catch (error) {
-          console.warn(clip.language + "/" + clip.name + ": " + error.message);
+          console.warn(clip.group + "/" + clip.name + ": " + error.message);
         }
         const ms = Math.round(performance.now() - start);
         const result = wordErrors(clip.reference, heard);
-        rows.push({ language: clip.language, model: file, ms, ...result });
+        rows.push({ group: clip.group, model: file, ms, ...result });
         console.log(
-          `${file} ${clip.language}/${clip.name}: ${result.errors}/${result.words} word errors, ${ms} ms`,
+          `${file} ${clip.group}/${clip.name}: ${result.errors}/${result.words} word errors, ${ms} ms`,
         );
       }
     } finally {
@@ -125,4 +117,4 @@ if (require.main === module)
     console.error(error.message);
     process.exitCode = 1;
   });
-module.exports = { parse, codeFor, clips };
+module.exports = { parse, clips };

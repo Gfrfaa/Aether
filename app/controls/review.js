@@ -121,7 +121,6 @@ function approve(
   proposal,
   tr,
   {
-    locale = "en",
     display,
     anchor,
     globalKeys = true,
@@ -267,7 +266,6 @@ function approve(
         if (pending !== panel) return;
         panel.webContents.send("proposal", {
           ...words,
-          locale,
           picture,
           marker,
           platform: process.platform,

@@ -1,10 +1,9 @@
 const { test } = require("node:test");
 const assert = require("node:assert/strict");
 const { say, forClaude, appLabel, size } = require("../app/device/facts");
-const { translate } = require("../app/i18n");
+const { tr } = require("../app/i18n");
 
 const GB = 1024 ** 3;
-const tr = (text, values) => translate("en", text, values);
 
 test("memory: plain words first, then the numbers", () => {
   const text = say(

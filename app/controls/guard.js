@@ -310,8 +310,8 @@ class Guard {
     if (!frame || hit([item], item.x, item.y) !== item) stale();
     this.observation = { frame, map: [item] };
   }
-  async point(text, language) {
-    const target = pointTarget(text, language);
+  async point(text) {
+    const target = pointTarget(text);
     if (!target) return false;
     const { signal } = this;
     const item = findLabel(await this.map(), target);

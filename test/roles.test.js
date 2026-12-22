@@ -28,24 +28,20 @@ function fake(replies = {}) {
   };
 }
 
-test("only four roles exist, and the doer is the existing round", () => {
-  assert.deepEqual(roleNames, ["planner", "doer", "checker", "reader"]);
+test("only three roles exist, and the doer is the existing round", () => {
+  assert.deepEqual(roleNames, ["planner", "doer", "reader"]);
 });
 
 test("Open Notepad makes no planner request; a request with several parts does", async () => {
   for (const simple of [
     "Open Notepad",
     "open notepad then type hello",
-    "메모장 열어",
-    "打开记事本",
     "",
     null,
   ])
     assert.equal(needsPlanner(simple), false, String(simple));
   for (const long of [
     "open Settings, then Bluetooth, then turn it off and come back",
-    "설정 열고 그 다음 블루투스 그리고 나서 꺼줘",
-    "打开设置，然后打开蓝牙，之后关掉它",
     "x".repeat(200),
   ])
     assert.equal(needsPlanner(long), true, long);
@@ -56,7 +52,6 @@ test("Open Notepad makes no planner request; a request with several parts does",
   assert.deepEqual(roles.sent, {
     planner: 0,
     doer: 0,
-    checker: 0,
     reader: 0,
   });
 });
@@ -97,35 +92,9 @@ test("the planner's outline is words only; steps, tiers, lanes or approvals refu
   assert.equal(provider.calls[0].input.screenshot, undefined);
 });
 
-test("a checker says yes, no or unclear; it can never say verified or approve", () => {
-  for (const verdict of ["yes", "no", "unclear"])
-    assert.deepEqual(checkRoleReply("checker", { verdict, why: " ok " }), {
-      verdict,
-      why: "ok",
-    });
-  for (const bad of [
-    { verdict: "verified", why: "" },
-    { verdict: "approved", why: "" },
-    { verdict: "yes", why: "", verified: true },
-    { verdict: "yes", why: "", steps: [] },
-    { verdict: "yes", why: "", approve: true },
-    { verdict: "yes" },
-    { verdict: true, why: "" },
-  ])
-    assert.throws(() => checkRoleReply("checker", bad), RoleError);
-  assert.throws(() => checkRoleReply("doer", {}), RoleError);
-  assert.throws(() => checkRoleReply("researcher", {}), RoleError);
-});
-
-test("a checker that didn't see the screen counts for nothing", async () => {
-  const provider = fake({
-    checker: [{ verdict: "yes", why: "", sawScreen: false }],
-  });
-  const roles = new Roles({ provider });
-  await assert.rejects(
-    roles.check({ objective: "x", history: [], screenshot: shot }),
-    (error) => error.code === "blind",
-  );
+test("only a planner or reader reply is read; any other role is refused", () => {
+  for (const role of ["doer", "checker", "researcher"])
+    assert.throws(() => checkRoleReply(role, {}), RoleError);
 });
 
 test("no role can start a role: one request at a time, one level deep", async () => {
@@ -219,31 +188,27 @@ test("the wall-time budget stops the task, and ends a request still in flight", 
   );
 });
 
-test("planner and checker requests spend the task's rounds; none left stops the task", async () => {
+test("planner and reader requests spend the task's rounds; none left stops the task", async () => {
   const tasks = new Tasks();
   const task = tasks.create({ objective: "a, b, c" });
   task.rounds = 1;
   const provider = fake({
     planner: [{ outline: ["one"] }],
-    checker: [{ verdict: "yes", why: "", sawScreen: true }],
+    reader: [{ answer: "ok", sawScreen: true }],
   });
   const roles = new Roles({ provider, charge: () => task.round() });
   assert.deepEqual(await roles.plan({ objective: "a, b, c" }), ["one"]);
   assert.equal(task.rounds, 0);
   await assert.rejects(
-    roles.check({ objective: "x", history: [], screenshot: shot }),
+    roles.ask("reader", { objective: "x" }),
     (error) => error.code === "budget" && error.message === budgetWords.rounds,
   );
   assert.equal(provider.calls.length, 1);
 });
 
-test("the same planner or checker content is asked once; the doer is never cached", async () => {
+test("the same planner content is asked once; the doer is never cached", async () => {
   const provider = fake({
     planner: [{ outline: ["one"] }, { outline: ["two"] }],
-    checker: [
-      { verdict: "no", why: "a", sawScreen: true },
-      { verdict: "yes", why: "b", sawScreen: true },
-    ],
     doer: [
       { answer: "1", steps: [] },
       { answer: "2", steps: [] },
@@ -257,24 +222,19 @@ test("the same planner or checker content is asked once; the doer is never cache
   // A later request for the same task, with the same cache.
   const again = new Roles({ provider, cache });
   assert.deepEqual(await again.plan({ objective }), ["one"]);
-  const look = { objective, history: [], screenshot: shot };
-  assert.equal((await roles.check(look)).verdict, "no");
-  assert.equal((await roles.check(look)).verdict, "no");
-  assert.equal(
-    (await roles.check({ ...look, screenshot: shot + "Z" })).verdict,
-    "yes",
-  );
+  // Other words are another question.
+  assert.deepEqual(await again.plan({ objective: "a, b, d" }), ["two"]);
   assert.equal((await roles.ask("doer", { objective })).answer, "1");
   assert.equal((await roles.ask("doer", { objective })).answer, "2");
   assert.deepEqual(
     provider.calls.map((call) => call.role ?? "doer"),
-    ["planner", "checker", "checker", "doer", "doer"],
+    ["planner", "planner", "doer", "doer"],
   );
-  // The cache keeps hashes, never the words or the picture.
+  // The cache keeps hashes, never the words.
   for (const key of cache.keys()) assert.match(key, /^[0-9a-f]{64}$/);
   assert.notEqual(
     contentKey("planner", { objective }),
-    contentKey("checker", { objective }),
+    contentKey("planner", { objective, preferences: "Korean" }),
   );
 });
 
@@ -378,7 +338,8 @@ test("the task sheet shows which role is working, and no role once the task ends
   assert.equal(tasks.view().running[0].role, null);
   assert.throws(() => task.working("researcher"), /role/);
   assert.throws(() => task.working("approver"), /role/);
-  task.working("checker");
+  task.working("reader");
+  assert.throws(() => task.working("checker"), /role/);
   task.cancel();
   assert.equal(task.role, null);
   assert.equal(tasks.view().finished[0].role, null);

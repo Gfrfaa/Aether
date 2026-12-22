@@ -117,7 +117,7 @@ const results = {
 };
 
 const known = (name) => typeof name === "string" && names.includes(name);
-// Without a translator, the English words with their gaps filled in.
+// The words with their gaps filled in, when no tr() is passed.
 const same = (text, values = {}) =>
   text.replace(/\{(\w+)\}/g, (gap, key) =>
     Object.hasOwn(values, key) ? String(values[key]) : gap,
@@ -356,17 +356,4 @@ function createStoredData({
   };
 }
 
-// Every word a list or a result can show, for the translation test.
-const words = Object.freeze(
-  [
-    labels,
-    statusWords,
-    repeatWords,
-    journalWords,
-    kindWords,
-    outcomeWords,
-    results,
-  ].flatMap((map) => Object.values(map)),
-);
-
-module.exports = { createStoredData, acts, shown, labels, words, LIST_MAX };
+module.exports = { createStoredData, acts, shown, labels, LIST_MAX };

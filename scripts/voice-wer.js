@@ -2,29 +2,16 @@
 // Reference and heard text are normalised the same way before they're compared.
 
 const zeroWidth = /[\u200b-\u200d\u2060\ufeff]/gu;
-const nukta = /\u093c/gu;
 const apostrophes = /['’‘`´]/gu;
 const notWord = /[^\p{L}\p{M}\p{N}]+/gu;
 
-// Devanagari digits become ASCII digits so 12 and १२ match.
-function digits(text) {
-  return text.replace(/[\u0966-\u096f]/gu, (d) =>
-    String(d.codePointAt(0) - 0x966),
-  );
-}
-// Lower case, composed (NFC), no punctuation (including the danda), no
-// zero-width joiners and no nukta, so a precomposed ज़ equals ज + nukta. Script
-// is never converted: Hinglish written in Latin letters stays Latin.
+// Lower case, composed (NFC), no punctuation and no zero-width joiners.
 function normalise(text) {
-  return digits(
-    String(text)
-      .normalize("NFD")
-      .replace(nukta, "")
-      .replace(zeroWidth, "")
-      .normalize("NFC")
-      .toLowerCase()
-      .replace(apostrophes, ""),
-  )
+  return String(text)
+    .replace(zeroWidth, "")
+    .normalize("NFC")
+    .toLowerCase()
+    .replace(apostrophes, "")
     .replace(notWord, " ")
     .trim();
 }
@@ -67,14 +54,14 @@ function wordErrors(reference, heard) {
   };
 }
 
-// Rows are { language, model, errors, words, ms }. Errors are added over all
-// the words of a language and model, so a long clip counts for more.
+// Rows are { group, model, errors, words, ms }. Errors are added over all
+// the words of a group and model, so a long clip counts for more.
 function summarise(rows) {
   const groups = new Map();
   for (const row of rows) {
-    const key = row.language + "\n" + row.model;
+    const key = row.group + "\n" + row.model;
     const g = groups.get(key) ?? {
-      language: row.language,
+      group: row.group,
       model: row.model,
       clips: 0,
       words: 0,
@@ -100,9 +87,9 @@ const percent = (rate) =>
   rate === null ? "n/a" : Math.round(rate * 1000) / 10 + "%";
 // A plain table. It states numbers and nothing about what they mean.
 function table(summary) {
-  const head = ["language", "model", "clips", "words", "WER", "mean", "max"];
+  const head = ["group", "model", "clips", "words", "WER", "mean", "max"];
   const body = summary.map((g) => [
-    g.language,
+    g.group,
     g.model,
     String(g.clips),
     String(g.words),

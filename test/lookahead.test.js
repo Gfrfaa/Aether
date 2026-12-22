@@ -103,7 +103,6 @@ function setup({ replies = [], decisions = [], ...overrides } = {}) {
     null,
     {
       claude,
-      language: "en",
       lookAhead: true,
       arm() {},
       cancel() {},

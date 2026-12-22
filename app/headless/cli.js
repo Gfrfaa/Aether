@@ -4,7 +4,7 @@ const { defaults, takeProviderEnvironment } = require("../providers");
 const { LocalCommands } = require("../commands");
 const { isWorkflow } = require("../workflows");
 const { numberCommand } = require("../controls/numbers");
-const { languageCode, languageInstructions } = require("../languages");
+const { replyRule } = require("../i18n");
 const { watchMovement } = require("../input-guard");
 const { createLease } = require("../lease");
 const { needsReview } = require("../controls/guard");
@@ -236,7 +236,6 @@ function createSession({
     onMark: (mark) => emit({ type: "mark", ...mark }),
   });
   const shortcuts = new LocalCommands();
-  const language = languageCode();
   let client, current, monitor;
   // The batch of a cancelled request still unwinds. The next one waits for it.
   let acting;
@@ -291,8 +290,7 @@ function createSession({
     provider: provider.id,
     model: provider.model,
     ...provider.options,
-    language,
-    preferences: languageInstructions(),
+    preferences: replyRule,
     shortcuts,
     arm,
     cancel() {
@@ -414,7 +412,7 @@ function createSession({
         message: "Workflows and numbered controls need the desktop app.",
       });
     }
-    const step = shortcuts.match(text, language);
+    const step = shortcuts.match(text);
     if (step) {
       const result = await callbacks.act([step], true);
       if (request !== current) return;

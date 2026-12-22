@@ -22,7 +22,6 @@ const {
 } = require("electron");
 const { setTimeout: wait } = require("node:timers/promises");
 const assert = require("node:assert/strict");
-const { translate } = require("../app/i18n");
 const fs = require("node:fs");
 const dir = fs.mkdtempSync(
   require("node:path").join(require("node:os").tmpdir(), "opensky-test-"),
@@ -31,7 +30,6 @@ app.setPath("userData", dir);
 // Keep a login entry out of the real desktop config while the smoke test runs.
 const xdg = require("node:path").join(dir, "xdg");
 process.env.XDG_CONFIG_HOME = xdg;
-app.getPreferredSystemLanguages = () => ["en-US"];
 delete process.env.OPENAI_API_KEY;
 delete process.env.AI_GATEWAY_API_KEY;
 delete process.env.DEEPSEEK_API_KEY;
@@ -245,7 +243,6 @@ app
       "ai",
       "switch",
       "voice",
-      "language",
       "ask",
       "access",
       "shortcut",
@@ -782,8 +779,6 @@ app
     await run(
       'sky.invoke("connect", { connection: "here", model: "qwen3-vl-4b" })',
     );
-    await run('sky.invoke("set", "language", "ar")');
-    await check('input.lang === "ar" && prefs.language === "ar"');
     assert.equal((await prefs()).pointerMode, "controller");
 
     // The renderer and the frameless native window must agree on the size.
@@ -891,8 +886,7 @@ app
       ),
       "rtl",
     );
-    await run('sky.invoke("set", "language", "auto")');
-    console.log("Language selection and RTL labels passed");
+    console.log("RTL labels passed");
 
     // Push to talk (Phase 3C): choosing keys registers one global key, the
     // open shortcut can't take them, and the bar's release does nothing while
@@ -1431,28 +1425,6 @@ app
       await run("closeSettings()");
       console.log("Revoked access shows in Settings");
     }
-    // The bar and its settings follow the language of the computer.
-    // The Windows bar asks without the ellipsis the other platforms use.
-    const ask = process.platform === "win32" ? "Ask Aether" : "Ask Aether…";
-    for (const [locale, language] of [
-      ["ko-KR", "ko"],
-      ["zh-Hans", "zh-Hans"],
-      ["zh-Hant", "zh-Hant"],
-    ]) {
-      const wanted = translate(language, ask);
-      await run(
-        `setUiLanguage("${locale}"); prefs.locale = "${locale}"; applyPrefs(prefs)`,
-      );
-      await check(
-        `document.documentElement.lang === "${language}" && input.placeholder === ${JSON.stringify(wanted)}`,
-      );
-      await run('openSettings("main")');
-      await check(
-        "panel.scrollWidth <= panel.clientWidth && !/Your AI|Ask before/.test(panel.innerText)",
-      );
-      await run("closeSettings()");
-    }
-    console.log("Korean and Chinese bar and settings passed");
     // Quit is in the menu. Only an entry the menu offers can do something.
     const { Presence, entries } = require("../app/presence");
     assert.equal(

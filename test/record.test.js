@@ -148,15 +148,8 @@ test("recording, saving and suggestions are not registry tools", () => {
     assert.equal(registry.check(name, {}).ok, false, name);
 });
 
-test("the start words are the person's own, in English, Korean and Chinese", () => {
-  for (const words of [
-    "Watch how I do this",
-    "watch me.",
-    "learn this!",
-    "내가 하는 걸 봐",
-    "看我怎么做",
-    "看我怎麼做",
-  ])
+test("the start words are the person's own", () => {
+  for (const words of ["Watch how I do this", "watch me.", "learn this!"])
     assert.equal(recordCommand(words), "start", words);
   for (const words of ["record 5 seconds", "start recording", "watch", "", 5])
     assert.equal(recordCommand(words), null, String(words));

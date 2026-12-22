@@ -57,22 +57,22 @@ function validWords(list) {
     list.every((word) => tidy(word) !== null)
   );
 }
-function hintFor({ base = "", words = [], apps = [] } = {}) {
+function hintFor({ words = [], apps = [] } = {}) {
   const person = Array.isArray(words) ? words : [];
-  if (!person.some((word) => tidy(word) !== null)) return base;
+  if (!person.some((word) => tidy(word) !== null)) return "";
   const seen = new Set();
-  let hint = base;
+  let hint = "";
   let count = 0;
   for (const word of [...person, ...(Array.isArray(apps) ? apps : [])]) {
     const clean = tidy(word);
     if (clean === null || seen.has(clean.toLowerCase())) continue;
     seen.add(clean.toLowerCase());
-    const next = hint + (count ? ", " : hint ? " " : "") + clean;
+    const next = hint + (count ? ", " : "") + clean;
     if (next.length + 1 > hintLimit) break;
     hint = next;
     count++;
   }
-  return count ? hint + "." : base;
+  return count ? hint + "." : "";
 }
 function programs(platform) {
   return platform === "win32"
@@ -237,10 +237,10 @@ class WhisperServer extends PackagedServer {
       this.model = file;
     } else this.model = modelFor(speechModel).file;
   }
-  // The prompt for one clip: `base` as it is, unless the person has added
-  // words. App names never turn it on alone.
-  hint(base = "") {
-    return hintFor({ base, words: this.words(), apps: this.apps });
+  // The prompt for one clip: empty unless the person has added words. App
+  // names never turn it on alone.
+  hint() {
+    return hintFor({ words: this.words(), apps: this.apps });
   }
   available() {
     return files(this.platform, this.model).every((name) =>

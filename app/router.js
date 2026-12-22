@@ -34,17 +34,14 @@ const requestKeys = new Set(["text", "source"]);
 const forces = new Set(["auto", "claude"]);
 const limit = 4000;
 
-// "use Claude for this", before or after the request, in English, Korean
-// and Chinese. The rest is the request.
+// "use Claude for this", before or after the request. The rest is the request.
 const forceBefore =
-  /^\s*(?:(?:please\s+)?(?:use|ask)\s+claude(?:\s+for\s+(?:this|it))?|claude\s*로|클로드\s*로|用\s*claude)\s*[:：,，]?\s+(?=\S)/iu;
-const forceBefore2 =
-  /^\s*(?:claude\s*로|클로드\s*로|用\s*claude)\s*[:：,，]\s*/iu;
+  /^\s*(?:please\s+)?(?:use|ask)\s+claude(?:\s+for\s+(?:this|it))?\s*[:：,，]?\s+(?=\S)/iu;
 const forceAfter =
-  /\s*[,，]?\s*(?:(?:please\s+)?use\s+claude(?:\s+for\s+(?:this|it))?|claude\s*로\s*해\s*줘|用\s*claude)\s*[.!。！]?\s*$/iu;
+  /\s*[,，]?\s*(?:please\s+)?use\s+claude(?:\s+for\s+(?:this|it))?\s*[.!。！]?\s*$/iu;
 function forced(text) {
   if (typeof text !== "string") return null;
-  for (const pattern of [forceBefore2, forceBefore, forceAfter]) {
+  for (const pattern of [forceBefore, forceAfter]) {
     const rest = text.replace(pattern, "");
     if (rest !== text && rest.trim()) return { text: rest.trim() };
   }
@@ -52,10 +49,10 @@ function forced(text) {
 }
 
 // The parts of a sentence a built-in command might hide in: split at
-// commas and at "and", "then", "and then", "after that" (and the Korean and
-// Chinese words for them). A part is compared whole, like every command.
+// commas and at "and", "then", "and then", "after that". A part is compared
+// whole, like every command.
 const joiners =
-  /\s*(?:[,，;；]\s*(?:and\s+then|and|then|after\s+that)?|\s(?:and\s+then|and|then|after\s+that)\s|그리고|그\s?다음에?|然后|再)\s*/iu;
+  /\s*(?:[,，;；]\s*(?:and\s+then|and|then|after\s+that)?|\s(?:and\s+then|and|then|after\s+that)\s)\s*/iu;
 function clauses(text) {
   return String(text)
     .split(joiners)

@@ -377,7 +377,7 @@ function inline(text) {
     );
 }
 function reply(text) {
-  const node = h(".reply", { tabindex: "0", dir: "auto", lang: input.lang });
+  const node = h(".reply", { tabindex: "0", dir: "auto" });
   let list;
   for (const line of text.split("\n")) {
     const item = /^\s*(?:([-*•])|\d+[.)])\s+(.+)/.exec(line);
@@ -406,11 +406,8 @@ function dismissReply() {
 function showReply(text, note) {
   if (replyDismissed) return;
   const next = reply(text);
-  // Not in the language or direction of the answer it stands under.
-  if (note)
-    next.append(
-      h("p.tip", { dir: "auto", lang: document.documentElement.lang }, note),
-    );
+  // Not in the direction of the answer it stands under.
+  if (note) next.append(h("p.tip", { dir: "auto" }, note));
   const current = document.querySelector("#sheet .reply");
   if (!current) {
     const header =
@@ -433,7 +430,6 @@ function showReply(text, note) {
   }
   const top = current.scrollTop;
   const focused = current.contains(document.activeElement);
-  current.lang = next.lang;
   let index = 0;
   for (const child of [...next.children]) {
     const old = current.children[index++];
@@ -456,7 +452,6 @@ function showReply(text, note) {
 const roleLabels = {
   planner: "Planner at work",
   doer: "Doer at work",
-  checker: "Checker looking",
 };
 const taskGroups = [
   ["running", "Running"],
@@ -1166,11 +1161,7 @@ const speaker = speak.createSpeaker({
     if (what === "started") bargeIn.reset();
     sky.send("spoke", id, what, ...after);
   },
-  choose: () => ({
-    name: prefs?.speechVoice || "",
-    setting: prefs?.language || "auto",
-    lang: prefs?.locale || navigator.language,
-  }),
+  choose: () => ({ name: prefs?.speechVoice || "" }),
 });
 sky.on("say", (value) => {
   if (prefs?.speak !== "off") speaker.say(value);

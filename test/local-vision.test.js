@@ -261,7 +261,7 @@ test("LocalVision stops after a second rejected batch without acting", async () 
   assert.deepEqual(errors, ["Unsupported app"]);
 });
 
-test("LocalVision keeps a cancelled turn silent and translates timeouts", async () => {
+test("LocalVision keeps a cancelled turn silent and explains timeouts", async () => {
   const timedOut = async (url) => {
     if (url.endsWith("/v1/models")) return studioInfo();
     throw new DOMException(
@@ -269,14 +269,11 @@ test("LocalVision keeps a cancelled turn silent and translates timeouts", async 
       "TimeoutError",
     );
   };
-  const { translate } = require("../app/i18n");
-  const zh = setup(
-    { tr: (text, values) => translate("zh-Hans", text, values) },
-    timedOut,
-  );
-  await zh.client.ask("describe");
-  assert.deepEqual(zh.errors, [
-    "本地模型超过 120 秒未回复。请换用更小的模型或缩短请求。",
+  const { tr } = require("../app/i18n");
+  const late = setup({ tr }, timedOut);
+  await late.client.ask("describe");
+  assert.deepEqual(late.errors, [
+    "The local model took more than 120 seconds to reply. Try a smaller model or a shorter request.",
   ]);
 
   const { client, errors, done } = setup({}, async (url, options) => {

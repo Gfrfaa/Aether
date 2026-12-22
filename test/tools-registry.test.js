@@ -358,7 +358,7 @@ test("a reserved system key is refused unless the caller holds the trusted step"
     false,
   );
   // A system key the person's own words made, on Windows.
-  const step = local("volume up", "auto", "win32");
+  const step = local("volume up", "win32");
   assert.deepEqual(step, { action: "press", text: "volumeup" });
   const own = { text: step.text, effect: "none" };
   // The very object local() returned passes.

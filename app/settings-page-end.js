@@ -5,7 +5,6 @@ sky.on("ui", (name, data) => {
   if (name === "prefs") {
     if (!prefs) {
       setPlatform(data.platform);
-      setUiLanguage(data.locale);
       document.title = "Aether · " + tr("Settings");
     }
     applyPrefs(data);

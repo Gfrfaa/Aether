@@ -69,7 +69,7 @@ function compile(lines, tools = registry) {
     const target = /^(click|wait for|expect) (.+)$/i.exec(command);
     const step = target
       ? { action: target[1].toLowerCase(), text: target[2].trim() }
-      : local(command, "auto");
+      : local(command);
     if (!step) throw Error("Unknown workflow step.");
     if (target) registered(step, tools);
     const field = /^\{\{([a-z][a-z0-9_]{0,31})\}\}$/i.exec(step.text || "");

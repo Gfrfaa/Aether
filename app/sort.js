@@ -59,14 +59,6 @@ const controlWords = {
     "never mind",
     "nevermind",
     "forget it",
-    "그만",
-    "그만해",
-    "취소",
-    "됐어",
-    "停止",
-    "停",
-    "取消",
-    "算了",
   ],
   pause: [
     "pause",
@@ -75,41 +67,11 @@ const controlWords = {
     "pause the task",
     "hold on",
     "wait",
-    "일시 정지",
-    "잠깐",
-    "暂停",
-    "暫停",
-    "等一下",
   ],
-  resume: [
-    "resume",
-    "carry on",
-    "continue",
-    "keep going",
-    "계속",
-    "계속해",
-    "继续",
-    "繼續",
-  ],
-  skip: [
-    "skip",
-    "skip it",
-    "skip that",
-    "skip this step",
-    "건너뛰기",
-    "跳过",
-    "跳過",
-  ],
-  slower: ["slower", "slow down", "go slower", "천천히", "慢一点", "慢一點"],
-  undo: [
-    "undo",
-    "undo it",
-    "undo that",
-    "되돌리기",
-    "실행 취소",
-    "撤销",
-    "復原",
-  ],
+  resume: ["resume", "carry on", "continue", "keep going"],
+  skip: ["skip", "skip it", "skip that", "skip this step"],
+  slower: ["slower", "slow down", "go slower"],
+  undo: ["undo", "undo it", "undo that"],
 };
 const controlMap = new Map();
 for (const [act, list] of Object.entries(controlWords))
@@ -121,41 +83,30 @@ function control(text) {
 }
 
 // "new task" on its own switches the last join back to a task of its own.
-const separateWords = new Set([
-  "new task",
-  "a new task",
-  "새 작업",
-  "新任务",
-  "新任務",
-]);
+const separateWords = new Set(["new task", "a new task"]);
 const separate = (text) =>
   typeof text === "string" && separateWords.has(plain(text));
-const newTaskBefore = /^\s*(?:new task|새 작업|新任务|新任務)\s*[:：,，]\s*/iu;
+const newTaskBefore = /^\s*new task\s*[:：,，]\s*/iu;
 
 // An instruction that ends open: a trailing "and", "and then", ", then",
-// ", after that" or comma, and the Korean and Chinese words for them. A
-// complete phrase that happens to end in "after that" or "then" isn't.
+// ", after that" or comma. A complete phrase that happens to end in "after
+// that" or "then" isn't.
 const openEnd =
-  /(?:\band(?:\s+then)?|[,，]\s*(?:and\s+)?then|[,，]\s*after\s+that|[,，、]|그리고|그\s?다음에|然后|然後|还有|還有)\s*$/iu;
+  /(?:\band(?:\s+then)?|[,，]\s*(?:and\s+)?then|[,，]\s*after\s+that|[,，、])\s*$/iu;
 const open = (text) =>
   typeof text === "string" && openEnd.test(String(text).trim());
 
 // Cues that point back at a task, in order: a change, a follow-on, more.
-const backRef =
-  /\b(?:it|that|this|them|those|there|the result)\b|그거|그것|이거|거기|它|那个|這個|那個|这个/iu;
+const backRef = /\b(?:it|that|this|them|those|there|the result)\b/iu;
 const cues = [
   [
     kinds.AMEND,
-    /^(?:(no|nope|not that|actually)\b|(아니|말고)|(不对|不對|不是|不要))|\b(instead|the other (?:one|folder|file|window|way))\b|(대신|다른)|(换成|換成|改成|另一个|另一個)/iu,
+    /^(no|nope|not that|actually)\b|\b(instead|the other (?:one|folder|file|window|way))\b/iu,
   ],
-  [
-    kinds.NEXT,
-    /^(?:(now|next|then|after that|and then)\b|(이제|그다음|다음에)|(然后|然後|现在|現在|接着|接著))/iu,
-    backRef,
-  ],
+  [kinds.NEXT, /^(now|next|then|after that|and then)\b/iu, backRef],
   [
     kinds.CONTINUE,
-    /^(?:(and|also|plus)\b|(그리고|또)|(还有|還有|也|另外|而且))|\b(make it|do it|the same|another one|again|too|as well)\b/iu,
+    /^(and|also|plus)\b|\b(make it|do it|the same|another one|again|too|as well)\b/iu,
   ],
 ];
 function cue(text) {

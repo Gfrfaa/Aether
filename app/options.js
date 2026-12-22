@@ -1,4 +1,3 @@
-const { languageCode } = require("./languages");
 const { pointerMode } = require("./input-guard");
 const { parse } = require("./hotkey");
 const exclusions = require("./exclusions");
@@ -101,8 +100,6 @@ const options = {
   reviewMode: (value) => ["matters", "all", "never"].includes(value),
   speed: (value) => ["", "priority", "ultrafast"].includes(value),
   pointerMode: (value) => value === pointerMode(value),
-  language: (value) =>
-    typeof value === "string" && languageCode(value) === value,
   preferences: (value) => typeof value === "string" && value.length <= 3000,
   show: (value) => ["bar", "dock", "both"].includes(value),
   stopShortcut: (value) => parse(value) !== null,

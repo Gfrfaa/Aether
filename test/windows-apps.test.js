@@ -28,10 +28,10 @@ test("only Windows advertises and accepts these installed apps", () => {
   ]) {
     const input = "Open up my " + label + " app";
     const step = { action: "open", text: name };
-    assert.deepEqual(local(input, "en", "win32"), step);
-    assert.deepEqual(local("open " + name, "en", "win32"), step);
+    assert.deepEqual(local(input, "win32"), step);
+    assert.deepEqual(local("open " + name, "win32"), step);
     for (const platform of ["darwin", "linux"])
-      assert.equal(local("open " + name, "en", platform), undefined);
+      assert.equal(local("open " + name, platform), undefined);
     assert.equal(names.includes(name), process.platform === "win32");
     const proposed = [{ action: "open", text: label }];
     if (process.platform === "win32")
@@ -51,7 +51,7 @@ test("paths, extra arguments and Store IDs cannot become launch commands", async
     "whatsapp:",
     "__proto__",
   ]) {
-    assert.equal(local("open " + text, "en", "win32"), undefined);
+    assert.equal(local("open " + text, "win32"), undefined);
     assert.throws(
       () => validate([{ action: "click" }, { action: "open", text }]),
       /Unsupported app/,
@@ -219,7 +219,7 @@ test("any Start-menu app opens by its exact name through explorer", async () => 
     ])
       assert.equal(isWindowsApp(name), false, name);
     if (process.platform === "win32") {
-      assert.deepEqual(local("open roblox", "en", "win32"), {
+      assert.deepEqual(local("open roblox", "win32"), {
         action: "open",
         text: "roblox",
       });
@@ -311,7 +311,7 @@ test("a Start-menu app whose program is gone gives way to the one that works", a
 test("an app whose program is gone says so instead of being unknown", async () => {
   setStartApps(menu);
   try {
-    assert.deepEqual(local("open Discord", "en", "win32"), {
+    assert.deepEqual(local("open Discord", "win32"), {
       action: "open",
       text: "discord",
     });
@@ -405,7 +405,7 @@ test("everyday ways to ask for an app open it without an AI", () => {
       "open up roblox now",
     ])
       assert.deepEqual(
-        local(input, "en", "win32"),
+        local(input, "win32"),
         { action: "open", text: "roblox" },
         input,
       );
@@ -416,7 +416,7 @@ test("everyday ways to ask for an app open it without an AI", () => {
       ["launch Google Chrome", "chrome"],
       ["start the calculator", "calculator"],
     ])
-      assert.deepEqual(local(input, "en", "win32"), { action: "open", text });
+      assert.deepEqual(local(input, "win32"), { action: "open", text });
     for (const input of [
       "start the music",
       "turn on music",
@@ -426,8 +426,8 @@ test("everyday ways to ask for an app open it without an AI", () => {
       "open roblox and buy robux",
       "start of roblox",
     ])
-      assert.notEqual(local(input, "en", "win32")?.action, "open", input);
-    assert.equal(local("play roblox", "en", "linux"), undefined);
+      assert.notEqual(local(input, "win32")?.action, "open", input);
+    assert.equal(local("play roblox", "linux"), undefined);
   } finally {
     setStartApps([]);
   }
@@ -444,7 +444,7 @@ test("a name written the way it sounds still opens the one app it fits", () => {
       ["open Spatifio", "spotify"],
     ])
       assert.deepEqual(
-        local(said, undefined, "win32"),
+        local(said, "win32"),
         { action: "open", text: name },
         said,
       );
@@ -456,11 +456,11 @@ test("a name written the way it sounds still opens the one app it fits", () => {
       "open the fortnight folder",
       "open fortnight and queue",
     ])
-      assert.equal(local(said, undefined, "win32"), undefined, said);
-    assert.equal(local("open fortnight", undefined, "darwin"), undefined);
+      assert.equal(local(said, "win32"), undefined, said);
+    assert.equal(local("open fortnight", "darwin"), undefined);
     // Two apps that sound the same: neither is picked.
     setStartApps([app("Fortnite"), app("Fort Nite")]);
-    assert.equal(local("open fortnight", undefined, "win32"), undefined);
+    assert.equal(local("open fortnight", "win32"), undefined);
   } finally {
     setStartApps([]);
   }

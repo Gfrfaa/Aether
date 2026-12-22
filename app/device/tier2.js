@@ -9,12 +9,7 @@
 
 const { createHash, randomUUID } = require("node:crypto");
 const { registry: builtinRegistry } = require("../tools/registry");
-const {
-  spoken,
-  withoutCommandPrefix,
-  hindi,
-  hindiLanguage,
-} = require("../commands");
+const { spoken, withoutCommandPrefix } = require("../commands");
 const { fits } = require("../controls/device-tier2");
 
 // How long a plan waits for its answer.
@@ -530,18 +525,7 @@ const fixed = [
 ];
 const forgetWords =
   /^forget (?:the |my )?(?:wi-?fi|wireless)(?: network)? (.+)$/i;
-const hindiFixed = [
-  [
-    /^(?:computer|laptop|pc|कंप्यूटर|लैपटॉप) (?:restart karo|restart kar do|रीस्टार्ट करो|रीस्टार्ट कर दो)$/u,
-    "power.restart",
-  ],
-  [
-    /^(?:computer|laptop|pc|कंप्यूटर|लैपटॉप) (?:band karo|band kar do|shut down karo|बंद करो|बंद कर दो)$/u,
-    "power.shutdown",
-  ],
-  [/^(?:recycle bin khali karo|रीसायकल बिन खाली करो)$/u, "recyclebin.empty"],
-];
-function tier2Words(input, language = "auto") {
+function tier2Words(input) {
   if (typeof input !== "string" || input.length > 200) return;
   const text = spoken(input.replaceAll("’", "'"));
   for (const [pattern, tool] of fixed)
@@ -564,11 +548,6 @@ function tier2Words(input, language = "auto") {
         return;
       return { tool, args: { app } };
     }
-  if (hindiLanguage(language)) {
-    const words = hindi(input);
-    for (const [pattern, tool] of hindiFixed)
-      if (pattern.test(words)) return { tool, args: {} };
-  }
 }
 
 module.exports = { allowable, createTier2, planLife, size, tier2Words, tools };

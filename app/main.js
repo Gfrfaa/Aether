@@ -46,12 +46,6 @@ const { execFile } = require("node:child_process");
 const { promisify } = require("node:util");
 const { setTimeout: delay } = require("node:timers/promises");
 const {
-  languageCatalog,
-  languageCode,
-  languageInstructions,
-  whisperLanguage,
-} = require("./languages");
-const {
   LocalCommands,
   folders,
   programs,
@@ -107,7 +101,7 @@ const {
   liveModels,
   slots,
   reviewLevel,
-  askLess,
+  fromFile,
   listensOnOpen,
 } = require("./providers");
 const { setOption } = require("./options");
@@ -318,9 +312,7 @@ const {
   typeWindowsText,
   macText,
 } = require("./input-guard");
-const { language, translate } = require("./i18n");
-let locale = "en";
-const tr = (text, values) => translate(locale, text, values);
+const { tr, replyRule } = require("./i18n");
 let visibility;
 const provider = () =>
   config.provider || availableKey(config, providerEnv) || "chatgpt";
@@ -674,7 +666,8 @@ function end(kind, data, { problem = true, spoken, note } = {}) {
   // The practice in setup moves on when a request has worked.
   setup?.ended(kind);
 }
-// Messages reach us translated. Keep the original to tell what went wrong.
+// Messages reach us with their gaps filled in. Keep the original to tell what
+// went wrong.
 const originals = new Map();
 const trace = (text, values) => {
   const out = tr(text, values);
@@ -1087,7 +1080,6 @@ const guard = new Guard({
     let allowed;
     try {
       allowed = await approve(proposal, tr, {
-        locale,
         display: shared(),
         // The bar's own place, when it is on the display being reviewed.
         anchor: driver.gnome
@@ -1710,7 +1702,6 @@ async function deviceReview(words, signal, { wait } = {}) {
     },
     tr,
     {
-      locale,
       display: shared(),
       anchor: driver.gnome
         ? undefined
@@ -1733,7 +1724,7 @@ function reviewMode() {
 // speech server here, people click or use the keys. It never goes to an AI.
 let answer, answered;
 async function canHearAnswer(signal) {
-  if (!voice || !whisperLanguage(config.language)) return false;
+  if (!voice) return false;
   return Promise.race([
     ready("whisper", fetch, signal).then(
       () => true,
@@ -1743,14 +1734,12 @@ async function canHearAnswer(signal) {
   ]);
 }
 function listenForAnswer({ words, answer: reply, level }) {
-  const language = languageCode(config.language);
   const heard = new Answer({
     rate: live?.rate || 24000,
     words,
     level,
     answer: reply,
-    transcribe: (audio, signal) =>
-      transcribe(audio, fetch, signal, language, tr),
+    transcribe: (audio, signal) => transcribe(audio, fetch, signal, tr),
   });
   answer = heard;
   return {
@@ -1781,20 +1770,20 @@ const routing = createRouting({
   end: (...args) => end(...args),
   perf,
   tasks: () => tasks,
-  recognize: (lang) => ({
-    stop: (text) => stopCommand(text, lang),
-    numbers: (text) => numberCommand(text, numbers.active, lang),
-    command: (text) => shortcuts.match(text, lang),
-    peek: (text) => shortcuts.peek(text, lang),
+  recognize: {
+    stop: (text) => stopCommand(text),
+    numbers: (text) => numberCommand(text, numbers.active),
+    command: (text) => shortcuts.match(text),
+    peek: (text) => shortcuts.peek(text),
     device: (text) =>
-      deviceQuestion(text, lang) ||
-      deviceChange(text, lang) ||
-      tier2Words(text, lang) ||
+      deviceQuestion(text) ||
+      deviceChange(text) ||
+      tier2Words(text) ||
       (!waylandOnly && playbookCall(text)),
     procedure: isWorkflow,
     kept: () => null,
-    point: (text) => pointTarget(text, lang),
-  }),
+    point: (text) => pointTarget(text),
+  },
   personStop: () => personStop(),
   pause: (id) => taskAction("pause", id),
   showTasks: () => showTasks(),
@@ -1980,7 +1969,6 @@ function change(name, value) {
   // These shape a session, so the next request starts a new one.
   if (
     [
-      "language",
       "preferences",
       "speed",
       "localVoice",
@@ -2000,14 +1988,7 @@ function change(name, value) {
   return settings();
 }
 function settings() {
-  if (waylandOnly)
-    return {
-      wayland: true,
-      locale,
-      platform: process.platform,
-      language: languageCode(config.language),
-      languages: languageCatalog(),
-    };
+  if (waylandOnly) return { wayland: true, platform: process.platform };
   // A broken autostart path must not stop the rest of Settings from loading.
   const loginStatus = login.status();
   const connection = provider();
@@ -2027,13 +2008,10 @@ function settings() {
         : "",
     model: modelSettings(config, providerEnv)[connection] || chosen,
     models: modelSettings(config, providerEnv),
-    locale,
     credentials: credentials(config, providerEnv),
     customBaseUrl: config.customBaseUrl || "",
     // Who turns speech into text: this computer or the AI itself.
     hears: hearsDirectly() ? "ai" : "here",
-    language: languageCode(config.language),
-    languages: languageCatalog(),
     preferences: config.preferences || "",
     slow: !!config.slow,
     reviewMode: reviewMode(),
@@ -2340,7 +2318,6 @@ handle("setup", async (action, value) => {
   if (action === "helper" && ["ctl", "scr"].includes(value))
     return setup.showHelper(value);
   if (action === "listen") {
-    if (!whisperLanguage(config.language)) throw Error("Typing only.");
     await ready("whisper");
     // Loading takes a moment. Never listen once they've left that screen.
     if (setup.step !== "voice") return;
@@ -4637,11 +4614,9 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
 }
 // The model ChatGPT picked when nobody chose one.
 let chosen = "";
-// The person's language and saved instructions, sent with every request.
+// The reply rule and the person's saved instructions, sent with every request.
 const ownPreferences = () =>
-  [languageInstructions(config.language), config.preferences]
-    .filter(Boolean)
-    .join("\n");
+  [replyRule, config.preferences].filter(Boolean).join("\n");
 function configured() {
   return Boolean(config.provider || availableKey(config, providerEnv));
 }
@@ -4723,7 +4698,6 @@ function connect() {
     },
     audioEnabled: !!config.routerAudio,
     localVoice: mode === "chatgpt" && !!config.localVoice,
-    language: languageCode(config.language),
     preferences: ownPreferences(),
     cancel,
     shortcuts,
@@ -4737,7 +4711,7 @@ function connect() {
     workflow: (text) => {
       // “Stop” said aloud stops here, like the Stop button. No model hears it.
       // Every client that sends what was heard to a model asks this first.
-      if (stopCommand(text, config.language)) {
+      if (stopCommand(text)) {
         personStop();
         end("note", tr("Stopped."));
         return Promise.resolve("");
@@ -4770,14 +4744,14 @@ function connect() {
       } catch (error) {
         return Promise.reject(error);
       }
-      return guard.point(text, config.language);
+      return guard.point(text);
     },
     partial: (text) => {
       if (text) typedRequest = false;
       ui("partial", text);
     },
     numbers: (text) => {
-      const command = numberCommand(text, numbers.active, config.language);
+      const command = numberCommand(text, numbers.active);
       if (command !== undefined) return navigate(command);
       numbers.clear();
     },
@@ -4981,10 +4955,6 @@ async function startListening(requested, automatic) {
     setup.open("ai");
     return;
   }
-  if (!hearsDirectly() && !whisperLanguage(config.language))
-    throw Error(
-      "Aether can’t turn this language into text on this computer yet. Type instead, or choose another language.",
-    );
   if (mac)
     await requestMicrophone(systemPreferences, null).catch((error) => {
       // Opening at login shouldn't greet anyone with a problem.
@@ -5209,7 +5179,7 @@ async function tryLearned(plan) {
 // to model requests, numbered controls or the normal desktop driver.
 async function waylandCommand(event, input) {
   if (!bar?.isFocused() || event.sender !== bar.webContents) return;
-  const step = shortcuts.match(input, config.language);
+  const step = shortcuts.match(input);
   if (!["scroll", "copy_region", "open", "label"].includes(step?.action))
     return end("note", tr(localOnlyMessage));
   cancel();
@@ -5270,7 +5240,7 @@ async function waitKeys(lifted, { signal, window, ...options }) {
 // recording or a schedule. There is no timer, and Stop or hiding cancels.
 const readBack = createReadBack({ show: (view) => ui("readback", view) });
 useReadBack((text, signal) =>
-  config.readBack === true && !stopCommand(text, config.language)
+  config.readBack === true && !stopCommand(text)
     ? readBack.ask(text, signal)
     : text,
 );
@@ -5282,7 +5252,7 @@ ipcMain.on("command", (event, input) => {
   if (!fromBar(event) || typeof input !== "string") return;
   if (!input.trim() || input.length > 4000) return;
   // “Stop” typed in the bar stops here, like the Stop button. No model sees it.
-  if (stopCommand(input, config.language)) return personStop();
+  if (stopCommand(input)) return personStop();
   dropWatch();
   // Control words and "new task" (SORT-3, SORT-6): local, at once.
   if (routing.control(input)) return;
@@ -5515,9 +5485,7 @@ function carryOn(act, id = null) {
   resuming = null;
   // A watch never starts again from a button: its words go back in the field.
   if (watchCommand(request)) return void ui("draft", request);
-  const local =
-    !!request &&
-    (shortcuts.match(request, config.language) || isWorkflow(request));
+  const local = !!request && (shortcuts.match(request) || isWorkflow(request));
   // Carry on takes the paused task's checkpoint (P4b), if it has one: the
   // person's press of the button is the only thing that ever resumes a task.
   if (act === "carry" && !local) {
@@ -5815,7 +5783,7 @@ async function run(
         arm();
         status(tr("Looking at your screen"));
       }
-      if (await guard.point(input, config.language)) {
+      if (await guard.point(input)) {
         if (token === epoch) finish(tr("Marked"));
         return;
       }
@@ -6171,7 +6139,7 @@ function roleWorking(role) {
 function showTasks(open = false) {
   const view = book(() => tasks.view());
   if (!view) return;
-  // Reasons are Aether's own sentences, shown in the person's language.
+  // Reasons are Aether's own sentences.
   for (const list of Object.values(view))
     for (const row of list)
       if (typeof row.reason === "string") row.reason = tr(row.reason);
@@ -6561,10 +6529,10 @@ function scheduleAction(act, id) {
   }
   showTasks();
 }
-// The rows of the task list's schedules part, in the person's language.
+// The rows of the task list's schedules part.
 function clockText(time, options) {
   try {
-    return new Intl.DateTimeFormat(locale, options).format(time);
+    return new Intl.DateTimeFormat("en", options).format(time);
   } catch {
     return new Date(time).toLocaleString();
   }
@@ -6616,8 +6584,8 @@ function scheduleLast(row) {
       return "";
   }
 }
-// The learned preview and the saved procedures, in the person's language
-// (8C). Control names are shown as names only.
+// The learned preview and the saved procedures (8C). Control names are shown
+// as names only.
 const tierWords = {
   read: "Only reads",
   1: "Tier 1: clicks and types",
@@ -6657,7 +6625,7 @@ function learnedView(open) {
   }));
   return { learned: learnedRow || null, procedures };
 }
-// One line of the step editor, numbered, in the person's language.
+// One line of the step editor, numbered.
 function editLine(step, i) {
   return (
     `${i + 1}. ${tr(step.key, step.vars)}` +
@@ -7113,7 +7081,6 @@ else
             .catch(() => {}),
         5000,
       );
-    locale = language(app.getPreferredSystemLanguages()[0] || app.getLocale());
     configPath = path.join(app.getPath("userData"), "preferences.json");
     if (driver.gnome) {
       const file = path.join(app.getPath("userData"), "gnome-session");
@@ -7135,9 +7102,9 @@ else
     {
       // A damaged file is kept aside, so saving a setting can't erase it.
       const { value: saved, error, kept } = readJson(configPath);
-      if (saved && typeof saved === "object")
-        config = waylandOnly ? { language: saved.language } : askLess(saved);
-      else if (error)
+      if (saved && typeof saved === "object") {
+        config = waylandOnly ? {} : fromFile(saved);
+      } else if (error)
         console.warn(
           "Could not read preferences. Using defaults." +
             (kept ? " The old file was kept as " + path.basename(kept) : ""),
@@ -7232,10 +7199,8 @@ else
       ownOnDevice(onDevice);
       setup = new Setup({
         permissions: permissionState,
-        transcribe: (audio, signal) =>
-          transcribe(audio, fetch, signal, languageCode(config.language), tr),
-        isScroll: (text) =>
-          shortcuts.match(text, config.language)?.action === "scroll",
+        transcribe: (audio, signal) => transcribe(audio, fetch, signal, tr),
+        isScroll: (text) => shortcuts.match(text)?.action === "scroll",
         stopListening: () => {
           ui("reset");
           bar.hide();

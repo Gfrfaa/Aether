@@ -140,7 +140,7 @@ function needsReview(plan, registry) {
 
 // The review window's words for a schedule: Aether's own, from the
 // proposal's codes and the names main.js gives (never a model's or the
-// screen's words). `tr` translates.
+// screen's words). `tr` fills the gaps.
 function reviewAsk(proposal, { name, when, tr }) {
   const allow = Array.isArray(proposal?.allow) ? proposal.allow : [];
   const what =

@@ -585,9 +585,3 @@ test("an unconfirmed reply keeps the model's words after the sentence and says o
   assert.equal(last.state, "completed");
   assert.ok(last.text.startsWith(unconfirmed));
 });
-
-test("the unconfirmed sentence is in Korean and both Chinese scripts", () => {
-  const { translate } = require("../app/i18n");
-  for (const locale of ["ko", "zh-Hans", "zh-Hant"])
-    assert.notEqual(translate(locale, unconfirmed), unconfirmed, locale);
-});

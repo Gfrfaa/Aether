@@ -41,7 +41,6 @@ function setup({ imageVerified = false, replies = [], ...overrides } = {}) {
     {
       claude,
       provider: "claude",
-      language: "en",
       arm() {},
       cancel() {},
       prepare() {},
@@ -324,7 +323,7 @@ test("every provider error becomes plain words, once, with no retry", async () =
   assert.equal(message(new ProviderError(errors.cancelled, "x"), String), "");
 });
 
-test("messages are translated through the tr callback", async () => {
+test("messages go through the tr callback", async () => {
   const seen = [];
   const { client, log } = setup({
     tr: (text) => (seen.push(text), "T:" + text),
@@ -380,7 +379,7 @@ test("a missing screen image stops the request before anything is sent", async (
   assert.match(log.errors[0], /Missing screen image/);
 });
 
-test("the person's language and saved instructions reach every round", async () => {
+test("the person's saved instructions reach every round", async () => {
   const { client, log } = setup({
     imageVerified: true,
     preferences: "Reply in Korean. Keep answers short.",

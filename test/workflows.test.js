@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const os = require("node:os");
-const { isWorkflow, workflow } = require("../app/workflows");
+const { isWorkflow, savedPlan, workflow } = require("../app/workflows");
 const { maxSteps } = require("../app/commands");
 const ChatCompletions = require("../app/chat-completions");
 const LocalVision = require("../app/local-vision");
@@ -304,6 +304,26 @@ test("a workflow of system keys saves and replays on a fake driver", async (t) =
   assert.equal(await run("run workflow quiet"), "Workflow complete");
   assert.deepEqual(sent, ["volumemute", "volumedown"]);
   assert.equal(actions.length, 2);
+});
+
+// D27: commands are English only, but a name on the screen can be in any language.
+test("an older workflow with a step in another language runs nothing and stays saved", async (t) => {
+  const { run, actions, file, guard } = setup(t);
+  guard.map = async () => [{ ...button(5), name: "确定" }];
+  const saved = JSON.stringify({
+    old: ["scroll down", "向下滚动"],
+    foreign: ["expect 确定", "scroll down"],
+  });
+  fs.writeFileSync(file, saved);
+  await assert.rejects(run("run workflow old"), /Unknown workflow step/);
+  assert.equal(actions.length, 0);
+  assert.equal(savedPlan(path.dirname(file), "old"), null);
+  await run("run workflow foreign");
+  assert.deepEqual(
+    actions.map((step) => step.action),
+    ["scroll"],
+  );
+  assert.equal(fs.readFileSync(file, "utf8"), saved);
 });
 
 test("a hand-edited workflow can't press a reserved key by its raw name", async (t) => {

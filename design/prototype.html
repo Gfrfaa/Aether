@@ -5796,7 +5796,7 @@
         voice() {
           return page(
             "Voice",
-            `${line("Voice", S.voice ? "Say it instead of typing" : "You can still type", sw(S.voice, "voice", "Voice"))}${link("Language", ["Automatic", "English", "日本語", "Español", "العربية"][S.set.lang || 0], "", 'data-pg="lang"')}${line("Start listening when Aether opens", "", sw(S.set.auto !== false, "auto", "Start listening when Aether opens"))}${
+            `${line("Voice", S.voice ? "Say it instead of typing" : "You can still type", sw(S.voice, "voice", "Voice"))}${line("Start listening when Aether opens", "", sw(S.set.auto !== false, "auto", "Start listening when Aether opens"))}${
               S.ai === "ChatGPT"
                 ? line(
                     `Turn speech into text on ${here()}`,
@@ -5862,22 +5862,6 @@
           return page(
             "Pause before sending",
             `${line("Wait after you stop talking", pauseText(), "")}<div class="two" style="padding:4px 0 8px"><button class="btn sec" data-step="-20"${ms <= 500 ? " disabled" : ""}>Shorter</button><button class="btn sec" data-step="20"${ms >= 900 ? " disabled" : ""}>Longer</button></div><p class="tip">After you stop talking, Aether waits this long in case you go on. Shorter is faster, but it may cut you off when you stop to think. A whole command like “scroll down” still runs at once.</p><p class="tip">From 0.5 to 0.9 seconds. 0.9 is the usual.</p>`,
-            "voice",
-          );
-        },
-        lang() {
-          return page(
-            "Language",
-            `<input class="find" placeholder="Search 74 languages" aria-label="Search languages"><div style="height:6px"></div>${pick(
-              "lang",
-              [
-                ["Automatic", "Switches as you do", "Suggested"],
-                ["English", ""],
-                ["日本語", "Japanese"],
-                ["Español", "Spanish"],
-                ["العربية", "Arabic"],
-              ],
-            )}`,
             "voice",
           );
         },
@@ -6158,7 +6142,7 @@
                 );
           return page(
             "Set up",
-            `${note}<p class="tip">Claude and ChatGPT</p>${line("Claude Code", "Found on this PC", tag("Done"))}${line("Claude models", "Fast haiku, standard sonnet, strongest opus. To be checked on the laptop", tag("Optional"))}${line("ChatGPT sign-in", "Opens OpenAI’s own page. Aether never sees your password", open("Sign in"))}<p class="tip">Voice</p>${line("Microphone", "Allowed", tag("Done"))}${line("Speech to text", "The built-in base model is in use", tag("Done"))}${line("Better speech, small or medium", "Not available yet: Aether can’t check these files", tag("Not available yet", "warn"))}<p class="tip">On this PC</p>${eyes}${line("Backup brain, Qwen 35B-A3B", "Large. Never started unless both clouds are away or you pick local only", open("Open page"))}${line("Local runner", "llama-server comes with Aether. Magnitude isn’t checked and isn’t used", tag("Done"))}${line("Ollama", "Another way to run local models", open("Open page"))}<p class="tip">Windows</p>${line("Reading text on screen", "Add a language in Windows settings if one is missing", open("Open"))}${line("Speech voices", "One per language, in Windows settings", open("Open"))}${link("Word hints", "Names and words Aether should know", "", 'data-pg="instructions"')}<p class="tip">On the laptop: plug in, set best performance, point the eyes model at a Settings screenshot and expect the right spot in under half a second.</p>${servers()}`,
+            `${note}<p class="tip">Claude and ChatGPT</p>${line("Claude Code", "Found on this PC", tag("Done"))}${line("Claude models", "Fast haiku, standard sonnet, strongest opus. To be checked on the laptop", tag("Optional"))}${line("ChatGPT sign-in", "Opens OpenAI’s own page. Aether never sees your password", open("Sign in"))}<p class="tip">Voice</p>${line("Microphone", "Allowed", tag("Done"))}${line("Speech to text", "The built-in base model is in use", tag("Done"))}${line("Better speech, small or medium", "Not available yet: Aether can’t check these files", tag("Not available yet", "warn"))}<p class="tip">On this PC</p>${eyes}${line("Backup brain, Qwen 35B-A3B", "Large. Never started unless both clouds are away or you pick local only", open("Open page"))}${line("Local runner", "llama-server comes with Aether. Magnitude isn’t checked and isn’t used", tag("Done"))}${line("Ollama", "Another way to run local models", open("Open page"))}<p class="tip">Windows</p>${line("Reading text on screen", "Add a language in Windows settings if one is missing", open("Open"))}${line("Speech voices", "Add an English voice in Windows settings", open("Open"))}${link("Word hints", "Names and words Aether should know", "", 'data-pg="instructions"')}<p class="tip">On the laptop: plug in, set best performance, point the eyes model at a Settings screenshot and expect the right spot in under half a second.</p>${servers()}`,
           );
         },
         upd() {
@@ -8820,7 +8804,7 @@
             [
               "settings-voice",
               "Voice",
-              "On or off, the language, and where the sound goes.",
+              "On or off, and where the sound goes.",
               () => sett("voice"),
             ],
             [
@@ -8892,12 +8876,6 @@
                 S.set.pause = 740;
                 sett("speechpause");
               },
-            ],
-            [
-              "settings-language",
-              "Language",
-              "Each language in its own script. Search for the rest.",
-              () => sett("lang"),
             ],
             [
               "settings-ask",

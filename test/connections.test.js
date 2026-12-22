@@ -352,7 +352,7 @@ test("one setting changes at a time and unknown values are refused", () => {
     ["provider", "api"],
     ["__proto__", {}],
     ["voice", "yes"],
-    ["language", "nope"],
+    ["language", "en"],
     ["preferences", "x".repeat(3001)],
     ["show", "nowhere"],
   ])

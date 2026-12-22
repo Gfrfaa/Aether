@@ -116,15 +116,15 @@ for (const Client of [LocalVision, Vercel, CustomGateway]) {
         Client,
         () => late.promise,
       );
-      const { translate } = require("../app/i18n");
-      client.tr = (key, values) => translate("zh-Hans", key, values);
+      const { tr } = require("../app/i18n");
+      client.tr = (key, values) => "T:" + tr(key, values);
       input(13);
       late.reject(new DOMException("deadline", "TimeoutError"));
       await tick();
       assert.equal(signals.length, 1);
       assert.deepEqual(actions, []);
       assert.deepEqual(errors, [
-        "本地 Whisper 超过 30 秒未完成识别。请缩短指令或换用更小的 Whisper 模型。",
+        "T:Local Whisper took more than 30 seconds. Try a shorter command or a smaller Whisper model.",
       ]);
     },
   );
@@ -281,10 +281,8 @@ test("only a whole command that can’t go on skips the longer wait", () => {
     "Take a screenshot",
     "Press the left arrow key",
     "Show numbers",
-    "向下滚动",
-    "打开 Chrome",
   ])
-    assert(complete(text, commands, "auto"), text);
+    assert(complete(text, commands), text);
   for (const text of [
     "Click",
     "Double click",
@@ -300,7 +298,7 @@ test("only a whole command that can’t go on skips the longer wait", () => {
     "What does this",
     "",
   ])
-    assert(!complete(text, commands, "auto"), text);
+    assert(!complete(text, commands), text);
   // Looking at the words doesn't use up the follow-up.
   assert.deepEqual(commands.match("a little more"), {
     action: "scroll",
@@ -308,24 +306,11 @@ test("only a whole command that can’t go on skips the longer wait", () => {
   });
 });
 
-test("a Simplified Whisper transcript stays local with Traditional Chinese selected", async () => {
-  const { client, input, actions, errors } = setup(
-    CustomGateway,
-    () => "向下滚动。",
-  );
-  client.language = "zh-Hant";
-  input(13);
-  await tick();
-  assert.deepEqual(errors, []);
-  assert.deepEqual(actions, [{ action: "scroll", dy: 600 }]);
-});
-
-test("a Chinese Chrome transcript opens locally without a frame or gateway request", async () => {
+test("a Chrome transcript opens locally without a frame or gateway request", async () => {
   const { client, input, signals, actions, errors } = setup(
     CustomGateway,
-    () => "打开 Chrome。",
+    () => "Open Chrome.",
   );
-  client.language = "zh-Hant";
   input(13);
   await tick();
   assert.deepEqual(errors, []);
@@ -423,7 +408,6 @@ test("a short first look counts only when it is already a whole command", async 
         return Response.json({ text: texts[windows.length - 1] });
       },
       new AbortController().signal,
-      "en",
       undefined,
       enough,
     );
@@ -453,7 +437,6 @@ test("a server the person runs is asked once, in full", async () => {
       return Response.json({ text: "hello" });
     },
     new AbortController().signal,
-    "en",
     undefined,
     () => false,
   );

@@ -301,7 +301,7 @@ From [08-plan-7-8-9-device.md](../prompts/08-plan-7-8-9-device.md), 2026-12-20. 
 
 ## Q27 · More roles: researcher, coding agent, memory manager
 
-**Background.** 7C built three roles inside one task's request (PRODUCT.md ROLE-1 to ROLE-8): a planner that writes an outline in words, the existing Claude round (the doer, the only one that proposes steps) and a checker that gives an opinion as a note. Your prompt asks for the coding-agent and memory-manager options to be written here, not built; the plan also names a researcher. Nothing is measured yet (LAPTOP row 32).
+**Background.** 7C built three roles inside one task's request (PRODUCT.md ROLE-1 to ROLE-8): a planner that writes an outline in words, the existing Claude round (the doer, the only one that proposes steps) and a checker that gives an opinion as a note (removed on 2026-12-22, D26). Your prompt asks for the coding-agent and memory-manager options to be written here, not built; the plan also names a researcher. Nothing is measured yet (LAPTOP row 32).
 
 **Options.**
 

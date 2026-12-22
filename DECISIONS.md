@@ -256,8 +256,30 @@ The check before a next step still stops it if the target has changed, but only 
 
 **Second open question to the owner.** Shorter waits would make each step in a plan about 0.5 seconds faster, and each last click 0.1 to 0.25. In the same comparison they sent more than three times as many clicks and keys to the wrong page. Recommended: no.
 
-**Open question to the owner.** Removing Claude's second look at the end of a task (the checker, ROLE-3) would show the answer about 2 seconds sooner. Nothing was removed. It waits for the owner's yes or no.
+**Answered by the owner, 2026-12-22: yes, drop Claude's second look at the end of a task.** The checker role is removed. When Claude says it has finished, its answer is shown at once, with no further picture or request (ROLE-3). That should show it about 2 seconds sooner and saves one request and one of the 20 rounds; the time is an estimate, not measured. What is lost is the line "Claude's checker looked at the screen and thinks it's done". It was only an opinion: it never confirmed, approved or stopped anything. Unchanged: Aether's own checks and its "couldn't confirm" sentence, recovery, approvals, and a step that may pay, send or delete and isn't confirmed still goes to the person.
 
 **On hold.** Waiting for a named control and longer plans by control name. The first read of a page can miss all its controls, later reads stop at 96 controls, and a matching button in another window counts. The owner's link checks on real pages come first.
 
 **Not proved.** Everything was tried with fakes and off-screen windows. Whether the strip and the pointer are really missing from a picture of the screen during a task is LAPTOP row 111.
+
+## D27 · Aether is English only · Accepted · 2026-12-22
+
+The owner asked to "remove all language except english". Until now Aether had Korean and two Chinese translations of its own text, a language setting with 185 languages, built-in phrases in 67, Hindi and Hinglish commands, and a voice per script.
+
+**Removed.** The translations, the Language row and page, the language list and phrasebook, every command in another language, the speech hints and voices for other languages, the 74 translated READMEs and their tests. `tr()` stays as a small formatter that fills the gaps in English sentences.
+
+**Speech and answers.** The local Whisper is always told to expect English. An AI that hears the owner directly (a live conversation, or ChatGPT with local speech off) is not told which language to expect. Every request to an AI starts with a rule to answer in English, then the owner's own saved instructions (LANG-3).
+
+**An older preferences file.** A saved `language` is dropped when the file is read, with no error. Everything else in the file is kept (LANG-1).
+
+**Kept on purpose.** What is on the screen can still be in any language, so the lists that make Aether ask first, or that keep it out of a password field, still know other languages (LANG-4): the button words for buying, deleting, sending, moving and agreeing in `app/controls/cost.js`, the password words in `app/autonomy.js` and the names of a cancel button in `app/record/compile.js`. Typing, names, search, file names and `dir="auto"` still work in any script.
+
+**What it costs.** These no longer stop, pause or cancel anything, typed or said. They go to the AI like any other request. English "stop" and "cancel", the Stop button, Esc and the emergency shortcut work as before.
+
+- Hindi and Hinglish: रुको, रुकिए, रुक जाओ, रोको, रोक दो, रोकिए, बस करो, कैंसल करो, कैंसल करें, रद्द करो, रद्द करें, ruko, ruk jao, roko, rok do, bas karo, cancel karo, cancel kar do.
+- Korean: 그만, 그만해, 취소, 됐어; to pause 일시 정지, 잠깐; to end autonomous mode 끄기, 중지.
+- Chinese: 停止, 停, 取消, 算了; to pause 暂停, 暫停, 等一下; to end autonomous mode 关闭, 停止.
+
+Whisper is now told that everything said is English, so words in another language will probably come out wrong.
+
+A saved workflow with a step in another language no longer runs, and a schedule for it finds no workflow. None of its steps run and the saved file is not changed: delete it and save it again in English. A skill with such a step is refused in the same way.

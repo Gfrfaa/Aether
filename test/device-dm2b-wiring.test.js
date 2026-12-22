@@ -117,15 +117,6 @@ test("a display setting nobody keeps is put back", async (t) => {
   assert.equal(journal(main).at(-1).outcome, "undone");
 });
 
-test("Hindi and Hinglish change a setting when the language is automatic", async (t) => {
-  const changer = fakeChanger();
-  const main = loadMain(t, { platform: "win32", driver: desk(), changer });
-  main.command("wifi band karo");
-  await untilEnded(main);
-  assert.deepEqual(changer.log.changes, [["wifi", false]]);
-  assert.match(said(main), /Wi-Fi is off\./);
-});
-
 test("an intended change with no outcome is marked unknown the next time the journal is used", async (t) => {
   const changer = fakeChanger();
   const main = loadMain(t, { platform: "win32", driver: desk(), changer });

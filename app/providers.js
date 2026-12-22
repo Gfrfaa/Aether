@@ -1,4 +1,3 @@
-const { languageCode } = require("./languages");
 const { localModel, studioId } = require("./local-services");
 const { normalizeBaseUrl } = require("./gateway-url");
 // “clicks” is from earlier versions. Settings no longer offers it.
@@ -14,6 +13,9 @@ const askLess = (config) =>
   config.reviewMode === "all" && config.asksLess === undefined
     ? { ...config, reviewMode: "matters", asksLess: false }
     : config;
+// A saved preferences file, as it is read at start. It may still name a
+// language from before D27: only that is dropped.
+const fromFile = ({ language, ...saved }) => askLess(saved);
 // Opening the bar starts listening, unless someone turned that off. A live
 // conversation sends sound and the screen away, so there it waits for a yes.
 const listensOnOpen = (config, { voiceHere, direct }) =>
@@ -202,7 +204,6 @@ function saveConfig(config, prefs, storage, env = process.env) {
           ? prefs.speed
           : ""
         : config.speed,
-    language: languageCode(prefs.language ?? config.language),
     preferences: prefs.preferences.slice(0, 3000),
     onboarded: true,
     autoListen:
@@ -330,5 +331,6 @@ module.exports = {
   reviewModes,
   reviewLevel,
   askLess,
+  fromFile,
   listensOnOpen,
 };

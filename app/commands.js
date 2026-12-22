@@ -1,6 +1,4 @@
-const { quickCommand } = require("./languages");
 const { shortcut, systemKeys } = require("./shortcuts");
-const phrases = require("./phrases.json");
 const {
   windowsApps,
   isWindowsApp,
@@ -170,37 +168,6 @@ function spoken(input) {
     .replace(/\s+/g, " ");
   return withoutCommandPrefix(text).replace(/,? please$/, "");
 }
-// Hindi in Devanagari and in Latin letters. Spellings differ in the nukta
-// (आवाज़, आवाज), the chandrabindu and joiners, so both sides drop them.
-function hindi(input) {
-  const text = input
-    .normalize("NFC")
-    .toLowerCase()
-    .replace(/[\u093C\u200C\u200D]/gu, "")
-    .replaceAll("\u0901", "\u0902")
-    .replaceAll("’", "'")
-    .replace(/\s+/gu, " ")
-    .trim()
-    .replace(/[.!?।॥]+$/u, "")
-    .trim();
-  return text
-    .replace(
-      /^(?:(?:hey|हे),? )?(?:a?ether|ईथर|sky ?fall|open ?sky|स्काई ?फॉल),? /u,
-      "",
-    )
-    .replace(/^(?:please|कृपया),? /u, "")
-    .replace(/,? (?:please|प्लीज|कृपया)$/u, "");
-}
-// Exact whole phrases only, as in the phrasebook for scrolling.
-const hindiCommands = new Map();
-for (const [command, list] of Object.entries(phrases.hi.commands))
-  for (const text of list) {
-    const key = hindi(text);
-    if (hindiCommands.has(key) && hindiCommands.get(key) !== command)
-      throw Error("Conflicting command: " + text);
-    hindiCommands.set(key, command);
-  }
-const hindiLanguage = (language = "auto") => ["auto", "hi"].includes(language);
 const stopWords = new Set([
   "stop",
   "cancel",
@@ -216,16 +183,12 @@ const stopWords = new Set([
 ]);
 // "Stop" and "cancel" end the current task. This only recognizes the words.
 // The caller stops, the same as the stop button. It is never a desktop step.
-function stopCommand(input, language = "auto") {
-  if (typeof input !== "string") return;
-  if (
-    stopWords.has(spoken(input)) ||
-    (hindiLanguage(language) && hindiCommands.get(hindi(input)) === "stop")
-  )
+function stopCommand(input) {
+  if (typeof input === "string" && stopWords.has(spoken(input)))
     return { action: "stop" };
 }
 // "Tasks" opens the task list (Phase 7A). Handled here, never by a model,
-// and never a desktop step. Korean and Chinese spellings too.
+// and never a desktop step.
 const tasksWords = new Set([
   "tasks",
   "my tasks",
@@ -233,14 +196,10 @@ const tasksWords = new Set([
   "show my tasks",
   "task list",
   "show the task list",
-  "작업",
-  "작업 목록",
-  "任务",
-  "任务列表",
 ]);
 function tasksCommand(input) {
   if (typeof input !== "string") return false;
-  return tasksWords.has(spoken(input).replace(/[。！？]+$/u, ""));
+  return tasksWords.has(spoken(input));
 }
 // “Watch 5s what happened?” (PRODUCT.md, WATCH-1): the seconds, and whatever
 // follows as the question. Only app/main.js's typed command asks this. Null
@@ -261,15 +220,6 @@ function watchCommand(input) {
   if (seconds < watchSeconds.least || seconds > watchSeconds.most)
     return { range: true };
   return { seconds, question: (found[3] ?? "").trim() };
-}
-function hindiStep(input, language, platform) {
-  if (!hindiLanguage(language)) return;
-  const command = hindiCommands.get(hindi(input));
-  if (!command || command === "stop") return;
-  if (folders.includes(command)) return { action: "open", text: command };
-  if (command === "nextwindow" || command === "previouswindow")
-    return shortcut(command.replace("window", " window"), platform);
-  return { action: "press", text: command };
 }
 // Steps local() made for the person's own words. Only these may press the
 // system keys. A model's step is parsed from text, so it is never in here,
@@ -303,25 +253,11 @@ function validateCopy(copy, from) {
     trusted(copy);
   return validate([copy])[0];
 }
-const chineseCommands = (language = "auto") =>
-  ["auto", "zh", "zh-Hans", "zh-Hant"].includes(language);
-const arrows = { 左: "left", 右: "right", 上: "up", 下: "down" };
-
-function local(input, language, platform = process.platform) {
+function local(input, platform = process.platform) {
   const typed = /^type ([\s\S]+)$/i.exec(input.trimStart());
   if (typed && typed[1].trim()) return { action: "type", text: typed[1] };
   const label = /^label ([\s\S]+)$/i.exec(input.trim());
   if (label) return { action: "label", text: label[1], x: 500, y: 400 };
-  if (chineseCommands(language)) {
-    if (
-      /^(?:打开|打開|开启|開啟) *(?:Google +)?Chrome[。！.!]?$/i.test(
-        input.trim(),
-      )
-    )
-      return { action: "open", text: "chrome" };
-    const arrow = /^按下?向([左右上下])[键鍵][。！.!]?$/.exec(input.trim());
-    if (arrow) return { action: "press", text: arrows[arrow[1]] };
-  }
   const text = spoken(input);
   // "Open up Safari", "launch the calculator app", "hey, start Roblox for me".
   const open =
@@ -353,7 +289,7 @@ function local(input, language, platform = process.platform) {
       soundsLike(name);
     if (near) return { action: "open", text: near };
   }
-  const step = shortcut(text, platform) || hindiStep(input, language, platform);
+  const step = shortcut(text, platform);
   if (step) return trusted(step);
   // Keep punctuation keys (press primary+.) intact and accept key aliases.
   // Normalize and validate each candidate in order: the raw text, then
@@ -371,7 +307,6 @@ function local(input, language, platform = process.platform) {
   if (text === "click") return { action: "click" };
   const record = /^record (\d+)(?: seconds?)?$/.exec(text);
   if (record) return { action: "record", seconds: +record[1] };
-  return quickCommand(input, language);
 }
 
 // Questions about this computer that Aether answers itself, with no AI
@@ -449,46 +384,11 @@ const deviceEnglish = [
     ],
   ],
 ].map(([tool, list]) => [tool, new RegExp("^(?:" + list.join("|") + ")$")]);
-// Hindi and Hinglish, as exact phrases. Unverified until the owner tries
-// them (LAPTOP.md).
-const deviceHindi = new Map(
-  [
-    [
-      "device.memory",
-      [
-        "memory kitni use ho rahi hai",
-        "ram kitni free hai",
-        "मेमोरी कितनी इस्तेमाल हो रही है",
-        "रैम कितनी खाली है",
-      ],
-    ],
-    ["device.cpu", ["cpu kitna busy hai", "सीपीयू कितना व्यस्त है"]],
-    ["device.gpu", ["gpu kitna busy hai"]],
-    [
-      "device.disks",
-      ["kitni jagah bachi hai", "disk mein kitni jagah hai", "कितनी जगह बची है"],
-    ],
-    [
-      "device.battery",
-      [
-        "battery kitni hai",
-        "battery kitni bachi hai",
-        "बैटरी कितनी है",
-        "बैटरी कितनी बची है",
-      ],
-    ],
-    ["device.uptime", ["computer kab se chal raha hai", "कंप्यूटर कब से चल रहा है"]],
-  ].flatMap(([tool, list]) => list.map((text) => [hindi(text), tool])),
-);
-function deviceQuestion(input, language = "auto") {
+function deviceQuestion(input) {
   if (typeof input !== "string" || input.length > 200) return;
   const text = spoken(input.replaceAll("’", "'")).replace(/\?+$/, "");
   for (const [tool, pattern] of deviceEnglish)
     if (pattern.test(text)) return { tool, args: {} };
-  if (hindiLanguage(language)) {
-    const tool = deviceHindi.get(hindi(input).replace(/\?+$/u, ""));
-    if (tool) return { tool, args: {} };
-  }
 }
 
 // Only exact, single navigation commands can bypass a ChatGPT turn.
@@ -512,27 +412,21 @@ class LocalCommands {
   reset() {
     this.previous = null;
   }
-  match(input, language) {
-    const step = this.peek(input, language);
+  match(input) {
+    const step = this.peek(input);
     this.reset();
     return step;
   }
   // The same answer, without using up the follow-up.
-  peek(input, language = "auto") {
+  peek(input) {
     const { previous } = this;
     if (
       previous &&
       this.now() - previous.at < 15000 &&
-      (/^(?:a little more|a bit more|scroll a little more)$/.test(
-        spoken(input),
-      ) ||
-        (chineseCommands(language) &&
-          /^(?:再滚动一点|再滾動一點|再捲動一點)[。！？.!?]?$/.test(
-            input.trim(),
-          )))
+      /^(?:a little more|a bit more|scroll a little more)$/.test(spoken(input))
     )
       return { action: "scroll", dy: previous.direction * 200 };
-    return local(input, language);
+    return local(input);
   }
   completed(step) {
     if (step.action === "scroll" && step.dy)
@@ -691,7 +585,6 @@ function validate(steps, { plan = false } = {}) {
 }
 module.exports = {
   appName,
-  chineseCommands,
   spoken,
   withoutCommandPrefix,
   local,
@@ -703,8 +596,6 @@ module.exports = {
   watchCommand,
   watchSeconds,
   deviceQuestion,
-  hindi,
-  hindiLanguage,
   programs,
   folders,
   validate,

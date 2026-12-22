@@ -246,16 +246,14 @@ eachPlatform(
 );
 
 eachPlatform(
-  "saved instructions and the language reach Claude's request",
+  "saved instructions reach Claude's request, after the rule to answer in English",
   async (t, platform) => {
     const main = loadMain(t, { platform });
-    await main.invoke("set", undefined, "language", "ko");
     await main.invoke("set", undefined, "preferences", "Call me Sam.");
     await main.command("Describe what is on my screen");
     assert.equal(main.claude.requests.length, 1);
     const { preferences } = main.claude.requests[0].input;
-    assert.match(preferences, /Korean/);
-    assert.match(preferences, /Call me Sam\./);
+    assert.match(preferences, /^Reply in English.*\nCall me Sam\.$/s);
   },
 );
 
@@ -621,7 +619,6 @@ eachPlatform(
     const logins = main.claude.cancelLogins;
     // Changing what shapes a session starts a new one, and stops the old.
     for (const [name, value] of [
-      ["language", "ko"],
       ["preferences", "Call me Sam."],
       ["speed", "priority"],
     ])

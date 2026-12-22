@@ -2,7 +2,7 @@
 
 Build new screens from these. Each entry names its selector in [prototype.html](prototype.html), so you can open the real thing and read its styles. Sizes are in px at 100%. Names like `label` and `well` are tokens from [tokens.json](tokens.json), available in the app as `var(--size-label)` and `var(--color-well)`.
 
-Every component needs a hover, pressed, focused and disabled state, and works with the keyboard, Reduce Motion and a longer language. Entries below only mention what’s special.
+Every component needs a hover, pressed, focused and disabled state, and works with the keyboard and Reduce Motion. Entries below only mention what’s special.
 
 | In the bar | In setup | Shared | On the screen |
 | --- | --- | --- | --- |

@@ -6,7 +6,7 @@ const { deviceQuestion, local } = require("../app/commands");
 const { registry } = require("../app/tools/registry");
 const { deviceKinds } = require("../app/controls/device");
 
-const ask = (text, language = "en") => deviceQuestion(text, language)?.tool;
+const ask = (text) => deviceQuestion(text)?.tool;
 
 test("device questions are recognised locally, as whole phrases only", () => {
   const cases = {
@@ -64,7 +64,7 @@ test("device questions are recognised locally, as whole phrases only", () => {
   ])
     assert.equal(ask(phrase), undefined, phrase);
   // A question carries no arguments a person or a screen could fill in.
-  assert.deepEqual(deviceQuestion("battery", "en"), {
+  assert.deepEqual(deviceQuestion("battery"), {
     tool: "device.battery",
     args: {},
   });
@@ -78,18 +78,8 @@ test("existing local commands still win, and device words don't change them", ()
     "press enter",
     "type uptime",
   ])
-    assert.ok(local(text, "en"), text);
-  assert.equal(local("battery", "en"), undefined);
-});
-
-test("Hindi and Hinglish device questions, only when Hindi may be heard", () => {
-  assert.equal(ask("battery kitni hai", "hi"), "device.battery");
-  assert.equal(ask("बैटरी कितनी है", "auto"), "device.battery");
-  assert.equal(ask("memory kitni use ho rahi hai", "hi"), "device.memory");
-  assert.equal(ask("kitni jagah bachi hai", "hi"), "device.disks");
-  assert.equal(ask("cpu kitna busy hai", "hi"), "device.cpu");
-  assert.equal(ask("computer kab se chal raha hai", "hi"), "device.uptime");
-  assert.equal(ask("battery kitni hai", "ko"), undefined);
+    assert.ok(local(text), text);
+  assert.equal(local("battery"), undefined);
 });
 
 test("the device facts are read-only background tools with no inputs", () => {

@@ -42,7 +42,7 @@ async function main() {
       for (const name of ["health", "inference", "load"])
         assert.equal((await fetch(new URL(name, root))).status, 404);
       start = performance.now();
-      const text = await transcribe(clip, fetch, signal, "en");
+      const text = await transcribe(clip, fetch, signal);
       const elapsed = Math.round(performance.now() - start);
       assert.match(text, /ask not what your country can do for you/i);
       console.log(
@@ -56,7 +56,7 @@ async function main() {
       while (server.url) await delay(20);
       const exitMs = Math.round(performance.now() - killed);
       const restart = performance.now();
-      assert.match(await transcribe(clip, fetch, signal, "en"), /ask not/i);
+      assert.match(await transcribe(clip, fetch, signal), /ask not/i);
       assert.notEqual(server.child.pid, child.pid);
       console.log(
         `${program} exit seen after ${exitMs} ms (code ${child.exitCode}, signal ${child.signalCode}); restarted and transcribed in ${Math.round(performance.now() - restart)} ms`,

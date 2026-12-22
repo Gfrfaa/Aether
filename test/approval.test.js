@@ -4,8 +4,7 @@ const { cost, named, needsHand } = require("../app/controls/cost");
 const { question, visible } = require("../app/controls/question");
 const { Answer, spokenAnswer } = require("../app/controls/answer");
 const { Guard } = require("../app/controls/guard");
-const { translate } = require("../app/i18n");
-const tr = (text, values) => translate("en", text, values);
+const { tr } = require("../app/i18n");
 
 const click = (effect) => ({ action: "click", x: 5, y: 5, effect });
 const press = (text, effect) => ({ action: "press", text, effect });
@@ -177,7 +176,6 @@ test("only a whole “Allow” allows, and no is easy", () => {
     "a loud",
   ])
     assert.notEqual(spokenAnswer(text, words), true, text);
-  assert.equal(spokenAnswer("허용", { yes: "허용", no: "취소" }), true);
 });
 
 const block = (value) => {

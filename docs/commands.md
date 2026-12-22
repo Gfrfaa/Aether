@@ -1,4 +1,4 @@
-[← Opensky](../README.md) · [Language guides](languages/README.md) · [Local voice setup](local.md#add-voice-with-whisper)
+[← Opensky](../README.md) · [Local voice setup](local.md#add-voice-with-whisper)
 
 # Local desktop commands
 
@@ -21,7 +21,7 @@ open downloads
 - **Voice.** When speech becomes text on your computer, Opensky checks for a built-in command before asking your AI or taking a screenshot. Try “go to the next tab” or “zoom in”. Other requests send the text and a screenshot to the AI you chose. This is how Mac and Windows start. If **Settings → Voice** says an AI hears you directly, your voice goes there first. On Linux, [start Whisper](local.md#add-voice-with-whisper), and with ChatGPT also turn on **Turn speech into text on this computer**.
 - **Live conversation.** Google or OpenAI hears you directly and can see your screen until you stop. [Privacy details](../SECURITY.md)
 
-Spoken English can include “Hey Opensky”, “Can you”, “Could you” and “please”. For example, try “Hey Opensky, can you open Chrome?” The greeting is optional. It won't turn the microphone on. For other languages, see the [exact local phrases](../app/phrases.json) or choose a [translated README](languages/README.md).
+Spoken English can include “Hey Opensky”, “Can you”, “Could you” and “please”. For example, try “Hey Opensky, can you open Chrome?” The greeting is optional. It won't turn the microphone on. Local commands are in English only.
 
 ## Save and replay a workflow
 
@@ -83,10 +83,8 @@ A check (battery, cpu, memory, gpu, disk or uptime) runs by itself and only read
 | `scroll down` · `scroll up 400`                      | Scroll under the pointer. The default amount is 600. Accepts integers up to 3000. Actual distance depends on the system.                          |
 | `scroll down a bit` · `scroll up a little`           | A smaller scroll of 200.                                                                                                                          |
 | `a little more` · `a bit more`                       | Scroll another 200 in the same direction within 15 seconds of a successful local scroll. An intervening command or **Stop** clears the direction. |
-| `再滚动一点` · `再滾動一點` · `再捲動一點`           | The same follow-up works with **Language** set to Automatic or Chinese. Try `向下滚动`, then `再滚动一点`.                                        |
 | `scroll to the top` · `scroll to the bottom`         | Jump to the beginning or end in the focused app.                                                                                                  |
 | `page up` · `page down` · `press the left arrow key` | Send a page key or any of the four arrows. ChatGPT with local Whisper can send a single arrow key without taking a screenshot.                    |
-| `按向左键` · `按下向右鍵`                            | Set **Language** to Automatic or Chinese to send one arrow key. Use 左, 右, 上 or 下 in either script.                                            |
 | `click` · `double click` · `right click`             | Click at the current pointer. Place the pointer first, then submit with Enter.                                                                    |
 | `switch apps`                                        | Send Command+Tab on Mac or Alt+Tab on Windows and Linux.                                                                                          |
 
@@ -166,15 +164,13 @@ Try this in a window with several buttons on your primary display. Type the comm
 2. Enter `click 2` or say “click number two”. Check the number, name and picture in the question. Press or say **Allow**, or use the keys shown there. **Cancel** dismisses it.
 3. Use `hide numbers` to dismiss the badges without selecting anything. A selection uses up the list. If the window changes or a number expires, use `show numbers` again.
 
-With **Language** set to Automatic or Chinese, try `显示编号`, then `点击编号 2` or `隐藏编号`. In Traditional Chinese, use `顯示編號`, then `點擊編號二` or `隱藏編號`. Include `编号` or `編號` when selecting a control. Both scripts accept digits or Chinese numerals from 1 to 48.
-
 Numbering uses the [same desktop support as local pointing](#how-opensky-checks-a-target). On Linux it requires X11 at normal display scaling. GNOME Wayland and Hyprland do not support numbering. The review needs screen capture access. Recognized number commands stay local, including a selection that cannot be verified. Whisper can mishear a number, so always check the preview.
 
 ## How Opensky checks a target
 
 Open a window with a visible Search button and type **point to the Search button**. If Opensky finds a single matching control and can verify its location, it marks it locally. An exact match also works with local Whisper on supported connections. If the lookup fails, your configured model can still receive a screenshot to help locate it. Use **Stop** first to end any live stream.
 
-With **Language** set to Automatic or Chinese, try **指出静音按钮** for a button named **静音**, or **指出靜音按鈕** for **靜音**. The name must match the button's accessibility label. If the local lookup fails, Ollama and Studio can return coordinates for a marker. Opensky rejects click instructions from these models for a pointing request.
+The name must match the control's accessibility label, in whatever language the app shows it, such as **point to 静音**. If the local lookup fails, Ollama and Studio can return coordinates for a marker. Opensky rejects click instructions from these models for a pointing request.
 
 - **Mac** uses Accessibility. Make sure Opensky is enabled in **Privacy & Security → Accessibility**.
 - **Windows** uses the built-in Windows PowerShell and UI Automation. Restricted systems, elevated windows and slow applications can prevent a match.

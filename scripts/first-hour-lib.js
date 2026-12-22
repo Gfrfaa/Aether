@@ -109,14 +109,14 @@ const ALLOWED_COMMANDS = [
   "device",
 ];
 
-// What the voice check asks the person to say: two built-in commands, one
-// English question and two in Hinglish written in Latin letters.
+// What the voice check asks the person to say: three built-in commands and
+// two questions.
 const VOICE_PHRASES = [
   "scroll down",
   "open notepad",
   "what can you do",
-  "volume thoda kam karo",
-  "mujhe aaj ka din batao",
+  "turn down the volume",
+  "what day is it today",
 ];
 // The voice check's result: counts, word error rate over all words heard,
 // and the times in milliseconds. Only numbers are read from each row.

@@ -8,7 +8,7 @@ const {
   size,
   windowOptions,
 } = require("../app/working");
-const { translate } = require("../app/i18n");
+const { tr } = require("../app/i18n");
 
 // A fake BrowserWindow that records what was asked of it.
 function fakeWindow(options) {
@@ -70,7 +70,7 @@ function indicator({ leftOut = true, keys = "Ctrl + Alt + Shift + S" } = {}) {
     },
     screen,
     barBounds: () => ({ x: 840, y: 7, width: 240, height: 42 }),
-    tr: (text, values) => translate("en", text, values),
+    tr,
     keys: () => keys,
     leftOut: typeof leftOut === "function" ? leftOut : () => leftOut,
     delay: async (ms) => waits.push(ms),
@@ -197,35 +197,29 @@ test("it says only fixed words, the step count and the stop keys", () => {
   assert.ok(!all.includes("hello"), "no typed text");
 });
 
-test("each state has its own words in Korean and Chinese", () => {
-  const en = (text, values) => translate("en", text, values);
-  for (const locale of ["ko", "zh-Hans", "zh-Hant"]) {
-    const tr = (text, values) => translate(locale, text, values);
-    const seen = new Set();
-    for (const state of ["executing", "awaitingApproval", "paused"]) {
-      const said = message({ state, progress: { step: 1, of: 3 } }, tr, "F12");
-      assert.notEqual(said.title, message({ state }, en, null).title);
-      assert.notEqual(said.stop, "F12 stops", locale);
-      assert.ok(said.stop.includes("F12"));
-      seen.add(said.title);
-    }
-    assert.equal(seen.size, 3);
+test("each state has its own words", () => {
+  const seen = new Set();
+  for (const state of ["executing", "awaitingApproval", "paused"]) {
+    const said = message({ state, progress: { step: 1, of: 3 } }, tr, "F12");
+    assert.equal(said.stop, "F12 stops");
+    seen.add(said.title);
   }
+  assert.equal(seen.size, 3);
   assert.equal(
-    message({ state: "awaitingApproval" }, en).title,
+    message({ state: "awaitingApproval" }, tr).title,
     "Waiting for you",
   );
-  assert.equal(message({ state: "paused" }, en).title, "Paused");
+  assert.equal(message({ state: "paused" }, tr).title, "Paused");
   // No emergency stop registered: it names none rather than guess.
-  assert.equal(message({ state: "thinking" }, en, null).stop, "");
+  assert.equal(message({ state: "thinking" }, tr, null).stop, "");
   // A step count that doesn't add up isn't shown.
   for (const progress of [
     { step: 5, of: 4 },
     { step: 0, of: 4 },
     { step: "2", of: 4 },
   ])
-    assert.equal(message({ state: "executing", progress }, en).step, "");
-  assert.equal(message({ state: "idle" }, en), null);
+    assert.equal(message({ state: "executing", progress }, tr).step, "");
+  assert.equal(message({ state: "idle" }, tr), null);
 });
 
 test("it hangs where the bar is, on the bar's display, inside its work area", () => {

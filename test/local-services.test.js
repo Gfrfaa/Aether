@@ -57,7 +57,7 @@ test("discover skips null or malformed Ollama model entries instead of failing d
 
 test("transcribe reports clean errors on JSON null and non-JSON 200 responses", async () => {
   await assert.rejects(
-    transcribe(wav, async () => ok(null), new AbortController().signal, "en"),
+    transcribe(wav, async () => ok(null), new AbortController().signal),
     /Missing local transcript/,
   );
   await assert.rejects(
@@ -70,7 +70,6 @@ test("transcribe reports clean errors on JSON null and non-JSON 200 responses", 
         },
       }),
       new AbortController().signal,
-      "en",
     ),
     /Local speech recognition failed/,
   );
@@ -84,7 +83,7 @@ test("transcribe explains a Whisper timeout instead of the abort message", async
     );
   };
   await assert.rejects(
-    transcribe(wav, timedOut, new AbortController().signal, "en"),
+    transcribe(wav, timedOut, new AbortController().signal),
     /Local Whisper took more than 30 seconds/,
   );
 });
@@ -97,7 +96,7 @@ test("Whisper can time out while reading the response body", async () => {
     },
   });
   await assert.rejects(
-    transcribe(wav, request, new AbortController().signal, "en"),
+    transcribe(wav, request, new AbortController().signal),
     /Local Whisper took more than 30 seconds/,
   );
 });
@@ -116,8 +115,26 @@ test("transcribe keeps the original error when the caller cancelled", async () =
         throw timedOut;
       },
       controller.signal,
-      "en",
     ),
     (error) => error === timedOut,
   );
+});
+
+test("speech is recognised as English, on this computer, with no hint and no translation", async () => {
+  const seen = [];
+  const request = async (url, { body, method, redirect }) => {
+    assert.equal(new URL(url).hostname, "127.0.0.1");
+    assert.deepEqual([method, redirect], ["POST", "error"]);
+    assert.equal(body.get("file").type, "audio/wav");
+    seen.push([
+      body.get("language"),
+      body.get("translate"),
+      body.get("prompt"),
+    ]);
+    return ok({ text: " open 電卓。" });
+  };
+  const text = await transcribe(wav, request, new AbortController().signal);
+  assert.deepEqual(seen, [["en", "false", null]]);
+  // A word Whisper writes in another script is kept as it was heard.
+  assert.equal(text, "open 電卓");
 });
