@@ -1,7 +1,7 @@
 const { quickCommand } = require("./languages");
 const { shortcut, systemKeys } = require("./shortcuts");
 const phrases = require("./phrases.json");
-const { windowsApps } = require("./windows-apps");
+const { windowsApps, isWindowsApp } = require("./windows-apps");
 const folders = ["desktop", "downloads", "documents", "pictures", "videos"];
 const programs = {
   calendar: ["Calendar", "outlookcal:"],
@@ -283,7 +283,7 @@ function local(input, language, platform = process.platform) {
       (kind !== "app" && folders.includes(name)) ||
       (kind !== "folder" &&
         (Object.hasOwn(programs, name) ||
-          (platform === "win32" && windowsApps.includes(name))))
+          (platform === "win32" && isWindowsApp(name))))
     )
       return { action: "open", text: name };
   }
@@ -516,7 +516,11 @@ const tool = {
             text: {
               type: "string",
               description:
-                "Literal typing, label, shortcut or app name: " +
+                "Literal typing, label, shortcut or app name" +
+                (process.platform === "win32"
+                  ? " (on Windows also any Start menu app by its exact name)"
+                  : "") +
+                ": " +
                 appNames.join(", "),
             },
             dy: {
@@ -579,7 +583,11 @@ function validate(steps, { plan = false } = {}) {
       throw Error("Invalid text");
     if (a === "open") {
       const name = appName(s.text);
-      if (!appNames.includes(name)) throw Error("Unsupported app");
+      if (
+        !appNames.includes(name) &&
+        !(process.platform === "win32" && isWindowsApp(name))
+      )
+        throw Error("Unsupported app");
       s.text = name;
     }
     if (a === "press") {

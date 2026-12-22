@@ -6,7 +6,7 @@ const os = require("node:os");
 const path = require("node:path");
 const { promisify } = require("node:util");
 const { folders, programs } = require("../commands");
-const { windowsApps, openWindowsApp } = require("../windows-apps");
+const { isWindowsApp, openWindowsApp } = require("../windows-apps");
 
 const folderNames = {
   desktop: "Desktop",
@@ -54,8 +54,7 @@ function createOpen({
       return;
     }
     // The same allowlisted launcher as the app, so validate() and open agree.
-    if (platform === "win32" && windowsApps.includes(name))
-      return openApp(name);
+    if (platform === "win32" && isWindowsApp(name)) return openApp(name);
     if (!Object.hasOwn(programs, name)) throw Error("Unsupported app");
     if (platform === "linux") return driver.launch(name);
     const target = programs[name][mac ? 0 : 1];
