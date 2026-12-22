@@ -479,8 +479,8 @@ const ui = (name, data) => {
   return sent;
 };
 // The interface state (app/ui-state.js), sent to the bar on its own "state"
-// channel alongside the messages above, for the Phase 2 interface. The bar
-// doesn't use it yet. It is worked out once the messages of one moment have
+// channel alongside the messages above. The bar on Windows shows it
+// (app/bar.js pillState()). It is worked out once the messages of one moment have
 // all been sent (a stop sends "reset" and then its ending), so it describes
 // where the bar ends up rather than each step on the way. It only reads: a
 // mistake in it is counted and never touches a request.
@@ -796,7 +796,7 @@ let pendingReplan = null;
 const paused = (message) => ({
   title: tr("Paused"),
   text: message.replace(/^[^·]+· /, ""),
-  left: { label: tr("Stop"), act: "dismiss" },
+  left: { label: tr("Stop"), act: "stop" },
   right: { label: tr("Carry on"), act: "carry" },
 });
 function problem(message) {
@@ -1929,7 +1929,7 @@ function tellNews() {
   // They’ve read enough when setup closes. It waits for the next time.
   if (quietOpen) return void (quietOpen = false);
   // A task was paused when Aether stopped. Only the person's Carry on
-  // resumes it (P4b); Stop leaves it, and the next request forgets it.
+  // resumes it (P4b); here Stop leaves it, and the next request forgets it.
   if (restartNotice) {
     restartNotice = false;
     let found;
@@ -3720,8 +3720,9 @@ function progress(text) {
 }
 // The task record (app/task.js): what the person asked for, where it is and
 // which steps already ran. It is bookkeeping: a mistake in it is counted in
-// perf and never stops a command. It keeps no screenshot, typed text or field
-// value; task.js only takes names, ids, outcomes and short plain words.
+// perf and never stops a command. In memory it holds the request's own words
+// (`objective`) and hashes of its steps, never a screenshot, the text a step types
+// or a field value.
 function book(fn) {
   try {
     return fn();
@@ -3888,18 +3889,7 @@ function uiaFacts() {
   for (const name of uiaFactNames) {
     const fact = facts?.[name];
     if (typeof fact !== "function") continue;
-    safe[name] = () =>
-      new Promise((resolve) => {
-        const timer = setTimeout(() => resolve(null), factWait);
-        timer.unref?.();
-        const answer = (value) => {
-          clearTimeout(timer);
-          resolve(value ?? null);
-        };
-        Promise.resolve()
-          .then(() => fact())
-          .then(answer, () => answer(null));
-      });
+    safe[name] = inTime(fact);
   }
   return safe;
 }
@@ -4105,7 +4095,7 @@ const missReport = {
   missing: "Aether couldn't find its target on the screen.",
   disabled: "its target is there, but it can't be used now.",
   stale: "its target had changed since Aether last found it.",
-  moved: "another window came to the front by itself after the last picture.",
+  moved: "another window came to the front that its last picture didn't show.",
 };
 const missedOnce = new WeakSet();
 function batchReport(batch) {
@@ -4254,12 +4244,18 @@ function personClicks() {
 }
 // The window the person works in, or null: never one of Aether's own. While one
 // of those has the keyboard, it is the one from before.
-let lastFront = null;
+let lastFront = null,
+  lastProgram = null;
 function personFront() {
   if (process.platform !== "win32") return null;
   if (ownFocused()) return lastFront;
   const window = frontNow();
-  lastFront = window ?? lastFront;
+  if (window && window !== lastFront) {
+    lastFront = window;
+    lastProgram = frontApp()?.id.toLowerCase() ?? null;
+    // One host shows the windows of many Store apps.
+    if (lastProgram === "applicationframehost.exe") lastProgram = null;
+  }
   return window;
 }
 // The window an AI's input is for (D32): the one that was in front in its newest
@@ -4267,12 +4263,29 @@ function personFront() {
 // clicked and pressed when Aether last sent something, and `seen` the same for
 // the picture.
 let inView = null;
+// Whose window a step can bring to the front: null for none, "any", or a program.
+// A scroll opens nothing. What an AI's click or key opens belongs to the program
+// it went to: another program's window can be a stranger's, so the AI looks at it
+// first. Nobody can look for the person's own steps, and what they or an AI ask to
+// open is another program's (app/verify.js says whether it is the right one).
+function opensFor(action, fromModel) {
+  if (["scroll", "move"].includes(action)) return null;
+  return fromModel && action !== "open" ? lastProgram : "any";
+}
+// Whether the window that came to the front is Aether's own doing: the person did
+// nothing since its last step `hand`, and that step clicked in it or can have
+// opened it.
+const broughtBy = (hand) =>
+  untouched(hand) &&
+  (hand.opens === "any" ||
+    (!!hand.opens && hand.opens === lastProgram) ||
+    (!!hand.clicked && hand.clicked === lastFront));
 // From the bar the person can go to any window, without a key or click that
 // counts. So only what was in front before that can be Aether's own doing.
 function lookAtHands() {
   guard.hands();
   if (!inView || !ownFocused()) return;
-  if (untouched(inView.acted)) inView.front = lastFront ?? inView.front;
+  if (broughtBy(inView.acted)) inView.front = lastFront ?? inView.front;
   inView.acted = inView.seen = null;
 }
 // `own` says the person chose these steps (a quick command, a number or a
@@ -4494,8 +4507,9 @@ function ownPlace(step) {
   const since = guard.hands();
   let box = null;
   return {
-    waits() {
-      box ??= ownFocused() ? null : guard.keysAt().catch(() => null);
+    waits(window) {
+      const theirs = !ownFocused() && (!window || frontNow() === window);
+      box ??= theirs ? guard.keysAt().catch(() => null) : null;
     },
     box: () => box,
     // Anything but typing acts on what is in the box: Enter would send a
@@ -4588,7 +4602,8 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
   // The window the input is for. The person's own command starts from the one
   // they opened the bar in.
   // `options.window` is the one they were in when they asked, if that was a
-  // while ago (QUEUE-2).
+  // while ago (QUEUE-2), and `options.from` the one that just got the keyboard
+  // back from the bar.
   if (options.window === null) throw Error(targetChanged);
   const view =
     !localOnly && inView?.token === token
@@ -4597,6 +4612,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
           token,
           front:
             options.window ??
+            options.from ??
             personFront() ??
             ((windows && ownFocused() && previous) || null),
           acted: null,
@@ -4605,9 +4621,9 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
   // Whether another window is in front now. One that Aether's own last step
   // brought there is the right one, as long as the person did nothing since.
   const away = () => {
-    const now = ownFocused() ? null : frontNow();
+    const now = ownFocused() ? null : personFront();
     if (!now || now === view.front) return false;
-    if (view.front && !untouched(view.acted)) return true;
+    if (view.front && !broughtBy(view.acted)) return true;
     view.front = now;
     return false;
   };
@@ -4670,7 +4686,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
   };
   const personDone = async () => {
     check.waits++;
-    place?.waits();
+    place?.waits(view.front);
     lookAtHands();
     // The bar was opened from Settings: no window of theirs is known.
     if (ownFocused() && driver.active() === view.front) view.front = null;
@@ -4711,17 +4727,17 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       localOnly && ["press", "type"].includes(step.action) && needsReview(step)
         ? (options.place ?? ownPlace(step))
         : null;
-    // Nobody can go back from a window that an app opened by itself while
-    // Claude was thinking. Nothing goes there: Claude looks again.
+    // Nobody can go back from a window that came to the front without the person
+    // or the AI's last step. Nothing goes there: the AI looks again.
     if (
-      batch &&
-      enforce &&
+      fromModel &&
       touching &&
       windows &&
-      untouched(view.seen) &&
+      untouched(view.acted ?? view.seen) &&
       away()
     ) {
-      batch.surprise = { index, code: "moved" };
+      if (batch) batch.surprise = { index, code: "moved" };
+      result = [result, guard.lookFirst()].filter(Boolean).join(" ");
       break;
     }
     if (resolveStep) {
@@ -4979,13 +4995,8 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       a === "type" && typeof resolveStep?.beforeTyping === "function"
         ? resolveStep.beforeTyping
         : undefined;
-    const beforeTyping =
-      factsFirst && recheckField
-        ? async () => {
-            await recheckField();
-            await factsFirst();
-          }
-        : (factsFirst ?? recheckField);
+    // One is for a model's step, the other for the person's own: never both.
+    const beforeTyping = factsFirst ?? recheckField;
     const before = localOnly
       ? { again: place?.again }
       : await guard.before(s, check, {
@@ -5013,6 +5024,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
         ...guard.hands(),
         own,
         window: frontNow(),
+        opens: opensFor(a, fromModel),
         there: a === "open" && alreadyThere(s.text),
         // Whether keys follow. They must not go where the person just clicked.
         keys: steps
@@ -5024,6 +5036,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       const double = a === "double_click" ? 2 : 1;
       // Windows tells that a button went down, not how often.
       starts({ clicks: mac ? double : 1 });
+      hand.clicked = driver.windowAt?.(place);
       await input.click(place, a === "right_click" ? "right" : "left", double);
       // Look once, so the next press counts by itself.
       guard.clicks();
@@ -5031,7 +5044,9 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
     let stays = null;
     const ready = () => {
       starts({ strokes: mac && a === "press" ? 1 : 0 });
-      const same = !localOnly && target ? guard.stays() : null;
+      // Nobody looked at the screen for the person's own command, so only the
+      // clicks since now count.
+      const same = target && guard.stays(localOnly ? hand.clicks : undefined);
       stays =
         same &&
         (async () => {
@@ -5360,7 +5375,9 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
         // Only the box it typed in is read, in the same window, and never one
         // of an app that Aether leaves alone.
         const there = () =>
-          driver.active() === target && !excludedNow("capture");
+          token === epoch &&
+          driver.active() === target &&
+          !excludedNow("capture");
         const same = { id: await warm, there };
         if (!(await typedWhole(s.text, box, { delay: pause, ...same })))
           result = tr(lettersLost);
@@ -5377,6 +5394,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
         await delay(12);
       }
     }
+    if (token !== epoch) throw Error("Cancelled");
     if (a === "type") guard.wrote(s.text);
     if (!localOnly) await delay(config.slow ? 250 : 55);
     await verify();
@@ -6087,7 +6105,7 @@ async function waylandCommand(event, input) {
 // Usually that is over in a moment. When they hold the keys longer, press
 // something else or go back to the bar, Aether waits for their hands (D32).
 // `window` is the one that was given the keyboard. Without it, the first one
-// that shows up has to stay.
+// that shows up has to stay. Returns the window that has the keyboard.
 // `anywhere` says that nothing here is for a window: only the keys have to be up.
 // `aside` says that the bar had to step aside to let the keyboard go.
 async function waitKeys(lifted, options) {
@@ -6130,7 +6148,7 @@ async function waitKeys(lifted, options) {
     if (!now || (window ? now !== window : kept)) throw Error(targetChanged);
     if (waited) await place?.again();
     if (handsOn(true)) continue;
-    return;
+    return now;
   }
 }
 // The shortcut that opens the bar. A bar that shows a pause has the field again
@@ -6444,6 +6462,7 @@ ipcMain.on("next", (event, act) => {
   if (act === "update:restart") return updates.restart();
   if (act.startsWith("setup:")) return setup.open(act.slice(6));
   if (act === "listen") return ui("listen");
+  if (act === "stop") return personStop();
   if (act === "dismiss") return endPause();
   if (act === "retry" || act === "carry") carryOn(act);
 });
@@ -6463,7 +6482,9 @@ function carryOn(act, id = null) {
   if (act === "carry" && !local) {
     let found;
     try {
-      found = id ? marks().pick(id) : marks().latest();
+      found = id
+        ? marks().pick(id, tasks.current)
+        : marks().latest(tasks.current);
     } catch {
       found = { ok: false, reason: "invalid" };
     }
@@ -6727,7 +6748,7 @@ async function run(
       needsReview(step)
         ? ownPlace(step)
         : undefined;
-    let window, aside;
+    let window, aside, from;
     // Wayland has no local control map. Don't open GNOME's screen-sharing
     // dialog just to report that a number command has no matching control.
     // A device question types nothing, so the keyboard stays with the bar.
@@ -6744,7 +6765,7 @@ async function run(
         .waitForEnterRelease({ signal, keys, interrupted: () => false })
         .catch(() => {});
     else if (enterHeld || ((window || aside) && presses))
-      await waitKeys(driver.waitForEnterRelease, {
+      from = await waitKeys(driver.waitForEnterRelease, {
         signal,
         window,
         aside: aside && presses,
@@ -6775,6 +6796,7 @@ async function run(
       const answer = await deviceAnswer(device, guard.signal);
       if (token === epoch) finish(answer, "reply");
     } else if (step) {
+      from ??= window ?? personFront();
       if (!["label", "open", "record"].includes(step.action)) await delay(35);
       if (token !== epoch) return;
       perf.record("command.local.dispatch", perf.now() - timing?.began);
@@ -6785,6 +6807,7 @@ async function run(
               own: true,
               place,
               window: queued ? meantFor.get(queued) : undefined,
+              from,
             });
       if (token === epoch) {
         shortcuts.completed(step);

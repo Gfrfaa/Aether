@@ -428,7 +428,8 @@ async function clicked(step, facts) {
 // capitals, quotes and spaces that an app changes by itself. True too when the
 // box can't be read, or when the keyboard is no longer in the box with that `id`
 // or `there` says no: then what is read isn't what was typed. An app that is
-// behind gets a moment to show them.
+// behind gets `wait` ms to show them, slow answers included; then the last whole
+// look counts.
 // shortcut: the same words from before count as well; read the box before typing
 // too if that ever hides a lost letter.
 async function typedWhole(
@@ -443,16 +444,32 @@ async function typedWhole(
       .replace(/[“”]/g, '"')
       .replace(/\s+/g, " ")
       .trim();
-  for (let spent = 0; ; spent += 150) {
-    if (!there()) return true;
-    const value = await ask(facts, "fieldValue");
-    if (typeof value !== "string" || plain(value).includes(plain(text)))
-      return true;
-    // It belongs to the value that was just read.
-    if (id !== null && (await ask(facts, "fieldId")) !== id) return true;
-    if (!there()) return true;
-    if (spent >= wait) return false;
-    await delay(150);
+  let lost = false,
+    timer;
+  const late = new Promise((resolve) => {
+    timer = setTimeout(resolve, wait);
+  }).then(() => {
+    timer = null;
+    return !lost || !there();
+  });
+  const look = async () => {
+    for (let spent = 0; timer; spent += 150) {
+      if (!there()) return true;
+      const value = await ask(facts, "fieldValue");
+      if (typeof value !== "string" || plain(value).includes(plain(text)))
+        return true;
+      // It belongs to the value that was just read.
+      if (id !== null && (await ask(facts, "fieldId")) !== id) return true;
+      if (!there()) return true;
+      lost = true;
+      if (spent >= wait) return false;
+      await delay(150);
+    }
+  };
+  try {
+    return await Promise.race([look(), late]);
+  } finally {
+    clearTimeout(timer);
   }
 }
 

@@ -196,8 +196,13 @@ function windows() {
   const held = countPresses(lib.func("int16_t GetAsyncKeyState(int)"));
   const keyboard = watchKeys(held);
   const strokes = countStrokes(held, keyboard.down);
-  const jumps = countStrokes(held, keyboard.down, { counts: movesAway });
+  // Every 10 ms both are asked, `strokes` first (app/controls/guard.js hands()).
+  // One look at the keyboard is enough for the two.
+  const jumps = countStrokes(held, keyboard.last, { counts: movesAway });
   const exists = lib.func("int IsWindow(void *)");
+  // A POINT is two 32-bit numbers in one register.
+  const under = lib.func("void *WindowFromPoint(int64_t)");
+  const ancestor = lib.func("void *GetAncestor(void *, uint32_t)");
   const metric = lib.func("int GetSystemMetrics(int)");
   const clip = lib.func("int ClipCursor(const void *)");
   const affinity = lib.func(
@@ -329,6 +334,14 @@ function windows() {
     clicks: () => held.clicks(),
     strokes,
     jumps,
+    // The window at a point in physical pixels, as `active` would name it.
+    windowAt({ x, y }) {
+      const point = Buffer.alloc(8);
+      point.writeInt32LE(x);
+      point.writeInt32LE(y, 4);
+      const window = under(point.readBigInt64LE());
+      return window && ancestor(window, 2); // GA_ROOT
+    },
     // Whether this window is still there.
     exists: (window) => !!exists(window),
     enterHeld: () => held(13) < 0,

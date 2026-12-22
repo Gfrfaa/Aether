@@ -930,6 +930,32 @@ test("search finds every row on every page, by title and by description", async 
   );
 });
 
+test("search draws the pages once, and again only when something changed", async () => {
+  const { run, look, emit, saved } = await searching("main");
+  run(
+    "var drawn_ = []; for (const name of Object.keys(pages)) { const page = pages[name]; pages[name] = () => (drawn_.push(name), page()); }",
+  );
+  const drew = () => JSON.parse(run("JSON.stringify(drawn_.splice(0))"));
+  const video = async (words) => text((await look(words))[0]);
+  // The lists it reads for a new search come in one by one.
+  await look("v");
+  await tick();
+  drew();
+  assert.match(await video("video"), /Off/);
+  assert.deepEqual(drew(), []);
+  emit("prefs", { ...saved, shareVideo: true });
+  await tick();
+  const again = drew();
+  assert.ok(again.length > 6);
+  assert.deepEqual(again, [...new Set(again)]);
+  assert.match(await video("watch video"), /On/);
+  assert.deepEqual(drew(), []);
+  // A search that begins anew looks anew.
+  await look("");
+  await look("v");
+  assert.ok(drew().length >= again.length);
+});
+
 test("a result shows its value and place, opens its page on that row, and changes nothing", async () => {
   const { run, look, calls, document, root } = await searching("main");
   const [video, say] = await look("VIDEO");

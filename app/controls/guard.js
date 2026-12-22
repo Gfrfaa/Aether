@@ -257,6 +257,7 @@ class Guard {
   }
   // How often the person has clicked and pressed a key. Null if nobody counts.
   hands() {
+    // `strokes` looks at the keyboard, and `jumps` counts from that same look.
     const strokes = this.strokes() ?? null;
     return {
       clicks: this.clicks() ?? null,
@@ -495,7 +496,6 @@ class Guard {
       (observation?.frame ?? (await this.read()));
     signal.throwIfAborted();
     if (!frame) stale();
-    this.aimed = null;
     const seen = keys(step)
       ? await (observation ? observation.focus : this.focusedIn())
       : null;
@@ -724,8 +724,7 @@ class Guard {
   // Typing takes a while, and by clicking the person can choose another box, or
   // another chat in the same one. Call this before each part of the text. A page
   // that moves on by itself, such as to the next box of a code, is fine.
-  stays() {
-    const seen = this.aimed?.clicks ?? this.clicks();
+  stays(seen = this.aimed?.clicks ?? this.clicks()) {
     return () => {
       if (seen != null && this.clicks() !== seen)
         throw Error("Paused · You took control");
@@ -780,6 +779,14 @@ class Guard {
     return at && Math.abs(at.x - x) < 5 && Math.abs(at.y - y) < 5
       ? at.frame
       : null;
+  }
+  // Another window came to the front that the last step didn't open. Nothing went
+  // wrong, but nothing is sent until the AI has seen it.
+  lookFirst() {
+    this.lost = this.opening = this.unverified = true;
+    this.unseen = false;
+    this.cached = null;
+    return elsewhere + " Remaining actions were skipped.";
   }
   // `arrived` means the pointer was on the target when the click went out. Then
   // an unchanged picture doesn't stop what follows, such as typing into the box
