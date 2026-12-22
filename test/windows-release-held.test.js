@@ -8,6 +8,8 @@ Object.defineProperty(process, "platform", { value: "win32" });
 const sent = [];
 // How many events SendInput takes from the next call, or null for all.
 let accept = [];
+// The keys that GetAsyncKeyState calls down.
+const down = new Set();
 const user32 = {
   func: (signature) =>
     signature.includes("SendInput")
@@ -17,7 +19,9 @@ const user32 = {
             sent.push(Buffer.from(input).subarray(i * 40, i * 40 + 40));
           return taken;
         }
-      : () => 1,
+      : signature.includes("GetAsyncKeyState")
+        ? (key) => (down.has(key) ? -32768 : 0)
+        : () => 1,
 };
 const koffi = require.resolve("koffi");
 require.cache[koffi] = {
@@ -78,4 +82,42 @@ test("a whole click leaves nothing to let go of", () => {
   sent.length = 0;
   driver.releaseHeld();
   assert.deepEqual(sent, []);
+});
+
+test("a key that is down for seconds stops counting as typing, a modifier never does (D32)", async (t) => {
+  let now = 0;
+  t.mock.method(performance, "now", () => now);
+  const pass = (ms) => {
+    for (const end = now + ms; now < end; now += 100) driver.typing();
+  };
+  assert.equal(driver.typing(), false);
+  down.add(0x27);
+  assert.equal(driver.typing(), true);
+  assert.deepEqual(driver.heldKeys(), [0x27]);
+  pass(3100);
+  assert.equal(driver.typing(), false);
+  assert.deepEqual(driver.heldKeys(), []);
+  // It was one press, however long it lasts.
+  assert.equal(driver.strokes(), 1);
+  // The keys that approved or sent something may lift around it.
+  down.add(13);
+  const { signal } = new AbortController();
+  const options = {
+    signal,
+    interrupted: () => false,
+    now: () => now,
+    delay: async (ms) => {
+      now += ms;
+      down.delete(13);
+    },
+  };
+  await driver.waitForEnterRelease(options);
+  down.add(13);
+  await driver.waitForApprovalRelease(options);
+  down.add(17);
+  pass(60_000);
+  assert.equal(driver.typing(), true);
+  assert.deepEqual(driver.heldKeys(), [17]);
+  down.clear();
+  assert.equal(driver.typing(), false);
 });

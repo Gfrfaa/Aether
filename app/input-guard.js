@@ -70,6 +70,50 @@ function windowsTyping(held) {
   return !windowsKeys(held).next().done;
 }
 
+// Windows can report a key as down for minutes that nobody holds: a jammed key,
+// or a release that got lost. After this long without a break it counts as stuck
+// and is left out until it is let go. Only "down or not" is read, so the presses
+// that auto-repeat adds are no change: neither a break nor a new key. A held
+// Ctrl, Shift, Alt or Windows key always counts, because it would change what
+// Aether's own keys mean.
+const stuckAfter = 3000;
+const often = (look) => {
+  const timer = setInterval(look, 100);
+  timer.unref?.();
+  return () => clearInterval(timer);
+};
+function watchKeys(
+  held,
+  { now = () => performance.now(), every = often } = {},
+) {
+  const since = new Map();
+  let looked = -Infinity,
+    rest = null;
+  // Every key that is down. While one is, it keeps looking by itself, so a stuck
+  // key stays known between requests and a release isn't missed.
+  function down() {
+    const at = now();
+    const keys = new Set(windowsKeys(held));
+    // After a long gap, such as sleep, a release may have been missed.
+    if (at - looked > 1000) since.clear();
+    looked = at;
+    for (const key of since.keys()) if (!keys.has(key)) since.delete(key);
+    for (const key of keys) if (!since.has(key)) since.set(key, at);
+    if (keys.size) rest ??= every(down);
+    else {
+      rest?.();
+      rest = null;
+    }
+    return [...keys];
+  }
+  // The ones a person may be holding: all but the stuck ones.
+  const holding = () =>
+    down().filter(
+      (key) => modifiers.has(key) || now() - since.get(key) < stuckAfter,
+    );
+  return { down, holding };
+}
+
 // MOUSEINPUT records: one that places the pointer, then each press and release.
 // Windows counts positions across all displays in 65,536 steps. Rounding up
 // lands on the same pixel when Windows rounds down.
@@ -111,18 +155,64 @@ function countPresses(read) {
 
 // Counts how often a key went down. Shift, Ctrl, Alt and the Windows key do
 // nothing by themselves. Aether's own keys are up again before anyone looks.
-const modifiers = new Set([
-  16, 17, 18, 91, 92, 0xa0, 0xa1, 0xa2, 0xa3, 0xa4, 0xa5,
+const modifiers = new Map([
+  ...[16, 0xa0, 0xa1].map((key) => [key, "Shift"]),
+  ...[17, 0xa2, 0xa3].map((key) => [key, "Ctrl"]),
+  ...[18, 0xa4, 0xa5].map((key) => [key, "Alt"]),
+  ...[91, 92].map((key) => [key, "the Windows key"]),
 ]);
-function countStrokes(held) {
-  let down = new Set(),
+// The name of a modifier key that is held with no other key, or null.
+function heldModifier(keys) {
+  return keys.length && keys.every((key) => modifiers.has(key))
+    ? modifiers.get(keys[0])
+    : null;
+}
+// `own` says one of Aether's windows has the keyboard: a key that goes down
+// then is not for another app. Nor are the keys that opened that window, which
+// are still down. A key that has been down for a second or more stays counted.
+function countStrokes(
+  held,
+  keys = () => windowsKeys(held),
+  { counts = (key) => !modifiers.has(key), now = () => performance.now() } = {},
+) {
+  let down = new Map(),
     count = 0;
-  return () => {
-    const now = new Set(windowsKeys(held));
-    for (const key of now) if (!down.has(key) && !modifiers.has(key)) count++;
-    down = now;
+  return (own = false) => {
+    const at = now();
+    const list = [...keys()];
+    const next = new Map();
+    for (const key of list) {
+      const before = down.get(key) ?? { at, counted: false };
+      const counted = down.has(key)
+        ? before.counted && !(own && at - before.at < 1000)
+        : !own && counts(key, list);
+      count += counted - before.counted;
+      next.set(key, { at: before.at, counted });
+    }
+    down = next;
     return count;
   };
+}
+// Whether a key can take the text cursor somewhere else, or put another chat or
+// a menu in its place, although the app still names the same box. Letters,
+// digits, signs, Space, Backspace, Caps Lock and the media keys can't, unless
+// Ctrl, Alt or the Windows key is down too. Alt or the Windows key alone can:
+// a tap of Alt opens a menu bar.
+const typesOnly = (key) =>
+  [8, 20, 32].includes(key) ||
+  (key >= 48 && key <= 57) ||
+  (key >= 65 && key <= 90) ||
+  (key >= 0x60 && key <= 0x6f) ||
+  (key >= 0xad && key <= 0xb3) ||
+  (key >= 0xba && key <= 0xc0) ||
+  (key >= 0xdb && key <= 0xdf);
+function movesAway(key, down) {
+  const name = modifiers.get(key);
+  if (name) return name !== "Ctrl" && name !== "Shift";
+  return (
+    !typesOnly(key) ||
+    down.some((k) => (modifiers.get(k) ?? "Shift") !== "Shift")
+  );
 }
 
 // While the keyboard moves from one app to another, Windows names no window in
@@ -152,17 +242,22 @@ async function foreground(
 
 // Notepad can repeat the last VK_PACKET character in a burst. Give the
 // receiving window time to process each code point, including surrogate pairs.
-// The caller must supply the window selected before any approval wait.
+// The caller must supply the window selected before any approval wait. `check`
+// hears how many characters are out, because after the first the screen has
+// Aether's own text on it.
 async function typeWindowsText(text, driver, check, delay, target) {
+  let sent = 0;
+  const ready = () => check(sent);
   for (const character of text) {
-    await check();
+    await ready();
     const { active, passing } = driver;
     const now =
       target &&
-      (await foreground(active, check, delay, { expected: target, passing }));
+      (await foreground(active, ready, delay, { expected: target, passing }));
     if (!target || now !== target)
       throw Error("Paused · The target changed. Ask again.");
     await driver.type(character);
+    sent++;
     await delay(15);
   }
 }
@@ -217,13 +312,15 @@ async function waitForRelease(
     interrupted,
     delay = require("node:timers/promises").setTimeout,
     now = () => performance.now(),
+    // The driver leaves out a key that is stuck.
+    look = () => windowsKeys(held),
   },
 ) {
   let remaining = new Set(allowed);
   const deadline = now() + 600;
   for (;;) {
     signal.throwIfAborted();
-    const down = [...windowsKeys(held)];
+    const down = [...look()];
     if (
       now() >= deadline ||
       interrupted() ||
@@ -255,9 +352,12 @@ module.exports = {
   alignWindowsPointer,
   windowsKeys,
   windowsTyping,
+  watchKeys,
+  heldModifier,
   windowsClick,
   countPresses,
   countStrokes,
+  movesAway,
   foreground,
   typeWindowsText,
   macText,

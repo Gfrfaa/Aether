@@ -201,20 +201,27 @@ class ClaudeClient {
     this.turn = 0;
     this.request = request;
     this.rate = 16000;
+    // Whether what is being said began while a request was at work.
+    this.overheard = false;
     this.speech = new Speech(
       () => {
+        // A sound doesn't end a request at work (D32). Its words may.
+        if ((this.overheard = !!this.round)) return;
         // Speech starting is a wake (D18): its request may use the spare.
         this.interrupt({ next: true });
         this.status("Listening…");
       },
-      (audio, pending) => this.ask(null, audio, pending),
+      (audio, pending) =>
+        this.overheard
+          ? this.meanwhile(audio, pending)
+          : this.ask(null, audio, pending),
       this.prepare,
       this.rate,
     );
     this.speech.useLocalTranscription(
       (audio, signal, enough) =>
         transcribe(audio, this.request, signal, this.tr, enough),
-      this.partial && ((text) => this.partial(text)),
+      this.partial && ((text) => this.overheard || this.partial(text)),
       (text) => complete(text, this.shortcuts),
     );
   }
@@ -224,6 +231,27 @@ class ClaudeClient {
   audio(bytes) {
     if (this.closed) return;
     this.speech.push(bytes);
+  }
+  // Something was said while a request was at work. A cough or a noise has no
+  // words, and the request goes on. Words are “stop” or a new request, which
+  // takes its place like one that is typed.
+  async meanwhile(audio, pending) {
+    const { signal } = pending?.controller ?? new AbortController();
+    let text;
+    try {
+      text = await this.speech.recognizeOnce(audio, signal, pending);
+    } catch {
+      // Whisper couldn't say. That ends nothing.
+    }
+    if (this.closed) return;
+    // The bar went out of the way, and nothing else brings it back.
+    if (!text?.trim()) return this.round ? undefined : noTranscript(this);
+    this.interrupt({ next: true });
+    this.status("Listening…");
+    return this.ask(null, audio, {
+      controller: new AbortController(),
+      result: Promise.resolve(text),
+    });
   }
   // What was heard can still be a local command. Only the rest goes on.
   async heard(audio, signal, pending) {

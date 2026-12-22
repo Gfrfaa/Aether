@@ -1050,9 +1050,10 @@ app
             await check('said === "Working"');
             secondLaunch([], false);
             assert(bar.isFocused());
-            await check(
-              'mode === "paused" && said === "Paused. You took over."',
-            );
+            // Nothing is sent while they speak or Aether thinks, so this
+            // ends nothing (D32).
+            await new Promise((resolve) => setTimeout(resolve, 200));
+            await check('busy && mode !== "paused"');
           } finally {
             bar.blur = blur;
             driver.press = press;
@@ -1145,16 +1146,22 @@ app
         await until(() => items, "a screenshot while the mouse moves");
         await check('said==="Screenshot copied"');
       }
-      // Typing takes over everywhere.
+      // Typing takes over, except on Windows, where a picture of the screen
+      // sends no input and typing never ends a task (D32).
       firstRead = true;
       offset = 0;
       items = null;
       driver.typing = () => true;
       await send("screenshot");
-      await check('mode==="paused" && said==="Paused. You took over."');
-      assert.equal(items, null);
+      if (process.platform === "win32") {
+        await until(() => items, "a screenshot while somebody types");
+        await check('said==="Screenshot copied"');
+      } else {
+        await check('mode==="paused" && said==="Paused. You took over."');
+        assert.equal(items, null);
+      }
       driver.typing = () => false;
-      console.log("Moving the mouse is fine, and typing takes over");
+      console.log("Moving the mouse is fine, and typing is noticed");
       await require("./smoke-workflows")({ bar, driver, send, check });
     } finally {
       screen.getCursorScreenPoint = originalCursor;

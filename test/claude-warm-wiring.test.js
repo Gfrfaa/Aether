@@ -147,11 +147,12 @@ test("a follow-up request keeps the spare; Stop, the emergency stop, hiding the 
   );
 });
 
+// On Windows typing while an AI thinks ends nothing (D32, test/keep-going.test.js).
 test("taking over while Claude thinks ends the spare too", async (t) => {
   let typing = false;
   const pending = Promise.withResolvers();
   const main = loadMain(t, {
-    platform: "win32",
+    platform: "darwin",
     driver: desk({ typing: () => typing }),
     request: () => pending.promise,
   });
@@ -170,7 +171,7 @@ test("taking over while Aether looks for something to point at ends the spare an
   let typing = false;
   const looking = Promise.withResolvers();
   const main = loadMain(t, {
-    platform: "win32",
+    platform: "darwin",
     driver: desk({ typing: () => typing }),
     access: {
       run: () => looking.promise,

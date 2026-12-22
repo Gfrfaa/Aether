@@ -1,11 +1,11 @@
 // Bind once. No shell or helper process on the input path.
 const ffi = require("koffi");
 const {
-  windowsKeys,
-  windowsTyping,
+  watchKeys,
   windowsClick,
   countPresses,
   countStrokes,
+  movesAway,
   waitForApprovalRelease,
   waitForEnterRelease,
 } = require("./input-guard");
@@ -191,7 +191,10 @@ function windows() {
   const focus = lib.func("int SetForegroundWindow(void *)");
   const classOf = lib.func("int GetClassNameW(void *, void *, int)");
   const held = countPresses(lib.func("int16_t GetAsyncKeyState(int)"));
-  const strokes = countStrokes(held);
+  const keyboard = watchKeys(held);
+  const strokes = countStrokes(held, keyboard.down);
+  const jumps = countStrokes(held, keyboard.down, { counts: movesAway });
+  const exists = lib.func("int IsWindow(void *)");
   const metric = lib.func("int GetSystemMetrics(int)");
   const clip = lib.func("int ClipCursor(const void *)");
   const affinity = lib.func(
@@ -298,13 +301,16 @@ function windows() {
       if (!show(window, command))
         throw Error("Windows blocked input to this window.");
     },
-    typing: () => windowsTyping(held),
+    typing: () => keyboard.holding().length > 0,
     pressing: () => [1, 2, 4].some((button) => held(button) < 0),
     clicks: () => held.clicks(),
     strokes,
+    jumps,
+    // Whether this window is still there.
+    exists: (window) => !!exists(window),
     enterHeld: () => held(13) < 0,
     escapeHeld: () => held(27) < 0,
-    heldKeys: () => [...windowsKeys(held)],
+    heldKeys: keyboard.holding,
     // The number Windows gives the main display, or null if that's unclear.
     // Chromium numbers the screens it captures in the same order.
     primaryScreen() {
@@ -325,8 +331,10 @@ function windows() {
         !!affinity(ffi.decode(handle, "void *"), value) && value[0] === 0x11
       );
     },
-    waitForApprovalRelease: (options) => waitForApprovalRelease(held, options),
-    waitForEnterRelease: (options) => waitForEnterRelease(held, options),
+    waitForApprovalRelease: (options) =>
+      waitForApprovalRelease(held, { look: keyboard.holding, ...options }),
+    waitForEnterRelease: (options) =>
+      waitForEnterRelease(held, { look: keyboard.holding, ...options }),
     move: (p) => {
       if (!move(p.x, p.y)) throw Error("Windows could not move the pointer.");
     },

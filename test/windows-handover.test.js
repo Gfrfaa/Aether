@@ -22,6 +22,7 @@ function desktop(t, { gap = 8 } = {}) {
     frame: 1,
     sent: [],
     ended: [],
+    said: [],
     marks: [],
   };
   const events = [];
@@ -60,7 +61,11 @@ function desktop(t, { gap = 8 } = {}) {
     return 1;
   };
   const held = (key) => (state.down.has(key) ? -32768 : 0);
-  const time = { delay: pass, now: () => state.now };
+  const keyboard = guard.watchKeys(held, {
+    now: () => state.now,
+    every: () => () => {},
+  });
+  const time = { delay: pass, now: () => state.now, look: keyboard.holding };
   const driver = {
     active: () => state.front,
     passing: (window) => window === "taskbar",
@@ -72,15 +77,18 @@ function desktop(t, { gap = 8 } = {}) {
     },
     strokes: () => state.strokes,
     focus: (window) => state.switchTo(state.lands ?? window),
-    typing: () => guard.windowsTyping(held),
+    typing: () => keyboard.holding().length > 0,
     pressing: () => [1, 2, 4].some((button) => held(button) < 0),
     enterHeld: () => held(ENTER) < 0,
-    heldKeys: () => [...guard.windowsKeys(held)],
+    heldKeys: keyboard.holding,
     waitForEnterRelease: (options) =>
       guard.waitForEnterRelease(held, { ...time, ...options }),
     waitForApprovalRelease: (options) =>
       guard.waitForApprovalRelease(held, { ...time, ...options }),
-    press: (key) => state.sent.push([state.front, key]),
+    press(key) {
+      state.sentAt = state.now;
+      state.sent.push([state.front, key]);
+    },
     type: (text) => {
       state.sent.push([state.front, text]);
       state.onType?.(text);
@@ -106,6 +114,7 @@ function desktop(t, { gap = 8 } = {}) {
     webContents: {
       send(_, name, data) {
         if (name === "end") state.ended.push({ ...data.notice, ...data });
+        if (name === "status") state.said.push(data);
       },
     },
   };
@@ -178,7 +187,7 @@ function desktop(t, { gap = 8 } = {}) {
       `\nconfig = { provider: "google", reviewMode: "all" };
       bar = state.bar;
       previous = "editor";
-      visibility = { park: () => false, restore() {} };
+      visibility = { park: () => false, restore() {}, review() {} };
       overlay = { isDestroyed: () => false, isVisible: () => true, hide() {},
         setBounds() {}, showInactive() {}, setContentProtection() {},
         webContents: { send: (_, mark) => mark && state.marks.push(mark.text) } };
@@ -276,13 +285,6 @@ test("a bar that Windows won’t let go of still hands over", async (t) => {
 // What really is a takeover, during the moment without a window and after it.
 for (const [name, happen] of Object.entries({
   "another window": (desk) => desk.switchTo("chat"),
-  "another key": (desk) => desk.down.add(A),
-  "a mouse button": (desk) => desk.down.add(1),
-  "opening the bar": (desk) => {
-    desk.turn = null;
-    desk.front = "bar";
-    desk.barFocused = true;
-  },
   Stop: (desk) => desk.api.stop(),
 }))
   for (const [at, hold] of [
@@ -297,7 +299,78 @@ for (const [name, happen] of Object.entries({
       assert.deepEqual(desk.sent, []);
       assert(!ends(desk).includes("done"));
       assert.equal(desk.ended.length, name === "Stop" ? 0 : 1);
+      // It says what happened: they didn't take over, the window changed.
+      if (name !== "Stop") assert.match(desk.ended[0].text, /target changed/);
     });
+
+// What only holds a typed command back (D32), for as long as it lasts.
+const openBar = (desk) => {
+  desk.turn = null;
+  desk.front = "bar";
+  desk.barFocused = true;
+};
+for (const [name, [happen, over, words]] of Object.entries({
+  "another key": [
+    (desk) => desk.down.add(A),
+    (desk) => desk.down.delete(A),
+    "Waiting until you stop typing…",
+  ],
+  "a mouse button": [
+    (desk) => desk.down.add(1),
+    (desk) => desk.down.delete(1),
+    "Waiting until you let go of the mouse…",
+  ],
+  "opening the bar": [
+    openBar,
+    (desk) => desk.switchTo("editor"),
+    "Waiting until you go back to your app…",
+  ],
+}))
+  for (const [at, hold] of [
+    [4, 90],
+    [30, 90],
+    [60, 20],
+  ])
+    test(`${name} after ${at} ms holds a typed command back until it is over`, async (t) => {
+      const desk = desktop(t, { gap: hold === 20 ? 200 : 20 });
+      desk.later(at, () => happen(desk));
+      desk.later(2000, () => over(desk));
+      await submit(desk, "zoom in", { hold });
+      assert(desk.said.includes(words), desk.said.join());
+      assert.deepEqual(desk.sent, [["editor", "primary+="]]);
+      assert(desk.sentAt >= 2400, "sent at " + desk.sentAt);
+      assert.deepEqual(ends(desk), ["done"]);
+      // Another window by then gets nothing.
+      const other = desktop(t, { gap: hold === 20 ? 200 : 20 });
+      other.later(at, () => happen(other));
+      other.later(2000, () => (over(other), other.switchTo("chat")));
+      await submit(other, "zoom in", { hold });
+      assert.deepEqual(other.sent, []);
+      assert.match(other.ended[0].text, /target changed/);
+    });
+
+test("a key that is down all the time doesn’t stop a typed command", async (t) => {
+  const RIGHT = 0x27;
+  const desk = desktop(t);
+  desk.down.add(RIGHT);
+  // The bar has just opened: the key counts as stuck after three seconds.
+  await submit(desk, "zoom in", { keys: [RIGHT, ENTER] });
+  assert.deepEqual(desk.sent, [["editor", "primary+="]]);
+  assert(desk.sentAt >= 3000 && desk.sentAt < 4500, "sent at " + desk.sentAt);
+  assert.deepEqual(ends(desk), ["done"]);
+  // With the bar open for a while first, nobody waits.
+  const later = desktop(t);
+  later.down.add(RIGHT);
+  for (let i = 0; i < 40; i++) {
+    later.driver.typing();
+    await later.pass(100);
+  }
+  const began = later.now;
+  await submit(later, "zoom in", { keys: [RIGHT, ENTER] });
+  assert.deepEqual(ends(later), ["done"]);
+  assert(later.sentAt - began < 400, "took " + (later.sentAt - began) + " ms");
+  assert(!later.said.some((text) => /^Waiting/.test(text)));
+});
 
 test("the taskbar only gets keys that were meant for it", async (t) => {
   // It keeps the keyboard, such as after the last window closed.
@@ -330,14 +403,17 @@ test("the last letter may still be lifting when Enter is pressed", async (t) => 
   desk.later(40, () => desk.down.delete(N));
   await submit(desk, "zoom in", { keys: [N, ENTER] });
   assert.deepEqual(desk.sent, [["editor", "primary+="]]);
-  // Pressing it again, or never letting go, isn't.
+  // Pressing it again, or never letting go, holds the command back until the
+  // key counts as stuck (D32).
   const again = desktop(t);
   again.later(40, () => again.down.delete(N));
   again.later(60, () => again.down.add(N));
   await submit(again, "zoom in", { keys: [N, ENTER] });
+  assert(again.sentAt >= 3060, "sent at " + again.sentAt);
   const stuck = desktop(t);
   await submit(stuck, "zoom in", { keys: [N, ENTER] });
-  assert.deepEqual([...again.sent, ...stuck.sent], []);
+  assert(stuck.sentAt >= 3000, "sent at " + stuck.sentAt);
+  assert.deepEqual([again.sent.length, stuck.sent.length], [1, 1]);
 });
 
 const type = { action: "type", text: "hi" };
@@ -384,12 +460,6 @@ for (const answer of ["click", "keys"]) {
         (desk) => ((desk.gap = Infinity), desk.switchTo("editor")),
         (desk) =>
           desk.later(answer === "keys" ? 110 : 40, () => desk.switchTo("chat")),
-        (desk) =>
-          desk.later(answer === "keys" ? 180 : 40, () => desk.down.add(A)),
-        (desk) => (
-          desk.switchTo("editor"),
-          desk.later(4, () => (desk.barFocused = true))
-        ),
         (desk) => (desk.switchTo("editor"), desk.later(4, desk.api.stop)),
       ]) {
         const desk = working(t);
@@ -401,6 +471,28 @@ for (const answer of ["click", "keys"]) {
         await assert.rejects(desk.api.act([step]));
         assert.deepEqual(desk.sent, []);
         assert(desk.now < 1500, "waited " + desk.now + " ms");
+      }
+  });
+  test(`a key or the bar after allowing with ${answer} waits, and nobody is asked twice`, async (t) => {
+    for (const step of [type, press])
+      for (const [begin, end] of [
+        [(desk) => desk.down.add(A), (desk) => desk.down.delete(A)],
+        [openBar, (desk) => desk.switchTo("editor")],
+      ]) {
+        const desk = working(t);
+        desk.answer = answer;
+        let asked = 0;
+        desk.onAnswer = () => {
+          asked++;
+          if (answer === "keys") chord(desk);
+          desk.later(answer === "keys" ? 180 : 40, () => begin(desk));
+          desk.later(2000, () => end(desk));
+        };
+        await desk.api.act([step]);
+        assert.equal(asked, 1);
+        assert(desk.now >= 2400);
+        assert(desk.sent.every(([window]) => window === "editor"));
+        assert.equal(desk.sent.map(([, text]) => text).join(""), step.text);
       }
   });
 }
@@ -598,7 +690,8 @@ test("clicking the bar between two spoken requests isn’t a takeover", async (t
   // They speak. The request starts, and the keyboard goes back first.
   desk.api.arm();
   await desk.pass(45);
-  await desk.tick();
+  // On Windows nobody watches the keyboard while an AI thinks (D32).
+  assert.equal(desk.tick, undefined);
   assert.deepEqual(desk.ended, []);
   assert.equal(desk.front, "editor");
   // What they said may arrive before the window does.
@@ -607,20 +700,22 @@ test("clicking the bar between two spoken requests isn’t a takeover", async (t
   await desk.api.act([{ action: "press", text: "primary+=" }], true);
   assert.deepEqual(desk.sent, [["editor", "primary+="]]);
   // Someone typing in the bar keeps the keyboard. Their letters must not go to
-  // another app.
-  focusBar();
-  desk.api.barTyped({ type: "keyDown" });
-  desk.api.arm();
-  await desk.tick();
-  assert.equal(desk.front, "bar");
-  assert.deepEqual(ends(desk), ["paused"]);
-  desk.ended.length = 0;
-  // Opening the bar while Aether works still pauses, also between steps.
-  desk.api.busy = true;
-  focusBar();
-  desk.api.arm();
-  await desk.tick();
-  assert.deepEqual(ends(desk), ["paused"]);
+  // another app. Nor do Aether's keys go anywhere until they are back.
+  for (const busy of [false, true]) {
+    desk.api.busy = busy;
+    desk.sent.length = 0;
+    focusBar();
+    desk.api.barTyped({ type: "keyDown" });
+    desk.api.arm();
+    await desk.pass(45);
+    assert.equal(desk.front, "bar");
+    const back = desk.now + 2000;
+    desk.later(2000, () => desk.switchTo("editor"));
+    await desk.api.act([{ action: "press", text: "primary+=" }], true);
+    assert.deepEqual(desk.sent, [["editor", "primary+="]]);
+    assert(desk.sentAt >= back + 400);
+    assert.deepEqual(desk.ended, []);
+  }
 });
 
 test("a pause is no failure and can be carried on", async (t) => {

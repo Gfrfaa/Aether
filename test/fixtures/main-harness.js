@@ -417,6 +417,7 @@ function loadMain(
     "ownWhisper",
     "ownOnDevice",
     "show",
+    "toggleBar",
     "mark",
     "displayChanged",
     "displayAdded",

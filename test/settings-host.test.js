@@ -693,18 +693,33 @@ test("the Settings window never receives the interface state", async (t) => {
 });
 
 test("input waits while the Settings window has the keyboard", async (t) => {
-  const driver = desk();
+  const driver = desk({
+    active: () => (fake.made[0]?.focused ? "settings" : "window"),
+  });
   const { main, fake } = withSettings(t, {
     driver,
     client: fakeClient((client) =>
       client.act([{ action: "type", text: "hello" }]),
     ),
   });
+  // The bar was opened in their app, so that is the window to go back to.
+  await main.inside.show({ listen: false });
   main.inside.choose("settings");
   fake.made[0].focused = true;
   main.command("Fill in my name");
-  await untilEnded(main);
+  const said = () =>
+    main.sent.some(
+      ([, name, text]) =>
+        name === "status" && text === "Waiting until you go back to your app…",
+    );
+  for (let i = 0; i < 300 && !said(); i++)
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  assert.ok(said());
   assert.deepEqual(driver.log.typed, []);
+  // It goes on by itself once they are back in their app (D32).
+  fake.made[0].focused = false;
+  await untilEnded(main);
+  assert.equal(driver.log.typed.join(""), "hello");
 });
 
 test("closing Settings while recording keys gives the shortcut back", async (t) => {

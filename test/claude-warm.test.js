@@ -713,14 +713,23 @@ test("Stop, takeover and closing the client still end the round and the spare", 
   }
 });
 
-test("speech starting ends the old round and keeps the spare it is about to use", async () => {
+test("words said over a request end the old round and keep the spare they are about to use", async () => {
   const { claude, fake } = provider({ behave: silent });
   const { client } = clientFor(claude);
   const asked = client.ask("Old request");
   await wait(10);
   await claude.warm({ tier: "fast" });
   await tick();
+  // The first sound ends nothing (D32): it may be a cough.
   client.speech.start();
+  assert.equal(fake.calls[0].kills.length, 0);
+  client.speech.recognizeOnce = async () => "";
+  await client.speech.submit("audio");
+  assert.equal(fake.calls[0].kills.length, 0);
+  client.speech.start();
+  client.speech.recognizeOnce = async () => "Something else";
+  client.ask = async () => {};
+  await client.speech.submit("audio");
   assert.ok(fake.calls[0].kills.length > 0);
   assert.equal(fake.calls[1].kills.length, 0);
   assert.equal(claude.warmReady, true);

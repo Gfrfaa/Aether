@@ -389,3 +389,32 @@ The owner asked for a smaller, more glass-like Aether that shows each step. New 
 **After the review.** A pause ends when you close the bar, press Stop or open Aether again. Aether’s own messages show whole: in the bar up to 400 wide, longer ones in the card. A problem has a close button. Code in an answer has its own box. A question fits a small display. Notes meant for the builders left the Set up page, and their pictures were retaken.
 
 **Not proved.** The clicks beside the orb and a full-screen game, on the real desktop ([LAPTOP](docs/overnight/LAPTOP.md) rows 115 and 116). How bright the real Windows blur is: the drawings assume a value, so check it over a white window ([LAPTOP](docs/overnight/LAPTOP.md) row 117). Whether a borderless game reports itself as full screen. Aether listens to the Shell’s own message about any app that fills the screen, not only exclusive games, but if none comes the orb stays until the owner hides it.
+
+## D32 · Aether waits for the owner’s hands instead of stopping · Accepted · 2026-12-22
+
+Every command on the owner’s laptop ended with “Paused. You took over.” Windows reported the right arrow key as down for minutes, and any key that was down counted as a takeover. The owner said: “everytime i give a command it says paused and that i took ove” and “dont let it stop unitl i click the butto on top”. **This replaces the takeover rule for keys and for Aether’s own windows, on Windows only.** It also settles Q25 the other way.
+
+**The rule (PRODUCT.md LEASE-8).** While an AI thinks, no input is sent, so nothing the owner types or opens ends the task. Just before and during its input, Aether waits while a key is down, while the bar or Settings has the keyboard and, before it uses the pointer, while a mouse button is down. The bar says what it waits for. After 0.4 seconds of quiet it looks at everything again and goes on. There is no time limit, because a limit would be one more way to stop by itself. The task queue’s 30 second limit is gone on Windows for the same reason.
+
+**Another window.** Aether remembers which window was in front in the AI’s last picture, or which one its own last step opened. If the owner is in another one when Aether wants to act, nothing goes there: the bar says “Waiting until you go back to your app…” and Aether goes on once that window is back. If an app opened the other window by itself, Claude looks again instead. The first plan was to end the task here. The owner asked for the Stop button only, and waiting is as safe.
+
+**What still ends a task.** The owner asked for the Stop button only. The rest of this list stays because the alternative is typing into the wrong place.
+
+- Stop, Escape (also in the bar), the emergency stop, Disconnect and quit; a request that replaces the task, typed or spoken.
+- “The target changed”: the screen, box or button isn’t the one Aether looked at, so typing in the very box or window that Aether is about to use can still end a task. So does another window in the middle of a text, right after a yes, or right after a typed command such as “press enter”, and a window that was closed.
+- In the middle of a text, a key that can move the text cursor or change what is in the box: Enter, Tab, an arrow, a tap of Alt or the Windows key, or any key with Ctrl or Alt, such as Ctrl + A. The app can name the same box although it now shows another chat. Letters, Shift and Ctrl alone don’t count. In a box the app doesn’t name, any key does.
+- For the owner’s own “press enter” and the like, any key pressed while Aether waited, because Enter would send what they were writing.
+- “You took over”: a click while Aether types, because it may have moved the text cursor. A click on Aether’s own bar doesn’t count, and neither do keys pressed there.
+- An app Aether leaves alone in front.
+
+**The bar.** The shortcut that opens the bar gives the keyboard back when it is pressed again while a task works. It used to close the bar, which is a Stop. Aether takes no picture for an AI while the bar or Settings has the keyboard, because the bar would be in it.
+
+**Sounds.** With the microphone on, the first sound used to end a task of Claude’s, even a cough. Now Aether first turns it into text on this computer. No words end nothing. Words are “stop” or a new request, and that replaces the task as a typed one does, so talk or a video in the room that Whisper understands still can. The other AI services keep the old behaviour.
+
+**A stuck key.** After 3 seconds without a break a key is left out until it is let go. `GetAsyncKeyState` says whether a key is down, and auto-repeat doesn’t change that: a repeating key is one long press, not a new one, so it doesn’t restart the three seconds. Its other answer, “pressed since the last call”, isn’t used, because any other program that asks takes it away. This is how the call is documented; it wasn’t measured on the laptop. The price: a key the owner really holds that long counts as stuck too. Ctrl, Shift, Alt and the Windows key are never left out, because Aether’s Enter would become Ctrl + Enter. A modifier that is stuck therefore holds Aether until it is let go or Stop is pressed, and the bar names it.
+
+**Claude after a key press.** When a click of Claude’s worked and the owner pressed a key right after it, the rest of that plan isn’t sent, as before. Claude now looks again and plans the rest, where the task used to pause.
+
+**Not changed.** Approvals, the 24 second limit on a question, Linux, macOS and the command line. A click that changes nothing Aether can see still ends in “Did that work?” (D5), with or without a key press.
+
+**Not proved.** Everything was tried with fake drivers. Why the key was down is unknown; the owner’s keyboard, a game and a controller are LAPTOP row 118.

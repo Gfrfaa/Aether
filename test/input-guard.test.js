@@ -9,6 +9,7 @@ const {
   windowsClick,
   countPresses,
   countStrokes,
+  movesAway,
   typeWindowsText,
   waitForApprovalRelease,
   waitForEnterRelease,
@@ -362,4 +363,56 @@ test("key presses are counted, but not which ones or the modifiers", () => {
   // Mouse buttons are counted on their own.
   down.add(1);
   assert.equal(strokes(), 3);
+});
+
+test("keys on Aether's own windows aren't counted, nor the ones that opened them", () => {
+  const down = new Set([0x27]);
+  let now = 0;
+  const strokes = countStrokes(
+    (key) => (down.has(key) ? -32768 : 0),
+    undefined,
+    { now: () => now },
+  );
+  assert.equal(strokes(), 1);
+  now = 5000;
+  // Ctrl + Space opens the bar. An arrow that was down long before still counts.
+  down.add(17).add(32);
+  assert.equal(strokes(), 2);
+  assert.equal(strokes(true), 1);
+  down.add(65);
+  assert.equal(strokes(true), 1);
+  // Still down when the app is back: it was pressed in the bar.
+  assert.equal(strokes(), 1);
+  down.add(66);
+  assert.equal(strokes(), 2);
+});
+
+test("only keys that can move the text cursor or change the box count as that", () => {
+  const moves = (...keys) => keys.some((key) => movesAway(key, keys));
+  // a, 5, a sign, Space, Backspace, volume, a capital, Shift or Ctrl alone.
+  for (const keys of [
+    [65],
+    [53],
+    [0xbc],
+    [32],
+    [8],
+    [0xaf],
+    [16, 65],
+    [16],
+    [17],
+  ])
+    assert.equal(moves(...keys), false, keys.join());
+  // Enter, Tab, an arrow, Home, F5, Ctrl+A, Alt+Down, Alt or Windows alone.
+  for (const keys of [
+    [13],
+    [9],
+    [40],
+    [36],
+    [0x74],
+    [17, 65],
+    [18, 40],
+    [18],
+    [91],
+  ])
+    assert.equal(moves(...keys), true, keys.join());
 });

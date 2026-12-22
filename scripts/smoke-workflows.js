@@ -54,7 +54,12 @@ module.exports = async function testReplay({ bar, driver, send, check }) {
     await send('save workflow mixed ["label Ready","scroll down"]');
     await check('said==="Saved mixed"');
     await send("run workflow mixed");
-    await check('mode==="paused" && said==="Paused. You took over."');
+    if (process.platform === "win32") {
+      // It waits for them to leave the bar (D32), until Stop.
+      await check('said==="Waiting until you go back to your app…"');
+      await send("stop");
+      await check("!busy");
+    } else await check('mode==="paused" && said==="Paused. You took over."');
     assert.equal(frame, 0);
     assert.deepEqual(scrolls, []);
     bar.isFocused = original.isFocused;

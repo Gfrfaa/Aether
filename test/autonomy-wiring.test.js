@@ -17,6 +17,7 @@ function desktop() {
     clicks: [],
     windows: [],
     typing: false,
+    handClicks: 0,
     x: 500,
   };
   const driver = {
@@ -29,7 +30,11 @@ function desktop() {
       state.afterClick?.();
     },
     press: (key) => state.keys.push(key),
-    type: (text) => state.keys.push(String(text)),
+    type(text) {
+      state.keys.push(String(text));
+      state.afterType?.();
+    },
+    clicks: () => state.handClicks,
     active: () => state.focus,
   };
   const ipcMain = new EventEmitter();
@@ -143,10 +148,11 @@ test("Stop ends it at once and the next step asks", async () => {
 test("takeover mid-batch ends it and nothing more is sent", async () => {
   const desk = desktop();
   desk.type("autonomous");
-  desk.afterClick = () => (desk.typing = true);
+  // A key only makes it wait (D32). A click while it types is a takeover.
+  desk.afterType = () => desk.handClicks++;
   await assert.rejects(desk.act([click, write]), /took control/);
   assert.equal(desk.clicks.length, 1);
-  assert.deepEqual(desk.keys, []);
+  assert.deepEqual(desk.keys, ["D"]);
   assert.equal(desk.autonomy.active(), false);
 });
 
