@@ -607,19 +607,21 @@ The orb is what Aether looks like on Windows with nothing to do. On a Mac and on
 
 On Windows the open bar is real liquid glass: what is behind it shows through, blurred, and bends at the edge. So does the card with an answer. The owner asked for it ([D40](DECISIONS.md)). To draw it, Aether reads the patch of screen behind the bar, over and over, for as long as the bar is open.
 
-**The open bar is missing from your own screenshots, recordings and calls.** Windows leaves it out of every picture, or the glass would see itself. To show the bar to somebody, turn off **Transparency effects** in Windows’ Settings, Personalization, Colors: then Aether reads nothing, the bar is solid, and it is in your pictures again. That is the switch for the real glass too.
+**The open bar is missing from your own screenshots, recordings and calls.** Windows leaves it out of every picture, or the glass would see itself. To show the bar to somebody, turn off **Transparency effects** in Windows’ Settings, Personalization, Colors: then Aether reads nothing, the bar is solid, and it is in your pictures again as soon as Windows has shown it without the glass. Until Aether knows that, it stays out of them. That is the switch for the real glass too.
+
+**Which games it notices.** With Aether’s gaming mode on, nothing is read, whatever the game. With it off, Aether notices a game that Windows reports as full screen, and one whose window covers a whole display, with or without a border. **It doesn’t notice a game in a smaller window**: that is read and shows blurred like any app. Aether knows the names of your Steam and Epic games to open them, but not which programs they run as. For such a game turn gaming mode on, or add the game to [Apps Aether leaves alone](#permissions).
 
 | Rule        | What must stay true |
 | ----------- | ------------------- |
-| **GLASS-1** | The picture of what is behind the bar stays in this laptop’s memory. It is never saved, logged or sent, to Claude or anywhere else. It is blanked when the bar closes. |
+| **GLASS-1** | The picture of what is behind the bar stays in this laptop’s memory. It is never saved, logged or sent, to Claude or anywhere else. It is blanked when the bar closes. A read that is still running then is thrown away and blanked when it ends, also when the bar is open again by that time. |
 | **GLASS-2** | Aether reads only the bar’s own rectangle, and only while the bar is open. With the orb, a hidden bar or a bar that stepped aside, nothing is read and no timer runs. |
-| **GLASS-3** | It reads nothing in a full-screen app or game, in gaming mode, with the low-resource setting, on the lock screen, while the laptop sleeps, or with an app from [Apps Aether leaves alone](#permissions) in front. It asks before every read and again after it. While the bar or Aether’s own Settings has the keyboard, or Windows can’t say for a moment, the last answer from before counts. Without one it doesn’t read. |
+| **GLASS-3** | It reads nothing in a full-screen app or game, in gaming mode, with the low-resource setting, on the lock screen, while the laptop sleeps, with an app from [Apps Aether leaves alone](#permissions) in front, or with one in front that Windows can’t name. It asks before every read and again after it. While the bar or another window of Aether has the keyboard, the last answer from before counts. Without one it doesn’t read. |
 | **GLASS-4** | Questions stay solid: the question window, and “Did Aether hear you right?” under the bar. The orb, the working strip and Settings keep their look and read nothing. |
 | **GLASS-5** | While a picture is taken for an AI, a watch runs or a question is open, the glass holds still on its last picture. |
 | **GLASS-6** | The bar is never in its own picture. Windows leaves it out, and Aether asks Windows before every read whether it does. Without a yes nothing is read. |
 | **GLASS-7** | Words stay readable over anything: at least 7 to 1 for the main ones and 4.5 to 1 for the smaller ones. The glass is as dark as that needs. It gets darker at once, and lighter only after a second in which nothing needed the dark, so it doesn’t pulse. |
 | **GLASS-8** | It looks 30 times a second at most, 15 with an answer open or on battery, and 4 while nothing changes, while Aether listens or while it works. |
-| **GLASS-9** | Whatever fails ends in the smoked glass, never in an error or a gap: a read that fails, three slow reads in a row, an older Windows. With transparency off or high contrast the bar is solid, with an outline. |
+| **GLASS-9** | Whatever fails ends in the smoked glass, never in an error or a gap: a read that fails or takes a second, three slow reads in a row, an older Windows. With transparency off or high contrast the bar is solid, with an outline. |
 
 <table>
 <tr>
@@ -631,7 +633,7 @@ On Windows the open bar is real liquid glass: what is behind it shows through, b
 
 **What it can’t promise.** An app Aether leaves alone that shows _behind_ the bar, but isn’t in front, is still read and shows blurred in the glass. A borderless game counts when its window covers the whole display; that hasn’t been tried with a real game. Protected video comes out black, so the glass is dark there. Windows can write any program’s memory to its page file.
 
-**Code and tests.** [behind.js](app/behind.js) decides when it may look and how often, [strip.js](app/strip.js) reads the rectangle, [behind-page.js](app/behind-page.js) and [behind.css](app/behind.css) draw it in the bar’s page only. `main.js` wires them in `makeBehind()`, `frontBehind()` and `protectBar()`. [test/behind.test.js](test/behind.test.js), [test/behind-page.test.js](test/behind-page.test.js), [test/behind-wiring.test.js](test/behind-wiring.test.js). Not tried in the real app yet ([LAPTOP](docs/overnight/LAPTOP.md) row 140).
+**Code and tests.** [behind.js](app/behind.js) decides when it may look and how often, [strip.js](app/strip.js) reads the rectangle, [behind-page.js](app/behind-page.js) and [behind.css](app/behind.css) draw it in the bar’s page only. `main.js` wires them in `makeBehind()`, `frontBehind()` and `protectBar()`. [test/behind.test.js](test/behind.test.js), [test/strip.test.js](test/strip.test.js), [test/behind-page.test.js](test/behind-page.test.js), [test/behind-wiring.test.js](test/behind-wiring.test.js). Not tried in the real app yet ([LAPTOP](docs/overnight/LAPTOP.md) row 140).
 
 ### The working indicator
 

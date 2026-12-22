@@ -73,7 +73,7 @@ A filter bends only what its own window draws. A transparent Electron window **c
 The owner asked for real glass on 2026-12-22. These limits are part of the look, not a detail of the code ([PRODUCT](PRODUCT.md#real-glass) GLASS-1 to GLASS-9):
 
 - **Only the bar’s own rectangle, only while it is open.** The picture stays in this laptop’s memory. It is never saved, logged or sent, to Claude or anywhere else.
-- **Never at rest**, in a game, in full screen, on the lock screen, in gaming mode, or with an app to leave alone in front.
+- **Never at rest**, in a game Aether notices ([which ones](PRODUCT.md#real-glass)), in full screen, on the lock screen, in gaming mode, or with an app to leave alone in front.
 - **Questions stay solid.** That includes “Did Aether hear you right?”, whose card hangs under the bar.
 - **The words decide how dark it is.** At least 7 to 1 for the main words and 4.5 to 1 for smaller ones, over anything. White gives a smoky grey, dark windows the clearest glass. Yellow looks olive. Don’t lighten it for looks.
 - **Every failure ends in the smoked glass**, never in a gap or an error. Draw and test both.

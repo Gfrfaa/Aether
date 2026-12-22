@@ -4,8 +4,8 @@
 // bitmap that clear() blanks. A window Windows leaves out of pictures is not
 // in the copy: what is under it is.
 //
-// The two slow calls run on another thread. The caller runs one read at a time
-// and never clears during one.
+// The three slow calls (DwmFlush, BitBlt, GetDIBits) run on another thread. The
+// caller runs one read at a time and never clears during one.
 const copy = 0x00cc0020; // SRCCOPY
 const black = 0x42; // BLACKNESS
 
@@ -37,10 +37,13 @@ function createStrip(ffi) {
 
   // What a rectangle of this size needs, kept until the size changes.
   let kept = null;
+  function check(result) {
+    if (!result) throw Error("Glass unavailable");
+    return result;
+  }
   function make(width, height) {
-    const screen = getDC(null);
-    const memory = makeDC(screen);
-    const bitmap = makeBitmap(screen, width, height);
+    for (const side of [width, height])
+      check(Number.isInteger(side) && side > 0 && side <= 8192);
     const info = Buffer.alloc(40); // BITMAPINFOHEADER: 32 bits, top row first.
     info.writeUInt32LE(40, 0);
     info.writeInt32LE(width, 4);
@@ -48,66 +51,94 @@ function createStrip(ffi) {
     info.writeUInt16LE(1, 12);
     info.writeUInt16LE(32, 14);
     const size = width * height * 4;
-    return {
+    kept = {
       width,
       height,
-      screen,
-      memory,
-      bitmap,
       info,
-      first: select(memory, bitmap),
       now: Buffer.alloc(size),
       last: Buffer.alloc(size),
       fresh: true,
     };
+    // Kept one by one, so clear() lets go of the first ones if the next fails.
+    kept.screen = check(getDC(null));
+    kept.memory = check(makeDC(kept.screen));
+    kept.bitmap = check(makeBitmap(kept.screen, width, height));
+    kept.first = check(select(kept.memory, kept.bitmap));
   }
   function clear() {
     if (!kept) return;
-    const { screen, memory, bitmap, first, width, height, now, last } = kept;
-    kept = null;
-    // A read that failed can have left it out.
-    select(memory, bitmap);
-    fill(memory, 0, 0, width, height, black);
-    finish();
-    select(memory, first);
-    destroy(bitmap);
-    deleteDC(memory);
-    releaseDC(null, screen);
-    now.fill(0);
-    last.fill(0);
+    kept.now.fill(0);
+    kept.last.fill(0);
+    kept.closing = true;
+    // Whatever Windows answers, the rest is still let go of.
+    const did = (call, ...args) => {
+      try {
+        return !!call(...args);
+      } catch {
+        return false;
+      }
+    };
+    const { memory, bitmap, first, width, height } = kept;
+    if (memory && first) {
+      // A read that failed can have left it out.
+      if (did(select, memory, bitmap)) {
+        did(fill, memory, 0, 0, width, height, black);
+        did(finish);
+      }
+      did(select, memory, first);
+    }
+    const drop = (name, call, ...args) => {
+      if (kept[name] && did(call, ...args, kept[name])) kept[name] = null;
+    };
+    // The DC first: Windows doesn't delete a bitmap that is still in one.
+    drop("memory", deleteDC);
+    drop("bitmap", destroy);
+    drop("screen", releaseDC, null);
+    // What it still keeps is tried again next time.
+    if (!kept.bitmap && !kept.memory && !kept.screen) kept = null;
   }
   return {
     clear,
     // Waits until Windows has drawn the screen once more.
-    drawn: () => away(compose),
+    async drawn() {
+      check((await away(compose)) === 0);
+    },
     // The rectangle as BGRX rows, or null when Windows refuses. `same`: nothing
     // in it changed since the last read. The next read reuses the buffer.
     async read({ x, y, width, height }) {
-      if (kept?.width !== width || kept.height !== height) {
+      try {
+        if (kept?.closing || kept?.width !== width || kept.height !== height) {
+          clear();
+          check(!kept);
+          make(width, height);
+        }
+        const { screen, memory, bitmap, first, info } = kept;
+        if (
+          !(await away(blit, memory, 0, 0, width, height, screen, x, y, copy))
+        )
+          return null;
+        // Windows wants the bitmap free while its pixels are read.
+        check(select(memory, first));
+        const rows = await away(
+          pixels,
+          memory,
+          bitmap,
+          0,
+          height,
+          kept.last,
+          info,
+          0,
+        );
+        check(select(memory, bitmap));
+        if (rows !== height) return null;
+        [kept.now, kept.last] = [kept.last, kept.now];
+        const same = !kept.fresh && kept.now.equals(kept.last);
+        kept.fresh = false;
+        return { width, height, data: kept.now, same };
+      } catch (error) {
         clear();
-        kept = make(width, height);
+        throw error;
       }
-      const { screen, memory, bitmap, first, info } = kept;
-      if (!(await away(blit, memory, 0, 0, width, height, screen, x, y, copy)))
-        return null;
-      // Windows wants the bitmap free while its pixels are read.
-      select(memory, first);
-      const rows = await away(
-        pixels,
-        memory,
-        bitmap,
-        0,
-        height,
-        kept.last,
-        info,
-        0,
-      );
-      select(memory, bitmap);
-      if (rows !== height) return null;
-      [kept.now, kept.last] = [kept.last, kept.now];
-      const same = !kept.fresh && kept.now.equals(kept.last);
-      kept.fresh = false;
-      return { width, height, data: kept.now, same };
     },
   };
 }

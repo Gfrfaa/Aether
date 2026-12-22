@@ -7,6 +7,7 @@ const os = require("node:os");
 
 const each = { moving: 1000 / 30, slow: 1000 / 15, still: 250 };
 const tooLong = 60;
+const tooLate = 1000;
 
 // Whether real glass can work here at all: Windows 10 version 2004 and later
 // can leave a window out of pictures of the screen. While this is true the open
@@ -32,9 +33,8 @@ class Behind {
   // reader      app/strip.js: drawn(), read(rect), clear()
   // wanted()    works(), above
   // open()      the bar is open and not only out of the way
-  // focused()   the bar has the keyboard
-  // front()     may the app in front be behind the glass? null: can't say now
-  // quiet()     gaming mode or the low-resource setting
+  // front()     may the app in front be behind the glass? null: it is ours
+  // quiet()     something full screen, gaming mode or the low-resource setting
   // paused()    a picture is being taken for an AI, or a question is open
   // slow()      an answer is open, or the laptop runs on battery
   // busy()      listening or working
@@ -48,96 +48,130 @@ class Behind {
     this.away = new Set();
     // What front() last said. The bar with the keyboard hides who was there.
     this.known = null;
-    this.running = this.shown = this.settled = this.tired = false;
-    this.late = this.due = 0;
-    this.moved = -Infinity;
+    // What counts for one opening of the bar: null while it is closed.
+    this.opening = null;
+    // Goes up with every no, so a read or a wait from before it counts for
+    // nothing, also when the answer is yes again by the time it ends.
+    this.turn = 0;
+    // The turn in which the bar was surely left out of the picture.
+    this.settled = null;
     this.reading = this.timer = null;
+    this.shown = false;
   }
   get on() {
     return !this.away.size && this.wanted() && this.open();
   }
-  // Before the bar takes the keyboard, and while it doesn't have it.
+  // Before the bar takes the keyboard, and at every look.
   ask() {
-    if (!this.focused()) this.known = this.front() ?? this.known;
+    try {
+      this.known = this.front() ?? this.known;
+    } catch {
+      this.known = false;
+    }
+    if (this.known !== true) this.turn++;
   }
   allowed() {
-    if (!this.on || this.quiet()) return false;
-    this.ask();
-    return this.known === true;
+    try {
+      if (this.on && !this.quiet() && this.leftOut()) {
+        this.ask();
+        return this.known === true;
+      }
+    } catch {
+      // No answer is a no.
+    }
+    this.turn++;
+    return false;
   }
-  // Something changed: look now, or stop.
+  later(ms = this.opening.due - this.now()) {
+    this.timer = setTimeout(() => this.look(), Math.max(0, Math.ceil(ms)));
+  }
+  // Something changed: stop, or look as soon as it may.
   look() {
     clearTimeout(this.timer);
     this.timer = null;
+    const allowed = this.allowed();
+    if (this.on) this.opening ??= { late: 0, due: 0, moved: -Infinity };
+    else {
+      if (this.opening) this.known = null;
+      this.opening = null;
+    }
     if (this.reading) {
       // The buffers are blanked once the read has ended.
-      if (!this.allowed()) this.hide();
+      if (!allowed) this.hide();
       return;
     }
-    if (!this.on) return this.stop();
-    if (this.tired) return;
-    // A late timer keeps its place. Anything else starts from now.
-    const now = this.now();
-    this.due = this.running ? Math.min(this.due, now) : now;
-    this.running = true;
-    this.reading = this.step()
+    if (!allowed) this.clear();
+    // Too slow three times in a row: smoked until the bar opens again.
+    if (!this.opening || this.opening.late === 3) return;
+    if (!allowed) return this.later(each.still);
+    if (this.opening.due > this.now()) return this.later();
+    // Windows may still be writing into the buffers after this. So the page is
+    // cleared now, and nothing else begins until the call comes back.
+    const deadline = setTimeout(() => {
+      this.turn++;
+      this.hide();
+    }, tooLate);
+    this.reading = this.step(this.opening, this.turn)
       .catch(() => this.clear())
-      .then((wait = each.still) => {
+      .then(() => {
+        clearTimeout(deadline);
         this.reading = null;
-        if (!this.on) return this.stop();
-        if (this.tired) return;
-        const now = this.now();
-        this.due = Math.max(this.due + wait, now);
-        this.timer = setTimeout(() => this.look(), this.due - now);
+        if (this.opening && this.opening.late < 3) this.later();
       });
   }
-  // One look. Returns how long until the next, when that isn't the slowest.
-  async step() {
-    if (!this.allowed()) return this.clear();
+  async step(opening, turn) {
+    const place = opening.due;
+    // A pause or a failure waits the longest.
+    opening.due = this.now() + each.still;
     if (this.paused()) return;
-    if (!this.settled) {
-      // The bar only just showed: two drawn screens later it is surely left out.
-      await this.reader.drawn();
-      await this.reader.drawn();
-      this.settled = true;
-      if (!this.allowed()) return this.clear();
-    }
-    if (!this.leftOut()) {
-      this.settled = false;
-      return this.clear();
+    if (this.settled !== turn) {
+      // Two drawn screens later the bar is surely left out.
+      for (let i = 0; i < 2; i++) {
+        await this.reader.drawn();
+        if (!this.allowed() || turn !== this.turn) return this.clear();
+        if (this.paused()) return;
+      }
+      this.settled = turn;
     }
     const began = this.now();
     const picture = await this.reader.read(this.rect());
-    this.late = this.now() - began > tooLong ? this.late + 1 : 0;
-    // Too slow three times in a row: smoked until the bar opens again.
-    if (this.late === 3) this.tired = true;
-    if (!picture || this.tired || !this.allowed()) return this.clear();
+    opening.late = this.now() - began > tooLong ? opening.late + 1 : 0;
+    if (!picture || opening.late === 3 || !this.allowed() || turn !== this.turn)
+      return this.clear();
     // A question that opened meanwhile can be in this one. The page keeps the
     // picture from before, and the next read counts as new.
     if (this.paused()) return this.reader.clear();
     const { same, ...strip } = picture;
     if (!same || !this.shown) {
-      this.moved = this.now();
+      opening.moved = this.now();
       this.shown = true;
       this.send(strip);
     }
-    if (this.busy() || this.now() - this.moved > 1000) return;
-    return this.slow() ? each.slow : each.moving;
+    const wait =
+      this.busy() || this.now() - opening.moved > 1000
+        ? each.still
+        : this.slow()
+          ? each.slow
+          : each.moving;
+    // A late timer keeps its place, unless it missed a whole turn.
+    opening.due = (began - place < wait ? place : began) + wait;
   }
   hide() {
     if (!this.shown) return;
-    this.shown = false;
-    this.send(null);
+    try {
+      this.send(null);
+      this.shown = false;
+    } catch {
+      // The page can be gone. The next no tries again.
+    }
   }
   clear() {
     this.hide();
-    this.reader.clear();
-  }
-  stop() {
-    if (this.running) this.known = null;
-    this.running = this.settled = this.tired = false;
-    this.late = 0;
-    this.clear();
+    try {
+      this.reader.clear();
+    } catch {
+      // The next clear() tries again.
+    }
   }
   // The bar's page is new and has no picture.
   loaded() {

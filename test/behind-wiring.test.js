@@ -19,6 +19,7 @@ function glass(t, { is = {}, ...options } = {}) {
   });
   const power = Object.assign(new EventEmitter(), {
     isOnBatteryPower: () => false,
+    getSystemIdleState: () => is.idle ?? "active",
   });
   // Every read, and whether Windows left the bar out at that moment.
   const reads = [];
@@ -28,18 +29,37 @@ function glass(t, { is = {}, ...options } = {}) {
     escape: true,
     theme,
     power,
-    front: () => is.app && { id: is.app, name: is.app },
+    front: (_, handle) => {
+      is.queried?.push(handle);
+      return (
+        is.app && {
+          id: is.app,
+          name: is.app,
+          pid: is.app === path.basename(process.execPath) ? process.pid : -1,
+        }
+      );
+    },
     driver: desk({
       activates() {},
       focus() {},
       leftOut: (win) => win.leftOut,
       fullScreen: () => is.game === true,
-      fullScreenApp: () => is.shell === true,
-      foregroundBounds: () => is.bounds,
-      bareDesktop: () => is.desktop,
+      fullScreenApp: () => is.shell === true || is.game === true,
+      active: () => is.app ?? "unknown-window",
+      foregroundBounds: (handle) => {
+        is.queried?.push(handle);
+        if (is.switch) is.app = "keepass.exe";
+        return is.bounds;
+      },
+      bareDesktop: (handle) => {
+        is.queried?.push(handle);
+        return is.desktop;
+      },
       windowBounds: () => ({ x: 7, y: 7, width: 4, height: 2 }),
       strip: () => ({
-        drawn: async () => {},
+        drawn: async () => {
+          await is.present?.();
+        },
         clear() {},
         async read(rect) {
           reads.push({ ...rect, leftOut: main.bar.leftOut });
@@ -159,6 +179,7 @@ test("every way the bar opens asks who is in front first", async (t) => {
     "a game": { game: true },
     "a video in full screen": { shell: true },
     "no answer": { bounds: null },
+    "unidentified process": { app: null },
     // The bar itself, before Electron says it has the keyboard.
     "Aether itself": { app: path.basename(process.execPath) },
   };
@@ -250,6 +271,18 @@ test("the low-resource setting, transparency and contrast each end it", async (t
   ]) {
     it.theme[name] = true;
     it.theme.emit("updated");
+    assert.equal(it.bar.leftOut, true, "still protected until the plain frame");
+    const [, picture, id] = it.main.sent.findLast(
+      ([channel]) => channel === "behind",
+    );
+    assert.equal(picture, null);
+    assert.ok(Number.isSafeInteger(id));
+    const elsewhere = { ...it.main.fromBar, senderFrame: {} };
+    it.main.ipcMain.emit("glass-cleared", elsewhere, id);
+    it.main.send("glass-cleared", id - 1);
+    await wait(5);
+    assert.equal(it.bar.leftOut, true);
+    it.main.send("glass-cleared", id);
     await smoked(it, name);
     // Then the bar is in the person's own pictures again.
     assert.equal(it.bar.leftOut, false, name);
@@ -325,4 +358,94 @@ test("quitting ends it", async (t) => {
   assert.ok((await it.more()) > 0);
   it.main.appEvents.emit("will-quit");
   await smoked(it, "quit");
+});
+
+test("glass checks one handle once and rejects a switch during the check", (t) => {
+  const { is, behind } = glass(t);
+  is.queried = [];
+  is.switch = true;
+  assert.equal(behind.front(), false);
+  assert.deepEqual(is.queried, Array(3).fill("notepad.exe"));
+});
+
+test("an unidentified window revokes a previous yes", async (t) => {
+  const it = glass(t);
+  it.main.send("held", true, true);
+  await until(() => it.pictures().includes(true));
+  it.is.app = null;
+  it.leave();
+  assert.equal(it.pictures().at(-1), false);
+  await smoked(it, "unknown");
+});
+
+test("a full-screen notification stops a focused bar", async (t) => {
+  const it = glass(t);
+  await it.main.inside.show({ listen: false });
+  await until(() => it.pictures().includes(true));
+  assert.ok(it.bar.focused);
+  it.main.inside.fullScreenTold(true);
+  assert.equal(it.pictures().at(-1), false);
+  await smoked(it, "full screen");
+});
+
+test("a windowed game is covered by gaming mode, not its name", async (t) => {
+  const it = glass(t, { is: { app: "sample-game.exe" } });
+  const store = it.main.inside.stored();
+  const { id, ok } = store.add("modeOn", { mode: "gaming", changes: [] });
+  assert.ok(ok);
+  it.main.send("held", true, true);
+  await smoked(it, "gaming mode");
+  store.remove("modeOn", id);
+  it.behind.look();
+  await until(() => it.reads.length);
+});
+
+test("readback freezes glass while the voice question is pending", async (t) => {
+  const it = glass(t);
+  it.main.send("held", true, true);
+  await until(() => it.reads.length);
+  const answer = it.main.inside.readBack.ask(
+    "sample",
+    new AbortController().signal,
+  );
+  assert.equal(await it.more(320), 0);
+  it.main.send("readback", "cancel");
+  await answer;
+  assert.ok(await it.more(350));
+});
+
+test("startup needs a known unlocked desktop", async (t) => {
+  for (const idle of ["locked", "unknown", "idle"])
+    await t.test(idle, async (t) => {
+      const it = glass(t, { is: { idle } });
+      it.main.send("held", true, true);
+      if (idle !== "idle") {
+        await smoked(it, idle);
+        assert.equal(it.reads.length, 0);
+        it.power.emit("unlock-screen");
+      }
+      await until(() => it.reads.length);
+    });
+});
+
+test("a late plain frame cannot release protection over a new picture", async (t) => {
+  const it = glass(t);
+  it.main.send("held", true, true);
+  await until(() => it.pictures().includes(true));
+  const present = Promise.withResolvers();
+  it.is.present = () => present.promise;
+  it.theme.prefersReducedTransparency = true;
+  it.theme.emit("updated");
+  const [, , id] = it.main.sent.findLast(([name]) => name === "behind");
+  it.main.send("glass-cleared", id);
+  assert.equal(it.bar.leftOut, true);
+  it.is.present = null;
+  it.theme.prefersReducedTransparency = false;
+  it.theme.emit("updated");
+  await until(() => it.pictures().at(-1) === true);
+  it.theme.prefersReducedTransparency = true;
+  it.theme.emit("updated");
+  present.resolve();
+  await wait(10);
+  assert.equal(it.bar.leftOut, true);
 });

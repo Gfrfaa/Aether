@@ -161,13 +161,17 @@ function windows() {
           "int32_t __stdcall SHQueryUserNotificationState(_Out_ int32_t *)",
         );
       const state = [0];
-      return notificationState(state) === 0 ? state[0] : 0;
+      return notificationState(state) === 0 ? state[0] : null;
     } catch {
-      return 0;
+      return null;
     }
   }
   const fullScreen = () => shellState() === 3; // QUNS_RUNNING_D3D_FULL_SCREEN
-  const fullScreenApp = () => [2, 3, 4].includes(shellState());
+  // Null when Windows can't say.
+  const fullScreenApp = () => {
+    const state = shellState();
+    return state === null ? null : [2, 3, 4].includes(state);
+  };
   // The Shell tells a registered window when a full-screen app opens and when
   // the last one closes, so the resting orb needs no timer to find out. The
   // window takes no room: it never asks for an edge.
@@ -280,8 +284,7 @@ function windows() {
       const style = Number(styleOf(window, -20));
       setStyle(window, -20, on ? style & ~0x08000000 : style | 0x08000000);
     },
-    foregroundBounds() {
-      const window = active();
+    foregroundBounds(window = active()) {
       const bounds = window && !passing(window) ? boundsOf(window) : null;
       return active() === window ? bounds : null;
     },
@@ -289,7 +292,7 @@ function windows() {
     // pixels wider than the window when the scale isn't whole.
     windowBounds: (handle) => boundsOf(ffi.decode(handle, "void *")),
     // Only the desktop is in front. Its window is as large as the display.
-    bareDesktop: () => classNamed(active(), /^(?:Progman|WorkerW)$/),
+    bareDesktop: (window) => classNamed(window, /^(?:Progman|WorkerW)$/),
     // Reads what is behind the open bar (app/behind.js).
     strip: () => createStrip(ffi),
     focus,

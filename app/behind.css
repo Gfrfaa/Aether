@@ -14,22 +14,20 @@
   position: absolute;
   z-index: -3;
 }
-/* .behind stays in a card whose answer was closed. It doesn't hold it open. */
-.windows #card:not(:has(> section:not([hidden]))) {
-  display: none;
-}
 @media not ((prefers-reduced-transparency: reduce) or (prefers-contrast: more) or
     (forced-colors: active)) {
-  .glass.real {
+  .behind {
     --blur: var(--glass-behind-blur);
+  }
+  #card > .behind {
+    --blur: var(--glass-behind-blur-card);
+  }
+  .glass.real {
     --color-text-2: var(--color-glass-text-2);
     --color-text-3: var(--color-glass-text-2);
     --glass-lit: 1px;
     background: none;
     box-shadow: none;
-  }
-  #card.real {
-    --blur: var(--glass-behind-blur-card);
   }
   .real > .behind {
     display: block;

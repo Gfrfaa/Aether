@@ -1009,12 +1009,8 @@ let refusedEpoch = null;
 // named within 2 seconds of an excluded app being in front, so a flicker as it
 // closes or loses focus can't leak a frame of it. Input isn't held to that,
 // because each step checks the app again just before it is sent.
-function excludedNow(kind) {
-  const result = exclusions.excluded(
-    frontApp(),
-    excludedList(),
-    process.platform,
-  );
+function excludedNow(kind, front = frontApp()) {
+  const result = exclusions.excluded(front, excludedList(), process.platform);
   if (result.excluded) {
     excludedSeen = Date.now();
     excludedName = result.name;
@@ -2796,26 +2792,36 @@ function orbPressed() {
 // glass it is left out all the time, or it would see itself (GLASS-6).
 function protectBar(taking = false) {
   bar.setContentProtection(
-    taking || orb?.resting === true || behind?.wanted() === true,
+    taking ||
+      orb?.resting === true ||
+      behind?.wanted() === true ||
+      glassProtected,
   );
 }
 // The glass of the open bar (app/behind.js), on Windows. `capturing` counts the
-// pictures being taken for an AI.
+// pictures being taken for an AI. `glassProtected`: the bar can still show what
+// it was last sent, message number `glassFrame`.
 let behind = null,
-  capturing = 0;
+  capturing = 0,
+  glassProtected = false,
+  glassFrame = 0;
 function makeBehind() {
   const made = new Behind({
     reader: driver.strip(),
     wanted: () => works(nativeTheme),
     open: () => barOpen() && !visibility?.parked,
-    focused: () => bar.isFocused(),
     front: frontBehind,
-    quiet: () => {
-      const { mode, lowResource } = modeHolds();
-      return config.lowResource === true || lowResource || mode === "gaming";
-    },
+    quiet: () =>
+      full.told ||
+      driver.fullScreenApp() !== false ||
+      config.lowResource === true ||
+      modeHolds().lowResource,
     // A question hangs over the bar and must not be in its glass.
-    paused: () => capturing > 0 || videoWatch?.taking === true || reviewing(),
+    paused: () =>
+      capturing > 0 ||
+      videoWatch?.taking === true ||
+      reviewing() ||
+      readBack.pending(),
     slow: () =>
       bar.getBounds().height > compact.height + 8 ||
       powerMonitor?.isOnBatteryPower?.() === true,
@@ -2823,8 +2829,23 @@ function makeBehind() {
     leftOut: () => leftOut(bar),
     rect: () => driver.windowBounds(bar.getNativeWindowHandle()),
     send(picture) {
-      if (!bar.isDestroyed()) bar.webContents.send("behind", picture);
+      if (bar.isDestroyed()) return;
+      glassProtected = true;
+      bar.webContents.send("behind", picture, ++glassFrame);
     },
+  });
+  // The page drew itself without the picture. Once Windows has shown that too,
+  // the bar may be in pictures again. Without an answer it stays out.
+  ipcMain.on("glass-cleared", async (event, id) => {
+    if (!fromBar(event) || id !== glassFrame || made.shown) return;
+    try {
+      await made.reader.drawn();
+      if (id !== glassFrame || bar.isDestroyed()) return;
+      glassProtected = false;
+      protectBar(!!videoWatch);
+    } catch {
+      // Not shown yet, for all we know.
+    }
   });
   for (const change of ["show", "hide", "blur"])
     bar.on(change, () => made.look());
@@ -2840,24 +2861,36 @@ function makeBehind() {
     powerMonitor?.on?.(leave, () => made.leave(why));
     powerMonitor?.on?.(back, () => made.back(why));
   }
+  // Aether can start behind the lock screen, and then no event says so. Without
+  // an answer it waits for the unlock.
+  let idle;
+  try {
+    idle = powerMonitor.getSystemIdleState(1);
+  } catch {
+    // The same as no answer.
+  }
+  if (idle !== "active" && idle !== "idle") made.leave("lock");
   return made;
 }
-// Whether the app in front may be behind the glass (GLASS-3). Null when Windows
-// can't say, or when it is one of Aether's own windows: the last answer counts,
-// so Settings over a password manager doesn't turn its no into a yes.
+// Whether the app in front may be behind the glass (GLASS-3). Every question is
+// about one window, and it must still be in front at the end. Null for Aether's
+// own windows: the last answer counts, so Settings over a password manager
+// doesn't turn its no into a yes.
 function frontBehind() {
-  if (excludedNow("capture")) return false;
-  if (full.told || fillsScreen() || gameInFront()) return false;
-  const window = driver.foregroundBounds();
-  const own = frontApp()?.id === path.basename(process.execPath);
-  if (!window || own) return null;
-  return (
-    driver.bareDesktop() ||
-    !fills(
-      window,
-      screen.getAllDisplays().map(({ bounds }) => toScreenRect(bounds)),
-    )
-  );
+  const window = driver.active();
+  const front = window ? frontApp("win32", window) : null;
+  // Without a name nobody can say it isn't an app to leave alone.
+  if (!front || excludedNow("capture", front)) return false;
+  const own = front.pid === process.pid;
+  if (!own && !driver.bareDesktop(window)) {
+    const bounds = driver.foregroundBounds(window);
+    const displays = screen
+      .getAllDisplays()
+      .map(({ bounds }) => toScreenRect(bounds));
+    if (!bounds || fills(bounds, displays)) return false;
+  }
+  if (driver.active() !== window) return false;
+  return own ? null : true;
 }
 // Which window had the keyboard before somebody clicks the open bar. The orb
 // never takes the keyboard, so nothing asks while it rests (ORB-6).

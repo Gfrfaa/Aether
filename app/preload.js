@@ -193,11 +193,20 @@ contextBridge.exposeInMainWorld("sky", {
         if (checked) fn(checked);
       });
     if (name === "behind")
-      ipc.on("behind", (_, value) => {
+      ipc.on("behind", (_, value, id) => {
         if (!stripShape(value)) return;
-        fn(value);
-        // The page got its own copy.
-        value?.data.fill(0);
+        try {
+          fn(value);
+          // Two frames later the page was drawn without the picture. Only this
+          // file can say so, never the page.
+          if (value === null && Number.isSafeInteger(id))
+            requestAnimationFrame(() =>
+              requestAnimationFrame(() => ipc.send("glass-cleared", id)),
+            );
+        } finally {
+          // The page got its own copy.
+          value?.data.fill(0);
+        }
       });
     if (name === "state")
       ipc.on("state", (_, value) => {

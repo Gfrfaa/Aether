@@ -15,7 +15,7 @@ const {
   fakeClient,
 } = require("./fixtures/main-harness");
 
-function preload(file) {
+function preload(file, frames = []) {
   const exposed = {};
   const calls = [];
   const ipcRenderer = {
@@ -28,6 +28,7 @@ function preload(file) {
     fs.readFileSync(filename, "utf8"),
     {
       Uint8Array,
+      requestAnimationFrame: (fn) => frames.push(fn),
       require(name) {
         assert.equal(name, "electron");
         return {
@@ -292,4 +293,30 @@ test("Claude's steps are counted without a total, a quick command has one", asyn
     assert.deepEqual([...new Set(own.map((p) => p.step))], expected);
     assert.ok(own.every((p) => p.of === 2));
   }
+});
+
+test("only the preload acknowledges a clear after a plain frame", () => {
+  const frames = [];
+  const { exposed, calls } = preload("preload.js", frames);
+  let plain = false;
+  exposed.sky.on("behind", (v) => (plain = v === null));
+  const [[, , deliver]] = calls;
+  exposed.sky.send("glass-cleared", 7);
+  deliver({}, null, 7);
+  assert.ok(plain);
+  frames.shift()();
+  assert.equal(calls.length, 1);
+  frames.shift()();
+  assert.deepEqual(calls[1], ["send", "glass-cleared", 7]);
+});
+
+test("a throwing page cannot skip the preload wipe", () => {
+  const { exposed, calls } = preload("preload.js");
+  exposed.sky.on("behind", () => {
+    throw Error("page");
+  });
+  const [[, , deliver]] = calls;
+  const data = new Uint8Array(4).fill(5);
+  assert.throws(() => deliver({}, { width: 1, height: 1, data }));
+  assert.ok(data.every((n) => n === 0));
 });

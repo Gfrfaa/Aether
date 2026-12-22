@@ -358,7 +358,7 @@ function loadMain(
   });
   stub("../../app/controls/front", {
     ...require("../../app/controls/front"),
-    frontApp: () => front(),
+    frontApp: (...args) => front(...args),
     frontWindow: () => "window",
   });
   stub("../../app/pointing", {
@@ -494,6 +494,8 @@ function loadMain(
     "carryWords",
     // D31: a click on the resting orb, and the numbers on screen.
     "orbPressed",
+    "fullScreenTold",
+    "readBack",
     "numbers",
     "presenceState",
   ];

@@ -149,7 +149,6 @@
       ...["tint", "tint core", "lift"].map((name) => piece("i", name)),
     );
     box.setAttribute("aria-hidden", "true");
-    el.classList.add("real");
     el.prepend(box);
     let part, rim, bent, blur, easing, alpha;
     // Darker comes at once. Lighter waits until nothing has needed the dark for
@@ -230,6 +229,7 @@
         onto.clearRect(0, 0, w, h);
         lay(part, blur);
         lay(rim, 0.5);
+        el.classList.add("real");
       },
       remove() {
         clearTimeout(easing);
@@ -253,6 +253,16 @@
     el.offsetWidth > 0 &&
     (el !== card || (settings.hidden && sheet.dataset.kind !== "readback"));
   function draw() {
+    try {
+      paint();
+    } catch {
+      strip?.data.fill(0);
+      strip = null;
+      for (const piece of drawn.values()) piece.remove();
+      drawn.clear();
+    }
+  }
+  function paint() {
     // A strip of another size than the window belongs to the last one.
     const fits =
       strip &&

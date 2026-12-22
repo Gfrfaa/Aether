@@ -219,7 +219,7 @@
   max-width: 100%;
   width: 352px;
 }
-.windows #card:not(:has(> :not([hidden]))) {
+.windows #card:not(:has(> section:not([hidden]))) {
   display: none;
 }
 .windows.paged #card {

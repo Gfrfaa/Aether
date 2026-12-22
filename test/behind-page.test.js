@@ -16,7 +16,12 @@ const small = tokens.color["glass-text-2"].$value;
 const saturate = tokens.glass["behind-saturate"].$value;
 const rgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
 
-function page({ scale = 1, platform = "Win32", still = false } = {}) {
+function page({
+  fail = {},
+  scale = 1,
+  platform = "Win32",
+  still = false,
+} = {}) {
   // A clock that only pass() moves.
   let time = 0;
   let timers = [];
@@ -65,9 +70,16 @@ function page({ scale = 1, platform = "Win32", still = false } = {}) {
       filter: "none",
       putImageData: (image) => (self.pixels = image.data.slice()),
       clearRect: () => (self.drawn = []),
-      drawImage: (from) => self.drawn.push([context.filter, from.pixels]),
+      drawImage(from) {
+        fail.onDraw?.();
+        if (fail.draw) throw Error("draw");
+        self.drawn.push([context.filter, from.pixels]);
+      },
     };
-    self.getContext = () => context;
+    self.getContext = () => {
+      fail.contexts = (fail.contexts ?? 0) + 1;
+      return fail.contexts === fail.missing ? null : context;
+    };
     made.push(self);
     return self;
   };
@@ -99,8 +111,10 @@ function page({ scale = 1, platform = "Win32", still = false } = {}) {
     }),
     ImageData: class {
       constructor(width, height) {
+        if (fail.allocate) throw Error("allocation");
         Object.assign(this, { width, height });
         this.data = new Uint8ClampedArray(width * height * 4);
+        fail.buffers?.push(this.data);
       }
     },
     ResizeObserver: class {
@@ -414,4 +428,46 @@ test("when it goes, nothing of the picture is left on the page", () => {
   assert.equal(it.parts.command.classList.contains("real"), false);
   // Clearing twice is fine.
   it.clear();
+});
+
+test("a missing context, allocation or drawing error clears both pieces", () => {
+  for (const bad of [
+    { missing: 3 },
+    { missing: 4 },
+    { allocate: true },
+    { draw: true },
+  ]) {
+    const fail = { buffers: [] };
+    const it = page({ fail });
+    const first = it.picture(80, 42, flat([10, 20, 30]));
+    Object.assign(fail, bad);
+    it.parts.card.box = [0, 45, 80, 40];
+    const data = it.picture(80, 85, flat([40, 50, 60]));
+    for (const el of ["command", "card"]) {
+      assert.equal(it.behind(el), undefined);
+      assert.equal(it.parts[el].classList.contains("real"), false);
+    }
+    assert.ok([first, data, ...fail.buffers].every((b) => b.every((n) => !n)));
+    assert.equal(it.waiting(), 0);
+  }
+});
+
+test("a draw failure during resize also drops the last picture", () => {
+  const fail = {};
+  const it = page({ fail });
+  const data = it.picture(80, 42, flat([1, 2, 3]));
+  fail.draw = true;
+  it.changed();
+  assert.ok(data.every((n) => !n));
+  assert.equal(it.behind("command"), undefined);
+});
+
+test("the ordinary background stays through the first draw", () => {
+  const fail = {};
+  const it = page({ fail });
+  const seen = [];
+  fail.onDraw = () => seen.push(it.parts.command.classList.contains("real"));
+  it.picture(80, 42, flat([1, 2, 3]));
+  assert.deepEqual(seen, [false, false]);
+  assert.equal(it.parts.command.classList.contains("real"), true);
 });

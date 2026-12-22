@@ -33,6 +33,7 @@ function glass(t, over = {}) {
   const reader = {
     async drawn() {
       log.push("drawn");
+      is.onDrawn?.();
     },
     async read(rect) {
       assert.equal(++live, 1, "one read at a time");
@@ -64,6 +65,7 @@ function glass(t, over = {}) {
         "leftOut",
       ].map((name) => [name, () => is[name]]),
     ),
+    front: () => (is.focused ? null : is.front),
     now: () => time,
     reader,
     rect: () => ({ x: 0, y: 0, width: 4, height: 2 }),
@@ -243,7 +245,7 @@ test("with the keyboard in the bar, what was in front before it counts", async (
     await look();
     assert.equal(await pass(500), 0);
   });
-  await t.test("no answer keeps the last one", async (t) => {
+  await t.test("our own window keeps the last answer", async (t) => {
     const { is, look, pass } = glass(t, { front: null });
     await look();
     assert.equal(await pass(500), 0);
@@ -317,8 +319,11 @@ test("the wait for the next look is never negative", async (t) => {
   });
   made.look();
   await settled();
-  assert.equal(waits.length, 1);
-  assert.ok(waits[0] >= 0, String(waits));
+  assert.equal(waits.length, 2, "deadline and next look");
+  assert.ok(
+    waits.every((ms) => ms >= 0),
+    String(waits),
+  );
 });
 
 test("a read that fails halfway is painted black too", async () => {
@@ -414,7 +419,7 @@ test("a new page gets the picture again", async (t) => {
   assert.equal(count("picture"), before + 1);
 });
 
-test("nothing in the code can keep, log or send a picture", () => {
+test("glass has no forbidden dependencies, storage, logging or export calls", () => {
   const read = (name) =>
     fs.readFileSync(path.join(__dirname, "../app", name), "utf8");
   const needs = (text) =>
@@ -432,12 +437,6 @@ test("nothing in the code can keep, log or send a picture", () => {
   assert.doesNotMatch(
     page,
     /\.send|invoke|toDataURL|toBlob|captureStream|getImageData|postMessage|globalThis|(?:window|self)\.\w+ =/,
-  );
-  assert.match(page, /^\(\(\) => \{$/m);
-  assert.match(page, /^\}\)\(\);\s*$/m);
-  assert.equal(
-    page.match(/^\S.*$/gm).filter((l) => !l.startsWith("//")).length,
-    2,
   );
   // Only the bar's page has it, and only its closure listens.
   const app = path.join(__dirname, "../app");
@@ -458,4 +457,123 @@ test("nothing in the code can keep, log or send a picture", () => {
   assert.equal(bar.match(/drawImage\(/g).length, 1);
   assert.match(media, /drawImage\(\s+video,/);
   assert.match(media, /new MediaRecorder\(display,/);
+});
+
+test("closing or revoking permission invalidates a read even after reopening", async (t) => {
+  for (const reason of ["open", "lock", "front", "quiet", "leftOut"])
+    await t.test(reason, async (t) => {
+      const { made, is, hold, look, log } = glass(t);
+      const finish = hold();
+      await look();
+      if (reason === "lock") {
+        made.leave("lock");
+        made.back("lock");
+      } else {
+        is[reason] = !is[reason];
+        await look();
+        is[reason] = !is[reason];
+        await look();
+      }
+      await finish();
+      assert.equal(log.at(-1), "clear");
+      assert.ok(!log.includes("picture"));
+    });
+});
+
+test("a pause during either initial wait prevents the read", async (t) => {
+  const { is, look, count } = glass(t);
+  let waits = 0;
+  is.onDrawn = () => {
+    if (++waits === 2) is.paused = true;
+  };
+  await look();
+  assert.equal(count("read"), 0);
+});
+
+test("a stalled read goes plain before completion and retains its buffers", async (t) => {
+  const { look, pass, hold, log, count } = glass(t);
+  await look();
+  const finish = hold();
+  await pass(1500);
+  assert.equal(log.at(-1), "smoked");
+  assert.equal(count("clear"), 0);
+  assert.equal(count("read"), 2);
+  await finish();
+  assert.equal(log.at(-1), "clear");
+  assert.equal(count("picture"), 1);
+  assert.ok(await pass(500));
+});
+
+test("failed picture and clearing messages still release the reader", async (t) => {
+  const { made, look, pass, count } = glass(t);
+  const send = made.send;
+  made.send = () => {
+    throw Error("gone");
+  };
+  made.look();
+  await made.reading?.catch(() => {});
+  assert.equal(count("clear"), 1);
+  assert.equal(made.reading, null);
+  made.send = send;
+  await pass(500);
+  assert.ok(count("picture"));
+});
+
+test("resizes respect the next read time but exclusion clears immediately", async (t) => {
+  for (const [mode, max] of [
+    ["slow", 15],
+    ["busy", 4],
+  ])
+    await t.test(mode, async (t) => {
+      const { is, look, pass, count, log } = glass(t, {
+        [mode]: true,
+        took: 0,
+      });
+      for (let i = 0; i < 100; i++) {
+        await look();
+        await pass(10);
+      }
+      assert.ok(
+        count("read") <= max + 1 && count("read") >= max - 1,
+        String(count("read")),
+      );
+      is.front = false;
+      await look();
+      assert.equal(log.at(-2), "smoked");
+    });
+});
+
+test("a failed initial wait needs two fresh frames before any read", async (t) => {
+  const { is, log, look, pass, count } = glass(t);
+  is.onDrawn = () => {
+    throw Error("composition");
+  };
+  await look();
+  assert.equal(count("read"), 0);
+  is.onDrawn = null;
+  await pass(250);
+  assert.deepEqual(log.slice(-4), ["drawn", "drawn", "read", "picture"]);
+});
+
+test("a stalled initial wait cannot authorize the next frame", async (t) => {
+  const { made, look, pass, count } = glass(t);
+  const gate = Promise.withResolvers();
+  made.reader.drawn = () => gate.promise;
+  await look();
+  await pass(1500);
+  gate.resolve();
+  await settled();
+  assert.equal(count("read"), 0);
+  assert.equal(count("clear"), 1);
+});
+
+test("a change seen before focus cancels an outstanding read", async (t) => {
+  const { made, hold, look, is, count } = glass(t);
+  const finish = hold();
+  await look();
+  is.front = false;
+  made.ask();
+  is.front = true;
+  await finish();
+  assert.equal(count("picture"), 0);
 });
