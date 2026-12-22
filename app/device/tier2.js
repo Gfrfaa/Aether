@@ -357,6 +357,12 @@ function createTier2({
           ),
           outcome: "failed",
         };
+      if (
+        self.elevated &&
+        self.uacOff === true &&
+        self.restartRequired === true
+      )
+        return refuse(tr("Restart the computer and ask again."));
       if (self.elevated)
         return refuse(asAdministrator(self.uacOff === true, tr));
       const frozen = await freeze(checked.name, checked.args, signal);

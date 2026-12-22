@@ -435,7 +435,17 @@ while ($null -ne $line) {
   } else {
     $result = $null
     try {
-      if ($request.kind -ceq 'self') { $elevated = [bool](Test-Elevated); $result = @{ elevated = $elevated; uacOff = $elevated -and (Get-ElevatedState) -ceq 'uacoff' } }
+      if ($request.kind -ceq 'self') {
+        $elevated = [bool](Test-Elevated)
+        $result = @{ elevated = $elevated; uacOff = $elevated -and (Get-ElevatedState) -ceq 'uacoff' }
+        # The token decides the refusal. The saved setting can only change the advice.
+        if ($result.uacOff) {
+          try {
+            $lua = [Microsoft.Win32.Registry]::GetValue('HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\System', 'EnableLUA', $null)
+            if ($lua -is [int] -and $lua -eq 1) { $result.restartRequired = $true }
+          } catch {}
+        }
+      }
       elseif ($request.kind -ceq 'apps') { $apps = Get-Apps; $result = @{ apps = [object[]]$apps } }
       elseif ($request.kind -ceq 'bin') { $result = Get-Bin }
       elseif ($request.kind -ceq 'temp') { $result = Get-TempPlan }
@@ -547,6 +557,13 @@ const tempFolder = (v) =>
 // A reply as the helper sent it, checked and copied, or null.
 function resultData(kind, value) {
   if (kind === "self") {
+    if (
+      exactly(value, ["elevated", "uacOff", "restartRequired"]) &&
+      value.elevated === true &&
+      value.uacOff === true &&
+      value.restartRequired === true
+    )
+      return { elevated: true, uacOff: true, restartRequired: true };
     if (
       !exactly(value, ["elevated", "uacOff"]) ||
       typeof value.elevated !== "boolean" ||

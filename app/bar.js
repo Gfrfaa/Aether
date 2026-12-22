@@ -377,7 +377,8 @@ function refresh() {
     back &&
     windows &&
     document.hasFocus?.() &&
-    [null, document.body].includes(document.activeElement)
+    $("settings").hidden &&
+    [null, document.body, $("stop")].includes(document.activeElement)
   )
     input.focus();
   input.placeholder = replyOpen
@@ -1306,6 +1307,10 @@ function leavePause() {
   } else if (onWindows()) sky.send("next", "dismiss");
 }
 input.oninput = () => {
+  if (starting === version && !voice) {
+    reset();
+    sky.send("stop");
+  }
   if (mode === "paused") leavePause();
   speaker.cancel();
   refresh();
@@ -1572,31 +1577,74 @@ async function listenOnOpen() {
   await beginVoice(true);
 }
 // Typing instead of speaking goes into the bar and stops listening.
-function typeInstead(e) {
-  const paused = mode === "paused";
-  if (!$("settings").hidden) return;
-  if (onWindows()) {
-    const state = pillState();
-    if (!(
-      state === "listening" ||
-      (state === "paused" && paused) ||
-      (state === "idle" && waiting) ||
-      (state === "completed" && voice && mode === "listening")
-    ))
-      return;
-  } else if (!waiting && !paused && !(mode === "listening" && !said)) return;
-  if (e.metaKey || e.ctrlKey || e.altKey || [...e.key].length !== 1) return;
-  if (e.key === " " && e.target.closest?.("button")) return;
-  e.preventDefault();
-  if (paused) leavePause();
-  else {
-    reset();
-    sky.send("stop");
+function canTypeInstead(e) {
+  if (
+    !$("settings").hidden ||
+    resting ||
+    e.defaultPrevented ||
+    (!input.hidden && e.target === input) ||
+    e.target?.closest?.("input:not(#prompt), textarea, [contenteditable]")
+  )
+    return false;
+  const state = onWindows() ? pillState() : mode;
+  if (
+    [
+      "executing",
+      "awaitingApproval",
+      "waiting",
+      "recording",
+      "recordingPaused",
+    ].includes(state)
+  )
+    return false;
+  return input.hidden || starting === version || waiting || mode === "paused";
+}
+function typeInstead(e, text) {
+  if (!canTypeInstead(e)) return;
+  if (text !== undefined) {
+    if (!text) return;
+    e.preventDefault();
+    // Keep words separate in the single-line field. Main returns an oversized
+    // draft intact on Enter so a truncated command can never run.
+    input.value += text.replace(/[\r\n]+/g, " ");
   }
-  input.value += e.key;
+  if (mode === "paused") leavePause();
+  else {
+    const stop =
+      voice ||
+      busy ||
+      starting === version ||
+      waiting ||
+      mode === "working" ||
+      presentation?.canStop;
+    holdClick = false;
+    reset();
+    if (mode === "done") show("idle");
+    if (stop) sky.send("stop");
+  }
   refresh();
   input.focus();
 }
+document.onpaste = (e) =>
+  typeInstead(e, e.clipboardData?.getData("text/plain") || "");
+document.ondragover = (e) => {
+  if (canTypeInstead(e) && e.dataTransfer?.types?.includes("text/plain"))
+    e.preventDefault();
+};
+document.ondrop = (e) =>
+  typeInstead(e, e.dataTransfer?.getData("text/plain") || "");
+document.onbeforeinput = (e) => {
+  if (
+    !e.isComposing &&
+    ["insertText", "insertCompositionText", "insertFromComposition"].includes(
+      e.inputType,
+    )
+  )
+    typeInstead(e, e.data || "");
+};
+document.addEventListener("compositionend", (e) =>
+  typeInstead(e, e.data || ""),
+);
 // Stop silences speech here first; main does the same without waiting.
 $("stop").onclick = () => {
   speaker.cancel();
@@ -1663,7 +1711,13 @@ document.onkeydown = (e) => {
     if (!e.repeat) holdStart();
     return;
   }
-  if (e.key !== "Escape") return typeInstead(e);
+  if (e.key !== "Escape") {
+    // Give the IME a real editing target before it starts composing.
+    if (e.key === "Process" || e.key === "Dead") return typeInstead(e);
+    if (e.metaKey || e.ctrlKey || e.altKey || [...e.key].length !== 1) return;
+    if (e.key === " " && e.target?.closest?.("button")) return;
+    return typeInstead(e, e.key);
+  }
   if (!$("settings").hidden) settingsBack();
   else if (!$("sheet").hidden) dismissSheet();
   else {

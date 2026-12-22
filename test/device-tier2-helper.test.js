@@ -122,6 +122,15 @@ test("replies are checked, bounded and copied; no file path ever comes back", ()
     assert.equal(resultData(kind, odd), null, kind + JSON.stringify(odd));
 });
 
+test("L15 only a confirmed UAC refusal can report a pending restart", () => {
+  const self = { elevated: true, uacOff: true, restartRequired: true };
+  assert.deepEqual(resultData("self", self), self);
+  assert.equal(resultData("self", { ...self, restartRequired: 1 }), null);
+  assert.equal(resultData("self", { ...self, uacOff: false }), null);
+  assert.match(script, /Registry\]::GetValue\(.*'EnableLUA'/);
+  assert.doesNotMatch(script, /SetValue|Set-ItemProperty|reg\.exe/i);
+});
+
 test("the Tier 2 script is constant, checks requests itself and uses supported interfaces only", () => {
   assert.doesNotMatch(script, /\$\{/);
   for (const used of [
@@ -176,7 +185,7 @@ test("the Tier 2 script is constant, checks requests itself and uses supported i
   assert.doesNotMatch(script, /GetTempPath/);
   assert.match(script, /LocalApplicationData/);
   assert.match(script, /\$answer\.state = 'removed'/);
-  // Never a shell, the registry, runas, a service or another program.
+  // Never a shell, registry provider commands, runas, a service or another program.
   for (const banned of [
     /Invoke-Expression|\biex\b|Start-Process|cmd\.exe|shutdown\.exe|rundll32|winget/i,
     /HKCU|HKLM|ItemProperty|Set-Service|Stop-Service|runas|Verb/i,

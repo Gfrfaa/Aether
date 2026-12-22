@@ -56,6 +56,22 @@ test("closing an app from your own words asks first in the approval window, then
   );
 });
 
+test("L15 closing Calculator with UAC restored only asks for a restart", async (t) => {
+  const tier2 = fakeTier2();
+  tier2.read = async () => ({
+    elevated: true,
+    uacOff: true,
+    restartRequired: true,
+  });
+  const main = loadMain(t, { platform: "win32", driver: desk(), tier2 });
+  main.command("close calculator");
+  await untilEnded(main);
+  assert.match(said(main), /restart the computer/i);
+  assert.doesNotMatch(said(main), /slider|Search Start|is off/i);
+  assert.deepEqual(main.approvals, []);
+  assert.deepEqual(tier2.log.changes, []);
+});
+
 test("a no in the approval window changes nothing", async (t) => {
   const tier2 = fakeTier2();
   const main = loadMain(t, {

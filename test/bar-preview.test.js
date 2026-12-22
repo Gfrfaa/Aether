@@ -80,6 +80,9 @@ function loadBar(options = {}) {
       documentElement: { lang: "en" },
       body: null,
       activeElement: null,
+      addEventListener(name, fn) {
+        this["on" + name] = fn;
+      },
       hasFocus: () => options.focused === true,
       getElementById: get,
       querySelector: () => null,
@@ -187,6 +190,7 @@ function loadBar(options = {}) {
     setPrefs: (value) =>
       vm.runInNewContext("prefs = " + JSON.stringify(value), sandbox),
     screen: sandbox.screen,
+    document: sandbox.document,
     key: (event) => sandbox.document.onkeydown(event),
     keyUp: (event) => sandbox.document.onkeyup?.(event),
     submit: () => get("command").onsubmit({ preventDefault() {} }),
@@ -854,6 +858,109 @@ test("Windows sheet room follows the current work area, including the bar row", 
   get("bar").classList.toggle("paged", true);
   screen.onchange();
   assert.equal(get("settings").style.maxHeight, "568px");
+});
+
+test("L12 text takes over the bar once and waits for Enter", async () => {
+  for (const [windows, start] of [
+    [true, (bar) => bar.submit()],
+    [true, (bar) => bar.ui("answering", "One")],
+    [true, (bar) => bar.ui("end", { kind: "done", text: "Finished" })],
+    [false, (bar) => bar.ui("end", { kind: "paused", text: "Paused" })],
+    [true, (bar) => bar.ui("end", { kind: "error", text: "Failed" })],
+  ]) {
+    for (const name of ["paste", "drop", "beforeinput", "compositionend"]) {
+      const bar = loadBar({ windows });
+      await start(bar);
+      try {
+        const field = bar.get("prompt");
+        assert.equal(field.hidden, true);
+        const data = "開く\r\ncalculator";
+        const transfer = {
+          getData: (type) => (type === "text/plain" ? data : ""),
+        };
+        const event = {
+          target: bar.get("bar"),
+          clipboardData: transfer,
+          dataTransfer: transfer,
+          data,
+          inputType: "insertText",
+          preventDefault() {},
+        };
+        bar.document["on" + name]?.(event);
+        assert.equal(field.value, "開く calculator", name);
+        assert.equal(field.hidden, false);
+        assert.equal(bar.focused(), field);
+        assert.ok(bar.sent.every(([kind]) => kind === "stop"));
+        await bar.submit();
+        assert.deepEqual(bar.sent.at(-1), ["command", "開く calculator"]);
+      } finally {
+        await bar.ui("reset");
+      }
+    }
+  }
+});
+
+test("L12 a pending voice start cannot hide a long pasted draft", async () => {
+  const { promise, resolve } = Promise.withResolvers();
+  const bar = loadBar({ windows: true, invoke: () => promise });
+  const pending = bar.submit();
+  const text = "a".repeat(4001);
+  bar.document.onpaste?.({
+    clipboardData: { getData: () => text },
+    preventDefault() {},
+  });
+  resolve({ rate: 24000, capture: false });
+  await pending;
+  try {
+    assert.equal(bar.get("prompt").value, text);
+    assert.equal(bar.get("prompt").hidden, false);
+    assert.deepEqual(bar.sent, [["stop"]]);
+  } finally {
+    await bar.ui("reset");
+  }
+});
+
+test("L12 native editing, review, execution and settings keep their own input", async () => {
+  const bar = loadBar({ windows: true });
+  const paste = () =>
+    bar.document.onpaste({
+      clipboardData: { getData: () => "draft" },
+      preventDefault: () => assert.fail("intercepted paste"),
+    });
+  paste();
+  await bar.ui("review", true);
+  paste();
+  await bar.ui("review", false);
+  bar.state(snapshot("executing"));
+  paste();
+  bar.state(snapshot("listening"));
+  bar.get("settings").hidden = false;
+  paste();
+  assert.equal(bar.get("prompt").value, "");
+  assert.deepEqual(bar.sent, []);
+});
+
+test("L12 an IME gets the field before composition and commits only once", async () => {
+  const bar = loadBar({ windows: true });
+  await bar.submit();
+  bar.key({ key: "Process" });
+  const field = bar.get("prompt");
+  assert.equal(bar.focused(), field);
+  field.value = "日本語";
+  bar.document.oncompositionend({ target: field, data: field.value });
+  assert.equal(field.value, "日本語");
+  assert.deepEqual(bar.sent, [["stop"]]);
+});
+
+test("L13 clicking Stop returns the keyboard to the empty prompt", async () => {
+  const bar = loadBar({ windows: true, focused: true });
+  await bar.submit();
+  bar.get("stop").focus();
+  bar.get("stop").onclick();
+  await bar.ui("reset");
+  assert.equal(bar.focused()?.id, "prompt");
+  assert.equal(bar.get("prompt").value, "");
+  assert.deepEqual(bar.sent, [["stop"]]);
 });
 
 test("Windows typing after a partial transcript stops voice and keeps only the typed draft", async () => {
