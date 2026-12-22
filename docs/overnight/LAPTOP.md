@@ -253,13 +253,14 @@ On the Windows 11 laptop, in PowerShell in the repository folder. It opens the m
 | --- | ----- | --------- |
 | 98  | Run `$env:AETHER_PERF=1; npm start`, say five requests (two built-in commands such as "scroll down", three questions), wait for each spoken reply, quit Aether, then run `node scripts/voice-timing.js` | It prints the pause waited, end of speech to text, end of speech to first spoken word, the Whisper warm, ready and run times, and the early-transcript counts. Write down the lines and the CPU. "wait for Whisper before a clip" should be a few milliseconds once "Whisper start while the mic opened" has a number |
 
-## Memory notes (row 58)
+## My notes (rows 58 and 108)
 
-Do this once the Memory screen (M2) is built; M1 has no screen of its own. Nothing here goes to Claude or sends input.
+M2 (PRODUCT.md MEMORY-10 to MEMORY-14). Row 108 sends one real Claude request with your subscription; row 58 sends nothing.
 
-| #   | Check                                                                                                                                                                                                                                                             |
-| --- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 58  | Add a note for one app and a private note; confirm both are listed and survive a restart, only the first is offered to a task, export holds exactly the notes, and with memory switched off nothing is offered or added but both can still be listed and deleted. |
+| #   | Check | Pass when |
+| --- | ----- | --------- |
+| 58  | Open Settings → **My notes**. Add a note, mark a second one **Private**, restart Aether and open the page again. Type `my key is sk-ant-abcdefghijk` as a note. Press **Export…**, then **Remove** on one note and **Keep it**, then **Remove** and **Delete**. Say “remember I like tea” aloud | Both notes survive the restart, the secret-shaped one is refused without repeating it, the export file holds exactly the notes, **Keep it** keeps it, the spoken one is only told to type it |
+| 108 | Type `remember I use metric units` and read what the bar says back. Then ask Claude “how far is 5 miles, in my units?”. Type `notes off` and ask again, then `notes on` | The bar shows exactly the saved words; the first answer uses kilometres; with notes off the answer doesn’t know your units and Settings → **My notes** says they’re off; `notes on` brings them back |
 
 ## The Device sheet and playbooks (row 39)
 

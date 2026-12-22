@@ -169,6 +169,7 @@ Stop works from every state and goes straight to Idle.
 | Paused | The person types, or opens the bar. Moving the mouse doesn’t pause, except on Linux | **Carry on** or Stop, or they type or open the bar again | `bar-paused` |
 | Recording | They asked to record | Time’s up or Stop | `bar-recording` |
 | Done | It worked and there’s nothing to say | After 2 seconds | `bar-done` |
+| Note saved | The person typed “remember” and a note. It says back exactly what was kept. Heard, it says to type it and keeps nothing | They ask again or hide it | `bar-note-saved` |
 | Reply | There’s an answer | They ask again or hide it | `bar-reply`, `bar-long` |
 
 ### Aether on Windows · prototype
@@ -331,6 +332,14 @@ flowchart LR
   settings-skills --> ask-skill --> settings-skill-cancelled
   settings-skills --> settings-skill-refused
   settings-skill --> ask-skill-changed
+  win-settings --> settings-notes --> settings-note --> ask-data-delete
+  settings-notes --> settings-notes-empty
+  settings-notes --> settings-notes-off
+  settings-notes --> settings-notes-refused
+  settings-notes --> settings-notes-error
+  settings-notes --> ask-data-delete-all
+  settings-notes --> settings-data-export
+  bar-typing --> bar-note-saved
 ```
 
 Settings opens inside the bar, one page at a time. The × on every page closes it, and so does a click anywhere else. Changes apply at once, so there’s no Save, except for instructions.
@@ -353,6 +362,8 @@ Settings opens inside the bar, one page at a time. The × on every page closes i
 | Stored data | Windows Settings window only. Each collection Aether keeps with its count, **Export everything** and **Delete everything**. With nothing kept, every count says so | `settings-data`, `settings-data-empty` |
 | One collection | Its newest 100 entries in Aether’s own words, **Delete** on each row, **Export** and **Delete all**. Device changes have no **Delete** per row: they go all together | `settings-data-list`, `settings-data-journal` |
 | Skills | Windows Settings window only. Each skill the person added, with its version, on or off and how many tools, and **Add a skill…**, which opens Windows’s folder picker. With none, one line says what a skill is | `settings-skills`, `settings-skills-empty` |
+| My notes | Windows Settings window only. **Use my notes** (on or off), every note the person wrote, private ones marked, a field and **Add**, the rule that Claude sees up to 5 of them with each request, **Export…** and **Delete all**. With none, one line says what a note is and that only the person can add one. Off, it says Claude sees none and nothing new is saved; the list stays. A list that can’t be read says so | `settings-notes`, `settings-notes-empty`, `settings-notes-off`, `settings-notes-error` |
+| One note | Its words to change, **Private**, **Save** and **Remove** | `settings-note` |
 | One skill | **On**, what it can do (each tool with its tier), the apps and MCP servers it names, its words for Claude, its steps and **Remove**. A skill whose file changed since it was approved is off and says so | `settings-skill`, `settings-skill-changed` |
 
 | Answer on Skills | Then | Screen |
@@ -361,6 +372,15 @@ Settings opens inside the bar, one page at a time. The × on every page closes i
 | **Add**, **Update** or **Turn on** in the approval window | Keeps Aether’s own copy and turns it on | `ask-skill`, `ask-skill-update`, `ask-skill-changed` |
 | **Cancel** in the picker or the approval window, Stop, nothing for 24 seconds, or another question already open | Keeps nothing; an update keeps the old version exactly as it was | `settings-skill-cancelled` |
 | Aether is working | Asks nothing and says to finish or stop the task first | |
+
+| Answer on My notes | Then | Screen |
+| --- | --- | --- |
+| **Add** or **Save** with plain words of up to 200 characters | Keeps it and says back exactly what was kept | `settings-notes` |
+| A note shaped like a password, key or token, more than one line or more than 200 characters | Says why and keeps nothing. The value isn’t repeated | `settings-notes-refused` |
+| **Remove** or **Delete all** | Asks in the approval window first, as Stored data does; **Keep it**, Stop or silence keeps them | `ask-data-delete`, `ask-data-delete-all` |
+| **Export…** | Windows’s own save dialog picks the file; only the notes are written | `settings-data-export` |
+| **Use my notes** off | Claude sees none; nothing is added or changed until it is on again | `settings-notes-off` |
+| Aether is working | Remove and Delete all delete nothing and say to try again when it’s done | |
 
 | Answer on Set up | Then | Screen |
 | --- | --- | --- |

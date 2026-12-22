@@ -232,6 +232,21 @@ class ClaudeClient {
       } catch {
         skills = undefined;
       }
+      // The person's own notes that fit this request (M2, MEMORY-8), read
+      // once: at most 5, never a private one, none while notes are off.
+      // Untrusted data in their own field; a lookup that fails sends none.
+      let notes;
+      try {
+        const found = this.notes?.(text);
+        if (
+          Array.isArray(found) &&
+          found.length &&
+          found.every((note) => typeof note === "string")
+        )
+          notes = found.slice();
+      } catch {
+        notes = undefined;
+      }
       // Roles (Phase 7C, app/roles.js): separate requests inside this one,
       // one at a time, under the task's budgets. Only a provider that can
       // ask them gets them.
@@ -325,6 +340,7 @@ class ClaudeClient {
               preferences,
               ...(outline ? { outline } : {}),
               ...(skills ? { skills } : {}),
+              ...(notes ? { notes } : {}),
               // Phase 6: the tools of programs the person added, if any.
               ...(this.mcpTools ? { mcpTools: this.mcpTools() } : {}),
               screenshot,
@@ -423,6 +439,7 @@ class ClaudeClient {
             preferences,
             ...(outline ? { outline } : {}),
             ...(skills ? { skills } : {}),
+            ...(notes ? { notes } : {}),
           },
         });
         if (!draft) this.claude.warm?.({ tier: tierNow() })?.catch?.(() => {});

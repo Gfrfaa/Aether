@@ -258,6 +258,7 @@ const {
 const { createModes, modeCommand } = require("./device/modes");
 const { createSkills, skillCommand } = require("./skills/library");
 const { createSkillWiring } = require("./skills/wiring");
+const { createNotes, noteCommand, noteActs } = require("./notes");
 const { registry } = require("./tools/registry");
 const { pointTarget } = require("./controls/map");
 const { createRouting } = require("./route-wiring");
@@ -1318,6 +1319,25 @@ const skillsFor = (text) =>
   book(() =>
     skillsLibrary().forRequest(text, checkpoint.appKey(frontApp()?.id ?? null)),
   ) ?? [];
+// My notes (M2, app/notes.js, PRODUCT MEMORY-1 to MEMORY-14): a plain list
+// the person writes, by typed bar words or the Settings window's My notes
+// page only. Claude gets up to 5 of them per request as untrusted data
+// (the reader below: never a private one, none while off). Delete and export go
+// through Stored data, which asks first.
+let notesWire = null;
+const notesWired = () =>
+  (notesWire ??= createNotes({
+    store: stored(),
+    isOff: () => config.notesOff === true,
+    setOff: (value) => change("notesOff", value),
+    storedData: storedDataOf(),
+    note: (text) => end("note", text),
+    tr,
+  }));
+const notesFor = (text) =>
+  book(() =>
+    notesWired().forRequest(text, checkpoint.appKey(frontApp()?.id ?? null)),
+  ) ?? [];
 // One playbook, as the person's own request. Reads go through
 // deviceAnswer(); Tier 1 steps run as the person's own words (the approval
 // window has just shown the whole list); Tier 2 steps show their own plan
@@ -2118,8 +2138,8 @@ ipcMain.handle("mcp", async (event, act, name) => {
   return act === "list" ? mcp().view() : mcp().act(act, name);
 });
 let storedData = null;
-ipcMain.handle("store", async (event, act, collection, id) => {
-  if (!settingsWindow.owns(event)) throw Error("Unknown window.");
+// Made once, for the page and for My notes' delete (M2).
+function storedDataOf() {
   storedData ??= createStoredData({
     store: stored(),
     dir: app.getPath("userData"),
@@ -2135,7 +2155,18 @@ ipcMain.handle("store", async (event, act, collection, id) => {
     busy: () => busy || !!executing || tasks.runningBackground() > 0,
     tr,
   });
-  return storedData.call(act, collection, id);
+  return storedData;
+}
+ipcMain.handle("store", async (event, act, collection, id) => {
+  if (!settingsWindow.owns(event)) throw Error("Unknown window.");
+  return storedDataOf().call(act, collection, id);
+});
+// My notes (M2, app/notes.js): the Settings window's own top frame only,
+// with six acts. Nothing here deletes or exports: that is "store" above.
+ipcMain.handle("notes", async (event, act, id, value) => {
+  if (!settingsWindow.owns(event)) throw Error("Unknown window.");
+  if (!noteActs.includes(act)) throw Error("Unknown act.");
+  return notesWired().call(act, id, value);
 });
 // The Skills page (Phase 6, app/skills/wiring.js): the Settings window's own
 // top frame only. Adding opens Windows's folder picker here, so the page
@@ -4598,6 +4629,8 @@ function connect() {
           roleWorking,
           // Skills that fit a request go with it as untrusted data (K2).
           skills: skillsFor,
+          // And the person's own notes that fit it (M2).
+          notes: notesFor,
           // D17: the `brainTier` setting; "auto" follows the local rules.
           brainTier: config.brainTier ?? "auto",
           // D19: drafts of the next batch, off in lowResource.
@@ -4640,6 +4673,11 @@ function connect() {
         return Promise.resolve("");
       }
       if (routing.control(text)) return Promise.resolve("");
+      // Heard notes words are told to type (M2). No model hears them.
+      if (noteCommand(text)) {
+        end("note", tr(notesTypeIt));
+        return Promise.resolve("");
+      }
       request = text;
       acted = false;
       // Every request that was heard is a task of its own.
@@ -5210,6 +5248,13 @@ ipcMain.on("command", (event, input) => {
     const words = playbookCommand(input);
     if (words) return playbookWords(words);
   }
+  // My notes (M2): “remember …”, “forget note …”, “show my notes”, “notes off”
+  // and “notes on”. Typed only: heard words are told to type (run()).
+  const noteWords = noteCommand(input);
+  if (noteWords)
+    return void Promise.resolve()
+      .then(() => notesWired().words(noteWords))
+      .catch(() => end("note", tr("Nothing changed.")));
   // Skills (Phase 6): “add skill …”, “enable”, “disable”, “remove” or “show
   // skill …” and “skills”. Typed only; “run skill …” is a workflow run.
   const skillWords = skillCommand(input);
@@ -5471,6 +5516,9 @@ function carryWords(text, from) {
     text
   );
 }
+// What heard or queued notes words are told (M2).
+const notesTypeIt =
+  "To see or change your notes, type it in the bar or use Settings.";
 // `learned` is a learned procedure's checked run (8D), from the person's own
 // typed words or click only (app/record/replay-wiring.js).
 async function run(
@@ -5506,6 +5554,9 @@ async function run(
       "note",
       tr("To add or change a skill, type it in the bar or use Settings."),
     );
+  // And a note (M2): heard, queued or replayed words never write one.
+  if (!call && !learnedRun && noteCommand(input))
+    return void end("note", tr(notesTypeIt));
   // And a server (MCP-2).
   if (!call && !learnedRun && mcpCommand(input))
     return void end(

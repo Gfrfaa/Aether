@@ -1,0 +1,316 @@
+"use strict";
+
+const { createMemory, LIMITS } = require("./memory");
+
+// My notes (M2, PRODUCT.md MEMORY-1 to MEMORY-14): a plain list of short
+// preferences and facts the person writes, and Claude refers to. This is the
+// one place in Aether that adds, changes or lists a note, over app/memory.js.
+//
+// Ways in, all the person's own:
+//   words()  the bar's typed words (noteCommand() below), called only from
+//            main.js's `command` handler;
+//   call()   the Settings window's My notes page, called only from main.js's
+//            `notes` invoke after settingsWindow.owns(event).
+// Heard words never get here: run() tells the person to type them. No model
+// reply, tool result, screen text, file, web page, schedule or skill reaches
+// words() or call(), and no registry tool names a note.
+//
+// Deleting one note or all of them, and exporting, go through the Stored data
+// path (app/stored-data.js): delete asks in the approval window first.
+//
+// forRequest() is the only reader a model-bound caller has: at most 5 notes
+// and 600 characters, never a private one, none while notes are off.
+
+const OWNER = Object.freeze({ origin: "owner" });
+const noteActs = Object.freeze(["list", "add", "edit", "private", "on", "off"]);
+const recordId =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const same = (text, values = {}) =>
+  String(text).replace(/\{(\w+)\}/g, (gap, key) =>
+    Object.hasOwn(values, key) ? String(values[key]) : gap,
+  );
+
+// The person's typed words. Only these whole forms; anything else is not a
+// notes command and goes on as before.
+function noteCommand(text) {
+  if (typeof text !== "string") return null;
+  const said = text.trim().replace(/\s+/g, " ");
+  if (!said || said.length > 400) return null;
+  let m;
+  if ((m = /^remember(?:\s*[:,-])?(?:\s+(.*))?$/i.exec(said)))
+    return { act: "add", note: (m[1] ?? "").trim() };
+  if (/^(?:show |list )?(?:my |all my )?notes$/i.test(said)) {
+    // A lone "notes" is too likely an app's name.
+    if (/^notes$/i.test(said)) return null;
+    return { act: "list" };
+  }
+  if (/^(?:turn )?(?:my )?notes off$|^turn off (?:my )?notes$/i.test(said))
+    return { act: "off" };
+  if (/^(?:turn )?(?:my )?notes on$|^turn on (?:my )?notes$/i.test(said))
+    return { act: "on" };
+  if (/^forget (?:all (?:of )?my notes|all notes|my notes)$/i.test(said))
+    return { act: "clear" };
+  // Always with "note": "forget it" is Stop, and "forget wifi network …"
+  // is a device change.
+  if ((m = /^forget (?:my )?note(?:\s+(.*))?$/i.exec(said)))
+    return { act: "forget", which: (m[1] ?? "").trim() };
+  return null;
+}
+
+// The words shown for a refusal from the store or memory, never the value.
+const refusals = {
+  disabled: "Your notes are off. Type “notes on” or turn them on in Settings.",
+  "not-owner": "Nothing was saved.",
+  "secret-shaped":
+    "That looks like a password, key or token, so it wasn’t saved. Notes are kept in plain text on this PC.",
+  "too-long": "A note is up to 200 characters. Nothing was saved.",
+  format: "A note is one line. Nothing was saved.",
+  control: "A note is one line of plain text. Nothing was saved.",
+  full: "You have 200 notes. Remove one first. Nothing was saved.",
+  "not-found": "That note is already gone.",
+  "write-failed": "Couldn’t save to this PC. Nothing changed.",
+  empty: "Type what to remember after “remember”.",
+  same: "That’s already in your notes.",
+};
+const words = Object.freeze([
+  ...Object.values(refusals),
+  "Saved to your notes: “{note}”",
+  "Changed to: “{note}”",
+  "Forgot: “{note}”",
+  "Private: Claude never sees this note.",
+  "Claude can see this note.",
+  "Notes are on. Claude sees up to 5 of your notes with each request.",
+  "Notes are off. Claude sees none of them, and nothing is saved.",
+  "No notes yet. Type “remember” and a preference, like “remember I use metric units”.",
+  "Your notes are off: Claude sees none of them.",
+  "Claude sees up to 5 of your notes with each request. Private ones never.",
+  "(private)",
+  "Which note? Type “forget note” and its number from “show my notes”.",
+  "No note matches that. Type “show my notes” to see them.",
+  "More than one note matches. Type “forget note” and its number from “show my notes”.",
+  "To see or change your notes, type it in the bar or use Settings.",
+]);
+
+function clean(text) {
+  return typeof text === "string" ? text.trim().replace(/[ \t]+/g, " ") : "";
+}
+
+function createNotes({
+  store,
+  // The person's switch, read each time: true while notes are off.
+  isOff = () => false,
+  // Saves the switch (main.js change("notesOff", …)).
+  setOff = () => {},
+  // The Stored data path (app/stored-data.js call()): delete asks first.
+  storedData = null,
+  note = () => {},
+  tr = same,
+} = {}) {
+  if (!store) throw new Error("notes need the store");
+  const off = () => isOff() === true;
+  const memory = createMemory({ store, disabled: off });
+  // The store says "invalid:note:secret-shaped"; the last part is the why.
+  const why = (reason) =>
+    String(reason ?? "")
+      .split(":")
+      .pop();
+  const say = (reason) => tr(refusals[why(reason)] ?? refusals["not-owner"]);
+  const rows = () =>
+    memory
+      .list()
+      .slice()
+      .sort(
+        (a, b) =>
+          a.createdAt - b.createdAt || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0),
+      );
+  const view = (n) => ({
+    id: n.id,
+    note: n.note,
+    private: n.private === true,
+    at: n.createdAt,
+  });
+
+  function add(text) {
+    const words = clean(text);
+    if (!words) return { ok: false, reason: "empty", text: say("empty") };
+    if (off()) return { ok: false, reason: "disabled", text: say("disabled") };
+    if (rows().some((n) => n.note.toLowerCase() === words.toLowerCase()))
+      return { ok: false, reason: "same", text: say("same") };
+    const done = memory.add({ note: words, kind: "preference" }, OWNER);
+    if (!done.ok)
+      return { ok: false, reason: why(done.reason), text: say(done.reason) };
+    // Exactly what was saved, back to the person.
+    return {
+      ok: true,
+      id: done.id,
+      text: tr("Saved to your notes: “{note}”", { note: words }),
+    };
+  }
+
+  function edit(id, text) {
+    const words = clean(text);
+    if (!words) return { ok: false, reason: "empty", text: say("format") };
+    if (off()) return { ok: false, reason: "disabled", text: say("disabled") };
+    const done = memory.update(id, { note: words }, OWNER);
+    if (!done.ok)
+      return { ok: false, reason: why(done.reason), text: say(done.reason) };
+    return { ok: true, text: tr("Changed to: “{note}”", { note: words }) };
+  }
+
+  function mark(id, value) {
+    if (typeof value !== "boolean") return { ok: false, reason: "type" };
+    if (off()) return { ok: false, reason: "disabled", text: say("disabled") };
+    const done = memory.update(id, { private: value }, OWNER);
+    if (!done.ok)
+      return { ok: false, reason: why(done.reason), text: say(done.reason) };
+    return {
+      ok: true,
+      text: tr(
+        value
+          ? "Private: Claude never sees this note."
+          : "Claude can see this note.",
+      ),
+    };
+  }
+
+  function turn(on) {
+    setOff(!on);
+    // Working memory goes when notes go off (MEMORY-6, MEMORY-9).
+    if (!on) memory.working.clear();
+    return {
+      ok: true,
+      text: tr(
+        on
+          ? "Notes are on. Claude sees up to 5 of your notes with each request."
+          : "Notes are off. Claude sees none of them, and nothing is saved.",
+      ),
+    };
+  }
+
+  function listText() {
+    const all = rows();
+    const lines = [];
+    if (off()) lines.push(tr("Your notes are off: Claude sees none of them."));
+    if (!all.length)
+      lines.push(
+        tr(
+          "No notes yet. Type “remember” and a preference, like “remember I use metric units”.",
+        ),
+      );
+    all.forEach((n, i) =>
+      lines.push(
+        `${i + 1}. ${n.note}${n.private === true ? " " + tr("(private)") : ""}`,
+      ),
+    );
+    if (all.length && !off())
+      lines.push(
+        tr(
+          "Claude sees up to 5 of your notes with each request. Private ones never.",
+        ),
+      );
+    return lines.join("\n");
+  }
+
+  // "forget 2" or "forget metric units": one note, by its number in the
+  // list or by its words. Anything unclear deletes nothing.
+  function find(which) {
+    const all = rows();
+    if (!which) return { reason: "which" };
+    if (/^\d{1,3}$/.test(which)) {
+      const n = all[Number(which) - 1];
+      return n ? { n } : { reason: "none" };
+    }
+    const want = which.toLowerCase();
+    const exact = all.filter((n) => n.note.toLowerCase() === want);
+    if (exact.length === 1) return { n: exact[0] };
+    const part = all.filter((n) => n.note.toLowerCase().includes(want));
+    if (part.length === 1) return { n: part[0] };
+    return { reason: part.length ? "many" : "none" };
+  }
+  const findWords = {
+    which:
+      "Which note? Type “forget note” and its number from “show my notes”.",
+    none: "No note matches that. Type “show my notes” to see them.",
+    many: "More than one note matches. Type “forget note” and its number from “show my notes”.",
+  };
+
+  async function remove(id) {
+    if (!storedData) return { ok: false, text: say("write-failed") };
+    return storedData.call("delete", "notes", id);
+  }
+  async function clearAll() {
+    if (!storedData) return { ok: false, text: say("write-failed") };
+    return storedData.call("clear", "notes");
+  }
+
+  // The bar's typed words (from main.js's `command` handler only).
+  async function words(said) {
+    switch (said?.act) {
+      case "add":
+        return note(add(said.note).text);
+      case "list":
+        return note(listText());
+      case "on":
+        return note(turn(true).text);
+      case "off":
+        return note(turn(false).text);
+      case "clear":
+        return note((await clearAll())?.text ?? say("write-failed"));
+      case "forget": {
+        const found = find(said.which);
+        if (!found.n) return note(tr(findWords[found.reason]));
+        // Asked in the approval window; the answer names the note.
+        const done = await remove(found.n.id);
+        return note(
+          done?.ok === true
+            ? tr("Forgot: “{note}”", { note: found.n.note })
+            : (done?.text ?? say("write-failed")),
+        );
+      }
+    }
+  }
+
+  // The Settings window's My notes page. Its answers carry the person's own
+  // notes and Aether's words, never anything else from the store.
+  async function call(act, id, value) {
+    if (!noteActs.includes(act)) return { ok: false, reason: "act" };
+    if (act === "list")
+      return {
+        ok: true,
+        on: !off(),
+        rows: rows().map(view),
+        max: LIMITS.notes,
+        chars: LIMITS.noteChars,
+      };
+    if (act === "on" || act === "off") return turn(act === "on");
+    if (act === "add") {
+      if (id !== undefined) return { ok: false, reason: "id" };
+      if (typeof value !== "string") return { ok: false, reason: "type" };
+      return strip(add(value));
+    }
+    if (typeof id !== "string" || !recordId.test(id))
+      return { ok: false, reason: "id" };
+    if (act === "edit") {
+      if (typeof value !== "string") return { ok: false, reason: "type" };
+      return strip(edit(id, value));
+    }
+    return strip(mark(id, value));
+  }
+  const strip = (result) => ({
+    ok: result?.ok === true,
+    ...(result?.reason ? { reason: result.reason } : {}),
+    ...(typeof result?.text === "string" ? { text: result.text } : {}),
+  });
+
+  // What goes with a Claude request: plain strings, bounded and in the same
+  // order every time (MEMORY-8). Never a private note, none while off.
+  function forRequest(text, app) {
+    return memory
+      .retrieve({ words: text, app: app || undefined })
+      .map((n) => n.note);
+  }
+
+  return { words, call, forRequest, memory };
+}
+
+module.exports = { createNotes, noteCommand, noteActs, words, refusals };

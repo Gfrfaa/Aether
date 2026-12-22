@@ -368,6 +368,38 @@ test("the Settings page reaches skills only with its six acts and an id", () => 
   ]);
 });
 
+// My notes (M2): six acts, an id and one value on one channel. Nothing
+// here deletes or exports a note: that is the store channel's.
+test("the Settings page reaches notes only with its six acts", () => {
+  const { sky, calls: sent } = preload();
+  assert.equal(typeof sky.notes, "function");
+  const id = "0f8fad5b-d9cb-469f-a165-70867728950e";
+  for (const act of ["remove", "delete", "export", "import", "", 1, null])
+    sky.notes(act, id, "x");
+  sky.notes("add", id, "text");
+  sky.notes("add", undefined, { note: "x" });
+  sky.notes("add", undefined, "x".repeat(401));
+  sky.notes("edit", "../x", "text");
+  sky.notes("private", id, "yes");
+  sky.notes("list", undefined, "extra");
+  sky.invoke("notes", "list");
+  assert.deepEqual(sent, []);
+  sky.notes("list");
+  sky.notes("on");
+  sky.notes("off");
+  sky.notes("add", undefined, "I use metric units");
+  sky.notes("edit", id, "I use metric units, always");
+  sky.notes("private", id, true);
+  assert.deepEqual(sent, [
+    ["invoke", "notes", "list", undefined, undefined],
+    ["invoke", "notes", "on", undefined, undefined],
+    ["invoke", "notes", "off", undefined, undefined],
+    ["invoke", "notes", "add", undefined, "I use metric units"],
+    ["invoke", "notes", "edit", id, "I use metric units, always"],
+    ["invoke", "notes", "private", id, true],
+  ]);
+});
+
 // The Set up page's tool servers (Phase 6, K6): four acts and a plain
 // server name, nothing that adds a server or marks a tool.
 test("the Settings page reaches the tool servers only with its four acts", () => {

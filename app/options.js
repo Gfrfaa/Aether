@@ -56,6 +56,10 @@ const options = {
   brainTier: validChoice,
   // D19: drafts of the next batch while one runs. On when unset.
   lookAhead: flag,
+  // My notes (M2, app/notes.js): true turns them off. Off, Claude sees
+  // none and nothing is saved; they can still be listed, exported and
+  // deleted. On when unset.
+  notesOff: flag,
   // Proactive suggestions (Phase 9, app/suggest.js): the kinds that are on
   // (none when unset: everything is off by default) and how many a day at
   // most (1 to 10, 3 when unset). The task list's switches are the only

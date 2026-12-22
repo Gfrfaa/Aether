@@ -742,6 +742,80 @@ async function skillAct(act, id) {
   await loadSkills();
 }
 
+// My notes (M2, app/notes.js): a plain list the person writes and Claude
+// refers to. The page asks main each time it opens and after every act; it
+// adds, changes, marks private and turns notes on or off on the notes
+// channel. Remove, Delete all and Export use the Stored data channel, which
+// asks in the approval window first and picks the file in Windows's own
+// save dialog.
+const noteView = { rows: null, on: true, open: null, note: "", warn: false };
+const notesAvailable = () =>
+  separateSettings && typeof sky.notes === "function";
+const noteTip = () =>
+  noteView.note && tip(noteView.note, noteView.warn ? "warn" : "");
+const maxNotes = 200;
+function redrawNotes() {
+  if (page !== "notes" && page !== "note") return;
+  const [title, back] = titles[page];
+  draw1(title, back, pages[page]());
+}
+async function loadNotes() {
+  try {
+    const list = await sky.notes("list");
+    noteView.rows = list?.ok ? list.rows : null;
+    if (list?.ok) noteView.on = list.on !== false;
+  } catch {
+    noteView.rows = null;
+  }
+  if (!noteView.rows)
+    Object.assign(noteView, {
+      note: tr("Couldn’t read your notes."),
+      warn: true,
+    });
+  if (page === "note" && noteView.open)
+    noteView.open =
+      noteView.rows?.find((row) => row.id === noteView.open.id) ?? null;
+  redrawNotes();
+}
+function openNote(id) {
+  Object.assign(noteView, {
+    open: noteView.rows?.find((row) => row.id === id) ?? null,
+    note: "",
+    warn: false,
+  });
+  go("note");
+}
+let noteBusy = false;
+// `channel` is "notes" for the page's own acts, "store" for delete, delete
+// all and export, which go through Stored data.
+async function noteAct(channel, act, id, value) {
+  if (noteBusy) return;
+  noteBusy = true;
+  let result;
+  try {
+    result =
+      channel === "store"
+        ? await sky.store(act, "notes", id)
+        : await sky.notes(act, id, value);
+    Object.assign(noteView, {
+      note: result?.text || (result?.ok ? "" : tr("Nothing changed.")),
+      warn:
+        !result?.ok && !["kept", "cancelled", "empty"].includes(result?.reason),
+    });
+  } catch {
+    Object.assign(noteView, { note: tr("Nothing changed."), warn: true });
+  } finally {
+    noteBusy = false;
+  }
+  if (page === "note" && result?.ok && (act === "delete" || act === "edit")) {
+    noteView.open = null;
+    go("notes");
+    return result;
+  }
+  await loadNotes();
+  return result;
+}
+
 const pages = {
   main() {
     const off = accessRows().some((r) => r.off);
@@ -816,6 +890,12 @@ const pages = {
           tr("Stored data"),
           tr("Only on {computer}", { computer: here() }),
         ),
+      notesAvailable() &&
+        section(
+          "notes",
+          tr("My notes"),
+          tr("Claude sees up to 5 of your notes with each request"),
+        ),
       skillsAvailable() &&
         section(
           "skills",
@@ -863,6 +943,122 @@ const pages = {
         ),
       ),
       two(btn("sec", tr("Add a skill…"), () => skillAct("add"))),
+    ];
+  },
+  // My notes (M2, PRODUCT MEMORY-10 to MEMORY-14): the switch, every note
+  // (private ones marked), a field to add one, Export and Delete all.
+  notes() {
+    const rows = noteView.rows;
+    if (!rows) return [noteTip() || tip(tr("Looking…"))];
+    const full = rows.length >= maxNotes;
+    const field = h("input.find", {
+      placeholder: tr("Add a note, like “I use metric units”"),
+      "aria-label": tr("Add a note"),
+      maxlength: 200,
+      dir: "auto",
+      disabled: !noteView.on || full,
+    });
+    const add = async () => {
+      const text = field.value.trim();
+      if (!text) return;
+      const done = await noteAct("notes", "add", undefined, text);
+      if (done?.ok) $("settings").querySelector("input.find")?.focus();
+    };
+    field.onkeydown = (event) => {
+      if (event.key !== "Enter" || event.isComposing) return;
+      event.preventDefault();
+      add();
+    };
+    return [
+      noteTip(),
+      toggles(
+        tr("Use my notes"),
+        tr(
+          "Claude sees up to 5 of your notes with each request. Private ones never.",
+        ),
+        noteView.on,
+        attempt((on) => noteAct("notes", on ? "on" : "off")),
+      ),
+      !noteView.on &&
+        tip(
+          tr(
+            "Notes are off. Claude sees none of them and nothing new is saved. You can still see, export and delete them.",
+          ),
+          "warn",
+        ),
+      ...rows.map((row) =>
+        opens(
+          row.note,
+          tr(row.private ? "Private: only you see it" : "Claude can see it"),
+          () => openNote(row.id),
+          { "data-note": row.id },
+        ),
+      ),
+      !rows.length &&
+        tip(
+          tr(
+            "No notes yet. Write a preference or a fact you want Claude to know. Only you can add one: nothing on the screen, in a file or from Claude can.",
+          ),
+        ),
+      field,
+      two(btn("sec", tr("Add"), add, { disabled: !noteView.on || full })),
+      full && tip(tr("You have 200 notes. Remove one first.")),
+      tip(
+        tr(
+          "Kept only on {computer}, in plain text. Don’t write passwords or keys here. The notes that fit a request go to Claude with it; nothing else leaves {computer}.",
+          { computer: here() },
+        ),
+      ),
+      rows.length > 0 &&
+        two(
+          btn("sec", tr("Export…"), () => noteAct("store", "export")),
+          btn("sec", tr("Delete all"), () => noteAct("store", "clear")),
+        ),
+    ];
+  },
+  // One note: its words to change, Private, and Remove (which asks in the
+  // approval window).
+  note() {
+    const view = noteView.open;
+    if (!view) return [noteTip() || tip(tr("That note is already gone."))];
+    const field = h("input.find", {
+      "aria-label": tr("Note"),
+      maxlength: 200,
+      dir: "auto",
+      disabled: !noteView.on,
+    });
+    field.value = view.note;
+    const save = () => {
+      const text = field.value.trim();
+      if (!text || text === view.note) return go("notes");
+      return noteAct("notes", "edit", view.id, text);
+    };
+    field.onkeydown = (event) => {
+      if (event.key !== "Enter" || event.isComposing) return;
+      event.preventDefault();
+      save();
+    };
+    return [
+      noteTip(),
+      !noteView.on &&
+        tip(
+          tr(
+            "Notes are off, so this note can’t be changed. You can remove it.",
+          ),
+          "warn",
+        ),
+      field,
+      toggles(
+        tr("Private"),
+        tr("Only you see a private note. Claude never does."),
+        view.private,
+        attempt((on) => noteAct("notes", "private", view.id, on)),
+        { disabled: !noteView.on },
+      ),
+      two(
+        btn("sec", tr("Remove"), () => noteAct("store", "delete", view.id)),
+        btn("pri", tr("Save"), save, { disabled: !noteView.on }),
+      ),
     ];
   },
   // One skill, whole: its tools with their tiers, its words for Claude and
@@ -1604,6 +1800,8 @@ const titles = {
   setup: ["Set up", "main"],
   data: ["Stored data", "main"],
   skills: ["Skills", "main"],
+  notes: ["My notes", "main"],
+  note: ["Note", "notes"],
   // The skill that is open, by its own name.
   get skill() {
     return [skillView.open?.name || "Skills", "skills"];
@@ -1808,6 +2006,12 @@ function go(next) {
     setupView.rows = null;
     loadSetup();
   }
+  // My notes reads the list each time its page opens.
+  if (next === "notes") {
+    if (from !== "note")
+      Object.assign(noteView, { rows: null, note: "", warn: false });
+    loadNotes();
+  }
   // Skills read what is kept each time their pages open.
   if (next === "skills" || next === "skill") {
     if (next === "skills" && from !== "skill")
@@ -1870,7 +2074,14 @@ function applyPrefs(next) {
     !page ||
     recording ||
     shortcutPending ||
-    ["instructions", "models", "language", "speechwords"].includes(page)
+    [
+      "instructions",
+      "models",
+      "language",
+      "speechwords",
+      "notes",
+      "note",
+    ].includes(page)
   )
     return;
   const top = $("settings").scrollTop;

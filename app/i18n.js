@@ -2160,6 +2160,76 @@ const korean = {
   "(Shortened.)": "(줄였습니다.)",
   "({count} parts that aren’t words weren’t shown.)":
     "(글이 아닌 부분 {count}개는 표시하지 않았습니다.)",
+  // My notes (M2, app/notes.js).
+  "Your notes are off. Type “notes on” or turn them on in Settings.":
+    "메모가 꺼져 있습니다. “notes on”을 입력하거나 설정에서 켜세요.",
+  "Nothing was saved.": "아무것도 저장하지 않았습니다.",
+  "That looks like a password, key or token, so it wasn’t saved. Notes are kept in plain text on this PC.":
+    "비밀번호, 키 또는 토큰처럼 보여서 저장하지 않았습니다. 메모는 이 PC에 일반 텍스트로 보관됩니다.",
+  "A note is up to 200 characters. Nothing was saved.":
+    "메모는 200자까지입니다. 아무것도 저장하지 않았습니다.",
+  "A note is one line. Nothing was saved.":
+    "메모는 한 줄입니다. 아무것도 저장하지 않았습니다.",
+  "A note is one line of plain text. Nothing was saved.":
+    "메모는 일반 텍스트 한 줄입니다. 아무것도 저장하지 않았습니다.",
+  "You have 200 notes. Remove one first. Nothing was saved.":
+    "메모가 200개입니다. 먼저 하나를 삭제하세요. 아무것도 저장하지 않았습니다.",
+  "That note is already gone.": "그 메모는 이미 없습니다.",
+  "Couldn’t save to this PC. Nothing changed.":
+    "이 PC에 저장하지 못했습니다. 바뀐 것은 없습니다.",
+  "Type what to remember after “remember”.":
+    "“remember” 뒤에 기억할 내용을 입력하세요.",
+  "That’s already in your notes.": "이미 메모에 있습니다.",
+  "Saved to your notes: “{note}”": "메모에 저장했습니다: “{note}”",
+  "Changed to: “{note}”": "다음으로 바꿨습니다: “{note}”",
+  "Forgot: “{note}”": "잊었습니다: “{note}”",
+  "Private: Claude never sees this note.":
+    "비공개: Claude는 이 메모를 보지 않습니다.",
+  "Claude can see this note.": "Claude가 이 메모를 볼 수 있습니다.",
+  "Notes are on. Claude sees up to 5 of your notes with each request.":
+    "메모가 켜졌습니다. Claude는 요청마다 메모를 최대 5개까지 봅니다.",
+  "Notes are off. Claude sees none of them, and nothing is saved.":
+    "메모가 꺼졌습니다. Claude는 메모를 보지 않고, 아무것도 저장되지 않습니다.",
+  "No notes yet. Type “remember” and a preference, like “remember I use metric units”.":
+    "아직 메모가 없습니다. “remember”와 선호를 입력하세요. 예: “remember I use metric units”.",
+  "Your notes are off: Claude sees none of them.":
+    "메모가 꺼져 있습니다: Claude는 메모를 보지 않습니다.",
+  "Claude sees up to 5 of your notes with each request. Private ones never.":
+    "Claude는 요청마다 메모를 최대 5개까지 봅니다. 비공개 메모는 절대 보지 않습니다.",
+  "(private)": "(비공개)",
+  "Which note? Type “forget note” and its number from “show my notes”.":
+    "어떤 메모인가요? “forget note”와 “show my notes”의 번호를 입력하세요.",
+  "No note matches that. Type “show my notes” to see them.":
+    "맞는 메모가 없습니다. “show my notes”를 입력해 확인하세요.",
+  "More than one note matches. Type “forget note” and its number from “show my notes”.":
+    "맞는 메모가 여러 개입니다. “forget note”와 “show my notes”의 번호를 입력하세요.",
+  "To see or change your notes, type it in the bar or use Settings.":
+    "메모를 보거나 바꾸려면 바에 입력하거나 설정을 사용하세요.",
+  "Couldn’t read your notes.": "메모를 읽지 못했습니다.",
+  "My notes": "내 메모",
+  "Claude sees up to 5 of your notes with each request":
+    "Claude는 요청마다 메모를 최대 5개까지 봅니다",
+  "Add a note, like “I use metric units”":
+    "메모 추가, 예: “미터법을 사용합니다”",
+  "Add a note": "메모 추가",
+  "Use my notes": "내 메모 사용",
+  "Notes are off. Claude sees none of them and nothing new is saved. You can still see, export and delete them.":
+    "메모가 꺼져 있습니다. Claude는 메모를 보지 않고 새로 저장되는 것도 없습니다. 보기, 내보내기, 삭제는 계속할 수 있습니다.",
+  "Private: only you see it": "비공개: 나만 봅니다",
+  "Claude can see it": "Claude가 볼 수 있음",
+  "No notes yet. Write a preference or a fact you want Claude to know. Only you can add one: nothing on the screen, in a file or from Claude can.":
+    "아직 메모가 없습니다. Claude가 알았으면 하는 선호나 사실을 적으세요. 메모는 나만 추가할 수 있습니다. 화면, 파일, Claude는 추가할 수 없습니다.",
+  "You have 200 notes. Remove one first.":
+    "메모가 200개입니다. 먼저 하나를 삭제하세요.",
+  "Kept only on {computer}, in plain text. Don’t write passwords or keys here. The notes that fit a request go to Claude with it; nothing else leaves {computer}.":
+    "{computer}에만 일반 텍스트로 보관됩니다. 비밀번호나 키는 적지 마세요. 요청에 맞는 메모만 요청과 함께 Claude에게 갑니다. 그 밖에는 아무것도 {computer} 밖으로 나가지 않습니다.",
+  "Export…": "내보내기…",
+  Private: "비공개",
+  Note: "메모",
+  "Notes are off, so this note can’t be changed. You can remove it.":
+    "메모가 꺼져 있어 이 메모를 바꿀 수 없습니다. 삭제는 할 수 있습니다.",
+  "Only you see a private note. Claude never does.":
+    "비공개 메모는 나만 봅니다. Claude는 보지 않습니다.",
 };
 
 const simplifiedChinese = {
@@ -4247,6 +4317,72 @@ const simplifiedChinese = {
   "(Shortened.)": "（已缩短。）",
   "({count} parts that aren’t words weren’t shown.)":
     "（有 {count} 个非文字部分没有显示。）",
+  // My notes (M2, app/notes.js).
+  "Your notes are off. Type “notes on” or turn them on in Settings.":
+    "笔记已关闭。输入“notes on”或在设置中打开。",
+  "Nothing was saved.": "没有保存任何内容。",
+  "That looks like a password, key or token, so it wasn’t saved. Notes are kept in plain text on this PC.":
+    "这看起来像密码、密钥或令牌，所以没有保存。笔记以纯文本形式保存在这台电脑上。",
+  "A note is up to 200 characters. Nothing was saved.":
+    "一条笔记最多 200 个字符。没有保存任何内容。",
+  "A note is one line. Nothing was saved.":
+    "一条笔记只能有一行。没有保存任何内容。",
+  "A note is one line of plain text. Nothing was saved.":
+    "一条笔记是一行纯文本。没有保存任何内容。",
+  "You have 200 notes. Remove one first. Nothing was saved.":
+    "你已有 200 条笔记。请先删除一条。没有保存任何内容。",
+  "That note is already gone.": "那条笔记已经没有了。",
+  "Couldn’t save to this PC. Nothing changed.":
+    "无法保存到这台电脑。没有任何更改。",
+  "Type what to remember after “remember”.": "在“remember”后输入要记住的内容。",
+  "That’s already in your notes.": "笔记里已经有这条了。",
+  "Saved to your notes: “{note}”": "已保存到你的笔记：“{note}”",
+  "Changed to: “{note}”": "已改为：“{note}”",
+  "Forgot: “{note}”": "已忘记：“{note}”",
+  "Private: Claude never sees this note.": "私密：Claude 永远看不到这条笔记。",
+  "Claude can see this note.": "Claude 可以看到这条笔记。",
+  "Notes are on. Claude sees up to 5 of your notes with each request.":
+    "笔记已打开。每次请求，Claude 最多看到你的 5 条笔记。",
+  "Notes are off. Claude sees none of them, and nothing is saved.":
+    "笔记已关闭。Claude 看不到任何笔记，也不会保存任何内容。",
+  "No notes yet. Type “remember” and a preference, like “remember I use metric units”.":
+    "还没有笔记。输入“remember”和一个偏好，例如“remember I use metric units”。",
+  "Your notes are off: Claude sees none of them.":
+    "你的笔记已关闭：Claude 看不到任何笔记。",
+  "Claude sees up to 5 of your notes with each request. Private ones never.":
+    "每次请求，Claude 最多看到你的 5 条笔记。私密笔记永远看不到。",
+  "(private)": "（私密）",
+  "Which note? Type “forget note” and its number from “show my notes”.":
+    "哪一条？输入“forget note”和“show my notes”中的编号。",
+  "No note matches that. Type “show my notes” to see them.":
+    "没有匹配的笔记。输入“show my notes”查看。",
+  "More than one note matches. Type “forget note” and its number from “show my notes”.":
+    "有多条笔记匹配。输入“forget note”和“show my notes”中的编号。",
+  "To see or change your notes, type it in the bar or use Settings.":
+    "要查看或更改笔记，请在栏中输入，或使用设置。",
+  "Couldn’t read your notes.": "无法读取你的笔记。",
+  "My notes": "我的笔记",
+  "Claude sees up to 5 of your notes with each request":
+    "每次请求，Claude 最多看到你的 5 条笔记",
+  "Add a note, like “I use metric units”": "添加笔记，例如“我使用公制单位”",
+  "Add a note": "添加笔记",
+  "Use my notes": "使用我的笔记",
+  "Notes are off. Claude sees none of them and nothing new is saved. You can still see, export and delete them.":
+    "笔记已关闭。Claude 看不到任何笔记，也不会保存新内容。你仍可以查看、导出和删除它们。",
+  "Private: only you see it": "私密：只有你能看到",
+  "Claude can see it": "Claude 可以看到",
+  "No notes yet. Write a preference or a fact you want Claude to know. Only you can add one: nothing on the screen, in a file or from Claude can.":
+    "还没有笔记。写下你希望 Claude 知道的偏好或事实。只有你能添加：屏幕、文件或 Claude 都不能。",
+  "You have 200 notes. Remove one first.": "你已有 200 条笔记。请先删除一条。",
+  "Kept only on {computer}, in plain text. Don’t write passwords or keys here. The notes that fit a request go to Claude with it; nothing else leaves {computer}.":
+    "只以纯文本保存在 {computer} 上。不要在这里写密码或密钥。与请求相关的笔记会随请求发送给 Claude；其他内容都不会离开 {computer}。",
+  "Export…": "导出…",
+  Private: "私密",
+  Note: "笔记",
+  "Notes are off, so this note can’t be changed. You can remove it.":
+    "笔记已关闭，所以这条笔记无法更改。你可以删除它。",
+  "Only you see a private note. Claude never does.":
+    "私密笔记只有你能看到，Claude 永远看不到。",
 };
 
 const traditionalChinese = {
@@ -6336,6 +6472,73 @@ const traditionalChinese = {
   "(Shortened.)": "（已縮短。）",
   "({count} parts that aren’t words weren’t shown.)":
     "（有 {count} 個非文字部分沒有顯示。）",
+  // My notes (M2, app/notes.js).
+  "Your notes are off. Type “notes on” or turn them on in Settings.":
+    "筆記已關閉。輸入「notes on」或在設定中開啟。",
+  "Nothing was saved.": "沒有儲存任何內容。",
+  "That looks like a password, key or token, so it wasn’t saved. Notes are kept in plain text on this PC.":
+    "這看起來像密碼、金鑰或權杖，所以沒有儲存。筆記以純文字形式儲存在這台電腦上。",
+  "A note is up to 200 characters. Nothing was saved.":
+    "一則筆記最多 200 個字元。沒有儲存任何內容。",
+  "A note is one line. Nothing was saved.":
+    "一則筆記只能有一行。沒有儲存任何內容。",
+  "A note is one line of plain text. Nothing was saved.":
+    "一則筆記是一行純文字。沒有儲存任何內容。",
+  "You have 200 notes. Remove one first. Nothing was saved.":
+    "你已有 200 則筆記。請先刪除一則。沒有儲存任何內容。",
+  "That note is already gone.": "那則筆記已經不在了。",
+  "Couldn’t save to this PC. Nothing changed.":
+    "無法儲存到這台電腦。沒有任何變更。",
+  "Type what to remember after “remember”.":
+    "在「remember」後輸入要記住的內容。",
+  "That’s already in your notes.": "筆記裡已經有這則了。",
+  "Saved to your notes: “{note}”": "已儲存到你的筆記：「{note}」",
+  "Changed to: “{note}”": "已改為：「{note}」",
+  "Forgot: “{note}”": "已忘記：「{note}」",
+  "Private: Claude never sees this note.": "私密：Claude 永遠看不到這則筆記。",
+  "Claude can see this note.": "Claude 可以看到這則筆記。",
+  "Notes are on. Claude sees up to 5 of your notes with each request.":
+    "筆記已開啟。每次請求，Claude 最多看到你的 5 則筆記。",
+  "Notes are off. Claude sees none of them, and nothing is saved.":
+    "筆記已關閉。Claude 看不到任何筆記，也不會儲存任何內容。",
+  "No notes yet. Type “remember” and a preference, like “remember I use metric units”.":
+    "還沒有筆記。輸入「remember」和一個偏好，例如「remember I use metric units」。",
+  "Your notes are off: Claude sees none of them.":
+    "你的筆記已關閉：Claude 看不到任何筆記。",
+  "Claude sees up to 5 of your notes with each request. Private ones never.":
+    "每次請求，Claude 最多看到你的 5 則筆記。私密筆記永遠看不到。",
+  "(private)": "（私密）",
+  "Which note? Type “forget note” and its number from “show my notes”.":
+    "哪一則？輸入「forget note」和「show my notes」中的編號。",
+  "No note matches that. Type “show my notes” to see them.":
+    "沒有相符的筆記。輸入「show my notes」查看。",
+  "More than one note matches. Type “forget note” and its number from “show my notes”.":
+    "有多則筆記相符。輸入「forget note」和「show my notes」中的編號。",
+  "To see or change your notes, type it in the bar or use Settings.":
+    "要查看或變更筆記，請在列中輸入，或使用設定。",
+  "Couldn’t read your notes.": "無法讀取你的筆記。",
+  "My notes": "我的筆記",
+  "Claude sees up to 5 of your notes with each request":
+    "每次請求，Claude 最多看到你的 5 則筆記",
+  "Add a note, like “I use metric units”": "新增筆記，例如「我使用公制單位」",
+  "Add a note": "新增筆記",
+  "Use my notes": "使用我的筆記",
+  "Notes are off. Claude sees none of them and nothing new is saved. You can still see, export and delete them.":
+    "筆記已關閉。Claude 看不到任何筆記，也不會儲存新內容。你仍可以查看、匯出和刪除它們。",
+  "Private: only you see it": "私密：只有你能看到",
+  "Claude can see it": "Claude 可以看到",
+  "No notes yet. Write a preference or a fact you want Claude to know. Only you can add one: nothing on the screen, in a file or from Claude can.":
+    "還沒有筆記。寫下你希望 Claude 知道的偏好或事實。只有你能新增：螢幕、檔案或 Claude 都不能。",
+  "You have 200 notes. Remove one first.": "你已有 200 則筆記。請先刪除一則。",
+  "Kept only on {computer}, in plain text. Don’t write passwords or keys here. The notes that fit a request go to Claude with it; nothing else leaves {computer}.":
+    "只以純文字儲存在 {computer} 上。不要在這裡寫密碼或金鑰。與請求相關的筆記會隨請求傳送給 Claude；其他內容都不會離開 {computer}。",
+  "Export…": "匯出…",
+  Private: "私密",
+  Note: "筆記",
+  "Notes are off, so this note can’t be changed. You can remove it.":
+    "筆記已關閉，所以這則筆記無法變更。你可以刪除它。",
+  "Only you see a private note. Claude never does.":
+    "私密筆記只有你能看到，Claude 永遠看不到。",
 };
 
 const translations = {

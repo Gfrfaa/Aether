@@ -2,17 +2,17 @@
 
 # Every screen
 
-223 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+230 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
 - [Permissions](#permissions) (5)
 - [Practice](#practice) (5)
-- [The bar](#the-bar) (11)
+- [The bar](#the-bar) (12)
 - [The Windows pill](#the-windows-pill) (65)
 - [Asking first](#asking-first) (35)
 - [On screen marks](#on-screen-marks) (4)
-- [Settings](#settings) (43)
+- [Settings](#settings) (49)
 - [Menus](#menus) (6)
 - [When something is off](#when-something-is-off) (14)
 - [Updates](#updates) (5)
@@ -267,6 +267,12 @@
 `bar-done` · Clears itself after two seconds.
 
 <img src="screens/bar-done.jpg" width="500" alt="Done" />
+
+### Note saved
+
+`bar-note-saved` · Typed “remember …” keeps a note and says back exactly what was saved. Heard, it is told to type it.
+
+<img src="screens/bar-note-saved.jpg" width="500" alt="Note saved" />
 
 ### Reply
 
@@ -1151,6 +1157,42 @@
 `settings-data-export` · Windows · Windows’s own save dialog picks the file.
 
 <img src="screens/settings-data-export.jpg" width="500" alt="Stored data: export" />
+
+### My notes
+
+`settings-notes` · Windows · The person’s own notes, each marked if private, the switch, a field to add one, and the plain rule: Claude sees up to 5 with each request.
+
+<img src="screens/settings-notes.jpg" width="500" alt="My notes" />
+
+### My notes: none yet
+
+`settings-notes-empty` · Windows · Says what a note is and that only the person can add one. Nothing is suggested.
+
+<img src="screens/settings-notes-empty.jpg" width="500" alt="My notes: none yet" />
+
+### My notes: turned off
+
+`settings-notes-off` · Windows · Off, Claude sees none and nothing new is saved. The list stays, to see, export and delete.
+
+<img src="screens/settings-notes-off.jpg" width="500" alt="My notes: turned off" />
+
+### My notes: not saved
+
+`settings-notes-refused` · Windows · A note shaped like a password, key or token is refused, and the value isn’t repeated.
+
+<img src="screens/settings-notes-refused.jpg" width="500" alt="My notes: not saved" />
+
+### My notes: couldn’t read
+
+`settings-notes-error` · Windows · The list couldn’t be read. Nothing is sent and nothing changes.
+
+<img src="screens/settings-notes-error.jpg" width="500" alt="My notes: couldn’t read" />
+
+### A note
+
+`settings-note` · Windows · Change its words or mark it private. Remove asks in the approval window first.
+
+<img src="screens/settings-note.jpg" width="500" alt="A note" />
 
 ### Skills
 

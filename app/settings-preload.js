@@ -29,6 +29,11 @@ const storeActs = ["summary", "list", "delete", "clear", "export"];
 // one channel. Adding opens the folder picker in main, so no path is sent.
 const skillActs = ["list", "view", "add", "enable", "disable", "remove"];
 const mcpActs = ["list", "on", "off", "remove"];
+// My notes (M2, app/notes.js): six acts, a note's id and one value. Delete
+// and export are the store's acts above, which ask first.
+const noteActs = ["list", "add", "edit", "private", "on", "off"];
+const noteId = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const noteText = (value) => typeof value === "string" && value.length <= 400;
 contextBridge.exposeInMainWorld("sky", {
   on: (name, fn) => {
     if (name === "ui")
@@ -49,6 +54,22 @@ contextBridge.exposeInMainWorld("sky", {
   skills: (act, id) => {
     if (skillActs.includes(act) && (id === undefined || typeof id === "string"))
       return ipc.invoke("skills", act, id);
+  },
+  notes: (act, id, value) => {
+    if (!noteActs.includes(act)) return;
+    if (act === "list" || act === "on" || act === "off") {
+      if (id === undefined && value === undefined)
+        return ipc.invoke("notes", act, undefined, undefined);
+      return;
+    }
+    if (act === "add") {
+      if (id === undefined && noteText(value))
+        return ipc.invoke("notes", act, undefined, value);
+      return;
+    }
+    if (typeof id !== "string" || !noteId.test(id)) return;
+    if (act === "edit" ? noteText(value) : typeof value === "boolean")
+      return ipc.invoke("notes", act, id, value);
   },
   // The Set up page's tool servers (Phase 6, K6): list, turn on or off and
   // remove one by its name. Nothing here can add a server or mark a tool.

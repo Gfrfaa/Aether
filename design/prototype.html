@@ -4720,6 +4720,13 @@
             missed: () =>
               dock(bar("miss", "Didn’t catch that. Try again?", { w: 350 })),
             saved: () => dock(bar("ok", "Saved to Movies", { w: 280 })),
+            // M2: typed “remember …” says back exactly what was kept.
+            notesaved: () =>
+              dock(
+                bar("ok", "Saved to your notes: “I use metric units”", {
+                  w: 420,
+                }),
+              ),
             getting: () =>
               dock(
                 note(
@@ -5734,7 +5741,7 @@
                   `<button data-w="${v}" aria-pressed="${S.where === v}">${l}</button>`,
               )
               .join("")}</span>`,
-          )}${line("Open at login", "", sw(S.login, "login", "Open at login"))}${S.os === "win" ? link("Set up", "Claude, voice, local models and what this PC still needs", "", 'data-pg="setup"') + link("Stored data", "Only on " + here(), "", 'data-pg="data"') + link("Skills", "2 added, 1 on", "", 'data-pg="skills"') : ""}${link("More", "", `<span>Version 0.9</span>`, 'data-pg="more"')}</div></div>`;
+          )}${line("Open at login", "", sw(S.login, "login", "Open at login"))}${S.os === "win" ? link("Set up", "Claude, voice, local models and what this PC still needs", "", 'data-pg="setup"') + link("Stored data", "Only on " + here(), "", 'data-pg="data"') + link("My notes", "Claude sees up to 5 of your notes with each request", "", 'data-pg="notes"') + link("Skills", "2 added, 1 on", "", 'data-pg="skills"') : ""}${link("More", "", `<span>Version 0.9</span>`, 'data-pg="more"')}</div></div>`;
         },
         ai() {
           const gpt = S.ai === "ChatGPT",
@@ -6026,6 +6033,53 @@
                 "",
               )}<p class="tip">Newest 100 of 118. Device changes are deleted all together, so undo always knows what changed.</p><div class="two" style="padding:4px 0 8px">${b1("Export", 'data-m="dataexport"')}${b1("Delete all", 'data-m="adataall"')}</div>`,
             "data",
+          );
+        },
+        // My notes (M2, Windows Settings window only): a plain list the
+        // person writes and Claude refers to. Only the person adds or changes
+        // one; Remove, Delete all and Export go through Stored data, which
+        // asks first (adata, adataall, dataexport). States: S.notes is ""
+        // (a full list), "empty", "off" or "error"; S.noteNote is a result.
+        notes() {
+          const st = S.notes || "";
+          const on = st !== "off";
+          const note = S.noteNote
+            ? `<p class="tip ${S.noteWarn ? "w" : ""}" role="status">${S.noteNote}</p>`
+            : "";
+          if (st === "error")
+            return page(
+              "My notes",
+              `<p class="tip w" role="status">Couldn’t read your notes.</p>`,
+            );
+          const rows =
+            st === "empty"
+              ? `<p class="tip">No notes yet. Write a preference or a fact you want Claude to know. Only you can add one: nothing on the screen, in a file or from Claude can.</p>`
+              : [
+                  ["I use metric units", "Claude can see it"],
+                  ["Keep emails short and friendly", "Claude can see it"],
+                  ["My manager is Priya", "Private: only you see it"],
+                  ["In Excel, dates are day first", "Claude can see it"],
+                ]
+                  .map(([a, b]) => link(a, b, "", 'data-pg="note"'))
+                  .join("");
+          const off = on
+            ? ""
+            : `<p class="tip w">Notes are off. Claude sees none of them and nothing new is saved. You can still see, export and delete them.</p>`;
+          const tail =
+            st === "empty"
+              ? ""
+              : `<div class="two" style="padding:4px 0 8px">${b1("Export…", 'data-m="dataexport"')}${b1("Delete all", 'data-m="adataall"')}</div>`;
+          return page(
+            "My notes",
+            `${note}${line("Use my notes", "Claude sees up to 5 of your notes with each request. Private ones never.", sw(on, "noteson", "Use my notes"))}${off}${rows}<input class="find" placeholder="Add a note, like “I use metric units”" aria-label="Add a note" value="${S.noteDraft || ""}" maxlength="200"${on ? "" : " disabled"}><div class="two" style="padding:8px 0">${b1("Add", on ? 'data-a="noteadd"' : "disabled")}</div><p class="tip">Kept only on ${here()}, in plain text. Don’t write passwords or keys here. The notes that fit a request go to Claude with it; nothing else leaves ${here()}.</p>${tail}`,
+          );
+        },
+        // One note: its words, Private, Save and Remove (asks first, adata).
+        note() {
+          return page(
+            "Note",
+            `<input class="find" aria-label="Note" value="My manager is Priya" maxlength="200">${line("Private", "Only you see a private note. Claude never does.", sw(true, "noteprivate", "Private"))}<div class="two" style="padding:4px 0 8px">${b1("Remove", 'data-m="adata"')}<button class="btn pri" data-pg="notes">Save</button></div>`,
+            "notes",
           );
         },
         // Skills (Phase 6, Windows Settings window only): what the person
@@ -7490,6 +7544,12 @@
               () => mode("saved"),
             ],
             [
+              "bar-note-saved",
+              "Note saved",
+              "Typed “remember …” keeps a note and says back exactly what was saved. Heard, it is told to type it.",
+              () => mode("notesaved"),
+            ],
+            [
               "bar-reply",
               "Reply",
               "Answers, and points at the evidence.",
@@ -8939,6 +8999,62 @@
               "win",
             ],
             [
+              "settings-notes",
+              "My notes",
+              "The person’s own notes, each marked if private, the switch, a field to add one, and the plain rule: Claude sees up to 5 with each request.",
+              () => sett("notes"),
+              "win",
+            ],
+            [
+              "settings-notes-empty",
+              "My notes: none yet",
+              "Says what a note is and that only the person can add one. Nothing is suggested.",
+              () => {
+                S.notes = "empty";
+                sett("notes");
+              },
+              "win",
+            ],
+            [
+              "settings-notes-off",
+              "My notes: turned off",
+              "Off, Claude sees none and nothing new is saved. The list stays, to see, export and delete.",
+              () => {
+                S.notes = "off";
+                sett("notes");
+              },
+              "win",
+            ],
+            [
+              "settings-notes-refused",
+              "My notes: not saved",
+              "A note shaped like a password, key or token is refused, and the value isn’t repeated.",
+              () => {
+                S.noteNote =
+                  "That looks like a password, key or token, so it wasn’t saved. Notes are kept in plain text on this PC.";
+                S.noteWarn = true;
+                sett("notes");
+              },
+              "win",
+            ],
+            [
+              "settings-notes-error",
+              "My notes: couldn’t read",
+              "The list couldn’t be read. Nothing is sent and nothing changes.",
+              () => {
+                S.notes = "error";
+                sett("notes");
+              },
+              "win",
+            ],
+            [
+              "settings-note",
+              "A note",
+              "Change its words or mark it private. Remove asks in the approval window first.",
+              () => sett("note"),
+              "win",
+            ],
+            [
               "settings-skills",
               "Skills",
               "What you added, each with its version, on or off and how many tools. Add a skill opens Windows’s folder picker.",
@@ -9289,6 +9405,10 @@
           page: "main",
           dataEmpty: false,
           dataNote: "",
+          notes: "",
+          noteNote: "",
+          noteWarn: false,
+          noteDraft: "",
           skillsEmpty: false,
           skillChanged: false,
           skillNote: "",

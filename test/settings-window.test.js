@@ -6,7 +6,7 @@ const test = require("node:test");
 
 // Load the Settings document with a narrow synthetic bridge. There is no bar,
 // microphone, command, approval, warm-up, or desktop in this context.
-async function load(initial, shortcut, store, skills) {
+async function load(initial, shortcut, store, skills, notes) {
   const calls = [],
     events = new Map();
   const saved = {
@@ -86,6 +86,12 @@ async function load(initial, shortcut, store, skills) {
         async skills(...args) {
           calls.push(["skills", ...args]);
           return skills(...args);
+        },
+      }),
+      ...(notes && {
+        async notes(...args) {
+          calls.push(["notes", ...args]);
+          return notes(...args);
         },
       }),
       send(name) {
@@ -477,5 +483,93 @@ test("Skills lists, opens what a skill can do, turns it off and removes it throu
   assert.deepEqual(
     sent.find(([, act]) => act === "add"),
     ["skills", "add", undefined],
+  );
+});
+
+// My notes (M2): the page lists, adds, marks private and turns notes off on
+// the notes channel; Remove, Delete all and Export use the store channel,
+// which asks first in main.
+test("My notes lists, adds, marks private, turns off and removes through main", async () => {
+  const id = "11111111-2222-4333-8444-555555555555";
+  const rows = [{ id, note: "I use metric units", private: false, at: 1 }];
+  let on = true;
+  const notes = (act, _id, value) => {
+    if (act === "list") return { ok: true, on, rows: rows.slice() };
+    if (act === "add") {
+      rows.push({ id: "x", note: value, private: false, at: 2 });
+      return { ok: true, text: `Saved to your notes: “${value}”` };
+    }
+    if (act === "private") {
+      rows[0].private = value;
+      return { ok: true, text: "Private: Claude never sees this note." };
+    }
+    if (act === "off") {
+      on = false;
+      return { ok: true, text: "Notes are off." };
+    }
+    return { ok: false, reason: "act" };
+  };
+  const store = (act, name, storeId) => {
+    assert.equal(name, "notes");
+    if (act === "delete" && storeId === id) {
+      rows.shift();
+      return { ok: true, text: "Deleted." };
+    }
+    return { ok: false, reason: "kept", text: "Nothing deleted." };
+  };
+  const { run, root, calls } = await load(
+    "main",
+    undefined,
+    store,
+    undefined,
+    notes,
+  );
+  assert.match(text(root), /My notes/);
+  assert.match(
+    text(root),
+    /Claude sees up to 5 of your notes with each request/,
+  );
+  run("go('notes')");
+  await tick();
+  assert.match(text(root), /I use metric units/);
+  assert.match(text(root), /Claude can see it/);
+  const field = find(root, (n) => n.tag === "input");
+  field.value = "Keep emails short";
+  find(root, (n) => n.tag === "button" && text(n) === "Add").onclick();
+  await tick();
+  await tick();
+  assert.match(text(root), /Saved to your notes: “Keep emails short”/);
+  find(root, (n) => n["data-note"] === id).onclick();
+  await tick();
+  await tick();
+  assert.equal(run("page"), "note");
+  find(root, (n) => n.role === "switch").onclick();
+  await tick();
+  await tick();
+  assert.match(text(root), /Private: Claude never sees this note\./);
+  find(root, (n) => n.tag === "button" && text(n) === "Remove").onclick();
+  await tick();
+  await tick();
+  assert.equal(run("page"), "notes");
+  assert.doesNotMatch(text(root), /I use metric units/);
+  find(root, (n) => n.role === "switch").onclick();
+  await tick();
+  await tick();
+  assert.match(text(root), /Notes are off\. Claude sees none of them/);
+  assert.deepEqual(
+    calls
+      .filter(([name]) => name === "notes" || name === "store")
+      .map((call) => call.slice(0, 3)),
+    [
+      ["notes", "list"],
+      ["notes", "add", undefined],
+      ["notes", "list"],
+      ["notes", "private", id],
+      ["notes", "list"],
+      ["store", "delete", "notes"],
+      ["notes", "list"],
+      ["notes", "off", undefined],
+      ["notes", "list"],
+    ],
   );
 });
