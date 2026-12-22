@@ -277,6 +277,9 @@ const installUrl = "https://code.claude.com/docs/en/setup";
 // How long a `ready` answer from `claude auth status` is trusted before a
 // request checks again.
 const statusMaxAgeMs = 60 * 1000;
+// A wake asks again when the answer is this old, so that a request soon after it
+// needn't wait for one (WARM-3).
+const statusFreshMs = 30 * 1000;
 
 // ---------------------------------------------------------------------------
 // Requests (Phase 1B-1). Claude proposes; Aether acts. Claude gets no tools,
@@ -2064,6 +2067,8 @@ class ClaudeCode {
     this.spare = null;
     this.spareTimer = null;
     this.warming = null;
+    // A sign-in check that a wake asked for (warm()).
+    this.asking = null;
     // Set when a spare broke: no more spares until Aether starts again.
     this.warmOff = false;
     this.spareFailures = 0;
@@ -2093,7 +2098,9 @@ class ClaudeCode {
   // Asks Claude Code whether it is signed in, and remembers the answer so a
   // request can tell whether a recent check said `ready`.
   async status({ signal } = {}) {
-    const status = await this.check({ signal });
+    return this.keep(await this.check({ signal }));
+  }
+  keep(status) {
     this.checked = { at: this.now(), status };
     if (this.imageProof)
       this.imageVerified =
@@ -2508,9 +2515,10 @@ class ClaudeCode {
   }
   // D18. Starts the warm spare: a Claude Code process that has received
   // nothing and waits on stdin for one stream-json message. main.js calls it
-  // only when the pill opens, push-to-talk is pressed or speech starts, and
-  // never in Gaming mode or lowResource; the client calls it as a batch of
-  // the person's own task begins. It sends nothing. The sign-in guard runs
+  // only when the pill opens, push-to-talk is pressed or speech starts, for the
+  // chat when its window comes to the front or is written in, and never in
+  // Gaming mode or lowResource; the client calls it as a batch of the
+  // person's own task begins. It sends nothing. The sign-in guard runs
   // first, as it does before a request, and again before the message if
   // its answer is over 60 seconds old. That guard can switch pictures on or
   // off, so the kind of round is worked out again after it, and the tier too
@@ -2532,7 +2540,20 @@ class ClaudeCode {
       this.armSpare();
       return true;
     };
-    if (ready()) return true;
+    if (ready()) {
+      const { checked } = this;
+      if (this.now() - (checked?.at ?? 0) >= statusFreshMs)
+        this.asking ??= this.check()
+          .then((status) => {
+            // One that failed says nothing about the sign-in. And nothing
+            // counts that was asked before a sign-in or Disconnect.
+            if (status.state !== states.unavailable && this.checked === checked)
+              this.keep(status);
+          })
+          .catch(() => {})
+          .finally(() => (this.asking = null));
+      return true;
+    }
     if (this.warming) return this.warming;
     const ticket = this.drops;
     const stale = () =>

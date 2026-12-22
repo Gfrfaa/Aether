@@ -715,7 +715,7 @@ test("input waits while the Settings window has the keyboard", async (t) => {
   const said = () =>
     main.sent.some(
       ([, name, text]) =>
-        name === "status" && text === "Waiting until you go back to your app…",
+        name === "status" && text === "Waiting until you’re in your app…",
     );
   for (let i = 0; i < 300 && !said(); i++)
     await new Promise((resolve) => setTimeout(resolve, 10));

@@ -148,6 +148,7 @@ function loadChat({ answer = () => {} } = {}) {
     },
   };
   const clock = { now: 0 };
+  let typed = 0;
   const context = vm.createContext({
     document,
     performance: { now: () => clock.now },
@@ -160,6 +161,7 @@ function loadChat({ answer = () => {} } = {}) {
     sky: {
       on: (fn) => (emit = fn),
       keep: (draft) => calls.push(["keep", draft]),
+      typing: () => typed++,
       chat: async (...args) => {
         calls.push(structuredClone(args));
         return answer(...args);
@@ -194,6 +196,7 @@ function loadChat({ answer = () => {} } = {}) {
     calls,
     events,
     clock,
+    typed: () => typed,
     document,
     settle,
     find,

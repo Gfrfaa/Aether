@@ -460,7 +460,9 @@ function grow(old, child) {
   else if (text !== has) pre.append(text.slice(has.length));
 }
 const pcWords = ({ waits }) =>
-  waits ? tr("Waiting for its turn…") : tr("Aether is working on your PC…");
+  waits
+    ? tr("Waiting for its turn. It starts after you leave this window.")
+    : tr("Aether is working on your PC…");
 const searches = (words) => tr("Searching the web for “{words}”…", { words });
 // The answer being written, redrawn at most once a frame.
 let writing = null;
@@ -970,7 +972,15 @@ document.addEventListener("pointerdown", (event) => {
 /* ---------- keys and messages ---------- */
 box.placeholder = tr("Write to Claude. Shift + Enter makes a new line");
 box.setAttribute("aria-label", tr("Write to Claude"));
+// Claude is kept ready while they write (WARM-1): at most twice a minute, which
+// keeps its sign-in check under a minute old.
+const typingMs = 30000;
+let typedAt = -Infinity;
 box.oninput = (event) => {
+  if (box.value && performance.now() - typedAt >= typingMs) {
+    typedAt = performance.now();
+    sky.typing();
+  }
   if (everMixed && /^history/.test(event.inputType)) mix();
   edited();
 };

@@ -3,6 +3,8 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const path = require("node:path");
+// The Windows that it pretends to run on, also on Linux: app/behind.js asks.
+require("node:os").release = () => "10.0.26100";
 const { EventEmitter } = require("node:events");
 const { loadMain, desk, until } = require("./fixtures/main-harness");
 const { Visibility } = require("../app/visibility");

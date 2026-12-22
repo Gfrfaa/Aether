@@ -628,6 +628,13 @@ test("a warm Claude is asked for when the window comes to the front", (t) => {
   assert.equal(host.log.wakes, 1);
   win.focus();
   assert.equal(host.log.wakes, 2);
+  // Someone is writing, for as long as it takes (WARM-1).
+  host.ipcMain.emit("chat:typing", host.from(win));
+  assert.equal(host.log.wakes, 3);
+  host.ipcMain.emit("chat:typing", { ...host.from(win), senderFrame: {} });
+  win.focused = false;
+  host.ipcMain.emit("chat:typing", host.from(win));
+  assert.equal(host.log.wakes, 3);
 });
 
 test("the chat is in no picture: Windows is asked before and after each one", async (t) => {

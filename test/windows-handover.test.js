@@ -323,7 +323,7 @@ for (const [name, [happen, over, words]] of Object.entries({
   "opening the bar": [
     openBar,
     (desk) => desk.switchTo("editor"),
-    "Waiting until you go back to your app…",
+    "Waiting until you’re in your app…",
   ],
 }))
   for (const [at, hold] of [

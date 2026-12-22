@@ -47,7 +47,7 @@ const statuses = (main) =>
     .map(([, text]) => text);
 const waiting = (main, words) => until(() => statuses(main).includes(words));
 const forTyping = "Waiting until you stop typing…";
-const forApp = "Waiting until you go back to your app…";
+const forApp = "Waiting until you’re in your app…";
 const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const steps = (...list) => fakeClient((client) => client.act(list));
 const typed = (driver) => driver.log.typed.join("");

@@ -335,7 +335,7 @@ test("Windows doesn't scroll another window after waiting for scroll facts", asy
 });
 // Another window holds the scroll back until the first one is back (D32).
 async function heldBack(main) {
-  const words = "Waiting until you go back to your app…";
+  const words = "Waiting until you’re in your app…";
   await until(() =>
     main.sent.some(([, name, text]) => name === "status" && text === words),
   );

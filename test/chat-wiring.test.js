@@ -238,6 +238,31 @@ test("the chat's spare follows the bar's rules", (t) => {
   assert.deepEqual(told(), []);
 });
 
+test("TIER-3: another effort, or search turned on, gives the chat the right process", async (t) => {
+  const { main, open, act, told, chat } = start(t);
+  const win = open();
+  chat.told.length = 0;
+  await act("effort", "fast");
+  assert.deepEqual(told(), ["warm"], "it ends the old one itself");
+  assert.equal(chat.told[0][1].tier, "fast");
+  chat.told.length = 0;
+  main.inside.change("searchWeb", false);
+  assert.deepEqual(told(), ["cancel"]);
+  chat.told.length = 0;
+  main.inside.change("searchWeb", true);
+  assert.deepEqual(told(), ["warm"]);
+  // With another window in front nobody is about to ask.
+  win.focused = false;
+  for (const [name, value] of [
+    ["brainTier", "strongest"],
+    ["searchWeb", true],
+  ]) {
+    chat.told.length = 0;
+    main.inside.change(name, value);
+    assert.deepEqual(told(), ["dropSpare"], name);
+  }
+});
+
 test("Esc with the chat in front stops only its answer", async (t) => {
   const { main, open, act, chat } = start(t, { escape: true });
   const win = open();
@@ -253,6 +278,53 @@ test("Esc with the chat in front stops only its answer", async (t) => {
   win.focused = false;
   press();
   assert.ok(main.claude.cancels > cancels);
+});
+
+test("WORK-8: the strip names Esc in front of the chat only for the chat's own task", async (t) => {
+  const { main, made, open, act, use, chat } = atWork(t, {
+    request: () => new Promise(() => {}),
+  });
+  const keeps = () => main.inside.chat.keepsEsc();
+  assert.equal(keeps(), true);
+  // Esc stops that answer, not the task the strip is about.
+  await act("send", says("Hello"));
+  assert.equal(keeps(), true);
+  chat.asked.resolve({ answer: "Hi.", cut: false });
+  await until(() => !made[0].sent.at(-1)[2].answering);
+  // The strip draws it again when the keyboard comes or goes.
+  let drawn = 0;
+  main.inside.setWorking({
+    active: true,
+    update: () => drawn++,
+    look: (picture) => picture(),
+    close() {},
+  });
+  for (const name of ["focus", "blur"]) {
+    drawn = 0;
+    made[0].emit(name);
+    await new Promise(setImmediate);
+    assert.equal(drawn, 1, name);
+  }
+  made[0].focused = false;
+  assert.equal(keeps(), false);
+  made[0].focused = true;
+  await use(says("Explain this page"));
+  await until(() => main.claude.requests.length === 1);
+  open();
+  assert.equal(made[0].focused, true);
+  assert.equal(keeps(), false, "Esc stops the task at work");
+});
+
+test("a window size that can't be saved does no harm", (t) => {
+  const { main, open } = start(t);
+  const win = open();
+  const file = path.join(main.directory, "preferences.json");
+  win.emit("resized");
+  assert.equal(JSON.parse(fs.readFileSync(file, "utf8")).chatSize.width, 900);
+  t.mock.method(fs, "renameSync", () => {
+    throw Object.assign(Error("EPERM"), { code: "EPERM" });
+  });
+  assert.doesNotThrow(() => win.emit("resized"));
 });
 
 test("the chat counts as Aether's own window", (t) => {

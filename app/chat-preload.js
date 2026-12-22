@@ -36,4 +36,5 @@ contextBridge.exposeInMainWorld("sky", {
     if (acts.includes(act)) return ipc.invoke("chat", act, ...values);
   },
   keep: (draft) => ipc.send("chat:draft", draft),
+  typing: () => ipc.send("chat:typing"),
 });

@@ -428,15 +428,59 @@ test("the strip names Esc only while Esc is registered", () => {
   const at = main.indexOf("keys: () => {");
   const keys = compileFunction(
     "return { " + main.slice(at, main.indexOf("\n        },", at) + 11) + " }",
-    ["globalShortcut", "stopStatus", "spell"],
+    ["globalShortcut", "stopStatus", "spell", "chat"],
   );
-  const named = (escape, shortcut) =>
+  const named = (escape, shortcut, chat) =>
     keys(
       { isRegistered: (key) => key === "Escape" && escape },
       () => ({ shortcut }),
       (value) => value,
+      { keepsEsc: () => chat === true },
     ).keys();
   assert.equal(named(true, "Ctrl + X"), "Esc");
   assert.equal(named(false, "Ctrl + X"), "Ctrl + X");
   assert.equal(named(false, null), null);
+  // The chat in front takes it for itself (CHAT-7).
+  assert.equal(named(true, "Ctrl + X", true), "Ctrl + X");
+  assert.equal(named(true, null, true), null);
+});
+
+test("a task that waits for the person brings the bar back to say so (QUEUE-2)", async (t) => {
+  const { on, until } = require("./fixtures/main-harness");
+  const { Visibility } = require("../app/visibility");
+  let down = true;
+  const main = loadMain(t, {
+    platform: "win32",
+    driver: fakeDesk({ typing: () => down }),
+  });
+  // Parked for Claude's picture, as before its first step.
+  const real = new Visibility(main.bar);
+  for (const name of ["park", "restore", "review"])
+    main.hooks.visibility[name] = real[name].bind(real);
+  const said = () =>
+    on(main.sent, "ui")
+      .filter(([name]) => name === "status")
+      .at(-1)?.[1];
+  const waits = () => {
+    main.bar.visible = true;
+    main.sent.length = 0;
+    assert.equal(real.park(), true);
+    const { runBatch } = main.inside;
+    return runBatch([{ action: "scroll", dy: 300 }], true, undefined, {
+      own: true,
+      wait: true,
+    });
+  };
+  const batch = waits();
+  await until(said);
+  assert.equal(said(), "Waiting until you stop typing…");
+  assert.equal(main.bar.visible, true);
+  down = false;
+  await batch;
+  assert.equal(main.bar.visible, false, "out of the way again");
+  // One that starts at once never brings it back.
+  let shown = 0;
+  main.bar.showInactive = () => shown++;
+  await waits();
+  assert.equal(shown, 0);
 });

@@ -727,6 +727,10 @@ function createChat({
   ipcMain.on("chat:draft", (event, value) => {
     if (owns(event)) draft = readDraft(value) && value;
   });
+  // They are writing. The page never says what.
+  ipcMain.on("chat:typing", (event) => {
+    if (owns(event) && win.isFocused()) wake();
+  });
 
   // ---- the window ----
   const owns = (event) => active() && fromWindow(event, win);
@@ -924,6 +928,8 @@ function createChat({
     back,
     refresh: push,
     focused: () => active() && win.isFocused(),
+    // Whether Esc goes to this window now, and not to the task at work (CHAT-7).
+    keepsEsc: () => active() && win.isFocused() && !(round?.pc && !round.waits),
     get window() {
       return win;
     },
