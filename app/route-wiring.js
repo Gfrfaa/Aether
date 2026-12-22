@@ -135,22 +135,20 @@ function createRouting(deps) {
     rerun("new task: " + was.input, was.input);
   }
 
-  // Control words (SORT-3), handled at once with no model: stop words end
-  // the task in front like Stop, pause words pause the person's own task.
+  // Control words (SORT-3), handled at once with no model: pause words pause
+  // the person's own task. Stop words never get here (stopCommand()).
   // Resume, skip, slower and undo pass on as before: carrying on stays with
   // Carry on (CHECKPOINT-1). A whole built-in command ("pause" is the media
-  // key) wins. None of them approves anything.
+  // key) wins, but not while their own task works: it would wait in the queue
+  // while Aether goes on. None of them approves anything.
   function control(text) {
     const word = sorting.control(text);
-    if (!word || recognize.peek(text)) return false;
-    if (word.act === "stop") {
-      personStop();
-      end("note", tr("Stopped."));
-      return true;
-    }
-    if (word.act !== "pause") return false;
+    if (word?.act !== "pause") return false;
     const task = tasks().current;
-    if (task && !task.done && task.scheduled == null) pause(task.id);
+    const mine = !!task && !task.done && task.scheduled == null;
+    if (!(mine && task.status !== "PAUSED") && recognize.peek(text))
+      return false;
+    if (mine) pause(task.id);
     else end("note", tr("Nothing of yours is running."));
     return true;
   }

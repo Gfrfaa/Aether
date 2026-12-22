@@ -192,7 +192,6 @@ for (const [name, end] of [
     },
   ],
   ["the emergency stop", (main) => main.hooks.emergencyStop()],
-  ["a new request", (main) => main.command("What is this?")],
   ["quit", (main) => main.appEvents.emit("will-quit")],
   [
     "Disconnect",
@@ -225,6 +224,28 @@ for (const [name, end] of [
     // The old wait has nothing more to say.
     assert.ok(!statuses(main).slice(said).includes("Typing"));
   });
+
+test("a new typed request doesn't end the wait: it comes after (QUEUE-1)", async (t) => {
+  const driver = keyboardDesk({}, 1);
+  let asked = 0;
+  const main = windows(t, {
+    driver,
+    client: fakeClient((client) =>
+      ++asked === 1 ? client.act([type]) : "An answer.",
+    ),
+  });
+  driver.down.add(CTRL);
+  main.command("Fill in my name");
+  await waiting(main, "Waiting until you let go of Ctrl…");
+  main.command("What is this?");
+  await pause(100);
+  assert.equal(main.inside.inputLease.state().held, true);
+  assert.equal(asked, 1);
+  driver.down.clear();
+  await untilEnded(main, 2);
+  assert.equal(typed(driver), "hello");
+  assert.equal(asked, 2);
+});
 
 test("one of Aether's own windows holds input back, and another app afterwards gets nothing", async (t) => {
   for (const other of [false, true]) {

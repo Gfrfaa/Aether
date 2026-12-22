@@ -888,14 +888,12 @@ test("a follow-up is a request of its own: Claude isn't told it saw the moments"
   assert.equal(input.objective, "and who scored it?");
 });
 
-test("words typed while Claude still answers a watch join nothing before it", async (t) => {
+test("words typed while Claude still answers a watch wait for it, and join nothing before it", async (t) => {
+  const watched = Promise.withResolvers();
   const main = start(t, {
-    request: (_input, { onSent, role, signal }) =>
+    request: (_input, { onSent, role }) =>
       role === "reader"
-        ? (onSent(),
-          new Promise((_, reject) =>
-            signal.addEventListener("abort", () => reject(signal.reason)),
-          ))
+        ? (onSent(), watched.promise)
         : { answer: "An answer.", steps: [], sawScreen: true },
   });
   main.command("Describe what is on my screen");
@@ -903,6 +901,14 @@ test("words typed while Claude still answers a watch join nothing before it", as
   main.command(typed);
   await until(() => main.claude.requests.length === 2);
   main.command("and who scored it?");
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.equal(main.claude.requests.length, 2);
+  assert.equal(main.claude.requests[1].options.signal.aborted, false);
+  watched.resolve({ answer: "A goal.", sawScreen: true });
+  await untilEnded(main, 2);
+  assert.match(lastEnd(main).text, /^A goal\./);
+  // The person has read it.
+  main.send("held", false, false);
   await until(() => main.claude.requests.length === 3);
   assert.equal(
     main.claude.requests.at(-1).input.objective,

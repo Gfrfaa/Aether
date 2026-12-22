@@ -106,6 +106,9 @@ test("a late typed command failure cannot stop its replacement", async (t) => {
   const command = loadCommand(t, Client);
   const first = command({}, "Describe this picture");
   await tick();
+  // A request typed meanwhile would wait its turn (QUEUE-1). This one replaces
+  // the first, which is stopped but still on its way.
+  command({}, "stop");
   const second = command({}, "Describe the other picture");
   await tick();
   assert.equal(attempts.length, 2);
@@ -117,6 +120,7 @@ test("a late typed command failure cannot stop its replacement", async (t) => {
   assert.deepEqual(errors, ["current"]);
 
   // OpenAI Realtime interrupts synchronously at the start of ask().
+  command({}, "stop");
   restartOnAsk = true;
   const third = command({}, "Describe the last picture");
   await tick();
@@ -159,16 +163,21 @@ test("only a held Enter waits and takeover prevents dispatch", async (t) => {
   // Only Linux shares one pointer with the person, so only there a moving
   // mouse takes over.
   const shared = process.platform === "linux";
+  // This client never answers, so each request is stopped before the next.
+  const stop = () => command({}, "stop");
+  stop();
   change = () => (x += 80);
   await command({}, "Describe the second picture");
   assert.deepEqual(checks, [false, true, false, shared]);
   assert.equal(attempts.length, shared ? 0 : 1);
   attempts.length = 0;
 
+  stop();
   change = () => (held = false);
   await command({}, "Describe the third picture");
   // A button submit may have no foreground window as the bar blurs.
   active = null;
+  stop();
   await command({}, "Describe the fourth picture");
   assert.deepEqual(checks, [false, true, false, shared, false, false]);
   assert.deepEqual(attempts, [

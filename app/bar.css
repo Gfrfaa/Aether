@@ -233,6 +233,9 @@
 .windows #prompt::placeholder {
   color: var(--color-text-2);
 }
+.windows[data-state="paused"] #prompt::placeholder {
+  color: inherit;
+}
 .windows #command :focus-visible {
   outline: 2px solid var(--color-iris);
   outline-offset: 3px;

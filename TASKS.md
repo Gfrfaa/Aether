@@ -164,6 +164,7 @@ In build order. O = Opus, S = Sonnet. Owner questions Q5 to Q24 are in docs/over
 - [ ] Laptop row 114: a real search with real Claude
 - [x] Keep going (D32; PRODUCT.md LEASE-8): on Windows a held key, typing or the bar makes Aether wait instead of ending the task, and a stuck key is ignored. Fakes only
 - [ ] Laptop row 118: waiting for your hands, with a real keyboard
+- [ ] Laptop row 119: Stop, a pause and the queue, with an empty desktop and two requests
 - [ ] Settings rows for `warmMinutes` and `lookAhead` (U1; drawn first)
 
 ## Watching for Claude (D25; PRODUCT.md WATCH-1 to WATCH-12, ROLE-9)

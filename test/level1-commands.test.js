@@ -95,6 +95,19 @@ test("stop and cancel are recognised, but never become a desktop step", () => {
     "please cancel that",
     "stop the task",
     "Cancel this task!",
+    "stop pls",
+    "plz stop",
+    "stop now",
+    "Stop it right now!",
+    "ok stop",
+    "wait, stop",
+    "no stop",
+    "stop typing",
+    "stopp",
+    "cancel this",
+    "can u stop",
+    "nvm",
+    "never mind",
   ])
     assert.deepEqual(stopCommand(text), { action: "stop" }, text);
   for (const text of [
@@ -103,6 +116,10 @@ test("stop and cancel are recognised, but never become a desktop step", () => {
     "stop and click",
     "cancel my subscription",
     "stopwatch",
+    "stop pls and open chrome",
+    "no don't stop",
+    "just cancel my subscription",
+    "stop the music now",
     "",
   ])
     assert.equal(stopCommand(text), undefined, text);

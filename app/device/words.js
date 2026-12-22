@@ -2,7 +2,7 @@
 // person's own sentences, matched whole, each to
 // one registry call. Pure: nothing here runs, opens or reads anything.
 
-const { spoken, withoutCommandPrefix } = require("../commands");
+const { asSaid, spoken } = require("../sort");
 const { fits } = require("../controls/device-change");
 
 // Settings Windows gives no supported way to change (Q7 default (a)): the
@@ -169,17 +169,6 @@ const refreshWords =
 // A saved network, by its name exactly as it was said or typed.
 const connectWords =
   /^connect to (?:the |my )?(?:wi-?fi|wireless)(?: network)? (.+)$/i;
-
-// The person's words with case kept, for a network's name.
-function asSaid(input) {
-  return withoutCommandPrefix(
-    input
-      .trim()
-      .replace(/[.!?]+$/, "")
-      .trim()
-      .replace(/\s+/g, " "),
-  ).replace(/,? please$/i, "");
-}
 
 // A Tier 1 change the person asked for in their own words, as a registry
 // call, or undefined. The whole sentence has to match (DEVICE-4).

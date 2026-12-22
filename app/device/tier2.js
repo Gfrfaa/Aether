@@ -9,7 +9,7 @@
 
 const { createHash, randomUUID } = require("node:crypto");
 const { registry: builtinRegistry } = require("../tools/registry");
-const { spoken, withoutCommandPrefix } = require("../commands");
+const { asSaid, spoken } = require("../sort");
 const { fits } = require("../controls/device-tier2");
 
 // How long a plan waits for its answer.
@@ -486,15 +486,6 @@ function createTier2({
 // The person's own words for a Tier 2 operation, whole sentences only.
 const notApp =
   /^(?:the |this |that |my |a |all |every)|^(?:window|windows|tab|tabs|it|everything|apps?)$/;
-function asSaid(input) {
-  return withoutCommandPrefix(
-    input
-      .trim()
-      .replace(/[.!?]+$/, "")
-      .trim()
-      .replace(/\s+/g, " "),
-  ).replace(/,? please$/i, "");
-}
 const appWords = [
   [/^(?:close|quit|exit) (.+)$/i, "apps.close"],
   [

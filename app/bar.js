@@ -93,7 +93,10 @@ function pillState() {
   // Review and recording have dedicated lifetimes and controls.
   if (mode === "waiting") return "awaitingApproval";
   if (mode === "recording") return "executing";
-  if (presentation) return presentation.state;
+  // A pause they have typed over is gone here before main knows it. Its news
+  // must not take the field away again.
+  if (presentation && (presentation.state !== "paused" || mode === "paused"))
+    return presentation.state;
   if (mode === "working") return "thinking";
   if (mode === "done") return "completed";
   if (mode === "idle" && $("sheet").dataset.kind === "notice") return "error";
@@ -342,6 +345,7 @@ function refresh() {
   const idle = windows
     ? state === "idle" ||
       state === "error" ||
+      state === "paused" ||
       (state === "completed" && !done) ||
       (replyOpen && state === "listening")
     : mode === "idle";
@@ -366,11 +370,23 @@ function refresh() {
   );
   panel.classList.toggle("listening", listening);
   panel.classList.toggle("heard", listening && !!said);
+  const back = input.hidden && idle;
   input.hidden = !idle;
+  // The field lost the keyboard when it went. What is typed next belongs in it.
+  if (
+    back &&
+    windows &&
+    document.hasFocus?.() &&
+    [null, document.body].includes(document.activeElement)
+  )
+    input.focus();
   input.placeholder = replyOpen
     ? tr("Ask a follow-up…")
     : hint ||
-      (windows && state === "error" && $("sheet").hidden && label) ||
+      (windows &&
+        ["error", "paused"].includes(state) &&
+        $("sheet").hidden &&
+        label) ||
       (windows ? tr("Ask Aether") : tr("Ask Aether…"));
   $("words").hidden = idle || (!windows && listening && !said);
   $("words").textContent = label;
@@ -407,7 +423,9 @@ function refresh() {
   $("auto").hidden = !autoView || watchingClaude(label);
   const open = !$("settings").hidden;
   $("gear").hidden =
-    !idle || !!prefs?.wayland || (windows && !open && hintShown());
+    !idle ||
+    !!prefs?.wayland ||
+    (windows && !open && (hintShown() || state === "paused"));
   $("gear").replaceChildren(draw(open ? "close" : "gear"));
   $("gear").title = tr(open ? "Close" : "Settings");
   $("gear").setAttribute("aria-label", $("gear").title);
@@ -1275,7 +1293,17 @@ panel.onmouseleave = () => {
   over = false;
   refresh();
 };
+// They ask for something else instead of carrying on. The microphone can still
+// be on after a pause.
+function leavePause() {
+  show("idle");
+  if (voice) {
+    reset();
+    sky.send("stop");
+  } else if (onWindows()) sky.send("next", "dismiss");
+}
 input.oninput = () => {
+  if (mode === "paused") leavePause();
   speaker.cancel();
   refresh();
   if (!prefs?.wayland && input.value.length === 1) sky.send("warm");
@@ -1497,7 +1525,8 @@ $("command").onsubmit = async (e) => {
     sky.send("command", input.value);
     input.value = "";
     refresh();
-  } else if (prefs?.wayland || prefs?.voice === false) return;
+  } else if (prefs?.wayland || prefs?.voice === false || mode === "paused")
+    return;
   else if (voice) sky.send("stop");
   else await beginVoice();
 };
@@ -1556,9 +1585,8 @@ function typeInstead(e) {
   if (e.metaKey || e.ctrlKey || e.altKey || [...e.key].length !== 1) return;
   if (e.key === " " && e.target.closest?.("button")) return;
   e.preventDefault();
-  if (paused) show("idle");
-  // After a pause the microphone can still be on.
-  if (!paused || voice) {
+  if (paused) leavePause();
+  else {
     reset();
     sky.send("stop");
   }

@@ -53,7 +53,7 @@ test("only the bar's typed command handler writes; heard words are told to type"
   const start = handler > 0 ? handler : fallback;
   assert.ok(start > 0, "the command handler");
   const typed = main.indexOf("noteCommand(input)", start);
-  const ends = main.indexOf("return run(input);", start);
+  const ends = main.indexOf("return ask(input);", start);
   assert.ok(typed > start && typed < ends, "typed words are matched");
   assert.match(main.slice(typed, typed + 200), /notesWired\(\)\.words\(/);
   // Every other call of words() is that one.

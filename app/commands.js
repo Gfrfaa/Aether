@@ -1,4 +1,5 @@
 const { shortcut, systemKeys } = require("./shortcuts");
+const { control, spoken, withoutCommandPrefix } = require("./sort");
 const {
   windowsApps,
   isWindowsApp,
@@ -151,41 +152,10 @@ function normalizeShortcut(value) {
     .join("+");
 }
 
-// Workflows also accept these prefixes but their values are case-sensitive.
-// The app's name before the rename to Aether (D23) still works.
-function withoutCommandPrefix(input) {
-  return input
-    .replace(/^(?:hey,?\s+)?(?:a?ether|sky\s*fall|open\s*sky),?\s+/i, "")
-    .replace(/^(?:please,?\s+)?(?:can|could)\s+you\s+/i, "")
-    .replace(/^please,?\s+/i, "");
-}
-function spoken(input) {
-  const text = input
-    .trim()
-    .toLowerCase()
-    .replace(/[.!?]+$/, "")
-    .trim()
-    .replace(/\s+/g, " ");
-  return withoutCommandPrefix(text).replace(/,? please$/, "");
-}
-const stopWords = new Set([
-  "stop",
-  "cancel",
-  "stop it",
-  "stop that",
-  "cancel it",
-  "cancel that",
-  "stop the task",
-  "cancel the task",
-  "stop this task",
-  "cancel this task",
-  "stop everything",
-]);
 // "Stop" and "cancel" end the current task. This only recognizes the words.
 // The caller stops, the same as the stop button. It is never a desktop step.
 function stopCommand(input) {
-  if (typeof input === "string" && stopWords.has(spoken(input)))
-    return { action: "stop" };
+  if (control(input)?.act === "stop") return { action: "stop" };
 }
 // "Tasks" opens the task list (Phase 7A). Handled here, never by a model,
 // and never a desktop step.
@@ -261,11 +231,12 @@ function local(input, platform = process.platform) {
   const text = spoken(input);
   // "Open up Safari", "launch the calculator app", "hey, start Roblox for me".
   const open =
-    /^(?:(?:hey|okay|ok),? )?(?:(?:can|could) you )?(open|launch|start|run|turn on|fire up|play) (?:up )?(?:(?:my|the) )?(.+?)(?: (app|folder|game))?(?:,? (?:for me|now))*$/.exec(
+    /^(?:(?:hey|okay|ok),? )?(?:(?:can|could) (?:you|u) )?(open|opne|opn|oepn|launch|start|run|turn on|fire up|play) (?:up )?(?:(?:my|the) )?(.+?)(?: (app|folder|game))?(?:,? (?:for me|now))*$/.exec(
       text,
     );
   if (open) {
-    const [, verb, words, kind] = open;
+    const [, said, words, kind] = open;
+    const verb = /^o[pen]{2,3}$/.test(said) ? "open" : said;
     const name = appName(words);
     const installed = platform === "win32" && isWindowsApp(name);
     if (

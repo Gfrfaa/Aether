@@ -3,7 +3,7 @@
 // the loader of test/task-wiring.test.js with a few more ways in: the app in
 // front, the bar's answers to capture requests, the app's quit handler and
 // the main process's own state. Nothing real is captured, opened, clicked or
-// typed, and no process is started.
+// typed, and no program is started (see `processes` below).
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const os = require("node:os");
@@ -11,6 +11,43 @@ const path = require("node:path");
 const { EventEmitter } = require("node:events");
 const { compileFunction } = require("node:vm");
 const { createRequire } = require("node:module");
+
+// openProgram() and app/windows-apps.js would start real programs on the
+// computer that runs the tests. Replaced before the app's files are loaded, so
+// they all get these. Only Node itself still runs (the tests' own MCP server).
+// A program that would have been opened goes on `opened`, like a folder.
+const processes = require("node:child_process");
+let programs = [];
+for (const name of ["spawn", "exec", "execFile", "fork"]) {
+  const real = processes[name];
+  processes[name] = (file, ...rest) => {
+    if (name !== "exec" && file === process.execPath)
+      return real(file, ...rest);
+    const opens = rest.some((value) => value?.detached === true);
+    if (opens) programs.push(file);
+    const error = opens ? null : Error("The tests start no program: " + file);
+    const child = Object.assign(new EventEmitter(), {
+      stdin: null,
+      stdout: null,
+      stderr: null,
+      kill: () => false,
+      unref() {},
+    });
+    const done = rest.at(-1);
+    process.nextTick(() => {
+      if (typeof done === "function") done(error ?? Error("Not started"));
+      else child.emit(error ? "error" : "spawn", error ?? undefined);
+    });
+    return child;
+  };
+}
+for (const name of ["spawnSync", "execSync", "execFileSync"]) {
+  const real = processes[name];
+  processes[name] = (file, ...rest) => {
+    if (file === process.execPath) return real(file, ...rest);
+    throw Error("The tests start no program: " + file);
+  };
+}
 
 // Options:
 //   platform  the system to pretend to be
@@ -153,7 +190,7 @@ function loadMain(
       retryDelay: 50,
     }),
   );
-  const opened = [];
+  const opened = (programs = []);
   const approvals = [];
   // Each review's step and its wait, when one was given (a device question).
   const reviews = [];
@@ -291,8 +328,12 @@ function loadMain(
   };
   // No test reads the real Start menu.
   const menuReads = [];
+  const windowsApps = require("../../app/windows-apps");
   stub("../../app/windows-apps", {
-    ...require("../../app/windows-apps"),
+    ...windowsApps,
+    // Also when a test loaded that file before this one.
+    openWindowsApp: (name) =>
+      windowsApps.openWindowsApp(name, { run: processes.spawn }),
     loadStartApps: async () => menuReads.push(platform),
   });
   stub("../../app/controls/platform", { platformAccess: () => helpers });
@@ -465,6 +506,7 @@ function loadMain(
       ' if (typeof captureTimeout !== "undefined") captureTimeout = ms; },' +
       " setConfig: (next) => (config = { ...config, ...next })," +
       " now: () => ({ busy, voice, executing, live })," +
+      " words: () => ({ request, typedRequest, spokenRequest, acted, runs })," +
       " holding: () => holding, setHolding: (value) => (holding = value)," +
       " aim: () => aim," +
       " setOverlay: (window) => (overlay = window)," +

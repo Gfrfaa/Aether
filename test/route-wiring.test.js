@@ -52,12 +52,23 @@ test("each request is counted on its rung, by name only", () => {
   assert.deepEqual(routing.counts.view().byRung, [0, 1, 1, 0, 0, 0, 1, 0]);
 });
 
-test("“pause” alone is the media key: a whole built-in command wins over a control word", () => {
+test("“pause” alone is the media key, unless their own task is at work", () => {
+  // It would wait in the queue while Aether goes on (QUEUE-1).
   const mine = task("t1", "Rename the photos");
-  const { routing, log } = fake({ current: mine, queue: [mine] });
-  assert.equal(routing.control("pause"), false);
+  const { routing, log, list } = fake({ current: mine, queue: [mine] });
+  assert.equal(routing.control("pause"), true);
   assert.equal(routing.control("pause the task"), true);
-  assert.deepEqual(log.pauses, ["t1"]);
+  assert.deepEqual(log.pauses, ["t1", "t1"]);
+  for (const current of [
+    null,
+    { ...mine, status: "PAUSED" },
+    { ...mine, done: true },
+    { ...mine, scheduled: 5 },
+  ]) {
+    list.current = current;
+    assert.equal(routing.control("pause"), false);
+  }
+  list.current = mine;
   // Resume, skip, slower and undo pass on as before.
   for (const text of ["carry on", "continue", "undo", "skip", "slow down"])
     assert.equal(routing.control(text), false, text);

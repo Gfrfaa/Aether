@@ -669,6 +669,9 @@ function withQueue(text) {
   if (!count || typeof text !== "string" || !text) return text;
   return text + " · " + tr("{count} queued", { count });
 }
+// Until when the next task in the queue leaves an answer or a problem on screen
+// (QUEUE-1). The bar says when the person closed an answer before that.
+let readUntil = 0;
 // Show how a request ended: “done”, “reply”, “paused”, “missed” or “notice”.
 // A notice is a problem unless `problem` is false (an update offer, a setting
 // explained): the interface state shows only a problem as an error.
@@ -676,6 +679,12 @@ function withQueue(text) {
 // a small line under a reply: what it is based on. It is said after the reply.
 function end(kind, data, { problem = true, spoken, note } = {}) {
   endingProblem = problem;
+  readUntil =
+    kind === "reply"
+      ? Date.now() + Math.min(30000, 4000 + 50 * String(data).length)
+      : kind === "notice"
+        ? Date.now() + 3000
+        : 0;
   ui("end", {
     kind,
     ...(kind === "notice" ? { notice: data } : { text: data }),
@@ -1488,10 +1497,7 @@ function deviceButton(handed) {
   if (!handed) return;
   if (busy || executing !== undefined || reviewing())
     return end("note", tr("Finish or stop the current task first."));
-  request = handed.words;
-  typedRequest = true;
-  spokenRequest = false;
-  void run(handed.words, { call: handed.call });
+  void ask(handed.words, { call: handed.call });
 }
 // Showing Aether how to do something (Phase 8A, PRODUCT.md LEARN-1 to
 // LEARN-9). Only the bar's typed command starts it; Stop, the emergency stop,
@@ -2962,6 +2968,14 @@ let holding = false;
 // When a window gets the keyboard back, the ring around its text box fades in
 // again. The first picture waits for that, or the next one looks different.
 let handedBack = -Infinity;
+// Windows can leave the bar the keyboard after all that, such as with no other
+// window open. Then the bar steps aside like for a picture, or Aether would wait
+// for ever for people to leave a bar they are not using.
+function stepAside() {
+  if (process.platform !== "win32" || !bar.isFocused()) return;
+  visibility.parked = true;
+  bar.hide();
+}
 const rested = () => delay(Math.max(0, handedBack + 250 - performance.now()));
 function handBack() {
   if (!holding) return;
@@ -2976,6 +2990,7 @@ function handBack() {
     keyboardRefused
   )
     holding = was;
+  else stepAside();
 }
 // People can click the bar between two spoken requests. Nothing is running then,
 // so it isn't a takeover. The bar keeps the keyboard until they speak again. If
@@ -2990,8 +3005,10 @@ function barTyped({ type }) {
 // `fromBar` is false for a task that began from the queue: the person didn't
 // just use the bar, so the keyboard is never taken from it (QUEUE-2).
 async function release({ fromBar: sent = true } = {}) {
+  const asked = epoch;
   await share();
-  if (!bar || bar.isDestroyed()) return;
+  // Stopped meanwhile: the bar and the keyboard stay as they are.
+  if (asked !== epoch || !bar || bar.isDestroyed()) return;
   if (!bar.isFocused()) {
     if (driver.gnome) await driver.release();
     return;
@@ -3019,6 +3036,7 @@ async function release({ fromBar: sent = true } = {}) {
   // it reached the person's window.
   if (forced === keyboardRefused)
     throw Error("Paused · Another action is pending.");
+  stepAside();
   return { forced, window };
 }
 // Giving the keyboard back from Aether's own bar to the window people came
@@ -4240,6 +4258,9 @@ async function runBatch(steps, localOnly, resolveStep, options = {}) {
     if (batchInput === input) batchInput = null;
     if (executing === token) executing = undefined;
     if (plan && planned === plan) planned = null;
+    // Stop told the bar while this still ran. After a normal batch the next
+    // message does.
+    if (token !== epoch) stateChanged();
   }
 }
 // The driver of the batch that holds the lease, for leaveBar().
@@ -5567,7 +5588,9 @@ ipcMain.on("hide", (event) => {
 });
 // What the page says keeps the bar open, and a click on the orb (app/orb.js).
 ipcMain.on("held", (event, held, live) => {
-  if (fromBar(event)) orb?.hold(held === true, live === true);
+  if (!fromBar(event)) return;
+  if (held !== true && shownResult?.kind === "reply") readUntil = 0;
+  orb?.hold(held === true, live === true);
 });
 ipcMain.on("open", (event) => {
   if (fromBar(event) && orb?.resting) open();
@@ -5889,7 +5912,10 @@ async function waylandCommand(event, input) {
 // something else or go back to the bar, Aether waits for their hands (D32).
 // `window` is the one that was given the keyboard. Without it, the first one
 // that shows up has to stay.
-async function waitKeys(lifted, { signal, window, place, ...options }) {
+// `anywhere` says that nothing here is for a window: only the keys have to be up.
+async function waitKeys(lifted, options) {
+  const { signal, window: given, place, anywhere, ...rest } = options;
+  let window = given;
   const origin = screen.getCursorScreenPoint();
   // Windows wouldn't take the keyboard from the bar. Then it is for the window
   // they opened the bar in, and for no other.
@@ -5907,7 +5933,7 @@ async function waitKeys(lifted, { signal, window, place, ...options }) {
     );
   };
   try {
-    await lifted({ ...options, signal, interrupted });
+    await lifted({ ...rest, signal, interrupted });
   } catch (error) {
     if (signal.aborted || bar?.isDestroyed()) throw error;
     waited = true;
@@ -5923,18 +5949,20 @@ async function waitKeys(lifted, { signal, window, place, ...options }) {
     }
     const now = await inFront(() => signal.throwIfAborted(), window);
     if (handsOn(true)) continue;
+    if (anywhere && !now) return;
     if (!now || (window ? now !== window : kept)) throw Error(targetChanged);
     if (waited) await place?.again();
     if (handsOn(true)) continue;
     return;
   }
 }
-// The shortcut that opens the bar. Pressed again it closes it, but not while a
+// The shortcut that opens the bar. A bar that shows a pause has the field again
+// for something new. Pressed again it closes the bar, but not while a
 // task works on Windows: closing is a Stop, and they only had a look (D32). The
 // keyboard goes back to their window and the bar stays, with Stop in reach.
 function toggleBar() {
   if (!barOpen() && setup?.pressed()) return;
-  if (!barOpen() || !bar.isFocused()) return void open();
+  if (!barOpen() || !bar.isFocused() || pauseShown()) return void open();
   if (process.platform === "win32" && busy && foregroundAtWork())
     return leaveBar();
   stop();
@@ -5949,7 +5977,8 @@ function leaveBar() {
   guard.hands();
   const back = (input) => letGo(bar, previous, input.focus);
   if (batchInput?.live()) back(batchInput);
-  else withKeyboard(back);
+  else if (withKeyboard(back) === keyboardRefused) return;
+  stepAside();
 }
 // "Read it back" (app/readback.js): the bar shows what was heard, the person
 // may fix it, and only a real Send from the bar goes on. The answer is used
@@ -6059,11 +6088,23 @@ ipcMain.on("command", (event, input) => {
     if (words) return proposeSchedule(words);
   }
   if (waylandOnly) return waylandCommand(event, input);
-  request = input;
+  return ask(input);
+});
+// The person's own typed request. When it leaves the task at work alone, such as
+// in the queue, that task keeps its own words: the new ones don't count for its
+// question about an address (ASK-13), and Try again doesn't repeat them. It also
+// stays the newest run, so it still waits for their hands (QUEUE-2).
+function ask(words, options) {
+  const front = foregroundAtWork() ? tasks.current : null;
+  const was = [request, typedRequest, spokenRequest, acted, runs];
+  request = words;
   typedRequest = true;
   spokenRequest = false;
-  return run(input);
-});
+  const asked = run(words, options);
+  if (front && tasks.current === front)
+    [request, typedRequest, spokenRequest, acted, runs] = was;
+  return asked;
+}
 function effortWords({ tier }) {
   if (provider() !== "claude")
     return void end(
@@ -6218,6 +6259,7 @@ ipcMain.on("next", (event, act) => {
   if (act === "update:restart") return updates.restart();
   if (act.startsWith("setup:")) return setup.open(act.slice(6));
   if (act === "listen") return ui("listen");
+  if (act === "dismiss") return endPause();
   if (act === "retry" || act === "carry") carryOn(act);
 });
 // Try again, or Carry on: the bar's buttons, and the task sheet's Resume
@@ -6436,7 +6478,9 @@ async function run(
   if (
     !queued &&
     !resumed &&
-    !live &&
+    // An AI client stays for a while after a request. Only one with the
+    // microphone open is a conversation.
+    !(live && voice) &&
     command === undefined &&
     busy &&
     foregroundAtWork()
@@ -6493,15 +6537,23 @@ async function run(
       window = (await release({ fromBar: !queued }))?.window;
     if (token !== epoch) return;
     // Keys must reach the window people came from, however they sent this.
-    if (enterHeld || (window && ["press", "type"].includes(step?.action))) {
+    const presses = ["press", "type"].includes(step?.action);
+    const { signal } = guard;
+    // The bar keeps the keyboard, so there is no window to wait for. Their Enter
+    // comes up first: a question may open next.
+    if (device && enterHeld)
+      await driver
+        .waitForEnterRelease({ signal, keys, interrupted: () => false })
+        .catch(() => {});
+    else if (enterHeld || (window && presses))
       await waitKeys(driver.waitForEnterRelease, {
-        signal: guard.signal,
+        signal,
         window,
         keys,
         place,
+        anywhere: !presses,
       });
-      if (token !== epoch) return;
-    }
+    if (token !== epoch) return;
     // A typed control map works on the display in front, like a model's
     // task, and its numbered choices stay there.
     if (step?.action === "numbers" && command === "show" && !voice) {
@@ -6835,7 +6887,8 @@ function queueBehind(input, join = null) {
   }
   quietly(() => marks().queued(task));
   if (join) routing.shown(join, input, null, task);
-  if (doingNow) status(doingNow);
+  // Even before the first step has said what it does: they see that it waits.
+  status(doingNow || tr("Thinking"));
   showTasks();
 }
 // Begins what may begin: background tasks up to the limit, and the next
@@ -6843,7 +6896,8 @@ function queueBehind(input, join = null) {
 // not paused: a paused task waits for the person).
 // A foreground task never begins while the bar or Settings has the keyboard:
 // the person may be typing, and beginning would take it from them (QUEUE-2).
-// It is tried again a moment later.
+// Nor while they may still be reading the last answer, which it would wipe. It is
+// tried again a moment later.
 let drainLater = null;
 function drain() {
   const ready = book(() => tasks.startable()) ?? [];
@@ -6852,7 +6906,7 @@ function drain() {
     else if (!busy && executing === undefined && !reviewing()) {
       const current = tasks.current;
       if (current && !current.done) continue;
-      if (ownFocused()) {
+      if (ownFocused() || Date.now() < readUntil) {
         drainLater ??= setTimeout(() => {
           drainLater = null;
           drain();
@@ -6883,6 +6937,11 @@ async function runBackground(task) {
       const finished = !task.done;
       if (finished) book(() => task.to(taskStates.COMPLETED, answer));
       work.done?.(finished, answer);
+      // They asked for it beside another task. The task list keeps it too.
+      if (finished && !work.done) {
+        if (foregroundAtWork()) ui("status", withQueue(answer));
+        else if (Date.now() >= readUntil) end("reply", answer);
+      }
     } catch {
       if (!task.done)
         book(() => task.to(taskStates.FAILED, "The task failed."));
@@ -7283,13 +7342,7 @@ function scheduleAction(act, id) {
     const name = now?.handoff?.procedure?.startsWith("workflow:")
       ? now.handoff.procedure.slice(9)
       : null;
-    if (name) {
-      const words = "run workflow " + name;
-      request = words;
-      typedRequest = true;
-      spokenRequest = false;
-      void run(words);
-    }
+    if (name) void ask("run workflow " + name);
   }
   showTasks();
 }

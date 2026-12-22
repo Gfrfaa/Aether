@@ -35,27 +35,48 @@ const contextKeys = new Set([
 const taskKeys = new Set(["id", "objective", "live", "own", "endedAt", "app"]);
 const minute = 60_000;
 
-const plain = (text) =>
-  String(text)
-    .toLowerCase()
-    .replaceAll("’", "'")
-    .replace(/\s+/gu, " ")
+// What people put round a request without meaning anything by it. The app's
+// name before the rename to Aether (D23) still works. Workflows also accept
+// these prefixes but their values are case-sensitive.
+function withoutCommandPrefix(input) {
+  return input
+    .replace(/^(?:hey,?\s+)?(?:a?ether|sky\s*fall|open\s*sky),?\s+/i, "")
+    .replace(/^(?:(?:please|pls|plz),?\s+)?(?:can|could)\s+(?:you|u)\s+/i, "")
+    .replace(/^(?:please|pls|plz),?\s+/i, "");
+}
+// The person's words without that, with case kept, for a name. spoken() is the
+// same in small letters, for comparing whole phrases.
+function asSaid(input) {
+  const text = input
     .trim()
     .replace(/[.!?。！？]+$/u, "")
     .trim()
-    .replace(/^(?:hey )?a?ether,? /u, "")
-    .replace(/^please,? /u, "")
-    .replace(/,? please$/u, "");
+    .replace(/\s+/g, " ");
+  return withoutCommandPrefix(text).replace(/,? (?:please|pls|plz)$/i, "");
+}
+const spoken = (input) => asSaid(input.toLowerCase());
 
 // Whole phrases only, as for every built-in command. None of them approves.
 const controlWords = {
   stop: [
     "stop",
+    "stopp",
+    "stop stop",
     "cancel",
     "stop it",
     "stop that",
+    "stop this",
     "cancel it",
     "cancel that",
+    "cancel this",
+    "stop the task",
+    "cancel the task",
+    "stop this task",
+    "cancel this task",
+    "stop everything",
+    "stop typing",
+    "abort",
+    "nvm",
     "never mind",
     "nevermind",
     "forget it",
@@ -76,16 +97,23 @@ const controlWords = {
 const controlMap = new Map();
 for (const [act, list] of Object.entries(controlWords))
   for (const words of list) controlMap.set(words, act);
+// “Ok stop”, “wait, stop” and “stop now” are the bare word. In the queue such a
+// phrase would wait while Aether types on (QUEUE-1).
+const before = /^(?:(?:hey|oh|ok|okay|no|wait|just),? )+(?=\S)/u;
+const after = /(?:,? (?:now|right now|already|bro))+$/u;
 function control(text) {
   if (typeof text !== "string") return null;
-  const act = controlMap.get(plain(text));
+  const said = spoken(text.replaceAll("’", "'"));
+  const act =
+    controlMap.get(said) ??
+    controlMap.get(spoken(said.replace(before, "").replace(after, "")));
   return act ? { act } : null;
 }
 
 // "new task" on its own switches the last join back to a task of its own.
 const separateWords = new Set(["new task", "a new task"]);
 const separate = (text) =>
-  typeof text === "string" && separateWords.has(plain(text));
+  typeof text === "string" && separateWords.has(spoken(text));
 const newTaskBefore = /^\s*new task\s*[:：,，]\s*/iu;
 
 // An instruction that ends open: a trailing "and", "and then", ", then",
@@ -282,6 +310,9 @@ module.exports = {
   kinds,
   joins,
   control,
+  asSaid,
+  spoken,
+  withoutCommandPrefix,
   open,
   separate,
   candidates,

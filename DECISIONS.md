@@ -417,4 +417,6 @@ Every command on the owner’s laptop ended with “Paused. You took over.” Wi
 
 **Not changed.** Approvals, the 24 second limit on a question, Linux, macOS and the command line. A click that changes nothing Aether can see still ends in “Did that work?” (D5), with or without a key press.
 
+**After the first playtest.** A question or change for the device leaves the keyboard in the bar, and the wait after Enter then waited for the bar itself: “close calculator” or “battery” sent with Enter never ended. Such a request now waits only until Enter is up. Where Windows leaves the bar the keyboard after any other request, such as with no other window open, the bar steps aside until the task ends. A typed request while Claude works waits in the queue as QUEUE-1 always said; before, it ended the first one. A paused bar keeps its field on Windows, so a new request can always be typed.
+
 **Not proved.** Everything was tried with fake drivers. Why the key was down is unknown; the owner’s keyboard, a game and a controller are LAPTOP row 118.

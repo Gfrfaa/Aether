@@ -78,6 +78,9 @@ function loadBar(options = {}) {
   const sandbox = {
     document: {
       documentElement: { lang: "en" },
+      body: null,
+      activeElement: null,
+      hasFocus: () => options.focused === true,
       getElementById: get,
       querySelector: () => null,
       createElement: (tag) => options.createElement?.(tag) ?? element(tag),
@@ -580,6 +583,62 @@ test("the bar takes a new request after someone took over", async () => {
   heard.key({ key: "h", target: {}, preventDefault() {} });
   assert.equal(heard.get("prompt").value, "h");
   assert.deepEqual(heard.sent, [["stop"]]);
+});
+
+test("on Windows a paused bar keeps its field, and takes whatever is put in it", async () => {
+  const news = {
+    state: "paused",
+    text: "Paused. You took over.",
+    progress: null,
+    canStop: false,
+    heard: false,
+    recovery: [],
+  };
+  const pause = async () => {
+    const bar = loadBar({ windows: true, focused: true });
+    await bar.ui("busy", true);
+    assert.equal(bar.get("prompt").hidden, true);
+    await bar.ui("end", { kind: "paused", text: news.text });
+    await bar.ui("busy", false);
+    bar.state(news);
+    return bar;
+  };
+  const bar = await pause();
+  assert.equal(bar.get("prompt").hidden, false);
+  assert.equal(bar.get("prompt").placeholder, "Paused. You took over.");
+  assert.equal(bar.focused(), bar.get("prompt"), "the next letter goes there");
+  for (const id of ["carry", "stop"]) assert.equal(bar.get(id).hidden, false);
+  for (const id of ["words", "gear"]) assert.equal(bar.get(id).hidden, true);
+  // An empty Enter neither carries on nor opens the microphone.
+  await bar.submit();
+  assert.deepEqual(bar.sent, []);
+  // Pasted words, which come with no letter key.
+  bar.get("prompt").value = "close calculator";
+  bar.get("prompt").oninput();
+  assert.deepEqual(bar.sent, [["next", "dismiss"]]);
+  // What main says before it knows doesn't take them away.
+  bar.state(news);
+  assert.equal(bar.get("prompt").hidden, false);
+  assert.equal(bar.get("carry").hidden, true);
+  await bar.submit();
+  assert.deepEqual(bar.sent.at(-1), ["command", "close calculator"]);
+  // The same with the first letter of a key.
+  const typed = await pause();
+  typed.key({ key: "h", target: {}, preventDefault() {} });
+  typed.state(news);
+  assert.equal(typed.get("prompt").hidden, false);
+  assert.equal(typed.get("prompt").value, "h");
+});
+
+test("the field has the keyboard again after an answer, if the bar still has it", async () => {
+  for (const focused of [true, false]) {
+    const bar = loadBar({ windows: true, focused });
+    await bar.ui("busy", true);
+    await bar.ui("end", { kind: "reply", text: "64% charged." });
+    await bar.ui("busy", false);
+    assert.equal(bar.get("prompt").hidden, false);
+    assert.equal(bar.focused() === bar.get("prompt"), focused);
+  }
 });
 
 // A screen of `width` × `height`, and every frame the bar draws from it.
