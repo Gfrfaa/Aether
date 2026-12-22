@@ -1550,9 +1550,16 @@ function openForm(text, secret) {
 // The new paths against real controls. Only counts, kinds and yes or no are
 // printed, never a value. Where the runner's desktop won't put the form in
 // front, the test says so and is skipped. It never passes without checking.
+// It opens a real window with a text box, which gets in the way of whoever is
+// using this computer. The Windows CI job runs it; here it needs a yes.
+const noWindow =
+  process.platform !== "win32" ||
+  (!process.env.CI && !process.env.AETHER_OPEN_WINDOWS
+    ? "opens a window; set AETHER_OPEN_WINDOWS=1 to run it here"
+    : false);
 test(
   "Windows reads a real synthetic form: its kinds, a text box's value, a password box",
-  { skip: process.platform !== "win32", timeout: 180_000 },
+  { skip: noWindow, timeout: 180_000 },
   async (t) => {
     const text = "Synthetic field text 4096";
     const secret = "synthetic-placeholder-0000";

@@ -85,9 +85,16 @@ function kindOf(line) {
   return line.event;
 }
 
+// It opens a real window with a text box, which gets in the way of whoever is
+// using this computer. The Windows CI job runs it; here it needs a yes.
+const noWindow =
+  process.platform !== "win32" ||
+  (!process.env.CI && !process.env.AETHER_OPEN_WINDOWS
+    ? "opens a window; set AETHER_OPEN_WINDOWS=1 to run it here"
+    : false);
 test(
   "Windows: the real recording helper watches a form and says only what kind of control was used",
-  { skip: process.platform !== "win32", timeout: 180_000 },
+  { skip: noWindow, timeout: 180_000 },
   async () => {
     const { SystemRoot = "C:\\Windows" } = process.env;
     const shell = path.join(
