@@ -132,7 +132,8 @@ class ClaudeClient {
     this.rate = 16000;
     this.speech = new Speech(
       () => {
-        this.interrupt();
+        // Speech starting is a wake (D18): its request may use the spare.
+        this.interrupt({ next: true });
         this.status("Listening…");
       },
       (audio, pending) => this.ask(null, audio, pending),
@@ -624,11 +625,13 @@ class ClaudeClient {
       return "";
     }
   }
-  interrupt() {
+  // Stop and takeover, which end the waiting spare too, unless the caller
+  // says a new request is next: that one keeps the spare to use it.
+  interrupt({ next = false } = {}) {
     this.turn++;
     this.round?.abort();
     this.speech.reset();
-    this.claude.cancel();
+    this.claude.cancel({ keepSpare: next === true });
     this.cancel?.();
   }
   close() {

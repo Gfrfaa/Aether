@@ -3,8 +3,9 @@ const path = require("node:path");
 const { writeAtomic } = require("../atomic-file");
 
 // The record that lets Aether send Claude a picture of the screen. Only the
-// owner's run of scripts/claude-probe.js writes it, after Claude has named a
-// picture's colours right. The app only reads it, and any doubt means no.
+// owner's run of scripts/claude-probe.js, or of scripts/sight-check.js, which
+// starts with the same probe, writes it, after Claude has named a picture's
+// colours right. The app only reads it, and any doubt means no.
 const proofFile = "claude-image.json";
 const maxBytes = 1024;
 const keys = ["at", "claudeVersion", "imageSeen", "version"];

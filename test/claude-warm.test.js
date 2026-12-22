@@ -12,6 +12,7 @@ const {
   claudeArgs,
   defaultWarmMs,
 } = require("../app/intelligence/claude-code");
+const { ClaudeClient } = require("../app/intelligence/claude-client");
 const { errors, ProviderError } = require("../app/intelligence/provider");
 const { Perf } = require("../app/perf");
 
@@ -511,4 +512,200 @@ test("an unknown tier from a caller names no model; the environment never carrie
   assert.ok(
     !Object.keys(io.options.env).some((k) => k.startsWith("ANTHROPIC")),
   );
+});
+
+// A follow-up request (ClaudeClient.interrupt({ next: true })) ends the old
+// round and keeps the spare. With no argument it is Stop, and ends both.
+function clientFor(claude, overrides = {}) {
+  const log = { acted: [], done: [], errors: [], statuses: [] };
+  const client = new ClaudeClient(
+    null,
+    {
+      claude,
+      provider: "claude",
+      language: "en",
+      arm() {},
+      cancel() {},
+      prepare() {},
+      brainTier: "fast",
+      lookAhead: false,
+      status: (text) => log.statuses.push(text),
+      act: async (steps) => (log.acted.push(steps), ""),
+      done: (text) => log.done.push(text),
+      error: (text) => log.errors.push(text),
+      ...overrides,
+    },
+    async () => {
+      throw Error("no network in tests");
+    },
+  );
+  return { client, log };
+}
+// Answers nothing until its test says so: the round in flight.
+const silent = (io) => io.send(init);
+
+test("a follow-up request ends the old round and is served by the waiting spare", async () => {
+  const { claude, fake } = provider({
+    behave: (io) =>
+      fake.calls.indexOf(io) === 0 ? silent(io) : streamClaude(io),
+  });
+  const { client, log } = clientFor(claude);
+  const old = client.ask("Old request");
+  await wait(10);
+  assert.equal(fake.calls.length, 1);
+  await claude.warm({ tier: "fast" });
+  await tick();
+  assert.equal(fake.calls.length, 2);
+  client.interrupt({ next: true });
+  const [first, spare] = fake.calls;
+  assert.ok(first.kills.length > 0, "the old round ended in the same call");
+  assert.equal(spare.kills.length, 0, "the spare was kept");
+  assert.equal(claude.warmReady, true);
+  const next = client.ask("New request");
+  // The old process speaks late, with an answer and a step.
+  first.child.stdout.write(
+    JSON.stringify({
+      ...reply("Old answer"),
+      structured_output: {
+        answer: "Old answer",
+        steps: [{ action: "open", text: "calculator", effect: "none" }],
+      },
+    }) + "\n",
+  );
+  await Promise.all([old, next]);
+  assert.equal(fake.calls.length, 2, "no third process");
+  assert.match(sentText(spare), /New request/);
+  assert.doesNotMatch(spare.input, /Old request/);
+  assert.equal(spare.writes, 1);
+  assert.deepEqual(log.acted, []);
+  assert.deepEqual(log.errors, []);
+  assert.equal(log.done.length, 1);
+  assert.match(log.done[0], /New request/);
+  assert.doesNotMatch(log.done[0], /Old/);
+  assert.ok(!log.statuses.some((text) => /Old answer/.test(text)));
+  await wait(5);
+  assert.equal(claude.children.size, 0, "both processes have exited");
+  claude.close();
+});
+
+test("Stop, takeover and closing the client still end the round and the spare", async () => {
+  const ends = {
+    interrupt: (client) => client.interrupt(),
+    notNext: (client) => client.interrupt({ next: "yes" }),
+    close: (client) => client.close(),
+    fail: (client) => client.fail("It failed."),
+  };
+  for (const [name, end] of Object.entries(ends)) {
+    const { claude, fake } = provider({ behave: silent });
+    const { client, log } = clientFor(claude);
+    const asked = client.ask("Old request");
+    await wait(10);
+    await claude.warm({ tier: "fast" });
+    await tick();
+    assert.equal(fake.calls.length, 2, name);
+    end(client);
+    for (const io of fake.calls) assert.ok(io.kills.length > 0, name);
+    assert.equal(claude.warmReady, false, name);
+    await asked;
+    assert.deepEqual(log.done, [], name);
+    claude.close();
+  }
+});
+
+test("speech starting ends the old round and keeps the spare it is about to use", async () => {
+  const { claude, fake } = provider({ behave: silent });
+  const { client } = clientFor(claude);
+  const asked = client.ask("Old request");
+  await wait(10);
+  await claude.warm({ tier: "fast" });
+  await tick();
+  client.speech.start();
+  assert.ok(fake.calls[0].kills.length > 0);
+  assert.equal(fake.calls[1].kills.length, 0);
+  assert.equal(claude.warmReady, true);
+  await asked;
+  claude.close();
+});
+
+// A sign-in check that waits until its test lets it go.
+function gated() {
+  const gate = Promise.withResolvers();
+  return {
+    release: gate.resolve,
+    ...provider({
+      exec: async (file, args) => {
+        await gate.promise;
+        return args[0] === "--version"
+          ? { code: 0, stdout: "2.1.353\n" }
+          : { code: 0, stdout: '{"authMethod":"claude.ai"}' };
+      },
+    }),
+  };
+}
+
+test("a spare still being started survives a follow-up, which then uses it", async () => {
+  const { claude, fake, release } = gated();
+  const { client, log } = clientFor(claude);
+  const warming = claude.warm({ tier: "fast" });
+  client.interrupt({ next: true });
+  const asked = client.ask("New request");
+  release();
+  assert.equal(await warming, true);
+  await asked;
+  assert.equal(fake.calls.length, 1, "the request used the spare");
+  assert.match(sentText(fake.calls[0]), /New request/);
+  assert.equal(log.done.length, 1);
+  await wait(5);
+  assert.equal(claude.children.size, 0, "nothing is left running");
+  claude.close();
+});
+
+test("a spare still being started never starts after Stop, Gaming mode or Disconnect", async () => {
+  for (const [name, end] of Object.entries({
+    stop: (claude) => claude.cancel(),
+    stopAfterFollowUp: (claude) => {
+      claude.cancel({ keepSpare: true });
+      claude.cancel();
+    },
+    gamingOrLowResource: (claude) => claude.dropSpare(),
+    disconnect: (claude) => {
+      claude.disconnect();
+      claude.connect();
+    },
+  })) {
+    const { claude, fake, release } = gated();
+    const warming = claude.warm({ tier: "fast" });
+    end(claude);
+    release();
+    assert.equal(await warming, false, name);
+    await wait(5);
+    assert.equal(fake.calls.length, 0, name);
+  }
+});
+
+test("an old spare that times out doesn't take the one being started with it", async () => {
+  const { claude, fake } = provider({ warmMs: 30 });
+  assert.equal(await claude.warm({ tier: "fast" }), true);
+  const { exec } = claude;
+  claude.exec = async (...args) => {
+    await wait(40); // Past the old spare's time.
+    return exec(...args);
+  };
+  claude.forget();
+  assert.equal(await claude.warm({ tier: "standard" }), true);
+  assert.equal(fake.calls.length, 2);
+  assert.ok(fake.calls[0].kills.length > 0, "the old one still ended");
+  assert.equal(claude.warmReady, true);
+  claude.close();
+});
+
+test("a request still waiting for its sign-in check never starts after a follow-up", async () => {
+  const { claude, fake, release } = gated();
+  // No signal of its own: only the generation counter can end it.
+  const old = claude.request({ objective: "Old request" }, { tier: "fast" });
+  claude.cancel({ keepSpare: true });
+  release();
+  await assert.rejects(old, (e) => e.code === errors.cancelled);
+  await wait(5);
+  assert.equal(fake.calls.length, 0);
 });

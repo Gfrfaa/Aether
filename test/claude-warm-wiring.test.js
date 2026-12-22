@@ -4,7 +4,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
-const { loadMain, desk } = require("./fixtures/main-harness");
+const { loadMain, desk, until } = require("./fixtures/main-harness");
 
 const source = fs.readFileSync(path.join(__dirname, "../app/main.js"), "utf8");
 
@@ -97,6 +97,100 @@ test("the emergency stop ends the spare through cancel()", async (t) => {
   const before = main.claude.cancels;
   main.hooks.emergencyStop();
   assert.ok(main.claude.cancels > before);
+});
+
+// Every claude.cancel() main.js and the client make, in order: true for one
+// that keeps the waiting spare, false for one that ends it too.
+function keeps(main) {
+  const list = [];
+  main.claude.instance.cancel = (options) =>
+    list.push(options?.keepSpare === true);
+  return list;
+}
+
+test("a follow-up request keeps the spare; Stop, the emergency stop, hiding the bar and Disconnect end it", async (t) => {
+  for (const [name, end] of Object.entries({
+    stop: (main) => main.send("stop"),
+    typedStop: (main) => main.command("stop"),
+    emergency: (main) => main.hooks.emergencyStop(),
+    hide: (main) => main.send("hide"),
+    disconnect: (main) => main.invoke("disconnectClaude"),
+  })) {
+    const pending = Promise.withResolvers();
+    const main = loadMain(t, {
+      platform: "win32",
+      driver: desk(),
+      request: (input, options, count) =>
+        count === 1
+          ? { answer: "A page.", steps: [], sawScreen: false }
+          : pending.promise,
+    });
+    main.inside.setConfig({ provider: "claude" });
+    const kept = keeps(main);
+    await main.command("Describe what is on my screen");
+    const asked = main.command("Describe it in one word");
+    await until(() => main.claude.requests.length === 2);
+    assert.deepEqual(kept.slice(), [true], name + ": the follow-up kept it");
+    assert.equal(main.claude.drops.length, 0, name);
+    await end(main);
+    assert.ok(kept.slice(1).includes(false), name + ": ended");
+    pending.resolve({ answer: "Late", steps: [], sawScreen: false });
+    await asked;
+  }
+  // The harness never registers Escape: its handler is the person's Stop,
+  // the first press and the second.
+  assert.match(
+    source,
+    /register\("Escape", \(\) => \{[^}]*personStop\(\);[^}]*\} else \{\s*personStop\(\);/,
+  );
+});
+
+test("taking over while Claude thinks ends the spare too", async (t) => {
+  let typing = false;
+  const pending = Promise.withResolvers();
+  const main = loadMain(t, {
+    platform: "win32",
+    driver: desk({ typing: () => typing }),
+    request: () => pending.promise,
+  });
+  main.inside.setConfig({ provider: "claude" });
+  const kept = keeps(main);
+  const asked = main.command("Describe what is on my screen");
+  await until(() => main.claude.requests.length === 1);
+  typing = true;
+  await until(() => kept.length > 0);
+  assert.deepEqual(kept, [false]);
+  pending.resolve({ answer: "Late", steps: [], sawScreen: false });
+  await asked;
+});
+
+test("taking over while Aether looks for something to point at ends the spare and the request", async (t) => {
+  let typing = false;
+  const looking = Promise.withResolvers();
+  const main = loadMain(t, {
+    platform: "win32",
+    driver: desk({ typing: () => typing }),
+    access: {
+      run: () => looking.promise,
+      warm() {},
+      close() {},
+      dispose() {},
+    },
+  });
+  main.inside.setConfig({ provider: "claude" });
+  const kept = keeps(main);
+  const said = (text) => JSON.stringify(main.sent).includes(text);
+  // Pointing works before any Claude client exists.
+  const asked = main.command("Point to the Save button");
+  await until(() => said("Looking at your screen"));
+  assert.deepEqual(kept, []);
+  typing = true;
+  await until(() => said("You took over"));
+  assert.deepEqual(kept, [false]);
+  // What it was looking for arrives late: nothing goes to Claude.
+  looking.resolve(null);
+  await asked;
+  assert.equal(main.claude.requests.length, 0);
 });
 
 test("speech starting, a crash and an exit are wired to the spare", () => {

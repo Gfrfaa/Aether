@@ -3078,7 +3078,12 @@ function arm() {
       if (id !== monitor) return;
       if (bar.isDestroyed()) return disarm();
       if ((!ownPointer && moved(current)) || driver.typing() || ownFocused()) {
-        live?.interrupt();
+        if (live) live.interrupt();
+        else {
+          // Pointing runs before any client: end it, and a waiting spare.
+          cancel();
+          claude.cancel();
+        }
         finish(tr("Paused. You took over."), "paused");
       }
     },
@@ -5651,7 +5656,7 @@ async function run(
     if (device) return void alongside(input, device);
     return void queueBehind(input, routing.joins.has(join?.kind) && join);
   }
-  if (live) live.interrupt();
+  if (live) live.interrupt({ next: true });
   else cancel();
   // A queued task waits for the person before it takes the lease.
   queuedRun = queued ? runId : undefined;

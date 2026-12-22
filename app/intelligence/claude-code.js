@@ -1692,6 +1692,10 @@ class ClaudeCode {
     // Raised by every cancel and every new request, so a request still
     // waiting for its sign-in check never starts after Stop.
     this.generation = 0;
+    // Raised each time Aether ends the spare, so one still being started then
+    // never starts. A new request doesn't raise it: it may use that spare.
+    // Nor does an old spare's time-out: that ends only the old one.
+    this.drops = 0;
     claudeArgs({ maxTurns }); // A bad turn limit fails here, not later.
     this.id = "claude-code";
     // It can ask the planner and checker roles (Phase 7C, app/roles.js).
@@ -1989,11 +1993,11 @@ class ClaudeCode {
     this.checked = null;
   }
   // Ends the round in flight and the spare: the emergency stop, Esc and
-  // Stop.
-  cancel() {
+  // Stop. Only a new request keeps the spare, which has been sent nothing.
+  cancel({ keepSpare = false } = {}) {
     this.generation++;
     this.cancelRound();
-    this.dropSpare();
+    if (keepSpare !== true) this.dropSpare();
   }
   cancelRound() {
     const round = this.round;
@@ -2031,9 +2035,9 @@ class ClaudeCode {
     };
     if (ready()) return true;
     if (this.warming) return this.warming;
-    const ticket = this.generation;
+    const ticket = this.drops;
     const stale = () =>
-      ticket !== this.generation ||
+      ticket !== this.drops ||
       signal?.aborted ||
       this.disconnected ||
       this.warmOff;
@@ -2048,7 +2052,7 @@ class ClaudeCode {
       if (ready()) return true;
       const found = this.find({ env: this.env });
       if (!found.file) return false;
-      this.dropSpare();
+      this.endSpare();
       if (!this.swept) {
         this.swept = true;
         sweepStale(this.tmpRoot, this.now());
@@ -2079,7 +2083,7 @@ class ClaudeCode {
   // Ended after warmMs unused, counted from the last wake.
   armSpare() {
     clearTimeout(this.spareTimer);
-    this.spareTimer = setTimeout(() => this.dropSpare(), this.warmMs);
+    this.spareTimer = setTimeout(() => this.endSpare(), this.warmMs);
     this.spareTimer.unref?.();
   }
   takeSpare(key) {
@@ -2090,9 +2094,14 @@ class ClaudeCode {
     this.spareTimer = null;
     return spare.round;
   }
-  // Stop, the emergency stop, quit, Gaming mode, lowResource, disconnect
-  // and the time-out all end it here, at once.
+  // Stop, the emergency stop, quit, Gaming mode, lowResource and disconnect
+  // all end it here, at once, and one still being started with it.
   dropSpare() {
+    this.drops++;
+    this.endSpare();
+  }
+  // Only the spare that waits now: its time-out, or a newer one replaces it.
+  endSpare() {
     const spare = this.spare;
     this.spare = null;
     clearTimeout(this.spareTimer);
