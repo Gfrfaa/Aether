@@ -72,6 +72,9 @@ const keys = {
 [29, 18, 19, 20, 21, 23, 22, 26, 28, 25].forEach(
   (code, i) => (keys[i] = [code, 48 + i]),
 );
+[122, 120, 99, 118, 96, 97, 98, 100, 101, 109, 103, 111].forEach(
+  (code, i) => (keys["f" + (i + 1)] = [code, 112 + i]),
+);
 
 function quartz() {
   const lib = ffi.load(
@@ -210,6 +213,11 @@ function windows() {
   );
   const show = lib.func("int ShowWindowAsync(void *, int)");
   const messageOf = lib.func("uint32_t RegisterWindowMessageW(str16)");
+  const threadInfo = lib.func("int GetGUIThreadInfo(uint32_t, void *)");
+  const classAt = lib.func("int GetClassNameW(uintptr_t, void *, int)");
+  const post = lib.func(
+    "int PostMessageW(uintptr_t, uint32_t, uintptr_t, intptr_t)",
+  );
   const styleOf = lib.func("intptr_t GetWindowLongPtrW(void *, int)");
   const setStyle = lib.func(
     "intptr_t SetWindowLongPtrW(void *, int, intptr_t)",
@@ -237,6 +245,21 @@ function windows() {
     const id = code + (unicode ? "u" : "");
     if (down) pressed.set(id, [code, unicode]);
     else pressed.delete(id);
+  }
+  // The text box that has the keyboard in the app in front, when it is one of
+  // Windows' own, as in Notepad: its handle, and whether it is the newer kind.
+  // Otherwise null.
+  function editBox() {
+    const info = Buffer.alloc(72); // GUITHREADINFO
+    info.writeUInt32LE(72);
+    if (!threadInfo(0, info)) return null; // 0: the thread in front.
+    const box = info.readBigUInt64LE(16);
+    const name = Buffer.alloc(64);
+    const length = box && classAt(box, name, 32);
+    const kind = /^(?:Edit|(RichEdit)\w*)$/i.exec(
+      name.toString("utf16le", 0, length ? length * 2 : 0),
+    );
+    return kind && { box, rich: !!kind[1] };
   }
   // Physical coordinates in the virtual desktop, including negative origins.
   function boundsOf(window) {
@@ -383,7 +406,31 @@ function windows() {
     },
     scroll: (dy) => mouse(2048, 0, 0, -dy >>> 0, 0),
     key: (code, down) => key(code, down),
+    // Windows keeps one place for a character that comes without a key, and the
+    // new Notepad looks there late when the PC is busy: “one two three” arrived
+    // as “nne two three”. It looks at Shift late too, so real keys are no better,
+    // and it drops a line break. So Windows' own text boxes get each character as
+    // a message of its own, which can't be mixed up.
     type(value) {
+      const found = editBox();
+      if (found) {
+        for (let i = 0; i < value.length; i++) {
+          const line = value[i] === "\n";
+          // WM_CHAR. The newer kind makes a line of the Return key instead:
+          // WM_KEYDOWN and WM_KEYUP.
+          const messages =
+            line && found.rich
+              ? [
+                  [0x100, 13, 0x1c0001],
+                  [0x101, 13, 0xc01c0001],
+                ]
+              : [[0x102, line ? 13 : value.charCodeAt(i), 1]];
+          for (const message of messages)
+            if (!post(found.box, ...message))
+              throw Error("Windows blocked input to this window.");
+        }
+        return;
+      }
       for (let i = 0; i < value.length; i++)
         for (const down of [true, false]) key(value.charCodeAt(i), down, true);
     },

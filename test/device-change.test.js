@@ -137,7 +137,7 @@ test("the change script is constant, checks requests itself and uses supported i
   // Elevated: change nothing (08-plan S6).
   assert.match(
     script,
-    /if \(Test-Elevated\) \{ \$answer\.state = 'elevated'; return \$answer \}/,
+    /if \(Test-Elevated\) \{ \$answer\.state = Get-ElevatedState; return \$answer \}/,
   );
   for (const used of [
     "IAudioEndpointVolume",
@@ -341,7 +341,7 @@ test("the script's own request check holds exactly the fixed kinds (DEVICE-8)", 
 test("the script reads before, skips a value already as asked and reads back after (DEVICE-10)", () => {
   const body = script.slice(script.indexOf("function Invoke-Change"));
   const order = [
-    "if (Test-Elevated) { $answer.state = 'elevated'; return $answer }",
+    "if (Test-Elevated) { $answer.state = Get-ElevatedState; return $answer }",
     "$answer.before = Read-Value $kind",
     "if (Test-Same $kind $answer.before $value) { $answer.after = $answer.before; $answer.state = 'same'; return $answer }",
     "if (!(Test-Listed $kind $value)) { $answer.state = 'unlisted'; return $answer }",

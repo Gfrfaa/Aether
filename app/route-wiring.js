@@ -82,7 +82,13 @@ function createRouting(deps) {
       answers,
       floor,
     });
-    return sorting.sort({ text: input, source: "typed" }, context);
+    const sorted = sorting.sort({ text: input, source: "typed" }, context);
+    // The words that task was joined to come along, up to five requests in all:
+    // the first and the newest.
+    const was = joined.get(list.find((task) => task?.id === sorted.task));
+    return was && sorting.joins.has(sorted.kind)
+      ? { ...sorted, before: sorting.chain(was) }
+      : sorted;
   }
 
   // Which task a request joined: shown on the pill while it is in front.
@@ -101,6 +107,9 @@ function createRouting(deps) {
       );
   }
   const joinOf = (task) => (task && !task.done ? joined.get(task) : undefined);
+  // The same for a task that ended or waits for Carry on: carried on, it is the
+  // same request, so what it joined comes along.
+  const carried = (task) => (task && joined.get(task)) || null;
   function label(text) {
     const join = joinOf(tasks().current);
     if (!join || typeof text !== "string" || !text) return text;
@@ -140,8 +149,9 @@ function createRouting(deps) {
   // Resume, skip, slower and undo pass on as before: carrying on stays with
   // Carry on (CHECKPOINT-1). A whole built-in command ("pause" is the media
   // key) wins, but not while their own task works: it would wait in the queue
-  // while Aether goes on. None of them approves anything.
-  function control(text) {
+  // while Aether goes on. None of them approves anything. `first` runs before
+  // the note that there is nothing to pause: a spoken one ends its session.
+  function control(text, first) {
     const word = sorting.control(text);
     if (word?.act !== "pause") return false;
     const task = tasks().current;
@@ -149,7 +159,10 @@ function createRouting(deps) {
     if (!(mine && task.status !== "PAUSED") && recognize.peek(text))
       return false;
     if (mine) pause(task.id);
-    else end("note", tr("Nothing of yours is running."));
+    else {
+      first?.();
+      end("note", tr("Nothing of yours is running."));
+    }
     return true;
   }
 
@@ -166,6 +179,7 @@ function createRouting(deps) {
     sortWords,
     shown,
     joinOf,
+    carried,
     label,
     separate,
     control,

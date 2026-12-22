@@ -49,6 +49,12 @@
 //                   Windows, main.js adds it from the UI Automation helper
 //                   for a model's steps; factsFor() leaves it out, so on macOS
 //                   and Linux typing is never "failed".
+//   editing()       Where the text box is that has the keyboard, as
+//                   { x, y, w, h } in the 0 to 1000 grid of the step, or null
+//                   when what has it takes no text. A plain click inside it is
+//                   "verified": the keyboard is where the click was meant to
+//                   put it, also when nothing else on the screen changed.
+//                   main.js leaves it out for a click that could cost something.
 //   scrollPosition() A number, or { x, y }, for the focused scrollable area,
 //                   or null. Read once before the step with capture() and once
 //                   after.
@@ -80,6 +86,11 @@
 const path = require("node:path");
 const { createHmac, randomBytes } = require("node:crypto");
 const { programs, folders } = require("./commands");
+
+// Apps from the Start menu that bring their one window back instead of opening
+// another, with the program that is in front then. Read from the real apps: a
+// name alone doesn't tell (WhatsApp is WhatsApp.Root.exe).
+const oneWindow = { discord: "discord.exe", whatsapp: "whatsapp.root.exe" };
 
 const result = (verdict, reason) => ({ verdict, reason });
 
@@ -124,6 +135,8 @@ async function fallback(facts, what) {
 // a Windows link such as "ms-settings:" or the Windows-only apps.
 function expectedApp(name, platform = process.platform) {
   const program = folders.includes(name) ? "files" : name;
+  if (platform === "win32" && Object.hasOwn(oneWindow, program))
+    return { id: oneWindow[program] };
   const entry = Object.hasOwn(programs, program) ? programs[program] : null;
   if (!entry) return null;
   if (platform === "darwin") return { file: entry[0] + ".app" };
@@ -399,6 +412,50 @@ async function targetThere(expect, facts) {
     : fallback(facts, "the expected control");
 }
 
+// A click that put the keyboard in a text box, or left it there (L3).
+async function clicked(step, facts) {
+  const box = await ask(facts, "editing");
+  return box &&
+    step.x >= box.x &&
+    step.y >= box.y &&
+    step.x <= box.x + box.w &&
+    step.y <= box.y + box.h
+    ? result("verified", "The text box that was clicked has the keyboard.")
+    : fallback(facts, "the result");
+}
+
+// Whether the person's own typed words are in the box, letter for letter but for
+// capitals, quotes and spaces that an app changes by itself. True too when the
+// box can't be read, or when the keyboard is no longer in the box with that `id`
+// or `there` says no: then what is read isn't what was typed. An app that is
+// behind gets a moment to show them.
+// shortcut: the same words from before count as well; read the box before typing
+// too if that ever hides a lost letter.
+async function typedWhole(
+  text,
+  facts,
+  { delay, wait = 2500, id = null, there = () => true },
+) {
+  const plain = (value) =>
+    value
+      .toLowerCase()
+      .replace(/[‘’]/g, "'")
+      .replace(/[“”]/g, '"')
+      .replace(/\s+/g, " ")
+      .trim();
+  for (let spent = 0; ; spent += 150) {
+    if (!there()) return true;
+    const value = await ask(facts, "fieldValue");
+    if (typeof value !== "string" || plain(value).includes(plain(text)))
+      return true;
+    // It belongs to the value that was just read.
+    if (id !== null && (await ask(facts, "fieldId")) !== id) return true;
+    if (!there()) return true;
+    if (spent >= wait) return false;
+    await delay(150);
+  }
+}
+
 async function verify(step, { startedAt, facts, expect = {}, before } = {}) {
   if (!step || typeof step.action !== "string")
     return result("unverified", "There was no step to check.");
@@ -408,6 +465,7 @@ async function verify(step, { startedAt, facts, expect = {}, before } = {}) {
   if (expect.window != null) return switchWindow(expect, facts);
   if (step.action === "type") return typeText(step, expect, facts, before);
   if (step.action === "scroll") return scroll(before, facts);
+  if (step.action === "click") return clicked(step, facts);
   return fallback(facts, "the result");
 }
 
@@ -442,4 +500,11 @@ function factsFor({ platform = process.platform, changed } = {}) {
   };
 }
 
-module.exports = { verify, capture, expectedApp, factsFor, settleMs };
+module.exports = {
+  verify,
+  capture,
+  expectedApp,
+  factsFor,
+  settleMs,
+  typedWhole,
+};

@@ -145,9 +145,18 @@ const fitting = (tool, args) =>
 // Q8 (b): no question when the person's own words map to the tool here, or
 // when an AI proposes it in a task that has read no outside text. Otherwise
 // one question. A task whose reading isn't known counts as having read some.
-// An AI's network connect always asks: the name is its own text.
-function needsQuestion({ source, tainted, tool } = {}) {
-  if (source === "owner") return false;
+// An AI's network connect always asks: the name is its own text. So do words
+// that were heard, for a video can say them too (VOICE-18), except for what one
+// more word puts back at once.
+const easy = new Set([
+  "sound.set_volume",
+  "sound.set_mute",
+  "sound.set_mic_mute",
+  "display.set_brightness",
+  "settings.open",
+]);
+function needsQuestion({ source, tainted, tool, heard } = {}) {
+  if (source === "owner") return heard === true && !easy.has(tool);
   if (typeof tool === "string" && Object.hasOwn(tools, tool) && tools[tool].ask)
     return true;
   return tainted !== false;
@@ -167,13 +176,22 @@ const projectionNames = {
 };
 const sizeWords = (value) => value.width + " × " + value.height;
 
+// Why Aether changes nothing while it runs as administrator (DEVICE-14), and the
+// way out. With User Account Control off there is no normal start.
+const asAdministrator = (uacOff, tr) =>
+  uacOff
+    ? tr(
+        "Windows User Account Control is off, so every app runs as administrator and Aether changes nothing on this computer. Search Start for “UAC”, move the slider up, restart the computer and ask again.",
+      )
+    : tr(
+        "Aether is running as administrator, so it changes nothing on this computer. Start it normally and ask again.",
+      );
+
 // What a change said, in plain words (DEVICE-10).
 function said(name, args, result, tr) {
   const { state, before, after } = result;
-  if (state === "elevated")
-    return tr(
-      "Aether is running as administrator, so it changes nothing on this computer. Start it normally and ask again.",
-    );
+  if (state === "elevated" || state === "uacoff")
+    return asAdministrator(state === "uacoff", tr);
   if (name === "session.lock")
     return state === "done"
       ? tr("Your computer is locked.")
@@ -437,7 +455,7 @@ function createChanges({
     const outcome =
       result.state === "done" || result.state === "same"
         ? "done"
-        : result.state === "elevated"
+        : ["elevated", "uacoff"].includes(result.state)
           ? "refused"
           : "failed";
     return { text, outcome };
@@ -534,10 +552,11 @@ function createChanges({
 
   return {
     // One call. `source` is "owner" for the person's own words, "model" for
-    // an AI's step; `tainted` says whether the task has read outside text;
+    // an AI's step; `tainted` says whether the task has read outside text and
+    // `heard` that the person's words came through the microphone;
     // `approved` is true only after the approval window said yes. Returns
     // { text, outcome } or { ask } when it needs the approval window first.
-    async run(call, { source, tainted, approved = false, signal } = {}) {
+    async run(call, { source, tainted, heard, approved = false, signal } = {}) {
       if (!call || typeof call !== "object")
         return {
           text: tr("That is not a change Aether can make."),
@@ -555,7 +574,7 @@ function createChanges({
           outcome: "refused",
         };
       if (
-        needsQuestion({ source, tainted, tool: checked.name }) &&
+        needsQuestion({ source, tainted, heard, tool: checked.name }) &&
         approved !== true
       )
         return {
@@ -702,6 +721,7 @@ function preview(name, args, tr = identity) {
 }
 
 module.exports = {
+  asAdministrator,
   createChanges,
   deviceChange,
   fitting,

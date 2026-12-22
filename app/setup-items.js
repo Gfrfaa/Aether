@@ -34,6 +34,43 @@ const failures = {
   space: "There isn’t enough free space.",
 };
 
+// What the last sign-in check said (app/intelligence/claude-code.js). "" is a
+// check that hasn't answered yet: the page asks again until it has.
+const claudeRows = {
+  "": { state: "checking", detail: "Checking…" },
+  ready: { state: "done", detail: "Found on this PC" },
+  notInstalled: {
+    state: "missing",
+    detail: "Not found. Aether uses it for Claude, with your Claude plan",
+    action: "claudeInstall",
+  },
+  notSignedIn: {
+    state: "missing",
+    detail: "Found, but not signed in yet. Open it in Settings, AI",
+    action: "page",
+  },
+  otherSignIn: {
+    state: "missing",
+    detail:
+      "Signed in another way. Aether only uses your Claude subscription sign-in",
+    action: "page",
+  },
+  limitReached: {
+    state: "done",
+    detail: "Limit reached. It comes back when your plan resets",
+  },
+  disconnected: {
+    state: "missing",
+    detail: "Not connected. Aether isn’t using Claude",
+    action: "page",
+  },
+  unavailable: {
+    state: "missing",
+    detail: "Can’t tell. Claude Code didn’t give a clear answer",
+    action: "page",
+  },
+};
+
 // facts: what main.js knows right now. Returns the rows in page order.
 function build({ claude, microphone, device } = {}) {
   const rows = [];
@@ -42,20 +79,7 @@ function build({ claude, microphone, device } = {}) {
     id: "claude",
     group: "accounts",
     title: "Claude Code",
-    ...(claude === "ready"
-      ? { state: "done", detail: "Found on this PC" }
-      : claude === "notInstalled"
-        ? {
-            state: "missing",
-            detail:
-              "Not found. Aether uses it for Claude, with your Claude plan",
-            action: "claudeInstall",
-          }
-        : {
-            state: "missing",
-            detail: "Found, but not signed in yet. Open it in Settings, AI",
-            action: "page",
-          }),
+    ...(claudeRows[claude || ""] ?? claudeRows.unavailable),
   });
   // The effort modes' documented aliases (app/model-choice.js, D29). Shown
   // as unconfirmed until the owner's laptop probe has seen each answer.

@@ -76,6 +76,7 @@ function chord(value) {
     .split("+")
     .map((s) => s.trim());
   const key = parts.pop();
+  if (/^f\d+$/.test(key)) throw Error(unavailable);
   if (
     parts.length > 4 ||
     parts.some((k) => !Object.hasOwn(modifiers, k)) ||

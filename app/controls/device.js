@@ -558,6 +558,28 @@ const readProtocol = {
   line: (job) => requestLine({ id: job.id, kind: job.kind }),
   data: (job, value) => factsData(job.kind, value),
 };
+// For the two helpers that make changes: whether this runs as administrator (S6),
+// and whether that is because User Account Control is off. Then Windows gives
+// every app a whole administrator token (TokenElevationTypeDefault) and there is
+// no normal start. The registry can't tell: after a change there, Windows still
+// does the old thing until it restarts. A question without an answer reads as the
+// usual case.
+const elevation = String.raw`function Test-Elevated {
+  try {
+    $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
+    return ([Security.Principal.WindowsPrincipal]::new($identity)).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+  } catch { return $true }
+}
+function Get-ElevatedState {
+  try {
+    $api = Add-Type -PassThru -Namespace 'Aether' -Name 'Token' -MemberDefinition '[DllImport("advapi32.dll")] public static extern bool GetTokenInformation(IntPtr token, int kind, out int value, int size, out int length);'
+    $kind = 0
+    $length = 0
+    if ($api::GetTokenInformation([Security.Principal.WindowsIdentity]::GetCurrent().Token, 18, [ref]$kind, 4, [ref]$length) -and $kind -eq 1) { return 'uacoff' }
+  } catch {}
+  return 'elevated'
+}`;
+
 function createDevice(start = process.platform === "win32" && spawn, limits) {
   const client = createClient(start, limits, readProtocol);
   return {
@@ -573,6 +595,7 @@ function createDevice(start = process.platform === "win32" && spawn, limits) {
 module.exports = {
   createDevice,
   createClient,
+  elevation,
   deviceKinds,
   requestLine,
   factsData,

@@ -1,5 +1,5 @@
 const { spawn } = require("node:child_process");
-const { createClient } = require("./device");
+const { createClient, elevation } = require("./device");
 
 // Tier 2 device operations (DM3, PRODUCT.md DEVICE-16 to DEVICE-20): closing
 // an app or ending its process, emptying the Recycle Bin, sending old
@@ -175,12 +175,7 @@ public static class AetherTier2 {
 '@
 $native = $true
 } catch { $native = $null }
-function Test-Elevated {
-  try {
-    $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
-    return ([Security.Principal.WindowsPrincipal]::new($identity)).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
-  } catch { return $true }
-}
+${elevation}
 # Windows' own programs, security products, the sign-in and consent screens
 # and the shell: never closed or ended, even when asked.
 $protected = 'System', 'Idle', 'Registry', 'smss', 'csrss', 'wininit', 'winlogon', 'services', 'lsass', 'lsaiso', 'svchost', 'dwm', 'explorer', 'fontdrvhost', 'sihost', 'ctfmon', 'spoolsv', 'audiodg', 'MsMpEng', 'NisSrv', 'MpDefenderCoreService', 'SecurityHealthService', 'SecurityHealthSystray', 'SgrmBroker', 'consent', 'LogonUI', 'CredentialUIBroker', 'UserAccountControlSettings', 'taskmgr', 'powershell', 'conhost', 'ShellExperienceHost', 'StartMenuExperienceHost', 'SearchHost', 'TextInputHost', 'ApplicationFrameHost', 'SystemSettings', 'LockApp', 'RuntimeBroker', 'smartscreen', 'SecurityHealthHost', 'WindowsTerminal', 'cmd', 'pwsh'
@@ -357,7 +352,7 @@ function Invoke-CleanTemp([string]$token) {
 $sleepAfter = $false
 function Invoke-Change([string]$kind, $value) {
   $answer = @{ state = 'failed'; done = 0; skipped = 0 }
-  if (Test-Elevated) { $answer.state = 'elevated'; return $answer }
+  if (Test-Elevated) { $answer.state = Get-ElevatedState; return $answer }
   if ($null -eq $native) { return $answer }
   if ($kind -ceq 'closeapp' -or $kind -ceq 'endprocess') { return Invoke-Apps $kind $value }
   if ($kind -ceq 'cleantemp') { return Invoke-CleanTemp ([string]$value) }
@@ -440,7 +435,7 @@ while ($null -ne $line) {
   } else {
     $result = $null
     try {
-      if ($request.kind -ceq 'self') { $result = @{ elevated = [bool](Test-Elevated) } }
+      if ($request.kind -ceq 'self') { $elevated = [bool](Test-Elevated); $result = @{ elevated = $elevated; uacOff = $elevated -and (Get-ElevatedState) -ceq 'uacoff' } }
       elseif ($request.kind -ceq 'apps') { $apps = Get-Apps; $result = @{ apps = [object[]]$apps } }
       elseif ($request.kind -ceq 'bin') { $result = Get-Bin }
       elseif ($request.kind -ceq 'temp') { $result = Get-TempPlan }
@@ -539,6 +534,7 @@ const states = [
   "refused",
   "missing",
   "elevated",
+  "uacoff",
   "failed",
 ];
 // A local drive path such as C:\Users\Sam\AppData\Local\Temp: no network
@@ -551,9 +547,13 @@ const tempFolder = (v) =>
 // A reply as the helper sent it, checked and copied, or null.
 function resultData(kind, value) {
   if (kind === "self") {
-    if (!exactly(value, ["elevated"]) || typeof value.elevated !== "boolean")
+    if (
+      !exactly(value, ["elevated", "uacOff"]) ||
+      typeof value.elevated !== "boolean" ||
+      typeof value.uacOff !== "boolean"
+    )
       return null;
-    return { elevated: value.elevated };
+    return { elevated: value.elevated, uacOff: value.uacOff };
   }
   if (kind === "apps") {
     if (!exactly(value, ["apps"]) || !Array.isArray(value.apps)) return null;

@@ -29,7 +29,7 @@ const LIMITS = Object.freeze({
   noteChars: 200,
   retrieved: 5,
   retrievedChars: 600,
-  queryWords: 8,
+  queryWords: 40,
   working: 16,
   workingChars: 200,
 });
@@ -40,10 +40,22 @@ const workingKey = /^[a-z][a-z0-9-]{0,31}$/;
 const isOwner = (options) =>
   options !== null && typeof options === "object" && options.origin === OWNER;
 
+// Words nearly every request and note has. Sharing one doesn't make a note fit,
+// and a note that doesn't fit must not go to Claude (MEMORY-11).
+const common = new Set(
+  (
+    "a an the my me mine you your he she it its we us our they them their " +
+    "this that these those there here is am are was were be been have has " +
+    "had do does did don can could will would should may might must what " +
+    "which who when where why how and or but if so not no to of in on at by " +
+    "for from with as into about up out please pls tell give get make want " +
+    "need know let just really very now called ve ll re"
+  ).split(" "),
+);
 function wordsOf(text, max = Infinity) {
   if (typeof text !== "string") return [];
   const found = text.toLowerCase().match(/[\p{L}\p{N}]{2,}/gu) || [];
-  return [...new Set(found)].slice(0, max);
+  return [...new Set(found)].filter((w) => !common.has(w)).slice(0, max);
 }
 
 function createMemory({ store, disabled = () => false } = {}) {

@@ -53,9 +53,8 @@ const shown = Object.freeze({
   playbooks: ["name", "steps"],
   modes: ["mode"],
   modeOn: ["mode"],
-  // A note's own words are shown by the Memory screen (M2); this list shows
-  // only what kind it is.
-  notes: ["kind"],
+  // The person's own words, as on the My notes page (MEMORY-2).
+  notes: ["note", "private"],
   // A skill's plain name, its version and whether it is on.
   skills: ["name", "version", "enabled"],
 });
@@ -197,6 +196,14 @@ function createStoredData({
       case "modeOn":
         out.title = tr(modeWords[record.mode] ?? "Modes");
         break;
+      case "notes":
+        out.title = record.note;
+        out.detail = tr(
+          record.private === true
+            ? "Private: only you see it"
+            : "Claude can see it",
+        );
+        break;
       // The skill's own plain name, its version and whether it is on.
       case "skills":
         out.title = record.name;
@@ -285,8 +292,13 @@ function createStoredData({
         ? {
             title: tr("Delete everything Aether keeps?"),
             details: tr(
-              "{count} entries in task history, schedules, saved procedures and their earlier versions, playbooks, device changes, suggestions and notes. This can’t be undone.",
-              { count },
+              "{count} in task history, schedules, saved procedures and their earlier versions, playbooks, modes, device changes, suggestions, notes and skills. This can’t be undone.",
+              {
+                count:
+                  count === 1
+                    ? tr("1 entry")
+                    : tr("{count} entries", { count }),
+              },
             ),
             yes: tr("Delete"),
             no: tr("Keep them"),

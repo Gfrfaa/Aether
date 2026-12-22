@@ -61,6 +61,10 @@ function checkEffort(name) {
 const known = (tier) => (tiers.includes(tier) ? tier : defaultTier);
 const modelFor = (tier) => modes[known(tier)].model;
 const effortFor = (tier) => modes[known(tier)].effort;
+// A search answers from what it finds, so it thinks one level less: each search
+// is a round of thinking of its own, and that is where its time goes (L7).
+const searchEffortFor = (tier) =>
+  effortNames[Math.max(0, tiers.indexOf(known(tier)) - 1)];
 const modeName = (tier) => modes[known(tier)].name;
 function validChoice(value) {
   return typeof value === "string" && choices.includes(value);
@@ -101,6 +105,7 @@ module.exports = {
   modeName,
   modelFor,
   modelNames,
+  searchEffortFor,
   strongestAfter,
   tierModels,
   tiers,

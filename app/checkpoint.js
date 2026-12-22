@@ -71,13 +71,22 @@ function causeOf(task) {
   return "paused";
 }
 
+// Whether a row holds the lock on input. A harmless click after which nothing
+// changed doesn't, as in the task itself (task.js `missed`).
+const locks = (each) =>
+  each.uncertain &&
+  inputs.has(each.tool) &&
+  !(each.tool === "click" && each.outcome === "unverified" && !each.costly);
 function row(step, outcome) {
   return {
     tool: tool.test(step.action) ? step.action : "unknown",
     outcome,
     uncertain: uncertainOutcomes.has(outcome),
-    // Only null, "checked and harmless", is harmless (app/recovery.js).
-    costly: step.consequence !== null,
+    // Only null, "checked and harmless", is harmless (app/recovery.js). A click
+    // that couldn't be confirmed is, only when nothing changed after it.
+    costly:
+      step.consequence !== null ||
+      (step.action === "click" && outcome === "unverified" && !step.missed),
     expected: expectedCode(step.action),
     observed: observedCodes[outcome],
   };
@@ -120,7 +129,7 @@ function capture(
   let kept = done;
   if (done.length > 40) {
     const carriers = [
-      done.find((each) => each.uncertain && inputs.has(each.tool)),
+      done.find(locks),
       done.find((each) => each.uncertain && each.tool === "open"),
     ].filter(Boolean);
     const recent = done.slice(-(40 - carriers.length));
@@ -240,7 +249,7 @@ function restore(record, { now = Date.now, hours = DEFAULT_HOURS } = {}) {
       pausedAt: record.pausedAt,
       app: record.app ?? null,
       lock: Object.freeze({
-        input: rows.some((each) => each.uncertain && inputs.has(each.tool)),
+        input: rows.some(locks),
         open: rows.some((each) => each.uncertain && each.tool === "open"),
       }),
     }),
@@ -372,8 +381,11 @@ function createCheckpoints({
       return true;
     }
     // The program in front when a step starts. When it can't be told, a
-    // resumed task sends no input at all (fails closed).
-    if (task.step?.started) {
+    // resumed task sends no input at all (fails closed). A step that opens an
+    // app starts in front of another one, so it holds the task to none: each
+    // step after Carry on asks first, and the question names the app.
+    if (task.step?.started && task.step.action === "open") entry.app = null;
+    else if (task.step?.started) {
       let app = null;
       try {
         app = appKey(front());

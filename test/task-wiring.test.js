@@ -1650,11 +1650,12 @@ eachPlatform(
     assert.ok(!states.includes("FAILED"));
     assert.equal(main.claude.requests.length, 4);
     // Claude's own answer, not "That didn't work". Nothing was verified, so
-    // it comes after Aether's own sentence (Phase 4A), never as Done.
+    // Aether's own line is under it (Phase 4A, L8), never Done.
     assert.equal(lastEnd(main).kind, "reply");
-    assert.match(
-      lastEnd(main).text,
-      /^Finished, but Aether couldn’t confirm the result\.\n\nFinished\./,
+    assert.match(lastEnd(main).text, /^Finished\./);
+    assert.equal(
+      lastEnd(main).note,
+      "Aether couldn’t check this result itself.",
     );
     assert.equal(task.evidence().level, "unconfirmed");
   },

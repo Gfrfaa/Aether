@@ -469,16 +469,13 @@ const screens = {
           await use();
           after();
         };
-      } else if (state.state === "getting") {
-        model.state("go", amount);
+      } else if (["getting", "checking"].includes(state.state)) {
+        model.state("go", state.state === "getting" ? amount : tr("Checking"));
         next.textContent = tr("Continue while it downloads");
         next.onclick = async () => {
           await use();
           after();
         };
-      } else if (state.state === "checking") {
-        model.state("go", tr("Checking"));
-        next.textContent = tr("Continue while it downloads");
       } else {
         const stopped = ["stopped", "failed", "changed"].includes(state.state);
         model.state(

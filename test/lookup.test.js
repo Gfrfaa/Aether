@@ -421,6 +421,8 @@ test("a search runs in one process with the mode's model, a cap on searches, and
   });
   assert.equal(calls.length, 1);
   assert.equal(calls[0].args[calls[0].args.indexOf("--model") + 1], "opus");
+  // One step less than Normal's medium: each search is thinking of its own.
+  assert.equal(calls[0].args[calls[0].args.indexOf("--effort") + 1], "low");
   assert.equal(calls[0].env.CLAUDE_CODE_MAX_WEB_SEARCHES_PER_SESSION, "3");
   assert.doesNotMatch(calls[0].input, /base64/);
   // Never asked for, only asked for, denied or failed, or another call's

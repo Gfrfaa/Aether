@@ -145,17 +145,20 @@ function toggles(title, detail, on, change, props) {
     words(title, detail),
     h("span.r", null, h("span.sw", null, h("i.th"))),
   );
+  // Not `disabled` while it saves: that would take the keyboard away from it.
+  let saving = false;
   node.onclick = async () => {
+    if (saving) return;
+    saving = true;
     const next = node.getAttribute("aria-checked") !== "true";
     node.setAttribute("aria-checked", String(next));
-    node.disabled = true;
     try {
       await change(next);
     } catch (error) {
       node.setAttribute("aria-checked", String(!next));
       throw error;
     } finally {
-      node.disabled = false;
+      saving = false;
     }
   };
   return tagged(node, title, detail, on ? "On" : "Off");

@@ -55,6 +55,7 @@ const {
   folders,
   programs,
   validate,
+  stillTrusted,
   stopCommand,
   tasksCommand,
   watchCommand,
@@ -171,7 +172,7 @@ const {
 } = require("./visibility");
 const { Pointer, Unseen } = require("./pointer");
 const { Working } = require("./working");
-const { Guard, needsReview, mutates } = require("./controls/guard");
+const { Guard, needsReview, mutates, place } = require("./controls/guard");
 const { cost } = require("./controls/cost");
 const {
   Tasks,
@@ -243,6 +244,8 @@ const {
   verify: verifyOutcome,
   capture: captureBefore,
   factsFor,
+  expectedApp,
+  typedWhole,
 } = require("./verify");
 const { Answer } = require("./controls/answer");
 const {
@@ -677,9 +680,9 @@ let readUntil = 0;
 // Show how a request ended: “done”, “reply”, “paused”, “missed” or “notice”.
 // A notice is a problem unless `problem` is false (an update offer, a setting
 // explained): the interface state shows only a problem as an error.
-// `spoken`, when given, is what is said aloud in place of the reply. `note` is
-// a small line under a reply: what it is based on. It is said after the reply.
-function end(kind, data, { problem = true, spoken, note } = {}) {
+// `note` is a small line under a reply: what it is based on. It is said after the
+// reply.
+function end(kind, data, { problem = true, note } = {}) {
   endingProblem = problem;
   readUntil =
     kind === "reply"
@@ -694,9 +697,8 @@ function end(kind, data, { problem = true, spoken, note } = {}) {
   });
   endingProblem = true;
   if (kind === "reply" && typeof data === "string") {
-    const said = typeof spoken === "string" ? spoken : data;
     const text = sayReply()
-      ? speak.forSpeech(said, { tail: tr(speak.tail) })
+      ? speak.forSpeech(data, { tail: tr(speak.tail) })
       : "";
     if (text && bar && !bar.isDestroyed()) {
       silence();
@@ -1404,10 +1406,11 @@ async function startPlaybook(id, signal) {
   const result = await runPlaybook(playbooks().find(id), {
     confirm: (words) => deviceReview(words, signal),
     read: async (call) => {
-      const text = await deviceAnswer(call, signal);
-      return signal?.aborted
-        ? { text: null, outcome: "refused" }
-        : { text, outcome: "done" };
+      const said = await readDevice(
+        registry.check(call.tool, call.args),
+        signal,
+      );
+      return signal?.aborted ? { text: null, outcome: "refused" } : said;
     },
     change: (call) => changeOutcome(call, { source: "owner" }, signal),
     second: (call) => secondOutcome(call, signal),
@@ -1613,7 +1616,10 @@ async function startRecording() {
 // no screen capture and no input: the named tool is checked by the registry,
 // the helper reads one fixed kind, and the words come from app/device/facts.js.
 // A Tier 1 change in the person's own words runs with no question (DEVICE-9).
-async function deviceAnswer({ tool, args, unsupported, playbook }, signal) {
+async function deviceAnswer(
+  { tool, args, unsupported, playbook, heard },
+  signal,
+) {
   if (typeof playbook === "string") return startPlaybook(playbook, signal);
   const second = typeof tool === "string" && Object.hasOwn(tier2Tools, tool);
   const changing =
@@ -1623,22 +1629,31 @@ async function deviceAnswer({ tool, args, unsupported, playbook }, signal) {
       ? tr("Aether changes device settings on Windows only.")
       : tr("Aether reads device facts on Windows only.");
   const checked = registry.check(tool, args);
-  if (second && checked.ok) return showThenDo({ tool, args }, signal);
+  if (second && checked.ok) return showThenDo({ tool, args }, signal, heard);
   if (changing && checked.ok)
     return changeDevice(
       { tool, args, unsupported },
-      { source: "owner" },
+      { source: "owner", heard },
       signal,
     );
   if (!checked.ok || checked.tier !== "read" || checked.lane !== "background")
     return tr("Aether couldn’t read that from Windows. Try again in a moment.");
+  return (await readDevice(checked, signal)).text;
+}
+// One checked fact in words, and whether Windows gave it: a playbook ends at a
+// step that couldn't be read (DEVICE-25).
+async function readDevice(checked, signal) {
   const kind = checked.name.slice("device.".length);
   const facts = await deviceHelper.read(kind, { signal });
-  return sayFacts(kind, facts, tr);
+  return {
+    text: sayFacts(kind, facts, tr),
+    outcome: facts ? "done" : "failed",
+  };
 }
 // Every device change runs here (DM2b): the person's own words with no
-// question, or an AI's change, which asks first in the approval window when
-// its task read anything from outside or that isn't known (QUESTIONS.md Q8).
+// question (heard ones ask for most changes, DEVICE-9), or an AI's change,
+// which asks first in the approval window when its task read anything from
+// outside or that isn't known (QUESTIONS.md Q8).
 // Only the window's own Allow approves; nothing here does by itself.
 async function changeDevice(call, options, signal) {
   const done = await changeOutcome(call, options, signal);
@@ -1646,7 +1661,7 @@ async function changeDevice(call, options, signal) {
 }
 // The same, with its outcome (a playbook's step, DM6): { text, outcome },
 // text null when stopped.
-async function changeOutcome(call, { source, tainted }, signal) {
+async function changeOutcome(call, { source, tainted, heard }, signal) {
   if (process.platform !== "win32")
     return {
       text: tr("Aether changes device settings on Windows only."),
@@ -1657,6 +1672,7 @@ async function changeOutcome(call, { source, tainted }, signal) {
     const done = await deviceChanges.run(call, {
       source,
       tainted,
+      heard,
       approved,
       signal,
     });
@@ -1668,7 +1684,9 @@ async function changeOutcome(call, { source, tainted }, signal) {
       {
         title: done.ask,
         details: tr(
-          "Your AI asked for this change. Nothing changes unless you allow it.",
+          heard
+            ? "Aether heard this. Nothing changes unless you allow it."
+            : "Your AI asked for this change. Nothing changes unless you allow it.",
         ),
         yes: tr("Allow"),
         no: tr("Don’t change"),
@@ -1682,13 +1700,14 @@ async function changeOutcome(call, { source, tainted }, signal) {
 // the approval window, then done once by the helper, which checks each item
 // again first. Only the window's Allow, or the tool's own "allow without
 // asking" switch, which a noAllow tool never has, lets it run.
-async function showThenDo(call, signal) {
-  const done = await secondOutcome(call, signal);
+async function showThenDo(call, signal, heard) {
+  const done = await secondOutcome(call, signal, heard);
   return done.text ?? tr("Stopped.");
 }
 // The same, with its outcome (a playbook's step, DM6): { text, outcome },
-// text null when stopped.
-async function secondOutcome(call, signal) {
+// text null when stopped. A video can say “shut down”, so `heard` words always
+// open the window, whatever would let typed ones skip it (DEVICE-17).
+async function secondOutcome(call, signal, heard = false) {
   const prepared = await deviceTier2.prepare(call, { source: "owner", signal });
   if (!prepared.plan)
     return { text: prepared.text ?? null, outcome: prepared.outcome };
@@ -1699,12 +1718,12 @@ async function secondOutcome(call, signal) {
   const decided = autonomy.decideTier2(plan, { excluded: excludedList() });
   // Checked with nothing awaited between it and approve() below, so a mode
   // that ends meanwhile skips nothing.
-  const auto = autonomy.allows(decided);
+  const auto = !heard && autonomy.allows(decided);
   if (!auto && plan)
     autonomy.note({ tool: plan.tool, tier: "2", outcome: "asked" });
   const allowed =
     auto ||
-    prepared.allowable === true ||
+    (!heard && prepared.allowable === true) ||
     (await deviceReview(prepared.ask, signal));
   if (!allowed || !deviceTier2.approve(prepared.plan))
     return { text: tr("Not changed."), outcome: "refused" };
@@ -1866,8 +1885,9 @@ const updates = new Updates({
   busy: () => busy || voice,
   beforeRestart: () => stop(),
   // The bar asks, so the answer is one of its two buttons.
+  // Its answer needs reading, so opening the bar for it doesn't listen.
   ask: async ({ title, text, action }) => {
-    await show();
+    await show({ listen: false });
     confirmUpdate?.(false);
     return new Promise((resolve) => {
       confirmUpdate = resolve;
@@ -2189,6 +2209,8 @@ const settingsWindow = new SettingsWindow({
   ipcMain,
   screen,
   prefs: () => settings(),
+  bar: () =>
+    bar && !bar.isDestroyed() && bar.isVisible() ? bar.getBounds() : null,
   closed: settingsClosed,
   theme: nativeTheme,
 });
@@ -2485,12 +2507,11 @@ setupHandler("shortcut", async (event, action, value, which) => {
     shortcutRecorder = null;
     // The strip names the keys that stop Aether now (WORK-2).
     setImmediate(stateChanged);
-    // Push-to-talk keys are changed the same way as the open shortcut.
-    if (which === "talk") {
-      hotkey?.resume();
-      return changeTalk(action === "clear" ? "" : value);
-    }
+    // Both sets work again, whatever becomes of the new keys.
+    hotkey?.resume();
     talk?.resume();
+    // Push-to-talk keys are changed the same way as the open shortcut.
+    if (which === "talk") return changeTalk(action === "clear" ? "" : value);
     const result = await changeShortcut(value);
     return result.error ? { ...result, keys: labels(value) } : result;
   }
@@ -3078,9 +3099,10 @@ let handedBack = -Infinity;
 // window open. Then the bar steps aside like for a picture, or Aether would wait
 // for ever for people to leave a bar they are not using.
 function stepAside() {
-  if (process.platform !== "win32" || !bar.isFocused()) return;
+  if (process.platform !== "win32" || !bar.isFocused()) return false;
   visibility.parked = true;
   bar.hide();
+  return true;
 }
 const rested = () => delay(Math.max(0, handedBack + 250 - performance.now()));
 function handBack() {
@@ -3142,8 +3164,8 @@ async function release({ fromBar: sent = true } = {}) {
   // it reached the person's window.
   if (forced === keyboardRefused)
     throw Error("Paused · Another action is pending.");
-  stepAside();
-  return { forced, window };
+  // `kept`: Windows left the bar the keyboard, so any window can come up now.
+  return { forced, window, kept: stepAside() };
 }
 // Giving the keyboard back from Aether's own bar to the window people came
 // from is a focus change, so it needs the lease for that moment (LEASE-1).
@@ -3249,7 +3271,8 @@ function cancel() {
   if (task && !task.done && task.status !== taskStates.PAUSED)
     book(() => task.cancel("Stopped."));
   askPerson = false;
-  // Whisper interrupts at speech onset, before we know the next command.
+  // A live voice connection interrupts at speech onset, before we know the
+  // next command.
   guard.reset(numbers.active);
   disarm();
   // The task's display stays: Realtime's ask() interrupts itself, which
@@ -3325,6 +3348,17 @@ function personStop() {
   // Heard words waiting to be read back are dropped: nothing is sent.
   readBack.cancel();
   endPause();
+  // Also what they asked for beside it, such as closing an app (QUEUE-6). A
+  // scheduled check has a time of its own and goes on.
+  for (const task of [...tasks.queue])
+    if (
+      task.lane === "background" &&
+      task.scheduled == null &&
+      !task.restored
+    ) {
+      backgroundWork.delete(task);
+      book(() => task.cancel("Stopped."));
+    }
 }
 // Aether started again: from the taskbar's jump list (--stop, --settings) or
 // by the person. The jump list's Stop is the person's own.
@@ -3344,6 +3378,9 @@ function listeningTip() {
     ? tr("Aether · Sharing screen and microphone")
     : tr("Aether · Listening");
 }
+const onlyDone = /^\W*(?:all )?(?:done|finished|completed?|ok(?:ay)?)\b/i;
+const stillOpening =
+  "Paused · That app may still be opening. Press Carry on when you see it.";
 function finish(message, kind = "done", { note } = {}) {
   timeEnd();
   // A control map keeps its target for the numbered choices made from it.
@@ -3362,28 +3399,42 @@ function finish(message, kind = "done", { note } = {}) {
       : "none";
   const asked = askPerson;
   askPerson = false;
-  let spoken;
   if (guard.unverified || guard.unverifiedClick || asked) {
     kind = "notice";
     // It held the rest back, because the keys would have gone somewhere else.
     // Not when only their key did that: the step itself is in doubt then (D32).
+    const last = task?.steps.at(-1)?.action ?? "";
+    const opening = last === "open" && !asked;
     message =
-      guard.lost && !guard.heldBack
-        ? paused(tr("Paused · The target changed. Ask again."))
-        : unsure(tr);
+      opening || (guard.lost && !guard.heldBack)
+        ? paused(tr(opening ? stillOpening : targetChanged))
+        : unsure(
+            tr,
+            guard.sawChange
+              ? "changed"
+              : last === "open"
+                ? "open"
+                : guard.unverifiedClick || last.includes("click")
+                  ? "click"
+                  : "input",
+          );
   } else if (
     (kind === "done" || kind === "reply") &&
     !["none", "confirmed"].includes(level)
   ) {
-    const sentence = tr(unconfirmedEnding);
-    // A reply keeps the model's words on screen, after the sentence; only
-    // the sentence is said aloud, never anything stronger.
-    if (kind === "reply" && typeof message === "string" && message.trim()) {
-      message = sentence + "\n\n" + message;
-      spoken = sentence;
+    // An answer that says what came of it stays as it is, on screen and aloud,
+    // with a small line under it (L8). Words that only claim to be finished give
+    // way to Aether's own sentence.
+    if (
+      typeof message === "string" &&
+      message.trim() &&
+      (kind === "reply" || !onlyDone.test(message))
+    ) {
+      kind = "reply";
+      note ??= tr("Aether couldn’t check this result itself.");
     } else {
       kind = "done";
-      message = sentence;
+      message = tr(unconfirmedEnding);
     }
   }
   guard.reset(numbers.active);
@@ -3394,7 +3445,7 @@ function finish(message, kind = "done", { note } = {}) {
   disarm();
   busy = false;
   queuedRun = undefined;
-  end(kind, message, { spoken, note });
+  end(kind, message, { note });
   ui("busy", false);
   if (!voice) idle();
   // The next task in the queue may begin (Phase 7A), in a later tick.
@@ -3718,10 +3769,13 @@ async function openProgram(name) {
 // Whether opening this app brings back a window that's in front already. On
 // Windows, most apps open another one, and text has to wait for that.
 function alreadyThere(name) {
+  if (folders.includes(name)) return false;
   const target = programs[name]?.[mac ? 0 : 1];
-  const app = target && frontApp();
+  const app = frontApp();
   if (!app) return false;
-  if (mac) return app.file === target + ".app";
+  if (mac) return !!target && app.file === target + ".app";
+  // An app from the Start menu, of which only a few are known to keep one window.
+  if (!target) return app.id.toLowerCase() === expectedApp(name)?.id;
   return (
     app.id.toLowerCase() === target.replace(/:$/, ".exe") && /:$/.test(target)
   );
@@ -3921,12 +3975,19 @@ let verifyStep = verifyOutcome;
 // read-only reply. The helper has its own 1850 ms timeout. It is asked
 // only before typing or scrolling (capture) and after a step (verify).
 // A fact that throws, or hasn't answered after `factWait` ms, reads as
-// unavailable, and the verifier falls back. The person's own commands and
-// workflows never ask, so they keep their speed. The field's value is handed
+// unavailable, and the verifier falls back. Of the person's own commands only
+// typing asks, once it is done, whether every letter arrived (L4); they and the
+// workflows never wait for it before they act. The field's value is handed
 // straight to app/verify.js, which keeps only a count, a length and a keyed
 // hash: main.js never logs, stores or sends it.
 let factWait = 2000;
-const uiaFactNames = ["frontWindow", "fieldId", "scrollPosition", "fieldValue"];
+const uiaFactNames = [
+  "frontWindow",
+  "fieldId",
+  "scrollPosition",
+  "fieldValue",
+  "editing",
+];
 function uiaFacts() {
   let facts;
   try {
@@ -4019,7 +4080,7 @@ function inTime(fact) {
 // says whether any fact answered.
 async function checkStep(
   step,
-  { startedAt, changed, captured, fromModel, expect, controls },
+  { startedAt, changed, captured, fromModel, expect, controls, harmless },
 ) {
   let observed = false;
   try {
@@ -4032,6 +4093,16 @@ async function checkStep(
         return controls();
       });
     const watched = facts && typeof facts === "object" ? { ...facts } : facts;
+    // Only for a click that costs nothing (L3), in the grid of the step.
+    if (watched)
+      watched.editing =
+        harmless && typeof facts.editing === "function"
+          ? async () => {
+              const box = place(await facts.editing(), guard.bounds());
+              if (box) observed = true;
+              return box;
+            }
+          : undefined;
     if (watched)
       for (const name of observations)
         if (typeof facts[name] === "function")
@@ -4070,6 +4141,8 @@ async function checkStep(
 // guard rules decide as before.
 const notRepeated = "Paused · Aether didn’t repeat a step it couldn’t confirm.";
 const notRun = "Paused · Aether didn’t run that step. Ask again.";
+const notSaved =
+  "Paused · Aether couldn’t save to this computer’s disk, so it didn’t run that step. Check that there is free space.";
 // A resumed task (P4b): a step it can't put to the person, and a desktop
 // that no longer matches the checkpoint.
 const cantAsk =
@@ -4082,6 +4155,8 @@ function refuse(error, enforce) {
   if (!enforce) return;
   if (error?.name === "TaskError" && error.code === "repeat")
     throw Error(notRepeated);
+  if (error?.name === "TaskError" && error.code === "checkpoint")
+    throw Error(notSaved);
   throw Error(notRun);
 }
 // What recovery.decide() says about one finished step of Claude's batch.
@@ -4171,9 +4246,14 @@ function judge() {
   const batch = lastJudged?.task === task ? lastJudged : null;
   const id = batch ? batch.id : null;
   // A key the person pressed after a step that did work only holds the rest
-  // back until Claude has looked again (D32).
-  const doubt =
-    !guard.heldBack && !!(guard.unverified || guard.unverifiedClick);
+  // back until Claude has looked again (D32). So does an app that is slow to
+  // open: nothing was sent to it yet.
+  let doubt =
+    !guard.heldBack &&
+    !guard.opening &&
+    !!(guard.unverified || guard.unverifiedClick);
+  // Its next picture shows whether the app came.
+  if (guard.opening) guard.unseen = false;
   let decision;
   if (!task || task.done) decision = { action: "stop" };
   else if (id == null) decision = { action: doubt ? "ask" : "continue" };
@@ -4182,6 +4262,15 @@ function judge() {
   // Each tracked step was judged as it finished, and the batch stopped at
   // the first that wasn't done or continue.
   else decision = batch.decision ?? decideStep(task, id, batch.checkable);
+  // A harmless click after which nothing changed (L3): Claude looks again and
+  // plans something else. The click itself stays refused.
+  if (
+    doubt &&
+    !guard.lost &&
+    decision.action === "replan" &&
+    task.steps.find((step) => step.id === id)?.missed
+  )
+    doubt = guard.unverified = guard.unverifiedClick = false;
   if (doubt && ["done", "continue", "replan"].includes(decision.action))
     decision = { action: "ask" };
   const { action } = decision;
@@ -4224,6 +4313,9 @@ function judge() {
   };
 }
 let executing;
+// Not typed again: what is there already would be doubled.
+const lettersLost =
+  "The text in the box isn’t exactly what you asked for. Check it. Aether didn’t type it again.";
 // Which run() a request is, and the one that began from the queue (Phase
 // 7A): its batches take the lease with `wait`. Counted by run(), not by the
 // epoch, which a client may move on inside its own ask().
@@ -4600,19 +4692,24 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
   let touching = false,
     mouse = false;
   const aimAt = (step) => {
-    bound = false;
+    bound = options.window !== undefined;
     touching = sendsInput(step, localOnly);
     mouse = touching && !["press", "type"].includes(step.action);
   };
   // The window the input is for. The person's own command starts from the one
   // they opened the bar in.
+  // `options.window` is the one they were in when they asked, if that was a
+  // while ago (QUEUE-2).
+  if (options.window === null) throw Error(targetChanged);
   const view =
     !localOnly && inView?.token === token
       ? inView
       : {
           token,
           front:
-            personFront() ?? ((windows && ownFocused() && previous) || null),
+            options.window ??
+            personFront() ??
+            ((windows && ownFocused() && previous) || null),
           acted: null,
         };
   inView = view;
@@ -5088,23 +5185,32 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
           settle: true,
           hand,
         });
-        if (feedback) result = [result, feedback].filter(Boolean).join(" ");
+        // Written for a model, so the person's own step leaves it out.
+        if (feedback && fromModel)
+          result = [result, feedback].filter(Boolean).join(" ");
       }
       if (!begun || stepId == null) return;
       advance(task, taskStates.VERIFYING);
       // Recorded only. What happens next is decided as before, by the guard.
       const changed = !localOnly && guard.sawChange === true;
+      const harmless = fromModel && a === "click" && guard.costs === null;
       const { verdict, reason, observed } = await checkStep(s, {
         startedAt,
         // A quick command isn't compared with the screen.
         changed,
         captured,
         fromModel,
+        harmless,
         // What Claude's plan expects to see after the step (LV2).
         ...(fromModel && s.expect ? { expect: s.expect } : {}),
         controls: finder?.controls,
       });
-      book(() => task.finish(stepId, verdict, reason));
+      book(() =>
+        task.finish(stepId, verdict, reason, {
+          missed: harmless && !changed,
+          named: guard.named,
+        }),
+      );
       // A target that worked may be found faster next time.
       if (located && verdict === "verified")
         quietly(() => finder.remember(located));
@@ -5319,6 +5425,10 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
         },
       });
     else if (a === "type" && windows) {
+      // Nobody else looks at the person's own words afterwards (L4). The helper
+      // takes a second to start, so it does that while Aether types.
+      const box = options.own && !resolveStep ? uiaFacts() : {};
+      const warm = box.fieldId?.();
       let since;
       await typeWindowsText(
         s.text,
@@ -5352,6 +5462,20 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
         },
         target,
       );
+      if (warm) {
+        status(tr("Checking the result"));
+        const pause = (ms) => {
+          if (token !== epoch) throw Error("Cancelled");
+          return delay(ms);
+        };
+        // Only the box it typed in is read, in the same window, and never one
+        // of an app that Aether leaves alone.
+        const there = () =>
+          driver.active() === target && !excludedNow("capture");
+        const same = { id: await warm, there };
+        if (!(await typedWhole(s.text, box, { delay: pause, ...same })))
+          result = tr(lettersLost);
+      }
     } else if (a === "type") {
       for (const chunk of mac
         ? macText(s.text)
@@ -5377,6 +5501,9 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
 }
 // The model ChatGPT picked when nobody chose one.
 let chosen = "";
+// Which of their own spoken steps still ask. Volume, media and window keys
+// don't (CMD-3): only local() can make one that is trusted (CMD-8).
+const asksWhenHeard = (step) => needsReview(step) && !stillTrusted(step);
 // The reply rule and the person's saved instructions, sent with every request.
 const ownPreferences = () =>
   [replyRule, config.preferences].filter(Boolean).join("\n");
@@ -5416,6 +5543,8 @@ function connect() {
     claude: ClaudeClient,
   }[mode];
   let settled;
+  // Whether words are on the bar that aren't a request yet.
+  let heardSome = false;
   // Only when a request is on its way. While somebody is still talking, the
   // bar stays, with Stop in reach.
   function prepare() {
@@ -5484,14 +5613,29 @@ function connect() {
         end("note", tr("Stopped."));
         return Promise.resolve("");
       }
-      if (routing.control(text)) return Promise.resolve("");
-      // Heard notes words are told to type (M2). No model hears them.
-      if (noteCommand(text)) {
-        end("note", tr(notesTypeIt));
+      // A note that is all there is to say ends the session first, like Stop,
+      // so no empty reply follows it.
+      if (routing.control(text, stop)) return Promise.resolve("");
+      // What only typed words may make or change (ROUTE-8): run() says so for
+      // each and does nothing else. No model hears them.
+      const skill = skillCommand(text)?.act;
+      if (
+        noteCommand(text) ||
+        scheduleWords(text, Date.now()) ||
+        playbookCommand(text) ||
+        mcpCommand(text) ||
+        (skill && skill !== "run")
+      ) {
+        stop();
+        void run(text);
         return Promise.resolve("");
       }
-      // “Effort smart” said aloud changes the mode here (D29). Like Stop, it
-      // ends the session first, so no empty reply follows the note.
+      if (playbookRun(text)) {
+        stop();
+        end("note", tr("To run a playbook, type it in the bar."));
+        return Promise.resolve("");
+      }
+      // “Effort smart” said aloud changes the mode here (D29).
       const effort = effortCommand(text);
       if (effort) {
         stop();
@@ -5502,6 +5646,13 @@ function connect() {
       acted = false;
       // Every request that was heard is a task of its own.
       newTask(text);
+      // The same order as for typed words (ROUTE-2): numbers and built-in
+      // commands, which the client asks for next, then the device (DEVICE-2).
+      const device =
+        numberCommand(text, numbers.active) === undefined &&
+        !shortcuts.peek(text) &&
+        (deviceQuestion(text) || deviceChange(text) || tier2Words(text));
+      if (device) return deviceAnswer({ ...device, heard: true }, guard.signal);
       return isWorkflow(text) ? runWorkflow(text, true) : undefined;
     },
     // A fresh screenshot for the task's next round: a resumed task may change
@@ -5524,6 +5675,16 @@ function connect() {
     },
     partial: (text) => {
       if (text) typedRequest = false;
+      // The first words of a request, while they still talk. The keyboard goes
+      // back now, well before anything is sent.
+      if (!busy) {
+        if (text && !heardSome) {
+          handBack();
+          wakeClaude();
+          ui("listening");
+        }
+        heardSome = !!text;
+      }
       ui("partial", text);
     },
     numbers: (text) => {
@@ -5535,7 +5696,7 @@ function connect() {
     // replaces: the record and recovery.allow() hold it to a different
     // approach and to the replan budget.
     act: (steps, localOnly, { replanOf, plan } = {}) =>
-      act(steps, !!localOnly && !steps.some((s) => needsReview(s)), {
+      act(steps, !!localOnly && !steps.some(asksWhenHeard), {
         own: !!localOnly,
         ...(mode === "claude" && !localOnly
           ? {
@@ -5577,11 +5738,12 @@ function connect() {
       return book(() => task.round()) ?? true;
     },
     // After doing something, a few words are enough. An answer stays open.
-    // With a note, it is an answer whatever its words are (D30).
-    done: (message, { note } = {}) =>
+    // With a note, it is an answer whatever its words are (D30). `answer` says
+    // that a model wrote it, so its first word never pauses anything.
+    done: (message, { note, answer } = {}) =>
       note
         ? finish(message, "reply", { note })
-        : message.startsWith("Paused · ")
+        : !answer && message.startsWith("Paused · ")
           ? stop(message)
           : finish(
               tr(message),
@@ -5590,15 +5752,29 @@ function connect() {
                 : "reply",
             ),
     missed: () => finish(tr("Didn’t catch that. Try again?"), "missed"),
+    // A sound without words (VOICE-18). Nothing began, so nothing ends: Aether
+    // goes on listening, or working. Only when words were on the bar, or
+    // push-to-talk closes the microphone, does it say that they are gone.
+    noise: () => {
+      const said = heardSome;
+      heardSome = false;
+      if (busy || executing !== undefined) return;
+      const talks = savedTalk();
+      if (talks) voice ? talkClose() : idle();
+      if (!said && !talks) return;
+      ui("partial", "");
+      end("missed", tr("Didn’t catch that. Try again?"));
+    },
     preview: () => visibility?.restore(),
     error: stop,
     status: (text) => {
-      // They started to speak. A pause in the sentence no longer hides the bar,
-      // so give the keyboard back now, well before anything is sent.
+      // They said something, or a live connection hears them starting to. Give
+      // the keyboard back before anything is sent.
       if (text === "Listening…") {
         handBack();
         // Speech starting wakes a spare Claude process (D18).
         wakeClaude();
+        heardSome = false;
       }
       busy = true;
       ui("busy", true);
@@ -6024,13 +6200,14 @@ async function waylandCommand(event, input) {
 // `window` is the one that was given the keyboard. Without it, the first one
 // that shows up has to stay.
 // `anywhere` says that nothing here is for a window: only the keys have to be up.
+// `aside` says that the bar had to step aside to let the keyboard go.
 async function waitKeys(lifted, options) {
-  const { signal, window: given, place, anywhere, ...rest } = options;
+  const { signal, window: given, place, anywhere, aside, ...rest } = options;
   let window = given;
   const origin = screen.getCursorScreenPoint();
   // Windows wouldn't take the keyboard from the bar. Then it is for the window
   // they opened the bar in, and for no other.
-  const kept = !window && ownFocused();
+  const kept = !window && (aside || ownFocused());
   if (kept) window = previous;
   let waited = false;
   const interrupted = () => {
@@ -6107,7 +6284,15 @@ ipcMain.on("readback", (event, act, text) => {
 });
 ipcMain.on("command", (event, input) => {
   if (!fromBar(event) || typeof input !== "string") return;
-  if (!input.trim() || input.length > 4000) return;
+  if (!input.trim()) return;
+  // The words go back in the field, which the bar has cleared (BAR-6).
+  if (input.length > 4000) {
+    ui("draft", input);
+    return end(
+      "reply",
+      tr("That’s too long. Send up to 4,000 characters at a time."),
+    );
+  }
   // “Stop” typed in the bar stops here, like the Stop button. No model sees it.
   if (stopCommand(input)) return personStop();
   dropWatch();
@@ -6412,11 +6597,17 @@ function carryOn(act, id = null) {
       );
     return ui("listen");
   }
+  // After a failure in the middle the steps before it stay done, so Try again
+  // must not begin from nothing.
+  const fresh =
+    act === "retry" && !tasks.current?.steps.some((step) => !step.own);
   run(
-    act === "retry" || local || resuming
+    fresh || local || resuming
       ? request
       : "Carry on with this request. Part of it may already be done, so look at the screen first: " +
           request,
+    // A row from before a restart has no words to go with it.
+    { joined: id ? null : routing.carried(tasks.current) },
   );
 }
 // The checkpoint of a paused or stopped task still in memory, dated when it
@@ -6483,7 +6674,7 @@ const notesTypeIt =
 // typed words or click only (app/record/replay-wiring.js).
 async function run(
   input,
-  { queued = null, call = null, learned: learnedRun = null } = {},
+  { queued = null, call = null, learned: learnedRun = null, joined } = {},
 ) {
   // A new request ends a watch; one from the queue waits for it (WATCH-5).
   if (!queued) dropWatch();
@@ -6557,15 +6748,18 @@ async function run(
   if (resumed) input = carryWords(input, resumed);
   // Sorting what the person said (D20, SORT-1 to SORT-8): a model request
   // may join one of their own tasks. Shown, and "new task" undoes it.
+  // What is carried on keeps what it joined, and is never sorted again.
   const join = queued
     ? routing.joinOf(queued)
-    : !resumed &&
-        !call &&
-        rung?.rung === 6 &&
-        // “Look up …” is whole by itself (D30).
-        !(searchOn() && lookupCommand(input))
-      ? routing.sortWords(input)
-      : null;
+    : joined !== undefined
+      ? joined
+      : !resumed &&
+          !call &&
+          rung?.rung === 6 &&
+          // “Look up …” is whole by itself (D30).
+          !(searchOn() && lookupCommand(input))
+        ? routing.sortWords(input)
+        : null;
   if (join?.kind === "wait" || join?.kind === "unclear")
     return void routing.sayBack(input, join);
   if (join?.cue === "new-task") input = join.text;
@@ -6601,7 +6795,11 @@ async function run(
       return void end("note", tr("Finish or stop the current task first."));
     leaveBar();
     if (device) return void alongside(input, device);
-    return void queueBehind(input, routing.joins.has(join?.kind) && join);
+    return void queueBehind(
+      input,
+      routing.joins.has(join?.kind) && join,
+      step && sendsInput(step, true),
+    );
   }
   if (live) live.interrupt({ next: true });
   else cancel();
@@ -6640,12 +6838,12 @@ async function run(
       needsReview(step)
         ? ownPlace(step)
         : undefined;
-    let window;
+    let window, aside;
     // Wayland has no local control map. Don't open GNOME's screen-sharing
     // dialog just to report that a number command has no matching control.
     // A device question types nothing, so the keyboard stays with the bar.
     if (!localWorkflow && !device && (command === undefined || !compositor))
-      window = (await release({ fromBar: !queued }))?.window;
+      ({ window, kept: aside } = (await release({ fromBar: !queued })) ?? {});
     if (token !== epoch) return;
     // Keys must reach the window people came from, however they sent this.
     const presses = ["press", "type"].includes(step?.action);
@@ -6656,10 +6854,11 @@ async function run(
       await driver
         .waitForEnterRelease({ signal, keys, interrupted: () => false })
         .catch(() => {});
-    else if (enterHeld || (window && presses))
+    else if (enterHeld || ((window || aside) && presses))
       await waitKeys(driver.waitForEnterRelease, {
         signal,
         window,
+        aside: aside && presses,
         keys,
         place,
         anywhere: !presses,
@@ -6693,13 +6892,19 @@ async function run(
       const result =
         step.action === "numbers"
           ? await navigate(step.command)
-          : await act([step], true, { own: true, place });
+          : await act([step], true, {
+              own: true,
+              place,
+              window: queued ? meantFor.get(queued) : undefined,
+            });
       if (token === epoch) {
         shortcuts.completed(step);
         const done = tr("Done");
         // Advice about the numbers isn't a success. It goes in the bar.
         const note = step.action === "numbers" && result && result !== done;
-        finish(result || done, note ? "note" : "done");
+        // Typing says something only when letters are missing.
+        const wrong = step.action === "type" && result;
+        finish(result || done, note ? "note" : wrong ? "reply" : "done");
       }
     } else {
       // A request a model would serve, or pointing, which reads the names of
@@ -6734,7 +6939,12 @@ async function run(
       if (!slot) throw Error(trace(claudeLimit));
       try {
         routing.shown(join, input, runId, tasks.current);
-        const request = client.ask(routing.joinWords(join, input));
+        const request = client.ask(
+          routing.joinWords(join, input),
+          undefined,
+          undefined,
+          input,
+        );
         // Some clients interrupt themselves as they start, which cancels the
         // request's task. It is the same request.
         if (!tasks.current || tasks.current.done) newTask(input, resumed);
@@ -6976,8 +7186,12 @@ function alongside(input, device) {
   backgroundWork.set(task, device);
   drain();
 }
+// The window that was in front when the person sent a key, text or click that
+// waits its turn. It goes there and nowhere else (QUEUE-2). Null when nobody
+// could tell.
+const meantFor = new WeakMap();
 // Anything else waits behind the foreground task (QUEUE-1).
-function queueBehind(input, join = null) {
+function queueBehind(input, join = null, keys = false) {
   let full = false;
   const task = book(() => {
     try {
@@ -6996,6 +7210,8 @@ function queueBehind(input, join = null) {
       );
     return;
   }
+  if (keys && process.platform === "win32")
+    meantFor.set(task, previous ?? personFront());
   quietly(() => marks().queued(task));
   if (join) routing.shown(join, input, null, task);
   // Even before the first step has said what it does: they see that it waits.
@@ -7017,6 +7233,12 @@ function drain() {
     else if (!busy && executing === undefined && !reviewing()) {
       const current = tasks.current;
       if (current && !current.done) continue;
+      const key = shortcuts.peek(task.objective);
+      const sound = key?.action === "press" && !sendsInput(key, true);
+      if (sound && !ownFocused() && !recording.active()) {
+        void pressSound(task, key);
+        continue;
+      }
       if (ownFocused() || Date.now() < readUntil) {
         drainLater ??= setTimeout(() => {
           drainLater = null;
@@ -7029,6 +7251,23 @@ function drain() {
     }
   }
   showTasks();
+}
+// A volume or media key goes to the system and to no window, so it needn't wait
+// until an answer is read. It says nothing, so the answer stays on screen.
+async function pressSound(task, key) {
+  if (!book(() => tasks.begin(task))) return;
+  let input;
+  try {
+    input = inputLease.tryAcquire({ purpose: "task" });
+    await input.press(key.text, task.signal);
+    advance(task, taskStates.COMPLETED);
+  } catch {
+    advance(task, taskStates.FAILED, "The task failed.");
+  } finally {
+    input?.release("finished");
+  }
+  showTasks();
+  setImmediate(drain);
 }
 async function runBackground(task) {
   const work = backgroundWork.get(task);
@@ -7051,7 +7290,12 @@ async function runBackground(task) {
       // They asked for it beside another task. The task list keeps it too.
       if (finished && !work.done) {
         if (foregroundAtWork()) ui("status", withQueue(answer));
-        else if (Date.now() >= readUntil) end("reply", answer);
+        // Not over a pause or a problem that still has a button to press.
+        else if (
+          Date.now() >= readUntil &&
+          !["paused", "notice"].includes(shownResult?.kind)
+        )
+          end("reply", answer);
       }
     } catch {
       if (!task.done)
@@ -7730,7 +7974,6 @@ async function changeTalk(value) {
     return { value: "" };
   }
   const result = talk.change(value, talkOwners());
-  talk.resume();
   if (result.error) return { ...result, keys: labels(value) };
   write({ ...config, talkKeys: result.value });
   if (emergency) startStop();
@@ -7763,7 +8006,7 @@ function talkDecision(fromBar = false) {
     reviewing: reviewing(),
     listening: voice,
     busy,
-    heard: !!speech?.active,
+    heard: !!(speech?.active || speech?.turns?.size),
   });
 }
 function talkPress() {
@@ -8205,7 +8448,8 @@ else
         orb?.begin();
         return choose("settings");
       }
-      visibility.showOnReady(show, voice);
+      // Starting Aether shows the bar and doesn't listen (VOICE-3).
+      visibility.showOnReady(() => show({ listen: false }), voice);
     });
     bar.on("closed", () => {
       cleanup();

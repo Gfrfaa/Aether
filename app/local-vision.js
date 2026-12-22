@@ -4,7 +4,7 @@ const { complete } = require("./complete");
 const { pointTarget } = require("./controls/map");
 const { instructions } = require("./realtime");
 
-const { Speech, noTranscript } = require("./speech");
+const { Speech, noTranscript, onlySound } = require("./speech");
 const {
   endpoint,
   ready,
@@ -143,6 +143,7 @@ class LocalVision {
         transcribe(audio, this.request, signal, this.tr, enough),
       this.partial && ((text) => this.partial(text)),
       (text) => complete(text, this.shortcuts),
+      (error) => onlySound(this, error),
     );
   }
   voiceReady() {

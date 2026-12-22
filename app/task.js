@@ -21,9 +21,12 @@ const { roleNames } = require("./roles");
 // it as not verified.) propose() and start() refuse:
 // - once any input step (click, double click, right click, type, press) has
 //   an uncertain outcome, every further input step of any kind, for the rest
-//   of the task. Near misses can't be told from repeats (a click 30 units
-//   away on the same button, "press enter" then type "\n", "hello" then
-//   "hello "), so the only way on is to end the task and ask the person;
+//   of the task. One exception: a harmless click after which nothing changed
+//   (`missed`, see finish()). Only that click stays refused, under any id, and
+//   a wide area round it when nobody knows which control it was. Near misses
+//   can't be told from repeats (a click 30 units away on the same button,
+//   "press enter" then type "\n", "hello" then "hello "), so the only way on
+//   is to end the task and ask the person;
 // - after an uncertain `open`, another open of the same app or folder,
 //   however it is spelt ("chrome", "Google Chrome");
 // - any step that would send the same input as a finished step with an
@@ -209,6 +212,9 @@ function target(text) {
 }
 const positional = new Set(["x", "y", "w", "h"]);
 const cell = 25;
+// How many cells a click on a control without a name reaches (`far`): the same
+// wide control can be a good way along. 150 units and more is somewhere else.
+const farCells = 6;
 const primaryKeys = new Set(["primary", "ctrl", "cmd", "meta"]);
 function family(action) {
   return clicks.has(action) ? "click" : action;
@@ -269,12 +275,13 @@ function fingerprint(step) {
 // fingerprints of every step that counts as the same (its own cells and each
 // neighbouring cell, per positional field). Only hashes and names, never
 // text or positions.
-function matcher(step) {
+function matcher(step, reach = 1) {
   const { exact, cells } = parts(step);
+  const offsets = Array.from({ length: 2 * reach + 1 }, (_, i) => i - reach);
   let all = [{}];
   for (const key of Object.keys(cells))
     all = all.flatMap((done) =>
-      [-1, 0, 1].map((d) => ({ ...done, [key]: cells[key] + d })),
+      offsets.map((d) => ({ ...done, [key]: cells[key] + d })),
     );
   return Object.freeze({
     family: family(step?.action),
@@ -610,6 +617,9 @@ class Task {
       own: own === true,
       // Frozen hashes and names only (see matcher()).
       ...matcher(step),
+      ...(step.action === "click" && consequence === null
+        ? { far: matcher(step, farCells).near }
+        : {}),
       started: false,
     };
     this.expected = this.step.expected;
@@ -636,7 +646,9 @@ class Task {
   get locked() {
     return (
       this.resumed?.locked === true ||
-      this.steps.some((done) => done.uncertain && inputs.has(done.action))
+      this.steps.some(
+        (done) => done.uncertain && !done.missed && inputs.has(done.action),
+      )
     );
   }
   // Why a resumed task may not run `step` yet, or null: it changes something
@@ -748,19 +760,25 @@ class Task {
       );
     }
   }
-  // What the verifier found. `outcome` is a verdict.
-  finish(id, outcome, observed = null) {
+  // What the verifier found. `outcome` is a verdict. `missed` says that Aether
+  // looked and nothing changed after a click whose control costs nothing. It
+  // counts only for a plain click that was checked as harmless. `named` says
+  // that the computer has a name for the control. Without one, a slow app may
+  // still react, and every click near it stays refused.
+  finish(id, outcome, observed = null, { missed = false, named = false } = {}) {
     if (!verdicts.includes(outcome))
       throw new TaskError("type", `Unknown verdict ${outcome}.`);
     if (!this.step || this.step.id !== id || !this.step.started)
       throw new TaskError("unknown", "That step isn't running.");
-    return this.settle(outcome, observed);
+    return this.settle(outcome, observed, missed, named);
   }
-  settle(outcome, observed) {
-    const { started, ...step } = this.step;
+  settle(outcome, observed, missed = false, named = false) {
+    const { started, far, ...step } = this.step;
+    const lost = missed && outcome === "unverified" && !!far;
     const record = Object.freeze({
       ...step,
       outcome,
+      ...(lost ? { missed: true, near: named ? step.near : far } : {}),
       uncertain: uncertainOutcomes.has(outcome),
       observed: words(observed),
     });

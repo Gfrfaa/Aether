@@ -306,6 +306,9 @@ function loadMain(
   });
   stub("../../app/updates", {
     Updates: class {
+      constructor(options) {
+        hooks.updates = options;
+      }
       installs() {
         return false;
       }
@@ -498,6 +501,8 @@ function loadMain(
     "readBack",
     "numbers",
     "presenceState",
+    // The AI in use, to say something to it (VOICE-18).
+    "connect",
   ];
   const inside = names
     .map(

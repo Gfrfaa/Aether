@@ -18,7 +18,7 @@ open downloads
 ## What runs locally?
 
 - **Typed commands.** Opensky checks the whole phrase before asking a model. Matching commands run directly. For a strict offline test, choose **Decide later** when setup asks for an AI. With a provider connected, a phrase that doesn't match can go to the model. Use **Stop** to end any live sharing session first.
-- **Voice.** When speech becomes text on your computer, Opensky checks for a built-in command before asking your AI or taking a screenshot. Try “go to the next tab” or “zoom in”. Other requests send the text and a screenshot to the AI you chose. This is how Mac and Windows start. If **Settings → Voice** says an AI hears you directly, your voice goes there first. On Linux, [start Whisper](local.md#add-voice-with-whisper), and with ChatGPT also turn on **Turn speech into text on this computer**.
+- **Voice.** When speech becomes text on your computer, Opensky checks for a built-in command before asking your AI or taking a screenshot. Try “go to the next tab” or “zoom in”. Other requests send the text and a screenshot to the AI you chose. This is how Mac and Windows start. A sound without words, such as a cough or a fan, is no request. If **Settings → Voice** says an AI hears you directly, your voice goes there first. On Linux, [start Whisper](local.md#add-voice-with-whisper), and with ChatGPT also turn on **Turn speech into text on this computer**.
 - **Live conversation.** Google or OpenAI hears you directly and can see your screen until you stop. [Privacy details](../SECURITY.md)
 
 Spoken English can include “Hey Opensky”, “Can you”, “Could you” and “please”, or “can u”, “pls” and “plz”. For example, try “Hey Opensky, can you open Chrome?” The greeting is optional. It won't turn the microphone on. Local commands are in English only.
@@ -109,8 +109,8 @@ Focus a scratch document before testing. Commands use the active application's k
 | `select to the start of the line` · `select to the end of the line`          | Select from the cursor to the chosen end.                                                                        |
 | `select all` · `copy selection`                                              | Select everything or copy the selection to the clipboard.                                                        |
 | `bold the selection` · `italicize the selection` · `underline the selection` | Toggle formatting in a compatible editor.                                                                        |
-| `type Hello, world!`                                                         | Type the text after the first space. Start the command with `type` to preserve its content.                      |
-| `press primary+a`                                                            | Send Command+A on Mac or Ctrl+A on Windows and Linux. Other modifiers include `ctrl`, `alt`, `shift` and `meta`. |
+| `type Hello, world!`                                                         | Type the text after the first space. Start the command with `type` to preserve its content. When it ends with an app to write in, as in `type hello in notepad`, your AI does it. |
+| `press primary+a`                                                            | Send Command+A on Mac or Ctrl+A on Windows and Linux. Other modifiers include `ctrl`, `alt`, `shift` and `meta`. `press ctrl c` works too, and `press f5` on Mac and Windows. |
 
 ## Your mouse and Opensky
 
@@ -204,7 +204,7 @@ When the model targets the center of a supported button in the active window, Op
 
 When Opensky asks, check the app and exactly what it will click, type or send. **Allow** covers that one action. You can press it, say it or use the keys shown. Paying, deleting, running a command and clicking something Opensky can’t read need a click or the keys, not your voice. The other button, **Stop** or 24 seconds without an answer cancels. Where global shortcuts work, **Esc** cancels too. After a button press it isn’t sure about, Opensky stops rather than click twice.
 
-**Settings → Permissions → Ask before** has three choices. **Only when it matters** is the default for new setups. It asks before a step that could pay, send, share, delete, move or record something, or when Opensky can’t tell. **Every click and keystroke** asks before nearly everything. **Never** doesn’t ask. If you had **Every click and keystroke** before 0.9.1, the update moves you to **Only when it matters** once and tells you. Choose it again and it stays. [What it can miss](../SECURITY.md#when-opensky-asks-first)
+**Settings → Permissions → Ask before** has three choices. **Only when it matters** is the default for new setups. It asks before a step that could pay, send, share, delete, move or record something, or when Opensky can’t tell. **Every click and keystroke** asks before nearly everything. **Never** acts without asking, except for a numbered selection, an address you didn’t name, a playbook, and closing apps or another larger change to your computer. If you had **Every click and keystroke** before 0.9.1, the update moves you to **Only when it matters** once and tells you. Choose it again and it stays. [What it can miss](../SECURITY.md#when-opensky-asks-first)
 
 Numbered selections always ask. Switching to another AI changes **Never** back to **Only when it matters**. Opensky still checks the target and pauses if you take control or an action has no visible effect.
 

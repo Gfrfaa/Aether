@@ -72,7 +72,8 @@ public sealed class WideView {
 // Facts about the focused element, for checking a step Aether just took.
 // Only a text field's own value is read, never a password box's, only when the
 // request says "value: true", and it goes back to Aether alone. Otherwise
-// value stays null. v and h are scroll percents, or null.
+// value stays null. v and h are scroll percents, or null. Whether text can be
+// typed there is asked without reading any of it.
 public sealed class ScrollInfo {
   public object v, h;
 }
@@ -81,6 +82,8 @@ public sealed class FieldFacts {
   public string id, kind, value;
   public bool enabled, password;
   public ScrollInfo scroll;
+  // Where it is, only when somebody can type in it.
+  public Place box;
 }
 
 public sealed class FieldView {
@@ -416,11 +419,29 @@ public sealed class ActiveWindow {
     var type = current.ControlType;
     var info = new FieldFacts {
       id = Identity(element, window), kind = FieldKind(type), enabled = current.IsEnabled,
-      password = current.IsPassword, value = null, scroll = Position(element)
+      password = current.IsPassword, value = null, scroll = Position(element),
+      box = current.IsEnabled && Editable(element, type) ? Place.From(current.BoundingRectangle) : null
     };
     if (withValue && !info.password && (type == ControlType.Edit || type == ControlType.Document))
       info.value = ReadValue(element);
     return info;
+  }
+
+  // A web page or a read-only document has the keyboard too, but takes no text.
+  static bool Editable(AutomationElement element, ControlType type) {
+    if (type != ControlType.Edit && type != ControlType.Document) return false;
+    object pattern;
+    try {
+      if (element.TryGetCurrentPattern(ValuePattern.Pattern, out pattern))
+        return !((ValuePattern)pattern).Current.IsReadOnly;
+      if (element.TryGetCurrentPattern(TextPattern.Pattern, out pattern)) {
+        object locked = ((TextPattern)pattern).DocumentRange.GetAttributeValue(TextPattern.IsReadOnlyAttribute);
+        return locked is bool && !(bool)locked;
+      }
+    } catch (Exception) {
+      return false;
+    }
+    return false;
   }
 
   // A value longer than this is not sent at all: a cut one would look as if
@@ -709,7 +730,7 @@ function fieldData(value, wanted) {
   const { window, field } = value;
   if (field === null) return { facts: { window, field: null }, typed: null };
   if (!field || typeof field !== "object" || Array.isArray(field)) return null;
-  const { id, kind, enabled, password, scroll } = field;
+  const { id, kind, enabled, password, scroll, box } = field;
   const v = percent(scroll?.v),
     h = percent(scroll?.h);
   if (
@@ -728,8 +749,27 @@ function fieldData(value, wanted) {
     (kind === "edit" || kind === "document") &&
     typeof field.value === "string" &&
     field.value.length <= valueLimit;
+  const editable =
+    box &&
+    ["x", "y", "width", "height"].every(
+      (key) => Number.isFinite(box[key]) && Math.abs(box[key]) <= 1_000_000,
+    );
   return {
-    facts: { window, field: { id, kind, enabled, password, scroll: { v, h } } },
+    facts: {
+      window,
+      field: {
+        id,
+        kind,
+        enabled,
+        password,
+        scroll: { v, h },
+        ...(editable
+          ? {
+              box: { x: box.x, y: box.y, width: box.width, height: box.height },
+            }
+          : {}),
+      },
+    },
     typed: readable ? field.value : null,
   };
 }
@@ -1028,7 +1068,12 @@ function createAdapter(
         if (done) return;
         finish(confirmed || checking || stuck ? failure : unknown);
         if (checking) skip();
-        else if (current.ready) stop(current, "timeout");
+        // On a busy PC starting takes most of the time. A helper that only just
+        // got ready stays once, or the next one would start from nothing and be
+        // stopped the same way, and nothing could be checked any more.
+        else if (current.ready && (stuck || current.spared))
+          stop(current, "timeout");
+        else if (current.ready) current.spared = true;
       };
       const timer = setTimeout(late, timeout);
       const deadline = performance.now() + timeout;
@@ -1055,6 +1100,7 @@ function createAdapter(
             if (keys !== "id,view") return stop(current, "protocol");
             viewed = true;
             failures = 0;
+            current.spared = false;
             const { view } = reply;
             if (view === null) return finish(failure);
             if (method === "field") return finish(fieldData(view, valued));
@@ -1165,6 +1211,11 @@ function facts(adapter = module.exports) {
         return id;
       }
       return (await look())?.field?.id ?? null;
+    },
+    // Where the text box is that has the keyboard, in physical pixels, or null
+    // when what has it takes no text.
+    async editing() {
+      return (await look())?.field?.box ?? null;
     },
     async scrollPosition() {
       const scroll = (await look())?.field?.scroll;

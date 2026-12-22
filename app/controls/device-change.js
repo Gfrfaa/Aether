@@ -1,5 +1,5 @@
 const { spawn } = require("node:child_process");
-const { createClient } = require("./device");
+const { createClient, elevation } = require("./device");
 
 // Tier 1 changes to this Windows computer (DM2, PRODUCT.md DEVICE-8 to
 // DEVICE-14): sound volume, sound mute, microphone mute and the built-in
@@ -242,12 +242,7 @@ public static class AetherWlan {
 '@
 $audio = $true
 } catch { $audio = $null }
-function Test-Elevated {
-  try {
-    $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
-    return ([Security.Principal.WindowsPrincipal]::new($identity)).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
-  } catch { return $true }
-}
+${elevation}
 # Radios and the mobile hotspot through Windows' own WinRT interfaces
 # (Windows.Devices.Radios, NetworkOperatorTetheringManager). When Windows
 # doesn't let Aether use them, the value reads as missing and Aether opens
@@ -408,7 +403,7 @@ function Test-Listed([string]$kind, $value) {
 # Windows doesn't report the value, or when it already is what was asked.
 function Invoke-Change([string]$kind, $value) {
   $answer = @{ state = 'failed'; before = $null; after = $null }
-  if (Test-Elevated) { $answer.state = 'elevated'; return $answer }
+  if (Test-Elevated) { $answer.state = Get-ElevatedState; return $answer }
   if ($kind -ceq 'lock') {
     if ($null -ne $audio -and [AetherSound]::Lock()) { $answer.state = 'done' }
     return $answer
@@ -614,6 +609,7 @@ const states = [
   "same",
   "missing",
   "elevated",
+  "uacoff",
   "failed",
   // DM2b: Windows doesn't let Aether use this here (Aether opens the
   // Settings page), and a display mode Windows doesn't list.
@@ -677,7 +673,9 @@ function resultData(kind, value) {
   // has no after value.
   if (check && ["done", "same"].includes(state))
     if (before === null || after === null) return null;
-  if (["missing", "elevated", "unsupported", "unlisted"].includes(state))
+  if (
+    ["missing", "elevated", "uacoff", "unsupported", "unlisted"].includes(state)
+  )
     if (after !== null) return null;
   const cloned = (v) =>
     v !== null && typeof v === "object"

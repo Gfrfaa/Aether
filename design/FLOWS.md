@@ -163,8 +163,8 @@ Stop works from every state and goes straight to Idle.
 | --- | --- | --- | --- |
 | Idle | It opens and listening is off, or Stop was pressed | The shortcut or Escape hides it | `bar` |
 | Typing | Someone points at it or types | They press Return or Escape | `bar-typing` |
-| Listening | The bar opens, or the microphone is pressed. Never in the tray or at login | They stop talking for a moment, or start typing | `bar-listening` |
-| Didn’t catch that | Nothing useful was heard | They press the microphone or type | `bar-missed` |
+| Listening | Someone opens the bar, or presses the microphone. Never when Aether starts or in the tray | They stop talking for a moment, or start typing | `bar-listening` |
+| Didn’t catch that | Words on the bar turned out to be none, or push-to-talk ended without any. A noise alone changes nothing | They press the microphone or type | `bar-missed` |
 | Working | There’s something to do | It finishes, asks or is stopped | `bar-working`, `bar-pointer` |
 | Paused | The person types, or opens the bar. Moving the mouse doesn’t pause, except on Linux | **Carry on** or Stop, or they type or open the bar again. On Windows the field stays, with the pause in it until they type | `bar-paused` |
 | Recording | They asked to record | Time’s up or Stop | `bar-recording` |
@@ -226,7 +226,7 @@ Open [the Windows pill](prototype.html#pill-idle) or pick any state in the catal
 | Open an address the person didn’t name | Yes, at every level, and not by voice | The whole address and the site it leads to, or that Aether can’t read it | `ask-address`, `ask-address-unread`, `ask-address-send` |
 | Run something from File Explorer’s address bar, the Run box or a browser’s developer tools | Yes, at every level, and not by voice | The exact text, or the keys | `ask-address-run` |
 | Type words for someone else to read | Yes, or always with “Every click and keystroke” | The exact words and where | `ask-type` |
-| A device change your AI asked for | When the task read anything from outside, or always for a network connect. Not by voice | The change in Aether’s own words, never the AI’s | `ask-device` |
+| A device change your AI asked for, or that Aether heard | When the task read anything from outside, or always for a network connect. Heard: everything but volume, mute, brightness and opening Settings, and it says “Aether heard this.” instead of “Your AI asked for this change.” Not by voice | The change in Aether’s own words, never the AI’s | `ask-device` |
 | A mode to start | Each time the person types “gaming mode”, “presentation mode” or “quiet mode”. Typed only; voice, a model, a schedule or a suggestion can’t start one. A mode still on at start (Aether stopped mid-mode) asks once to leave it | The mode’s changes, holds, the apps named for it at set-up and the Settings pages it doesn’t change, in Aether’s own words | `ask-mode`, `ask-mode-crash` |
 | A tool server to add | Each time the person types “add mcp server”. Typed only; voice, a model, a tool’s answer, a schedule or a suggestion can’t add one. Twice: to start it, then to add it | The exact program, arguments and folder; then the tools it offers and those refused | `ask-mcp-start`, `ask-mcp-add` |
 | A server tool your AI proposed | Every time, unless the person typed “mark mcp tool … read-only”. Not by voice | The tool, its server and the values it sends, in Aether’s own words | `ask-mcp-call` |
@@ -443,7 +443,7 @@ Each of these says what happened, what still works and the next step. None of th
 | The plan’s limit was reached | **Use another AI** | `off-limit` |
 | ChatGPT signed them out | **Sign in** | `off-signed-out` |
 | Their server stopped answering | **Try again** or **Use another AI** | `off-server` |
-| A click changed nothing | Stops rather than click twice. **Look again** | `off-unsure` |
+| A step may not have worked | Says whether the screen changed, and stops rather than do it twice. **Look again** | `off-unsure` |
 | Windows protects the window | They do one step, then **Carry on** | `off-protected` |
 
 After any of these, the original request is kept, so nobody has to say it again.

@@ -21,7 +21,8 @@ const { limits, states, terminal, verdicts } = require("./task");
 //   replan    plan a different approach (PLANNING). It names the step it
 //             replaces and goes through permissions and allow() again. Only
 //             a "failed" verdict (the step was checked and the expected
-//             result isn't there) leads here.
+//             result isn't there) and a harmless click after which nothing
+//             changed (`missed`, see task.js) lead here.
 //   ask       put it to the person (PAUSED).
 //   stop      takeover, Stop, or the task already ended (CANCELLED).
 //   fail      the budget is spent (FAILED).
@@ -36,7 +37,8 @@ const { limits, states, terminal, verdicts } = require("./task");
 //   7. harmless, unverified input            -> ask (never guess after an
 //                                               uncertain click or key; the
 //                                               task refuses all further
-//                                               input, see task.js)
+//                                               input, see task.js), but a
+//                                               missed click goes to 10
 //   8. harmless non-input, unverified        -> continue (Aether couldn't
 //                                               check it, which is not a
 //                                               failure: in text-only mode
@@ -159,7 +161,8 @@ function decide(
       "continue",
       `The screen changed, but Aether couldn't check the result. Nothing shows it went wrong, so it goes on.${why ? ` ${why}` : ""}`,
     );
-  if (result === "unverified" && !nonInput.has(last.action))
+  const missed = result === "unverified" && last.missed === true;
+  if (result === "unverified" && !missed && !nonInput.has(last.action))
     return decision(
       "ask",
       `${cause(result, why)} Aether won't guess whether the input went through, so check before it continues.`,
@@ -196,7 +199,12 @@ function decide(
       "fail",
       `Aether tried ${limits.replans} other ways for this step. ${cause(result, why)}`,
     );
-  return decision("replan", cause(result, why));
+  return decision(
+    "replan",
+    missed
+      ? "The click went out, but nothing on the screen changed."
+      : cause(result, why),
+  );
 }
 
 // Whether a step proposed during recovery may run. This is the stricter gate:

@@ -764,14 +764,14 @@ test("each group says what is true, and something off is in amber", async () => 
     [
       "permissions",
       { reviewMode: "never" },
-      "Never asks before acting",
+      "Rarely asks before acting",
       "warn",
     ],
     // Both facts: one must not hide the other.
     [
       "permissions",
       { reviewMode: "never", permissions: { mic: "settings" } },
-      "Never asks before acting. Microphone is off",
+      "Rarely asks before acting. Microphone is off",
       "warn",
     ],
     [
@@ -1047,7 +1047,7 @@ test("Ask before says when Aether asks, whatever access is off", async () => {
     return [text(detail), detail.className === "warn"];
   };
   assert.deepEqual(ask({ reviewMode: "never" }), [
-    "Never asks before acting",
+    "Rarely asks before acting",
     true,
   ]);
   assert.deepEqual(ask({ reviewMode: "matters" }), [

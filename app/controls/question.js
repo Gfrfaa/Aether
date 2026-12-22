@@ -173,17 +173,21 @@ function question(
     details += "\n" + unread();
   no = tr(no);
   const spoken = voice && !hand;
-  const how = hand
-    ? keys
-      ? tr("Click Allow or press {keys}. Voice can’t approve this.", { keys })
-      : tr("Click Allow to continue. Voice can’t approve this.")
-    : spoken
-      ? tr("Say “Allow” or “{no}”", { no })
-      : keys && tr("{keys} allows. Esc cancels.", { keys });
+  // The button's own word: “Click Delete …” under a button that says Delete.
   const yes =
     action === "device" && typeof step.yes === "string" && step.yes
       ? step.yes
       : tr("Allow");
+  const how = hand
+    ? keys
+      ? tr("Click {yes} or press {keys}. Voice can’t approve this.", {
+          yes,
+          keys,
+        })
+      : tr("Click {yes} to continue. Voice can’t approve this.", { yes })
+    : spoken
+      ? tr("Say “Allow” or “{no}”", { no })
+      : keys && tr("{keys} allows. Esc cancels.", { keys });
   return { title, details, no, yes, how, spoken, click };
 }
 module.exports = { question, visible, keyNames };

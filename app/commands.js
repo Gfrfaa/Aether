@@ -80,7 +80,7 @@ function soundsLike(name) {
 }
 // Every desktop driver accepts these chords.
 const chordPattern =
-  "(?:(?:primary|ctrl|alt|shift|meta)\\s*\\+\\s*){0,4}(?:[a-z0-9,./=[\\]-]|space|enter|tab|escape|backspace|delete|home|end|left|right|up|down|pageup|pagedown)";
+  "(?:(?:primary|ctrl|alt|shift|meta)\\s*\\+\\s*){0,4}(?:[a-z0-9,./=[\\]-]|space|enter|tab|escape|backspace|delete|home|end|left|right|up|down|pageup|pagedown|f(?:[1-9]|1[0-2]))";
 const chordOnly = new RegExp("^" + chordPattern + "$", "i");
 // Models and people spell the same keys many ways. Map every alias onto a
 // canonical chord the drivers and chordPattern already accept.
@@ -223,8 +223,34 @@ function validateCopy(copy, from) {
     trusted(copy);
   return validate([copy])[0];
 }
+// Whether words to type end with the app to write them in. Only apps that people
+// write in: “add me on discord” and “see you in roblox” are messages. “Notes” is
+// an everyday word, so it counts only as “the notes app”.
+const writing = [
+  "notepad",
+  "notepad++",
+  "wordpad",
+  "word",
+  "onenote",
+  "sticky notes",
+  "textedit",
+];
+function namesApp(text, platform) {
+  const found = /\S\s+(?:in|into) (?:my |the )?(.{2,40}?)( app)?$/.exec(
+    spoken(text),
+  );
+  if (!found) return false;
+  const name = appName(found[1]);
+  if (!(writing.includes(name) || (name === "notes" && found[2]))) return false;
+  return (
+    Object.hasOwn(programs, name) ||
+    (platform === "win32" && isWindowsApp(name))
+  );
+}
 function local(input, platform = process.platform) {
   const typed = /^type ([\s\S]+)$/i.exec(input.trimStart());
+  // “Type hello in notepad” has two parts, so the AI does it (CMD-1).
+  if (typed && namesApp(typed[1], platform)) return;
   if (typed && typed[1].trim()) return { action: "type", text: typed[1] };
   const label = /^label ([\s\S]+)$/i.exec(input.trim());
   if (label) return { action: "label", text: label[1], x: 500, y: 400 };
@@ -272,8 +298,15 @@ function local(input, platform = process.platform) {
   for (const candidate of [input.trim(), withoutCommandPrefix(spaced), text]) {
     const chord = key.exec(candidate);
     if (!chord) continue;
-    const press = normalizeShortcut(chord[1]);
-    if (chordOnly.test(press)) return { action: "press", text: press };
+    // Speech has no plus: “press control c”.
+    const joined = chord[1].replace(
+      /\b(control|ctrl|command|cmd|alt|option|shift|windows|win)\s+(?=\S)/gi,
+      "$1+",
+    );
+    for (const said of [chord[1], joined]) {
+      const press = normalizeShortcut(said);
+      if (chordOnly.test(press)) return { action: "press", text: press };
+    }
   }
   if (text === "click") return { action: "click" };
   const record = /^record (\d+)(?: seconds?)?$/.exec(text);

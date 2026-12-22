@@ -8,7 +8,7 @@
 // sound never goes to Claude or anywhere else.
 const { LocalCommands, validate } = require("../commands");
 const { complete } = require("../complete");
-const { Speech, noTranscript } = require("../speech");
+const { Speech, noTranscript, onlySound } = require("../speech");
 const { ready, transcribe } = require("../local-services");
 const { errors, ProviderError } = require("./provider");
 const { blindActions } = require("./claude-prompt");
@@ -71,7 +71,7 @@ function message(error, tr) {
         "Claude Code is signed in another way, not with your Claude subscription, so Aether didn’t use it.",
       );
     case errors.limitReached: {
-      const time = resetTime(error.detail?.resetsAt);
+      const time = resetTime(error.detail?.resetsAt) || error.detail?.resets;
       return time
         ? tr(
             "You’ve reached your Claude plan’s limit until {time}. Quick commands still work.",
@@ -93,6 +93,16 @@ function message(error, tr) {
         );
       return tr("Claude Code stopped unexpectedly. Nothing was done.");
     case errors.unavailable:
+      if (error.detail?.reason === "slow")
+        return tr(
+          "Claude Code took too long to answer. This computer may be busy. Try again.",
+        );
+      if (error.detail?.reason === "start")
+        return tr("Claude Code couldn’t start. Check Claude in Settings.");
+      if (error.detail?.reason === "account")
+        return tr(
+          "Claude reports a problem with your account or its billing. Check it on claude.ai.",
+        );
       return tr("Claude is busy or having a problem right now. Try later.");
     case errors.badReply:
       if (error.detail?.reason === "blind")
@@ -128,8 +138,8 @@ function message(error, tr) {
 const refusals = [
   [
     /^Unsupported app$/,
-    "open takes only an app or folder from Aether's list. For a website, open a browser from the list, press primary+l, type the address and press enter. For another app, use the system search",
-    "it tried to open something that isn’t an app Aether knows",
+    "Aether found no app with exactly that name. Say so in answer and ask for its full name, with no steps. For a website, open a browser from the list, press primary+l, type the address and press enter",
+    "it tried to open an app Aether couldn’t find by that name",
   ],
   [
     /^Unsupported shortcut$/,
@@ -201,28 +211,29 @@ class ClaudeClient {
     this.turn = 0;
     this.request = request;
     this.rate = 16000;
-    // Whether what is being said began while a request was at work.
-    this.overheard = false;
     this.speech = new Speech(
+      // Only words get here (VOICE-18), so a sound doesn't end a request at
+      // work (D32). Words are “stop” or a new request, which takes its place
+      // and may use the spare (D18).
       () => {
-        // A sound doesn't end a request at work (D32). Its words may.
-        if ((this.overheard = !!this.round)) return;
-        // Speech starting is a wake (D18): its request may use the spare.
         this.interrupt({ next: true });
         this.status("Listening…");
       },
-      (audio, pending) =>
-        this.overheard
-          ? this.meanwhile(audio, pending)
-          : this.ask(null, audio, pending),
+      (audio, pending) => {
+        // The utterance is over: push-to-talk closes the microphone now.
+        this.ended?.();
+        return this.ask(null, audio, pending);
+      },
       this.prepare,
       this.rate,
     );
     this.speech.useLocalTranscription(
       (audio, signal, enough) =>
         transcribe(audio, this.request, signal, this.tr, enough),
-      this.partial && ((text) => this.overheard || this.partial(text)),
+      this.partial && ((text) => this.round || this.partial(text)),
       (text) => complete(text, this.shortcuts),
+      // With a request at work, a Whisper that failed ends nothing either.
+      (error) => !(error && this.round) && onlySound(this, error),
     );
   }
   voiceReady() {
@@ -231,27 +242,6 @@ class ClaudeClient {
   audio(bytes) {
     if (this.closed) return;
     this.speech.push(bytes);
-  }
-  // Something was said while a request was at work. A cough or a noise has no
-  // words, and the request goes on. Words are “stop” or a new request, which
-  // takes its place like one that is typed.
-  async meanwhile(audio, pending) {
-    const { signal } = pending?.controller ?? new AbortController();
-    let text;
-    try {
-      text = await this.speech.recognizeOnce(audio, signal, pending);
-    } catch {
-      // Whisper couldn't say. That ends nothing.
-    }
-    if (this.closed) return;
-    // The bar went out of the way, and nothing else brings it back.
-    if (!text?.trim()) return this.round ? undefined : noTranscript(this);
-    this.interrupt({ next: true });
-    this.status("Listening…");
-    return this.ask(null, audio, {
-      controller: new AbortController(),
-      result: Promise.resolve(text),
-    });
   }
   // What was heard can still be a local command. Only the rest goes on.
   async heard(audio, signal, pending) {
@@ -290,11 +280,25 @@ class ClaudeClient {
     }
     return { text };
   }
-  async ask(text, audio, pending) {
+  // `newest` is only what the person said last, when `text` brings along what
+  // it was joined to (SORT-2): how big the new request is.
+  async ask(text, audio, pending, newest) {
     if (this.closed) return;
     this.round?.abort();
     const round = (this.round = pending?.controller ?? new AbortController());
     const { signal } = round;
+    // Whether steps of this request were handed out, so that an error never says
+    // nothing was done, and the way on is Carry on instead of the whole again.
+    let ran = false;
+    const said = (error) => {
+      const words = message(error, this.tr);
+      return ran && words
+        ? "Paused · " +
+            words.replace(" Nothing was done.", "") +
+            " " +
+            this.tr("Some steps were already done.")
+        : words;
+    };
     // This request's look-ahead draft (D19), if one is out.
     let draft = null;
     const throwAway = async () => {
@@ -366,7 +370,7 @@ class ClaudeClient {
         this.search(question, { roles, objective: text, preferences, signal });
       if (wanted) return await search(wanted);
       let outline = null;
-      if (roles && needsPlanner(text)) {
+      if (roles && needsPlanner(newest ?? text)) {
         this.status(this.tr("Planning…"));
         try {
           outline = await roles.plan(
@@ -540,10 +544,12 @@ class ClaudeClient {
           // do yet, after Claude's own words.
           if (blind && !this.toldBlind) {
             this.toldBlind = true;
-            this.done(answer.trim() + "\n\n" + this.tr(blindNote));
+            this.done(answer.trim() + "\n\n" + this.tr(blindNote), {
+              answer: true,
+            });
             return;
           }
-          this.done(answer.trim());
+          this.done(answer.trim(), { answer: true });
           return;
         }
         // Checked again here: without the screen only open and wait.
@@ -591,6 +597,9 @@ class ClaudeClient {
           ...(replanOf != null ? { replanOf } : {}),
         });
         batchEnded = Date.now();
+        ran ||= checked.some(
+          ({ action }) => !["wait", "label", "box", "line"].includes(action),
+        );
         if (signal.aborted) return;
         // What recovery (app/recovery.js) says about the batch's last step.
         // Without a judge, every batch goes on to the next round.
@@ -690,9 +699,9 @@ class ClaudeClient {
       if (error instanceof RoleError) return this.fail(this.tr(error.message));
       if (error instanceof ProviderError) {
         if (error.code === errors.cancelled) return;
-        return this.fail(message(error, this.tr));
+        return this.fail(said(error));
       }
-      this.fail(error?.message || message(null, this.tr));
+      this.fail(error?.message || said(null));
     } finally {
       // A draft never outlives its task's request.
       await throwAway();

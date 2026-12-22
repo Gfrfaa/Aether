@@ -197,7 +197,13 @@ for (const Client of [LocalVision, Vercel, CustomGateway]) {
       assert.deepEqual(log, []);
       input(1);
       await tick();
-      assert.deepEqual(log, ["bar hidden", "Transcribing locally…"]);
+      // The request begins with its words, not with the first sound (VOICE-18).
+      assert.deepEqual(log, [
+        "new request",
+        "Listening…",
+        "bar hidden",
+        "Transcribing locally…",
+      ]);
       assert.deepEqual(heard, [words]);
       assert.deepEqual(actions, []);
       assert.deepEqual(errors, []);
@@ -443,7 +449,7 @@ test("a server the person runs is asked once, in full", async () => {
   assert.deepEqual(windows, [null]);
 });
 
-test("only the early transcript and the preview may use the short look", async () => {
+test("the preview may use any short look, everything else only a whole command", async () => {
   const asked = [];
   const speech = new Speech(
     () => {},
@@ -466,5 +472,6 @@ test("only the early transcript and the preview may use the short look", async (
   input(6);
   assert.equal(asked[1], complete);
   await speech.recognizeOnce("clip", new AbortController().signal, null);
-  assert.equal(asked[2], undefined);
+  // The last look too, so that both looks are compared there (VOICE-18).
+  assert.equal(asked[2], complete);
 });

@@ -125,7 +125,8 @@ test("a device question is answered in main without any AI request", () => {
     "device questions come before the setup check",
   );
   assert.match(run, /!device\s*&&\s*!configured\(\)/);
-  const answer = body("deviceAnswer");
+  // readDevice() is its reading part, which a playbook's step uses as well.
+  const answer = body("deviceAnswer") + body("readDevice");
   assert.match(answer, /registry\.check\(/);
   assert.match(answer, /deviceHelper\.read\(/);
   assert.match(answer, /sayFacts\(/);
