@@ -57,7 +57,7 @@ test("only whole “search the web for” and “look up” requests go straight
 
 test("a question that looks private is spotted; ordinary ones aren't", () => {
   for (const text of [
-    "who is aarav.test@example.com",
+    "who is sam.test@example.com",
     "my password is swordfish",
     "what is PIN: 4821 used for",
     "is sk-abcdefgh12345678 a valid key",
