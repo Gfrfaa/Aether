@@ -1128,6 +1128,7 @@ const guard = new Guard({
   clicks: () => driver.clicks?.(),
   strokes: () => driver.strokes?.(),
   inFront: frontNow,
+  tall: () => target().bounds.height,
   reviewMode,
   patchMatches,
 });
@@ -2945,6 +2946,7 @@ function holdQueue() {
 // and "stop" or "cancel" typed or said. Only these, the emergency stop,
 // Disconnect and quit also end a Claude sign-in that is still waiting.
 function personStop() {
+  earlier = [];
   autonomy.stop("stop");
   mcpServers?.stop();
   claude.cancelLogin();
@@ -3470,6 +3472,22 @@ function newTask(text, resume = null, procedure = null) {
     quietly(() => checkpoints?.forget(task));
   }
   return task;
+}
+// What the person typed or said for this task, and nothing else: the request,
+// the few before it that ran steps, and the task it joined. A resumed task's
+// words also hold Aether's report. A live conversation gives no words, so every
+// site it names asks (ASK-13). In memory only, and Stop forgets them.
+let earlier = [];
+function ownWords(task) {
+  if (!request) return "";
+  if (earlier.at(-1) !== request) earlier = [...earlier, request].slice(-5);
+  return [
+    ...earlier,
+    task?.resumed ? "" : task?.objective,
+    routing.joinOf(task)?.objective,
+  ]
+    .filter(Boolean)
+    .join("\n");
 }
 // The task a batch belongs to. Model steps join the request's task. A command
 // of the person's own (a quick command, a number) is a task by itself, unless
@@ -4323,6 +4341,8 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
           requireReview: !!resolveStep || !!task?.resumed,
           onInput,
           beforeTyping,
+          said: ownWords(task),
+          own: !fromModel,
           ...(located ? { confirm: confirmTarget } : {}),
         });
     if (token !== epoch) throw Error("Cancelled");

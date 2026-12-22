@@ -1,6 +1,7 @@
 const { setTimeout: wait } = require("node:timers/promises");
 const { controlMap, hints, hit, pointTarget, findLabel } = require("./map");
 const { cost, needsHand } = require("./cost");
+const { AddressBar } = require("./address");
 
 const uncertain =
   "No visible change. Inspect the next image. Do not repeat this input or assume it worked.";
@@ -147,6 +148,8 @@ class Guard {
     clicks = () => null,
     strokes = () => null,
     inFront = () => null,
+    // The height of the display in DIP, for telling a page from the toolbar.
+    tall = () => 1080,
   }) {
     Object.assign(this, {
       access,
@@ -161,13 +164,16 @@ class Guard {
       clicks,
       strokes,
       inFront,
+      tall,
     });
     this.reset();
   }
-  asks(step, item, kind) {
+  asks(step, item, kind, foreign) {
     // A numbered selection is chosen locally from a badge, so it always gets
     // the preview and one-time approval promised in SECURITY.md.
     if (item?.number != null) return true;
+    // A site the person never named asks at every level (ASK-13).
+    if (foreign) return true;
     const mode = this.reviewMode();
     if (mode === "never") return false;
     // Ask when a mistake would pay, send, delete, move or record something.
@@ -189,6 +195,7 @@ class Guard {
     // Words typed for one request must never appear in a question about another.
     this.typed = null;
     this.typedBefore = false;
+    this.address = new AddressBar();
   }
   get signal() {
     return this.controller.signal;
@@ -369,10 +376,19 @@ class Guard {
   // If it throws, nothing is pressed. `confirm`, if given, is awaited just
   // before that press (and before onInput): the locator's last check of a
   // target Claude described (LV2). If it throws, nothing is pressed.
+  // `said` is the person's own words, for an address the step types or opens.
+  // `own` says the person chose the step, so its address is theirs.
   async before(
     step,
     check,
-    { requireReview = false, onInput, beforeTyping, confirm } = {},
+    {
+      requireReview = false,
+      onInput,
+      beforeTyping,
+      confirm,
+      said,
+      own = false,
+    } = {},
   ) {
     const { signal, observation } = this;
     this.cached = null;
@@ -404,7 +420,11 @@ class Guard {
         hover: this.patchMatches(observation.frame, now, asClick(step)),
       };
     }
-    if (!click && !review) return {};
+    if (!click && !review) {
+      if (["press", "open"].includes(step.action))
+        this.address.next(step, { app: this.front() });
+      return {};
+    }
     await check();
     const frame =
       (click && this.hoverFrame(step)) ||
@@ -421,11 +441,21 @@ class Guard {
     // A saved sequence can outlive the connection for which someone
     // reduced model prompts. Always review its sensitive steps.
     const app = review ? this.front() : null;
-    const kind = review ? cost(step, { item, app }) : null;
+    const address = this.address.next(step, {
+      app,
+      seen,
+      said,
+      tall: this.tall(),
+    });
+    const foreign = address !== null && !own;
+    const costs = review ? cost(step, { item, app }) : null;
+    // Paying, sending or deleting keeps its own question, with the address.
+    const kind =
+      foreign && (!costs || costs === "unknown") ? this.address.kind : costs;
     // Clicking Allow, or pressing its shortcut, is the person's doing too, but
     // it changes nothing else.
     let allowed;
-    if (review && (requireReview || this.asks(step, item, kind))) {
+    if (review && (requireReview || this.asks(step, item, kind, foreign))) {
       const typed = this.typed;
       const words = await this.written(app, item);
       signal.throwIfAborted();
@@ -437,7 +467,8 @@ class Guard {
         kind,
         app,
         words,
-        hand: needsHand(step, kind, item),
+        ...(foreign ? { address } : {}),
+        hand: foreign || needsHand(step, kind, item),
       };
       const answer = await this.approve(proposal);
       if (!answer) throw Error("Action cancelled");

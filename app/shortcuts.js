@@ -166,4 +166,14 @@ function shortcut(text, platform) {
   if (/^(?:take a |copy a )?screenshot$/.test(text))
     return { action: "copy_region", x: 0, y: 0, w: 1000, h: 1000 };
 }
-module.exports = { shortcut, systemKeys };
+// One spelling for the same keys: an AI can write the modifiers in any order,
+// or twice. Ctrl and the main key differ only on a Mac, and a PC's Windows key
+// is a key of its own. Takes keys that normalizeShortcut() has read.
+function orderedKeys(text, platform = process.platform) {
+  const same = platform === "darwin" ? "meta" : "ctrl";
+  const keys = text.split("+");
+  const key = keys.pop();
+  const held = keys.map((k) => (k === same ? "primary" : k));
+  return [...[...new Set(held)].sort(), key].join("+");
+}
+module.exports = { orderedKeys, shortcut, systemKeys };

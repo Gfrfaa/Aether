@@ -1055,6 +1055,7 @@ This is how Aether earns trust. It doesn’t ask about every click, because peop
 | --------------------------------- | ------------------------------------- | --------------------------- |
 | Open, scroll, read, point         | No                                    |                             |
 | Click and type along the way      | No                                    |                             |
+| **Open a site you didn’t name**   | Yes                                   | No, use a click or the keys |
 | Send, post or share               | Yes                                   | Yes                         |
 | Move or rename                    | Yes                                   | Yes                         |
 | Record the screen                 | Yes                                   | Yes                         |
@@ -1066,7 +1067,11 @@ This is how Aether earns trust. It doesn’t ask about every click, because peop
 
 **How it decides.** Aether looks at the name of the button, in 15 languages, at the app in front and at the key. Return runs a command in a terminal and sends a message in a chat, for example. The AI also has to say what each step causes. If Aether can’t tell, it asks.
 
-Aether didn’t change any of this. Claude’s steps ask exactly when any other AI’s would, and the default is still **Only when it matters**.
+**Web addresses.** A page can tell an AI to type the page’s own address, with words from your screen in it. So an address goes into a browser without a question only when you named that site yourself: “open example.com” covers `example.com` and `www.example.com`, with any page on it. Anything else shows the whole address and the site it leads to, and waits for you. A few well-known names count too: “open YouTube” covers `youtube.com`, and Roblox, Gmail, Wikipedia, Spotify and some others work the same way. A site you named stays yours for your next few requests, until you press **Stop**. A web search in the address bar doesn’t ask, and neither does typing an address in a desktop app such as Word or a code editor. Three cases can still ask when nothing is wrong: a single word that looks like a site, such as `asp.net`; a link typed first in a field of a web page, because the box in the middle of a new tab opens addresses too; and words typed after a click into the address bar, because Aether doesn’t know what was in it.
+
+**Other ways to an address.** File Explorer’s address bar and the Run box also start programs, so anything there but plain words, a file’s name or a plain folder shows “Run this command?”. So do the keys for a browser’s developer tools. A link typed into an app’s Open window asks too. When a step would also pay, send or delete, you see that question, with the address below it.
+
+Aether didn’t change the rest. Claude’s steps ask exactly when any other AI’s would, and the default is still **Only when it matters**.
 
 **You can change it** under **Settings → Ask before**:
 
@@ -1074,7 +1079,7 @@ Aether didn’t change any of this. Claude’s steps ask exactly when any other 
 | ----------------------------- | ---------------------------------------------------------- |
 | **Only when it matters**      | The table above. This is what everyone starts with         |
 | **Every click and keystroke** | Asks before nearly everything. Good for anything sensitive |
-| **Never**                     | Doesn’t ask. Aether explains the risk first                |
+| **Never**                     | Asks only for ASK-11 and ASK-13. Aether explains the risk first |
 
 ### Rules
 
@@ -1092,6 +1097,7 @@ Aether didn’t change any of this. Claude’s steps ask exactly when any other 
 | **ASK-10** | After “Allow”, Aether checks the app and the target once more. For typing and keys, the target is the box that gets them. If they changed, it doesn’t act. Something moving elsewhere on the screen doesn’t count. On a Mac, a click on “Allow” brings Aether forward, so it first gives the keyboard back to the app you were in. |
 | **ASK-11** | Clicking a number always asks, and so do the sensitive steps of a workflow, even with **Never**.                                                                                                                                                                                                                                   |
 | **ASK-12** | If you say no or don’t answer, nothing is done, and you can ask for it again with one button.                                                                                                                                                                                                                                      |
+| **ASK-13** | An AI’s step never takes a browser to a site you didn’t name, without your yes. That holds at every level, with **Never** and in autonomous mode. Only your own words name a site; a page, a skill’s text, a note or the AI can’t. When Aether can’t tell, it asks. A click or the keys answer it, never your voice. The question shows the whole address and the site it leads to, or says that Aether can’t read it. A question about paying, sending or deleting is never replaced by it. The same holds for a command in File Explorer’s address bar or the Run box, and for a browser’s developer tools. The steps of your workflows, skills and learned procedures keep their own questions. |
 
 **It can still miss something.** A page can give a button a harmless name. [What it can miss](SECURITY.md#when-opensky-asks-first)
 
@@ -1115,10 +1121,17 @@ Aether didn’t change any of this. Claude’s steps ask exactly when any other 
 </tr>
 <tr>
 <td align="center" width="33%"><img src="design/screens/settings-ask-never.jpg" width="280" alt="Ask before: never"><br>Ask before: never<br><code>settings-ask-never</code></td>
+<td align="center" width="33%"><img src="design/screens/ask-address.jpg" width="280" alt="Open an address you didn’t name"><br>Open an address you didn’t name<br><code>ask-address</code></td>
+<td align="center" width="33%"><img src="design/screens/ask-address-unread.jpg" width="280" alt="An address Aether can’t read"><br>An address Aether can’t read<br><code>ask-address-unread</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/ask-address-send.jpg" width="280" alt="Send, when an address could open too"><br>Send, when an address could open too<br><code>ask-address-send</code></td>
+<td align="center" width="33%"><img src="design/screens/ask-address-run.jpg" width="280" alt="Run something from File Explorer"><br>Run something from File Explorer<br><code>ask-address-run</code></td>
+<td></td>
 </tr>
 </table>
 
-**Code and tests.** [cost.js](app/controls/cost.js) decides whether a step matters, and [question.js](app/controls/question.js) writes the question. [review.js](app/controls/review.js) shows it in [its own window](app/controls/review.html), and [answer.js](app/controls/answer.js) listens for “Allow”, while [wave-view.js](app/controls/wave-view.js) shows that it hears you. Tests: [approval](test/approval.test.js), [control guard](test/control-guard.test.js), [keyboard approval](test/keyboard-approval.test.js).
+**Code and tests.** [cost.js](app/controls/cost.js) decides whether a step matters, and [question.js](app/controls/question.js) writes the question. [review.js](app/controls/review.js) shows it in [its own window](app/controls/review.html), and [answer.js](app/controls/answer.js) listens for “Allow”, while [wave-view.js](app/controls/wave-view.js) shows that it hears you. Tests: [approval](test/approval.test.js), [control guard](test/control-guard.test.js), [keyboard approval](test/keyboard-approval.test.js). [address.js](app/controls/address.js) decides about web addresses. Tests: [address](test/address.test.js), [address wiring](test/address-wiring.test.js).
 
 ## Stopping and taking over
 
@@ -1543,7 +1556,7 @@ Type `autonomous` in the bar and Aether works without asking for 30 minutes, exc
 - **AUTO-2 · It never outlives what you chose.** It ends at its limit (default 30 minutes, at most 4 hours), on Stop, on the emergency stop, when you take over, when the computer sleeps, locks or shuts down, and on the first step that fails. It lives in memory only, so after a restart it is off.
 - **AUTO-3 · What goes without a question.** Opening and using apps, reading, typing and drafting, saving, downloading to the Downloads folder without running anything, Tier 1 changes, your own procedures and playbooks, other changes that stay on this computer and can be undone, sending to other people (email, messages, posts, forms), closing an ordinary app when you ask (AUTO-10), and server tools you marked read-only (as in every mode, MCP-8).
 - **AUTO-4 · You can always see it and stop it.** While it is on, the pill shows `Autonomous · 28 min · Stop`. One click stops it, and the task with it. The one exception is the 1 to 15 seconds of a typed [watch](#letting-claude-watch): the pill then needs the room to say that the pictures go to Claude, and its Stop ends both.
-- **AUTO-5 · What always asks, and can't be turned off.** Paying or buying; deleting or overwriting what can't be recovered; restart, shut down, sign out and sleep; emptying the Recycle Bin, cleaning temporary files, ending a process and forgetting a Wi-Fi network; installs and running downloaded installers; every Tier 2 operation but closing an ordinary app (AUTO-10) and every Tier 3 operation; every server tool you haven't marked read-only; passwords and secret codes; a control Aether can't name or a target it isn't sure of; a numbered choice; password, bank and Windows Security apps; recording; accepting terms; and anything the policy doesn't know (unknown means ask). UAC, Windows Security, sign-in prompts and excluded apps get no input at all, as before. Aether uses apps you are already signed in to and may open a sign-in page, but never types a password.
+- **AUTO-5 · What always asks, and can't be turned off.** Paying or buying; deleting or overwriting what can't be recovered; restart, shut down, sign out and sleep; emptying the Recycle Bin, cleaning temporary files, ending a process and forgetting a Wi-Fi network; installs and running downloaded installers; every Tier 2 operation but closing an ordinary app (AUTO-10) and every Tier 3 operation; every server tool you haven't marked read-only; passwords and secret codes; a control Aether can't name or a target it isn't sure of; a web address on a site you didn't name (ASK-13); a numbered choice; password, bank and Windows Security apps; recording; accepting terms; and anything the policy doesn't know (unknown means ask). UAC, Windows Security, sign-in prompts and excluded apps get no input at all, as before. Aether uses apps you are already signed in to and may open a sign-in page, but never types a password.
 - **AUTO-6 · Every step is still checked.** The registry check, the whole-batch check before the first input, the input lease, the locator and the recheck just before input all still run. The first failure stops the run and says why.
 - **AUTO-7 · No repeats.** It may look again, find a control again, ask Claude for a new plan and repeat read-only steps. It never repeats a click, a key or a send by itself (D5).
 - **AUTO-8 · A record of every step.** Each step's tool, tier and outcome is kept for the run, and so is each server tool's call. A close also records the app's display name, never a window title or a path. A send also records the time and the recipient's name when Aether knows it, never the message, an address or a number. At the end the bar says how many steps ran and how many were sent.

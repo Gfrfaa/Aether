@@ -70,7 +70,7 @@ In Opensky 0.9.2, Claude was reachable only through gateways, as `anthropic/clau
 
 ### Safety model
 
-1. **Cost.** `controls/cost.js` decides locally how much a step could cost, from button names, the app in front and the key. The model's `effect` field can add a question but never remove one.
+1. **Cost.** `controls/cost.js` decides locally how much a step could cost, from button names, the app in front and the key. The model's `effect` field can add a question but never remove one. `controls/address.js` does the same for a web address the person never named.
 2. **Review mode.** `all`, `matters` (the default) or `never`. Numbered picks and workflow steps always ask.
 3. **Approval window.** Allow works only after the text has scrolled to the end and at least 400 ms have passed. The window times out to "no" after 24 s. Voice approval is recognised locally and is refused for pay, delete and run.
 4. **Revalidation after approval.** The same app, window, field and target patch must still be there. The UIA control is re-matched. A repeat of an action that had no visible effect is blocked. Clicks and typing are never retried.

@@ -283,3 +283,27 @@ The owner asked to "remove all language except english". Until now Aether had Ko
 Whisper is now told that everything said is English, so words in another language will probably come out wrong.
 
 A saved workflow with a step in another language no longer runs, and a schedule for it finds no workflow. None of its steps run and the saved file is not changed: delete it and save it again in English. A skill with such a step is refused in the same way.
+
+## D28 · An AI needs a yes for a site the owner didn’t name · Accepted · 2026-12-22
+
+A review found that text on a page could make Claude type an address and press Enter with no question, once pictures were on. The address could carry words from the screen to the page’s owner. The owner was told and wanted it closed (PRODUCT.md ASK-13).
+
+**Measured with fakes.** Ctrl + L is always free. Typing has no cost in `cost.js` unless it holds a line break, and Enter has none in a browser when the AI says “none”. So **Only when it matters**, **Never** and autonomous mode (at both levels tried) sent everything with no question. **Every click and keystroke** asked twice, without saying that an address would open.
+
+**The rule.** An address an AI types into a browser needs a yes unless the owner’s own words name that very site. It runs on this computer, before the text is typed. The words of the last few requests count as well, so “now go to the pricing page” doesn’t ask again; **Stop** forgets them. Search words pass. SECURITY.md has the details and what it can’t see.
+
+**Two reviews the same day found ways around it, and false questions.** With fakes, an address got through in the box of a new tab, with a key’s modifiers in another order, as single letters, as a program with an address in File Explorer, through the developer tools, in an Open window, and through a redirect on a named site. The address question also took the place of “Pay for this?” and “Send this?”. Ordinary searches such as “A.R. Rahman songs” asked. All of these are fixed, each with a test. The price is that a link typed first in a field of a web page now asks, unless the owner named the site.
+
+**Why the very same site, and not every part of it.** `docs.google.com` and `script.google.com` hold pages anybody can make, and Aether has no list of which sites do that. Asking once more is the safe side.
+
+**Why it also asks with Never and in autonomous mode.** Those two are where nothing else would stop it. A numbered choice already asks with **Never** (ASK-11).
+
+**Why not by voice.** A page can play a sound that says “Allow”.
+
+**What it costs.** These ask: a site whose name isn't on the short list below, any site in a live conversation where Aether has no words of the owner’s, and Enter after a click into the address bar. A site off the list can ask twice in one request. A yes covers one address only, because the next one can carry new words from the screen.
+
+**Well-known names.** Saying one of 16 names, such as YouTube, Roblox, Gmail, Wikipedia or Spotify, names its site (`wellKnown` in `app/controls/address.js`). Each stands for a few exact hosts, only the person's own words count, and every other rule still applies. Added in the same change, because a question for “open YouTube” each time teaches people to click Allow without reading. The owner was told and can have a name added or removed.
+
+**Left open.** One matching button name still counts as proof that a pay, send or delete step worked. It isn’t small: SECURITY.md says what it needs.
+
+**Not proved.** Everything was tried with fakes. The places in a real browser window are from memory, not measured: LAPTOP row 112.

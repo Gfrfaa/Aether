@@ -4863,6 +4863,54 @@
                   "Typed into E3",
                 ),
               ),
+            // An address the person never named (ASK-13): the whole of it,
+            // then the site it leads to. No and no answer do nothing.
+            aaddress: () =>
+              go(() =>
+                yesno(
+                  "Open this address?",
+                  "“https://collect.example/?q=balance+4210”<br>The site is collect.example.",
+                  "Don’t open",
+                  "",
+                  "Opened",
+                  "Click Allow to continue. Voice can’t approve this.",
+                ),
+              ),
+            aaddressunread: () =>
+              go(() =>
+                yesno(
+                  "Open this address?",
+                  "Aether can’t read which address this opens. Check the address bar first.",
+                  "Don’t open",
+                  "",
+                  "Opened",
+                  "Click Allow to continue. Voice can’t approve this.",
+                ),
+              ),
+            // Paying, sending or deleting keeps its question and its buttons.
+            aaddresssend: () =>
+              go(() =>
+                yesno(
+                  "Send this?",
+                  "Aether will press Ctrl + Enter in Chrome.<br>Aether can’t read which address this opens. Check the address bar first.",
+                  "Don’t send",
+                  "",
+                  "Sent",
+                  "Click Allow to continue. Voice can’t approve this.",
+                ),
+              ),
+            // File Explorer's address bar and the Run box start programs too.
+            aaddressrun: () =>
+              go(() =>
+                yesno(
+                  "Run this command?",
+                  "“msedge collect.example/?q=balance+4210”",
+                  "Don’t run",
+                  "",
+                  "Ran",
+                  "Click Allow to continue. Voice can’t approve this.",
+                ),
+              ),
             arec: () =>
               go(() =>
                 yesno(
@@ -8535,6 +8583,30 @@
               () => mode("aclick"),
             ],
             ["ask-type", "Type", "Shows the exact words.", () => mode("atype")],
+            [
+              "ask-address",
+              "Open an address you didn’t name",
+              "Shows all of it, and the site it leads to. Needs a click or a key.",
+              () => mode("aaddress"),
+            ],
+            [
+              "ask-address-unread",
+              "An address Aether can’t read",
+              "Something was pasted or changed in the address bar.",
+              () => mode("aaddressunread"),
+            ],
+            [
+              "ask-address-send",
+              "Send, when an address could open too",
+              "Paying, sending and deleting keep their own question. The address comes below it.",
+              () => mode("aaddresssend"),
+            ],
+            [
+              "ask-address-run",
+              "Run something from File Explorer",
+              "Its address bar and the Run box start programs. So do a browser’s developer tools.",
+              () => mode("aaddressrun"),
+            ],
             [
               "ask-pay",
               "Pay",

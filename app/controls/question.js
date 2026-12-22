@@ -2,6 +2,8 @@
 // the control's own name, the app in front and the exact text. The AI's own
 // account of its plan never appears here.
 
+const { siteOf } = require("./address");
+
 // Show line breaks and hidden characters, so nothing in the text is invisible.
 function visible(text) {
   return String(text)
@@ -45,7 +47,7 @@ const verbs = {
   right_click: "Right-click “{name}”?",
 };
 function question(
-  { step, item, kind, app, words = "", hand },
+  { step, item, kind, app, words = "", hand, address },
   tr,
   { voice = false, keys = "", platform = process.platform } = {},
 ) {
@@ -82,6 +84,15 @@ function question(
       "Aether can’t read what this button does. Check the picture first.",
     );
   };
+  // Where an address leads, or that nobody can read it (ASK-13).
+  const unread = () =>
+    tr(
+      "Aether can’t read which address this opens. Check the address bar first.",
+    );
+  const leads = () => {
+    const site = siteOf(address);
+    return site ? "\n" + tr("The site is {site}.", { site }) : "";
+  };
   if (action === "device") {
     // A device change (DM2b): Aether's own fixed words for it, built from
     // typed values, and its own buttons. A network's name is data, shown
@@ -90,6 +101,12 @@ function question(
     details = step.details ? visible(step.details) : "";
     no = typeof step.no === "string" && step.no ? step.no : "Don’t change";
     hand = true;
+  } else if (kind === "address") {
+    // The whole text, then the site it leads to: “bank.example@other.example”
+    // and letters that only look right show up there (ASK-13).
+    title = tr("Open this address?");
+    details = address ? "“" + visible(address) + "”" + leads() : unread();
+    no = "Don’t open";
   } else if (kind === "pay") {
     title = tr("Pay for this?");
     details = effect();
@@ -106,7 +123,10 @@ function question(
     no = "Don’t send";
   } else if (kind === "run") {
     title = tr("Run this command?");
-    details = action === "type" ? effect() : words ? visible(words) : effect();
+    details =
+      action !== "type" && words && address === undefined
+        ? visible(words)
+        : effect();
     no = "Don’t run";
   } else if (kind === "move") {
     title = tr("Move or rename this?");
@@ -139,6 +159,18 @@ function question(
     title = tr("Click here?");
     details = effect();
   }
+  // A payment, a message or a command that could open an address as well.
+  if (address && kind !== "address") {
+    if (action !== "type" || step.text !== address)
+      details += "\n“" + visible(address) + "”";
+    // “setup.exe” is a program, not a site.
+    if (kind !== "run" || address.includes("://")) details += leads();
+  } else if (
+    address === "" &&
+    kind !== "address" &&
+    (kind !== "run" || /enter$/i.test(step.text))
+  )
+    details += "\n" + unread();
   no = tr(no);
   const spoken = voice && !hand;
   const how = hand

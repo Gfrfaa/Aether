@@ -215,6 +215,8 @@ Open [the Windows pill](prototype.html#pill-idle) or pick any state in the catal
 | Send, post or share | Yes | To whom, and the exact words | `ask-send`, `ask-click` |
 | Pay, order or book | Yes, and not by voice | The amount first, then who and from what | `ask-pay` |
 | Record the screen | Yes | How long, and that there’s no sound | `ask-record` |
+| Open an address the person didn’t name | Yes, at every level, and not by voice | The whole address and the site it leads to, or that Aether can’t read it | `ask-address`, `ask-address-unread`, `ask-address-send` |
+| Run something from File Explorer’s address bar, the Run box or a browser’s developer tools | Yes, at every level, and not by voice | The exact text, or the keys | `ask-address-run` |
 | Type words for someone else to read | Yes, or always with “Every click and keystroke” | The exact words and where | `ask-type` |
 | A device change your AI asked for | When the task read anything from outside, or always for a network connect. Not by voice | The change in Aether’s own words, never the AI’s | `ask-device` |
 | A mode to start | Each time the person types “gaming mode”, “presentation mode” or “quiet mode”. Typed only; voice, a model, a schedule or a suggestion can’t start one. A mode still on at start (Aether stopped mid-mode) asks once to leave it | The mode’s changes, holds, the apps named for it at set-up and the Settings pages it doesn’t change, in Aether’s own words | `ask-mode`, `ask-mode-crash` |

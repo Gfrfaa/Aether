@@ -2,7 +2,7 @@
 
 # Every screen
 
-237 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+241 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
@@ -10,7 +10,7 @@
 - [Practice](#practice) (5)
 - [The bar](#the-bar) (12)
 - [The Windows pill](#the-windows-pill) (71)
-- [Asking first](#asking-first) (35)
+- [Asking first](#asking-first) (39)
 - [On screen marks](#on-screen-marks) (4)
 - [Settings](#settings) (50)
 - [Menus](#menus) (6)
@@ -751,6 +751,30 @@
 `ask-type` · Shows the exact words.
 
 <img src="screens/ask-type.jpg" width="500" alt="Type" />
+
+### Open an address you didn’t name
+
+`ask-address` · Shows all of it, and the site it leads to. Needs a click or a key.
+
+<img src="screens/ask-address.jpg" width="500" alt="Open an address you didn’t name" />
+
+### An address Aether can’t read
+
+`ask-address-unread` · Something was pasted or changed in the address bar.
+
+<img src="screens/ask-address-unread.jpg" width="500" alt="An address Aether can’t read" />
+
+### Send, when an address could open too
+
+`ask-address-send` · Paying, sending and deleting keep their own question. The address comes below it.
+
+<img src="screens/ask-address-send.jpg" width="500" alt="Send, when an address could open too" />
+
+### Run something from File Explorer
+
+`ask-address-run` · Its address bar and the Run box start programs. So do a browser’s developer tools.
+
+<img src="screens/ask-address-run.jpg" width="500" alt="Run something from File Explorer" />
 
 ### Pay
 

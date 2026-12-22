@@ -1,7 +1,7 @@
 // Decides whether a mistake would cost something. Local facts come first: the
 // control's own name, the app in front and the key. A model can say that a step
 // pays, sends or deletes, and that only ever adds a question. It can't remove one.
-const { systemKeys } = require("../shortcuts");
+const { orderedKeys, systemKeys } = require("../shortcuts");
 const declared = ["pay", "delete", "run", "send", "move", "agree"];
 // The first match wins, so the most expensive reading is the one we ask about.
 const order = ["pay", "delete", "run", "send", "record", "move", "agree"];
@@ -171,12 +171,14 @@ function key(step, app, platform) {
       return null;
     return "delete";
   }
-  if (mail.test(app?.id) && chord === "primary+shift+d") return "send";
-  if (chord === "primary+alt+v") return "move";
+  // The same keys with their modifiers in another order do the same.
+  const same = orderedKeys(chord, platform);
+  if (mail.test(app?.id) && same === "primary+shift+d") return "send";
+  if (same === "alt+primary+v") return "move";
   // A pasted line break runs the command in front of it.
   if (
     (!app || terminals.test(app.id)) &&
-    /^(?:primary|ctrl)\+(?:shift\+)?v$/.test(chord)
+    /^(?:primary|ctrl)\+(?:shift\+)?v$/.test(same)
   )
     return app ? "run" : "unknown";
   return editing.test(chord) || commands.test(chord) ? null : "unknown";
@@ -203,11 +205,12 @@ function cost(step, { item, app, platform = process.platform } = {}) {
   );
 }
 
-// A video playing on this computer could say “Allow”. Money, deletion and
-// terminal commands need a hand, and so does a click nobody can name.
+// A video playing on this computer could say “Allow”. Money, deletion,
+// terminal commands and a site the person never named need a hand, and so
+// does a click nobody can name.
 function needsHand(step, kind, item) {
   return (
-    ["pay", "delete", "run", "unknown"].includes(kind) ||
+    ["pay", "delete", "run", "address", "unknown"].includes(kind) ||
     (step.action.includes("click") && !item)
   );
 }

@@ -474,7 +474,10 @@ test("the bar may still be fading in the first picture after Allow", async (t) =
   await desk.look();
   desk.draw("video", 20);
   desk.onWait = () => (desk.shades = {});
-  await assert.rejects(desk.guard.before(type, fine), changed);
+  await assert.rejects(
+    desk.guard.before(type, fine, { said: type.text }),
+    changed,
+  );
 });
 
 test("clicks before Aether's latest picture don't count", async () => {
