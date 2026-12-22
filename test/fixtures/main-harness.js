@@ -260,6 +260,8 @@ function loadMain(
     toBitmap: () => Buffer.alloc(width * height * 4, 9),
   });
   stub("electron", {
+    // Windows' protection isn't here, unless a test brings its own.
+    safeStorage: { isEncryptionAvailable: () => false },
     ...electron,
     ipcMain,
     nativeTheme: theme,
@@ -504,6 +506,7 @@ function loadMain(
     "sharing",
     "settings",
     "finish",
+    "newTask",
     "stop",
     "media",
     "leftOut",
@@ -564,6 +567,7 @@ function loadMain(
     "suggestFacts",
     // The offers themselves, the way the app begins with them.
     "suggestions",
+    "habits",
     "startOffers",
   ];
   const inside = names

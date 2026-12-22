@@ -28,6 +28,8 @@ async function photograph() {
     show: false,
     webPreferences: { offscreen: true, sandbox: true },
   });
+  // Windows made it as low as the laptop's screen, and the pictures were cut off.
+  window.setContentSize(840, 900);
   const errors = [];
   let current = "start";
   window.webContents.on("console-message", (event) => {

@@ -408,6 +408,7 @@ function createScheduler({
             : null,
         lastOutcome: s.lastOutcome ?? null,
         lastRunAt: s.lastRunAt ?? null,
+        lastDueAt: s.lastDueAt ?? null,
         waiting: s.lastOutcome === "waiting" || s.lastOutcome === "missed",
         reason: reasons.get(s.id) ?? null,
         answer: answers.get(s.id) ?? null,

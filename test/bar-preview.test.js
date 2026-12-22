@@ -979,7 +979,12 @@ test("L12 text takes over the bar once and waits for Enter", async () => {
         assert.equal(bar.focused(), field);
         assert.ok(bar.sent.every(([kind]) => kind === "stop"));
         await bar.submit();
-        assert.deepEqual(bar.sent.at(-1), ["command", "開く calculator"]);
+        const outside = ["paste", "drop"].includes(name) ? [true] : [];
+        assert.deepEqual(bar.sent.at(-1), [
+          "command",
+          "開く calculator",
+          ...outside,
+        ]);
       } finally {
         await bar.ui("reset");
       }
@@ -1184,7 +1189,9 @@ test("paste, drop and composed text during work only queue on submit", async () 
       if (stage === "answering") assert.match(bar.text("sheet"), /One/);
       if (name === "paste") get("go").onpointerdown({ button: 0 });
       await bar.submit();
-      assert.deepEqual(sent, [["command", "開く calculator"]]);
+      // Main hears that it was pasted or dropped (PROACT-15), once.
+      const outside = ["paste", "drop"].includes(name) ? [true] : [];
+      assert.deepEqual(sent, [["command", "開く calculator", ...outside]]);
       if (stage === "answering") assert.match(bar.text("sheet"), /One/);
       assert.equal(get("prompt").value, "");
       assert.equal(get("prompt").hidden, true);
@@ -1195,6 +1202,48 @@ test("paste, drop and composed text during work only queue on submit", async () 
       assert.deepEqual(sent.at(-1), ["stop"]);
     }
   }
+});
+
+test("main hears of a paste for as long as some of it can be in the field", async () => {
+  const { get, sent, ui, submit, document } = loadBar({ windows: true });
+  const field = get("prompt");
+  const type = (value) => {
+    field.value = value;
+    field.oninput();
+  };
+  // Pasted into the field itself, then changed by hand.
+  document.onpaste({ target: field });
+  type("pasted words");
+  type("pasted words, and mine");
+  await submit();
+  // Emptied, sent or closed: what comes next is typed.
+  type("typed");
+  await submit();
+  document.ondrop({ target: field });
+  type("dropped");
+  type("");
+  type("typed again");
+  await submit();
+  // Ctrl + Z brings the paste back after the field was empty.
+  document.onpaste({ target: field });
+  type("once more pasted");
+  type("");
+  field.value = "once more pasted";
+  field.oninput({ inputType: "historyUndo" });
+  await submit();
+  // Words that came back could be either.
+  await ui("draft", "came back");
+  await submit();
+  assert.deepEqual(
+    sent.filter(([name]) => name === "command"),
+    [
+      ["command", "pasted words, and mine", true],
+      ["command", "typed"],
+      ["command", "typed again"],
+      ["command", "once more pasted", true],
+      ["command", "came back", true],
+    ],
+  );
 });
 
 test("Escape closes just the draft over a streaming reply, and clearing restores status", async () => {
@@ -2424,6 +2473,48 @@ test("the card: what, why and three answers, dead for half a second and for scri
   await open();
   now += 500;
   get("sheet").children[0].children[1].onclick(real);
+  assert.deepEqual(sent, [["offer", "later", "sug-1"]]);
+});
+
+test("the brief of the day has a row for each thing, and all of it is read out", async () => {
+  const { ui, text, get } = await restingBar();
+  await ui(
+    "suggest",
+    offered({
+      show: "card",
+      title: "Good morning. Today in short",
+      body: [],
+      rows: [
+        ["1 paused task", "Can be carried on until 15:20"],
+        ["Battery 64%, 127 GB free on C:", ""],
+      ],
+      later: "Close",
+      accept: "Plan my day",
+    }),
+  );
+  assert.match(text("sheet"), /NeverClosePlan my day$/);
+  assert.match(
+    text("sheet"),
+    /1 paused taskCan be carried on until 15:20Battery 64%, 127 GB free on C:Why/,
+  );
+  assert.match(
+    text("live"),
+    /1 paused task Can be carried on until 15:20 Battery 64%/,
+  );
+  assert.ok(get("sheet"));
+});
+
+test("a warning with nothing to do has only Never and OK", async () => {
+  let now = 0;
+  const { ui, buttons, text, sent } = await restingBar({ now: () => now });
+  await ui(
+    "suggest",
+    offered({ show: "card", later: "OK", accept: undefined }),
+  );
+  assert.match(text("sheet"), /NeverOK$/);
+  assert.equal(buttons().length, 2);
+  now += 500;
+  buttons()[1].onclick(real);
   assert.deepEqual(sent, [["offer", "later", "sug-1"]]);
 });
 

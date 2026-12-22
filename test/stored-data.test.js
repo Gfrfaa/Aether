@@ -37,6 +37,7 @@ function setup(t, options = {}) {
     busy: () => !!options.busy?.(),
     write: options.write,
     chats: options.chats,
+    habits: options.habits,
   });
   return { dir, out, store, data, asked, picked };
 }
@@ -257,7 +258,7 @@ test("delete all asks with the count, and an empty collection asks nothing", asy
   // Final review 1, finding 10: the question names everything it deletes.
   assert.match(
     asked.at(-1).details,
-    /task history, schedules, saved procedures and their earlier versions, playbooks, modes, device changes, suggestions, notes, About me, what you said no to, skills and chats\./,
+    /task history, schedules, saved procedures and their earlier versions, playbooks, modes, device changes, suggestions, habits, notes, About me, what you said no to, skills and chats\./,
   );
 });
 
@@ -276,6 +277,34 @@ test("the Offers page deletes its history and every Never together, and asks onc
   // It is no list of its own.
   for (const act of ["list", "export"])
     assert.equal((await data.call(act, "offers")).reason, "unknown");
+});
+
+test("habits are counted, and go with the Offers page's list and with everything", async (t) => {
+  let left = 3;
+  let works = true;
+  const habits = {
+    count: () => left,
+    clear() {
+      if (works) left = 0;
+      return works;
+    },
+  };
+  const { store, data, asked } = setup(t, { habits });
+  const { total, habits: kept } = await data.call("summary");
+  assert.deepEqual([total, kept], [3, 3]);
+  assert.equal((await data.call("clear", "offers")).ok, true);
+  assert.equal(asked[0].title, "Delete all 3 from Offers?");
+  assert.equal(left, 0);
+  left = 2;
+  assert.equal((await data.call("clear", "tasks")).reason, "empty");
+  assert.equal((await data.call("clear", "all")).text, "Deleted 2.");
+  assert.equal(left, 0);
+  // Not deleted: said, and nothing else is.
+  left = 1;
+  works = false;
+  fill(store);
+  assert.equal((await data.call("clear", "all")).reason, "failed");
+  assert.ok(store.counts().tasks.records);
 });
 
 test("nothing is deleted while Aether is working, and nothing is asked", async (t) => {
@@ -330,7 +359,7 @@ test("the chats are counted, go with everything and are in no export", async (t)
   const summary = await data.call("summary");
   assert.deepEqual([summary.chats, summary.total], [2, 2]);
   const exported = await data.call("export", "all");
-  assert.equal(exported.text, "Exported, without your chats.");
+  assert.equal(exported.text, "Exported, without your chats and habits.");
   const written = fs.readFileSync(path.join(out, picked[0]), "utf8");
   assert.equal(JSON.parse(written).collections.chats, undefined);
   // One collection never touches them.

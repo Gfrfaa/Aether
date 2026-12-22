@@ -10,8 +10,10 @@ const path = require("node:path");
 const { createStore } = require("../app/store");
 const { createLearned } = require("../app/record/procedures");
 const { createSuggestWiring, offerActs } = require("../app/suggest-wiring");
+const { createHabits } = require("../app/habits");
 const { registry } = require("../app/tools/registry");
-const { digest } = require("../app/suggest");
+const { digest, KINDS } = require("../app/suggest");
+const { kindWords } = require("../app/stored-data");
 const { setOption } = require("../app/options");
 const {
   loadMain,
@@ -47,10 +49,14 @@ const games =
   "HKEY_CURRENT_USER\\x\r\n    MatchedExeFullPath    REG_SZ    D:\\Games\\Some Game\\game.exe\r\n\r\nEnd of search: 1 match(es) found.\r\n";
 const answers = (args) => (args[4] === "MatchedExeFullPath" ? games : none);
 
-function setup(t, { config = {}, reg = answers, facts = calm } = {}) {
+function setup(
+  t,
+  { config = {}, reg = answers, facts = calm, sources = {} } = {},
+) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aether-sugwire-"));
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
-  const clock = { now: new Date(2026, 11, 21, 10, 0).getTime() };
+  // In the afternoon, when the brief of the day is over.
+  const clock = { now: new Date(2026, 11, 21, 15, 0).getTime() };
   const store = createStore({ dir, now: () => clock.now });
   // `calls`: what the wiring asked main to do, in order. `sent`: what the bar
   // was told.
@@ -74,6 +80,7 @@ function setup(t, { config = {}, reg = answers, facts = calm } = {}) {
     canRun: () => true,
     canResume: () => true,
     said: (id) => (id === state.about ? state.said : null),
+    ...sources,
     ready: () => state.ready,
     front: () => log.calls.push("front"),
     close: () => log.calls.push("close"),
@@ -116,6 +123,70 @@ function setup(t, { config = {}, reg = answers, facts = calm } = {}) {
   return { wire, store, clock, log, state, repeats, click, last };
 }
 const on = { offers: true };
+// Stands in for Windows' protection (test/habits.test.js).
+const protect = {
+  ready: () => true,
+  lock: (text) => Buffer.from(text, "utf8").map((byte) => byte ^ 90),
+  open: (bytes) => Buffer.from(bytes.map((byte) => byte ^ 90)).toString("utf8"),
+};
+// The same with everything app/offer-sources.js and app/habits.js bring.
+function full(t, { config = on, hour = 15, ...more } = {}) {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "aether-sugfull-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const file = path.join(dir, "offers.dat");
+  const GB = 2 ** 30;
+  const w = {
+    power: { onBattery: false, percent: 80 },
+    disk: { free: 127 * GB, total: 476 * GB },
+    checks: [],
+    claude: true,
+    asked: "Make a sound play when the door opens",
+    watches: 0,
+    file,
+    GB,
+  };
+  const s = setup(t, {
+    config,
+    ...more,
+    sources: {
+      power: () => w.power,
+      disk: () => w.disk,
+      drive: "C:",
+      checks: () => w.checks,
+      checkName: (procedure) => procedure,
+      claude: () => w.claude,
+      lastAsked: () => w.asked,
+      watchPower: (changed) => {
+        w.watches++;
+        w.powerChanged = changed;
+        return () => w.watches--;
+      },
+      again: () => (s.log.calls.push("again"), w.gone !== true),
+      ...Object.fromEntries(
+        ["saver", "freeUp", "runCheck", "plan", "tasks", "request"].map(
+          (name) => [name, (...args) => void s.log.calls.push([name, ...args])],
+        ),
+      ),
+      habits: (w.habits = createHabits({
+        file,
+        protect,
+        now: () => s.clock.now,
+      })),
+    },
+  });
+  s.clock.now = new Date(2026, 11, 21, hour, 0).getTime();
+  // The same words on three days around nine, the last time just now.
+  w.usual = (words = "Open Spotify and play my focus mix", heard = false) => {
+    for (const day of [17, 18, 21]) {
+      s.clock.now = new Date(2026, 11, day, 9, 0).getTime();
+      s.wire.asked(words, { at: s.clock.now, heard });
+    }
+  };
+  return Object.assign(s, w, { w });
+}
+const settle = async () => {
+  for (let i = 0; i < 4; i++) await new Promise(setImmediate);
+};
 
 test("off until a yes: no offer, no reads; the old switches count for nothing", async (t) => {
   for (const config of [
@@ -278,6 +349,546 @@ test("Not now, the cross and leaving the card rest it a day; too early, the dot 
   assert.equal(s.store.list("suggestions").at(-1).outcome, "snoozed");
 });
 
+test("every kind of offer has words and a name, and the first question names them all", async (t) => {
+  for (const kind of KINDS) assert.ok(kindWords[kind], kind);
+  const s = setup(t);
+  s.state.asks = true;
+  await s.wire.poke("start");
+  const said = [...s.last().body, s.last().why].join(" ");
+  // What a yes covers (PROACT-14), and what is kept for it.
+  for (const words of [
+    /brief in the morning/,
+    /next step after a pause, a failed check or Claude’s limit/,
+    /low battery or a full drive/,
+    /what you often do or ask/,
+    /keeps the times and a secret code for each request, not your words/,
+    /At most 10 a day/,
+    /never in a game, full screen or a call/,
+    /Nothing happens until you click/,
+  ])
+    assert.match(said, words);
+  // The switch is a yes too, so it says the same.
+  for (const words of [
+    /"A morning brief, next steps, warnings and habits\. Up to 10 a day/,
+    /keeps the times and a secret code for each request, not your words/,
+  ])
+    assert.match(source("settings.js"), words);
+});
+
+test("a low battery: one amber line, the Windows page, and gone with the charger", async (t) => {
+  const s = full(t);
+  s.wire.begin();
+  assert.equal(s.w.watches, 1);
+  s.wire.moment("rest");
+  assert.equal(s.log.timers.length, 2);
+  // Windows says each new percentage. At 21% nothing is due.
+  s.w.power = { onBattery: true, percent: 21 };
+  s.log.timers.find((timer) => timer.ms === 20e3).fn();
+  await settle();
+  assert.equal(s.last(), undefined);
+  s.log.timers = [];
+  s.w.powerChanged();
+  assert.deepEqual(s.log.timers, []);
+  s.w.power.percent = 20;
+  s.w.powerChanged();
+  assert.deepEqual(
+    s.log.timers.map((timer) => timer.ms),
+    [20e3],
+  );
+  s.log.timers[0].fn();
+  await settle();
+  const { line, title, why, warn, accept } = s.last();
+  assert.deepEqual(
+    { line, title, why, warn, accept },
+    {
+      line: "T:Battery is at 20%. Save some?",
+      title: "T:Battery is at 20%. Save some?",
+      why: "T:Why: the laptop runs on battery and is at 20%.",
+      warn: true,
+      accept: "T:Open Energy saver",
+    },
+  );
+  // The card says what is left now.
+  s.w.power.percent = 17;
+  s.click("do");
+  assert.match(s.log.sent.at(-2).title, /17%/);
+  assert.deepEqual(s.log.calls, ["front", ["saver"]]);
+  // The next time on battery it comes again, and the charger takes it away.
+  s.clock.now += HOUR;
+  s.w.power = { onBattery: false, percent: 17 };
+  s.w.powerChanged();
+  s.clock.now += HOUR;
+  s.w.power = { onBattery: true, percent: 19 };
+  assert.equal((await s.wire.poke("tick")).shown, "battery");
+  s.w.power.onBattery = false;
+  s.w.powerChanged();
+  assert.equal(s.last(), null);
+  assert.equal(s.wire.waits(), false);
+  // Off: Windows isn't asked to say it any more.
+  s.wire.switched(false);
+  assert.equal(s.w.watches, 0);
+  const off = full(t, { config: {} });
+  off.wire.begin();
+  assert.equal(off.w.watches, 0);
+});
+
+test("Energy saver is on already: a plain warning at 10%, with nothing to press but OK", async (t) => {
+  const s = full(t);
+  s.w.power = { onBattery: true, percent: 20, saving: true };
+  assert.equal((await s.wire.poke("power")).reason, "none");
+  s.w.power.percent = 10;
+  assert.equal((await s.wire.poke("power")).shown, "battery");
+  const { line, warn, accept, later, body } = s.last();
+  assert.deepEqual(
+    { line, warn, accept, later, body },
+    {
+      line: "T:Battery is at 10%. Plug in soon",
+      warn: true,
+      accept: undefined,
+      later: "T:OK",
+      body: [],
+    },
+  );
+  s.click("later");
+  assert.deepEqual(s.log.calls, ["front", "close"]);
+});
+
+test("a full drive, a check that didn't run and Claude's limit: words, and one press each", async (t) => {
+  const s = full(t);
+  s.w.disk = { free: 8.7 * s.GB, total: 476 * s.GB };
+  assert.equal((await s.wire.poke("start")).shown, "disk");
+  assert.equal(s.last().line, "T:Drive C: is almost full. Make room?");
+  assert.equal(s.last().warn, true);
+  assert.equal(s.last().why, "T:Why: only 8 GB of 476 GB is free.");
+  s.click("do");
+  assert.deepEqual(s.log.calls.splice(0), ["front", ["freeUp"]]);
+
+  s.clock.now += 2 * HOUR;
+  s.w.checks = [
+    {
+      id: "s1",
+      procedure: "workflow:Pay Bob",
+      repeat: "daily",
+      enabled: true,
+      lastOutcome: "missed",
+      lastRunAt: s.clock.now - HOUR,
+      lastDueAt: s.clock.now - 3 * HOUR,
+    },
+  ];
+  assert.equal((await s.wire.poke("tick")).shown, "missed");
+  // A workflow's name is the person's own: only on the card.
+  assert.equal(s.last().line, "T:A planned check needs you");
+  assert.equal(s.last().title, "T:Run the workflow:Pay Bob now?");
+  assert.match(s.last().body[0], /It should have run T:at 14:00 and didn’t\.$/);
+  s.click("do");
+  assert.deepEqual(s.log.calls.splice(0), ["front", ["runCheck", "s1"]]);
+  s.w.checks = [];
+  s.w.disk = { free: 60 * s.GB, total: 476 * s.GB };
+
+  s.clock.now += 2 * HOUR;
+  let newest = true;
+  const until = new Date(s.clock.now + HOUR).toISOString();
+  s.wire.limited(until, () => newest);
+  // One timer, for a minute after that time.
+  assert.deepEqual(
+    s.log.timers.map((timer) => timer.ms).filter((ms) => ms > HOUR),
+    [HOUR + 60e3],
+  );
+  assert.equal((await s.wire.poke("tick")).reason, "none");
+  s.clock.now += HOUR + 60e3;
+  assert.equal((await s.wire.poke("time")).shown, "back");
+  assert.equal(s.last().line, "T:Claude is back. Try that again?");
+  assert.doesNotMatch(JSON.stringify(s.last()), /door/);
+  s.wire.action("open", s.last().id);
+  assert.equal(s.last().quote, "Make a sound play when the door opens");
+  assert.match(s.last().why, /limit T:at 19:00, and it should be over now/);
+  s.clock.now += 1000;
+  s.wire.action("do", s.last().id);
+  assert.deepEqual(s.log.calls.splice(0), ["front", "again"]);
+  assert.deepEqual(s.log.notes, []);
+  // A limit far away never sets a timer that is too long for Node.
+  s.log.timers = [];
+  s.wire.limited(new Date(s.clock.now + 60 * DAY).toISOString(), () => newest);
+  assert.deepEqual(
+    s.log.timers.map((timer) => timer.ms),
+    [DAY],
+  );
+  // Asked something newer meanwhile: nothing to try again.
+  newest = false;
+  s.clock.now += DAY;
+  assert.equal((await s.wire.poke("tick")).reason, "none");
+});
+
+test("the brief: rows on the card, and Plan my day only fills the chat's box", async (t) => {
+  const s = full(t, { hour: 8 });
+  s.w.checks = [
+    {
+      id: "s1",
+      procedure: "device.disks",
+      repeat: "once",
+      enabled: true,
+      next: s.clock.now + 10 * HOUR,
+    },
+  ];
+  assert.equal((await s.wire.poke("start")).shown, "brief");
+  assert.match(s.last().line, /Good morning\. Today in short$/);
+  assert.deepEqual(s.last().body, []);
+  assert.deepEqual(s.last().rows, [
+    ["T:device.disks at 18:00", "T:Planned by you"],
+    ["T:Battery 80%, T:127 GB free on C:", ""],
+  ]);
+  assert.equal(s.last().accept, "T:Plan my day");
+  // Reading and closing it is no refusal.
+  assert.equal(s.last().later, "T:Close");
+  s.click("do");
+  const [front, [name, text], close] = s.log.calls;
+  assert.deepEqual([front, name, close], ["front", "plan", "close"]);
+  assert.match(text, /^T:Help me plan today\..*\n- T:device\.disks at 18:00$/);
+  // Once a day. Without Claude the button opens the task list.
+  s.clock.now += 2 * HOUR;
+  assert.equal((await s.wire.poke("tick")).reason, "none");
+  s.clock.now += DAY;
+  s.w.checks[0].next += DAY;
+  s.w.claude = false;
+  assert.equal((await s.wire.poke("tick")).shown, "brief");
+  assert.equal(s.last().accept, "T:Show tasks");
+  s.log.calls.length = 0;
+  s.click("do");
+  assert.deepEqual(s.log.calls, ["front", ["tasks"]]);
+});
+
+test("a habit: spotted, kept after a yes, offered at its time with the exact words", async (t) => {
+  const s = full(t);
+  s.usual("Open Spotify and play my focus mix", true);
+  assert.equal((await s.wire.poke("finished")).shown, "spot");
+  assert.equal(s.last().line, "T:Offer this around 9:00?");
+  assert.doesNotMatch(JSON.stringify(s.last()), /Spotify/);
+  assert.equal(s.w.habits.list().length, 0);
+  s.wire.action("open", s.last().id);
+  assert.equal(s.last().quote, "Open Spotify and play my focus mix");
+  assert.match(s.last().why, /at 9:00, 9:00 and 9:00\.$/);
+  // On which days, before the yes.
+  assert.match(s.last().body[0], /around 9:00, T:Monday to Friday\./);
+  s.clock.now += 1000;
+  s.wire.action("do", s.last().id);
+  assert.deepEqual(s.log.calls.splice(0), ["front", "close"]);
+  assert.deepEqual(s.log.notes, ["T:Okay. Offered around 9:00"]);
+  assert.deepEqual(s.wire.page("view").habits, [
+    {
+      id: s.w.habits.list()[0].id,
+      title: "Open Spotify and play my focus mix",
+      detail: "T:Around 9:00, T:Monday to Friday",
+    },
+  ]);
+  // One timer for tomorrow's.
+  const next = new Date(2026, 11, 22, 9, 0).getTime();
+  const known = s.log.timers.find((timer) => timer.ms === next - s.clock.now);
+  s.clock.now = next;
+  known.fn();
+  await settle();
+  assert.equal(s.last().line, "T:It’s about 9:00. The usual?");
+  assert.equal(s.last().warn, false);
+  assert.deepEqual(s.log.calls, [], "it never runs by itself");
+  s.click("do");
+  // Spoken words stay spoken (CMD-3).
+  assert.deepEqual(s.log.calls, [
+    "front",
+    ["request", "Open Spotify and play my focus mix", { heard: true }],
+  ]);
+});
+
+test("a habit whose time comes too soon after another offer gets one more look", async (t) => {
+  const s = full(t);
+  s.usual();
+  await s.wire.poke("finished");
+  s.click("do");
+  s.clock.now = new Date(2026, 11, 22, 8, 55).getTime();
+  s.store.add("suggestions", {
+    kind: "brief",
+    about: digest("brief", ""),
+    outcome: "shown",
+  });
+  s.clock.now = new Date(2026, 11, 22, 9, 0).getTime();
+  s.log.timers = [];
+  assert.equal((await s.wire.poke("time")).reason, "budget");
+  const [timer, ...more] = s.log.timers;
+  assert.deepEqual(more, []);
+  assert.equal(timer.ms, 5 * 60e3);
+  s.clock.now += timer.ms;
+  timer.fn();
+  await settle();
+  assert.equal(s.last().line, "T:It’s about 9:00. The usual?");
+});
+
+test("two habits ten minutes apart both come, and the brief waits for them", async (t) => {
+  const s = full(t);
+  const today = (hour, minute) =>
+    (s.clock.now = new Date(2026, 11, 22, hour, minute).getTime());
+  for (const [minute, words] of [
+    [0, "Open Spotify"],
+    [10, "Open Roblox Studio"],
+  ]) {
+    for (const day of [17, 18, 21]) {
+      s.clock.now = new Date(2026, 11, day, 9, minute).getTime();
+      s.wire.asked(words, { at: s.clock.now });
+    }
+    s.w.habits.keep(s.w.habits.spotted()[0].about);
+  }
+  today(8, 5);
+  s.w.checks = [
+    {
+      id: "s1",
+      procedure: "device.disks",
+      repeat: "once",
+      enabled: true,
+      next: s.clock.now + 9 * HOUR,
+    },
+  ];
+  assert.equal((await s.wire.poke("start")).reason, "none");
+  for (const [minute, line] of [
+    [0, "T:It’s about 9:00. The usual?"],
+    [10, "T:It’s about 9:10. The usual?"],
+  ]) {
+    today(9, minute);
+    assert.equal((await s.wire.poke("time")).shown, "habit");
+    assert.equal(s.last().line, line);
+    s.click("do");
+  }
+  assert.deepEqual(
+    s.log.calls
+      .filter(([name]) => name === "request")
+      .map(([, words]) => words),
+    ["Open Spotify", "Open Roblox Studio"],
+  );
+  today(10, 11);
+  assert.equal((await s.wire.poke("tick")).shown, "brief");
+});
+
+test("a new habit goes for good after the second Not now", async (t) => {
+  const s = full(t);
+  s.usual();
+  assert.equal((await s.wire.poke("finished")).shown, "spot");
+  s.click("later");
+  assert.ok(s.w.habits.count() > 0);
+  s.clock.now = new Date(2026, 11, 22, 9, 5).getTime();
+  assert.equal((await s.wire.poke("finished")).shown, "spot");
+  s.click("later");
+  assert.equal(s.w.habits.count(), 0);
+  s.usual();
+  assert.equal(s.w.habits.count(), 0, "nothing of it is noted again");
+});
+
+test("a habit that was used is kept when five are ignored; it rests", async (t) => {
+  const s = full(t);
+  s.usual();
+  await s.wire.poke("finished");
+  s.click("do");
+  let came = 0;
+  for (let day = 22; day < 40; day++) {
+    s.clock.now = new Date(2026, 11, day, 9, 0).getTime();
+    const { shown } = await s.wire.poke("time");
+    if (shown === "habit" && ++came === 1) s.click("do");
+    s.clock.now += 50 * 60e3;
+    await s.wire.poke("finished");
+  }
+  assert.equal(came, 6);
+  assert.equal(s.w.habits.list().length, 1);
+  // Nor is one the person asks for himself, right as its line comes.
+  const own = full(t);
+  own.usual();
+  await own.wire.poke("finished");
+  own.click("do");
+  for (const day of [22, 23, 24, 25, 28]) {
+    own.clock.now = new Date(2026, 11, day, 9, 0).getTime();
+    assert.equal((await own.wire.poke("time")).shown, "habit", String(day));
+    own.clock.now += 1000;
+    own.wire.asked("Open Spotify and play my focus mix", {
+      at: own.clock.now,
+    });
+    own.clock.now += HOUR;
+    await own.wire.poke("finished");
+  }
+  assert.equal(own.w.habits.list().length, 1);
+});
+
+test("a card reads the drive when it opens, and none opens for what is over", async (t) => {
+  const s = full(t);
+  s.w.disk = { free: 3 * s.GB, total: 476 * s.GB };
+  await s.wire.poke("start");
+  s.w.disk.free = 9.5 * s.GB;
+  s.wire.action("open", s.last().id);
+  assert.match(s.last().why, /only 9 GB of 476 GB/);
+  const two = full(t);
+  two.w.disk = { free: 3 * two.GB, total: 476 * two.GB };
+  await two.wire.poke("start");
+  two.w.disk.free = 90 * two.GB;
+  two.wire.action("open", two.last().id);
+  assert.equal(two.last(), null);
+  assert.deepEqual(two.log.notes, ["T:Not needed any more. Nothing ran"]);
+});
+
+test("a planned check that no offer tells about comes as a notification", async (t) => {
+  const row = (s, more) => ({
+    id: "s1",
+    procedure: "device.disks",
+    repeat: "daily",
+    enabled: true,
+    lastOutcome: "failed",
+    lastRunAt: s.clock.now,
+    ...more,
+  });
+  const make = (more) => {
+    const s = full(t, more);
+    s.said = 0;
+    s.tells = true;
+    s.fails = (hidden) => {
+      s.w.checks = [row(s)];
+      s.wire.needs("s1", () => (s.said++, s.tells), hidden);
+    };
+    s.next = async () => {
+      const timer = s.log.timers.sort((a, b) => a.ms - b.ms)[0];
+      s.log.timers = s.log.timers.filter((each) => each !== timer);
+      s.clock.now += timer.ms;
+      timer.fn();
+      await settle();
+    };
+    return s;
+  };
+  // The offer comes: nothing else does.
+  const s = make();
+  s.fails();
+  await s.next();
+  assert.match(s.last().line, /A planned check needs you/);
+  assert.equal(s.said, 0);
+  // Another one the same day, and one that rests or has a Never.
+  s.clock.now += HOUR;
+  s.fails();
+  await s.next();
+  assert.equal(s.said, 1);
+  for (const outcomes of [["shown", "shown"], ["never"]]) {
+    const rests = make();
+    for (const outcome of outcomes)
+      if (outcome === "never")
+        rests.store.add("offersOff", {
+          kind: "missed",
+          about: digest("missed", "s1"),
+        });
+      else
+        rests.store.add("suggestions", {
+          kind: "missed",
+          about: digest("missed", "s1"),
+          outcome,
+        });
+    rests.clock.now += DAY;
+    rests.fails();
+    await rests.next();
+    assert.equal(rests.said, 1, String(outcomes));
+  }
+  // Aether is hidden, or was stopped: at once, and not also as an offer.
+  const hidden = make();
+  hidden.fails(true);
+  assert.equal(hidden.said, 1);
+  assert.equal((await hidden.wire.poke("tick")).reason, "none");
+  hidden.wire.halt();
+  hidden.clock.now += DAY;
+  hidden.fails();
+  assert.equal(hidden.said, 2);
+  // Held all the time: after the last look for it. Windows didn't show it
+  // either, so the offer can still come.
+  let typing = true;
+  const held = make({ facts: () => ({ ...calm(), typing }) });
+  held.tells = false;
+  held.fails();
+  for (let i = 0; i < 6; i++) {
+    assert.equal(held.said, 0, String(i));
+    await held.next();
+  }
+  assert.equal(held.said, 1);
+  typing = false;
+  assert.equal((await held.wire.poke("tick")).shown, "missed");
+  // Switched off meanwhile.
+  const off = make();
+  off.fails();
+  off.wire.switched(false);
+  assert.equal(off.said, 1);
+});
+
+test("Never, Remove and five tries without a yes delete a habit's words; Never is for both kinds", async (t) => {
+  const s = full(t);
+  s.usual();
+  await s.wire.poke("finished");
+  s.click("never");
+  assert.equal(s.w.habits.count(), 0);
+  s.usual();
+  assert.equal(s.w.habits.count(), 0, "nothing of it is noted again");
+  const [never] = s.wire.page("view").never;
+  assert.equal(never.title, "T:A habit");
+  s.wire.page("again", never.id);
+  s.usual();
+  // The other answer from before no longer rests it: it was a day ago.
+  s.clock.now += DAY;
+  await s.wire.poke("finished");
+  s.click("do");
+  const { id } = s.w.habits.list()[0];
+  // Nobody answers.
+  for (let day = 23; day < 32; day++) {
+    s.clock.now = new Date(2026, 11, day, 9, 0).getTime();
+    await s.wire.poke("time");
+    s.clock.now += 50 * 60e3;
+    await s.wire.poke("finished");
+  }
+  const tries = s.store
+    .list("suggestions")
+    .filter((r) => r.about === id && r.kind === "habit");
+  assert.equal(tries.length, 5);
+  assert.deepEqual(s.wire.page("view").habits, []);
+  assert.equal(s.w.habits.count(), 0);
+  // Remove, while it waits.
+  const two = full(t);
+  two.usual();
+  await two.wire.poke("finished");
+  two.click("do");
+  two.clock.now = new Date(2026, 11, 22, 9, 0).getTime();
+  await two.wire.poke("time");
+  assert.equal(two.wire.waits(), true);
+  const [habit] = two.wire.page("view").habits;
+  assert.deepEqual(two.wire.page("remove", habit.id).habits, []);
+  assert.equal(two.wire.waits(), false);
+  assert.equal(two.last(), null);
+  two.w.habits.remove = () => false;
+  assert.match(two.wire.page("remove", habit.id).problem, /Couldn’t delete/);
+});
+
+test("off: nothing is noted, read or registered, and only the key stays in the file", async (t) => {
+  const s = full(t);
+  s.usual();
+  s.state.config.offers = false;
+  s.wire.switched(false);
+  assert.deepEqual(s.log.timers, []);
+  const left = JSON.parse(protect.open(fs.readFileSync(s.file)));
+  assert.deepEqual([left.codes, left.kept], [[], []]);
+  s.usual();
+  s.wire.limited(new Date(s.clock.now + HOUR).toISOString(), () => true);
+  assert.deepEqual(s.log.timers, []);
+  assert.equal(s.w.habits.count(), 0);
+  assert.deepEqual(s.wire.page("view").habits, []);
+  // The settings were lost, and the yes with them: the words go at the start.
+  const lost = full(t);
+  lost.usual();
+  await lost.wire.poke("finished");
+  lost.click("do");
+  lost.wire.stop();
+  lost.state.config = {};
+  lost.wire.begin();
+  assert.equal(lost.w.habits.count(), 0);
+  // Never answered: no file at all.
+  const fresh = full(t, { config: {} });
+  fresh.usual();
+  fresh.wire.switched(false);
+  assert.equal(fs.existsSync(fresh.file), false);
+  assert.deepEqual(fresh.log.notes, []);
+});
+
 test("Never says so and closes", async (t) => {
   const s = setup(t, { config: on });
   s.repeats();
@@ -370,6 +981,7 @@ test("the Offers page: today, the last hold, every Never with a way back, and a 
     ok: true,
     today: 0,
     most: 10,
+    habits: [],
     held: { at, why: "T:you were typing or using the mouse" },
     never: [],
     lost: null,
@@ -573,8 +1185,11 @@ test("not true any more at the click: it says so, and nothing ran", async (t) =>
     steps: 0,
   });
   await s.wire.poke("start");
+  const offer = s.last().id;
+  s.wire.action("open", offer);
+  s.clock.now += 1000;
   s.store.remove("tasks", id);
-  s.click("do");
+  s.wire.action("do", offer);
   assert.deepEqual(s.log.notes, ["T:Not needed any more. Nothing ran"]);
   assert.deepEqual(s.log.calls, ["front"]);
   assert.equal(s.last(), null);
@@ -626,7 +1241,10 @@ const powered = (more = {}) => ({
   getSystemIdleState: () => "active",
   ...more,
 });
-async function app(t, { config = on, driver = {}, records, ...more } = {}) {
+async function app(
+  t,
+  { config = on, driver = {}, records, kinds = [], ...more } = {},
+) {
   const main = loadMain(t, {
     platform: "win32",
     escape: true,
@@ -656,6 +1274,10 @@ async function app(t, { config = on, driver = {}, records, ...more } = {}) {
   const orb = inside.useOrb();
   t.after(() => orb.unrest());
   const now = Date.now();
+  // Nor does the brief of the day come, or a full drive on this computer.
+  for (const kind of ["brief", "disk"])
+    if (!kinds.includes(kind))
+      inside.stored().add("offersOff", { kind, about: digest(kind, "") });
   if (records !== false)
     for (const days of [3, 2, 1])
       inside.stored().add("tasks", {
@@ -1149,14 +1771,14 @@ test("main.js: only the bar's offer message and the one setting reach an offer",
   const at = main.indexOf("function suggestions(");
   const wiring = main.slice(at, main.indexOf("\n}\n", at));
   assert.match(wiring, /setOn: \(value\) => change\("offers", value\)/);
-  // A yes never schedules, saves, approves or records.
+  // A yes never schedules, saves, approves or records, and asks no AI itself.
+  assert.doesNotMatch(wiring, /schedules\(\)\.(?!rows\(\))/);
   for (const word of [
-    "schedules()",
     "learned()",
     "approve",
     "startRecording",
     "recording.start",
-    "claude",
+    "claude.",
   ])
     assert.ok(!wiring.includes(word), word);
   // Answered with the owner's origin in one place: the wiring's action().
@@ -1231,4 +1853,396 @@ test("no suggestion text or store reaches a Claude prompt", () => {
     assert.ok(!/require\([^)]*(suggest|store)/.test(text), name);
     assert.ok(!/suggestKinds|offersOff|suggest-wiring/.test(text), name);
   }
+});
+
+// main.js with a file for habits, and a battery and a clock of the test's own.
+const keeps = {
+  isEncryptionAvailable: protect.ready,
+  encryptString: protect.lock,
+  decryptString: protect.open,
+};
+// Moves main's clock by `shift`.
+function moved(t) {
+  const real = Date.now;
+  t.after(() => (Date.now = real));
+  const clock = { shift: 0, real };
+  Date.now = () => real() + clock.shift;
+  return clock;
+}
+const answering = (s, id) => async (act) => {
+  s.send("offer", "open", id);
+  // The page: its card holds the bar.
+  s.send("held", true, true);
+  await pause(520);
+  s.send("offer", act, id);
+};
+
+test("main.js: only the person's own whole requests count for a habit", async (t) => {
+  const s = await app(t, {
+    records: false,
+    electron: { safeStorage: keeps },
+    client: fakeClient(async () => "It is fine"),
+  });
+  const noted = [];
+  s.inside.suggestions().asked = (words, more) =>
+    noted.push([words, more.heard]);
+  const run = async (start) => {
+    const before = messages(s.main.sent, "ui").filter(
+      ([name]) => name === "end",
+    ).length;
+    start();
+    await untilEnded(s.main, before + 1);
+  };
+  await run(() => s.main.command("how long is a day on Mars"));
+  await run(() => s.main.command("scroll down"));
+  // A button of Aether's own.
+  await run(() => s.send("task", "play-run", "builtin-quick-check"));
+  assert.deepEqual(noted, [
+    ["how long is a day on Mars", false],
+    ["scroll down", false],
+  ]);
+});
+
+test("main.js: a habit's words are the ones that were said, never a paste or a button's", async (t) => {
+  const record = {};
+  let release;
+  let fails = 1;
+  const s = await app(t, {
+    records: false,
+    electron: { safeStorage: keeps },
+    client: fakeClient(async (_, text) => {
+      if (/long story/.test(text))
+        await new Promise((done) => (release = done));
+      if (/fails/.test(text) && fails--) throw Error("It failed");
+      return "It is fine";
+    }, record),
+  });
+  const noted = [];
+  s.inside.suggestions().asked = (words, more) =>
+    noted.push([words, more.heard]);
+  const ends = () =>
+    messages(s.main.sent, "ui").filter(([name]) => name === "end").length;
+  const run = async (start) => {
+    const before = ends();
+    start();
+    await untilEnded(s.main, before + 1);
+  };
+  // Pasted into the bar, or dropped there, and the same words once more.
+  await run(() => s.send("command", "a pasted question", true));
+  await run(() => s.send("command", "a paste that fails", true));
+  await run(() => s.send("next", "retry"));
+  assert.deepEqual(noted, []);
+  // Heard: the client hands the words over, and the task has just those.
+  await run(() => s.main.command("a typed question"));
+  noted.length = 0;
+  await run(() => {
+    record.instance.workflow("What time is it");
+    record.instance.done("Nine");
+  });
+  assert.deepEqual(noted.splice(0), [["What time is it", true]]);
+  // Behind another task they stay what they were.
+  const before = ends();
+  s.main.command("tell me a long story");
+  await until(() => release);
+  s.send("command", "a queued paste", true);
+  void s.inside.run("a queued button", { own: false });
+  s.main.command("a queued question");
+  release();
+  // Each begins once the person has left the answer before it.
+  await until(() => {
+    s.send("held", false, false);
+    return ends() >= before + 4;
+  });
+  assert.deepEqual(noted, [
+    ["tell me a long story", false],
+    ["a queued question", false],
+  ]);
+  // A step with no request of its own never counts as the last words again.
+  noted.length = 0;
+  s.inside.newTask();
+  s.inside.finish("Done");
+  assert.deepEqual(noted, []);
+});
+
+test("main.js: Do it is the person's own request, and spoken words still ask as spoken", async (t) => {
+  const asked = [];
+  const clock = moved(t);
+  const s = await app(t, {
+    records: false,
+    electron: { safeStorage: keeps },
+    client: fakeClient(async (_, text) => {
+      asked.push(text);
+      return "It is fine";
+    }),
+  });
+  // Three days at this time, the last one now.
+  for (const days of [-3, -2, -1]) {
+    clock.shift = days * DAY;
+    s.inside.suggestions().asked("Tell me a story", {
+      at: Date.now(),
+      heard: true,
+    });
+  }
+  assert.equal((await s.look()).shown, "spot");
+  await answering(s, s.view().id)("do");
+  assert.match(
+    JSON.stringify(messages(s.main.sent, "ui")),
+    /Okay\. Offered around/,
+  );
+  assert.deepEqual(asked, []);
+  s.send("held", false, false);
+  await s.rest();
+  // The same time the next day, whatever day of the week that is.
+  const file = path.join(s.directory, "offers.dat");
+  assert.doesNotMatch(fs.readFileSync(file, "latin1"), /story/);
+  // A little later: its time is rounded to five minutes.
+  clock.shift = 5 * 60e3;
+  while ((await s.look()).shown !== "habit") {
+    clock.shift += DAY / 2;
+    assert.ok(clock.shift < 5 * DAY, "it never came");
+  }
+  await answering(s, s.view().id)("do");
+  await until(() => asked.length === 1);
+  assert.deepEqual(asked, ["Tell me a story"]);
+  assert.equal(s.inside.words().typedRequest, false);
+});
+
+test("main.js: Do it runs a habit by itself, also right after another request", async (t) => {
+  const asked = [];
+  const clock = moved(t);
+  const s = await app(t, {
+    records: false,
+    electron: { safeStorage: keeps },
+    client: fakeClient(async (_, text) => {
+      asked.push(text);
+      return "It is fine";
+    }),
+  });
+  for (const days of [-3, -2, -1]) {
+    clock.shift = days * DAY;
+    s.inside.suggestions().asked("Play my focus mix again", {
+      at: Date.now(),
+    });
+  }
+  await s.look();
+  await answering(s, s.view().id)("do");
+  s.send("held", false, false);
+  await s.rest();
+  clock.shift = 5 * 60e3;
+  while (!s.inside.habits().due().length) clock.shift += DAY / 2;
+  s.main.command("Write an email to my boss");
+  await until(() => asked.length === 1);
+  await until(() => !s.inside.now().busy);
+  s.send("held", false, false);
+  await s.rest();
+  assert.equal((await s.look()).shown, "habit");
+  await answering(s, s.view().id)("do");
+  await until(() => asked.length === 2);
+  assert.equal(asked[1], "Play my focus mix again");
+});
+
+test("main.js: a paste that joined a task is still a paste after “new task”", async (t) => {
+  const asked = [];
+  let release;
+  const s = await app(t, {
+    records: false,
+    electron: { safeStorage: keeps },
+    client: fakeClient(async (_, text) => {
+      asked.push(text);
+      if (/also/.test(text) && !release)
+        await new Promise((done) => (release = done));
+      return "It is fine";
+    }),
+  });
+  const noted = [];
+  s.inside.suggestions().asked = (words) => noted.push(words);
+  s.main.command("write a poem about rain");
+  await until(() => noted.length === 1);
+  s.send("command", "also use this pasted letter", true);
+  await until(() => release);
+  s.main.command("new task");
+  await until(() => asked.length === 3);
+  await until(() => !s.inside.now().busy);
+  assert.equal(asked[2], "also use this pasted letter");
+  assert.deepEqual(noted, ["write a poem about rain"]);
+});
+
+test("main.js: a low battery opens Windows' own page, a full drive asks with the whole list", async (t) => {
+  let percent = 19;
+  const s = await app(t, {
+    records: false,
+    kinds: ["disk"],
+    driver: { powerStatus: () => ({ onBattery: true, percent }) },
+    approve: () => false,
+  });
+  const drive = fs.statfsSync;
+  t.after(() => (fs.statfsSync = drive));
+  fs.statfsSync = (where) => {
+    assert.match(where, /^[A-Z]:\\$/);
+    return { bsize: 4096, blocks: 1e8, bavail: 1e6 };
+  };
+  assert.equal((await s.look()).shown, "battery");
+  await answering(s, s.view().id)("do");
+  await until(() => s.opened.length === 1);
+  assert.deepEqual(s.opened, ["ms-settings:batterysaver"]);
+  await until(() => !s.inside.now().busy);
+  percent = 90;
+  s.inside.stored().clear("suggestions");
+  s.send("held", false, false);
+  await s.rest();
+  assert.equal((await s.look()).shown, "disk");
+  await answering(s, s.view().id)("do");
+  // No from the approval window: nothing is cleaned.
+  await until(() => s.reviews.length === 1);
+  await until(() => !s.inside.now().busy);
+  assert.equal(s.reviews.length, 1);
+});
+
+test("main.js: with offers on, a check that needs the person comes as an offer, not also as a notification", async (t) => {
+  const shown = [];
+  class Notification {
+    static isSupported = () => true;
+    constructor(options) {
+      this.options = options;
+    }
+    on() {}
+    once() {}
+    show() {
+      shown.push(this.options.body);
+    }
+  }
+  for (const [config, count, hidden] of [
+    [on, 0],
+    [{ offers: false }, 1],
+    [{ ...on, lowResource: true }, 1],
+    [on, 1, true],
+  ]) {
+    shown.length = 0;
+    const s = await app(t, {
+      config,
+      records: false,
+      electron: { Notification },
+    });
+    const at = new Date(Date.now() - 3 * HOUR).setSeconds(0, 0);
+    s.inside.stored().add("schedules", {
+      procedure: "device.disks",
+      repeat: "daily",
+      at,
+      enabled: true,
+      late: "skip",
+      approval: "0".repeat(64),
+      allow: [],
+    });
+    if (hidden) s.bar.hide();
+    await s.inside.schedules().tick();
+    assert.equal(shown.length, count, JSON.stringify([config, hidden]));
+    if (count) continue;
+    assert.equal((await s.look()).shown, "missed");
+    assert.match(s.view().title, /^Run the disk check now\?$/);
+    await answering(s, s.view().id)("do");
+    // The list opens on its row.
+    await until(() =>
+      messages(s.main.sent, "ui").some(
+        ([name, view]) => name === "tasks" && view.open,
+      ),
+    );
+  }
+});
+
+test("main.js: Claude is not back for a paste, for another AI or after everything was deleted", async (t) => {
+  const { ProviderError, errors } = require("../app/intelligence/provider");
+  for (const [how, expected] of [
+    ["typed", "back"],
+    ["pasted", "none"],
+    ["disconnected", "none"],
+    ["another AI", "none"],
+    ["deleted", "none"],
+  ]) {
+    const s = await app(t, {
+      records: false,
+      request: async () => {
+        throw new ProviderError(errors.limitReached, "limit", {
+          resetsAt: new Date(Date.now() - 120e3).toISOString(),
+        });
+      },
+    });
+    s.send("command", "My flat code is by the door", how === "pasted");
+    await until(() => s.main.claude.requests.length === 1);
+    await until(() => !s.inside.now().busy);
+    s.send("held", false, false);
+    await s.rest();
+    if (how === "disconnected")
+      s.inside.setConfig({ claudeDisconnected: true });
+    if (how === "another AI") s.inside.setConfig({ provider: "chatgpt" });
+    if (how === "deleted") s.inside.suggestions().deleted();
+    const look = await s.look();
+    assert.equal(look.shown ?? look.reason, expected, how);
+  }
+});
+
+test("main.js: Claude's limit is over: the same words again, and nothing goes to Claude before the click", async (t) => {
+  let fails = true;
+  const { ProviderError, errors } = require("../app/intelligence/provider");
+  const s = await app(t, {
+    records: false,
+    request: async () => {
+      if (fails)
+        throw new ProviderError(errors.limitReached, "limit", {
+          resetsAt: new Date(Date.now() - 120e3).toISOString(),
+        });
+      return { answer: "Here it is.", steps: [], sawScreen: false };
+    },
+  });
+  s.main.command("Make a sound play when the door opens");
+  await until(() => s.main.claude.requests.length === 1);
+  await until(() => !s.inside.now().busy);
+  fails = false;
+  s.send("held", false, false);
+  await s.rest();
+  assert.equal((await s.look()).shown, "back");
+  assert.equal(s.view().quote, undefined);
+  s.send("offer", "open", s.view().id);
+  assert.equal(s.view().quote, "Make a sound play when the door opens");
+  assert.equal(s.main.claude.requests.length, 1);
+  await pause(520);
+  s.send("offer", "do", s.view().id);
+  await until(() => s.main.claude.requests.length === 2);
+  assert.match(
+    JSON.stringify(s.main.claude.requests[1].input),
+    /Make a sound play when the door opens/,
+  );
+});
+
+test("main.js: Plan my day puts the lines in the chat's box and sends nothing", async (t) => {
+  // Eight in the morning.
+  const clock = moved(t);
+  clock.shift = new Date(clock.real()).setHours(8, 0, 0, 0) - clock.real();
+  const s = await app(t, { records: false, kinds: ["brief"] });
+  s.inside.stored().add("schedules", {
+    procedure: "device.disks",
+    repeat: "once",
+    at: new Date(Date.now() + 5 * HOUR).setSeconds(0, 0),
+    enabled: true,
+    late: "skip",
+    approval: "0".repeat(64),
+    allow: [],
+  });
+  const opened = [];
+  s.inside.chat.open = (words) => opened.push(words.text);
+  assert.equal((await s.look()).shown, "brief");
+  assert.equal(s.view().line, "Good morning. Today in short");
+  await answering(s, s.view().id)("do");
+  assert.deepEqual(opened, [
+    "Help me plan today. Aether has this for today:\n- Disk check at 13:00",
+  ]);
+  assert.deepEqual(s.main.claude.requests, []);
+  assert.equal(s.main.claude.chat?.asked, undefined);
+});
+
+test("main.js: a habit is removed only from the Settings window", async (t) => {
+  const s = await app(t);
+  await assert.rejects(
+    async () => s.main.invoke("offers", "remove", "0123456789abcdef"),
+    /Unknown window/,
+  );
 });

@@ -101,8 +101,8 @@ const journalWords = {
 };
 const kindWords = {
   hello: "The first question",
-  battery: "Battery",
-  disk: "Free space",
+  battery: "Low battery",
+  disk: "Full drive",
   missed: "Planned checks",
   back: "Claude is back",
   brief: "Today in short",
@@ -149,6 +149,8 @@ function createStoredData({
   now = Date.now,
   // The kept chats (CHAT-4) are not in the store: count(), unread(), clear().
   chats = { count: () => 0, unread: () => false, clear: () => true },
+  // Habits (PROACT-15) are in a file of their own too: count(), clear().
+  habits = { count: () => 0, clear: () => true },
   tr = same,
 } = {}) {
   const label = (name) => tr(name === "offers" ? "Offers" : labels[name]);
@@ -247,7 +249,7 @@ function createStoredData({
 
   function summary() {
     const counts = store.counts();
-    let total = chats.count();
+    let total = chats.count() + habits.count();
     const collections = names.map((name) => {
       total += counts[name].records;
       return {
@@ -257,7 +259,13 @@ function createStoredData({
         dropped: counts[name].dropped,
       };
     });
-    return { ok: true, collections, chats: chats.count(), total };
+    return {
+      ok: true,
+      collections,
+      chats: chats.count(),
+      habits: habits.count(),
+      total,
+    };
   }
 
   function list(name) {
@@ -315,10 +323,11 @@ function createStoredData({
       name === "all" ? names : name === "offers" ? offerLists : [name];
     if (!lists.every(known)) return refuse("unknown", "Unknown.");
     if (busy()) return refuse("busy");
+    const withHabits = name === "all" || name === "offers";
     const counts = store.counts();
     const count = lists.reduce(
       (sum, each) => sum + counts[each].records,
-      name === "all" ? chats.count() : 0,
+      (name === "all" ? chats.count() : 0) + (withHabits ? habits.count() : 0),
     );
     const chatsLeft = () =>
       refuse("failed", "Couldn’t delete every chat. The rest is gone.");
@@ -329,7 +338,7 @@ function createStoredData({
         ? {
             title: tr("Delete everything Aether keeps?"),
             details: tr(
-              "{count} in task history, schedules, saved procedures and their earlier versions, playbooks, modes, device changes, suggestions, notes, About me, what you said no to, skills and chats. This can’t be undone.",
+              "{count} in task history, schedules, saved procedures and their earlier versions, playbooks, modes, device changes, suggestions, habits, notes, About me, what you said no to, skills and chats. This can’t be undone.",
               {
                 count:
                   count === 1
@@ -353,6 +362,11 @@ function createStoredData({
     if (!yes) return refuse("kept");
     if (busy()) return refuse("busy");
     const done = { ok: true, removed: 0 };
+    // First: the words the person asked are what matters most here.
+    if (withHabits) {
+      done.removed += habits.count();
+      if (!habits.clear()) return refuse("failed");
+    }
     for (const each of name === "all" ? ["all"] : lists) {
       const one = each === "all" ? store.clearAll() : store.clear(each);
       if (!one.ok) return refuse("failed");
@@ -390,7 +404,11 @@ function createStoredData({
     }
     return {
       ok: true,
-      text: tr(name === "all" ? "Exported, without your chats." : "Exported."),
+      text: tr(
+        name === "all"
+          ? "Exported, without your chats and habits."
+          : "Exported.",
+      ),
     };
   }
 

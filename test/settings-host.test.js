@@ -402,6 +402,31 @@ test("the Settings page can make the Settings calls and close, nothing else", ()
   assert.equal(sent.length, 2 + calls.length);
 });
 
+test("the Offers page sends three acts, each with an id of the right kind (PROACT-10)", () => {
+  const { sky, calls: sent } = preload();
+  const never = "0f8f7c1e-1111-4222-8333-444455556666";
+  const habit = "0123456789abcdef";
+  for (const bad of [
+    ["add", habit],
+    ["again", habit],
+    ["again"],
+    ["remove", never],
+    ["remove", "0123456789ABCDEF"],
+    ["remove"],
+    ["remove", [habit]],
+  ])
+    sky.offers(...bad);
+  assert.deepEqual(sent, []);
+  sky.offers("view", never);
+  sky.offers("again", never);
+  sky.offers("remove", habit);
+  assert.deepEqual(sent, [
+    ["invoke", "offers", "view", undefined],
+    ["invoke", "offers", "again", never],
+    ["invoke", "offers", "remove", habit],
+  ]);
+});
+
 // The Stored data page (P5-screen): five acts on one channel, nothing else.
 test("the Settings page reaches the store only with its five acts", () => {
   const { sky, calls: sent } = preload();

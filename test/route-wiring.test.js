@@ -29,7 +29,7 @@ function fake({ current = null, queue = [], finished = [] } = {}) {
     personStop: () => log.stops++,
     pause: (id) => log.pauses.push(id),
     showTasks: () => {},
-    rerun: (words, said) => log.reruns.push([words, said]),
+    rerun: (...args) => log.reruns.push(args),
     state: () => state,
   });
   return { routing, log, state, list };
@@ -158,6 +158,13 @@ test("“new task” after a join: a waiting task forgets it; a request that act
   assert.equal(log.stops, 0);
   assert.deepEqual(log.reruns, []);
   assert.match(log.end.at(-1).text, /already acted/);
+  // Nothing done yet: asked again, with the task it was (pasted words stay so).
+  state.acted = false;
+  routing.shown(now, "and make it bold", 1, waiting);
+  routing.separate();
+  assert.deepEqual(log.reruns, [
+    ["new task: and make it bold", "and make it bold", waiting],
+  ]);
 });
 
 test("the emergency stop clears every join and answer", () => {

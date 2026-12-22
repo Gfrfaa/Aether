@@ -1,4 +1,5 @@
 const {
+  SHORT_GAP,
   WARNINGS,
   createSuggester,
   callFact,
@@ -9,31 +10,35 @@ const {
 } = require("./suggest");
 const { quietNow } = require("./schedule");
 const { kindWords } = require("./stored-data");
+const { createSources, clock } = require("./offer-sources");
 
-// Offers (Phase 9, DECISIONS D80, D81) between app/suggest.js and main.js: the
+// Offers (Phase 9, DECISIONS D80 to D83) between app/suggest.js and main.js: the
 // words of the line and the card, which of them is on screen, the first
-// question, the Offers page, and the facts that hold an offer back. main.js
-// passes in what it owns; this file starts nothing of its own but reg.exe
+// question, the Offers page, and the facts that hold an offer back. What there
+// is to offer comes from the store, app/offer-sources.js and app/habits.js.
+// main.js passes in what it owns; this file starts nothing of its own but reg.exe
 // through main's `execFile`, with a constant argv and no shell, to tell whether
 // a game is in front (Windows' own list) and whether a microphone or camera is
 // in use (Q15).
 //
 // The bar's own "offer" message is the only way in: an act and an offer's id.
 // "Do it" hands main.js a kind and a stored id; main.js then does what the
-// button that is there already does (Carry on, Run), with every review it
-// always has. Only the yes to the first question switches offers on. Nothing
-// here approves, schedules or saves anything.
+// button that is there already does (Carry on, Run, Run now, Try again), with
+// every review it always has. Only the yes to the first question switches offers
+// on. Nothing here approves or schedules anything. The one thing it saves is a
+// habit, after the person's yes to its words.
 
 // The line never holds the person's own words or a name (PROACT-8). `title` is
-// the card's, where it isn't the same.
+// the card's, where it isn't the same. A function gets the offer's values.
 const sentences = {
   // What a yes covers. A new kind of offer has to be named here.
   hello: {
     line: "Want a hand now and then?",
     body: [
-      "Aether can offer a next step by itself, like carrying on a task you paused or running your usual steps.",
-      "At most 10 a day. Never in a game, full screen or a call. Nothing happens until you click, and it is all made on this PC.",
+      "Aether can offer things by itself: a short brief in the morning, a next step after a pause, a failed check or Claude’s limit, a warning about a low battery or a full drive, and what you often do or ask.",
+      "At most 10 a day, never in a game, full screen or a call. Nothing happens until you click.",
     ],
+    why: "To notice what you often ask, it keeps the times and a secret code for each request, not your words. All on this PC.",
     accept: "Yes, please",
     no: "No thanks",
   },
@@ -58,7 +63,72 @@ const sentences = {
     why: "Why: it ran around this time on {days} days.",
     accept: "Run it",
   },
+  battery: ({ saving }) => ({
+    line: saving
+      ? "Battery is at {percent}%. Plug in soon"
+      : "Battery is at {percent}%. Save some?",
+    body: saving
+      ? []
+      : ["Opens the Windows page with the Energy saver switch."],
+    why: saving
+      ? "Why: the laptop runs on battery, and Energy saver is on already."
+      : "Why: the laptop runs on battery and is at {percent}%.",
+    ...(saving ? { later: "OK" } : { accept: "Open Energy saver" }),
+  }),
+  disk: {
+    line: "Drive {drive} is almost full. Make room?",
+    body: [
+      "Clears temporary files and empties the Recycle Bin. You see the whole list first. What is in the bin is then gone for good.",
+    ],
+    why: "Why: only {free} GB of {total} GB is free.",
+    accept: "Free up space",
+  },
+  missed: {
+    line: "A planned check needs you",
+    title: "Run the {name} now?",
+    body: ["{body}"],
+    why: "{why}",
+    accept: "Run it now",
+  },
+  back: {
+    line: "Claude is back. Try that again?",
+    body: [],
+    why: "Why: you reached your Claude limit {when}, and it should be over now.",
+    accept: "Try again",
+  },
+  brief: ({ claude }) => ({
+    line: "{title}",
+    body: [],
+    why: "Why: once a day, when there is something to tell.",
+    later: "Close",
+    accept: claude ? "Plan my day" : "Show tasks",
+  }),
+  spot: {
+    line: "Offer this around {time}?",
+    body: [
+      "Aether then keeps these words on this PC and offers them around {time}, {days}. It never does it by itself.",
+    ],
+    why: "Why: you asked this on 3 days, at {first}, {second} and {third}.",
+    accept: "Yes, offer it",
+  },
+  habit: {
+    line: "It’s about {time}. The usual?",
+    body: [],
+    why: "Why: you asked Aether to offer this around {time}.",
+    accept: "Do it",
+  },
 };
+const isHabit = (kind) => kind === "habit" || kind === "spot";
+const dayWords = {
+  week: "Monday to Friday",
+  weekend: "Saturday and Sunday",
+  all: "every day",
+};
+// Offered this often without one yes, a habit goes. Asked about a new one, two
+// refusals are enough.
+const HABIT_TRIES = 5;
+const SPOT_TRIES = 2;
+const HOUR = 3600e3;
 // Why the last one was held, on the Offers page.
 const reasons = {
   unknown: "Aether couldn’t check what you were doing",
@@ -102,9 +172,19 @@ const systemRoot = (value) =>
 
 // `ready()`: nothing else is going on, so a card may open. `front()` opens the
 // bar for it, `close()` closes the bar again. `send(view)` tells the bar what
-// waits, null for nothing. `resume(id)` and `run(id)` are the person's own
-// Carry on and Run. `said(id)`: their own words for that paused task.
-// `setOn(value)` changes the setting and ends in switched().
+// waits, null for nothing. `setOn(value)` changes the setting and ends in
+// switched().
+//
+// What a yes does is the person's own press of a button that is there already:
+// `resume(id)` Carry on, `run(id)` Run beside a saved procedure, `runCheck(id)`
+// Run now, `again()` Try again, `saver()` the Windows page, `freeUp()` the
+// playbook, `plan(text)` words in the chat's box, `tasks()` the task list and
+// `request(words, { heard })` what they asked. `said(id)`: their own words for
+// that paused task; `lastAsked()` for the request that met Claude's limit.
+//
+// `power`, `disk`, `drive`, `checks`, `checkName` and `claude` are for
+// app/offer-sources.js, `habits` is app/habits.js. `watchPower(changed)`: tells
+// when Windows says so, and returns how to end it.
 function createSuggestWiring({
   store,
   tr,
@@ -115,6 +195,15 @@ function createSuggestWiring({
   canRun = () => false,
   canResume = () => false,
   said = () => null,
+  lastAsked = () => null,
+  power,
+  disk,
+  drive,
+  checks,
+  checkName,
+  claude,
+  habits,
+  watchPower = () => null,
   facts,
   execFile,
   platform = process.platform,
@@ -126,6 +215,13 @@ function createSuggestWiring({
   setOn = () => {},
   resume = () => false,
   run: runSaved = () => {},
+  runCheck = () => {},
+  again = () => false,
+  saver = () => {},
+  freeUp = () => {},
+  plan = () => {},
+  tasks = () => {},
+  request = () => {},
   note = () => {},
   setTimer = setTimeout,
   clearTimer = clearTimeout,
@@ -168,6 +264,73 @@ function createSuggestWiring({
       call: "no",
     };
   };
+  const hours = () => settings().checkpointHours ?? 24;
+  const sources = createSources({
+    now,
+    tr,
+    power,
+    disk,
+    drive,
+    checks,
+    name: checkName,
+    claude,
+    quiet: () => quietHours(settings()),
+    paused: () =>
+      store
+        .list("tasks")
+        .filter((task) => task.status === "paused" && canResume(task.id))
+        .map((task) => task.pausedAt + hours() * HOUR),
+  });
+  const time = (at) => {
+    const d = new Date(at);
+    return clock(d.getHours() * 60 + d.getMinutes());
+  };
+  // A habit's own code names it, so one Never is for both.
+  const habitual = () => [
+    ...habits.due().map(({ about, minute, since, until }) => ({
+      kind: "habit",
+      about,
+      ref: about,
+      since,
+      until,
+      values: { time: clock(minute) },
+    })),
+    ...habits.spotted().map(({ about, minute, days, times, until }) => ({
+      kind: "spot",
+      about,
+      ref: about,
+      until,
+      values: {
+        time: clock(minute),
+        days: tr(dayWords[days]),
+        first: time(times[0]),
+        second: time(times[1]),
+        third: time(times[2]),
+      },
+    })),
+  ];
+  // Planned checks that need the person and that nobody told about yet: since
+  // when, and the notification for it. And when one was told that way.
+  const untold = new Map();
+  const notified = new Map();
+  // An hour before a habit's time the brief waits, or the habit would take its
+  // place unread.
+  const others = (fresh) => {
+    const next = habits?.next();
+    const soon = next != null && next - now() <= HOUR;
+    return [
+      ...sources
+        .list(fresh)
+        .filter(
+          ({ kind, about, since }) =>
+            kind !== "missed" || !(notified.get(about) >= since),
+        )
+        .map((each) =>
+          soon && each.kind === "brief" ? { ...each, later: true } : each,
+        ),
+      ...(habits ? habitual() : []),
+    ];
+  };
   const suggester = createSuggester({
     store,
     now,
@@ -176,7 +339,9 @@ function createSuggestWiring({
     daily: () => settings().suggestDaily,
     canRun,
     canResume,
-    hours: () => settings().checkpointHours ?? 24,
+    hours,
+    others,
+    looked: (again) => again || notify(),
     // reg.exe starts only when nothing else holds the offer back. The rest is
     // read once more after it, because the person may have moved on.
     facts: async (about) => {
@@ -203,20 +368,31 @@ function createSuggestWiring({
   let up = null;
   let told = null;
   let soon = null;
+  // The one timer for a time that is known: a habit's, or the end of Claude's
+  // limit. And how to stop hearing about the battery.
+  let known = null;
+  let unwatch = null;
   // After an emergency stop, until the person opens Aether: no moment counts.
   let halted = false;
 
   // The first thing that waits and has words.
   const pending = () =>
     suggester.view().pending.find(({ kind }) => Object.hasOwn(sentences, kind));
+  // What the person asked themselves, for the card only.
+  function ownWords({ kind, ref }) {
+    if (kind === "resume") return said(ref);
+    if (kind === "back") return lastAsked();
+    return isHabit(kind) ? habits.words(ref)?.words : null;
+  }
   function tell(card = false) {
     const item = pending();
     up = !item ? null : card ? "card" : item.id !== told ? "line" : null;
     told = item?.id ?? null;
     if (!item) return send(null);
-    const words = sentences[item.kind];
+    const entry = sentences[item.kind];
+    const words = typeof entry === "function" ? entry(item.values) : entry;
     const say = (text) => tr(text, item.values);
-    const asked = card && item.kind === "resume" && said(item.ref);
+    const asked = card && ownWords(item);
     send({
       id: item.id,
       show: up,
@@ -224,21 +400,67 @@ function createSuggestWiring({
       line: say(words.line),
       title: say(words.title ?? words.line),
       body: words.body.map(say),
+      ...(item.values.rows && { rows: item.values.rows }),
       ...(asked && {
         quote: asked.length > 200 ? asked.slice(0, 199) + "…" : asked,
       }),
       ...(words.why && { why: say(words.why) }),
-      accept: say(words.accept),
+      ...(words.accept && { accept: say(words.accept) }),
+      ...(words.later && { later: say(words.later) }),
       ...(words.no && { no: say(words.no) }),
     });
   }
 
-  function accept({ kind, ref }) {
+  // A check that no offer tells about comes as Windows' notification (SCHED-8):
+  // its offer rests, has a Never or no room today, or it was held to the end.
+  function notify() {
+    for (const [about, { at, say }] of untold) {
+      untold.delete(about);
+      const offered = store
+        .list("suggestions")
+        .some(
+          (r) =>
+            r.about === about && r.outcome === "shown" && r.createdAt >= at,
+        );
+      if (!offered && say() === true) notified.set(about, now());
+    }
+  }
+  // Asked about and refused twice: not a habit the person wants.
+  const refused = (about) =>
+    store
+      .list("suggestions")
+      .filter(
+        (r) =>
+          r.about === about && r.kind === "spot" && r.outcome === "snoozed",
+      ).length >= SPOT_TRIES;
+
+  const over = () => note(tr("Not needed any more. Nothing ran"));
+  function accept({ kind, ref, values }) {
     if (kind === "usual") return runSaved(ref);
     if (kind === "resume") {
       if (resume(ref) !== true)
         note(tr("That task can no longer be carried on. Nothing ran."));
       return;
+    }
+    if (kind === "battery") return saver();
+    if (kind === "disk") return freeUp();
+    if (kind === "missed") return runCheck(ref);
+    if (kind === "back") return again() === true ? undefined : over();
+    if (kind === "brief") {
+      if (!values.claude) return tasks();
+      plan(values.plan);
+      return close();
+    }
+    if (kind === "habit") {
+      const own = habits.words(ref);
+      return own ? request(own.words, { heard: own.heard }) : over();
+    }
+    if (kind === "spot") {
+      if (!habits.keep(ref))
+        return note(tr("That couldn’t be kept. Nothing changed."));
+      arm();
+      note(tr("Okay. Offered around {time}", values));
+      return close();
     }
     // A recording starts only from the person's own typed words (RECORD
     // rules, Phase 8A), so this says how instead of starting one.
@@ -275,7 +497,7 @@ function createSuggestWiring({
       halted = false;
       front();
       suggester.seen([id]);
-      return tell(true);
+      return pending() ? tell(true) : over();
     }
     const leaving = act === "later" || act === "left";
     const hello = item.kind === "hello";
@@ -283,14 +505,26 @@ function createSuggestWiring({
       hello && act === "left"
         ? { reason: "left" }
         : suggester.answer(id, choiceOf[act], { origin: "owner" });
+    // The words of a habit go with its Never, whatever became of the Never, and
+    // with the second no to a new one.
+    const undeleted =
+      isHabit(item.kind) &&
+      (act === "never" || (leaving && refused(item.ref))) &&
+      !["early", "unseen"].includes(done.reason) &&
+      !habits.remove(item.ref);
     // No answer yet: the card may close, and the dot stays.
     if (["left", "early", "unseen"].includes(done.reason)) {
       if (!leaving) return;
       suggester.seen([]);
       return tell();
     }
-    if (done.reason === "untrue")
-      return note(tr("Not needed any more. Nothing ran"));
+    if (done.reason === "untrue") return over();
+    if (undeleted)
+      return note(
+        tr(
+          "Its words couldn’t be deleted. Try Remove in Settings, Permissions, Offers.",
+        ),
+      );
     if (done.reason === "full")
       return note(
         tr(
@@ -303,7 +537,7 @@ function createSuggestWiring({
       );
     if (!done.ok || act === "left") return;
     if (hello) return switchTo(act === "do");
-    if (act === "do") return accept(done.handoff);
+    if (act === "do") return accept(item);
     if (act === "never") note(tr("Okay. Not offered again"));
     close();
   }
@@ -330,10 +564,69 @@ function createSuggestWiring({
     );
     soon?.unref?.();
   }
-  const poke = (event) =>
-    suggester.poke(event).catch(() => ({ reason: "failed" }));
+  async function poke(event) {
+    const out = await suggester.poke(event).catch(() => ({ reason: "failed" }));
+    if (habits && suggester.enabled()) giveUp();
+    arm();
+    return out;
+  }
+  // The next time that is known. A habit whose time it is, too soon after another
+  // offer, gets one more look when those ten minutes are over.
+  function arm() {
+    if (known) clearTimer(known);
+    known = null;
+    if (!suggester.enabled()) return;
+    const shown = store
+      .list("suggestions")
+      .findLast((r) => r.outcome === "shown" && r.createdAt <= now());
+    const free = shown ? shown.createdAt + SHORT_GAP : 0;
+    const times = [
+      sources.next(),
+      habits?.next(),
+      habits?.due().some(({ until }) => free < until) && free,
+    ].filter((at) => at > now());
+    if (!times.length) return;
+    known = setTimer(
+      () => {
+        known = null;
+        void poke("time");
+      },
+      // A day at most: a longer one could overflow, and it is set again then.
+      Math.min(...times, now() + 24 * HOUR) - now(),
+    );
+    known?.unref?.();
+  }
+  // Offered five times and never a yes: Aether forgets the habit. One that was
+  // used before only rests (app/suggest.js).
+  function giveUp() {
+    const history = store.list("suggestions");
+    for (const { id } of habits.list()) {
+      const mine = history.filter(
+        (r) =>
+          r.about === id &&
+          r.kind === "habit" &&
+          r.createdAt >= habits.since(id),
+      );
+      if (
+        !habits.used(id) &&
+        !mine.some((r) => r.outcome === "accepted") &&
+        mine.filter((r) => r.outcome === "shown").length >= HABIT_TRIES &&
+        pending()?.ref !== id
+      )
+        habits.remove(id);
+    }
+  }
+  // The charger came or went, or the battery has another percentage.
+  function powerChanged() {
+    if (!suggester.enabled()) return;
+    suggester.renew();
+    if (sources.list().some(({ kind }) => kind === "battery")) moment("power");
+  }
   function begin() {
     halted = false;
+    if (suggester.enabled()) unwatch ??= watchPower(powerChanged);
+    // The yes went with a lost settings file. So does what was kept for it.
+    else if (habits?.count()) habits.empty();
     suggester.start();
     moment("start");
   }
@@ -342,9 +635,17 @@ function createSuggestWiring({
     soon = null;
     suggester.forget();
   }
-  function stop() {
+  function quiet() {
     forget();
+    sources.forget();
     suggester.stop();
+    if (known) clearTimer(known);
+    known = null;
+  }
+  function stop() {
+    quiet();
+    unwatch?.();
+    unwatch = null;
     for (const child of children) child.kill?.();
     children.clear();
   }
@@ -352,6 +653,11 @@ function createSuggestWiring({
   // What a Never is about, as far as Aether can still tell: the store keeps a code.
   function named({ kind, about }) {
     if (kind === "resume") return tr("One paused task");
+    if (isHabit(kind)) return tr("A habit");
+    const check =
+      kind === "missed" &&
+      store.list("schedules").find((s) => digest("missed", s.id) === about);
+    if (check && checkName) return checkName(check.procedure);
     const steps =
       kind === "usual" &&
       store.list("procedures").find((p) => digest("usual", p.id) === about);
@@ -371,14 +677,31 @@ function createSuggestWiring({
             now() - r.createdAt < WEEK,
         ),
     ].sort((a, b) => b.createdAt - a.createdAt);
-  // The Offers page: what it shows, and Allow again for one Never.
+  // The Offers page: what it shows, Allow again for one Never and Remove for one
+  // habit.
   function page(act, id) {
+    const failed = act === "remove" && !habits?.remove(id);
+    if (act === "remove") {
+      suggester.renew();
+      arm();
+    }
     if (act === "again" && nevers().some((r) => r.id === id))
       for (const list of ["offersOff", "suggestions"]) store.remove(list, id);
     const { held } = suggester.view();
     const midnight = new Date(now()).setHours(0, 0, 0, 0);
     return {
       ok: true,
+      ...(failed && { problem: tr("Couldn’t delete. Nothing changed.") }),
+      habits: (suggester.enabled() ? (habits?.list() ?? []) : []).map(
+        ({ id, words, minute, days }) => ({
+          id,
+          title: words,
+          detail: tr("Around {time}, {days}", {
+            time: clock(minute),
+            days: tr(dayWords[days]),
+          }),
+        }),
+      ),
       today: store
         .list("suggestions")
         .filter((r) => r.outcome === "shown" && r.createdAt >= midnight).length,
@@ -409,8 +732,7 @@ function createSuggestWiring({
     // The emergency stop: the same, and then it is quiet. What it stopped and
     // the orb coming to rest are no moments, and the hourly look begins again.
     halt() {
-      forget();
-      suggester.stop();
+      quiet();
       suggester.start();
       halted = true;
     },
@@ -420,9 +742,42 @@ function createSuggestWiring({
       return left();
     },
     // The setting changed, by the question or the switch in Settings.
+    // Off, only a habit's key stays, so that a Never still fits.
     switched(on) {
       stop();
-      if (on === true) begin();
+      if (on === true) return begin();
+      notify();
+      if (habits && !habits.empty())
+        note(
+          tr(
+            "The words of your habits couldn’t be deleted. Switch offers on and off again.",
+          ),
+        );
+    },
+    // One request of the person's own that ended well.
+    asked(words, { at, heard }) {
+      if (!habits || !suggester.enabled()) return;
+      habits.note(words, {
+        at,
+        heard,
+        never: (about) =>
+          refused(about) ||
+          store.list("offersOff").some((r) => r.about === about),
+      });
+    },
+    // A planned check failed, was missed or waits. Its offer says so, and else
+    // `say()`, the notification: at once when Aether is `hidden` or no offer can
+    // come. True from it: Windows shows it.
+    needs(id, say, hidden = false) {
+      untold.set(digest("missed", id), { at: now(), say });
+      if (hidden || halted || !suggester.enabled()) return notify();
+      moment("schedule");
+    },
+    // Their request met the limit of Claude's plan.
+    limited(until, still) {
+      if (!suggester.enabled()) return;
+      sources.limited({ until, still });
+      arm();
     },
     // The orb came to rest.
     rested() {
@@ -433,8 +788,13 @@ function createSuggestWiring({
     // From the tray menu, as a click on the dot.
     open: () => action("open", pending()?.id),
     waits: () => !!pending(),
-    // The bar's page loaded again, or the history was deleted.
+    // The bar's page loaded again, or something of the history was deleted.
     loaded: () => void (told && tell()),
+    // The person deleted all of a list. What waits for Claude's limit goes too.
+    deleted() {
+      sources.forget();
+      if (told) tell();
+    },
   };
 }
 

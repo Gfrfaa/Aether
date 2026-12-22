@@ -577,6 +577,82 @@ test("when Windows' taskbar starts again, the bar asks to be told again", (t) =>
   assert.equal(calls.at(-1), 1);
 });
 
+test("Windows says when the battery changes, and what is left in it", (t) => {
+  // The real driver over a fake Windows (as above), and only its own window.
+  const calls = [];
+  let power = [0, 0, 20];
+  let handle = 77;
+  const answers = {
+    RegisterPowerSettingNotification: (...args) => (calls.push(args), handle),
+    UnregisterPowerSettingNotification: (...args) => (calls.push(args), 1),
+    GetSystemPowerStatus: (data) => (power.forEach((v, i) => (data[i] = v)), 1),
+  };
+  const real = Object.getOwnPropertyDescriptor(process, "platform");
+  Object.defineProperty(process, "platform", { value: "win32" });
+  const paths = [require.resolve("koffi"), require.resolve("../app/native")];
+  const before = paths.map((id) => require.cache[id]);
+  t.after(() => {
+    Object.defineProperty(process, "platform", real);
+    paths.forEach((id, i) =>
+      before[i] ? (require.cache[id] = before[i]) : delete require.cache[id],
+    );
+  });
+  require.cache[paths[0]] = {
+    loaded: true,
+    exports: {
+      decode: () => "window",
+      load: () => ({
+        func: (signature) => {
+          const name = /(\w+)\(/.exec(signature)[1];
+          return answers[name] ?? (() => 0);
+        },
+      }),
+    },
+  };
+  delete require.cache[paths[1]];
+  const driver = require("../app/native");
+  const plain = { onBattery: true, percent: 20, saving: false };
+  assert.deepEqual(driver.powerStatus(), plain);
+  // Energy saver is on.
+  power = [0, 4, 20, 1];
+  assert.deepEqual(driver.powerStatus(), { ...plain, saving: true });
+  power = [1, 8, 100];
+  assert.deepEqual(driver.powerStatus(), {
+    onBattery: false,
+    percent: 100,
+    saving: false,
+  });
+  // A level or a charger that Windows doesn't know.
+  power = [0, 0, 255];
+  assert.equal(driver.powerStatus().percent, null);
+  power = [255, 0, 50];
+  assert.equal(driver.powerStatus(), null);
+  const hooks = new Map();
+  let told = 0;
+  const win = {
+    isDestroyed: () => false,
+    getNativeWindowHandle: () => Buffer.alloc(8),
+    hookWindowMessage: (id, fn) => hooks.set(id, fn),
+    unhookWindowMessage: (id) => hooks.delete(id),
+  };
+  const end = driver.watchPower(win, () => told++);
+  assert.deepEqual(calls[0].slice(0, 1).concat(calls[0].slice(2)), [
+    "window",
+    0,
+  ]);
+  assert.equal(calls[0][1].toString("hex"), "4180ada75ab4ae4c87a3eecbb468a9e1");
+  hooks.get(0x218)();
+  assert.equal(told, 1);
+  end();
+  assert.deepEqual([calls[1], hooks.size], [[77], 0]);
+  handle = 0;
+  assert.equal(
+    driver.watchPower(win, () => {}),
+    null,
+  );
+  assert.equal(hooks.size, 0);
+});
+
 test("the light behind the words is the soft one, and is off without motion", () => {
   const css = fs.readFileSync(path.join(__dirname, "../app/glass.css"), "utf8");
   const [, light] = /\.glass \.shim::before \{([^}]*)\}/.exec(css);

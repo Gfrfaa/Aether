@@ -2,7 +2,7 @@
 
 # Every screen
 
-352 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+353 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
@@ -10,7 +10,7 @@
 - [Practice](#practice) (5)
 - [The bar](#the-bar) (12)
 - [The refresh](#the-refresh) (31)
-- [Offers](#offers) (25)
+- [Offers](#offers) (26)
 - [The chat](#the-chat) (51)
 - [The Windows pill](#the-windows-pill) (73)
 - [Asking first](#asking-first) (39)
@@ -547,13 +547,13 @@
 
 ### A check that didn’t run
 
-`offer-missed` · Windows · A schedule that failed, was missed or waits for the person. Run it now is the same as Run now in the task list.
+`offer-missed` · Windows · A schedule that failed, was missed or waits for the person, for a day. Its name is only on the card. Run it now is the same as Run now in the task list, which then opens. The Windows notification comes only when this offer can’t.
 
 <img src="screens/offer-missed.jpg" width="500" alt="A check that didn’t run" />
 
 ### The morning brief
 
-`offer-brief` · Windows · Once a day, after the quiet hours and before 14:00, and only with something to say. Built on this PC from Aether’s own lists. Plan my day opens the chat with these lines in the box; nothing goes to Claude until Send.
+`offer-brief` · Windows · Once a day, after the quiet hours and before 14:00, and only with something to say: a paused task, a check that failed or didn’t run, or something planned once for today. A check that runs every day only comes along, and so do the battery and the drive. An hour before a habit’s time it waits. Reading and closing it is no refusal. Plan my day opens the chat with these lines in the box; nothing goes to Claude until Send. With another AI the button is Show tasks.
 
 <img src="screens/offer-brief.jpg" width="500" alt="The morning brief" />
 
@@ -569,15 +569,21 @@
 
 <img src="screens/offer-battery.jpg" width="500" alt="Low battery" />
 
+### Low battery, already saving
+
+`offer-battery-saving` · Windows · Windows turned Energy saver on by itself, so there is nothing to press. At 10%, once per discharge, and it goes when the charger is plugged in.
+
+<img src="screens/offer-battery-saving.jpg" width="500" alt="Low battery, already saving" />
+
 ### Almost full
 
-`offer-disk` · Windows · Under 10 GB free on the Windows drive. Free up space opens the question window with the whole list first. Not now rests three days.
+`offer-disk` · Windows · Under 10 GB free on the Windows drive. Free up space opens the question window with the whole list first and rests a week. Not now and no answer rest three days, unless another 2 GB are gone.
 
 <img src="screens/offer-disk.jpg" width="500" alt="Almost full" />
 
 ### A habit, spotted
 
-`offer-spot` · Windows · The same words on three different days at about the same time. Until the click Aether keeps only a code of them, never the words. Yes keeps the words on this PC, protected with Windows.
+`offer-spot` · Windows · The same words on three different days at about the same time. Until the click Aether keeps only a code of them, never the words. Yes keeps the words on this PC, protected with Windows. Asked near its own time only, one a day, and gone for good after the second Not now.
 
 <img src="screens/offer-spot.jpg" width="500" alt="A habit, spotted" />
 

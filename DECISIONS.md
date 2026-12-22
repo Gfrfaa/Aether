@@ -695,6 +695,55 @@ The second step of D80: offers can be seen, answered and switched on. The owner 
 
 **Quiet after an emergency stop.** The stopped task and the resting orb would have counted as fresh moments, and an offer could have come 25 seconds later.
 
+## D82 · Warnings, next steps and the day in short · Accepted · 2026-12-23
+
+Steps 4 and 5 of D80. The owner slept, so these are the choices I would recommend. Main.js and the pages ran with fakes. Only the Windows calls for the battery, the drive and the protected file ran for real, in a hidden window.
+
+**The question names all of it now.** Nobody had said yes yet, so the words of the question, the switch and the drawings could change without asking anyone twice. They also say what is kept to spot a habit, because that is new and nobody would expect it.
+
+**Windows says it, Aether doesn't look.** The bar's window hears each new percentage and the charger. That needs no timer and no program. The free space has no such message, so it is read at the moments Aether looks anyway, every six hours at most, and again at the click.
+
+**The battery warns once for each time on battery.** The charger or 40% begins a new time. Aether can't know when a time began before it started, so a warning from the last 12 hours counts for it.
+
+**The button opens Windows' page.** No app may turn on Energy saver. The built-in “Save battery” would set a power plan this laptop doesn't have. This laptop turns it on by itself at 30%, so at 20% the button would have been useless. Windows says so in the same call: then there is one plain warning at 10%, with nothing to press.
+
+**A full drive isn't said every day.** After Free up space it rests a week, otherwise three days. It counts anew when another 2 GB are gone, measured in memory, so after a restart only the days count.
+
+**A planned check comes once, not twice.** With offers on, “failed”, “missed” and “waiting” are no longer Windows notifications (SCHED-8). They would have said the same thing at a worse moment. But an offer can stay away: Aether is hidden, it was ignored twice, it has a Never, the day is full, an emergency stop, or a game all evening. A check could then fail for weeks without a word, and nobody was told that a yes costs that. So when no offer comes, the notification does (`needs()`), and only then. An answer counts for the run it was about: Not now used to rest 24 hours, which hid the next failure and brought yesterday's the next morning. An offer names a check for a day only; after that “it should have run at 18:00” no longer helps.
+
+**Run it now opens the list.** Run now has always answered in its row. From a card the person would have seen nothing.
+
+**“Should be over now”.** Claude Code gives one time. A weekly limit can still be on after it. Only that time counts, not words such as “3:45pm”. A request from the chat is left out: the chat says it in its own window, and its words can be pasted. So is a request with a paste from the bar, one while another AI is chosen, and all of it after he deleted his lists.
+
+**The brief is ahead of a paused task.** Its first row says that there is one, and **Carry on** comes as its own offer an hour later at the earliest. It never comes with only the battery and the drive in it, or with only a check that runs every day: that would be the same card each morning, telling him what he planned himself. Closing it is no refusal, so it doesn't use up one of the three in a row. Plan my day writes a list and not a sentence as in the first drawing, because a list stays right with any number of rows.
+
+## D83 · Habits: a code until you say yes · Accepted · 2026-12-23
+
+Step 6 of D80: what the owner asks at about the same time on several days.
+
+**A code first, the words only after a yes.** For three days Aether has to know that two requests were the same, not what they said. The code is made with a random key: a plain hash of a short sentence could be found by guessing. The words are in memory, so after a restart the question waits until he asks the same again.
+
+**In a file of its own.** The store is a readable file and refuses the words of a request (STORE-1). `offers.dat` is protected with Windows, as the chats are. That helps against a copied file, not against a program that runs as the owner.
+
+**What counts.** Only a whole request of his own that ended well. A button's label, a saved procedure, the chat, and a request that was carried on or joined another are left out. So is a request with anything pasted or dropped into the bar: the page says so with the words, because offers never come from pasted text (PROACT-2). Something he pastes every morning is therefore never spotted. Words that Aether puts back in the field count as pasted, because nobody knows any more. He sees the exact words before they are kept. Single words and words such as “scroll down” or “close this window” are left out by a fixed list: as a habit they only nag. The list also costs harmless ones, such as “Spotify” alone.
+
+**The same time is 45 minutes.** Measured from the last time he asked; the offered time is the middle one, rounded to five minutes. Monday to Friday if all three were, Saturday and Sunday if all three were, and the card says which, because he says yes to that too. 23:58 and 0:02 are the same evening.
+
+**Asked at its own time, at most twice.** The question comes only within 45 minutes of the habit's time and once a day. A question about 20:00 at eight in the morning means nothing. After the second Not now it is gone.
+
+**Not now is until the next day.** The plan said 24 hours. A Not now at 9:10 would then have held the habit back at 9:00 the next day, so it would have come every other day.
+
+**A habit keeps its time.** He said yes to 8:10, so the hour between two offers doesn't count for it, only the ten minutes of a warning. With the hour, a brief at 8:00 had taken away every habit until 8:15, and one of two habits ten minutes apart, without a word. The brief waits in the hour before a habit, so that both can be read. A habit within ten minutes of another offer gets one more look.
+
+**Do it is a request by itself.** Words such as “again” would have added it to the request before it (D20).
+
+**Five tries, then it is forgotten.** Without a word: a message about something he ignored five times would be one more thing to ignore. One he used, by Do it or by asking himself, only rests 14 days.
+
+**Spoken stays spoken.** The words keep whether they were said, and Do it asks what heard words ask (CMD-3). A reply to it isn't read aloud, because he clicked.
+
+**Switching off keeps the key.** Without it a Never for a habit would fit nothing any more. Everything else in the file goes. If the settings are lost and the yes with them, the file is emptied at the start as well.
+
+
 ## D90 · The bar stays out of pictures while a task works · Accepted · 2026-12-23
 
 LEASE-8 says that opening the bar never ends a task. Where Windows shows no glass (transparency effects off, or high contrast), it could: the check picture right after a step had the open bar in it, and once the person went back to their app that looked like a changed screen. So on Windows the bar is left out of every picture for as long as a task works, as the chat already is. A watch keeps its own rule (WATCH-7).

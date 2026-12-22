@@ -6574,7 +6574,7 @@
               go(() =>
                 dataAsk(
                   "Delete everything Aether keeps?",
-                  "174 entries in task history, schedules, saved procedures and their earlier versions, playbooks, modes, device changes, suggestions, notes, About me, what you said no to, skills and chats. This can’t be undone.",
+                  "174 entries in task history, schedules, saved procedures and their earlier versions, playbooks, modes, device changes, suggestions, habits, notes, About me, what you said no to, skills and chats. This can’t be undone.",
                   "Keep them",
                 ),
               ),
@@ -6800,11 +6800,11 @@
       const preview = (h, to, text, no, focus = "no") =>
         `<div class="rv glass" role="alertdialog" aria-labelledby="rvh" aria-describedby="rvd"><div class="ph"><b class="sh" id="rvh">${h}</b></div><div class="pb" id="rvd"><div class="to">${to}</div><div class="draft">${text}</div><div class="tm"><span>Closes in</span><b>0:18</b><span class="up1"><i style="width:75%"></i></span></div><p class="cap">If you don’t answer, Aether cancels the message.</p></div><div class="pf"><button class="btn sec ${focus === "no" ? "kf" : ""}" data-pill="refusal" id="no">${no}</button><button class="btn pri" data-pill="allow" id="yes">Allow</button></div></div>`;
       /* an offer (PROACT-3): what, why, and three answers. Closing it is Not now */
-      const offer = (title, body, why, go) =>
+      const offer = (title, body, why, go, mid = "Not now") =>
         psheet(
           title,
           body + `<p class="cap">Why: ${why}</p>`,
-          `<button class="btn sec" data-pill="offer-never">Never</button><button class="btn sec" data-pill="idle">Not now</button><button class="btn pri" data-pill="idle">${go}</button>`,
+          `<button class="btn sec" data-pill="offer-never">Never</button><button class="btn ${go ? "sec" : "pri"}" data-pill="idle">${mid}</button>${go ? `<button class="btn pri" data-pill="idle">${go}</button>` : ""}`,
           "offer",
         );
       const pbtn1 = (l, a = "idle") =>
@@ -9866,7 +9866,7 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
                     pill("idle"),
                     psheet(
                       "Want a hand now and then?",
-                      "<p>Aether can offer a next step by itself, like carrying on a task you paused or running your usual steps.</p><p>At most 10 a day. Never in a game, full screen or a call. Nothing happens until you click, and it is all made on this PC.</p>",
+                      "<p>Aether can offer things by itself: a short brief in the morning, a next step after a pause, a failed check or Claude’s limit, a warning about a low battery or a full drive, and what you often do or ask.</p><p>At most 10 a day, never in a game, full screen or a call. Nothing happens until you click.</p><p class='cap'>To notice what you often ask, it keeps the times and a secret code for each request, not your words. All on this PC.</p>",
                       '<button class="btn sec" data-pill="idle">No thanks</button><button class="btn pri" data-pill="idle">Yes, please</button>',
                       "offer",
                     ),
@@ -9981,15 +9981,15 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
             [
               "offer-missed",
               "A check that didn’t run",
-              "A schedule that failed, was missed or waits for the person. Run it now is the same as Run now in the task list.",
+              "A schedule that failed, was missed or waits for the person, for a day. Its name is only on the card. Run it now is the same as Run now in the task list, which then opens. The Windows notification comes only when this offer can’t.",
               () =>
                 pillScene(
                   pstack(
                     pill("idle"),
                     offer(
                       "Run the disk check now?",
-                      "<p>It was planned for 18:00 and didn’t run.</p>",
-                      "the laptop was off at that time.",
+                      "<p>It should have run at 18:00 and didn’t.</p>",
+                      "the laptop or Aether was off then.",
                       "Run it now",
                     ),
                   ),
@@ -10000,7 +10000,7 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
             [
               "offer-brief",
               "The morning brief",
-              "Once a day, after the quiet hours and before 14:00, and only with something to say. Built on this PC from Aether’s own lists. Plan my day opens the chat with these lines in the box; nothing goes to Claude until Send.",
+              "Once a day, after the quiet hours and before 14:00, and only with something to say: a paused task, a check that failed or didn’t run, or something planned once for today. A check that runs every day only comes along, and so do the battery and the drive. An hour before a habit’s time it waits. Reading and closing it is no refusal. Plan my day opens the chat with these lines in the box; nothing goes to Claude until Send. With another AI the button is Show tasks.",
               () =>
                 pillScene(
                   pstack(
@@ -10021,6 +10021,7 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
                         line("Battery 64%, 127 GB free on C:", "", ""),
                       "once a day, when there is something to tell.",
                       "Plan my day",
+                      "Close",
                     ),
                   ),
                   DAY,
@@ -10037,7 +10038,7 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
                   over: cwin(EMPTY, {
                     at: "new",
                     focus: true,
-                    text: "Help me plan today. I have 1 paused task, a disk check at 18:00, and yesterday’s battery check failed.",
+                    text: "Help me plan today. Aether has this for today:\n- 1 paused task. Can be carried on until 15:20\n- Disk check at 18:00\n- The battery check failed. Yesterday at 21:00",
                   }),
                 }),
               "win",
@@ -10062,9 +10063,29 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
               "win",
             ],
             [
+              "offer-battery-saving",
+              "Low battery, already saving",
+              "Windows turned Energy saver on by itself, so there is nothing to press. At 10%, once per discharge, and it goes when the charger is plugged in.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("idle"),
+                    offer(
+                      "Battery is at 10%. Plug in soon",
+                      "",
+                      "the laptop runs on battery, and Energy saver is on already.",
+                      "",
+                      "OK",
+                    ),
+                  ),
+                  DAY,
+                ),
+              "win",
+            ],
+            [
               "offer-disk",
               "Almost full",
-              "Under 10 GB free on the Windows drive. Free up space opens the question window with the whole list first. Not now rests three days.",
+              "Under 10 GB free on the Windows drive. Free up space opens the question window with the whole list first and rests a week. Not now and no answer rest three days, unless another 2 GB are gone.",
               () =>
                 pillScene(
                   pstack(
@@ -10083,14 +10104,14 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
             [
               "offer-spot",
               "A habit, spotted",
-              "The same words on three different days at about the same time. Until the click Aether keeps only a code of them, never the words. Yes keeps the words on this PC, protected with Windows.",
+              "The same words on three different days at about the same time. Until the click Aether keeps only a code of them, never the words. Yes keeps the words on this PC, protected with Windows. Asked near its own time only, one a day, and gone for good after the second Not now.",
               () =>
                 pillScene(
                   pstack(
                     pill("idle"),
                     offer(
                       "Offer this around 9:00?",
-                      '<div class="draft">Open Spotify and play my focus mix</div><p>Aether then keeps these words on this PC and offers them around 9:00. It never does it by itself.</p>',
+                      '<div class="draft">Open Spotify and play my focus mix</div><p>Aether then keeps these words on this PC and offers them around 9:00, Monday to Friday. It never does it by itself.</p>',
                       "you asked this on 3 days, at 8:55, 9:10 and 9:02.",
                       "Yes, offer it",
                     ),
@@ -10212,7 +10233,7 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
                       link("Access", "Everything is on", "", "") +
                       prow(
                         "Offer help",
-                        "A next step, like carrying on a task you paused. Up to 10 a day, only shown until you click. Made on this PC.",
+                        "A morning brief, next steps, warnings and habits. Up to 10 a day, only shown until you click. To notice what you often ask, Aether keeps the times and a secret code for each request, not your words. All on this PC.",
                         true,
                       ) +
                       link(
@@ -10246,7 +10267,7 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
                       link("Access", "Everything is on", "", "") +
                       prow(
                         "Offer help",
-                        "A next step, like carrying on a task you paused. Up to 10 a day, only shown until you click. Made on this PC.",
+                        "A morning brief, next steps, warnings and habits. Up to 10 a day, only shown until you click. To notice what you often ask, Aether keeps the times and a secret code for each request, not your words. All on this PC.",
                         false,
                       ) +
                       prow("Slower mouse", "So you can follow along", false) +
@@ -10279,7 +10300,7 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
                       '<div class="lab">Offered at their time</div>' +
                       line(
                         "Open Spotify and play my focus mix",
-                        "Around 9:00, every day",
+                        "Around 9:00, Monday to Friday",
                         '<button class="btn sec sm">Remove</button>',
                       ) +
                       '<div class="lab">You said Never</div>' +
@@ -10293,7 +10314,7 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
                         "17 December",
                         '<button class="btn sec sm">Allow again</button>',
                       ) +
-                      '<div class="two" style="padding:8px 0"><button class="btn sec">Delete all of this…</button></div><p class="tip">Kept on this PC. Claude gets a habit’s words only when you press Do it.</p>' +
+                      '<div class="two" style="padding:8px 0"><button class="btn sec">Delete all of this…</button></div><p class="tip">To notice what you often ask, Aether keeps the times and a secret code for each request for 14 days. All of it stays on this PC. Claude gets a habit’s words only when you press Do it.</p>' +
                       "</div>",
                     {},
                   ),
@@ -10318,7 +10339,7 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
                         "",
                       ) +
                       '<p class="tip w">Aether’s own list was damaged on 23 December, so every Never from before is gone. The damaged copy is kept as store.json.corrupt-1797996000000.</p>' +
-                      '<div class="two" style="padding:8px 0"><button class="btn sec">Delete all of this…</button></div><p class="tip">Kept only on this PC.</p>' +
+                      '<div class="two" style="padding:8px 0"><button class="btn sec">Delete all of this…</button></div><p class="tip">To notice what you often ask, Aether keeps the times and a secret code for each request for 14 days. All of it stays on this PC. Claude gets a habit’s words only when you press Do it.</p>' +
                       "</div>",
                     {},
                   ),

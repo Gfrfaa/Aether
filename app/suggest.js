@@ -1,7 +1,7 @@
 const { createHash } = require("node:crypto");
 const { powerOk, batteryLevel } = require("./schedule");
 
-// Offers (Phase 9, PRODUCT.md PROACT-1 to PROACT-14, DECISIONS D80, D81): the
+// Offers (Phase 9, PRODUCT.md PROACT-1 to PROACT-15, DECISIONS D80 to D83): the
 // rules, with nothing of the screen, a window or a model in them.
 //
 // Off until the person's own yes (the `offers` setting is exactly true). Until
@@ -9,8 +9,9 @@ const { powerOk, batteryLevel } = require("./schedule");
 // Off, no rule runs, nothing is read and no timer exists. The rules here read only
 // Aether's own local store (app/store.js): task history as tool codes and
 // times, paused checkpoints, learned procedures' steps and names, and earlier
-// offers. What other parts of Aether know (`others`) comes in as a kind and a
-// code. Never the screen, a file, the clipboard, a browser, a notification or
+// offers. What other parts of Aether know (`others`: app/offer-sources.js,
+// app/habits.js) comes in as a kind, a code and values for Aether's own
+// sentences. Never the screen, a file, the clipboard, a browser, a notification or
 // a model: no text from outside can make an offer.
 //
 // An offer is only shown. An answer needs the person's own click
@@ -29,10 +30,11 @@ const DAY = 24 * HOUR;
 const KINDS = Object.freeze([
   "battery",
   "disk",
+  // The person said yes to its time, so it comes before the rest.
+  "habit",
   "missed",
   "back",
   "brief",
-  "habit",
   "usual",
   "resume",
   "spot",
@@ -47,7 +49,8 @@ const DEFAULT_DAILY = 10;
 const ORDINARY_DAILY = 8;
 const IN_A_ROW = 3;
 const GAP = HOUR;
-const WARNING_GAP = 10 * MINUTE;
+// For a warning, and for a habit, which has its own time.
+const SHORT_GAP = 10 * MINUTE;
 // A little more than GAP: an offer is recorded a moment after its look began,
 // and the next look must not come too early by that moment.
 const TICK = GAP + MINUTE;
@@ -212,15 +215,17 @@ const patience = (kind) =>
   isWarning(kind) ? Infinity : kind === "brief" || kind === "habit" ? 5 : 2;
 
 // What the person's earlier choices say about one offer now: null when it may
-// be shown, or why not. choose() looks at every Never.
+// be shown, or why not. choose() looks at every Never. `since` is when what it
+// is about began: a time on battery, a habit's time today, a check's last run,
+// or a drive with still less room.
 function stateOf(records, { kind, about, since }, now) {
   const mine = records
     .filter((r) => r.about === about)
     .sort((a, b) => a.createdAt - b.createdAt);
   const last = mine.at(-1);
   if (!last) return null;
-  // Once for each time the laptop runs on battery. `since` is when that
-  // began; without it nobody can tell, so it rests.
+  // Once for each time the laptop runs on battery. Without knowing when that
+  // began it rests.
   if (kind === "battery") return last.createdAt < since ? null : "discharge";
   // Unanswered: shown, and the next thing about it was another showing, or
   // nothing at all. A long rest starts the count again.
@@ -237,12 +242,19 @@ function stateOf(records, { kind, about, since }, now) {
   const age = now - last.createdAt;
   const today = last.createdAt >= startOfDay(now);
   if (row >= patience(kind) && age < UNANSWERED_REST) return "ignored";
+  if (kind === "habit") return last.createdAt >= since ? "today" : null;
   // Once a day. A full drive is never given up, but it must leave room for the
   // others and one of the day's last two for the battery.
-  if (today && (kind === "brief" || kind === "disk")) return "today";
+  if (today && ["brief", "disk", "missed"].includes(kind)) return "today";
   if (kind === "brief") return null;
-  if (last.outcome === "snoozed" && age < (kind === "disk" ? 3 * DAY : DAY))
-    return "snoozed";
+  // Whatever became of it was about the run before.
+  if (kind === "missed") return last.createdAt >= since ? "today" : null;
+  if (kind === "disk")
+    return last.createdAt >= (since ?? 0) &&
+      age < (last.outcome === "accepted" ? 7 : 3) * DAY
+      ? "rests"
+      : null;
+  if (last.outcome === "snoozed" && age < DAY) return "snoozed";
   if (
     last.outcome === "accepted" &&
     (kind === "repeat" ? age < 7 * DAY : today)
@@ -258,14 +270,17 @@ function room(records, kind, now, daily) {
   const shown = today.filter((r) => r.outcome === "shown");
   const latest = records.findLast((r) => r.outcome === "shown");
   if (shown.length >= daily) return false;
-  if (latest && now - latest.createdAt < (isWarning(kind) ? WARNING_GAP : GAP))
-    return false;
+  const gap = isWarning(kind) || kind === "habit" ? SHORT_GAP : GAP;
+  if (latest && now - latest.createdAt < gap) return false;
   if (isWarning(kind)) return true;
   const ordinary = today.filter((r) => !isWarning(r.kind));
+  // The brief is there to be read: closing it refuses nothing.
   let row = 0;
-  for (const { outcome } of ordinary)
-    if (outcome === "shown") row++;
+  for (const { kind: each, outcome } of ordinary)
+    if (each === "brief") continue;
+    else if (outcome === "shown") row++;
     else if (outcome === "accepted") row = 0;
+  if (kind === "spot" && shown.some((r) => r.kind === "spot")) return false;
   return (
     row < IN_A_ROW &&
     shown.filter((r) => !isWarning(r.kind)).length < ORDINARY_DAILY
@@ -393,11 +408,14 @@ async function gameFact({
 const choices = { accept: "accepted", later: "snoozed", never: "never" };
 
 // `on` is the person's yes, exactly true. `asks`: they haven't answered the
-// first question yet, and it may be asked. `others` are the offers other parts
-// of Aether have a reason for: `{ kind, about, ref?, values?, since? }`.
+// first question yet, and it may be asked. `others(fresh)` are the offers other
+// parts of Aether have a reason for: `{ kind, about, ref?, values?, since?,
+// until?, later? }`; `later`: true, but not shown yet. `fresh` when the person
+// has clicked.
 // `facts({ warn })` is what hold() reads, asked only when one is due.
-// `changed()` says that what waits came, left or was answered. `uptime()` is a
-// clock nobody can set back, for the half second.
+// `changed()` says that what waits came, left or was answered. `looked(again)`
+// comes after each look; `again`: another one follows for what was held.
+// `uptime()` is a clock nobody can set back, for the half second.
 function createSuggester({
   store,
   now = Date.now,
@@ -411,6 +429,7 @@ function createSuggester({
   others = () => [],
   facts = async () => null,
   changed = () => {},
+  looked = () => {},
   setTimer = setTimeout,
   clearTimer = clearTimeout,
 }) {
@@ -471,11 +490,11 @@ function createSuggester({
   const same = (offer) => (each) =>
     each.kind === offer.kind && each.about === offer.about;
   // Everything there is a reason for now, the most useful first.
-  const due = (time) =>
+  const due = (time, fresh = false) =>
     !enabled()
       ? [HELLO]
       : [
-          ...ask(others, []),
+          ...ask(() => others(fresh), []),
           ...candidates({
             tasks: store.list("tasks"),
             procedures: store.list("procedures"),
@@ -516,6 +535,7 @@ function createSuggester({
     let reason = "none";
     for (const offer of due(time)) {
       if (
+        offer.later ||
         never.has(offer.about) ||
         offer.about === waiting?.about ||
         stateOf(history, offer, time)
@@ -534,11 +554,16 @@ function createSuggester({
     return { reason };
   }
 
-  // One look. Nothing is recorded or counted unless an offer is shown.
-  async function look() {
+  // What waits leaves once it isn't true any more.
+  function renew() {
     const before = waiting;
     if (current() && !due(now()).some(same(waiting))) leave();
     if (before && !waiting) ask(changed);
+  }
+
+  // One look. Nothing is recorded or counted unless an offer is shown.
+  async function look() {
+    renew();
     const found = choose(now());
     if (!found.offer) return found;
     const warn = isWarning(found.offer.kind);
@@ -565,7 +590,7 @@ function createSuggester({
       outcome: "shown",
     });
     if (!added.ok) return { reason: "store" };
-    const until = lasts(offer.kind, now());
+    const until = Math.min(lasts(offer.kind, now()), offer.until ?? Infinity);
     waiting = { ...offer, id: "sug-" + ++serial, record: added.id, until };
     after("leave", until - now(), () => {
       leave();
@@ -595,6 +620,7 @@ function createSuggester({
     if (!out.held) end("again");
     else if (!timers.again && tries < RETRIES.length)
       after("again", RETRIES[tries++], () => poke("again").catch(() => {}));
+    ask(() => looked(!!timers.again));
     return out;
   }
 
@@ -613,12 +639,20 @@ function createSuggester({
     poke,
     start,
     stop,
+    renew,
     // The caller says so each time the offer comes in front of the person,
-    // and with an empty list when it no longer is.
+    // and with an empty list when it no longer is. The card then says what is
+    // so now, such as how much is left in the battery. What isn't true any more
+    // leaves.
     seen(ids) {
-      if (current())
-        waiting.seen =
-          Array.isArray(ids) && ids.includes(waiting.id) ? uptime() : undefined;
+      if (!current()) return;
+      const open = Array.isArray(ids) && ids.includes(waiting.id);
+      waiting.seen = open ? uptime() : undefined;
+      if (!open) return;
+      const latest = due(now(), true).find(same(waiting));
+      if (latest) return void (waiting.values = latest.values);
+      leave();
+      ask(changed);
     },
     // The person's choice. Only their own click passes `origin: "owner"`.
     answer(id, choice, { origin } = {}) {
@@ -634,7 +668,7 @@ function createSuggester({
       if (!(uptime() - item.seen >= SETTLE))
         return { ok: false, reason: "early" };
       const { kind, about } = item;
-      if (choice === "accept" && !due(now()).some(same(item))) {
+      if (choice === "accept" && !due(now(), true).some(same(item))) {
         leave();
         ask(changed);
         return { ok: false, reason: "untrue" };
@@ -663,8 +697,9 @@ function createSuggester({
       return { ok: true, handoff };
     },
     // What waits (one or none), the stored id it is about, and why the last one
-    // was held. Values are counts, hours and the owner's own procedure names; the caller puts them
-    // into fixed sentences.
+    // was held. Values are counts, times, Aether's own words and the owner's own
+    // names of procedures and workflows, never what they asked; the caller puts
+    // them into fixed sentences.
     view() {
       const item = current();
       return {
@@ -695,6 +730,7 @@ function createSuggester({
 module.exports = {
   KINDS,
   WARNINGS,
+  SHORT_GAP,
   createSuggester,
   candidates,
   stateOf,

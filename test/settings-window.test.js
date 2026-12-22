@@ -205,6 +205,7 @@ const offerPage = (more = {}) => ({
   today: 3,
   most: 10,
   held: null,
+  habits: [],
   never: [],
   lost: null,
   ...more,
@@ -300,6 +301,42 @@ test("the Offers page says why the last one was held, what Never is kept, and wh
     [["store", "clear", "offers"]],
   );
   assert.match(wordsOf(page.root), /Nothing deleted\./);
+});
+
+test("the Offers page lists each habit by its words, and Remove takes one away", async () => {
+  const id = "0123456789abcdef";
+  let habits = [
+    { id, title: "Open Spotify", detail: "Around 9:00, every day" },
+  ];
+  let problem = "Couldn’t delete. Nothing changed.";
+  const asked = [];
+  const page = await loadOffers(
+    "permissions",
+    { offers: true },
+    (act, which) => {
+      if (act !== "remove") return offerPage({ habits });
+      asked.push(which);
+      if (problem) return offerPage({ habits, problem });
+      habits = [];
+      return offerPage({ habits });
+    },
+  );
+  page.run('go("offers")');
+  await new Promise(setImmediate);
+  const text = () => wordsOf(page.root);
+  assert.match(
+    text(),
+    /Offered at their timeOpen SpotifyAround 9:00, every dayRemove/,
+  );
+  assert.match(text(), /Claude gets a habit’s words only when you press Do it/);
+  named(page.root, "Remove").onclick();
+  await new Promise(setImmediate);
+  assert.match(text(), /Couldn’t delete\. Nothing changed\./);
+  problem = "";
+  named(page.root, "Remove").onclick();
+  await new Promise(setImmediate);
+  assert.deepEqual(asked, [id, id]);
+  assert.doesNotMatch(text(), /Offered at their time|Couldn’t delete/);
 });
 
 test("quiet hours: four choices, and none of them is no choice at all", async () => {
