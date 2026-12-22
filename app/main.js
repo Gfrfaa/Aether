@@ -132,7 +132,7 @@ const { Updates } = require("./updates");
 const { writeAtomic, readJson } = require("./atomic-file");
 const { perf, readMetrics } = require("./perf");
 const { voiceTiming } = require("./voice-timing");
-const { useSpeechPause, useReadBack } = require("./speech");
+const { useSpeechPause, useReadBack, useControlWords } = require("./speech");
 const { createReadBack } = require("./readback");
 const { EmergencyStop, warning: stopNotice } = require("./emergency");
 const { migrateUserData } = require("./migrate");
@@ -479,11 +479,11 @@ const ui = (name, data) => {
   return sent;
 };
 // The interface state (app/ui-state.js), sent to the bar on its own "state"
-// channel alongside the messages above, for the Phase 2 interface. The bar
-// doesn't use it yet. It is worked out once the messages of one moment have
-// all been sent (a stop sends "reset" and then its ending), so it describes
-// where the bar ends up rather than each step on the way. It only reads: a
-// mistake in it is counted and never touches a request.
+// channel alongside the messages above. The pill shows it (pillState() in
+// app/bar.js). It is worked out once the messages of one moment have all been
+// sent (a stop sends "reset" and then its ending), so it describes where the
+// bar ends up rather than each step on the way. It only reads: a mistake in it
+// is counted and never touches a request.
 let shownResult = null,
   shownStatus = "",
   heardWords = false,
@@ -1798,7 +1798,8 @@ function listenForAnswer({ words, answer: reply, level }) {
     words,
     level,
     answer: reply,
-    transcribe: (audio, signal) => transcribe(audio, fetch, signal, tr),
+    transcribe: (audio, signal) =>
+      transcribe(audio, fetch, signal, tr, undefined, { marks: true }),
   });
   answer = heard;
   return {
@@ -3272,7 +3273,9 @@ function listeningTip() {
     ? tr("Aether · Sharing screen and microphone")
     : tr("Aether · Listening");
 }
-const onlyDone = /^\W*(?:all )?(?:done|finished|completed?|ok(?:ay)?)\b/i;
+// The whole answer, or “OK, the total is 5,888” would be lost.
+const onlyDone =
+  /^\W*(?:(?:all|ok(?:ay)?)\W+)*(?:done|finished|completed?|ok(?:ay)?)\W*$/i;
 const stillOpening =
   "Paused · That app may still be opening. Press Carry on when you see it.";
 function finish(message, kind = "done", { note } = {}) {
@@ -3698,6 +3701,8 @@ const steps = {
   "Thinking locally…": "Thinking",
   "Checking…": "Checking the result",
   "Connecting to ChatGPT…": "Connecting to ChatGPT",
+  "Planning…": "Making a plan",
+  "Searching the web…": "Searching the web…",
 };
 // What the working indicator may say about the step (WORK-2): fixed words, and
 // an app's name only from Aether's own list. An app a model names from the
@@ -3720,8 +3725,9 @@ function progress(text) {
 }
 // The task record (app/task.js): what the person asked for, where it is and
 // which steps already ran. It is bookkeeping: a mistake in it is counted in
-// perf and never stops a command. It keeps no screenshot, typed text or field
-// value; task.js only takes names, ids, outcomes and short plain words.
+// perf and never stops a command. In memory it holds the person's own request,
+// with any text that asks to type. Its steps hold names, ids, outcomes, short
+// plain words and hashes: no screenshot, typed text or field value.
 function book(fn) {
   try {
     return fn();
@@ -5532,7 +5538,7 @@ function connect() {
         return Promise.resolve("");
       }
       request = text;
-      acted = false;
+      typedRequest = acted = false;
       // Every request that was heard is a task of its own.
       newTask(text);
       // The same order as for typed words (ROUTE-2): numbers and built-in
@@ -6162,11 +6168,21 @@ function leaveBar() {
 // as heard words, never as a typed command, so it can't start a mode, a
 // recording or a schedule. There is no timer, and Stop or hiding cancels.
 const readBack = createReadBack({ show: (view) => ui("readback", view) });
-useReadBack((text, signal) =>
-  config.readBack === true && !stopCommand(text)
-    ? readBack.ask(text, signal)
-    : text,
-);
+useReadBack(async (text, signal) => {
+  const asks = config.readBack === true && !stopCommand(text);
+  if (!asks) return text;
+  // The bar stepped aside for the request (BAR-4). It has to be seen now, and
+  // steps aside again once they pressed Send in it.
+  visibility.restore();
+  const words = await readBack.ask(text, signal);
+  if (words !== null) {
+    await release();
+    live?.prepare?.();
+  }
+  return words;
+});
+// “Pause” said while their task works pauses it (SORT-3).
+useControlWords((text) => foregroundAtWork() && routing.control(text));
 ipcMain.on("readback", (event, act, text) => {
   if (!fromBar(event)) return;
   readBack.answer(act, text);
@@ -6458,6 +6474,12 @@ function carryOn(act, id = null) {
   // A watch never starts again from a button: its words go back in the field.
   if (watchCommand(request)) return void ui("draft", request);
   const local = !!request && (shortcuts.match(request) || isWorkflow(request));
+  // It would begin again from the first letter. Their words go back in the
+  // field, so only they send them twice (CMD-9).
+  if (local && tasks.current?.sentInput) {
+    refuseCarry("begun");
+    return void ui("draft", request);
+  }
   // Carry on takes the paused task's checkpoint (P4b), if it has one: the
   // person's press of the button is the only thing that ever resumes a task.
   if (act === "carry" && !local) {
@@ -6496,7 +6518,11 @@ function carryOn(act, id = null) {
       : "Carry on with this request. Part of it may already be done, so look at the screen first: " +
           request,
     // A row from before a restart has no words to go with it.
-    { joined: id ? null : routing.carried(tasks.current) },
+    // What was said still asks what heard words ask (CMD-3).
+    {
+      joined: id ? null : routing.carried(tasks.current),
+      heard: !typedRequest,
+    },
   );
 }
 // The checkpoint of a paused or stopped task still in memory, dated when it
@@ -6533,9 +6559,13 @@ function refuseCarry(reason) {
           ? tr(
               "That task never began, so there is nothing to carry on. Ask again.",
             )
-          : tr(
-              "Aether couldn’t tell where that task stopped, so it won’t carry it on. Ask again.",
-            ),
+          : reason === "begun"
+            ? tr(
+                "Part of that may already be done, so Aether won’t do it twice. Check it first. Your words are back in the field.",
+              )
+            : tr(
+                "Aether couldn’t tell where that task stopped, so it won’t carry it on. Ask again.",
+              ),
     right: { label: tr("OK"), act: "dismiss" },
   });
 }
@@ -6563,7 +6593,13 @@ const notesTypeIt =
 // typed words or click only (app/record/replay-wiring.js).
 async function run(
   input,
-  { queued = null, call = null, learned: learnedRun = null, joined } = {},
+  {
+    queued = null,
+    call = null,
+    learned: learnedRun = null,
+    joined,
+    heard = false,
+  } = {},
 ) {
   // A new request ends a watch; one from the queue waits for it (WATCH-5).
   if (!queued) dropWatch();
@@ -6766,13 +6802,13 @@ async function run(
       let kind = "done";
       const result = learnedRun
         ? await runLearned(learnedRun)
-        : await runWorkflow(input, false, () => (kind = "reply"));
+        : await runWorkflow(input, heard, () => (kind = "reply"));
       if (token !== epoch || signal.aborted) return;
       // Taking over pauses a workflow like any other request.
       if (result.startsWith("Paused · ")) stop(result);
       else finish(tr(result), kind);
     } else if (device) {
-      const answer = await deviceAnswer(device, guard.signal);
+      const answer = await deviceAnswer({ ...device, heard }, guard.signal);
       if (token === epoch) finish(answer, "reply");
     } else if (step) {
       if (!["label", "open", "record"].includes(step.action)) await delay(35);
@@ -6781,7 +6817,7 @@ async function run(
       const result =
         step.action === "numbers"
           ? await navigate(step.command)
-          : await act([step], true, {
+          : await act([step], !(heard && asksWhenHeard(step)), {
               own: true,
               place,
               window: queued ? meantFor.get(queued) : undefined,
@@ -7136,6 +7172,7 @@ function drain() {
         continue;
       }
       request = task.objective;
+      typedRequest = true;
       void run(task.objective, { queued: task });
     }
   }

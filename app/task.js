@@ -651,6 +651,10 @@ class Task {
       )
     );
   }
+  // Whether a click, a key or typing went out in this task, whatever came of it.
+  get sentInput() {
+    return this.steps.some((done) => inputs.has(done.action));
+  }
   // Why a resumed task may not run `step` yet, or null: it changes something
   // and Aether hasn't looked at the screen since the task was resumed.
   unseen(step) {

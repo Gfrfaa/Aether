@@ -65,6 +65,13 @@ function useReadBack(fn) {
 function useSpeechPause(read) {
   chosenPause = typeof read === "function" ? read : () => undefined;
 }
+// Words that act on the task at work itself, such as “pause” (SORT-3). main.js
+// gives one function that does it and says so. It hears them before a client
+// ends that task for a new request.
+let controlWords;
+function useControlWords(fn) {
+  controlWords = typeof fn === "function" ? fn : undefined;
+}
 class Speech {
   constructor(start, submit, prepare, rate = 24000) {
     this.rate = rate;
@@ -212,7 +219,14 @@ class Speech {
     const audio = wave(Buffer.concat(this.parts), this.rate);
     this.timing?.speechEnded(this.quiet * 20);
     this.clear();
-    if (this.unheard && !command && !asked && !pending?.text)
+    // Also when they pressed the key while a clip before this one is still being
+    // read: only words tell which request is the newer one.
+    if (
+      this.unheard &&
+      !command &&
+      (!asked || this.turns.size) &&
+      !pending?.text
+    )
       return this.wordsFirst(audio, pending);
     if (command || pending?.text) this.overtake();
     this.send(audio, pending, command);
@@ -248,6 +262,8 @@ class Speech {
   }
   send(audio, pending, command) {
     if (this.unheard) {
+      if (pending?.text && controlWords?.(pending.text))
+        return this.timing?.cancel();
       // The client ends what was running, which also resets this object. What
       // is being said by now is the next clip, so it stays.
       const { parts, loud, quiet, active, attempts, partialBlocks } = this;
@@ -339,5 +355,6 @@ module.exports = {
   onlySound,
   useSpeechPause,
   useReadBack,
+  useControlWords,
   pauseBlocksFor,
 };

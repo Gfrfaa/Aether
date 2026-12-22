@@ -236,7 +236,8 @@ const writing = [
   "textedit",
 ];
 function namesApp(text, platform) {
-  const found = /\S\s+(?:in|into) (?:my |the )?(.{2,40}?)( app)?$/.exec(
+  // The last “in” counts: “meet me in Paris in Notepad”.
+  const found = /^.*\S\s+(?:in|into) (?:my |the )?(.{2,40}?)( app)?$/.exec(
     spoken(text),
   );
   if (!found) return false;
