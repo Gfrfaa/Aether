@@ -7,6 +7,8 @@ const retry = { label: "Try again", act: "retry" };
 const another = { label: "Use another AI", act: "setup:ai" };
 
 function kind(message, connection) {
+  // Aether's own time limit, which has nothing to do with the internet.
+  if (/^Screen capture/.test(message)) return "picture";
   if (/microphone/i.test(message)) return "microphone";
   if (/Accessibility in Settings/.test(message)) return "access";
   if (/Windows blocked input/.test(message)) return "protected";
@@ -16,6 +18,7 @@ function kind(message, connection) {
     if (/usage limit|rate limit|quota|limit reached/i.test(message))
       return "limit";
   }
+  if (connection === "claude" && /plan’s limit/.test(message)) return "limit";
   if (/API key|provider key|\bsk-/i.test(message)) {
     // Some services fold a lost connection into their advice about the key.
     if (!/network/i.test(message)) return "key";
@@ -78,7 +81,10 @@ function trouble(message, { connection, platform, tr, original = message }) {
       text:
         connection === "chatgpt"
           ? "It comes back when your plan resets. Quick commands still work."
-          : "Check your credit with {service}, or try again soon. Quick commands still work.",
+          : // Claude's own sentence says when.
+            connection === "claude"
+            ? message
+            : "Check your credit with {service}, or try again soon. Quick commands still work.",
       left: dismiss("OK"),
       right: another,
     },
@@ -107,6 +113,12 @@ function trouble(message, { connection, platform, tr, original = message }) {
       text: "The download needs to finish first. Quick commands already work.",
       left: another,
       right: { label: "Open the download", act: "setup:local" },
+    },
+    picture: {
+      title: "That didn’t work",
+      text: "Aether couldn’t take a picture of your screen. Try again.",
+      left: dismiss("OK"),
+      right: retry,
     },
     onDevice: {
       title: "The model on {computer} stopped",
@@ -158,13 +170,20 @@ function unanswered(why, effect, tr) {
     right: { label: tr(timeout ? "Ask me again" : "Try again"), act: "carry" },
   };
 }
-function unsure(tr) {
+const unsureWords = {
+  click:
+    "Aether clicked, but nothing on screen changed. It stopped so it doesn’t click twice.",
+  input:
+    "Aether typed or pressed a key, but nothing on screen changed. It stopped so it doesn’t do that twice.",
+  open: "Aether couldn’t confirm that it worked. Check before you ask again.",
+  changed:
+    "The screen changed, but Aether couldn’t confirm that it worked. Check before you ask again.",
+};
+function unsure(tr, what) {
   return {
     id: "unsure",
     title: tr("Did that work?"),
-    text: tr(
-      "Aether clicked, but nothing on screen changed. It stopped so it doesn’t click twice.",
-    ),
+    text: tr(unsureWords[what]),
     left: dismiss(tr("Stop")),
     right: { label: tr("Look again"), act: "carry" },
   };

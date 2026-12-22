@@ -11,6 +11,22 @@ const { createHash, randomUUID } = require("node:crypto");
 const { registry: builtinRegistry } = require("../tools/registry");
 const { asSaid, spoken } = require("../sort");
 const { fits } = require("../controls/device-tier2");
+const { asAdministrator } = require("./changes");
+
+// What Windows calls the windows of apps that people name otherwise. Fixed names
+// only, compared whole, never a near match. File Explorer stays out: ending it
+// takes the desktop with it.
+const windowNames = new Map([
+  ["chrome", "google chrome"],
+  ["edge", "microsoft edge"],
+  ["word", "microsoft word"],
+  ["excel", "microsoft excel"],
+  ["vs code", "visual studio code"],
+  ["vscode", "visual studio code"],
+  ["roblox", "roblox game client"],
+  ["roblox player", "roblox game client"],
+  ["whatsapp", "whatsapp.root"],
+]);
 
 // How long a plan waits for its answer.
 const planLife = 60_000;
@@ -93,9 +109,10 @@ function createTier2({
           tr("Aether couldn’t read that from Windows. Try again in a moment."),
         );
       const wanted = args.app.toLowerCase();
-      const matches = found.apps.filter(
-        (app) => app.name.toLowerCase() === wanted,
-      );
+      const named = (name) =>
+        found.apps.filter((app) => app.name.toLowerCase() === name);
+      const exact = named(wanted);
+      const matches = exact.length ? exact : named(windowNames.get(wanted));
       if (!matches.length)
         return refuse(
           tr("Aether doesn’t see an app called that with a window open."),
@@ -239,12 +256,8 @@ function createTier2({
         outcome: "failed",
       };
     const { state, done, skipped } = answer;
-    if (state === "elevated")
-      return refuse(
-        tr(
-          "Aether is running as administrator, so it changes nothing on this computer. Start it normally and ask again.",
-        ),
-      );
+    if (state === "elevated" || state === "uacoff")
+      return refuse(asAdministrator(state === "uacoff", tr));
     const tool = tools[name];
     const app = plan.name;
     if (tool.from === "apps") {
@@ -345,11 +358,7 @@ function createTier2({
           outcome: "failed",
         };
       if (self.elevated)
-        return refuse(
-          tr(
-            "Aether is running as administrator, so it changes nothing on this computer. Start it normally and ask again.",
-          ),
-        );
+        return refuse(asAdministrator(self.uacOff === true, tr));
       const frozen = await freeze(checked.name, checked.args, signal);
       if (signal?.aborted) return { text: null, outcome: "refused" };
       if (frozen.outcome) return frozen;
@@ -485,7 +494,7 @@ function createTier2({
 
 // The person's own words for a Tier 2 operation, whole sentences only.
 const notApp =
-  /^(?:the |this |that |my |a |all |every)|^(?:window|windows|tab|tabs|it|everything|apps?)$/;
+  /^(?:the |this |that |my |a |all |every)|^(?:window|windows|tab|tabs|it|this|that|them|all|both|everything|apps?|game|chat|full ?screen|youtube)$/;
 const appWords = [
   [/^(?:close|quit|exit) (.+)$/i, "apps.close"],
   [

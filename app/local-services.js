@@ -1,4 +1,5 @@
 const { tr: fill } = require("./i18n");
+const { control } = require("./sort");
 const { perf } = require("./perf");
 // The only configurable part of a local endpoint is its TCP port. Never follow
 // redirects, send API credentials or route local requests through a hosted fallback.
@@ -238,8 +239,52 @@ const whisperTimeout = 30000;
 // but it mishears a little more in a noisy room.
 const shortWindow = 512;
 const shortClip = 7 * 32000; // seconds of 16 kHz, 16-bit sound
+// What Whisper writes for a sound that isn't a word (VOICE-18): a humming voice,
+// and what it learned to put under silence. Compared with punctuation gone.
+const noWords =
+  /^(?:(?:you|thank you|thanks for watching|bye|o{2,}h*|o+h+|a+h+|u+h+m*|u+m+|h+m+|m{2,}|hu+h+|e+r+m*)(?: |$))+$/;
+const bare = (text) =>
+  text
+    .toLowerCase()
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, " ")
+    .trim();
+// The words in Whisper's text, or "". It names sounds in brackets, such as
+// [BLANK_AUDIO], also several in one text or beside real words.
+function wordsIn(text) {
+  const said = text
+    .replace(/\[[^\]]*\]|>>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/[.!?。]+$/u, "")
+    .trim();
+  const left = bare(said.replace(/\([^()]*\)|\*[^*]*\*|♪[^♪]*/g, " "));
+  return !left || noWords.test(left) ? "" : said;
+}
+// Whether two looks at one clip heard the same: half of the letter pairs.
+// Whisper's own confidence can't tell made-up text from a real short word, but
+// made-up sentences change with the window and real ones hardly do. One or two
+// words always count, so “stop”, “yes” and “undo” never get lost here.
+function agree(quick, full) {
+  if (bare(full).split(" ").length < 3) return true;
+  const [a, b] = [quick, full].map((text) => bare(text).replaceAll(" ", ""));
+  const pairs = new Map();
+  for (let i = 1; i < a.length; i++) {
+    const pair = a.slice(i - 1, i + 1);
+    pairs.set(pair, (pairs.get(pair) ?? 0) + 1);
+  }
+  let same = 0;
+  for (let i = 1; i < b.length; i++) {
+    const pair = b.slice(i - 1, i + 1);
+    const left = pairs.get(pair);
+    if (!left) continue;
+    same++;
+    pairs.set(pair, left - 1);
+  }
+  return 4 * same >= a.length + b.length - 2;
+}
 // `enough` says whether words from the short window can be used as they are.
-// Without it, or when it says no, the clip is read in full.
+// When it says no, the clip is read in full, and both looks have to agree.
+// Without `enough` it is only read in full.
 async function transcribe(wav, request, signal, tr, enough) {
   // Start the server before the time limit for this clip begins.
   const server = packaged;
@@ -295,22 +340,19 @@ async function transcribe(wav, request, signal, tr, enough) {
     const text = data?.text;
     if (typeof text !== "string") throw Error("Missing local transcript.");
     runDone();
-    const trimmed = text
-      .trim()
-      .replace(/[.!?。]+$/u, "")
-      .trim();
-    if (hint && hint.replace(/[.。]+$/u, "") === trimmed) return "";
-    return /^(?:\[.*\]|\(.*\)|♪.*|you|thank you|thanks for watching)$/i.test(
-      trimmed,
-    )
-      ? ""
-      : trimmed;
+    const said = wordsIn(text);
+    return hint && hint.replace(/[.。]+$/u, "") === said ? "" : said;
   };
   if (server && enough && audio.length <= 44 + shortClip) {
     form.set("audio_ctx", String(shortWindow));
-    const text = await read();
-    if (enough(text)) return text;
+    const quick = await read();
+    if (!quick || enough(quick)) return quick;
     form.delete("audio_ctx");
+    const full = await read();
+    // A stop word is never lost because the quick look misheard it.
+    return enough(full) || control(full)?.act === "stop" || agree(quick, full)
+      ? full
+      : "";
   }
   return read();
 }

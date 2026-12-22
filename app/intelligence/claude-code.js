@@ -26,6 +26,7 @@ const {
   checkModel,
   effortFor,
   modelFor,
+  searchEffortFor,
   tiers,
 } = require("../model-choice");
 
@@ -1197,16 +1198,27 @@ const messages = Object.freeze({
     "Claude Code isn’t installed. Install it from the official page, then check again.",
 });
 
-function limitError(resetsAt) {
+// The time in “You've hit your session limit · resets 3:45pm”, or “Mon 9am”,
+// “Nov 3 at 2pm”. Nothing else of Claude Code's own text is ever shown.
+function resetWords(text) {
+  const found =
+    /\bresets? (?:at |on )?((?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]{0,6},? (?:at )?|(?:jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]{0,6} \d{1,2},? (?:at )?)?(?:1[0-2]|[1-9])(?::[0-5]\d)? ?[ap]m)\b/i.exec(
+      text,
+    );
+  return found?.[1];
+}
+function limitError(resetsAt, text = "") {
   const seconds = Number(resetsAt);
   const at =
     Number.isFinite(seconds) && seconds > 0 && seconds < 1e11
       ? new Date(seconds * 1000).toISOString()
       : null;
+  const words = at ? undefined : resetWords(text);
+  const when = at ?? words;
   return new ProviderError(
     errors.limitReached,
-    messages.limitReached + (at ? " It resets at " + at + "." : ""),
-    at ? { resetsAt: at } : undefined,
+    messages.limitReached + (when ? " It resets at " + when + "." : ""),
+    at ? { resetsAt: at } : words ? { resets: words } : undefined,
   );
 }
 
@@ -1223,7 +1235,9 @@ function retryError(event) {
   if (kind === "authentication_failed" || kind === "oauth_org_not_allowed")
     return new ProviderError(errors.notSignedIn, messages.notSignedIn);
   if (kind === "account_on_hold" || kind === "billing_error")
-    return new ProviderError(errors.unavailable, messages.account);
+    return new ProviderError(errors.unavailable, messages.account, {
+      reason: "account",
+    });
   if (kind === "cloud_credential_error")
     return new ProviderError(errors.otherSignIn, messages.otherSignIn);
   return null;
@@ -1237,9 +1251,13 @@ function retryError(event) {
 const textPatterns = Object.freeze({
   limit: [
     /\busage limit reached\b/i,
-    /\byou(?:'|’)ve (?:hit|reached) your (?:usage )?limit\b/i,
+    // “session”, “weekly”, “Opus” and “Sonnet” from Claude Code's own list of
+    // errors (code.claude.com/docs/en/errors).
+    /\byou(?:'|’)ve (?:hit|reached) your (?:(?:session|weekly|opus|sonnet|usage|individual usage) )?limit\b/i,
     /\brate_limit_error\b/i,
   ],
+  // “Claude Opus is not available with the Claude Pro plan.”
+  account: [/\bis not available with (?:the|your) [\w ]{1,30}plan\b/i],
   signIn: [
     /\bnot logged in\b/i,
     /\bplease run \/login\b/i,
@@ -1265,11 +1283,15 @@ const matches = (list, text) => list.some((pattern) => pattern.test(text));
 // concluded here, from a network error code or phrase.
 function finalError(text, lastRetry) {
   const kind = lastRetry?.error;
-  if (kind === "rate_limit") return limitError(null);
+  if (kind === "rate_limit") return limitError(null, String(text || ""));
   if (kind === "overloaded" || kind === "server_error")
     return new ProviderError(errors.unavailable, messages.unavailable);
   const value = String(text || "");
-  if (matches(textPatterns.limit, value)) return limitError(null);
+  if (matches(textPatterns.limit, value)) return limitError(null, value);
+  if (matches(textPatterns.account, value))
+    return new ProviderError(errors.unavailable, messages.account, {
+      reason: "account",
+    });
   if (matches(textPatterns.signIn, value))
     return new ProviderError(errors.notSignedIn, messages.notSignedIn);
   if (matches(textPatterns.offline, value))
@@ -1390,8 +1412,9 @@ function openRound({
   let sawScreen = false;
   let lookup = false;
   // The web searches Claude asked for, and those that came back without an
-  // error (D30).
-  const searchCalls = new Set();
+  // error (D30). Each search is timed: what is left of claude.total after them
+  // and claude.firstToken is thinking and writing.
+  const searchCalls = new Map();
   const searchesDone = new Set();
   let check = null;
   let onEvent = null;
@@ -1480,15 +1503,17 @@ function openRound({
     if (event.type === "assistant" && Array.isArray(event.message?.content))
       for (const part of event.message.content)
         if (part?.type === "tool_use" && part.name === searchTool)
-          searchCalls.add(part.id);
+          searchCalls.set(part.id, perf.start("claude.search"));
     if (event.type === "user" && Array.isArray(event.message?.content))
       for (const part of event.message.content)
         if (
           part?.type === "tool_result" &&
           part.is_error !== true &&
           searchCalls.has(part.tool_use_id)
-        )
+        ) {
+          searchCalls.get(part.tool_use_id)();
           searchesDone.add(part.tool_use_id);
+        }
     if (event.type === "stream_event" && isObject(event.event)) {
       const inner = event.event;
       if (inner.type === "content_block_start") return stream.reset();
@@ -1955,6 +1980,7 @@ class ClaudeCode {
         message: version.killed
           ? "Claude Code didn’t answer in time."
           : "Claude Code couldn’t start.",
+        detail: { reason: version.killed ? "slow" : "start" },
       };
     const first = version.stdout.trim().split(/\s/)[0];
     const versionText = /^\d+\.\d+\.\d+[\w.+-]{0,20}$/.test(first)
@@ -1972,6 +1998,7 @@ class ClaudeCode {
         state: states.unavailable,
         message: "Claude Code didn’t answer in time.",
         version: versionText,
+        detail: { reason: "slow" },
       };
     const data = parseAuth(auth.stdout);
     const info = readAuth(auth.stdout);
@@ -2061,7 +2088,10 @@ class ClaudeCode {
     // before, and the reader gets Normal.
     const brain =
       watches || tiers.includes(tier)
-        ? { model: modelFor(tier), effort: effortFor(tier) }
+        ? {
+            model: modelFor(tier),
+            effort: searches ? searchEffortFor(tier) : effortFor(tier),
+          }
         : {};
     if (this.disconnected)
       throw new ProviderError(
@@ -2259,7 +2289,11 @@ class ClaudeCode {
     throw new ProviderError(
       code || errors.unavailable,
       status.message || messages.unavailable,
-      status.detail?.installUrl ? { installUrl } : undefined,
+      status.detail?.installUrl
+        ? { installUrl }
+        : status.detail?.reason
+          ? { reason: status.detail.reason }
+          : undefined,
     );
   }
   // A request that ends with a sign-in problem makes the next one check

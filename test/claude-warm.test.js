@@ -720,16 +720,19 @@ test("words said over a request end the old round and keep the spare they are ab
   await wait(10);
   await claude.warm({ tier: "fast" });
   await tick();
-  // The first sound ends nothing (D32): it may be a cough.
-  client.speech.start();
+  // A sound ends nothing (D32): it may be a cough. Its words may.
+  const say = async (words) => {
+    client.speech.recognize = async () => words;
+    for (let i = 0; i < 80; i++)
+      client.audio(
+        Buffer.from(new Int16Array(320).fill(i < 20 ? 1500 : 0).buffer),
+      );
+    await wait(10);
+  };
+  await say("");
   assert.equal(fake.calls[0].kills.length, 0);
-  client.speech.recognizeOnce = async () => "";
-  await client.speech.submit("audio");
-  assert.equal(fake.calls[0].kills.length, 0);
-  client.speech.start();
-  client.speech.recognizeOnce = async () => "Something else";
   client.ask = async () => {};
-  await client.speech.submit("audio");
+  await say("Something else");
   assert.ok(fake.calls[0].kills.length > 0);
   assert.equal(fake.calls[1].kills.length, 0);
   assert.equal(claude.warmReady, true);

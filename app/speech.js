@@ -34,6 +34,15 @@ function noTranscript(client) {
   const message = "Whisper didn’t recognize a command. Try again or type it.";
   client.done(client.tr?.(message) ?? message);
 }
+// Local speech with no words in it, such as a fan or a cough (VOICE-18). It is
+// no request: the client goes on as it was. True means the clip still goes to
+// the client, because Whisper failed and somebody has to hear that.
+function onlySound(client, error) {
+  if (error) return true;
+  if (client.noise) client.noise();
+  else noTranscript(client);
+  return false;
+}
 // How long somebody can think in the middle of a sentence, in 20 ms blocks.
 // Only local speech can wait this long, because it knows the words by then and
 // doesn't keep a finished command waiting.
@@ -66,13 +75,23 @@ class Speech {
     this.submit = submit;
     // Durations only (app/voice-timing.js).
     this.timing = voiceTiming;
+    // Clips that are over and still being turned into words.
+    this.turns = new Set();
     this.reset();
   }
   // `complete` says whether these words are a whole built-in command. It must
   // not act on them. `recognize` may answer from a quicker, rougher look only
-  // when the check it gets as its third argument accepts the words.
-  useLocalTranscription(recognize, onPartial, complete = () => false) {
+  // when the check it gets as its third argument accepts the words. With
+  // `unheard`, words come first: `start` and `submit` wait for them, and a clip
+  // without any goes to `unheard` instead (onlySound()).
+  useLocalTranscription(
+    recognize,
+    onPartial,
+    complete = () => false,
+    unheard = null,
+  ) {
     this.pauseBlocks = 13;
+    this.unheard = unheard;
     this.recognize = recognize;
     this.onPartial = onPartial;
     this.complete = complete;
@@ -136,12 +155,12 @@ class Speech {
       // get one more try.
       if (error && (last || error.cause?.name === "TimeoutError")) throw error;
       if (text || last) {
-        this.timing?.early(true);
+        if (!pending.counted) this.timing?.early(true);
         return text;
       }
     }
     this.timing?.early(false);
-    return this.recognize(audio, signal);
+    return this.recognize(audio, signal, this.complete);
   }
   // Turn what was said so far into text, on this computer only.
   hear(last) {
@@ -177,26 +196,78 @@ class Speech {
     else this.hear(true);
   }
   // Push-to-talk, second press: what was said so far is the request, without
-  // the pause. Nothing happens if nothing was said.
+  // the pause. Nothing happens if nothing was said. After a pause has just ended
+  // the clip, it is already on its way.
   finish() {
-    if (!this.active) return false;
-    this.end();
+    if (!this.active) return this.turns.size > 0;
+    // The person's own press sends it, so nothing waits for words first.
+    this.end(false, true);
     return true;
   }
-  end(command) {
+  end(command, asked) {
     if (this.pending?.stale) this.discardTranscript();
     // The submitted turn now owns cancellation of the local request.
     const { pending } = this;
     this.pending = null;
     const audio = wave(Buffer.concat(this.parts), this.rate);
     this.timing?.speechEnded(this.quiet * 20);
-    this.reset();
+    this.clear();
+    if (this.unheard && !command && !asked && !pending?.text)
+      return this.wordsFirst(audio, pending);
+    if (command || pending?.text) this.overtake();
+    this.send(audio, pending, command);
+  }
+  // Newer words take the place of a request, so one that was said before them
+  // must not come after them only because it took longer to read.
+  overtake(newer) {
+    for (const turn of this.turns) {
+      if (turn === newer) break;
+      turn.abort();
+      this.turns.delete(turn);
+    }
+  }
+  async wordsFirst(audio, pending) {
+    const controller = pending?.controller ?? new AbortController();
+    const turn = { controller, last: true, counted: true };
+    this.turns.add(controller);
+    try {
+      turn.text = await this.recognizeOnce(audio, controller.signal, pending);
+    } catch (error) {
+      turn.error = error;
+    }
+    if (turn.text?.trim() && !controller.signal.aborted)
+      this.overtake(controller);
+    this.turns.delete(controller);
+    if (controller.signal.aborted) return;
+    if (!turn.text?.trim()) {
+      this.timing?.cancel();
+      if (!this.unheard(turn.error)) return;
+    }
+    turn.result = Promise.resolve(turn.text);
+    this.send(audio, turn);
+  }
+  send(audio, pending, command) {
+    if (this.unheard) {
+      // The client ends what was running, which also resets this object. What
+      // is being said by now is the next clip, so it stays.
+      const { parts, loud, quiet, active, attempts, partialBlocks } = this;
+      const next = { parts, loud, quiet, active, attempts, partialBlocks };
+      Object.assign(next, { turns: this.turns, pending: this.pending });
+      Object.assign(this, { turns: new Set(), pending: null });
+      this.start();
+      Object.assign(this, next);
+    }
     // The bar leaves the picture only now. Until here it shows that Aether is
     // still listening, with Stop in reach.
     if (!command) this.prepare?.();
     this.submit(audio, pending);
   }
   reset() {
+    for (const turn of this.turns) turn.abort();
+    this.turns.clear();
+    this.clear();
+  }
+  clear() {
     this.discardTranscript();
     this.discardPartial();
     this.partialBlocks = 0;
@@ -216,7 +287,9 @@ class Speech {
       this.loud = loud ? this.loud + 1 : 0;
       if (this.loud >= 4) {
         const prefix = this.parts;
-        this.start();
+        // A first sound may be a cough. Where words come first, it starts
+        // nothing (VOICE-18).
+        if (!this.unheard) this.start();
         this.parts = prefix;
         this.active = true;
         this.partialBlocks = 0;
@@ -263,6 +336,7 @@ module.exports = {
   wave,
   isLoud,
   noTranscript,
+  onlySound,
   useSpeechPause,
   useReadBack,
   pauseBlocksFor,

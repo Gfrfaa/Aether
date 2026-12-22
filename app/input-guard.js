@@ -248,7 +248,7 @@ async function foreground(
 async function typeWindowsText(text, driver, check, delay, target) {
   let sent = 0;
   const ready = () => check(sent);
-  for (const character of text) {
+  for (const character of text.replace(/\r\n?/g, "\n")) {
     await ready();
     const { active, passing } = driver;
     const now =

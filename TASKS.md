@@ -165,6 +165,10 @@ In build order. O = Opus, S = Sonnet. Owner questions Q5 to Q24 are in docs/over
 - [x] Keep going (D32; PRODUCT.md LEASE-8): on Windows a held key, typing or the bar makes Aether wait instead of ending the task, and a stuck key is ignored. Fakes only
 - [ ] Laptop row 118: waiting for your hands, with a real keyboard
 - [ ] Laptop row 119: Stop, a pause and the queue, with an empty desktop and two requests
+- [x] First playtest (D5, D30, D32): finishing what was asked, noise is no request, the bar, Settings and follow-ups. Fakes, except typing in Notepad and Whisper with made-up clips
+- [ ] Laptop row 120: finishing what was asked, with real Claude, Discord and Notepad
+- [ ] Laptop row 121: listening in a real room
+- [ ] Laptop row 122: the bar, Settings, notes and how long a search takes
 - [ ] Settings rows for `warmMinutes` and `lookAhead` (U1; drawn first)
 
 ## Watching for Claude (D25; PRODUCT.md WATCH-1 to WATCH-12, ROLE-9)

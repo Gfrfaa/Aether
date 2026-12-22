@@ -69,10 +69,11 @@ test("only the bar's typed command handler writes; heard words are told to type"
     main,
     /const notesTypeIt =\s+"To see or change your notes, type it in the bar or use Settings\.";/,
   );
-  // Heard words reach the client's workflow callback first: told to type.
+  // Heard words reach the client's workflow callback first: run() tells them to
+  // type (test/fix-voice.test.js hears it).
   assert.match(
     main,
-    /if \(noteCommand\(text\)\) \{\n\s+end\("note", tr\(notesTypeIt\)\);\n\s+return Promise\.resolve\(""\);/,
+    /noteCommand\(text\) \|\|[\s\S]{0,200}\) \{\n\s+stop\(\);\n\s+void run\(text\);\n\s+return Promise\.resolve\(""\);/,
   );
   // The reader goes to the Claude client only.
   assert.match(main, /notes: notesFor,/);

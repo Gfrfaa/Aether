@@ -378,7 +378,10 @@ test("a refused reply is put right by Claude: it hears why and nothing ran", asy
   assert.deepEqual(log.done, ["Opened."]);
   const told = log.requests[1].input.history.at(-1);
   assert.deepEqual(told.steps, []);
-  assert.match(told.observed, /did nothing in it\. Step 2: open takes only/);
+  assert.match(
+    told.observed,
+    /did nothing in it\. Step 2: Aether found no app with exactly that name/,
+  );
 });
 
 test("Claude is asked again twice at most, then the person hears why", async () => {

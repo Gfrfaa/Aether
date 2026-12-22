@@ -5660,7 +5660,7 @@
               go(() =>
                 dataAsk(
                   "Delete everything Aether keeps?",
-                  "174 entries in task history, schedules, saved procedures, device changes and suggestions. This can’t be undone.",
+                  "174 entries in task history, schedules, saved procedures and their earlier versions, playbooks, modes, device changes, suggestions, notes and skills. This can’t be undone.",
                   "Keep them",
                 ),
               ),
@@ -6399,7 +6399,7 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
         voice() {
           return page(
             "Voice",
-            `${line("Voice", S.voice ? "Say it instead of typing" : "You can still type", sw(S.voice, "voice", "Voice"))}${line("Start listening when Aether opens", "", sw(S.set.auto !== false, "auto", "Start listening when Aether opens"))}${
+            `${line("Voice", S.voice ? "Say it instead of typing" : "You can still type", sw(S.voice, "voice", "Voice"))}${line("Start listening when the bar opens", "", sw(S.set.auto !== false, "auto", "Start listening when the bar opens"))}${
               S.ai === "ChatGPT"
                 ? line(
                     `Turn speech into text on ${here()}`,
@@ -6479,7 +6479,10 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
                 "Suggested",
               ],
               ["Every click and keystroke", "Slower. You approve each step."],
-              ["Never", "Aether acts without checking with you."],
+              [
+                "Never",
+                "Aether acts without checking with you. A few things still ask, like an address you didn’t name.",
+              ],
             ])}<p class="tip ${a === 2 ? "w" : ""}">${a === 2 ? "A wrong click could send, buy or delete something. Stop still works at any time." : "You can always say or press Stop."}</p>`,
           );
         },
@@ -6577,7 +6580,7 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
               )
               .join(
                 "",
-              )}<p class="tip">Kept only on ${here()}, never sent anywhere. No passwords, typed text, pictures, window titles or file paths.</p><div class="two" style="padding:4px 0 8px">${b1("Export everything", 'data-m="dataexport"')}${b1("Delete everything", 'data-m="adataall"')}</div>`,
+              )}<p class="tip">Kept only on ${here()}. Two things here can go to Claude with a request they fit: your notes, except private ones, and skills that are on. Aether adds no passwords, pictures, window titles or file paths by itself. Your notes hold what you wrote.</p><div class="two" style="padding:4px 0 8px">${b1("Export everything", 'data-m="dataexport"')}${b1("Delete everything", 'data-m="adataall"')}</div>`,
           );
         },
         datalist() {

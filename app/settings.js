@@ -79,9 +79,34 @@ function accessRows() {
   );
   return rows;
 }
-// Access changes in System Settings. Notice when people come back.
+// What the last test said, drawn again with the page until it is left.
+const accessTest = { busy: false, text: "", kind: "" };
+async function testAccess() {
+  if (accessTest.busy) return;
+  Object.assign(accessTest, { busy: true, text: "", kind: "" });
+  redraw("access");
+  try {
+    prefs.permissions = await sky.invoke("testAccess");
+    const off = accessRows().find((row) => row.off);
+    Object.assign(accessTest, {
+      text: off
+        ? tr("Tested just now. {name} is off.", { name: off.title })
+        : tr("Tested just now. Everything works."),
+      kind: off ? "warn" : "ok",
+    });
+  } catch (error) {
+    Object.assign(accessTest, { text: tr(reason(error)), kind: "warn" });
+  }
+  accessTest.busy = false;
+  redraw("access");
+}
+// Access changes in System Settings. Notice when people come back. Only then is
+// the page drawn again: the press that brings this window to the front also
+// lands on a row of it.
 async function watchAccess() {
-  applyPrefs(await sky.invoke("settings"));
+  const next = await sky.invoke("settings");
+  if (JSON.stringify(next.permissions) !== JSON.stringify(prefs.permissions))
+    applyPrefs(next);
 }
 window.addEventListener("focus", () => {
   if (["access", "permissions", "main"].includes(page))
@@ -115,6 +140,9 @@ async function chooseClaude() {
   await connect("claude", "");
   go("ai");
 }
+// While Claude Code's sign-in waits, whatever page was drawn since. A second
+// Connect would start a second one.
+let signingIn = false;
 // choosing: the page for picking Claude, before it is the AI. A ready
 // Claude can be chosen there, and Connect or Check again choose it as soon
 // as it is ready.
@@ -133,30 +161,32 @@ function claudeRows({ choosing = false } = {}) {
   ];
   const buttons = [];
   if (state === "notSignedIn" || state === "disconnected") {
+    buttons.push(
+      btn(
+        "pri",
+        tr(signingIn ? "Waiting for sign-in…" : "Connect Claude"),
+        quietly(async () => {
+          signingIn = true;
+          redraw("ai", "claude");
+          try {
+            await ready(await sky.invoke("connectClaude"));
+          } finally {
+            signingIn = false;
+            redraw("ai", "claude");
+          }
+        }),
+        { disabled: signingIn },
+      ),
+    );
     // Shown only while the sign-in waits. It ends `claude auth login`.
-    const cancel = btn(
-      "sec.sm",
-      tr("Cancel"),
-      quietly(() => sky.invoke("cancelClaudeLogin")),
-      { hidden: true },
-    );
-    const connect = btn(
-      "pri",
-      tr("Connect Claude"),
-      quietly(async () => {
-        connect.disabled = true;
-        connect.textContent = tr("Waiting for sign-in…");
-        cancel.hidden = false;
-        try {
-          ready(await sky.invoke("connectClaude"));
-        } finally {
-          connect.disabled = false;
-          connect.textContent = tr("Connect Claude");
-          cancel.hidden = true;
-        }
-      }),
-    );
-    buttons.push(connect, cancel);
+    if (signingIn)
+      buttons.push(
+        btn(
+          "sec.sm",
+          tr("Cancel"),
+          quietly(() => sky.invoke("cancelClaudeLogin")),
+        ),
+      );
   }
   if (state === "notInstalled" && prefs.claudeInstall)
     rows.push(
@@ -271,7 +301,7 @@ const getNames = (names) =>
 // When Aether asks (ASK), whatever access is on or off.
 const askLine = () =>
   ({
-    never: [tr("Never asks before acting"), true],
+    never: [tr("Rarely asks before acting"), true],
     all: [tr("Asks before every click and keystroke")],
   })[prefs.reviewMode] || [tr("Asks before moving, sending, buying, deleting")];
 const groups = {
@@ -613,13 +643,24 @@ function redraw(...names) {
     return;
   const top = $("settings").scrollTop;
   const at = controls().indexOf(document.activeElement);
+  // Words of a note that aren't saved yet (noteAct empties a field it saved).
+  const typed =
+    ["notes", "note"].includes(page) &&
+    $("settings").querySelector("input.find")?.value;
   if (page === "main") drawHomes();
   else {
     const [title, back] = titles[page];
     draw1(title, back, pages[page]());
   }
+  const field =
+    typeof typed === "string" && $("settings").querySelector("input.find");
+  if (field) field.value = typed;
   $("settings").scrollTop = top;
-  if (!aim()) controls()[at]?.focus({ preventScroll: true });
+  if (aim() || at < 0) return;
+  // A button that is off now can't have the keyboard: the next one does, or Back.
+  const all = controls();
+  const next = all.slice(at).find((node) => !node.disabled) ?? all[0];
+  next?.focus({ preventScroll: true });
 }
 // The row a search result or an old page name asked for. It may come later,
 // when the page has read what it shows.
@@ -1091,6 +1132,10 @@ async function noteAct(channel, act, id, value) {
     noteView.open = null;
     go("notes");
     return result;
+  }
+  if (act === "add" && result?.ok) {
+    const field = $("settings").querySelector("input.find");
+    if (field) field.value = "";
   }
   await loadNotes();
   return result;
@@ -1709,7 +1754,7 @@ const pages = {
       ),
       prefs.voice &&
         toggles(
-          tr("Start listening when Aether opens"),
+          tr("Start listening when the bar opens"),
           prefs.hears === "ai" &&
             tr(
               "Your voice and screen go to {service} until you stop. This can cost money.",
@@ -1889,7 +1934,9 @@ const pages = {
           {
             value: "never",
             title: tr("Never"),
-            detail: tr("Aether acts without checking with you."),
+            detail: tr(
+              "Aether acts without checking with you. A few things still ask, like an address you didn’t name.",
+            ),
           },
         ],
         prefs.reviewMode,
@@ -1906,23 +1953,15 @@ const pages = {
     ];
   },
   access() {
-    const note = tip(tr("The test stays on {computer}.", { computer: here() }));
-    const test = btn("sec", tr("Test everything"), async () => {
-      test.disabled = true;
-      test.textContent = tr("Testing…");
-      try {
-        prefs.permissions = await sky.invoke("testAccess");
-        note.textContent = tr("Tested just now. Everything works.");
-        note.className = "tip ok";
-      } catch (error) {
-        note.textContent = tr(reason(error));
-        note.className = "tip warn";
-      } finally {
-        test.disabled = false;
-        test.textContent = tr("Test everything");
-      }
-    });
-    return [...accessRows().map((r) => r.node), note, two(test)];
+    const { busy, text, kind } = accessTest;
+    return [
+      ...accessRows().map((r) => r.node),
+      tip(
+        text || tr("The test stays on {computer}.", { computer: here() }),
+        kind,
+      ),
+      two(btn("sec", tr(busy ? "Testing…" : "Test everything"), testAccess)),
+    ];
   },
   shortcut() {
     if (prefs.shortcutFixed)
@@ -2072,7 +2111,7 @@ const pages = {
       ),
       tip(
         tr(
-          "Kept only on {computer}, never sent anywhere. No passwords, typed text, pictures, window titles or file paths.",
+          "Kept only on {computer}. Two things here can go to Claude with a request they fit: your notes, except private ones, and skills that are on. Aether adds no passwords, pictures, window titles or file paths by itself. Your notes hold what you wrote.",
           { computer: here() },
         ),
       ),
@@ -2256,13 +2295,18 @@ async function onShortcutKey(event) {
     result.owner === "system" || !result.owner
       ? ""
       : (names[result.owner] ?? result.owner);
+  const old = page === "talk" ? prefs.talkKeysLabels : prefs.shortcutKeys;
   draw1(
     page === "talk" ? "Push to talk" : "Shortcut",
     page,
     result.keys?.length ? caps(result.keys) : caps([]),
     tip(
       result.error === "unsuitable"
-        ? tr("Hold Control, Option or Command and press another key with it.")
+        ? tr(
+            prefs.platform === "darwin"
+              ? "Hold Control, Option or Command and press another key with it."
+              : "Hold Ctrl or Alt and press another key with it.",
+          )
         : owner
           ? tr("{app} already uses this one. Pick another.", { app: owner })
           : tr("Another app already uses this one. Pick another."),
@@ -2271,12 +2315,7 @@ async function onShortcutKey(event) {
     two(
       btn(
         "sec",
-        tr("Keep {keys}", {
-          keys: (page === "talk"
-            ? prefs.talkKeysLabels
-            : prefs.shortcutKeys
-          ).join(" "),
-        }),
+        old?.length ? tr("Keep {keys}", { keys: old.join(" ") }) : tr("Cancel"),
         () => go(page),
       ),
       btn("pri", tr("Try again"), () => recordShortcut(page)),
@@ -2373,6 +2412,7 @@ function go(next, row = "") {
   if (back === from) positions.set(from, settings.scrollTop);
   page = next;
   wantedRow = row;
+  if (next === "access") accessTest.text = accessTest.kind = "";
   draw1(title, back, pages[next]());
   // Ask Claude Code again when its page opens. The answer redraws it.
   // The pages that say what Claude can get ask only when nobody has yet.
@@ -2385,6 +2425,8 @@ function go(next, row = "") {
   if (next === "setup") {
     setupView.rows = null;
     loadSetup();
+    // The page may be the first to ask about Claude Code.
+    checkClaude().then(() => page === "setup" && loadSetup());
   }
   if (next === "servers") {
     Object.assign(setupView, { servers: null, serverNote: "" });

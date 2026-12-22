@@ -59,27 +59,15 @@ const spoken = (input) => asSaid(input.toLowerCase());
 // Whole phrases only, as for every built-in command. None of them approves.
 const controlWords = {
   stop: [
-    "stop",
-    "stopp",
-    "stop stop",
-    "cancel",
-    "stop it",
-    "stop that",
-    "stop this",
-    "cancel it",
-    "cancel that",
-    "cancel this",
-    "stop the task",
-    "cancel the task",
-    "stop this task",
-    "cancel this task",
-    "stop everything",
-    "stop typing",
-    "abort",
     "nvm",
     "never mind",
     "nevermind",
     "forget it",
+    "leave it",
+    "shut up",
+    "enough",
+    "that's enough",
+    "thats enough",
   ],
   pause: [
     "pause",
@@ -97,6 +85,12 @@ const controlWords = {
 const controlMap = new Map();
 for (const [act, list] of Object.entries(controlWords))
   for (const words of list) controlMap.set(words, act);
+// “Stop doing that”, “cancel everything”: a stop word and nothing that it could
+// be about but Aether's own work. “Stop the music” names something else.
+const halting =
+  /^(?:stop+|cancel|halt|abort|quit)(?:,? (?:stop+|cancel|it|that|this|all|everything|the|tasks?|now|right|there|here|immediately|asap|already|for|me|aether|what|whatever|you|you're|youre|u|are|doing|working|writing|typing|talking|clicking|scrolling|pressing|moving|mouse|please|pls|bro|dude))*$/u;
+const controlOf = (said) =>
+  controlMap.get(said) ?? (halting.test(said) ? "stop" : undefined);
 // “Ok stop”, “wait, stop” and “stop now” are the bare word. In the queue such a
 // phrase would wait while Aether types on (QUEUE-1).
 const before = /^(?:(?:hey|oh|ok|okay|no|wait|just),? )+(?=\S)/u;
@@ -105,8 +99,8 @@ function control(text) {
   if (typeof text !== "string") return null;
   const said = spoken(text.replaceAll("’", "'"));
   const act =
-    controlMap.get(said) ??
-    controlMap.get(spoken(said.replace(before, "").replace(after, "")));
+    controlOf(said) ??
+    controlOf(spoken(said.replace(before, "").replace(after, "")));
   return act ? { act } : null;
 }
 
@@ -136,6 +130,28 @@ const cues = [
     kinds.CONTINUE,
     /^(and|also|plus)\b|\b(make it|do it|the same|another one|again|too|as well)\b/iu,
   ],
+  // Short follow-ups that say nothing by themselves. Kept narrow: “why is my
+  // laptop slow” is a new question.
+  [
+    kinds.AMEND,
+    /^(?:(?:much|even|a bit|a little) )?(shorter|simpler)(?: (?:version|words|one|please|pls))*[.!]*$/iu,
+  ],
+  [kinds.CONTINUE, /^(retry)(?:\s+\S+){0,2}$/iu],
+  [
+    kinds.NEXT,
+    /^((?:(?:are|r) )?(?:you|u) sure)(?: (?:about (?:it|that|this)|bro|though))*[?!.]*$/iu,
+  ],
+  // “Type hello in notepad” is whole by itself (CMD-4); “type it in notepad” isn't.
+  [kinds.NEXT, /^(type (?:it|that|this|them)) (?:in|into|on)\b/iu],
+  [kinds.NEXT, /^(explain (?:it|that)|show (?:me )?the steps|more like)\b/iu],
+  [
+    kinds.NEXT,
+    /^(the (?:top|first|second|last) one|what about)\b(?:\s+\S+){0,3}$/iu,
+  ],
+  [
+    kinds.NEXT,
+    /^(why)(?!\s+(?:is|are|am|was|were|do|does|did|has|have|can|will|won.?t|isn.?t|aren.?t|don.?t|doesn.?t|didn.?t|can.?t)\b(?!.*\b(?:it|that|this)\b))(?:\s+\S+){0,3}$/iu,
+  ],
 ];
 function cue(text) {
   for (const [kind, pattern, needs] of cues) {
@@ -163,12 +179,31 @@ function checkContext(context) {
   }
 }
 
+// A thank you is no job, so nothing joins it.
+const thanks =
+  /^(?:(?:ok|okay|k|thanks?|thank you|thx|ty|cool|nice|great|good|perfect|awesome|alright|got it|so much|a lot|bro|man|dude|lol)[ ,!.]*)+$/iu;
+// Words that only ask for the same once more add nothing to what came before.
+const bare = (words) =>
+  /^(?:(?:do it |try )?again|retry|another one|once more)$/u.test(
+    spoken(words),
+  );
+// What a request that joins `was` brings along, oldest first: the first request,
+// which holds the subject, and the newest three.
+function chain(was) {
+  const said = [...(was.before ?? []), was.objective].filter(
+    (words, index) => index === 0 || !bare(words),
+  );
+  return said.length > 4 ? [said[0], ...said.slice(-3)] : said;
+}
+
 // The person's own tasks a new utterance could join: those that are live
 // (running, paused or waiting); if none, the one that ended last, under
 // `sameTaskMinutes` ago (2 unless the person changes it) and after the
 // floor (the emergency stop or a private session).
 function candidates(context) {
-  const own = context.tasks.filter((task) => task.own === true);
+  const own = context.tasks.filter(
+    (task) => task.own === true && !thanks.test(task.objective),
+  );
   const living = own.filter((task) => task.live === true);
   if (living.length) return living;
   const window = (context.sameTaskMinutes ?? 2) * minute;
@@ -297,16 +332,34 @@ const joinLead = {
   [kinds.AMEND]: "A change to the earlier request",
   [kinds.NEXT]: "A follow-on that uses the result of the earlier request",
 };
+// A joined request that joined one itself brings that one along (`before`, oldest
+// first), or “now type it in Word” would lose what “it” is. The newest words
+// matter most, so older ones make room: a request holds 5,000 letters.
+// The very first one says what it is all about, so it comes before those between.
+const joinRoom = 4700;
 function joinWords(sorted, text) {
   if (!joins.has(sorted?.kind) || typeof sorted.objective !== "string")
     return text;
-  return `${joinLead[sorted.kind]} “${sorted.objective}”. The new words: ${text}`;
+  let room = Math.max(200, joinRoom - text.length);
+  const [first, ...later] = sorted.before ?? [];
+  const said = [sorted.objective.slice(0, room)];
+  room -= said[0].length + 12;
+  const start = first?.length <= room ? [first] : [];
+  if (start.length) room -= first.length + 12;
+  for (const words of later.toReversed()) {
+    room -= words.length + 12;
+    if (room < 0) break;
+    said.unshift(words);
+  }
+  const all = [...start, ...said].map((words) => "“" + words + "”");
+  return `${joinLead[sorted.kind]} ${all.join(", then ")}. The new words: ${text}`;
 }
 
 module.exports = {
   sort,
   contextOf,
   joinWords,
+  chain,
   kinds,
   joins,
   control,

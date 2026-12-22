@@ -113,7 +113,9 @@ function createNotes({
 
   function add(text) {
     const words = clean(text);
-    if (!words) return { ok: false, reason: "empty", text: say("empty") };
+    // “Remember this” points at something Aether can't save.
+    if (!words || /^(?:this|that|it)[.!]*$/i.test(words))
+      return { ok: false, reason: "empty", text: say("empty") };
     if (off()) return { ok: false, reason: "disabled", text: say("disabled") };
     if (rows().some((n) => n.note.toLowerCase() === words.toLowerCase()))
       return { ok: false, reason: "same", text: say("same") };

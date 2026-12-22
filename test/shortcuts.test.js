@@ -94,7 +94,14 @@ test("English is the only language Aether's own commands are in (D27)", () => {
 });
 
 test("model shortcuts are checked before any step in the batch runs", () => {
-  for (const text of ["f5", "shift", "alt+", "a+b", "ctrl+--help", "__proto__"])
+  for (const text of [
+    "f13",
+    "shift",
+    "alt+",
+    "a+b",
+    "ctrl+--help",
+    "__proto__",
+  ])
     assert.throws(
       () =>
         validate([
@@ -155,7 +162,7 @@ test("normalizeShortcut keeps every component, leaving empty ones invalid", () =
     ["a+b", "a+b"],
   ])
     assert.equal(normalizeShortcut(value), normalized, value);
-  for (const text of ["f5", "shift", "ctrl+--help", "__proto__", "plus"])
+  for (const text of ["f13", "shift", "ctrl+--help", "__proto__", "plus"])
     assert.throws(
       () => validate([{ action: "press", text }]),
       /Unsupported shortcut/,
@@ -185,7 +192,7 @@ test("press commands accept key aliases and stay strict about non-chords", () =>
     validate([step]);
     chord(step.text);
   }
-  for (const input of ["press enter then click", "press shift", "press f5"])
+  for (const input of ["press enter then click", "press shift", "press f13"])
     assert.equal(local(input), undefined, input);
 });
 test("malformed plus spellings are rejected by local, validate and batches", () => {

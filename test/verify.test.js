@@ -464,6 +464,7 @@ test("the verifier never calls anything but fact readers", async () => {
     "frontWindow",
     "fileStat",
     "fieldValue",
+    "editing",
     "scrollPosition",
     "changed",
   ];

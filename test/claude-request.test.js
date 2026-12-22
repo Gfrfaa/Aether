@@ -690,7 +690,7 @@ test("the text-only prompt says exactly what Claude can do without the screen", 
       /Click with x,y/,
       /screenshot/,
       /normalized to 1000/,
-      /system search/,
+      /refuses an app's name/,
       /primary\+l/,
     ])
       assert.doesNotMatch(blind, words);

@@ -533,8 +533,9 @@ test("a key right after Claude's click makes it look again, not stop", async (t)
   let strokes = 0,
     clicks = 0;
   // Also when nothing can be seen after the click, as in a box that had the
-  // keyboard already, but the app says that it worked. When nobody can say, the
-  // person is asked about the click (D5), with or without a key of theirs.
+  // keyboard already, but the app says that it worked. When nobody can say,
+  // Claude looks again after a harmless click (L3), with or without a key of
+  // theirs. The text after it that nobody can confirm either still asks.
   for (const [what, shows, sure] of [
     ["key", true],
     ["key", false, true],
@@ -579,7 +580,7 @@ test("a key right after Claude's click makes it look again, not stop", async (t)
     assert.equal(driver.log.clicks.length, 1);
     if (what !== "click" && !shows && !sure) {
       assert.equal(lastEnd(main).notice.id, "unsure");
-      assert.equal(typed(driver), "");
+      assert.equal(typed(driver), "hello");
       continue;
     }
     assert.equal(typed(driver), what === "key" ? "hello" : "");

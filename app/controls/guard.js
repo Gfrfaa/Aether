@@ -40,7 +40,9 @@ function signature({ action, x, y, dy, text }, item) {
         ? { action, x, y }
         : JSON.stringify([action]);
     }
-    return JSON.stringify([action, item.target.window, item.target.control.id]);
+    // A double click is two of the clicks that the control may still answer.
+    const same = action === "double_click" ? "click" : action;
+    return JSON.stringify([same, item.target.window, item.target.control.id]);
   }
   if (action === "scroll") return JSON.stringify([action, dy]);
   return JSON.stringify([action, text]);
@@ -201,7 +203,12 @@ class Guard {
     this.unverified = false;
     this.unverifiedClick = false;
     this.lost = this.unseen = this.strayed = this.heldBack = false;
-    this.sawChange = false;
+    this.opening = this.sawChange = false;
+    // What the last step could cost, with the control's own name: null when
+    // that was checked and is nothing, undefined when nobody checked.
+    this.costs = undefined;
+    // Whether this computer has a name for the control of the last click.
+    this.named = false;
     // Words typed for one request must never appear in a question about another.
     this.typed = null;
     this.typedBefore = false;
@@ -382,7 +389,7 @@ class Guard {
       this.strayed = this.heldBack = false;
       // It still has to hear about a step that changed nothing.
       if (this.lost) {
-        this.lost = false;
+        this.lost = this.opening = false;
         this.unverified = this.unseen;
         this.unverifiedClick &&= this.unseen;
       }
@@ -428,6 +435,8 @@ class Guard {
   ) {
     const { signal, observation } = this;
     this.cached = null;
+    this.costs = undefined;
+    this.named = false;
     // What an earlier step knew about the person's clicks is out of date.
     this.aimed = null;
     signal.throwIfAborted();
@@ -443,6 +452,7 @@ class Guard {
         ? hit(await (observation.map ??= this.map()), step.x, step.y)
         : null;
     signal.throwIfAborted();
+    this.named = !!item?.name;
     if (mutates(step)) {
       this.attempt = signature(step, item);
       if (repeats(this.attempt, this.retry))
@@ -506,6 +516,7 @@ class Guard {
     // Paying, sending or deleting keeps its own question, with the address.
     const kind =
       foreign && (!costs || costs === "unknown") ? this.address.kind : costs;
+    this.costs = kind;
     // Clicking Allow, or pressing its shortcut, is the person's doing too, but
     // it changes nothing else.
     let allowed, typed, words;
@@ -932,7 +943,10 @@ class Guard {
         waiting ||
         (step.action === "type" && elsewhereNow(this.aimed, at)));
     this.lost = lost;
-    this.unseen = same && !sent;
+    // Nothing went wrong: the app that was opened isn't in front yet.
+    this.opening = waiting && lost && !clicked;
+    // An app that was in front already has nothing to show for being opened.
+    this.unseen = same && !sent && !(opening && hand?.there);
     // Only their keys held the rest back, and this step did change something, or
     // its click reached the target.
     this.heldBack =
@@ -954,7 +968,9 @@ class Guard {
     return this.unverified
       ? (local ? uncertainClick : uncertain) +
           (more ? " Remaining actions were skipped." : "")
-      : changed;
+      : same
+        ? ""
+        : changed;
   }
 }
-module.exports = { Guard, needsReview, mutates };
+module.exports = { Guard, needsReview, mutates, place };

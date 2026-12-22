@@ -69,8 +69,9 @@ test("only fixed kinds with one typed value are ever sent", () => {
 });
 
 test("replies are checked, bounded and copied; no file path ever comes back", () => {
-  assert.deepEqual(resultData("self", { elevated: false }), {
-    elevated: false,
+  assert.deepEqual(resultData("self", { elevated: true, uacOff: true }), {
+    elevated: true,
+    uacOff: true,
   });
   assert.deepEqual(
     resultData("apps", { apps: [{ token: "a1", name: "Spotify" }] }),
@@ -115,7 +116,8 @@ test("replies are checked, bounded and copied; no file path ever comes back", ()
     ["temp", { plan: "p1", items: 2, bytes: 5, folder: "x".repeat(261) }],
     ["closeapp", { state: "weird", done: 0, skipped: 0 }],
     ["closeapp", { state: "done", done: 1, skipped: 0, name: "x" }],
-    ["self", { elevated: "no" }],
+    ["self", { elevated: "no", uacOff: false }],
+    ["self", { elevated: true }],
   ])
     assert.equal(resultData(kind, odd), null, kind + JSON.stringify(odd));
 });
@@ -185,7 +187,7 @@ test("the Tier 2 script is constant, checks requests itself and uses supported i
   // Elevated: change nothing.
   assert.match(
     script,
-    /if \(Test-Elevated\) \{ \$answer\.state = 'elevated'; return \$answer \}/,
+    /if \(Test-Elevated\) \{ \$answer\.state = Get-ElevatedState; return \$answer \}/,
   );
 });
 

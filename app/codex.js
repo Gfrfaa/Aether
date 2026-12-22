@@ -14,7 +14,7 @@ const {
 const { complete } = require("./complete");
 const { ready, transcribe } = require("./local-services");
 const { instructions } = require("./realtime");
-const { Speech, noTranscript } = require("./speech");
+const { Speech, noTranscript, onlySound } = require("./speech");
 const { takeProviderEnvironment } = require("./providers");
 const { connectorPath } = require("./connector");
 
@@ -202,6 +202,7 @@ class Subscription {
           const step = this.shortcuts.peek(text);
           return (!step || navigation(step)) && complete(text, this.shortcuts);
         },
+        (error) => onlySound(this, error),
       );
     }
     this.ready = this.start();

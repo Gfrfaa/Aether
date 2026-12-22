@@ -561,7 +561,7 @@ test("the person's own quick command is unchanged", async (t) => {
   assert.notEqual(lastResult(main).text, unconfirmed);
 });
 
-test("an unconfirmed reply keeps the model's words after the sentence and says only the sentence", async (t) => {
+test("an unconfirmed reply shows and says the model's words, with Aether's own line after them", async (t) => {
   const main = acting(
     t,
     "changed",
@@ -575,13 +575,15 @@ test("an unconfirmed reply keeps the model's words after the sentence and says o
   assert.equal(result.kind, "reply");
   assert.equal(
     result.text,
-    unconfirmed + "\n\nI opened Notepad and typed your note.\nAnything else?",
+    "I opened Notepad and typed your note.\nAnything else?",
   );
+  const own = "Aether couldn’t check this result itself.";
+  assert.equal(result.note, own);
   const [say, ...more] = said(main);
   assert.deepEqual(more, []);
-  assert.equal(say.text, unconfirmed);
+  assert.ok(say.text.endsWith(" " + own), say.text);
   // The interface state shows the same words.
   const last = main.sent.filter(([c]) => c === "state").at(-1)[1];
   assert.equal(last.state, "completed");
-  assert.ok(last.text.startsWith(unconfirmed));
+  assert.equal(last.text, result.text);
 });

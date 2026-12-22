@@ -114,6 +114,18 @@ test("a long request is planned first; the outline reaches the doer as data, nev
   assert.equal(log.charged, 1);
 });
 
+test("a short follow-up isn't planned first because of the words it joined", async () => {
+  const { client, log } = setup({
+    replies: { doer: [{ answer: "Here.", steps: [] }] },
+  });
+  const joined = `A change to the earlier request “${long}”. The new words: shorter`;
+  await client.ask(joined, undefined, undefined, "shorter");
+  assert.deepEqual(
+    log.requests.map(({ role, input }) => [role, input.objective]),
+    [["doer", joined]],
+  );
+});
+
 test("a planner answer that can't be used is dropped, and the doer works without it", async () => {
   const { client, log } = setup({
     replies: {
