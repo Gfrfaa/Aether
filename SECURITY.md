@@ -337,6 +337,8 @@ The audit inspects installed dependencies, runs [npm audit](https://docs.npmjs.c
 
 Opensky uses NSIS and ZIP for Windows. The packaging tool also declares a peer for Squirrel.Windows, which brings in an older copy of [glob](https://github.com/advisories/GHSA-c6wh-w8c3-cv3g). The project [npm configuration](.npmrc) disables automatic peer installation. `npm ls --all` reports that missing Squirrel peer. The [dependency check](scripts/check-dependencies.js) allows that specific omission and fails on other dependency problems. The [packaging check](scripts/verify-package.js) also rejects build tools such as `glob` in the desktop app.
 
+The packaging tool's Mac helpers (`app-builder-lib`, `@electron/osx-sign`, `@electron/universal`) ask for `plist` 3, and every `plist` before 5.0.1 is covered by [GHSA-rwwr-mcmf-whxp](https://github.com/advisories/GHSA-rwwr-mcmf-whxp), uncontrolled recursion in the binary property-list parser. No 3.x release is patched and no electron-builder release asks for `plist` 5, so `package.json` `overrides` pins `plist` to 5.2.2. That version brings `@xmldom/xmldom` 0.9 in place of 0.8 and drops `base64-js`. `plist` is a build-time tool only: it reads and writes Mac `Info.plist` and entitlements files while packaging, and the packaging check keeps it out of the app. `plist` 5 is an ES module with the same `parse` and `build` functions. Node.js 22.12 and later load it from these CommonJS callers. Remove the override once electron-builder asks for a patched `plist` itself.
+
 These checks cover known npm advisories and package integrity. They cannot establish that all code is safe. They do not audit external model servers, downloaded weights or services you connect to Opensky.
 
 ## Mac permissions
