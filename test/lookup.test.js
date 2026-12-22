@@ -510,3 +510,127 @@ test("a search spends one of the task's rounds", async () => {
   );
   assert.equal(charged, 1);
 });
+
+// ---- in the chat (CHAT-14) ----
+const { pageOf, pagesOf, withPages } = require("../app/lookup");
+
+test("an address comes from what the search returned, never from the reply", () => {
+  const content =
+    'Web search results for query: "icon"\n\nLinks: [{"title":"Icons","url":"https://create.roblox.com/docs/icons?x=1"},{"title":"W","url":"https://en.wikipedia.org/wiki/Roblox"},{"title":"A","url":"http://plain.example/a"},{"title":"B","url":"https://me:pw@bad.example/"},{"title":"C","url":"https://bad.example:8443/"}]';
+  const pages = pagesOf(content);
+  assert.deepEqual(pages, [
+    "https://create.roblox.com/docs/icons?x=1",
+    "https://en.wikipedia.org/wiki/Roblox",
+  ]);
+  assert.deepEqual(pagesOf([{ type: "text", text: content }]), pages);
+  for (const nothing of [undefined, null, "", 5, []])
+    assert.deepEqual(pagesOf(nothing), []);
+  assert.deepEqual(
+    withPages(
+      ["Wikipedia", "create.roblox.com", "evil.example", "com", "org", "🙂"],
+      pages,
+    ),
+    [
+      "https://en.wikipedia.org/wiki/Roblox",
+      "https://create.roblox.com/docs/icons?x=1",
+      "evil.example",
+      "com",
+      "org",
+      "🙂",
+    ],
+  );
+  assert.deepEqual(withPages(["Roblox", "create.roblox.com"], pages), [
+    "https://create.roblox.com/docs/icons?x=1",
+  ]);
+  for (const bad of [
+    "javascript:alert(1)",
+    "file:///C:/x.exe",
+    "http://a.example",
+    "https://a@b.example",
+    "https://a.example:1/",
+    "ms-settings:privacy",
+    "a.example",
+    "",
+    undefined,
+  ])
+    assert.equal(pageOf(bad), null, String(bad));
+});
+
+test("the words it searched for are known as soon as it asks", async () => {
+  const asks = JSON.parse(JSON.stringify(search));
+  asks.message.content[0].input = { query: " Roblox icon size " };
+  const { claude } = provider({
+    events: [
+      asks,
+      answered({
+        content: 'Links: [{"title":"x","url":"https://www.ign.com/a"}]',
+      }),
+    ],
+  });
+  const heard = [];
+  const reply = await claude.request(
+    { objective: "who?", lookup: "Best character?" },
+    {
+      role: "researcher",
+      onSearch: (words) => {
+        heard.push(words);
+        throw Error("A listener that fails breaks nothing.");
+      },
+    },
+  );
+  assert.deepEqual(heard, [["Roblox icon size"]]);
+  assert.deepEqual(reply.words, ["Roblox icon size"]);
+  assert.deepEqual(reply.pages, ["https://www.ign.com/a"]);
+  // Nothing of a failed search is a source.
+  const failed = provider({
+    events: [
+      asks,
+      answered({ is_error: true, content: "https://www.ign.com/a" }),
+    ],
+  });
+  const none = await failed.claude.request(
+    { objective: "who?", lookup: "Best character?" },
+    { role: "researcher" },
+  );
+  assert.deepEqual([none.searched, none.pages], [false, []]);
+});
+
+test("an address comes from a result's own link field, whole, never from its words", () => {
+  const list = (...entries) =>
+    "Web search results\n\nLinks: " + JSON.stringify(entries) + "\n\n";
+  const ekko = "https://en.wikipedia.org/wiki/Ekko_(League_of_Legends)";
+  const evil = "https://ign.evil-login.example/free";
+  assert.deepEqual(
+    pagesOf(
+      list(
+        { title: `IGN ${evil}`, url: ekko },
+        { title: "x", url: "https://a.example/x,y" },
+      ) + `See ${evil}.\nLinks: [{"title":"IGN","url":"${evil}"}]\n${evil}`,
+    ),
+    [ekko, "https://a.example/x,y"],
+  );
+  assert.deepEqual(pagesOf(`Free games at ${evil}`), []);
+  for (const broken of ["Links: [", "Links: [null, 5, {}]", "Links: {}"])
+    assert.deepEqual(pagesOf(broken), []);
+});
+
+test("a site's name fits only the site itself, not a part of somebody's address", () => {
+  const evil = "https://wikipedia.evil.example/x";
+  const wiki = "https://en.wikipedia.org/wiki/X";
+  const wire = "https://marvelrivals.fandom.com/wiki/Luna";
+  const bbc = "https://www.bbc.co.uk/news";
+  for (const [name, pages, want] of [
+    ["Wikipedia", [evil, wiki], wiki],
+    ["Wikipedia", [evil], "Wikipedia"],
+    ["IGN", ["https://ign.evil-login.example/free"], "IGN"],
+    ["wikipedia.org", [wiki], wiki],
+    ["fandom.com", [wire], wire],
+    ["Fandom", [wire], wire],
+    ["marvelrivals.fandom.com", [wire], wire],
+    ["BBC", [bbc], bbc],
+    ["bbc.co.uk", [bbc], bbc],
+    ["co.uk", [bbc], "co.uk"],
+    ["pedia.org", [wiki], "pedia.org"],
+  ])
+    assert.deepEqual(withPages([name], pages), [want], name);
+});

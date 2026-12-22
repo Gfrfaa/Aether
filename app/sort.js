@@ -310,6 +310,8 @@ function contextOf(list, options = {}) {
     }
     if (task.lane !== "foreground" || task.scheduled != null || task.restored)
       continue;
+    // One from the chat window belongs to its own chat (SORT-2).
+    if (task.chat) continue;
     if (typeof task.objective !== "string" || typeof task.id !== "string")
       continue;
     tasks.push({

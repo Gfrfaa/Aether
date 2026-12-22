@@ -476,3 +476,67 @@ The owner wanted room for long prompts and to go back to old chats. He approved 
 People paste whole scripts, and scripts hold keys. `app/chat-secrets.js` looks for shapes on this PC and asks: **Take it out** or **Send anyway**. It uses no model. The pattern for notes (`secretValue` in `app/store.js`) refuses a note and may be strict; this one runs over game scripts, so it wants a digit and a letter in a named value and leaves `password = "opensesame"` alone.
 
 What is kept never holds a match, whatever the person chose, also not in an answer or a title. So a chat can show “[key taken out]” where Claude did get the key. That is on purpose: the file lives longer than the question. It can also hit a harmless value in a script Claude wrote, so a line under the answer says that something was taken out.
+
+## D70 · “Use my PC” in the chat, for one message · Accepted · 2026-12-23
+
+The third step of the approved chat plan. The owner slept while it was built and had said to choose what I would recommend and write it down. He should read this before it is merged, and the plan asks for a security review first.
+
+**Who can start it.** Only the person: the half **Use my PC** of a switch beside **Ask**, for one message, or a click on the card “This needs your PC”. Claude’s reply in Ask got one more field, `pc`, that is true or false. It only shows the card, and the card shows the person’s own sentence, never Claude’s. A start needs a real press in the page (`navigator.userActivation`, checked in the preload) and the keyboard in the chat window (checked by the main process), and the card ignores its first 0.4 seconds in both places. A card lives in memory only and dies when its chat is left.
+
+**The same road as the bar.** The message goes through `ask()` and `run()`, so the queue, the lease, the questions, Stop, Carry on and the task list are the bar’s own. The chat adds one object to the task, `task.chat`, with the pasted text, the answer that goes along and how to report back. It is in memory only.
+
+**What text from outside can’t do.** Claude gets pasted text and its last answer as two untrusted fields. With either, a device change asks even in the first round, **Never** counts as **Only when it matters**, autonomous mode doesn’t apply and Claude can’t ask for a web search. A site counts as named only from a typed message.
+
+**Choices of mine that the plan left open.**
+
+- *A pasted message is never a built-in command.* “close chrome” in a pasted text would run here without a question. So a message with a paste goes to Claude, which must ask as usual. “stop” still stops.
+- *The last answer always gets “Leave it out”, not only a pasted one,* and the line names it. The drawing said only “pictures of your screen”, although the answer goes along.
+- *A third mark, “screen”.* What came of a task can hold words from a page that was on the screen. An answer written with that in view is named “made from what it saw there”. The plan had only “pasted” and “web”.
+- *What came of a task never goes along to the next one.* The script from Ask two messages earlier is what “do the same in door 2” needs, not “Done”.
+- *An answer over 8,000 characters stays out* instead of being cut.
+- *One at a time.* While the chat’s task works or waits, the chat takes no other message, but it can be read. Closing the window doesn’t end the task, because the bar shows it.
+- *The card before a built-in command in Ask* (“open Chrome”) has **Ask Claude** on the left. It wasn’t drawn before.
+- *The chat comes back by itself only if the task did nothing at all.* The plan said “no input was sent”, but then it would cover an app that was just opened.
+- *The bar’s card is called “From your chat”* and has the bar’s usual words. The drawing had words that Aether can’t write by itself.
+
+**Not in this step.** Web search in Ask and the offers to remember something: D71.
+
+**Changed after three reviews (2026-12-23).** They ran the real code with fakes and found that some of the above didn’t hold.
+
+- *Pasted text belongs to its task.* It stood in one variable for the whole app, and a learned procedure started later took it for typed words. A learned run now clears it. Its Carry on, which repeated the last request, only says where Run is.
+- *The window behind the chat* is followed while the chat is open, not only while the bar is. A key or text goes nowhere when that window is gone or was never known. This also holds for the bar.
+- *What Claude had no part in stays here.* A chat sends its earlier messages with each question, and so it sent device facts, `type …` texts and a tool server’s answer. Such messages now carry the mark `local` and are left out. The price: “why?” after “battery” means nothing to Claude, and the chat says **Claude doesn’t get this**.
+- *A short paste in the box* looked like typed words to Claude. It now goes with `requestPasted`, gets no card and no outline, and stays out of a search. Whether Claude heeds the field was not tried.
+- *Stop in the bar ends a chat’s task that waits*, as the plan says. The bar’s own waiting tasks are still held (QUEUE-8). After a pause or a takeover a chat’s task is held too, and the chat is free again.
+- *`type that`* goes to Claude, who has the answer it means. A short list of such words decides.
+- *Every message needs a real press or key in the page*, not only one for the PC, because `remember …` saves a note.
+
+**Not proved.** Everything was tried with fakes. Only the page was opened for real, in a hidden window without Aether: it draws, a script’s click on the card starts nothing and a mouse press sent to that window does. A real window that steps aside, the keyboard after it, real Claude with the two new fields and whether it sets `pc` at the right moments are LAPTOP rows 170 to 175.
+
+## D71 · Web search in Ask, and “Remember this?” · Accepted · 2026-12-23
+
+The last two steps of the approved chat plan, built while the owner slept, under the same words as D70. He should read this before it is merged.
+
+**Web search.** The chat’s reply got one more field, `lookup`, only while **Let Claude search the web** is on. It holds one short question and comes alone. The chat then asks the role researcher of D30, in the chat’s own Claude instance, so Stop, Disconnect, another AI and the emergency stop end it like any answer. Once for a message, and the answer is what it found. It carries the mark `web`, so it and every later answer that had it in view stay out of tasks (the owner’s choice).
+
+**Links.** The researcher still gives names of sites, never addresses (SEARCH-8). A name becomes a link only when its site was among the addresses Aether saw come back from the search, read from the link field of each result and never from a page’s text. The name must be the site’s registered name (`wikipedia` in en.wikipedia.org), not another part of an address. So Claude can’t write a link. A page can still be one of the results, and someone can register a name that looks like a known one: the link shows the real site. The page of the chat names a link by its place; the main process looks the address up and opens it in the browser, on a real press.
+
+**“Remember this?”** `app/remember.js` is the plan’s fixed rule. Yes keeps a note of the kind `fact`. No keeps a hash with a random value for each refusal, in the new store collection `refusals`.
+
+**Choices of mine that the plan left open.**
+
+- *`look up …` in the chat goes to Claude first*, not straight to the search as in the bar. It costs one more request, but “look up his abilities” then works, because Claude knows who “he” is. If Claude doesn’t ask for a search, there is none.
+- *A search is allowed with pasted text in the chat.* The plan says a paste may hold your own instructions, and prompts written elsewhere are pasted. The price: a paste by someone else can talk Claude into a search with words from that chat. The words are shown, and the look for private things (SEARCH-7) applies.
+- *The words shown are first Claude’s question, then what was really searched*, as soon as Claude Code reports it.
+- *Of a typed message over 4,000 characters only the question goes to the search.* Cutting it would be silent.
+- *A search that is refused or fails puts the message back in the box* with the reason, like every failure in the chat.
+- *The card isn’t shown after a stopped or broken answer*, or beside “This needs your PC”.
+- *The card stays under the newest answer until you answer it*, in its own chat. In other chats it shows only once the window was closed in between, as drawn.
+- *The random value stands beside each refusal*, not in one place for all. It is as strong, and nothing can lose it. Neither helps against someone who has the file and guesses the words.
+- *Which chats got a card today is kept in the settings file* (chat ids, no words), or a restart would allow three more.
+- *One new picture*, `chat-search-none`, for an answer without a search.
+- *`remember …` works in Ask*, as the plan says. The first version left it to Claude, who can’t save. It must be one line without a question mark, because “remember what I said about door 2?” is a question for Claude. Sent as Use my PC it still says to type it in the bar.
+
+**What the rule can’t do.** It got the plan’s 24 made-up sentences right, which it was tuned on, and of 20 new ones two showed mistakes that are fixed now (a semicolon before a question, and a link cut at its colon). It knows no names: “I play with Ana” would be offered. After the reviews it also leaves out words for accounts, locks and health, four-digit numbers, someone’s things (“Rahul’s controller”) and sentences given to translate, fix or act out. That costs harmless offers too, such as “I’m making a door system”.
+
+**Not proved.** Fakes only. Whether real Claude asks for a search at the right moments, whether Claude Code’s results hold addresses in a form Aether can read (without them the names show as plain words), and the browser opening are LAPTOP rows 176 to 181.

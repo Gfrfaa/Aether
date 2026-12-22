@@ -317,3 +317,14 @@ test("Claude is told the join in the person's own words only", () => {
   assert.equal(joinWords({ kind: kinds.NEW }, "x"), "x");
   assert.equal(joinWords({ kind: kinds.CONTROL, objective: "y" }, "x"), "x");
 });
+
+test("a task the chat asked for is never joined (SORT-2)", () => {
+  const list = [
+    { id: "a", lane: "foreground", objective: "Write a poem", chat: {} },
+    { id: "b", lane: "foreground", objective: "Open the menu" },
+  ];
+  assert.deepEqual(
+    contextOf(list, { now: 10 }).tasks.map(({ id }) => id),
+    ["b"],
+  );
+});

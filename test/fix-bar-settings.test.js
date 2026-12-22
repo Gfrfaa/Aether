@@ -339,7 +339,7 @@ test("Stored data shows each note, names all it deletes and says what can go to 
   await data.call("clear", "all");
   assert.match(
     asked[0].details,
-    /^1 entry in .*modes.*notes, About me, skills and chats\./,
+    /^1 entry in .*modes.*notes, About me, what you said no to, skills and chats\./,
   );
   store.add("notes", { note: "Mine", kind: "preference", private: true });
   await data.call("clear", "all");

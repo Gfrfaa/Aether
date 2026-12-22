@@ -23,10 +23,12 @@
       <nav id="list" aria-label="Chats"></nav>
       <section id="talk" aria-label="This chat">
         <div id="messages" tabindex="-1"></div>
+        <div id="later"></div>
         <form id="box">
           <textarea id="text" rows="1" dir="auto"></textarea>
           <div id="pastes"></div>
           <div class="row">
+            <span id="does"></span>
             <span class="menu">
               <button
                 id="effort"
@@ -38,7 +40,10 @@
             </span>
             <button id="send" class="rnd"></button>
           </div>
-          <p id="goes"></p>
+          <div class="goes">
+            <p id="goes"></p>
+            <button id="leave" class="tiny" type="button" hidden></button>
+          </div>
         </form>
       </section>
     </main>

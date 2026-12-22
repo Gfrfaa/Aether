@@ -172,6 +172,13 @@ In build order. O = Opus, S = Sonnet. Owner questions Q5 to Q24 are in docs/over
 - [x] Better note choice and About me (D60; PRODUCT.md MEMORY-8, MEMORY-11): `app/memory.js` `retrieve()`, the store’s `about` record, the My notes page. Fakes only
 - [x] About me is checked with the chat's look at keys, `takeOut()` in `app/chat-secrets.js` (D60, D62, MEMORY-5)
 - [ ] Laptop rows 160 and 161: About me on the real page and with real Claude
+- [x] Use my PC in the chat (D70; PRODUCT.md CHAT-2, CHAT-10 to CHAT-13, ASK-14). Fakes only
+- [ ] Security review of D70 before it is merged
+- [ ] Laptop rows 170 to 175: Use my PC with real Claude and a real window
+- [x] Web search in Ask and “Remember this?” (D71; PRODUCT.md CHAT-14, MEMORY-15, MEMORY-16): `lookup` in the chat’s reply, `app/remember.js`, the store’s `refusals`, two rows on My notes. Fakes only
+- [x] What three reviews of the chat found (D70, D71): each with a test in `test/chat-*.test.js`, `test/lookup.test.js` or `test/remember.test.js`. Fakes only
+- [ ] Laptop rows 176 to 181: a real search in the chat, and the card in daily use
+- [ ] Laptop rows 182 to 186: the window behind the chat, what stays on this PC, a pasted instruction, Stop while a message waits
 - [ ] Settings rows for `warmMinutes` and `lookAhead` (U1; drawn first)
 
 ## Watching for Claude (D25; PRODUCT.md WATCH-1 to WATCH-12, ROLE-9)

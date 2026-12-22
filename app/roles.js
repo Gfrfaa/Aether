@@ -1,4 +1,5 @@
 const { createHash } = require("node:crypto");
+const { lookupLimit } = require("./lookup");
 
 // Roles (Phase 7C). A role is one more Claude request with its own prompt
 // and its own reply shape, asked by local code inside the request that is
@@ -20,7 +21,9 @@ const { createHash } = require("node:crypto");
 //   answer and up to three names of sites. That reply ends the request.
 // - chat: one answer in the chat window (D61, app/chat-host.js). It has no
 //   task, so the chat asks its own Claude instance directly and not the Roles
-//   below. Its reply is an answer and nothing else.
+//   below. Its reply is an answer, and whether the request needs the PC: that
+//   only shows a card. Or it is one question for the researcher, which the chat
+//   then asks once.
 //
 // Rules (PRODUCT.md ROLE-1 to ROLE-9): no role starts another role (one
 // request at a time, one level deep); a role can't raise a tier or lane,
@@ -39,6 +42,10 @@ const chatLimits = Object.freeze({
   earlier: 60000,
   answer: 24000,
 });
+// What a message sent as “Use my PC” takes along: typed words, pasted text and
+// Claude's last answer in Ask (CHAT-11). Nothing longer is cut: it is refused, or
+// the answer stays out.
+const pcLimits = Object.freeze({ text: 4000, pastes: 12000, answer: 8000 });
 const chatLength = ({ text = "", pastes = [] }) =>
   pastes.reduce((sum, paste) => sum + paste.length, text.length);
 // Every request a task may make to Claude, all roles together, and how long
@@ -101,7 +108,8 @@ const isObject = (value) =>
 // A reply of any role but the doer, checked by its own shape. Anything else (a step
 // list, a tier, a lane, an approval) is refused whole. Strings stay strings:
 // JSON inside one is never read.
-function checkRoleReply(role, output) {
+// `lookup` says whether the chat's reply may ask for a web search.
+function checkRoleReply(role, output, { lookup = false } = {}) {
   const bad = () =>
     new RoleError("reply", "A role’s answer wasn’t in the agreed form.");
   if (!isObject(output)) throw bad();
@@ -123,12 +131,27 @@ function checkRoleReply(role, output) {
     return Object.freeze({ answer });
   }
   if (role === "chat") {
-    if (keys.length !== 1 || typeof output.answer !== "string") throw bad();
-    const answer = output.answer.trim();
-    if (!answer) throw bad();
+    // `pc` says that it needs the PC. It only shows a card (CHAT-2).
+    const { answer: words, pc = false, ...rest } = output;
+    if (lookup && Object.hasOwn(rest, "lookup")) {
+      if (typeof rest.lookup !== "string") throw bad();
+      const question = rest.lookup.trim();
+      delete rest.lookup;
+      if (question) {
+        // Alone, and short. Words around it are not an answer.
+        if (Object.keys(rest).length || pc !== false) throw bad();
+        if (question.length > lookupLimit) throw bad();
+        return Object.freeze({ answer: "", cut: false, lookup: question });
+      }
+    }
+    if (Object.keys(rest).length || typeof words !== "string") throw bad();
+    if (typeof pc !== "boolean") throw bad();
+    const answer = words.trim();
+    if (!answer && !pc) throw bad();
     return Object.freeze({
       answer: answer.slice(0, chatLimits.answer),
       cut: answer.length > chatLimits.answer,
+      ...(pc ? { pc } : {}),
     });
   }
   if (role === "researcher") {
@@ -258,7 +281,9 @@ class Roles {
       if (late) throw new RoleError("budget", budgetWords.time);
       if (!reads) return reply;
       // Checked again here, whatever the provider did.
-      const { sawScreen, searched, ...rest } = isObject(reply) ? reply : {};
+      const { sawScreen, searched, words, pages, ...rest } = isObject(reply)
+        ? reply
+        : {};
       const checked = checkRoleReply(role, rest);
       if (role === "reader" && sawScreen !== true)
         throw new RoleError("blind", "The reader couldn’t see the picture.");
@@ -304,6 +329,7 @@ module.exports = {
   contentKey,
   needsPlanner,
   outlineLimits,
+  pcLimits,
   roleBudget,
   roleNames,
   sheetTiles,
