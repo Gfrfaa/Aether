@@ -77,7 +77,7 @@ function pointing(name) {
   };
 }
 const vision = [
-  ["qwen3-vl-2b", "Qwen3-VL 2B"],
+  ["qwen3-vl-4b", "Qwen3-VL 4B"],
   ["gemma3-4b", "Gemma 3 4B"],
   ["studio-qwen4", "Qwen4 35B-A3B"],
   ["qwen3-vl-4b", "Qwen3-VL 4B"],

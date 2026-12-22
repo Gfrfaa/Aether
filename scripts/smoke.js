@@ -780,7 +780,7 @@ app
 
     // Without an AI, a question keeps its words and opens the choice of one.
     await run(
-      'sky.invoke("connect", { connection: "here", model: "qwen3-vl-2b" })',
+      'sky.invoke("connect", { connection: "here", model: "qwen3-vl-4b" })',
     );
     await run('sky.invoke("set", "language", "ar")');
     await check('input.lang === "ar" && prefs.language === "ar"');
