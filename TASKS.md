@@ -176,6 +176,13 @@ In build order. O = Opus, S = Sonnet. Owner questions Q5 to Q24 are in docs/over
 - [ ] Laptop rows 160 and 161: About me on the real page and with real Claude
 - [x] Real glass for the open bar (D40; PRODUCT.md GLASS-1 to GLASS-9): what is behind it, clear and bent, light or dark, in memory only. Tried with made-up windows and pictures, not in the real app
 - [ ] Laptop row 140: the real bar over pages, video, games and an app Aether leaves alone
+- [x] Use my PC in the chat (D70; PRODUCT.md CHAT-2, CHAT-10 to CHAT-13, ASK-14). Fakes only
+- [x] Security review of D70 and D71 before they were merged: 21 findings, all fixed
+- [ ] Laptop rows 170 to 175: Use my PC with real Claude and a real window
+- [x] Web search in Ask and “Remember this?” (D71; PRODUCT.md CHAT-14, MEMORY-15, MEMORY-16): `lookup` in the chat’s reply, `app/remember.js`, the store’s `refusals`, two rows on My notes. Fakes only
+- [x] What three reviews of the chat found (D70, D71): each with a test in `test/chat-*.test.js`, `test/lookup.test.js` or `test/remember.test.js`. Fakes only
+- [ ] Laptop rows 176 to 181: a real search in the chat, and the card in daily use
+- [ ] Laptop rows 182 to 186: the window behind the chat, what stays on this PC, a pasted instruction, Stop while a message waits
 - [ ] Settings rows for `warmMinutes` and `lookAhead` (U1; drawn first)
 
 ## Watching for Claude (D25; PRODUCT.md WATCH-1 to WATCH-12, ROLE-9)

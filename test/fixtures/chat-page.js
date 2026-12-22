@@ -73,10 +73,15 @@ function loadChat({ answer = () => {} } = {}) {
       return this.attributes[name] ?? null;
     }
     append(...nodes) {
-      for (const node of nodes) this.insertBefore(node, null);
+      for (const node of nodes)
+        this.insertBefore(
+          node instanceof Node ? node : new Words(String(node)),
+          null,
+        );
     }
     insertBefore(node, before) {
-      if (!(node instanceof Node)) node = new Words(String(node));
+      // As in Chromium: append() takes text, this doesn't.
+      if (!(node instanceof Node)) throw TypeError("Not a Node");
       if (node.parent) node.remove();
       node.parent = this;
       const at = before == null ? -1 : this.childNodes.indexOf(before);
@@ -202,10 +207,10 @@ function loadChat({ answer = () => {} } = {}) {
       await settle();
       return node;
     },
-    type(text) {
+    type(text, inputType = "insertText") {
       ids.text.focus();
       ids.text.value = text;
-      ids.text.oninput();
+      ids.text.oninput({ inputType });
     },
     // Whether the page took the text itself, instead of the box.
     paste(text) {

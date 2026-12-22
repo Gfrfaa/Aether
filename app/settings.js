@@ -1131,6 +1131,10 @@ const noteView = {
   note: "",
   warn: false,
   about: "",
+  // Whether the chat may offer to remember something, and how often it was told
+  // no (MEMORY-15, MEMORY-16).
+  suggest: true,
+  refused: 0,
   // About me as it is being typed, until it is saved.
   draft: null,
 };
@@ -1140,6 +1144,7 @@ const noteTip = () =>
   noteView.note && tip(noteView.note, noteView.warn ? "warn" : "");
 const maxNotes = 200;
 const maxAbout = 600;
+const maxRefused = 500;
 // About me: the field, how much of it is used and, once it differs from what is
 // kept, Discard and Save.
 function aboutRows() {
@@ -1197,6 +1202,8 @@ async function loadNotes() {
       Object.assign(noteView, {
         on: list.on !== false,
         about: list.about ?? "",
+        suggest: list.suggest !== false,
+        refused: list.refused ?? 0,
       });
   } catch {
     noteView.rows = null;
@@ -1221,15 +1228,16 @@ function openNote(id) {
 }
 let noteBusy = false;
 // `channel` is "notes" for the page's own acts, "store" for delete, delete
-// all and export, which go through Stored data.
+// all and export, which go through Stored data, and "refusals" for deleting what
+// the person said no to, which goes there too.
 async function noteAct(channel, act, id, value) {
   if (noteBusy) return;
   noteBusy = true;
   let result;
   try {
     result =
-      channel === "store"
-        ? await sky.store(act, "notes", id)
+      channel !== "notes"
+        ? await sky.store(act, channel === "store" ? "notes" : channel, id)
         : await sky.notes(act, id, value);
     Object.assign(noteView, {
       note: result?.text || (result?.ok ? "" : tr("Nothing changed.")),
@@ -1526,7 +1534,11 @@ const pages = {
               : count(noteView.rows?.length, "1 note", "{count} notes"),
           // What is on its page, so search finds it. The notes themselves
           // are not searched.
-          also: [tr("Use my notes"), tr("About me")],
+          also: [
+            tr("Use my notes"),
+            tr("About me"),
+            tr("Suggest things to remember"),
+          ],
         },
       );
     const stays = [
@@ -1677,6 +1689,28 @@ const pages = {
         noteView.on,
         attempt((on) => noteAct("notes", on ? "on" : "off")),
       ),
+      toggles(
+        tr("Suggest things to remember"),
+        tr(
+          noteView.on
+            ? "From what you type in the chat, if you say yes."
+            : "Off, because notes are off.",
+        ),
+        noteView.on && noteView.suggest,
+        attempt((on) => noteAct("notes", "suggest", undefined, on)),
+        { disabled: !noteView.on },
+      ),
+      noteView.refused > 0 &&
+        opens(
+          tr("Forget what I said no to"),
+          tr(
+            noteView.refused >= maxRefused
+              ? "The list is full, so Aether suggests nothing. Clear it to go on"
+              : "Then Aether may ask about it again",
+          ),
+          () => noteAct("refusals", "clear"),
+          { value: String(noteView.refused) },
+        ),
       h(".lab", null, tr("Notes")),
       field,
       two(btn("sec", tr("Add"), add, { disabled: !noteView.on || full })),
@@ -1684,7 +1718,16 @@ const pages = {
       ...rows.map((row) =>
         opens(
           row.note,
-          tr(row.private ? "Private: only you see it" : "You wrote this"),
+          row.private
+            ? tr("Private: only you see it")
+            : row.yes
+              ? tr("You said yes on {date}", {
+                  date: new Date(row.at).toLocaleDateString("en", {
+                    day: "numeric",
+                    month: "long",
+                  }),
+                })
+              : tr("You wrote this"),
           () => openNote(row.id),
           { "data-note": row.id },
         ),

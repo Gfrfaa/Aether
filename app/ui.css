@@ -111,6 +111,9 @@ svg.i {
   display: flex;
   gap: 9px;
 }
+.two + .two {
+  margin-top: 9px;
+}
 .two .btn {
   flex: 1;
 }

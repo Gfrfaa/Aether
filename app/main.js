@@ -53,6 +53,7 @@ const { setTimeout: delay } = require("node:timers/promises");
 const {
   LocalCommands,
   folders,
+  pointsBack,
   programs,
   validate,
   stillTrusted,
@@ -542,8 +543,8 @@ function endPause() {
 }
 function noteShown(name, data) {
   if (name === "end") {
-    const { kind, text, notice } = data ?? {};
-    shownResult = { kind, text, notice, problem: endingProblem };
+    const { kind, text, notice, note } = data ?? {};
+    shownResult = { kind, text, notice, note, problem: endingProblem };
   }
   if (name === "busy" && data) {
     shownResult = null;
@@ -693,16 +694,18 @@ let readUntil = 0;
 // reply.
 function end(kind, data, { problem = true, note } = {}) {
   endingProblem = problem;
+  const away = chatAway();
   readUntil =
     kind === "reply"
       ? Date.now() + Math.min(30000, 4000 + 50 * String(data).length)
-      : kind === "notice"
+      : kind === "notice" || away
         ? Date.now() + 3000
         : 0;
   ui("end", {
     kind,
     ...(kind === "notice" ? { notice: data } : { text: data }),
     ...(note ? { note } : {}),
+    ...(away ? { chat: true } : {}),
   });
   endingProblem = true;
   if (kind === "reply" && typeof data === "string") {
@@ -742,6 +745,7 @@ const tasks = new Tasks({
   // False only when a model's step couldn't be written ahead: Task#start
   // then refuses it (CHECKPOINT-5).
   moved: (task) => {
+    if (chatOver(task)) queueMicrotask(() => book(() => tellChat(task)));
     if (
       checkpoints ||
       task.resumed ||
@@ -763,6 +767,77 @@ const tasks = new Tasks({
     claude: () => config.queueClaude,
   },
 });
+// ---- tasks from the chat window (CHAT-10 to CHAT-13) ----
+// `task.chat` is what a message sent as Use my PC brought: { pasted, mixed,
+// pastes, answer, waits, done }. In memory only, and never part of a record.
+// `local` is set on it once this PC served it, or a server's answer came: then
+// Claude never gets it with a later message.
+const chatOver = (task) =>
+  !!task?.chat &&
+  !task.chatTold &&
+  (task.done || task.status === taskStates.PAUSED);
+// The task in front just ended and it did something, so the chat waits on the
+// taskbar: the bar's result has the way back.
+const chatAway = () =>
+  chatOver(tasks.current) && (tasks.current.steps.length > 0 || !chat.window);
+// What came of it, for the chat, once the bar has been told as well.
+function tellChat(task) {
+  if (!chatOver(task)) return;
+  task.chatTold = true;
+  // A volume key leaves the answer before it on screen (pressSound()).
+  const shown = task === tasks.current && !task.chat.quiet ? shownResult : null;
+  const notice = shown?.notice;
+  // One that did nothing covers nothing: the chat comes back by itself.
+  if (!task.steps.length) chat.back();
+  task.chat.done({
+    text: notice
+      ? notice.title + ". " + notice.text
+      : task.status === taskStates.CANCELLED
+        ? tr("Stopped.")
+        : (shown ? shown.text : task.reason) ||
+          (task.status === taskStates.COMPLETED
+            ? tr("Done")
+            : tr("That didn’t work.")),
+    note: shown?.note,
+    screen: task.screenshots > 0,
+    web: task.chat.web === true,
+    local: task.chat.local === true,
+    paused: task.status === taskStates.PAUSED,
+    // Stopped while it still waited its turn.
+    unused: !task.chat.began,
+  });
+}
+// One that waits and is put on hold can stand for hours, so the chat goes on.
+// Its outcome still comes after the person's Resume.
+function tellHeld() {
+  for (const { chat: work, held } of tasks.waiting()) {
+    if (work && held && !work.held)
+      work.done({
+        text: tr("On hold. Press Resume in the bar’s task list."),
+        local: work.local === true,
+        paused: true,
+        unused: true,
+      });
+    if (work) work.held = held;
+  }
+}
+// Text that is pasted or that Claude wrote in the chat, which the task in front
+// works with, or null. Claude gets it as untrusted data. With it, the task is
+// asked about at least when it matters and is never autonomous (ASK-14).
+function brought() {
+  const { pasted, mixed, pastes, answer } = tasks.current?.chat ?? {};
+  if (!pasted && !answer) return null;
+  return {
+    ...(mixed ? { requestPasted: true } : {}),
+    ...(pastes.length ? { pasted: pastes } : {}),
+    ...(answer ? { chatAnswer: answer } : {}),
+  };
+}
+// What comes of the task in front may hold a fact of this PC or a server's words.
+function staysHere() {
+  const work = tasks.current?.chat;
+  if (work) work.local = true;
+}
 let checkpoints = null;
 // The checkpointHours setting (app/options.js), checked again here: a
 // hand-edited preferences file can't make a checkpoint last for ever.
@@ -1120,7 +1195,7 @@ const guard = new Guard({
     // Autonomous mode: only the policy's own decision, while it is live,
     // skips this question (AUTO-3). Anything else asks as before.
     const decided = autonomy.decide(proposal);
-    if (autonomy.allows(decided)) return "autonomous";
+    if (!brought() && autonomy.allows(decided)) return "autonomous";
     autonomy.note({
       tool: "desktop." + proposal?.step?.action,
       outcome: "asked",
@@ -1138,7 +1213,7 @@ const guard = new Guard({
         anchor: driver.gnome
           ? undefined
           : reviewAnchor(screen, bar, layout, target()),
-        globalKeys: !driver.gnome,
+        ...approvalKeys(),
         listen: spoken ? listenForAnswer : undefined,
         onEnd: (why, question) => {
           answered = { why, question, effect: proposal.kind };
@@ -1185,7 +1260,10 @@ const guard = new Guard({
   person: personFront,
   tall: () => target().bounds.height,
   autonomous: () => autonomy.active(),
-  reviewMode,
+  reviewMode: () => {
+    const level = reviewMode();
+    return level === "never" && brought() ? "matters" : level;
+  },
   patchMatches,
 });
 // The Windows UI Automation and keyboard helpers (the worker on a Mac), the
@@ -1402,6 +1480,8 @@ const notesWired = () =>
     store: stored(),
     isOff: () => config.notesOff === true,
     setOff: (value) => change("notesOff", value),
+    mayAsk: () => config.suggestNotes !== false,
+    setAsk: (value) => change("suggestNotes", value),
     storedData: storedDataOf(),
     note: (text) => end("note", text),
     tr,
@@ -1732,7 +1812,7 @@ async function secondOutcome(call, signal, heard = false) {
   const decided = autonomy.decideTier2(plan, { excluded: excludedList() });
   // Checked with nothing awaited between it and approve() below, so a mode
   // that ends meanwhile skips nothing.
-  const auto = !heard && autonomy.allows(decided);
+  const auto = !heard && !brought() && autonomy.allows(decided);
   if (!auto && plan)
     autonomy.note({ tool: plan.tool, tier: "2", outcome: "asked" });
   const allowed =
@@ -1777,7 +1857,7 @@ async function deviceReview(words, signal, { wait } = {}) {
       anchor: driver.gnome
         ? undefined
         : reviewAnchor(screen, bar, layout, target()),
-      globalKeys: !driver.gnome,
+      ...approvalKeys(),
       wait,
       onStop: () => personStop(),
       onVisible: (visible) => {
@@ -1791,6 +1871,12 @@ async function deviceReview(words, signal, { wait } = {}) {
 function reviewMode() {
   return reviewLevel(config);
 }
+// The keys that allow a question are for the chat's own box while that has the
+// keyboard, so they are off then, and the question doesn't name them (ASK-14).
+const approvalKeys = () => ({
+  globalKeys: !driver.gnome && !chat.focused(),
+  deaf: () => chat.focused(),
+});
 // The answer to a question is always recognized on this computer. Without a
 // speech server here, people click or use the keys. It never goes to an AI.
 let answer, answered;
@@ -2057,6 +2143,8 @@ function change(name, value) {
     ].includes(name)
   )
     stop();
+  // The chat's answer may be waiting for a search, or ask for one (SEARCH-3).
+  if (name === "searchWeb" && !value) chatClaude.cancel();
   // D18: no spare in lowResource, and none once warmMinutes is 0.
   if (
     (name === "lowResource" && value === true) ||
@@ -2312,7 +2400,7 @@ ipcMain.handle("offers", (event, act, id) => {
   return suggestions().page(act, id);
 });
 // My notes (M2, app/notes.js): the Settings window's own top frame only,
-// with seven acts. Nothing here deletes or exports: that is "store" above.
+// with eight acts. Nothing here deletes or exports: that is "store" above.
 ipcMain.handle("notes", async (event, act, id, value) => {
   if (!settingsWindow.owns(event)) throw Error("Unknown window.");
   if (!noteActs.includes(act)) throw Error("Unknown act.");
@@ -2339,14 +2427,22 @@ const claude = new ClaudeCode({
 });
 // The chat window's own (D61): never a picture, so no imageProof, and longer to
 // write. Its spare waits for a chat message.
-const chatClaude = new ClaudeCode({ spareRole: "chat", timeoutMs: 300000 });
+const chatClaude = new ClaudeCode({
+  spareRole: "chat",
+  timeoutMs: 300000,
+  searchOn,
+});
 // Every Claude Aether may ask. What ends or allows one goes to each of them.
 const claudes = [claude, chatClaude];
 const everyClaude = (tell) => claudes.forEach((each) => tell(each));
 // The chat (D61, app/chat-host.js): a window that only gets answers. Its request
 // is no task: it has no lease, no steps and no place in the queue.
 const chat = createChat({
-  create: (options) => new BrowserWindow(options),
+  create: (options) => {
+    const window = new BrowserWindow(options);
+    watchActiveWindow(window, seeBehind);
+    return window;
+  },
   ipcMain,
   screen,
   theme: nativeTheme,
@@ -2383,6 +2479,37 @@ const chat = createChat({
   },
   leftOut,
   wake: () => wakeClaude(chatClaude),
+  // The built-in commands of the bar: no Claude is needed for them.
+  local: (text) => {
+    const step = shortcuts.peek(text);
+    return !!(
+      (step && !pointsBack(step)) ||
+      deviceQuestion(text) ||
+      deviceChange(text) ||
+      tier2Words(text)
+    );
+  },
+  pictures: () => claude.picturesOn(),
+  use: useFromChat,
+  // “Remember …” and the rest, one short line and no question: in a chat,
+  // “remember what I said?” is for Claude.
+  noted: (text) => {
+    const words = /[?\n]/.test(text) ? null : noteCommand(text);
+    return words && (() => notesWired().words(words, (said) => said));
+  },
+  visit: (address) => shell.openExternal(address),
+  // “Remember this?” (MEMORY-15): a store that can't be read offers nothing.
+  memory: {
+    suggests: () => book(() => notesWired().suggests()) === true,
+    suggest: (text) => book(() => notesWired().suggest(text)) ?? "",
+    keep: (words) => notesWired().keep(words),
+    decline: (words) => notesWired().decline(words),
+  },
+  offered: {
+    get: () => config.suggested,
+    // A settings file that can't be written never holds up an answer.
+    set: (suggested) => book(() => write({ ...config, suggested })),
+  },
   tr,
 });
 // The bar's button, and its offer for text that is too long. The words move
@@ -3065,6 +3192,12 @@ function watchPrevious() {
     if (full.before) full.before = fillsScreen();
   });
 }
+// The window behind the chat, while the chat is open without the keyboard. The
+// orb rests by then, so nothing else follows it (CHAT-12).
+function seeBehind() {
+  const window = ownFocused() ? null : driver.active?.();
+  if (window && !driver.passing?.(window)) previous = window;
+}
 // The person closed the bar.
 function closeBar() {
   endPause();
@@ -3283,11 +3416,13 @@ function barTyped({ type }) {
 }
 // `fromBar` is false for a task that began from the queue: the person didn't
 // just use the bar, so the keyboard is never taken from it (QUEUE-2).
-async function release({ fromBar: sent = true } = {}) {
+// `fromChat` is true for one the person sent in the chat window.
+async function release({ fromBar: sent = true, fromChat = false } = {}) {
   const asked = epoch;
   await share();
   // Stopped meanwhile: the bar and the keyboard stay as they are.
   if (asked !== epoch || !bar || bar.isDestroyed()) return;
+  if (fromChat && chat.focused()) return leaveChat();
   if (!bar.isFocused()) {
     if (driver.gnome) await driver.release();
     return;
@@ -3317,6 +3452,21 @@ async function release({ fromBar: sent = true } = {}) {
     throw Error("Paused · Another action is pending.");
   // `kept`: Windows left the bar the keyboard, so any window can come up now.
   return { forced, window, kept: stepAside() };
+}
+// The chat steps aside for its own task (CHAT-12). The task is for the window
+// behind it: the one the person came from.
+function leaveChat() {
+  handedBack = performance.now();
+  let window;
+  const back = withKeyboard((input) => {
+    chat.park();
+    if (previous && input.focus?.(previous)) window = previous;
+  });
+  if (back === keyboardRefused)
+    throw Error("Paused · Another action is pending.");
+  // A screen stream opened before could still show the chat.
+  if (streamOpen || streamOpening) ui("release");
+  return { window, kept: !window };
 }
 // Giving the keyboard back from Aether's own bar to the window people came
 // from is a focus change, so it needs the lease for that moment (LEASE-1).
@@ -3499,11 +3649,18 @@ function holdQueue() {
   });
   showTasks();
 }
+// The person's Stop also ends a chat's task that still waits, or the chat would
+// wait with it.
+function endChatWaits() {
+  for (const task of tasks.waiting())
+    if (task.chat) book(() => tasks.stop(task.id));
+}
 // The person's own Stop: the bar's Stop button, Esc, the Stop in a question,
 // and "stop" or "cancel" typed or said. Only these, the emergency stop,
 // Disconnect and quit also end a Claude sign-in that is still waiting.
 function personStop() {
   earlier = [];
+  endChatWaits();
   autonomy.stop("stop");
   mcpServers?.stop();
   everyClaude((each) => each.cancel());
@@ -4103,7 +4260,8 @@ function newTask(text, resume = null, procedure = null) {
 // site it names asks (ASK-13). In memory only, and Stop forgets them.
 let earlier = [];
 function ownWords(task) {
-  if (!request) return "";
+  // A paste in the chat names nothing, and neither does what stands around it.
+  if (!request || task?.chat?.pasted) return "";
   if (earlier.at(-1) !== request) earlier = [...earlier, request].slice(-5);
   return [
     ...earlier,
@@ -5964,8 +6122,14 @@ function connect() {
           brainTier: config.brainTier,
           // D30: whether a search may start: from the person's own words
           // (`asked`), or from a reply to them, never in autonomous mode.
+          // With text from the chat in view only their typed words can, and a
+          // pasted message can't at all.
           lookUp: (asked) =>
-            searchOn() && (asked === true || !autonomy.active()),
+            searchOn() &&
+            (asked === true
+              ? !tasks.current?.chat?.pasted
+              : !autonomy.active() && !brought()),
+          brought,
           personWords: withoutCarry,
           // D19: drafts of the next batch, off in lowResource.
           lookAhead: config.lookAhead !== false && !resourceState().gaming,
@@ -6103,16 +6267,21 @@ function connect() {
     // read nothing but the person's own words.
     ...(mode === "claude"
       ? {
-          device: (call, { tainted } = {}) =>
-            changeDevice(
+          device: (call, { tainted } = {}) => {
+            staysHere();
+            return changeDevice(
               call,
               { source: "model", tainted: tainted === false ? false : true },
               guard.signal,
-            ),
+            );
+          },
           // Phase 6 (MCP-6 to MCP-10): the tools of the person's servers,
           // and one call, which asks first unless the person marked it.
           mcpTools: () => book(() => mcp().offered()) ?? [],
-          mcp: (call) => mcp().call(call, guard.signal),
+          mcp: (call) => {
+            staysHere();
+            return mcp().call(call, guard.signal);
+          },
         }
       : {}),
     screenshotSent: () => {
@@ -6130,8 +6299,10 @@ function connect() {
     // After doing something, a few words are enough. An answer stays open.
     // With a note, it is an answer whatever its words are (D30). `answer` says
     // that a model wrote it, so its first word never pauses anything.
-    done: (message, { note, answer } = {}) =>
-      note
+    done: (message, { note, answer, web } = {}) => {
+      const work = tasks.current?.chat;
+      if (work && web) work.web = true;
+      return note
         ? finish(message, "reply", { note })
         : !answer && message.startsWith("Paused · ")
           ? stop(message)
@@ -6140,7 +6311,8 @@ function connect() {
               acted && message.length <= 48 && !/[\n?]/.test(message)
                 ? "done"
                 : "reply",
-            ),
+            );
+    },
     missed: () => finish(tr("Didn’t catch that. Try again?"), "missed"),
     // A sound without words (VOICE-18). Nothing began, so nothing ends: Aether
     // goes on listening, or working. Only when words were on the bar, or
@@ -6615,7 +6787,7 @@ async function waitKeys(lifted, options) {
     if (bar?.isDestroyed() || ownFocused()) return true;
     let now = driver.active();
     if (now && now !== window && driver.passing?.(now)) now = null;
-    window ||= now;
+    if (!kept) window ||= now;
     return (
       (!!now && now !== window) ||
       tookMouse(origin, screen.getCursorScreenPoint())
@@ -6830,6 +7002,33 @@ function ask(words, options) {
     [request, typedRequest, spokenRequest, acted, runs] = was;
   return asked;
 }
+// A message the person sent as Use my PC in the chat (CHAT-10): their request,
+// like one typed in the bar, with the same queue, questions and Stop. Returns
+// how to stop it.
+function useFromChat(work) {
+  const before = shownResult;
+  if (!recording.active()) void ask(work.text, { work, joined: null });
+  // Nothing began: words that only the bar takes, “stop”, or a full queue.
+  if (!work.task) {
+    const said = shownResult === before ? null : shownResult;
+    work.done({
+      text: said?.text || tr("Nothing was done."),
+      unused: true,
+      local: true,
+    });
+  }
+  return (forget) => {
+    const { task } = work;
+    if (task && !task.done) taskAction("stop", task.id);
+    // Its chat was deleted: nothing may carry on with its text.
+    if (!forget || !task) return;
+    task.chat = undefined;
+    if (task === tasks.current) {
+      request = "";
+      endPause();
+    }
+  };
+}
 function effortWords({ tier }) {
   if (provider() !== "claude")
     return void end(
@@ -7012,9 +7211,15 @@ function carryOn(act, id = null) {
   }
   const saved = asked?.words === request && asked?.procedure;
   // A watch never starts again from a button: its words go back in the field.
-  if (watchCommand(request)) return void ui("draft", request);
+  // What was pasted in the chat never lands there: from the bar it would count
+  // as typed.
+  const work = id ? null : (tasks.current?.chat ?? null);
+  if (watchCommand(request) && !work?.pasted) return void ui("draft", request);
   const local =
-    !!saved || (!!request && (shortcuts.match(request) || isWorkflow(request)));
+    !!saved ||
+    (!!request &&
+      !work?.pasted &&
+      (shortcuts.match(request) || isWorkflow(request)));
   // It would begin again from the first letter. Their words go back in the
   // field, so only they send them twice (CMD-9).
   if (local && tasks.current?.sentInput) {
@@ -7066,6 +7271,7 @@ function carryOn(act, id = null) {
     // What was said still asks what heard words ask (CMD-3).
     {
       joined: id ? null : routing.carried(tasks.current),
+      work,
       heard: !typedRequest,
     },
   );
@@ -7135,7 +7341,8 @@ function withoutCarry(text) {
 const notesTypeIt =
   "To see or change your notes, type it in the bar or use Settings.";
 // `learned` is a learned procedure's checked run (8D), from the person's own
-// typed words or click only (app/record/replay-wiring.js).
+// typed words or click only (app/record/replay-wiring.js). `work` is what a
+// message of the chat brought (CHAT-10).
 async function run(
   input,
   {
@@ -7144,8 +7351,16 @@ async function run(
     learned: learnedRun = null,
     joined,
     heard = false,
+    work = queued?.chat ?? null,
   } = {},
 ) {
+  const forChat = (task) => {
+    if (!work || !task) return;
+    Object.assign(task, { chat: work }).chat.task = task;
+    const waits = task.status === taskStates.CREATED && task !== tasks.current;
+    if (!waits) work.began = true;
+    work.waits(waits);
+  };
   // A new request ends a watch; one from the queue waits for it (WATCH-5).
   if (!queued) dropWatch();
   // A learned run never waits in the queue: queued, it would be words.
@@ -7196,7 +7411,16 @@ async function run(
   // a label, never matched as a command. A learned run's words are a label
   // too (8D).
   // The router ladder picks the rung (D17, ROUTE-1 to ROUTE-8).
-  const rung = learnedRun ? null : routing.ladder(input, call);
+  let rung = learnedRun ? null : routing.ladder(input, call);
+  // Pasted text is no command of the person's own, and the chat has no field to
+  // ask back in: Claude gets it, with every check. “Stop” still stops. “Type that”
+  // is for Claude too, who has the answer it means.
+  if (
+    work &&
+    rung?.rung !== 0 &&
+    (work.pasted || rung.why === "ask" || pointsBack(rung.hit))
+  )
+    rung = { rung: 6, why: "remains" };
   if (rung?.why === "ask" || rung?.why === "not-yours")
     return void routing.sayBack(input, rung);
   if (rung?.rung === 0) return void personStop();
@@ -7212,6 +7436,7 @@ async function run(
   const device = !learnedRun && (call || (rung?.rung === 2 && rung.hit));
   const target = rung?.name === "point";
   const saved = !!learnedRun || rung?.rung === 3;
+  if (work && (step || device || saved)) work.local = true;
   // Only a request a model serves carries on from a checkpoint.
   const resumed =
     resume && !step && !device && !saved && !target ? resume : null;
@@ -7264,11 +7489,15 @@ async function run(
     if (device?.playbook !== undefined)
       return void end("note", tr("Finish or stop the current task first."));
     leaveBar();
-    if (device) return void alongside(input, device);
-    return void queueBehind(
-      input,
-      routing.joins.has(join?.kind) && join,
-      step && sendsInput(step, true),
+    // Or that task would wait for the chat to lose the keyboard.
+    if (work) chat.park();
+    if (device) return void forChat(alongside(input, device));
+    return void forChat(
+      queueBehind(
+        input,
+        routing.joins.has(join?.kind) && join,
+        step && sendsInput(step, true),
+      ),
     );
   }
   if (live) live.interrupt({ next: true });
@@ -7281,7 +7510,7 @@ async function run(
   const numbered = numbers.active && command !== "show" && !voice;
   if (!numbered) dropAim();
   // Saved steps are no words of the request before them, which Try again and
-  // Carry on would otherwise repeat.
+  // Carry on would otherwise repeat, and which can be a paste (ASK-13, CHAT-10).
   if (learnedRun) {
     request = input;
     typedRequest = true;
@@ -7289,7 +7518,7 @@ async function run(
   }
   // A new task for every request, after the old one was cancelled, so only
   // one is ever in control.
-  newTask(input, resumed, learnedRun?.plan.id ?? null);
+  forChat(newTask(input, resumed, learnedRun?.plan.id ?? null));
   // A queued task that couldn't begin ends; no second task is made for it.
   if (queued && tasks.current !== queued) {
     adopting = null;
@@ -7320,7 +7549,9 @@ async function run(
     // dialog just to report that a number command has no matching control.
     // A device question types nothing, so the keyboard stays with the bar.
     if (!localWorkflow && !device && (command === undefined || !compositor))
-      ({ window, kept: aside } = (await release({ fromBar: !queued })) ?? {});
+      ({ window, kept: aside } =
+        (await release({ fromBar: !queued, fromChat: !!work && !queued })) ??
+        {});
     if (token !== epoch) return;
     // Keys must reach the window people came from, however they sent this.
     const presses = ["press", "type"].includes(step?.action);
@@ -7403,6 +7634,9 @@ async function run(
         finish(tr("Couldn’t find that on your screen."), "reply");
         return;
       }
+      // Another AI was chosen while it waited. It never gets the chat's text.
+      if (work && provider() !== "claude")
+        throw Error(tr("The chat needs Claude, and you use another AI now."));
       const client = connect();
       // A typed request a model serves works on the display in front, fixed
       // for the task.
@@ -7426,7 +7660,8 @@ async function run(
         );
         // Some clients interrupt themselves as they start, which cancels the
         // request's task. It is the same request.
-        if (!tasks.current || tasks.current.done) newTask(input, resumed);
+        if (!tasks.current || tasks.current.done)
+          forChat(newTask(input, resumed));
         // Realtime starts its own epoch synchronously inside ask().
         const requestEpoch = epoch;
         await request.catch((e) => {
@@ -7664,6 +7899,7 @@ function alongside(input, device) {
   if (!task) return;
   backgroundWork.set(task, device);
   drain();
+  return task;
 }
 // The window that was in front when the person sent a key, text or click that
 // waits its turn. It goes there and nowhere else (QUEUE-2). Null when nobody
@@ -7696,6 +7932,7 @@ function queueBehind(input, join = null, keys = false) {
   // Even before the first step has said what it does: they see that it waits.
   status(doingNow || tr("Thinking"));
   showTasks();
+  return task;
 }
 // Begins what may begin: background tasks up to the limit, and the next
 // foreground task only once nothing else is in front (the last one ended,
@@ -7712,7 +7949,8 @@ function drain() {
     else if (!busy && executing === undefined && !reviewing()) {
       const current = tasks.current;
       if (current && !current.done) continue;
-      const key = shortcuts.peek(task.objective);
+      // Pasted text is no command (CHAT-10).
+      const key = task.chat?.pasted ? null : shortcuts.peek(task.objective);
       const sound = key?.action === "press" && !sendsInput(key, true);
       if (sound && !ownFocused() && !recording.active()) {
         void pressSound(task, key);
@@ -7735,6 +7973,7 @@ function drain() {
 // A volume or media key goes to the system and to no window, so it needn't wait
 // until an answer is read. It says nothing, so the answer stays on screen.
 async function pressSound(task, key) {
+  if (task.chat) Object.assign(task.chat, { quiet: true, began: true });
   if (!book(() => tasks.begin(task))) return;
   let input;
   try {
@@ -7795,6 +8034,7 @@ function roleWorking(role) {
 // The task sheet's rows, to the bar. `open` opens the sheet; otherwise the
 // bar only refreshes it when it is already showing.
 function showTasks(open = false) {
+  book(tellHeld);
   const view = book(() => tasks.view());
   if (!view) return;
   // Reasons are Aether's own sentences.

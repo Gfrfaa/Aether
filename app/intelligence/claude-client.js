@@ -358,6 +358,10 @@ class ClaudeClient {
       } catch {
         about = undefined;
       }
+      // What a message of the chat window brings along (CHAT-11): pasted text
+      // and Claude's last answer there, or null. Untrusted data in their own
+      // fields, so the task has read outside text from its first round.
+      const brought = this.brought?.() ?? null;
       // Roles (Phase 7C, app/roles.js): separate requests inside this one,
       // one at a time, under the task's budgets. Only a provider that can
       // ask them gets them.
@@ -378,7 +382,8 @@ class ClaudeClient {
         this.search(question, { roles, objective: text, preferences, signal });
       if (wanted) return await search(wanted);
       let outline = null;
-      if (roles && needsPlanner(newest ?? text)) {
+      // A pasted request gets no outline: the planner reads it as typed words.
+      if (roles && !brought?.requestPasted && needsPlanner(newest ?? text)) {
         this.status(this.tr("Planning…"));
         try {
           outline = await roles.plan(
@@ -469,6 +474,7 @@ class ClaudeClient {
                 ...(skills ? { skills } : {}),
                 ...(notes ? { notes } : {}),
                 ...(about ? { about } : {}),
+                ...brought,
                 // Phase 6: the tools of programs the person added, if any.
                 ...(mcpTools ? { mcpTools } : {}),
                 lookup,
@@ -527,7 +533,7 @@ class ClaudeClient {
           if (steps.length || device.length > 1 || !this.device)
             throw new ProviderError(errors.badReply, "Device change");
           const said = await this.device(device[0], {
-            tainted: !blind || history.length > 0 || !!hints,
+            tainted: !blind || history.length > 0 || !!hints || !!brought,
           });
           if (signal.aborted) return;
           this.done(typeof said === "string" ? said : this.tr("Stopped."));
@@ -594,6 +600,7 @@ class ClaudeClient {
             ...(skills ? { skills } : {}),
             ...(notes ? { notes } : {}),
             ...(about ? { about } : {}),
+            ...brought,
           },
         });
         if (!draft) this.claude.warm?.({ tier: tierNow() })?.catch?.(() => {});
@@ -745,6 +752,8 @@ class ClaudeClient {
             ? "From a web search."
             : "Claude answered without searching the web.",
         ),
+        // The chat keeps an answer from the web out of later tasks.
+        web: searched,
       },
     );
   }

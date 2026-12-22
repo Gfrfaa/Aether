@@ -242,8 +242,13 @@ pre:focus-visible {
 .wait {
   font-size: var(--size-body);
 }
+.finds svg {
+  color: var(--color-iris);
+  flex: none;
+  width: 17px;
+}
 /* The mark of an answer that is being written. */
-.wait::before,
+.wait:not(.finds)::before,
 .writing > :nth-last-child(2):not(.code)::after {
   background: var(--color-iris);
   border-radius: var(--radius-small);
@@ -255,6 +260,16 @@ pre:focus-visible {
 }
 .writing > :nth-last-child(2):not(.code)::after {
   margin-left: 5px;
+}
+/* A site under an answer from the web. */
+.site {
+  border-radius: var(--radius-small);
+  color: var(--color-iris);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.site:hover {
+  color: var(--color-text);
 }
 .old {
   align-items: center;
@@ -317,6 +332,11 @@ pre:focus-visible {
   box-shadow: inset 0 0 0 1px var(--color-glass-edge);
   padding: var(--space-3) 14px;
 }
+/* The person's own words stand here whole, however long. */
+.ask p {
+  max-height: 30vh;
+  overflow-y: auto;
+}
 .ask p + p {
   color: var(--color-text-2);
   font-size: var(--size-caption);
@@ -327,6 +347,14 @@ pre:focus-visible {
   gap: var(--space-2);
   justify-content: flex-end;
   margin-top: 10px;
+}
+.ask .find {
+  margin-top: var(--space-1);
+}
+/* “Remember this?” from another chat waits above the box. */
+#later:not(:empty) {
+  flex: none;
+  margin: 0 max(var(--space-4), (100% - 760px) / 2) var(--space-3);
 }
 .btn {
   min-height: 38px;
@@ -400,8 +428,24 @@ textarea::placeholder {
 .row {
   align-items: center;
   display: flex;
-  justify-content: space-between;
+  gap: var(--space-3);
   margin-top: 10px;
+}
+/* What this message does: the chosen half is as bright as Send. */
+.row .seg {
+  background: var(--color-fill);
+  box-shadow: none;
+  padding: 2px;
+}
+.row .seg button {
+  font-weight: 600;
+  min-height: 30px;
+  padding: 0 13px;
+}
+.row .seg button[aria-checked="true"] {
+  background: var(--color-primary);
+  box-shadow: none;
+  color: var(--color-on-light);
 }
 .menu {
   position: relative;
@@ -466,6 +510,7 @@ textarea::placeholder {
   background: var(--color-primary);
   color: var(--color-on-light);
   height: 34px;
+  margin-left: auto;
   width: 34px;
 }
 #send:hover:not(:disabled) {
@@ -477,10 +522,23 @@ textarea::placeholder {
 #send svg {
   width: 19px;
 }
+.goes {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+.goes .tiny {
+  background: var(--color-fill);
+  flex: none;
+}
 #goes {
   color: var(--color-text-2);
   font-size: var(--size-caption);
-  margin-top: 6px;
+}
+#goes.pc {
+  color: var(--color-warn);
 }
 #goes.bad {
   color: var(--color-stop);
@@ -551,6 +609,7 @@ textarea::placeholder {
 @media (forced-colors: active) {
   #box,
   .ask,
+  .goes .tiny,
   .me,
   .paste,
   #efforts {

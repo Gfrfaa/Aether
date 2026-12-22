@@ -1,18 +1,23 @@
-// The chat window on Windows (D61, PRODUCT.md CHAT-1 to CHAT-9) and what it
-// may do. The main process owns the window, the chats and the one request to
+// The chat window on Windows (D61, D70, D71, PRODUCT.md CHAT-1 to CHAT-14) and what
+// it may do. The main process owns the window, the chats and the one request to
 // Claude. The page only shows things and says what was pressed
 // (app/chat-preload.js).
 //
-// Claude only answers here. The request has the role "chat": no picture, no
-// tool, and a reply that is words and nothing else. Nothing in this file can
-// start a task, send input, take a picture, save a note or open an address.
+// In Ask, Claude only answers. The request has the role "chat": no picture, no
+// tool, and a reply that is words and whether it needs the PC, which only shows a
+// card. Or it is one question for a web search, which this file then asks of the
+// researcher, once. A message the person sends as “Use my PC” is handed to
+// app/main.js, which runs it like a request from the bar. That is the one way
+// from here to the PC: nothing in this file sends input or takes a picture. A
+// note is saved, and a site opened, only on the person's own press here.
 const path = require("node:path");
 const { setTimeout: wait } = require("node:timers/promises");
 const { fromWindow } = require("./ipc-guard");
 const { blurs, buttons, overlap, solid } = require("./settings-host");
 const { clean, most, size } = require("./chats");
 const { takeOut, withoutKeys } = require("./chat-secrets");
-const { chatLength, chatLimits } = require("./roles");
+const { answerLimit, chatLength, chatLimits, pcLimits } = require("./roles");
+const { pageOf, withPages } = require("./lookup");
 const { errors } = require("./intelligence/provider");
 const { message: explain } = require("./intelligence/claude-client");
 
@@ -20,6 +25,13 @@ const normal = Object.freeze({ width: 900, height: 720 });
 const least = Object.freeze({ width: 440, height: 560 });
 // The open bar hangs in the first of these DIPs of the work area.
 const underBar = 56;
+// The search gets a typed message up to this long. Of a longer one only the
+// question goes: nothing is cut.
+const searchMessage = 4000;
+// “Remember this?” is asked at most so often a day, and once in a chat.
+const offersADay = 3;
+// A click that was already on its way shouldn't answer a new card.
+const settle = 400;
 // Room for the longest answer in a chat's file.
 const answerRoom = 100 * 1024;
 
@@ -38,14 +50,34 @@ function readDraft(value) {
     at: Date.now(),
     ...(pastes.length ? { pastes } : {}),
     ...(pastes.length || value.pasted === true ? { pasted: true } : {}),
+    // Pasted text stands in the box itself, between the typed words or alone.
+    ...(value.mixed === true || (value.pasted === true && !pastes.length)
+      ? { mixed: true }
+      : {}),
   };
 }
 // Where Claude starts to read: whole messages, newest first, up to the limit.
+// What stays on this PC (`local`) takes no room.
 function readsFrom(messages) {
   let room = chatLimits.earlier;
   let from = messages.length;
-  while (from > 0 && (room -= chatLength(messages[from - 1])) >= 0) from--;
+  const length = (each) => (each.local ? 0 : chatLength(each));
+  while (from > 0 && (room -= length(messages[from - 1])) >= 0) from--;
   return from;
+}
+
+// Claude's last answer in Ask, and whether a task gets it (CHAT-11): "plain",
+// "pasted" or "screen" for what it rests on. One that used the web stays out,
+// and so does one that is too long to go whole. What came of a task is no answer.
+function lastAnswer(messages) {
+  const last = messages.findLast(
+    (each) => each.from === "claude" && !each.pc && !each.local && each.text,
+  );
+  if (!last) return { kind: "", text: "" };
+  if (last.web) return { kind: "web", text: "" };
+  if (last.text.length > pcLimits.answer) return { kind: "long", text: "" };
+  const kind = last.pasted ? "pasted" : last.screen ? "screen" : "plain";
+  return { kind, text: last.text };
 }
 
 // create(options): a new BrowserWindow. chats: app/chats.js. claude: the
@@ -55,6 +87,13 @@ function readsFrom(messages) {
 // question window. busy(): whether Aether is working. room: get() and
 // set(size), the size kept. leftOut(win): whether Windows keeps the window out
 // of pictures now. wake(): a warm Claude process, by the bar's own rules.
+// local(text): whether it is a built-in command. pictures(): whether Claude gets
+// pictures of the screen. use(work): starts a task and returns how to stop it,
+// and with true how to forget it as well. noted(text): for the bar's own words
+// about My notes (“remember …”), what does them and gives the answer.
+// visit(address): opens a site in the browser. memory: suggest(text), suggests(),
+// keep(words) and decline(words) of app/notes.js. offered: get() and set(value),
+// the chats that got “Remember this?” today.
 function createChat({
   create,
   ipcMain,
@@ -78,14 +117,39 @@ function createChat({
   room,
   leftOut,
   wake = () => {},
+  local = () => false,
+  pictures = () => false,
+  use,
+  noted = () => null,
+  visit = () => {},
+  memory = { suggest: () => "", suggests: () => false },
+  offered = { get: () => null, set: () => {} },
+  today = () => new Date().toDateString(),
   tr,
   delay = wait,
+  now = () => performance.now(),
 }) {
   let win = null;
   let loaded = false;
   let current = chats.create();
-  // The one answer being written: { chat, sent, text, controller }.
+  // The one answer being written, { chat, sent, text, controller }, or the one
+  // task at work, { chat, pc, stop, waits }.
   let round = null;
+  // The tasks that aren't over: one that was paused goes on in the bar.
+  const tasks = new Set();
+  // The card “This needs your PC”: { at, since, kind, said, sent }. In memory
+  // only, so it is gone once the chat is left.
+  let offer = null;
+  // The card “Remember this?”: { chat, at, since, words, waits }. In memory only.
+  // It is asked in its own chat, and anywhere once the window was closed.
+  let idea = null;
+  // Nothing is written any more, so that card shows again and waits its moment.
+  function rest() {
+    round = null;
+    if (idea) idea.since = now();
+  }
+  // What was said to it, for one small line: { chat, saved }.
+  let told = null;
   let trouble = null;
   // Messages that failed while another chat was open, by the id of their own:
   // { sent, said }. They go back in the box when that chat is opened.
@@ -95,6 +159,8 @@ function createChat({
   let words = "";
   // Whether pictures may be taken now, and when that last changed.
   let guarded = false;
+  // Whether the window stepped aside for its own task.
+  let parked = false;
   let movedAt = -Infinity;
 
   const active = () => !!win && !win.isDestroyed();
@@ -106,11 +172,32 @@ function createChat({
     list: chats.list(),
     chat: { ...current, from: readsFrom(current.messages) },
     claude: refuses(),
-    answering: round && { here: round.chat === current, text: round.text },
+    answering: round && {
+      here: round.chat === current,
+      text: round.text,
+      ...(round.pc ? { pc: true } : {}),
+      ...(round.waits ? { waits: true } : {}),
+      ...(round.searching ? { searching: round.searching } : {}),
+    },
+    last: lastAnswer(current.messages).kind,
+    offer: offer && {
+      at: offer.at,
+      text: offer.said.text,
+      kind: offer.kind,
+      answer: lastAnswer(current.messages).kind,
+    },
+    remember: asksNow() && {
+      at: idea.at,
+      since: idea.since,
+      text: idea.words,
+      here: idea.chat === current.id,
+      from: chats.list().find(({ id }) => id === idea.chat)?.title ?? "",
+    },
+    told: told?.chat === current.id ? told.saved : null,
     trouble,
     unread: chats.unread(),
     effort: tier(),
-    gets: { notes: notesOn(), about: !!about() },
+    gets: { notes: notesOn(), about: !!about(), pictures: pictures() },
   });
   // Settings call this at every change: without a window no file is read.
   const push = () => {
@@ -121,25 +208,48 @@ function createChat({
     const done = chats.save(chat);
     chat.unsaved = done.ok ? undefined : done.reason;
   }
+  // What an answer or an outcome rests on, from all that Claude had in view.
+  const marks = (seen) =>
+    Object.fromEntries(
+      ["pasted", "web", "screen"]
+        .filter((mark) => seen.some((each) => each[mark] && !each.local))
+        .map((mark) => [mark, true]),
+    );
   // The answer is over: whole, or as far as it came. `broken` says why it
   // ended early by itself.
   function end(mine, answer) {
-    round = null;
+    rest();
     const { messages } = mine.chat;
-    // What Claude had in view marks what it wrote.
     const seen = messages.slice(mine.from);
-    const text = withoutKeys(answer.text);
+    // A card needs the person's own words. What they pasted asks for nothing.
+    const needs = answer.pc === true && !!mine.said.text && !mine.said.mixed;
+    const long = needs && !fits(mine.said);
+    if (long && !answer.text) {
+      giveBack(mine, tooLong(tr("Your message is still in the box.")));
+      return push();
+    }
+    const said =
+      answer.pc && !needs && !answer.text
+        ? tr("Say in your own words what Aether should do on your PC.")
+        : answer.text;
+    const text = withoutKeys(said);
     messages.push({
       from: "claude",
       text,
       at: Date.now(),
-      ...(text === answer.text ? {} : { taken: true }),
+      ...(text === said ? {} : { taken: true }),
       ...(answer.broken ? { broken: answer.broken } : {}),
       ...(answer.stopped ? { stopped: true } : {}),
       ...(answer.cut ? { cut: true } : {}),
-      ...(seen.some((each) => each.pasted) ? { pasted: true } : {}),
-      ...(seen.some((each) => each.web) ? { web: true } : {}),
+      ...(needs ? { needs } : {}),
+      ...marks(seen),
+      ...answer.found,
     });
+    if (needs && mine.chat === current) {
+      if (long) trouble = tooLong();
+      else offers("claude", mine);
+    }
+    if (!needs && !answer.stopped && !answer.broken) wonder(mine);
     keep(mine.chat);
     push();
     if (active() && win.isFocused()) wake();
@@ -152,6 +262,17 @@ function createChat({
     trouble = said;
     post("draft", sent);
   }
+  // In another chat by now: when that one is opened.
+  function giveBack(mine, said) {
+    const lost = { sent: mine.sent, said };
+    if (mine.chat === current) takeBack(lost);
+    else failed.set(mine.chat.id, lost);
+  }
+  const tooLong = (more) => ({
+    title: tr("Too long for your PC"),
+    text: [tr("Send a shorter message."), more].filter(Boolean).join(" "),
+    again: false,
+  });
   function fail(mine, error) {
     const why = explain(error, tr).replace(
       / (?:Nothing was done|Quick commands still work|Aether ignored that answer)\./g,
@@ -161,40 +282,45 @@ function createChat({
     const refused = [errors.badReply, errors.unsafe].includes(error?.code);
     if (mine.text.trim() && !refused)
       return end(mine, { text: mine.text, broken: why });
-    round = null;
-    const [, title, rest] = /^(.+?)\.(?:\s+(.*))?$/s.exec(why);
-    const lost = {
-      sent: mine.sent,
-      said: {
-        title,
-        text: [rest, tr("Your message is still in the box.")]
-          .filter(Boolean)
-          .join(" "),
-      },
-    };
-    if (mine.chat === current) takeBack(lost);
-    else failed.set(mine.chat.id, lost);
+    rest();
+    const [, title, more] = /^(.+?)\.(?:\s+(.*))?$/s.exec(why);
+    giveBack(mine, {
+      title,
+      text: [more, tr("Your message is still in the box.")]
+        .filter(Boolean)
+        .join(" "),
+    });
     push();
   }
-  // Stop, for this window's answer only. What was written stays.
+  // Stop, for this window's answer or its own task only. What was written stays.
   function stop() {
     const mine = round;
     if (!mine) return false;
+    if (mine.pc) {
+      rest();
+      mine.stop?.();
+      push();
+      return true;
+    }
     end(mine, { text: mine.text, stopped: true });
     mine.controller.abort();
     return true;
   }
 
-  function send(value, keys) {
+  // `choice` is there when the person chose Use my PC for this message:
+  // { leave }, whether Claude's last answer stays out.
+  function send(value, keys, choice) {
     if (refuses()) {
       push();
       return { ok: false, reason: "claude" };
     }
     if (round) return { ok: false, reason: "busy" };
+    if (choice && !win.isFocused()) return { ok: false };
     let said = readDraft(value);
     if (!said) return { ok: false, reason: "empty" };
     if (chatLength(said) > chatLimits.message)
       return { ok: false, reason: "long" };
+    if (choice && !fits(said)) return { ok: false, reason: "pclong" };
     const { messages } = current;
     if (!messages.length && chats.count() >= most.chats)
       return { ok: false, reason: "full" };
@@ -206,18 +332,50 @@ function createChat({
     if (found && keys === "out") said = clean(said);
     else if (found && keys !== "anyway")
       return { ok: false, reason: "key", key: found.slice(0, 20) };
-    const from = readsFrom(messages);
-    const earlier = messages.slice(from);
+    const note = !choice && !said.pasted && noted(said.text);
+    if (note && busy()) return working;
+    if (note && !win.isFocused()) return { ok: false };
+    offer = told = trouble = null;
+    messages.push(clean(said));
+    if (note) return writeNote(note);
+    if (choice) start(said, choice.leave === true);
+    else if (!said.pasted && fits(said) && local(said.text)) {
+      messages.at(-1).local = true;
+      offers("local", { said, sent: value });
+    } else return askClaude(said, value);
+    keep(current);
+    push();
+    return { ok: true };
+  }
+  // The bar's own words about My notes, with the bar's own answer. Claude gets
+  // neither.
+  async function writeNote(act) {
+    const chat = current;
+    chat.messages.at(-1).local = true;
+    keep(chat);
+    push();
+    const text = await act().catch(() => tr("Nothing changed."));
+    chat.messages.push(
+      clean({ from: "claude", text, at: Date.now(), local: true }),
+    );
+    keep(chat);
+    push();
+    return { ok: true, said: text };
+  }
+  // The person's last message goes to Claude, for an answer in words.
+  function askClaude(said, value) {
+    const before = current.messages.slice(0, -1);
+    const from = readsFrom(before);
+    const earlier = before.slice(from).filter((each) => !each.local);
     const mine = {
       chat: current,
+      said,
       sent: value,
       from,
       text: "",
       controller: new AbortController(),
     };
     round = mine;
-    trouble = null;
-    messages.push(clean(said));
     keep(current);
     push();
     const typed = earlier.filter((each) => each.from === "person");
@@ -225,6 +383,7 @@ function createChat({
       .request(
         {
           request: said.text,
+          ...(said.mixed ? { requestPasted: true } : {}),
           pastes: said.pastes,
           earlier,
           preferences: preferences(),
@@ -246,15 +405,212 @@ function createChat({
         },
       )
       .then(
-        ({ answer, cut }) => round === mine && end(mine, { text: answer, cut }),
-        (error) => {
+        ({ answer, cut, pc, lookup }) => {
           if (round !== mine) return;
-          // Stopped from the bar, Disconnect, the emergency stop or quit.
-          if (error?.code === errors.cancelled)
-            end(mine, { text: mine.text, stopped: true });
-          else fail(mine, error);
+          if (lookup) search(mine, lookup);
+          else end(mine, { text: answer, cut, pc });
         },
+        (error) => broke(mine, error),
       );
+    return { ok: true };
+  }
+  function broke(mine, error) {
+    if (round !== mine) return;
+    // Stopped from the bar, Disconnect, the emergency stop or quit.
+    if (error?.code === errors.cancelled)
+      end(mine, { text: mine.text, stopped: true });
+    else fail(mine, error);
+  }
+  // Claude asked a question instead of answering: one web search, by the role
+  // researcher (CHAT-14). It gets the question and the words typed now, not the
+  // chat, a paste, a note or About me. Its answer is the answer.
+  function search(mine, question) {
+    const { text, mixed } = mine.said;
+    const words = (list) => list.join("”, “");
+    mine.text = "";
+    mine.searching = question;
+    push();
+    claude
+      .request(
+        {
+          objective:
+            text && !mixed && text.length <= searchMessage ? text : question,
+          lookup: question,
+          preferences: preferences(),
+        },
+        {
+          role: "researcher",
+          tier: tier(),
+          signal: mine.controller.signal,
+          onSearch: (list) => {
+            if (round !== mine) return;
+            mine.searching = words(list);
+            push();
+          },
+        },
+      )
+      .then(
+        (found) => {
+          if (round !== mine) return;
+          const { answer, sources, searched } = found;
+          end(mine, {
+            text: answer,
+            cut: answer.length >= answerLimit,
+            // Without a search that came back there is no site to name.
+            found: searched
+              ? {
+                  web: true,
+                  searched: words(found.words) || question,
+                  sources: withPages(sources, found.pages),
+                }
+              : { searched: "" },
+          });
+        },
+        (error) => broke(mine, error),
+      );
+  }
+
+  // ---- “Remember this?” (MEMORY-15, MEMORY-16) ----
+  const asksNow = () =>
+    !!idea &&
+    !round &&
+    (idea.chat === current.id || idea.waits) &&
+    memory.suggests();
+  // After a whole answer, a fixed rule looks at the words the person typed for
+  // it, never at a message with a paste. At most one card at a time.
+  function wonder({ chat, said }) {
+    if (idea || said.pasted) return;
+    const words = memory.suggest(said.text);
+    if (!words) return;
+    const day = today();
+    const kept = offered.get();
+    const asked =
+      kept?.day === day && Array.isArray(kept.chats) ? kept.chats : [];
+    if (asked.length >= offersADay || asked.includes(chat.id)) return;
+    offered.set({ day, chats: [...asked, chat.id] });
+    idea = { chat: chat.id, at: Date.now(), since: now(), words, waits: false };
+  }
+  // The person's press: "yes", "no", or "save" with the words of the box.
+  function answerIdea(at, what, text) {
+    if (!asksNow() || idea.at !== at || now() - idea.since < settle) return;
+    if (!win.isFocused()) return;
+    // Aether's own input never answers it.
+    if (busy()) return working;
+    const done =
+      what === "yes"
+        ? memory.keep(idea.words)
+        : what === "save"
+          ? memory.keep(text)
+          : what === "no" && memory.decline(idea.words);
+    if (!done) return;
+    if (!done.ok) return { ok: false, text: done.text };
+    idea = null;
+    told = { chat: current.id, saved: what !== "no" };
+    push();
+    return { ok: true };
+  }
+  // Another view of it: a press that was on its way isn't for this one.
+  const fresh = () => {
+    offer = told = trouble = null;
+    if (idea) idea.since = now();
+  };
+
+  // A source of an answer in the open chat, by its place. The page never names an
+  // address, and nothing opens one but a press on it.
+  function site(at, index) {
+    const each = current.messages.find(
+      (one) => one.from === "claude" && one.at === at,
+    );
+    const page = pageOf(each?.sources?.[index]);
+    if (!page || !win.isFocused()) return;
+    // The browser would come in front of the task's window.
+    if (busy()) return working;
+    return visit(page.href);
+  }
+
+  // ---- Use my PC (CHAT-2, CHAT-10 to CHAT-13) ----
+  // Nothing is cut: a longer message is refused.
+  const fits = ({ text, pastes = [] }) =>
+    !!text &&
+    text.length <= pcLimits.text &&
+    chatLength({ pastes }) <= pcLimits.pastes;
+  // A card with the person's own words. It starts nothing.
+  function offers(kind, { said, sent }) {
+    const { at } = current.messages.at(-1);
+    offer = { at, since: now(), kind, said, sent };
+  }
+  // One task, from the person's own choice or click.
+  function start(said, leave) {
+    const last = lastAnswer(current.messages);
+    const answer = leave ? "" : last.text;
+    const { pasted = false, mixed = false, pastes = [], text } = said;
+    const seen = [{ pasted }, answer ? { [last.kind]: true } : {}];
+    const mine = { chat: current, pc: true, text: "", at: said.at };
+    round = mine;
+    tasks.add(mine);
+    mine.stop = use({
+      text,
+      pastes,
+      answer,
+      pasted,
+      mixed,
+      // Whether it stands in the queue behind another task.
+      waits: (on) => {
+        mine.waits = on;
+        if (round === mine) push();
+      },
+      done: (result) => report(mine, [...seen, result], result),
+    });
+  }
+  // What came of it, in the chat it was asked in. Also after a pause that was
+  // carried on, so there can be more than one. `local`: Claude had no part in it
+  // or may not know the answer, so neither it nor the message goes there later.
+  function report(mine, seen, { text, note, paused, unused, local: stays }) {
+    const { id } = mine.chat;
+    const chat =
+      round === mine ? mine.chat : current.id === id ? current : chats.get(id);
+    if (round === mine) rest();
+    if (!paused) tasks.delete(mine);
+    if (chat) {
+      const asked = chat.messages.find(
+        (each) => each.from === "person" && each.at === mine.at,
+      );
+      if (stays && asked) asked.local = true;
+      chat.messages.push({
+        from: "claude",
+        text: withoutKeys([text, note].filter(Boolean).join("\n\n")),
+        at: Date.now(),
+        pc: true,
+        ...(unused ? { unused } : {}),
+        ...(stays ? { local: true } : {}),
+        ...marks(seen),
+      });
+      keep(chat);
+    }
+    push();
+  }
+  // The person's answer to the card: yes, or Not now. For a built-in command no
+  // means that they want an answer about it.
+  function decide(at, yes) {
+    const mine = offer;
+    if (!mine || mine.at !== at || now() - mine.since < settle) return;
+    if (round || refuses()) return push();
+    if (yes === true && !win.isFocused()) return;
+    offer = null;
+    const { messages } = current;
+    if (yes === true) {
+      if (mine.kind === "claude") {
+        // An answer that came with the card stays, without its mark.
+        const { needs, ...answer } = messages.pop();
+        if (answer.text) messages.push(answer);
+      }
+      start(mine.said, false);
+    } else if (mine.kind === "local") {
+      delete messages.at(-1).local;
+      return askClaude(mine.said, mine.sent);
+    }
+    keep(current);
+    push();
     return { ok: true };
   }
 
@@ -282,27 +638,38 @@ function createChat({
         };
   }
   function forget(id) {
-    if (id === undefined || round?.chat.id === id) stop();
+    if (!round?.pc && (id === undefined || round?.chat.id === id)) stop();
+    // Its tasks end, also one that was paused or waits, and their text goes too.
+    for (const each of [...tasks])
+      if (id === undefined || each.chat.id === id) {
+        tasks.delete(each);
+        if (round === each) rest();
+        each.stop?.(true);
+      }
     const done = id === undefined ? chats.clear() : chats.remove(id);
     if (id === undefined || current.id === id) current = chats.create();
+    offer = told = trouble = null;
+    if (id === undefined || idea?.chat === id) idea = null;
     if (id === undefined) failed.clear();
     else failed.delete(id);
-    trouble = null;
     return done;
   }
 
   const acts = {
     send,
+    offer: decide,
+    remember: answerIdea,
+    site,
     stop: () => ({ ok: stop() }),
     new() {
       if (current.messages.length) current = chats.create();
-      trouble = null;
+      fresh();
       push();
     },
     open(id) {
       const found = round?.chat.id === id ? round.chat : chats.get(id);
       if (found) current = found;
-      trouble = null;
+      fresh();
       if (found && failed.has(id)) {
         takeBack(failed.get(id));
         failed.delete(id);
@@ -421,9 +788,10 @@ function createChat({
       },
     }));
     loaded = false;
+    if (idea) idea.since = now();
     // Opened while a task or the microphone is on: out of every picture first.
     if (guarded) made.setContentProtection(true);
-    movedAt = performance.now();
+    movedAt = now();
     made.removeMenu?.();
     const { webContents } = made;
     webContents.setWindowOpenHandler(() => ({ action: "deny" }));
@@ -465,8 +833,11 @@ function createChat({
       screen.off?.("display-metrics-changed", fit);
       if (made !== win) return;
       win = null;
-      // Nothing goes on where nobody can see or stop it.
-      stop();
+      offer = told = null;
+      // Not answered: it waits for the next time, until Aether quits.
+      if (idea) idea.waits = true;
+      // Nothing goes on where nobody can see or stop it. A task shows in the bar.
+      if (!round?.pc) stop();
     });
     made.loadFile(path.join(dir, "chat.html"));
     return made;
@@ -477,7 +848,7 @@ function createChat({
     words = "";
   }
   function close({ quitting = false } = {}) {
-    stop();
+    if (!round?.pc) stop();
     if (!active()) return;
     if (quitting) win.destroy();
     else win.close();
@@ -490,15 +861,32 @@ function createChat({
   function guard(on) {
     if (guarded === on) return;
     guarded = on;
-    movedAt = performance.now();
+    movedAt = now();
     if (active()) win.setContentProtection(on);
   }
   // A task's input never lands on the chat (CHAT-7): the window goes to the
   // taskbar first, with what is in its box. Not under the person's own hands.
   function aside() {
     if (!showing() || win.isFocused()) return false;
+    movedAt = now();
     win.minimize();
     return !showing();
+  }
+  // The person sent this window's own task: it steps aside, keyboard and all.
+  function park() {
+    if (!showing()) return false;
+    guard(true);
+    movedAt = now();
+    win.minimize();
+    return (parked = !showing());
+  }
+  // Back from the taskbar, without the keyboard: the task only looked.
+  function back() {
+    const was = parked;
+    parked = false;
+    if (!was || !active() || !win.isMinimized()) return;
+    movedAt = now();
+    win.showInactive();
   }
   const refused = () =>
     Error(
@@ -510,9 +898,9 @@ function createChat({
   // after it, never remembered: it says no for a window it isn't protecting.
   async function look(picture) {
     guard(true);
-    if (showing()) {
+    if (active()) {
       // A shared screen can still hand out a frame from before.
-      const rest = 120 - (performance.now() - movedAt);
+      const rest = 120 - (now() - movedAt);
       if (rest > 0) await delay(rest);
       if (!clear()) {
         win.minimize();
@@ -532,6 +920,8 @@ function createChat({
     look,
     guard,
     aside,
+    park,
+    back,
     refresh: push,
     focused: () => active() && win.isFocused(),
     get window() {
@@ -544,4 +934,4 @@ function createChat({
   };
 }
 
-module.exports = { createChat, readsFrom, least, normal };
+module.exports = { createChat, lastAnswer, readsFrom, least, normal };

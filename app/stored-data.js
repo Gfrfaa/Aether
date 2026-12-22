@@ -38,6 +38,7 @@ const labels = {
   modeOn: "Mode on",
   notes: "Notes",
   about: "About me",
+  refusals: "What you said no to",
   // Phase 6: skills the person added.
   skills: "Skills",
 };
@@ -61,6 +62,8 @@ const shown = Object.freeze({
   // The person's own words, as on the My notes page (MEMORY-2).
   notes: ["note", "private"],
   about: ["about"],
+  // Only a code: there are no words to show.
+  refusals: [],
   // A skill's plain name, its version and whether it is on.
   skills: ["name", "version", "enabled"],
 });
@@ -227,6 +230,9 @@ function createStoredData({
         out.title = tr("About me");
         out.detail = record.about;
         break;
+      case "refusals":
+        out.title = tr("Something you said no to");
+        break;
       // The skill's own plain name, its version and whether it is on.
       case "skills":
         out.title = record.name;
@@ -320,7 +326,7 @@ function createStoredData({
         ? {
             title: tr("Delete everything Aether keeps?"),
             details: tr(
-              "{count} in task history, schedules, saved procedures and their earlier versions, playbooks, modes, device changes, suggestions, notes, About me, skills and chats. This can’t be undone.",
+              "{count} in task history, schedules, saved procedures and their earlier versions, playbooks, modes, device changes, suggestions, notes, About me, what you said no to, skills and chats. This can’t be undone.",
               {
                 count:
                   count === 1

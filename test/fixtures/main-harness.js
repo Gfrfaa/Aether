@@ -416,7 +416,11 @@ function loadMain(
     patchMatches: (a, b) => a === b,
     async approve(proposal, _tr, options) {
       approvals.push(proposal.step.action);
-      reviews.push({ step: { ...proposal.step }, wait: options?.wait });
+      reviews.push({
+        step: { ...proposal.step },
+        wait: options?.wait,
+        options,
+      });
       options?.onVisible?.(true);
       try {
         return approve ? await approve(proposal.step) : true;

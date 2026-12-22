@@ -77,7 +77,7 @@ test("only whole typed forms are notes commands", () => {
     assert.equal(noteCommand(text), null, String(text));
   assert.deepEqual(
     [...noteActs],
-    ["list", "add", "edit", "private", "about", "on", "off"],
+    ["list", "add", "edit", "private", "about", "suggest", "on", "off"],
   );
 });
 
@@ -258,13 +258,15 @@ test("the page's acts are checked: an id, a string, a boolean", async (t) => {
   const changed = await notes.call("edit", n.id, "a better note");
   assert.deepEqual(changed, { ok: true, text: "Changed to: “a better note”" });
   assert.equal(store.list("notes")[0].note, "a better note");
-  // The page never gets anything but the note, its flag, a time and an id.
+  // The page never gets anything but the note, its flag, a time, an id and
+  // whether it was a yes in the chat.
   const listed = await notes.call("list");
   assert.deepEqual(Object.keys(listed.rows[0]).sort(), [
     "at",
     "id",
     "note",
     "private",
+    "yes",
   ]);
 });
 

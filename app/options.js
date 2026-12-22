@@ -69,6 +69,9 @@ const options = {
   // yes, and how many a day at most (1 to 10, 10 when unset). The older list
   // of kinds (`suggestKinds`) is dropped when the file is read: it is no yes.
   offers: flag,
+  // Whether the chat may offer to remember something the person typed
+  // (app/remember.js). On when unset. A yes is still needed each time.
+  suggestNotes: flag,
   suggestDaily: (value) => Number.isInteger(value) && value >= 1 && value <= 10,
   // How sure the locator (app/locate.js, LV1) must be of a target before it
   // can be used for input, 0.5 to 1. 0.9 when unset. Below it Aether stops

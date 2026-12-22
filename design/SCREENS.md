@@ -2,7 +2,7 @@
 
 # Every screen
 
-345 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+352 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
@@ -11,8 +11,7 @@
 - [The bar](#the-bar) (12)
 - [The refresh](#the-refresh) (31)
 - [Offers](#offers) (25)
-- [The chat](#the-chat) (30)
-- [The chat later](#the-chat-later) (14)
+- [The chat](#the-chat) (51)
 - [The Windows pill](#the-windows-pill) (73)
 - [Asking first](#asking-first) (39)
 - [On screen marks](#on-screen-marks) (4)
@@ -830,7 +829,71 @@
 
 <img src="screens/chat-no-claude.jpg" width="500" alt="Another AI is chosen" />
 
-## The chat later
+### Use my PC
+
+`chat-use-pc` · Windows · Chosen for one message, then it goes back to Ask. The line under the box says what goes along, in words and in colour. Leave it out keeps Claude’s last answer back.
+
+<img src="screens/chat-use-pc.jpg" width="500" alt="Use my PC" />
+
+### Use my PC after a paste
+
+`chat-pc-pasted` · Windows · When Claude’s last answer was written from pasted text, the line says it goes along. Leave it out is one click.
+
+<img src="screens/chat-pc-pasted.jpg" width="500" alt="Use my PC after a paste" />
+
+### Too long for your PC
+
+`chat-pc-long` · Windows · A task takes 4,000 typed and 12,000 pasted characters. Nothing is cut: Send is off, and Ask still takes it.
+
+<img src="screens/chat-pc-long.jpg" width="500" alt="Too long for your PC" />
+
+### It needs your PC
+
+`chat-needs-pc` · Windows · Ask can’t act. When the words need the PC, a card offers it and says what goes along. Only a click starts it, after a short moment.
+
+<img src="screens/chat-needs-pc.jpg" width="500" alt="It needs your PC" />
+
+### A built-in command in Ask
+
+`chat-command` · Windows · Aether can do this without Claude, but not from Ask. Ask Claude sends the words as a question.
+
+<img src="screens/chat-command.jpg" width="500" alt="A built-in command in Ask" />
+
+### Working on your PC
+
+`chat-parked` · Windows · The chat steps down to the taskbar first, and the window behind it gets the keyboard. The strip shows the steps and Esc stops it.
+
+<img src="screens/chat-parked.jpg" width="500" alt="Working on your PC" />
+
+### Opened again while it works
+
+`chat-working` · Windows · Aether waits while the chat has the keyboard. Stop, or Esc, ends the task. The line under the box stays empty: what Claude gets now isn’t what that line says for Ask.
+
+<img src="screens/chat-working.jpg" width="500" alt="Opened again while it works" />
+
+### Behind another task
+
+`chat-waiting` · Windows · When the bar has a task at work, the message waits for its turn and says so. Stop in the chat or in the bar ends it. After a pause it is on hold, and the chat can be used again.
+
+<img src="screens/chat-waiting.jpg" width="500" alt="Behind another task" />
+
+### The result, and the way back
+
+`chat-result` · Windows · After a task that clicked or typed, the chat stays on the taskbar. The bar shows the outcome, with one button that opens the chat again.
+
+<img src="screens/chat-result.jpg" width="500" alt="The result, and the way back" />
+
+### When its task failed
+
+`chat-result-failed` · Windows · The bar’s usual card with its two buttons, and the way back to the chat in a row of its own.
+
+<img src="screens/chat-result-failed.jpg" width="500" alt="When its task failed" />
+
+### Back in the chat
+
+`chat-back` · Windows · What came of the task stands under your message, and says whether pictures went to Claude. After a task that did nothing but look, the chat comes back by itself, without taking the keyboard.
+
+<img src="screens/chat-back.jpg" width="500" alt="Back in the chat" />
 
 ### Searching the web
 
@@ -844,47 +907,17 @@
 
 <img src="screens/chat-search.jpg" width="500" alt="From a web search" />
 
-### It needs your PC
+### It didn’t search after all
 
-`chat-needs-pc` · Windows · Ask can’t act. When the words need the PC, a card offers it. Only a click starts it.
+`chat-search-none` · Windows · When no search came back, the answer says so and names no site.
 
-<img src="screens/chat-needs-pc.jpg" width="500" alt="It needs your PC" />
-
-### Use my PC
-
-`chat-use-pc` · Windows · Chosen for one message, then it goes back to Ask. The line under the box says what is different, in words and in colour.
-
-<img src="screens/chat-use-pc.jpg" width="500" alt="Use my PC" />
-
-### Use my PC after a paste
-
-`chat-pc-pasted` · Windows · When Claude’s last answer was written from pasted text, the line says it goes along. Leave it out is one click.
-
-<img src="screens/chat-pc-pasted.jpg" width="500" alt="Use my PC after a paste" />
+<img src="screens/chat-search-none.jpg" width="500" alt="It didn’t search after all" />
 
 ### Use my PC after a web search
 
 `chat-pc-web` · Windows · A web page can’t steer your PC. The line says that the answer stays behind, before you send.
 
 <img src="screens/chat-pc-web.jpg" width="500" alt="Use my PC after a web search" />
-
-### Working on your PC
-
-`chat-parked` · Windows · The chat steps down to the taskbar before the first picture. The strip shows the steps and Esc stops it.
-
-<img src="screens/chat-parked.jpg" width="500" alt="Working on your PC" />
-
-### The result, and the way back
-
-`chat-result` · Windows · After a task that clicked or typed, the chat stays on the taskbar. The bar shows the outcome and opens the chat again.
-
-<img src="screens/chat-result.jpg" width="500" alt="The result, and the way back" />
-
-### Back in the chat
-
-`chat-back` · Windows · After a task that clicked or typed, the chat waits on the taskbar and the bar shows the outcome, so it never covers the result. After a task that only looked, it comes back by itself, without taking the keyboard.
-
-<img src="screens/chat-back.jpg" width="500" alt="Back in the chat" />
 
 ### May I remember this?
 
@@ -910,9 +943,15 @@
 
 <img src="screens/chat-remember-no.jpg" width="500" alt="After No" />
 
+### A note you type in the chat
+
+`chat-note` · Windows · “Remember …” in Ask saves a note, as in the bar, and says exactly what it saved. Claude isn’t asked.
+
+<img src="screens/chat-note.jpg" width="500" alt="A note you type in the chat" />
+
 ### Asked next time
 
-`chat-remember-later` · Windows · If you closed the chat before answering, the card waits above the box the next time you open it. It is gone when Aether quits.
+`chat-remember-later` · Windows · If you closed the chat before answering, the card waits above the box the next time you open it, in any chat. It is gone when Aether quits or its chat is deleted.
 
 <img src="screens/chat-remember-later.jpg" width="500" alt="Asked next time" />
 

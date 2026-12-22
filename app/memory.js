@@ -15,7 +15,8 @@ const { secretValue } = require("./store");
 //
 // Both are written only by the person's own action: add(), update() and
 // setAbout() need `origin: "owner"`, passed only by app/notes.js for the bar's
-// typed words and the Settings page's own invoke. Nothing read from the screen,
+// typed words, the Settings page's own invoke and the person's answer to the
+// chat's card. Nothing read from the screen,
 // a file, a web page, a tool or a model reply can reach them. The store refuses secret-shaped values, unknown fields and
 // names like a password, token, path or window title (STORE-1, STORE-2).
 //
@@ -31,6 +32,7 @@ const LIMITS = Object.freeze({
   retrieved: 5,
   retrievedChars: 600,
   aboutChars: 600,
+  refusals: 500,
   working: 16,
   workingChars: 200,
 });
@@ -216,6 +218,14 @@ function createMemory({ store, disabled = () => false } = {}) {
       : store.add("about", { about });
   }
 
+  // ---- what the person said no to remembering: codes, never words ----
+  const refusals = () => store.list("refusals");
+  function addRefusal(record, options) {
+    if (!isOwner(options)) return refuse;
+    if (off()) return gone;
+    return store.add("refusals", record);
+  }
+
   // Exactly the stored notes, nothing from another collection.
   const exportNotes = () => store.exportJson("notes");
 
@@ -233,6 +243,8 @@ function createMemory({ store, disabled = () => false } = {}) {
     retrieve,
     aboutMe,
     setAbout,
+    refusals,
+    addRefusal,
     exportNotes,
     forget,
   };

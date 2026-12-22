@@ -755,11 +755,12 @@ function dismissReply() {
   if (!input.hidden) input.focus();
 }
 // `note` says what the answer is based on, in Aether's own words.
-function showReply(text, note) {
+function showReply(text, note, back = false) {
   if (replyDismissed) return;
   const next = reply(text);
   // Not in the direction of the answer it stands under.
   if (note) next.append(h("p.tip", { dir: "auto" }, note));
+  if (back) next.append(backToChat("pri"));
   const current = document.querySelector("#sheet .reply");
   if (!current) {
     const header =
@@ -1226,8 +1227,12 @@ function deviceSheet(view) {
 // action behind each button. Nothing here can approve anything.
 // `strong` is the part of the text shown in bold, `note` a small line under it.
 // `kept` says so while the request is back in the field.
+// `back` adds the way back to the chat that asked for the task (CHAT-13).
 let kept;
-function notice({ title, text, strong, note, left, right, progress }) {
+function notice(
+  { title, text, strong, note, left, right, progress },
+  back = false,
+) {
   clearTimeout(doneTimer);
   presentation = undefined;
   mode = "idle";
@@ -1279,6 +1284,7 @@ function notice({ title, text, strong, note, left, right, progress }) {
     progress !== undefined &&
       h(".prog", null, h("i", { style: `width:${progress}%` })),
     (left || right) && two(...buttons.filter(Boolean)),
+    back && backToChat(right ? "sec" : "pri"),
   );
   announce(title + ". " + text + (note ? " " + note : ""));
 }
@@ -1376,10 +1382,13 @@ function fail(e) {
     right: { label: tr("OK"), act: "dismiss" },
   });
 }
-function finish({ kind, text, note, notice: problem }) {
+function finish({ kind, text, note, notice: problem, chat }) {
   presentation = undefined;
   clearTimeout(startErrorTimer);
-  if (kind === "notice") return notice(problem);
+  if (kind === "notice") return notice(problem, chat);
+  // The chat asked for it and waits on the taskbar (CHAT-13).
+  if (kind === "done" && chat)
+    return notice({ title: tr("From your chat"), text }, chat);
   if (kind === "paused") return show("paused", text);
   // Too long to read in the bar: it goes in the card, unless something is
   // already open there.
@@ -1407,7 +1416,7 @@ function finish({ kind, text, note, notice: problem }) {
       replyDismissed = false;
       return;
     }
-    showReply(text, note);
+    showReply(text, note, chat);
     return announce(note ? text + " " + note : text);
   }
   show("done", text);
@@ -1803,6 +1812,14 @@ function openChat() {
   refresh();
 }
 $("chat").onclick = openChat;
+const backToChat = (kind) =>
+  two(
+    btn(kind, tr("Open chat"), () => {
+      closeSheet();
+      refresh();
+      openChat();
+    }),
+  );
 // Autonomous mode (AUTO-4): always on the pill while it is on. One real
 // click stops it, and the task with it. It can't turn anything on. refresh()
 // hides it for the seconds of a watch.
