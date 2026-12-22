@@ -45,9 +45,8 @@ function windows() {
   const image = kernel.func(
     "int QueryFullProcessImageNameW(void *, uint32_t, void *, _Inout_ uint32_t *)",
   );
-  return () => {
+  return (window = active()) => {
     const pid = [0];
-    const window = active();
     if (!window || !owner(window, pid) || !pid[0]) return null;
     const process = open(0x1000, 0, pid[0]);
     if (!process) return null;
@@ -59,7 +58,7 @@ function windows() {
         .toString("utf16le", 0, size[0] * 2)
         .split("\\")
         .at(-1);
-      return id ? { id, name: id.replace(/\.exe$/i, "") } : null;
+      return id ? { id, name: id.replace(/\.exe$/i, ""), pid: pid[0] } : null;
     } finally {
       close(process);
     }
@@ -126,7 +125,7 @@ async function settledWindow(read, expected, delay) {
   return now;
 }
 // Null means unknown. The caller asks first in that case.
-function frontApp(platform = process.platform) {
+function frontApp(platform = process.platform, handle) {
   try {
     read ??=
       platform === "darwin"
@@ -134,7 +133,7 @@ function frontApp(platform = process.platform) {
         : platform === "win32"
           ? windows()
           : () => null;
-    return read();
+    return read(handle);
   } catch {
     return null;
   }

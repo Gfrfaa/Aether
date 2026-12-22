@@ -53,3 +53,10 @@ test("A missing shell function leaves the Windows input driver usable", () => {
   assert.equal(fallback.fullScreen(), false);
   assert.equal(fallback.active(), 1);
 });
+
+test("glass can distinguish an unavailable shell from an ordinary window", () => {
+  unavailable = true;
+  assert.equal(driver.fullScreenApp(), null);
+  unavailable = false;
+  for (state of [2, 3, 4, 5]) assert.equal(driver.fullScreenApp(), state !== 5);
+});

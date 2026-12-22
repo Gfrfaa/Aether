@@ -34,6 +34,36 @@
   document.addEventListener("visibilitychange", sync);
   sync();
 
+  // A press on the open bar: what is in it grows by 6 px along it and springs
+  // back. behind.css and behind-page.js hold the outline still. Not at rest, not
+  // on the bead, which moves the window, and not on a button, which grows itself.
+  if (command) {
+    const still = matchMedia("(prefers-reduced-motion: reduce)");
+    const number = (name) =>
+      parseFloat(getComputedStyle(command).getPropertyValue("--glass-" + name));
+    const swell = glass.spring(1, 1, 1, (n) => {
+      command.style.setProperty("--press", n);
+      command.toggleAttribute("data-pressed", n !== 1);
+    });
+    const aim = (how, to) => {
+      swell.tune(number(how + "-stiffness"), number(how + "-damping"));
+      swell.set(to);
+    };
+    let down = false;
+    command.addEventListener("pointerdown", (event) => {
+      if (event.button || still.matches || bar.classList.contains("orb"))
+        return;
+      if (event.target.closest("#bead, .rnd, .btn")) return;
+      down = true;
+      aim("press", 1 + number("grow") / command.offsetWidth);
+    });
+    for (const end of ["pointerup", "pointercancel", "blur"])
+      addEventListener(end, () => {
+        if (down) aim("release", 1);
+        down = false;
+      });
+  }
+
   // An error or a refusal: two small swings, once, as it arrives.
   let state = bar.dataset.state;
   new MutationObserver(() => {

@@ -77,6 +77,8 @@ for (const name of ["spawnSync", "execSync", "execFileSync"]) {
 //             createChanger()): read, change and close; by default every
 //             answer is null, so nothing on the computer changes
 //   electron  more members of the fake Electron, such as BrowserWindow
+//   theme     Electron's nativeTheme, for the glass of the open bar
+//   power     Electron's powerMonitor
 //   save      answers Electron's save dialog: (options) => { canceled,
 //             filePath }; by default the person cancels it
 function loadMain(
@@ -109,6 +111,8 @@ function loadMain(
     },
     save = async () => ({ canceled: true }),
     electron = {},
+    theme,
+    power,
     // Escape counts as already registered, unless a test wants to press it.
     escape = false,
     // D19 look-ahead drafts are an extra Claude request per batch. Tests
@@ -247,6 +251,8 @@ function loadMain(
   stub("electron", {
     ...electron,
     ipcMain,
+    nativeTheme: theme,
+    powerMonitor: power,
     dialog: { showSaveDialog: async (_window, options) => save(options) },
     desktopCapturer: { getSources: () => sources() },
     nativeImage: {
@@ -385,7 +391,7 @@ function loadMain(
   });
   stub("../../app/controls/front", {
     ...require("../../app/controls/front"),
-    frontApp: () => front(),
+    frontApp: (...args) => front(...args),
     frontWindow: () => "window",
   });
   stub("../../app/pointing", {
@@ -529,6 +535,7 @@ function loadMain(
     "orbPressed",
     // L11: what the Windows Shell says about full-screen apps.
     "fullScreenTold",
+    "readBack",
     "numbers",
     "presenceState",
     "ui",
@@ -566,6 +573,8 @@ function loadMain(
       " strip[name] ??= () => false; working = strip; }," +
       // D31: the resting orb, made the way the app makes it on Windows.
       " useOrb: () => (orb = makeOrb())," +
+      // D40: the glass of the open bar, the same way.
+      " useGlass: () => ((behind = makeBehind()), protectBar(), behind)," +
       " setHotkey: (value) => (hotkey = value)," +
       " setShortcut: (value) => (shortcut = value)," +
       " setVerify: (fn) => (verifyStep = fn)," +

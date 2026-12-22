@@ -45,7 +45,48 @@
         --color-glass-band-a: #9a83ff8c;
         --color-glass-band-b: #3fcfcb80;
         --color-glass-hair: #0b0d18a6;
-        --color-orb-top: #8f88b54d;
+        --color-white: #ffffff;
+        --color-black: #000000;
+        --color-rim: #ffffff59;
+        --color-rim-low: #ffffff2e;
+        --color-rim-far: #ffffffb8;
+        --color-dark-glass-top: #2a2c3a;
+        --color-dark-glass-bottom: #1c1d28;
+        --color-dark-glass-edge: #05050d9e;
+        --color-dark-glass-text-2: #efedf8;
+        --color-dark-glass-iris-soft: #cbc1ff1f;
+        --color-dark-glass-ok: #b9f8e0;
+        --color-dark-glass-warn: #ffe5b0;
+        --color-dark-glass-stop: #ffdcd8;
+        --color-dark-glass-line: #ffffff2e;
+        --color-dark-glass-fill: #ffffff14;
+        --color-dark-glass-fill-hover: #ffffff1a;
+        --color-dark-glass-well: #0000004d;
+        --color-dark-glass-error: #5a0c0873;
+        --color-dark-glass-sign: #0b0a148c;
+        --color-light-glass-top: #fcfbff;
+        --color-light-glass-bottom: #ebe9f3;
+        --color-light-glass-edge: #1a172985;
+        --color-light-glass-text: #07070c;
+        --color-light-glass-text-2: #23222f;
+        --color-light-glass-primary: #12111b;
+        --color-light-glass-iris: #4c38b4;
+        --color-light-glass-iris-soft: #4c38b41f;
+        --color-light-glass-ok: #00402b;
+        --color-light-glass-warn: #503000;
+        --color-light-glass-stop: #6e1410;
+        --color-light-glass-line: #07070c2e;
+        --color-light-glass-fill: #07070c14;
+        --color-light-glass-fill-hover: #07070c24;
+        --color-light-glass-well: #ffffff73;
+        --color-light-glass-ring-rest: #07070c4d;
+        --color-light-glass-error: #ffd2cc80;
+        --color-light-glass-sign: #ffffff80;
+        --color-orb-lamp: #ffffffd9;
+        --color-orb-glow: #ffffff8c;
+        --color-orb-inner: #8f88b526;
+        --color-orb-wall: #3b346647;
+        --color-orb-outer: #15122961;
         --color-frost-top: #1f2038a6;
         --color-frost-bottom: #0e111bb3;
         --color-acrylic: #808080;
@@ -75,6 +116,7 @@
         --radius-small: 6px;
         --radius-pill: 999px;
         --radius-capsule: 999px;
+        --radius-glass: 22px;
         --motion-quick: 200ms;
         --motion-move: 400ms;
         --motion-arrive: 700ms;
@@ -90,10 +132,10 @@
         --glass-curvature: 4;
         --glass-chroma: 0.37;
         --glass-specular: 1;
-        --glass-press-stiffness: 418;
-        --glass-press-damping: 29;
+        --glass-press-stiffness: 417.6;
+        --glass-press-damping: 29.2;
         --glass-release-stiffness: 230;
-        --glass-release-damping: 24;
+        --glass-release-damping: 23.7;
         --glass-morph-stiffness: 600;
         --glass-morph-damping: 46;
         --glass-grow: 6;
@@ -893,6 +935,130 @@
       .psheet.glass {
         position: relative;
       }
+      /* the open bar and the card under it (D40, app/behind.css): solid, light or
+       dark, until Aether may look behind them. .real is that moment. In the app a
+       shader draws it from a picture of what is behind (app/behind-page.js). Here
+       the page has the desktop, so backdrop filters stand in: the bend is softer
+       and the rim is plain CSS. */
+      #dock.pillhost :is(.pill:not(.wk, .orb), .psheet).glass {
+        --color-text-2: var(--color-dark-glass-text-2);
+        --color-text-3: var(--color-dark-glass-text-2);
+        --color-warn: var(--color-dark-glass-warn);
+        --color-ok: var(--color-dark-glass-ok);
+        --color-stop: var(--color-dark-glass-stop);
+        --color-line: var(--color-dark-glass-line);
+        --color-fill: var(--color-dark-glass-fill);
+        --color-well: var(--color-dark-glass-well);
+        --error: var(--color-dark-glass-error);
+        --sign: var(--color-dark-glass-sign);
+        --dark-edge: var(--color-dark-glass-edge);
+        --solid: linear-gradient(
+          var(--color-dark-glass-top),
+          var(--color-dark-glass-bottom)
+        );
+        background: var(--solid) border-box;
+        box-shadow: none;
+        color: var(--color-text);
+        outline: none;
+      }
+      #dock.pillhost .psheet.glass {
+        border-radius: var(--radius-glass);
+      }
+      #dock.pillhost .light.light:is(.pill, .psheet).glass {
+        --color-text: var(--color-light-glass-text);
+        --color-text-2: var(--color-light-glass-text-2);
+        --color-text-3: var(--color-light-glass-text-2);
+        --color-primary: var(--color-light-glass-primary);
+        --color-on-light: var(--color-white);
+        --color-iris: var(--color-light-glass-iris);
+        --color-warn: var(--color-light-glass-warn);
+        --color-ok: var(--color-light-glass-ok);
+        --color-stop: var(--color-light-glass-stop);
+        --color-line: var(--color-light-glass-line);
+        --color-fill: var(--color-light-glass-fill);
+        --color-well: var(--color-light-glass-well);
+        --color-ring-rest: var(--color-light-glass-ring-rest);
+        --error: var(--color-light-glass-error);
+        --sign: var(--color-light-glass-sign);
+        --dark-edge: var(--color-light-glass-edge);
+        --solid: linear-gradient(
+          var(--color-light-glass-top),
+          var(--color-light-glass-bottom)
+        );
+      }
+      #dock.pillhost :is(.pill:not(.wk, .orb), .psheet).glass::before {
+        display: block;
+        padding: 2.5px;
+        box-shadow: inset 0 0 0 1px var(--dark-edge);
+        background: linear-gradient(
+          to bottom right,
+          var(--color-glass-lit),
+          var(--color-rim) 34%,
+          var(--color-rim-low) 50%,
+          var(--color-rim) 68%,
+          var(--color-rim-far)
+        );
+      }
+      #dock.pillhost
+        .pill.glass:not(.wk):has(input.t:is(:focus-visible, .kf))::before {
+        padding: 2.75px;
+        background: linear-gradient(
+          to bottom right,
+          var(--color-white),
+          var(--color-iris) 24%,
+          var(--color-iris) 78%,
+          var(--color-white)
+        );
+      }
+      #dock.pillhost :is(.pill:not(.wk, .orb), .psheet).glass::after {
+        display: none;
+      }
+      /* a failure: warm glass, and the rim stays as it is */
+      #dock.pillhost .pill.err.glass:not(.wk)::after {
+        display: block;
+        inset: calc(2.5px - var(--glass-band));
+        background: var(--error);
+        opacity: 1;
+      }
+      #dock.pillhost .pill:not(.wk) .bead:has(.ring) {
+        border-radius: var(--radius-capsule);
+        background: var(--sign);
+      }
+      #dock.pillhost .real.real.real.glass {
+        background: none;
+      }
+      #dock.pillhost .psheet .draft {
+        box-shadow: inset 0 0 0 1px var(--color-line);
+      }
+      .real .behind {
+        position: absolute;
+        inset: calc(-1 * var(--glass-band));
+        border-radius: inherit;
+        overflow: hidden;
+        pointer-events: none;
+        z-index: -3;
+      }
+      .behind > * {
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        mask-size: 100% 100%;
+      }
+      .behind .body {
+        backdrop-filter: blur(var(--soften, 0.4px)) brightness(var(--dim, 1))
+          saturate(1.12);
+      }
+      /* letters behind the words sink back */
+      .light .behind .body {
+        background: color-mix(
+          in srgb,
+          var(--color-light-glass-top) 40%,
+          transparent
+        );
+      }
+      .psheet .behind .body {
+        --soften: 2.4px;
+      }
       /* states: thinking shimmers inside, executing holds steady, errors tint and shake */
       .pill .shim {
         position: absolute;
@@ -1240,10 +1406,6 @@
         background: linear-gradient(var(--color-iris), var(--color-iris)) 1px
           50% / 2px 19px no-repeat;
       }
-      #dock.pillhost .pill.glass:has(input.t:is(:focus-visible, .kf))::before {
-        padding: calc(var(--glass-hair) + 2px);
-        background: var(--color-iris);
-      }
       #dock .pill .gearb:not(:hover, :focus-visible) {
         background: none;
         box-shadow: none;
@@ -1272,25 +1434,46 @@
         display: grid;
         place-items: center;
       }
-      /* at rest there are no words to protect, so the shell is clear all through */
+      /* at rest there are no words to protect, so the shell is clear all through,
+       with a thicker wall and light that gathers at the far side */
       #dock.pillhost .pill.orb.glass,
       .zoom .pill.orb.glass {
         background:
           radial-gradient(
-              circle at 26% 16%,
-              var(--color-glass-lit),
-              transparent 38%
-            )
-            border-box,
-          linear-gradient(var(--color-orb-top), var(--color-orb-top)) border-box,
-          linear-gradient(
-              135deg,
-              var(--color-iris-deep) -30%,
-              transparent 52%,
-              var(--color-glass-band-b) 90%
-            )
-            border-box;
+            circle at 27% 20%,
+            var(--color-orb-lamp),
+            transparent 30%
+          ),
+          radial-gradient(
+            circle at 76% 82%,
+            var(--color-orb-glow),
+            transparent 32%
+          ),
+          radial-gradient(
+            closest-side,
+            var(--color-orb-inner) 60%,
+            var(--color-orb-wall) 86%,
+            var(--color-orb-outer)
+          );
+        background-origin: border-box;
         box-shadow: none;
+      }
+      #dock.pillhost .pill.orb.glass::before,
+      .zoom .pill.orb.glass::before {
+        padding: 2.5px;
+        box-shadow: inset 0 0 0 1px var(--color-dark-glass-edge);
+        background: linear-gradient(
+          to bottom right,
+          var(--color-white) 12%,
+          var(--color-glass-lit-soft) 40%,
+          var(--color-rim) 52%,
+          var(--color-glass-lit-soft) 64%,
+          var(--color-orb-lamp) 88%
+        );
+      }
+      #dock.pillhost .pill.orb.glass::after,
+      .zoom .pill.orb.glass::after {
+        display: none;
       }
       .pill.orb > img {
         box-shadow: 0 1px 4px 0.5px var(--color-glass-drop);
@@ -6624,6 +6807,29 @@
           b.style.scale = "1.12";
         }
         if (o.squash) $(".pill").style.scale = o.squash;
+        if (o.real) $$("#dock .glass").forEach((el) => realGlass(el, o.real));
+      }
+      // Stands in for app/behind-page.js: what is behind, bent at the edge and
+      // clear in the middle. `dim` darkens dark glass as far as white words need.
+      function realGlass(el, { light, dim = 1 }) {
+        el.classList.add("real");
+        el.classList.toggle("light", !!light);
+        el.insertAdjacentHTML(
+          "afterbegin",
+          `<i class="behind" style="--dim:${dim}"><i class="bent"></i><i class="body"></i></i>`,
+        );
+        const [bent, body] = el.firstElementChild.children;
+        const step = (from, to, d) => {
+          const t = Math.max(0, Math.min(1, (d - from) / (to - from)));
+          return t * t * (3 - 2 * t);
+        };
+        SkyGlass.lens(bent, { behind: true, scale: -0.7 });
+        body.style.maskImage = SkyGlass.rim(
+          body.offsetWidth,
+          body.offsetHeight,
+          parseFloat(getComputedStyle(body).borderTopLeftRadius),
+          (d) => step(4, 12, d),
+        );
       }
       const pstack = (...p) => `<div class="pstack">${p.join("")}</div>`;
       /* a settings row that is its own switch: one action, one Tab stop */
@@ -9221,9 +9427,55 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
               "win",
             ],
             [
+              "real-open",
+              "Real glass, open",
+              "What is behind the open bar shows through it, clear, and bends at the edge. Over dark or strong colours the glass is dark, with white words. With an app to leave alone in front, in a game or in full screen it is the solid bar of the other pictures.",
+              () => {
+                pillScene(pill("idle"), {
+                  ...NIGHT,
+                  bg: "busy",
+                  real: { dim: 0.62 },
+                });
+                $(".pill .t").classList.add("kf");
+              },
+              "win",
+            ],
+            [
+              "real-answer",
+              "Real glass, an answer on a white page",
+              "Over a bright page the glass is light, with dark words. The card softens what is behind it a little, because its words lie on whole lines of text.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("idle", "Ask a follow-up"),
+                    psheet(
+                      "Your door",
+                      '<p>The door turns see-through, but players still <b>bump into it</b>. Add this line under the first Transparency:</p><div class="draft">door.CanCollide = false</div><p>Then set it back to true after the wait, or the door stays open.</p><p class="cap">Based on one picture of your screen, sent to Claude.</p>',
+                    ),
+                  ),
+                  { ...DAY, real: { light: true } },
+                ),
+              "win",
+            ],
+            [
+              "real-dark",
+              "Real glass on a dark desktop",
+              "Over dark windows the glass is dark and hardly changes what is behind it. The rim shows its shape.",
+              () =>
+                pillScene(
+                  pill("exec", "Opening Chrome", {
+                    step: "2 of 4",
+                    quick: true,
+                    w: 320,
+                  }),
+                  { ...NIGHT, real: {} },
+                ),
+              "win",
+            ],
+            [
               "orb-solid",
               "Solid surface",
-              "Windows transparency effects off, or high contrast: no band, rim or light. One plain outline.",
+              "Windows transparency effects off: the bar and its card stay solid, the same look they have whenever Aether may not look behind them. With high contrast they are black with a plain white outline.",
               () =>
                 pillScene(
                   pstack(

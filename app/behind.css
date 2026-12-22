@@ -1,0 +1,303 @@
+/*
+ * Liquid glass for the open bar on Windows (DESIGN.md, Liquid glass). The canvas
+ * of app/behind-page.js draws the glass itself: the bend, the rim light and the
+ * dark edge. This file gives the words their colours on it and draws the solid
+ * look with the same rim. Solid is the default: a piece of glass is only clear
+ * while behind-page.js has put data-live on it. Load it after glass.css and
+ * bar.css.
+ *
+ *   .glass-look [data-tone="light"] [data-turning]   the window
+ *   [data-lens="bar" | "card" | "orb"] [data-live]   a piece of glass in it
+ */
+.glass-look {
+  /* On dark glass. The same names as tokens.css, so every control follows. */
+  --color-text-2: var(--color-dark-glass-text-2);
+  --color-text-3: var(--color-dark-glass-text-2);
+  --color-iris-soft: var(--color-dark-glass-iris-soft);
+  --color-ok: var(--color-dark-glass-ok);
+  --color-warn: var(--color-dark-glass-warn);
+  --color-stop: var(--color-dark-glass-stop);
+  --color-line: var(--color-dark-glass-line);
+  --color-fill: var(--color-dark-glass-fill);
+  --color-fill-hover: var(--color-dark-glass-fill-hover);
+  --color-well: var(--color-dark-glass-well);
+  --radius-sheet: var(--radius-glass);
+  --radius-pill: var(--radius-capsule);
+  --error: var(--color-dark-glass-error);
+  --behind-sign: var(--color-dark-glass-sign);
+  --solid: linear-gradient(
+    var(--color-dark-glass-top),
+    var(--color-dark-glass-bottom)
+  );
+  --dark-edge: var(--color-dark-glass-edge);
+}
+.glass-look[data-tone="light"] {
+  color-scheme: light;
+  --color-text: var(--color-light-glass-text);
+  --color-text-2: var(--color-light-glass-text-2);
+  --color-text-3: var(--color-light-glass-text-2);
+  --color-primary: var(--color-light-glass-primary);
+  --color-on-light: var(--color-white);
+  --color-iris: var(--color-light-glass-iris);
+  --color-iris-soft: var(--color-light-glass-iris-soft);
+  --color-ok: var(--color-light-glass-ok);
+  --color-warn: var(--color-light-glass-warn);
+  --color-stop: var(--color-light-glass-stop);
+  --color-line: var(--color-light-glass-line);
+  --color-fill: var(--color-light-glass-fill);
+  --color-fill-hover: var(--color-light-glass-fill-hover);
+  --color-well: var(--color-light-glass-well);
+  --color-ring-rest: var(--color-light-glass-ring-rest);
+  --error: var(--color-light-glass-error);
+  --behind-sign: var(--color-light-glass-sign);
+  --solid: linear-gradient(
+    var(--color-light-glass-top),
+    var(--color-light-glass-bottom)
+  );
+  --dark-edge: var(--color-light-glass-edge);
+}
+/* While the glass turns, every word is pure white or pure black. */
+.glass-look[data-turning] {
+  --color-text: var(--color-white);
+  --color-text-2: var(--color-text);
+  --color-text-3: var(--color-text);
+  --color-iris: var(--color-text);
+  --color-iris-soft: transparent;
+  --color-ok: var(--color-text);
+  --color-warn: var(--color-text);
+  --color-stop: var(--color-text);
+  --color-fill: transparent;
+  --color-fill-hover: transparent;
+  --error: transparent;
+}
+.glass-look[data-turning][data-tone="light"] {
+  --color-text: var(--color-black);
+}
+/* The words change in the frame in which the glass passes half way. The bar
+   itself keeps its own change of width. */
+.glass-look[data-turning] [data-lens] * {
+  transition: none !important;
+}
+
+/* It fills the window, wherever the bar is in it. */
+.glass-picture {
+  pointer-events: none;
+  position: fixed;
+  inset: 0 auto auto 0;
+}
+/* The smoked glass of glass.css steps aside: its band is only room now. */
+.glass-look [data-lens] {
+  background: var(--solid) border-box;
+  box-shadow: none;
+  color: var(--color-text);
+  outline: none;
+}
+.glass-look [data-lens]::after {
+  display: none;
+}
+.glass-look [data-live],
+.glass-look [data-waits] {
+  background: none;
+}
+/* Just opened: which colours the words need isn't known yet. Not `visibility`,
+   which would take the keyboard from the field. */
+.glass-look [data-waits] > :not(#bead) {
+  opacity: 0 !important;
+}
+
+/* The solid rim: the light and the edge of the shader, drawn by CSS. The dark
+   edge is a shadow, which lies over the light, so nothing can open it. */
+.glass-look [data-lens]::before {
+  background: linear-gradient(
+    to bottom right,
+    var(--color-glass-lit),
+    var(--color-rim) 34%,
+    var(--color-rim-low) 50%,
+    var(--color-rim) 68%,
+    var(--color-rim-far)
+  );
+  box-shadow: inset 0 0 0 1px var(--dark-edge);
+  display: block;
+  padding: 2.5px;
+}
+/* On clear glass the canvas has the rim. The pointer adds a patch of light. */
+.glass-look [data-live]::before {
+  background: radial-gradient(
+    90px 60px at var(--lg-x, 18%) var(--lg-y, 0%),
+    var(--color-white),
+    transparent 72%
+  );
+  opacity: 0;
+  transition: opacity var(--motion-quick);
+}
+.glass-look [data-live]:is([data-lit], :hover)::before {
+  opacity: 1;
+}
+/* Typing: the rim itself turns violet. The light stays at both corners. */
+.glass-look [data-lens="bar"]:has(#prompt:focus-visible)::before {
+  background: linear-gradient(
+    to bottom right,
+    var(--color-white),
+    var(--color-iris) 24%,
+    var(--color-iris) 78%,
+    var(--color-white)
+  );
+  opacity: 1;
+  padding: 2.75px;
+}
+/* A failure: warm glass. Darker on dark, lighter on light, so words gain. */
+.glass-look [data-lens][data-state="error"]::after {
+  background: var(--error);
+  border-radius: inherit;
+  display: block;
+  inset: calc(2.5px - var(--band)); /* the rim stays as it is */
+  opacity: 1;
+  z-index: -1;
+}
+
+/* A press: what is in the bar grows and springs back (glass-boot.js). The
+   outline holds still, because the window ends there and would cut it off. */
+.glass-look #command[data-pressed] {
+  clip-path: inset(calc(50% - 50% / var(--press)) round var(--radius-capsule));
+  transform: scale(var(--press));
+}
+.glass-look #command[data-pressed]::before {
+  transform: scale(calc(1 / var(--press)));
+}
+
+/* Code: a well with a thin outline, so its box shows on a white page too. */
+.glass-look :is(pre, .code) {
+  background: var(--color-well);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+}
+/* Violet is too close to the glass for small words. The line under them has it. */
+.glass-look .reply a {
+  color: var(--color-text);
+  text-decoration: underline 2px var(--color-iris);
+  text-underline-offset: 3px;
+}
+/* The one solid button of the bar, the microphone or Stop, on any glass. */
+.glass-look [data-lens="bar"] .rnd:is(.mic, .stop) {
+  box-shadow: 0 0 0 1px var(--behind-sign);
+}
+/* The ring round the bead lies in the clear edge, so it gets its own ground. */
+.glass-look .bead:has(.ring) {
+  background: var(--behind-sign);
+  border-radius: 50%;
+}
+
+/* At rest there is no picture, so nothing bends: a clear shell with a thick
+   wall, the same rim, and light that gathers at the far side. */
+.glass-look [data-lens="orb"] {
+  background:
+    radial-gradient(circle at 27% 20%, var(--color-orb-lamp), transparent 30%),
+    radial-gradient(circle at 76% 82%, var(--color-orb-glow), transparent 32%),
+    radial-gradient(
+      closest-side,
+      var(--color-orb-inner) 60%,
+      var(--color-orb-wall) 86%,
+      var(--color-orb-outer)
+    );
+  background-origin: border-box;
+}
+.glass-look [data-lens="orb"]::before {
+  background: linear-gradient(
+    to bottom right,
+    var(--color-white) 12%,
+    var(--color-glass-lit-soft) 40%,
+    var(--color-rim) 52%,
+    var(--color-glass-lit-soft) 64%,
+    var(--color-orb-lamp) 88%
+  );
+  /* A round mask: on a circle this small the one above shows flat sides. */
+  mask: radial-gradient(
+    closest-side,
+    transparent calc(100% - var(--rim, 2.5px)),
+    var(--color-black) calc(100% - var(--rim, 2.5px) + 0.5px)
+  );
+  padding: 0;
+}
+.glass-look [data-lens="orb"]:is(:hover, [data-lit])::before {
+  background: var(--color-white);
+}
+/* The ring is the outline: the window ends 3 outside the glass. */
+.glass-look [data-lens="orb"]:has(:focus-visible)::before {
+  --rim: 3.5px;
+  background: var(--color-iris);
+  box-shadow: inset 0 0 0 1.5px var(--color-light-glass-iris);
+}
+.glass-look [data-lens="orb"] :focus-visible {
+  outline: none !important;
+}
+
+/* Glass steps back. behind-page.js draws nothing in these three. */
+@media (prefers-contrast: more), (forced-colors: active) {
+  .glass-look,
+  .glass-look[data-tone="light"] {
+    color-scheme: dark;
+    --color-text: var(--color-white);
+    --color-text-2: var(--color-white);
+    --color-text-3: var(--color-white);
+    --color-primary: var(--color-white);
+    --color-on-light: var(--color-black);
+    --color-iris: var(--color-white);
+    --color-ok: var(--color-white);
+    --color-warn: var(--color-white);
+    --color-stop: var(--color-white);
+    --color-line: var(--color-white);
+    --color-fill: var(--color-black);
+    --color-fill-hover: var(--color-off);
+    --color-well: var(--color-black);
+    --solid: var(--color-black); /* forced colors drop a gradient */
+  }
+  .glass-look [data-lens]::before,
+  .glass-look [data-lens="orb"]::before {
+    background: var(--color-white);
+    box-shadow: none;
+    padding: 2px;
+  }
+  .glass-look [data-lens="bar"]:has(#prompt:focus-visible)::before {
+    background: var(--color-white);
+    padding: 4px;
+  }
+  .glass-look [data-lens="orb"] {
+    background: var(--solid);
+  }
+  .glass-look .btn:not(.pri),
+  .glass-look [data-lens="card"] .rnd {
+    box-shadow: inset 0 0 0 1px var(--color-white);
+  }
+}
+/* Windows contrast themes: the person's own colours. */
+@media (forced-colors: active) {
+  .glass-look [data-lens] {
+    border-color: Canvas;
+  }
+  .glass-look :is(pre, .code) {
+    outline: 1px solid CanvasText;
+    outline-offset: -1px;
+  }
+  .glass-look [data-lens]::before {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+  .glass-look [data-lens]:has(:focus-visible)::before {
+    background: Highlight;
+  }
+  .glass-look .rnd:is(.mic, .stop),
+  .glass-look .btn.pri {
+    background: ButtonText;
+    color: ButtonFace;
+    forced-color-adjust: none;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .glass-look [data-lens="orb"] {
+    background: var(--solid) border-box;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .glass-look [data-live]::before {
+    transition: none;
+  }
+}

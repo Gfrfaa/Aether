@@ -12,6 +12,7 @@ const {
 const { normalizeShortcut } = require("./commands");
 const { windowReads } = require("./front-window");
 const { systemKeys } = require("./shortcuts");
+const { createStrip } = require("./strip");
 const mac = process.platform === "darwin";
 const unavailable = "That isn’t available on this computer yet.";
 // What each system key from Aether's own commands becomes. Windows has
@@ -164,9 +165,9 @@ function windows() {
           "int32_t __stdcall SHQueryUserNotificationState(_Out_ int32_t *)",
         );
       const state = [0];
-      return notificationState(state) === 0 ? state[0] : 0;
+      return notificationState(state) === 0 ? state[0] : null;
     } catch {
-      return 0;
+      return null;
     }
   }
   const fullScreen = () => shellState() === 3; // QUNS_RUNNING_D3D_FULL_SCREEN
@@ -174,8 +175,10 @@ function windows() {
   // “Busy” (2) alone isn't enough: a see-through window on top of everything,
   // such as a crosshair, makes Windows say it all day (L11).
   const screenBusy = () => [2, 3, 4].includes(shellState());
+  // Null when Windows can't say.
   const fullScreenApp = () => {
     const state = shellState();
+    if (state === null) return null;
     return state === 3 || state === 4 || (state === 2 && coversDisplay());
   };
   // The Shell tells a registered window when a full-screen app opens and when
@@ -269,14 +272,23 @@ function windows() {
     );
     return kind && { box, rich: !!kind[1] };
   }
-  // The taskbar has the keyboard for a moment while it moves between apps.
-  function passing(window) {
+  // Physical coordinates in the virtual desktop, including negative origins.
+  function boundsOf(window) {
+    const box = Buffer.alloc(16);
+    if (!rect(window, box)) return null;
+    const [x, y, right, bottom] = [0, 4, 8, 12].map((at) =>
+      box.readInt32LE(at),
+    );
+    return { x, y, width: right - x, height: bottom - y };
+  }
+  function classNamed(window, pattern) {
     const name = Buffer.alloc(64);
     const length = classOf(window, name, 32);
-    return /^Shell_(?:Secondary)?TrayWnd$/.test(
-      name.toString("utf16le", 0, length * 2),
-    );
+    return pattern.test(name.toString("utf16le", 0, length * 2));
   }
+  // The taskbar has the keyboard for a moment while it moves between apps.
+  const passing = (window) =>
+    classNamed(window, /^Shell_(?:Secondary)?TrayWnd$/);
   return {
     active,
     fullScreen,
@@ -311,26 +323,17 @@ function windows() {
       const style = Number(styleOf(window, -20));
       setStyle(window, -20, on ? style & ~0x08000000 : style | 0x08000000);
     },
-    // Physical coordinates in the virtual desktop, including negative origins.
-    foregroundBounds() {
-      const window = active();
-      const box = Buffer.alloc(16);
-      if (
-        !window ||
-        passing(window) ||
-        !rect(window, box) ||
-        active() !== window
-      )
-        return null;
-      const x = box.readInt32LE(0),
-        y = box.readInt32LE(4);
-      return {
-        x,
-        y,
-        width: box.readInt32LE(8) - x,
-        height: box.readInt32LE(12) - y,
-      };
+    foregroundBounds(window = active()) {
+      const bounds = window && !passing(window) ? boundsOf(window) : null;
+      return active() === window ? bounds : null;
     },
+    // Where one of Aether's own windows is. Electron's own answer can be two
+    // pixels wider than the window when the scale isn't whole.
+    windowBounds: (handle) => boundsOf(ffi.decode(handle, "void *")),
+    // Only the desktop is in front. Its window is as large as the display.
+    bareDesktop: (window) => classNamed(window, /^(?:Progman|WorkerW)$/),
+    // Reads what is behind the open bar (app/behind.js).
+    strip: () => createStrip(ffi),
     focus,
     passing,
     // Minimise, maximise or restore the window that has the keyboard. The

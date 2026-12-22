@@ -1,6 +1,6 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { keepFront } = require("../app/controls/front");
+const { frontApp, keepFront } = require("../app/controls/front");
 
 // A Mac with one app in front at a time. `later` runs while Aether waits.
 function desk(front, later = () => {}) {
@@ -56,4 +56,24 @@ test("it never takes the keyboard from another app, or after Stop", async () => 
   unknown.front = 1;
   await unknown.keeper.restore(signal);
   assert.deepEqual(unknown.raised, []);
+});
+
+test("on Windows it names the program of the window it is given", (t) => {
+  const koffi = require.resolve("koffi");
+  const real = require.cache[koffi];
+  t.after(() => (require.cache[koffi] = real));
+  // Window 1 is in front. Its program is one Windows doesn't name.
+  const calls = {
+    GetForegroundWindow: () => 1,
+    GetWindowThreadProcessId: (window, pid) => (pid[0] = window * 10),
+    OpenProcess: (access, inherit, pid) => pid === 20 && 7,
+    QueryFullProcessImageNameW: (process, flags, out, size) =>
+      (size[0] = out.write("C:\\Apps\\Notes.exe", "utf16le") / 2),
+    CloseHandle: () => 1,
+  };
+  const func = (signature) => calls[/(\w+)\(/.exec(signature)[1]];
+  require.cache[koffi] = { loaded: true, exports: { load: () => ({ func }) } };
+  assert.equal(frontApp("win32"), null);
+  const app = { id: "Notes.exe", name: "Notes", pid: 20 };
+  assert.deepEqual(frontApp("win32", 2), app);
 });
