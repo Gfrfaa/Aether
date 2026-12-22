@@ -292,10 +292,13 @@ function createStoredData({
       return refuse("unknown", "Unknown.");
     if (name === "journal") return refuse("together");
     if (busy()) return refuse("busy");
-    if (!store.get(name, id)) return refuse("missing");
+    const record = store.get(name, id);
+    if (!record) return refuse("missing");
     const yes = await ask({
       title: tr("Delete this entry from {name}?", { name: label(name) }),
-      details: tr("It’s deleted from this PC. This can’t be undone."),
+      details:
+        (name === "notes" ? "“" + record.note + "” " : "") +
+        tr("It’s deleted from this PC. This can’t be undone."),
       yes: tr("Delete"),
       no: tr("Keep it"),
     });

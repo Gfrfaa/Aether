@@ -656,6 +656,32 @@ test("a plan whose every step Aether confirmed ends with Claude's answer, in one
   assert.equal(quiet.log.requests.length, 2);
 });
 
+test("Claude's own words never pause a task, also after its steps", async () => {
+  for (const decision of [
+    { action: "done", verified: true },
+    { action: "ask" },
+  ]) {
+    const done = [];
+    const step = { action: "wait", effect: "none" };
+    const setups = (answer) =>
+      setup({
+        imageVerified: true,
+        replies: [{ answer, steps: [step] }],
+        act: async () => "Paused · Aether’s own words",
+        judge: () => decision,
+        done: (...args) => done.push(args),
+      });
+    await setups("Paused · Spotify is on hold now").client.ask("Pause it");
+    assert.deepEqual(done, [
+      ["Paused · Spotify is on hold now", { answer: true }],
+    ]);
+    if (decision.action !== "ask") continue;
+    // What Aether itself says of the step still counts as its own.
+    await setups("").client.ask("Pause it");
+    assert.deepEqual(done[1], ["Paused · Aether’s own words"]);
+  }
+});
+
 test("every screenshot sent to Claude is counted, exactly, and none when blind", async () => {
   let shots = 0;
   const { client, log } = setup({

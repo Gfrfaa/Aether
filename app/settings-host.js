@@ -136,6 +136,11 @@ class SettingsWindow {
   get active() {
     return !!this.window && !this.window.isDestroyed();
   }
+  guard(on) {
+    if (this.guarded === on) return;
+    this.guarded = on;
+    if (this.active) this.window.setContentProtection(on);
+  }
   // Only the window's own top frame, never a frame inside it or another
   // window.
   owns(event) {
@@ -204,6 +209,7 @@ class SettingsWindow {
         webviewTag: false,
       },
     }));
+    if (this.guarded) win.setContentProtection(true);
     win.removeMenu?.();
     const { webContents } = win;
     webContents.setWindowOpenHandler(() => ({ action: "deny" }));

@@ -824,12 +824,13 @@ function roundText(input, mode, role = "doer") {
   // A watch may come without a question.
   if (role === "reader" && !String(objective ?? "").trim())
     objective = "What happened?";
-  if (typeof objective !== "string" || !objective.trim())
+  const bare = role === "researcher" && objective === undefined;
+  if (!bare && (typeof objective !== "string" || !objective.trim()))
     throw new ProviderError(
       errors.badRequest,
       "There was nothing to ask Claude. Nothing was sent.",
     );
-  const data = { request: clip(objective, limits.objective) };
+  const data = bare ? {} : { request: clip(objective, limits.objective) };
   if (typeof preferences === "string" && preferences.trim())
     data.preferences = clip(preferences.trim(), limits.preferences);
   // The planner gets the person's words only: no history, controls or

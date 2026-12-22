@@ -635,6 +635,7 @@ function stateChanged() {
       const active = busy || executing !== undefined || reviewing();
       working?.update(state, active, stripWords);
       chat.guard(active || voice);
+      settingsWindow.guard(active || voice);
       orb?.settle();
     } catch {
       perf.record("ui.state.failed", 1);
@@ -2903,6 +2904,8 @@ handle("testAccess", async () => {
     if (image.isEmpty()) throw Error("Aether couldn’t see the screen.");
   } finally {
     if (!busy && !voice) ui("release");
+    // Settings may be in pictures again.
+    stateChanged();
   }
   const state = permissionState();
   if (config.voice !== false && !hearsDirectly() && !linux)
@@ -3906,8 +3909,23 @@ function media(kind, arg) {
   const asked = epoch;
   const current = () => {
     if (held !== aim || asked !== epoch) throw Error("Cancelled");
+    // Settings can show a private note (MEMORY-7).
+    const win = settingsWindow.window;
+    if (
+      process.platform === "win32" &&
+      settingsWindow.active &&
+      win.isVisible() &&
+      !win.isMinimized() &&
+      !leftOut(win)
+    )
+      throw Error(
+        tr(
+          "Aether couldn’t keep Settings out of the picture, so it took none. Close Settings and ask again.",
+        ),
+      );
   };
   const take = async () => {
+    settingsWindow.guard(true);
     current();
     if (held) keepOut("capture");
     const result = await takeMedia(kind, arg);
@@ -7023,6 +7041,8 @@ function useFromChat(work) {
     // Its chat was deleted: nothing may carry on with its text.
     if (!forget || !task) return;
     task.chat = undefined;
+    // Nor may the bar's words join it (SORT-2).
+    tasks.finished = tasks.finished.filter((each) => each !== task);
     if (task === tasks.current) {
       request = "";
       endPause();
@@ -7625,7 +7645,8 @@ async function run(
         arm();
         status(tr("Looking at your screen"));
       }
-      if (await guard.point(input)) {
+      if (target && (await guard.point(input))) {
+        if (work) work.local = true;
         if (token === epoch) finish(tr("Marked"));
         return;
       }

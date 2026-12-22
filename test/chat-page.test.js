@@ -149,6 +149,25 @@ test("a key is asked about; the answer waits a moment, and typing takes it back"
   assert.doesNotMatch(said(page), /looks like a key/);
 });
 
+test("text that comes into the box by itself takes the question about a key back", async () => {
+  for (const [name, data] of [
+    ["words", "and sk-another"],
+    ["draft", { text: "and sk-another", pastes: [], pasted: false }],
+  ]) {
+    const page = ready((act) =>
+      act === "send" ? { ok: false, reason: "key", key: "sk-made" } : undefined,
+    );
+    page.type("My key is sk-made-up");
+    await page.key("Enter");
+    assert.match(said(page), /Send anyway/);
+    page.emit(name, data);
+    assert.doesNotMatch(said(page), /Send anyway/, name);
+    await page.key("Enter");
+    assert.equal(sends(page).at(-1)[2], undefined);
+    assert.match(sends(page).at(-1)[1].text, /sk-another/);
+  }
+});
+
 test("what can't be sent stays in the box with the reason", async () => {
   for (const [reason, words] of [
     ["full", /You have 300 chats/],

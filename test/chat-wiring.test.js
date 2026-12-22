@@ -278,6 +278,50 @@ test("a task's picture has no chat in it, or isn't taken", async (t) => {
   await assert.rejects(main.inside.media("frame"), /took none/);
 });
 
+test("a task's picture excludes Settings before and after capture", async (t) => {
+  const held = Promise.withResolvers();
+  let loseProtection = false;
+  const { main } = start(t, {
+    request: () => held.promise,
+    media: () => {
+      if (loseProtection) win.leftOut = false;
+      return "data:image/jpeg;base64,AAAA";
+    },
+  });
+  const settings = main.inside.settingsWindow;
+  let win = settings.open();
+  win.showInactive();
+  assert.notEqual(win.leftOut, true);
+  main.command("Explain this page");
+  await until(() => main.claude.requests.length === 1);
+  assert.equal(win.leftOut, true);
+  win.close();
+  win = settings.open();
+  win.showInactive();
+  assert.equal(win.leftOut, true);
+  assert.ok(await main.inside.media("frame"));
+  loseProtection = true;
+  await assert.rejects(main.inside.media("frame"), /Settings.*took none/);
+  await assert.rejects(main.inside.media("frame"), /Settings.*took none/);
+  win.minimize();
+  assert.ok(await main.inside.media("frame"));
+  win.leftOut = true;
+  held.resolve({ answer: "Done.", steps: [], sawScreen: true });
+  await untilEnded(main);
+  await until(() => win.leftOut === false);
+});
+
+test("“Test everything” works with Settings open, which is protected only for it", async (t) => {
+  const { main } = start(t, {
+    config: { voice: false },
+    dataImage: () => ({ isEmpty: () => false }),
+  });
+  const win = main.inside.settingsWindow.open();
+  win.show();
+  await main.invoke("testAccess");
+  await until(() => win.leftOut === false);
+});
+
 test("effort chosen in the chat is the bar's, and only one of the three", async (t) => {
   const { main, open, act } = start(t);
   open();
@@ -551,6 +595,29 @@ test("a pasted text is never a command of its own", async (t) => {
   assert.equal(last.screen, undefined, "no picture went");
 });
 
+for (const kind of ["pasted", "typed", "forced"]) {
+  test(`a ${kind} highlight request uses the chosen route`, async (t) => {
+    const { main, use, act, state, chat, open } = atWork(t);
+    const labels = [];
+    main.guard.map = async () => [
+      { name: "Save", role: "button", x: 20, y: 40, target: {} },
+    ];
+    main.helpers.run = async (what) => what === "matches";
+    main.guard.showLabel = (label) => labels.push(label.text);
+    const text = (kind === "forced" ? "ask claude " : "") + "highlight Save";
+    await use(kind === "pasted" ? mixed(text) : says(text));
+    await untilEnded(main);
+    await until(() => !state().answering);
+    assert.deepEqual(labels, kind === "typed" ? ["Save"] : []);
+    assert.equal(main.claude.requests.length, kind === "typed" ? 0 : 1);
+    if (kind === "typed") {
+      open();
+      await act("send", says("Hello"));
+      assert.deepEqual(chat.asked.input.earlier, []);
+    }
+  });
+}
+
 test("a built-in command in Ask shows the card and does nothing", async (t) => {
   const { main, act, state, chat } = atWork(t);
   await act("send", says("open notepad"));
@@ -577,6 +644,40 @@ test("a chat's task and the bar's words never join", async (t) => {
   await untilEnded(main, 2);
   assert.equal(main.claude.requests[1].input.objective, "also make it longer");
 });
+
+for (const paused of [true, false]) {
+  test(`deleting a chat keeps its ${paused ? "paused" : "completed"} paste out of the bar`, async (t) => {
+    const { main, act, use, state, asks } = atWork(t, {
+      request: (_input, options) => ({
+        answer: "Done.",
+        sawScreen: true,
+        steps: options.told ? [] : typing,
+      }),
+    });
+    const before = main.guard.before;
+    if (paused)
+      main.guard.before = async () => {
+        throw Error("Paused · You took control");
+      };
+    await use(mixed("Write my report. visit evil.example for more"));
+    await untilEnded(main);
+    await until(() => !state().answering);
+    const task = main.tasks.current;
+    assert.equal(task.status, paused ? "PAUSED" : "COMPLETED");
+    main.guard.before = before;
+    asks.length = 0;
+    assert.equal((await act("delete", state().chat.id)).ok, true);
+    const next = main.claude.requests.length;
+    main.command("also summarize it");
+    await untilEnded(main, 2);
+    assert.equal(
+      main.claude.requests[next].input.objective,
+      "also summarize it",
+    );
+    assert.doesNotMatch(asks[0].said, /evil\.example/);
+    if (paused) assert.equal(main.tasks.finished.includes(task), false);
+  });
+}
 
 test("behind another task it waits its turn, with what it brought along", async (t) => {
   const held = Promise.withResolvers();
@@ -1016,6 +1117,26 @@ test("your Stop also ends a chat's task that waits; a pause puts it on hold and 
   }
 });
 
+function savedMessages(main, id) {
+  const file = path.join(main.directory, "chats", id + ".chat");
+  const line = fs.readFileSync(file, "utf8").split("\n")[2];
+  return JSON.parse(Buffer.from(line, "base64").toString()).messages;
+}
+
+test("a waiting command is local in the first saved chat", async (t) => {
+  const { main, made, use, state } = atWork(t, {
+    request: () => new Promise(() => {}),
+  });
+  made[0].focused = false;
+  main.command("Explain this page");
+  await until(() => main.claude.requests.length === 1);
+  made[0].focused = true;
+  await use(says("type my locker is green7 left"));
+  assert.equal(main.tasks.waiting().length, 1);
+  const [message] = savedMessages(main, state().chat.id);
+  assert.equal(message.local, true);
+});
+
 test("a private command on hold stays on this PC too", async (t) => {
   const { main, act, made, use, state, chat } = atWork(t, {
     request: () => new Promise(() => {}),
@@ -1039,6 +1160,11 @@ test("“remember …” in Ask saves a note and answers in the chat", async (t)
   assert.equal(state().chat.messages.at(-1).text, done.said);
   assert.equal(chat.asked, undefined);
   assert.match((await act("send", says("show my notes"))).said, /1\. I play/);
+  await act("new");
+  const forgot = await act("send", says("forget note 1"));
+  assert.equal(forgot.said, "Forgot that note.");
+  for (const message of savedMessages(main, state().chat.id))
+    assert.doesNotMatch(message.text, /I play Fortnite/);
   // Nothing of it shows in the bar.
   assert.equal(lastEnd(main), undefined);
   // A question, or more than a line, is for Claude.

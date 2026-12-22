@@ -647,7 +647,7 @@ class ClaudeClient {
           typeof answer === "string" &&
           answer.trim()
         ) {
-          this.done(answer.trim());
+          this.done(answer.trim(), { answer: true });
           return;
         }
         switch (decision.action) {
@@ -656,11 +656,12 @@ class ClaudeClient {
           // understands. main.js's finish() shows the "Did that work?"
           // notice instead of these words.
           case "ask":
-            this.done(
-              (typeof answer === "string" && answer.trim()) ||
-                (typeof result === "string" && result.trim()) ||
-                "Done",
-            );
+            if (typeof answer === "string" && answer.trim())
+              this.done(answer.trim(), { answer: true });
+            else
+              this.done(
+                (typeof result === "string" && result.trim()) || "Done",
+              );
             return;
           case "stop":
             this.done(this.tr("Stopped."));

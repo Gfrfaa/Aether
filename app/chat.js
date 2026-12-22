@@ -892,6 +892,7 @@ function restore(from) {
   pastes = [...from.pastes.map((text) => ({ text })), ...pastes];
   pasted ||= from.pasted;
   if (from.mixed) mix();
+  edited();
   drawPastes();
 }
 let sending = false;
@@ -1032,7 +1033,7 @@ sky.on((name, data) => {
       mix();
       box.value = [box.value, data].filter(Boolean).join("\n\n");
     }
-    measure();
+    edited();
     box.focus();
   } else if (name === "state") {
     const wrote = view?.answering;

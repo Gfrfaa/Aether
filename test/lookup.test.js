@@ -119,6 +119,15 @@ test("a question that looks private is spotted; ordinary ones aren't", () => {
     assert.equal(looksPrivate(text), false, text);
 });
 
+test("search refuses letter-only Hugging Face and GitHub tokens", async () => {
+  for (const prefix of ["hf_", "github_pat_"]) {
+    const { claude, calls } = provider();
+    const lookup = "Why does " + prefix + "a".repeat(34) + " fail?";
+    await assert.rejects(ask(claude, { lookup }), { code: errors.badRequest });
+    assert.equal(calls.length, 0);
+  }
+});
+
 test("the researcher's process gets WebSearch and nothing else; every other role still gets no tools", () => {
   const args = claudeArgs({
     role: "researcher",
@@ -254,6 +263,13 @@ test("the researcher gets the request, the question and the preferences, nothing
     question: "Best characters in Game X?",
   });
   assert.doesNotMatch(text, /SECRET|QUJD/);
+});
+
+test("a research question alone is never attributed to the person", () => {
+  const lookup = "What size is a game icon?";
+  const text = roundText({ lookup }, "text", "researcher");
+  assert.deepEqual(JSON.parse(text.split("\n")[1]), { question: lookup });
+  assert.throws(() => roundText({ lookup }, "text"), /nothing to ask/);
 });
 
 test("a researcher's reply is an answer and up to three plain names; anything else refuses it whole", () => {

@@ -112,6 +112,31 @@ test("a secret-shaped note is refused and nothing is kept", async (t) => {
   assert.equal(store.list("notes").length, 0);
 });
 
+test("adding or editing a note refuses the chat's key shapes without repeating them", async (t) => {
+  const { notes, store } = setup(t);
+  await notes.call("add", undefined, "Keep emails short");
+  const [original] = store.list("notes");
+  for (const secret of [
+    "github_pat_" + "a".repeat(24),
+    "AIza" + "b".repeat(35),
+    "hf_" + "c".repeat(34),
+    "npm_" + "d".repeat(20),
+    "password: hunter22",
+  ]) {
+    for (const act of ["add", "edit"]) {
+      const result = await notes.call(
+        act,
+        act === "edit" ? original.id : undefined,
+        secret,
+      );
+      assert.equal(result.ok, false);
+      assert.equal(result.reason, "secret-shaped");
+      assert.ok(!result.text.includes(secret));
+    }
+  }
+  assert.deepEqual(store.list("notes"), [original]);
+});
+
 test("an oversize or multi-line note is refused whole, never cut", async (t) => {
   const { notes, store, said } = setup(t);
   await notes.words({ act: "add", note: "x".repeat(201) });
@@ -203,7 +228,8 @@ test("forget asks in the approval window first; Keep it keeps the note", async (
   await gone.notes.words({ act: "add", note: "I use metric units" });
   await gone.notes.words({ act: "add", note: "Keep emails short" });
   await gone.notes.words(noteCommand("forget note 1"));
-  assert.equal(gone.said.at(-1), "Forgot: “I use metric units”");
+  assert.match(gone.asked[0].details, /“I use metric units”/);
+  assert.equal(gone.said.at(-1), "Forgot that note.");
   assert.deepEqual(
     gone.store.list("notes").map((n) => n.note),
     ["Keep emails short"],
