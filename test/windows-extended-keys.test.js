@@ -5,6 +5,8 @@ const assert = require("node:assert/strict");
 // in its own process, so the platform override stays here.
 Object.defineProperty(process, "platform", { value: "win32" });
 const sent = [];
+const down = new Set();
+let keyReads = 0;
 const user32 = {
   func: (signature) =>
     signature.includes("SendInput")
@@ -12,7 +14,9 @@ const user32 = {
           sent.push(Buffer.from(input));
           return count;
         }
-      : () => 1,
+      : signature.includes("GetAsyncKeyState")
+        ? (key) => (keyReads++, down.has(key) ? -32768 : 0)
+        : () => 1,
 };
 const koffi = require.resolve("koffi");
 require.cache[koffi] = {
@@ -76,4 +80,25 @@ test("Windows marks navigation keys as extended so Shift survives Num Lock", () 
   driver.type("!%&'(");
   for (const { vk, flags } of events())
     assert.ok(vk === 0 && (flags === 4 || flags === 6));
+});
+
+test("what the person pressed is counted from one look at the keyboard", () => {
+  const { Guard } = require("../app/controls/guard");
+  const guard = new Guard({
+    access: { close() {} },
+    strokes: driver.strokes,
+    jumps: driver.jumps,
+  });
+  const before = guard.hands();
+  // Alt and an arrow: two that move the text cursor, one that is no modifier.
+  down.add(18).add(0x27);
+  keyReads = 0;
+  const after = guard.hands();
+  assert.deepEqual(
+    [after.strokes - before.strokes, after.jumps - before.jumps],
+    [1, 2],
+  );
+  assert.ok(keyReads <= 215, `${keyReads} keys read for one look`);
+  down.clear();
+  guard.hands();
 });

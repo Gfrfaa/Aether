@@ -88,6 +88,7 @@ function watchKeys(
 ) {
   const since = new Map();
   let looked = -Infinity,
+    list = [],
     rest = null;
   // Every key that is down. While one is, it keeps looking by itself, so a stuck
   // key stays known between requests and a release isn't missed.
@@ -104,14 +105,15 @@ function watchKeys(
       rest?.();
       rest = null;
     }
-    return [...keys];
+    return (list = [...keys]);
   }
   // The ones a person may be holding: all but the stuck ones.
   const holding = () =>
     down().filter(
       (key) => modifiers.has(key) || now() - since.get(key) < stuckAfter,
     );
-  return { down, holding };
+  // `last` is what was down at the last look, without another one.
+  return { down, holding, last: () => list };
 }
 
 // MOUSEINPUT records: one that places the pointer, then each press and release.

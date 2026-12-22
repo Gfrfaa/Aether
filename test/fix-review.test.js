@@ -176,6 +176,23 @@ test("an answer beside a paused task leaves the pause and its button on screen",
   assert.equal(lastEnd(main).kind, "paused");
 });
 
+test("Stop on the notice of a paused task ends it like any Stop, and OK only closes one", async (t) => {
+  const { main, begun } = atWork(t);
+  await until(begun);
+  const task = main.tasks.current;
+  main.send("task", "pause", task.id);
+  const { left, right } = lastEnd(main).notice;
+  assert.deepEqual([left.label, right.label], ["Stop", "Carry on"]);
+  assert.equal(task.status, "PAUSED");
+  main.send("next", "dismiss");
+  assert.equal(task.status, "PAUSED");
+  main.send("next", left.act);
+  assert.equal(task.status, "CANCELLED");
+  // What they ask for next begins, and doesn't wait behind it.
+  main.command("write a song");
+  await until(() => main.claude.requests.length === 2);
+});
+
 test("a volume key that waited doesn't wait for the answer to be read, nor wipe it", async (t) => {
   const { main, think, begun } = atWork(t, {
     answer: "A long answer. ".repeat(40),
@@ -473,6 +490,32 @@ test("in the app, a click into another window after typing ends the check", asyn
   await untilEnded(main);
   assert.equal(reads, 0);
   assert.equal(lastEnd(main).text, "Done");
+});
+
+test("after Stop the check of typed words reads nothing and remembers nothing", async (t) => {
+  const began = Promise.withResolvers();
+  const answer = Promise.withResolvers();
+  let reads = 0;
+  const main = loadMain(t, {
+    platform: "win32",
+    driver: desk(),
+    windows: () => ({
+      fieldId: () => (began.resolve(), answer.promise),
+      fieldValue: async () => (reads++, "h"),
+    }),
+  });
+  const wrote = [];
+  main.guard.wrote = (text) => wrote.push(text);
+  main.command("type h");
+  await began.promise;
+  // The letter is out, and the helper hasn't answered.
+  await until(() =>
+    main.sent.some((said) => said[2] === "Checking the result"),
+  );
+  main.send("stop");
+  answer.resolve("box");
+  await pause(50);
+  assert.deepEqual([reads, wrote], [0, []]);
 });
 
 test("a chain keeps its first request, and a thank you is nothing to join", () => {

@@ -509,21 +509,23 @@ function inline(text) {
 }
 function reply(text) {
   const node = h(".reply", { tabindex: "0", dir: "auto" });
-  let list, code, lines;
+  let list, code;
+  const lines = [];
+  // A block gets its text once, when it ends or the answer does.
+  const endCode = () => {
+    code?.append(lines.splice(0).join("\n"));
+    code = null;
+  };
   for (const line of text.split("\n")) {
     // Between ``` marks every line stays as it is, spaces and all.
     if (/^\s*```/.test(line)) {
       list = null;
-      if (code) code = null;
-      else {
-        lines = [];
-        node.append((code = h("pre", { dir: "ltr", tabindex: "0" })));
-      }
+      if (code) endCode();
+      else node.append((code = h("pre", { dir: "ltr", tabindex: "0" })));
       continue;
     }
     if (code) {
       lines.push(line);
-      code.replaceChildren(lines.join("\n"));
       continue;
     }
     const item = /^\s*(?:([-*•])|\d+[.)])\s+(.+)/.exec(line);
@@ -537,6 +539,7 @@ function reply(text) {
     const plain = line.trim().replace(/^#{1,6}\s+/, "");
     if (plain) node.append(h("p", null, ...inline(plain)));
   }
+  endCode();
   return node;
 }
 // Keep the scroll container and unchanged paragraphs while the answer grows.

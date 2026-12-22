@@ -98,7 +98,7 @@ function recoveryId(act) {
   if (act === "carry") return "carryOn";
   if (act === "listen") return "listen";
   if (act === "mic") return "microphone";
-  if (act === "dismiss") return "dismiss";
+  if (act === "dismiss" || act === "stop") return "dismiss";
   if (act === "settings" || act.startsWith("setup:")) return "openSettings";
   return null;
 }

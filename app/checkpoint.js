@@ -198,7 +198,13 @@ const whole = (value) => Number.isSafeInteger(value) && value >= 0;
 // The checkpoint a stored record holds, or why it can't be carried on:
 // "finished" (it isn't paused), "stale" (older than `hours`) or "invalid"
 // (its parts don't agree, so it would be unsafe to trust any of it).
-function restore(record, { now = Date.now, hours = DEFAULT_HOURS } = {}) {
+// `forgotten` says that its task isn't in memory any more: then nobody knows
+// which harmless click it was that changed nothing, so that one counts as costly
+// and holds the lock like any other, from here on.
+function restore(
+  record,
+  { now = Date.now, hours = DEFAULT_HOURS, forgotten = false } = {},
+) {
   if (!record || typeof record !== "object")
     return { ok: false, reason: "invalid" };
   if (record.status !== "paused") return { ok: false, reason: "finished" };
@@ -234,7 +240,14 @@ function restore(record, { now = Date.now, hours = DEFAULT_HOURS } = {}) {
   const limit =
     (Number.isFinite(hours) && hours > 0 ? hours : DEFAULT_HOURS) * 3600 * 1000;
   if (time - record.pausedAt > limit) return { ok: false, reason: "stale" };
-  const rows = Object.freeze(done.map((each) => Object.freeze({ ...each })));
+  const rows = Object.freeze(
+    done.map((each) =>
+      Object.freeze({
+        ...each,
+        costly: each.costly || (forgotten && each.uncertain),
+      }),
+    ),
+  );
   return {
     ok: true,
     checkpoint: Object.freeze({
@@ -442,8 +455,14 @@ function createCheckpoints({
       )
       .sort((a, b) => (b.pausedAt ?? 0) - (a.pausedAt ?? 0));
   }
+  // Whether `task` writes the checkpoint with this id.
+  function owns(task, id) {
+    const entry = bound.get(task);
+    return !!id && !!entry && !entry.released && entry.id === id;
+  }
   return {
     moved,
+    owns,
     // Every paused record, newest first, for the task list after a restart
     // (Phase 7A): ids, lanes and codes, never words.
     waiting() {
@@ -454,11 +473,16 @@ function createCheckpoints({
     },
     // The newest checkpoint that can be carried on, or why none can. A stale
     // one is removed; one whose parts don't agree is kept aside as
-    // "refused" and never offered again.
-    latest() {
+    // "refused" and never offered again. `task` is the one in memory, which may
+    // be the one that wrote it.
+    latest(task) {
       const [record] = paused();
       if (!record) return { ok: false, reason: "none" };
-      const found = restore(record, { now, hours: limit() });
+      const found = restore(record, {
+        now,
+        hours: limit(),
+        forgotten: !owns(task, record.id),
+      });
       if (found.ok) return found;
       if (found.reason === "stale") remove(record.id);
       else if (found.reason === "invalid") {
@@ -562,7 +586,7 @@ function createCheckpoints({
     // or why it can't be carried on: "none", "empty" (a queued task that
     // never began, so there is nothing to carry on), "stale" or "invalid",
     // handled as latest() does.
-    pick(id) {
+    pick(id, task) {
       const record =
         typeof id === "string"
           ? store.list("tasks").find((each) => each.id === id)
@@ -571,7 +595,11 @@ function createCheckpoints({
         return { ok: false, reason: "none" };
       if (Array.isArray(record.done) && record.done.length === 0)
         return { ok: false, reason: "empty" };
-      const found = restore(record, { now, hours: limit() });
+      const found = restore(record, {
+        now,
+        hours: limit(),
+        forgotten: !owns(task, record.id),
+      });
       if (found.ok) return found;
       if (found.reason === "stale") remove(record.id);
       else if (found.reason === "invalid") {
@@ -600,11 +628,6 @@ function createCheckpoints({
           "tasks",
           history("stopped", record, record.pausedAt ?? now()),
         );
-    },
-    // Whether `task` writes the checkpoint with this id.
-    owns(task, id) {
-      const entry = bound.get(task);
-      return !!id && !!entry && !entry.released && entry.id === id;
     },
   };
 }

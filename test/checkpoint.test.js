@@ -470,6 +470,45 @@ test("after a restart every running task is paused with 'Aether restarted' and n
   assert.ok(!JSON.stringify(second.store.list("tasks")).includes("secret"));
 });
 
+test("after a restart nobody knows which click changed nothing, so no input is sent", () => {
+  const dir = folder();
+  const now = clock();
+  const click = { action: "click", x: 120, y: 340 };
+  const first = wired(dir, now);
+  const task = first.tasks.create({ objective: "x" });
+  task.to("PLANNING");
+  const id = task.propose(click, { consequence: null });
+  task.to("EXECUTING");
+  task.start(id);
+  task.to("VERIFYING");
+  task.finish(id, "unverified", null, { missed: true, named: true });
+  task.to("PAUSED", "Paused · You took control");
+  const input = (found) => found.checkpoint.lock.input;
+  // The same run remembers the click itself (RUN-7).
+  assert.equal(input(first.marks.latest(task)), false);
+  // Every later run doesn't, also when the task was carried on and paused again.
+  for (let run = 0; run < 2; run++) {
+    now.add(1000);
+    const later = wired(dir, now);
+    const found = later.marks.latest(later.tasks.current);
+    assert.equal(input(found), true);
+    assert.equal(input(later.marks.pick(found.checkpoint.id)), true);
+    assert.match(report(found.checkpoint), /won't send more input/);
+    const next = later.tasks.create({
+      objective: "Carry on",
+      resumedFrom: { ...found.checkpoint, prints: [] },
+    });
+    later.marks.adopt(next, found.checkpoint);
+    next.look();
+    next.to("PLANNING");
+    assert.throws(() => next.propose(click, { consequence: null }), {
+      code: "repeat",
+    });
+    next.to("PAUSED", "Paused · You took control");
+    assert.equal(input(later.marks.latest(next)), true);
+  }
+});
+
 test("a stale checkpoint is refused and removed", () => {
   const dir = folder();
   const now = clock();

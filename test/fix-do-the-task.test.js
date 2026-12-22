@@ -328,6 +328,29 @@ test("an app that is behind gets a moment to show the words", async () => {
   assert.equal(await typedWhole("hello", {}, { delay: async () => {} }), true);
 });
 
+test("a slow app makes that moment no longer, and what the last look saw still counts", async () => {
+  const pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const options = { delay: () => pause(1), wait: 300 };
+  const check = async (fieldValue, more) => {
+    const began = performance.now();
+    const whole = await typedWhole(
+      "hello",
+      { fieldValue },
+      { ...options, ...more },
+    );
+    assert.ok(performance.now() - began < 700, "it took too long");
+    return whole;
+  };
+  let looks = 0;
+  const behind = async () => (looks++ ? pause(2000) : "hel");
+  assert.equal(await check(behind), false);
+  // They went to another window meanwhile: nobody knows any more.
+  looks = 0;
+  assert.equal(await check(behind, { there: () => looks < 2 }), true);
+  // It never answered at all.
+  assert.equal(await check(() => pause(2000)), true);
+});
+
 test("with User Account Control off, Aether says so and what to do (L6)", async () => {
   const { createTier2 } = require("../app/device/tier2");
   const { createChanges } = require("../app/device/changes");

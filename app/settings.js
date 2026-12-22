@@ -20,8 +20,7 @@ const attempt = (fn) => async (value) => {
   try {
     await fn(value);
   } catch (error) {
-    const text = tr(reason(error));
-    $("settings").append(h("p.problem", { role: "alert" }, text));
+    problem(tr(reason(error)));
     throw error;
   }
 };
@@ -446,7 +445,7 @@ const searched = [
   ["privacy", "privacy"],
 ];
 let query = "";
-let homes, finder;
+let homes, finder, index;
 // The rows and buttons a page returned, also those inside a pair or a list.
 const rowsOf = (nodes) =>
   nodes
@@ -457,6 +456,24 @@ const rowsOf = (nodes) =>
     )
     .filter((node) => node.about && !node.hidden);
 const plain = (text) => text.toLowerCase().replace(/[’‘]/g, "'");
+// What can be found: each home, and the rows of its pages. Made when a search
+// begins and when something changes, not for every letter.
+const searchIndex = () =>
+  searched.map(([home, ...names]) => {
+    const own = rowsOf(pages[home]());
+    const offers = own.map((node) => node.getAttribute("data-page"));
+    return {
+      home,
+      rows: names.flatMap((page) =>
+        (page === home
+          ? own
+          : offers.includes(page)
+            ? rowsOf(pages[page]())
+            : []
+        ).map(({ about }) => ({ about, page })),
+      ),
+    };
+  });
 function findSettings(text) {
   const wanted = plain(text).split(/\s+/).filter(Boolean);
   const fits = (...parts) => {
@@ -464,24 +481,18 @@ function findSettings(text) {
     return wanted.every((word) => all.includes(word));
   };
   const found = [];
-  for (const [home, ...names] of searched) {
+  for (const { home, rows } of (index ??= searchIndex())) {
     const place = tr(titles[home][0]);
     if (fits(place))
       found.push({ about: { title: place }, page: home, top: 1 });
     const seen = new Set();
-    const offers = rowsOf(pages[home]()).map((node) =>
-      node.getAttribute("data-page"),
-    );
-    for (const name of names) {
-      if (name !== home && !offers.includes(name)) continue;
-      for (const { about } of rowsOf(pages[name]())) {
-        const { title, detail, also } = about;
-        // A list of examples shows the one that fits.
-        const example = also?.find((line) => fits(line));
-        if (seen.has(title) || !(fits(title, detail) || example)) continue;
-        seen.add(title);
-        found.push({ about, page: name, place, example, top: fits(title) });
-      }
+    for (const { about, page } of rows) {
+      const { title, detail, also } = about;
+      // A list of examples shows the one that fits.
+      const example = also?.find((line) => fits(line));
+      if (seen.has(title) || !(fits(title, detail) || example)) continue;
+      seen.add(title);
+      found.push({ about, page, place, example, top: fits(title) });
     }
   }
   return found.sort((a, b) => b.top - a.top);
@@ -496,10 +507,13 @@ const result = ({ about, page, place, example }) =>
 function search(text) {
   // Values other pages only read when they open, once per search.
   if (text && !query) loadValues("setup", "keys", "privacy");
+  const goesOn = !!query;
   query = text;
-  drawHomes();
+  drawHomes(goesOn);
 }
-function drawHomes() {
+// `goesOn`: only the words of the search changed.
+function drawHomes(goesOn = false) {
+  if (!goesOn) index = null;
   homes ??= h("div.homes");
   finder?.show(query);
   const found = query.trim() ? findSettings(query) : null;

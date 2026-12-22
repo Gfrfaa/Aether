@@ -29,7 +29,7 @@ function keyboardDesk(extra = {}, fast = 5) {
     typing: () => keyboard.holding().length > 0,
     heldKeys: keyboard.holding,
     strokes: input.countStrokes(held, keyboard.down),
-    jumps: input.countStrokes(held, keyboard.down, { counts: input.movesAway }),
+    jumps: input.countStrokes(held, keyboard.last, { counts: input.movesAway }),
     clicks: () => driver.handClicks,
     enterHeld: () => held(ENTER) < 0,
     waitForEnterRelease: (options) =>
@@ -864,19 +864,180 @@ test("a window that came to the front before the wait began isn't the one to go 
   }
 });
 
-test("a window that Aether's own step opened is where the next step goes", async (t) => {
+test("a window that comes up right after a command was sent doesn't get it", async (t) => {
+  for (const input of ["press enter", "type hello", "scroll down"]) {
+    const state = twoApps();
+    const { driver } = state;
+    const main = windows(t, { driver });
+    main.helpers.focus = state.app;
+    main.command(input);
+    setTimeout(() => (state.front = "popup"), 15);
+    await waiting(main, forApp);
+    await pause(100);
+    assert.deepEqual(state.got, [], input);
+    state.front = "A";
+    await untilEnded(main);
+    assert.ok(
+      state.got.length && state.got.every(([app]) => app === "A"),
+      input,
+    );
+  }
+});
+
+test("a click into another box ends the person's own text too", async (t) => {
+  for (const [clicked, sent] of [
+    [true, "he"],
+    [false, "hello"],
+  ]) {
+    const state = twoApps();
+    const { driver } = state;
+    state.onType = () => {
+      if (state.got.length === 2 && clicked) driver.handClicks++;
+    };
+    const main = windows(t, { driver });
+    main.helpers.focus = state.app;
+    // Clicks from before the command, also since an AI's last step, are none.
+    main.guard.aimed = { clicks: 0 };
+    driver.handClicks = 3;
+    await main.command("type hello");
+    await untilEnded(main);
+    assert.deepEqual(state.got, letters("A", sent));
+    assert.equal(lastEnd(main).kind, clicked ? "paused" : "done");
+  }
+});
+
+// Which program each window of a test belongs to.
+const programs = { A: "app.exe", dialog: "app.exe", popup: "chat.exe" };
+const click = { action: "click", x: 500, y: 500 };
+const tabKey = { action: "press", text: "tab" };
+// Claude, whose first plan is `steps` and who then answers.
+function planned(t, state, steps, options) {
+  const driver = state.driver;
+  const picture = () => image + state.front + state.got.length;
+  const main = windows(t, {
+    driver,
+    media: picture,
+    front: () => ({ id: programs[state.front] }),
+    request: (_input, _options, round) => ({
+      answer: "Here it is.",
+      sawScreen: true,
+      steps: (round === 1 ? steps : []).map((step) => ({
+        effect: "none",
+        ...step,
+      })),
+    }),
+    ...options,
+  });
+  main.claude.instance.imageVerified = true;
+  main.inside.setConfig({ provider: "claude" });
+  main.helpers.focus = state.app;
+  main.guard.read = async () => picture();
+  return main;
+}
+
+test("a window that Aether's own step opened or clicked in is where the next step goes", async (t) => {
+  for (const [front, at] of [
+    ["dialog", "A"],
+    // Another program's window beside theirs, which was there before the click.
+    ["popup", "popup"],
+  ]) {
+    const state = twoApps({
+      windowAt: () => at,
+      click: async () => {
+        state.got.push([state.front, "click"]);
+        state.front = front;
+      },
+    });
+    const main = planned(t, state, [click, tabKey]);
+    main.command("Open the options");
+    await untilEnded(main);
+    assert.deepEqual(state.got, [
+      ["A", "click"],
+      [front, "tab"],
+    ]);
+  }
+});
+
+test("a stranger's window gets nothing, and nobody has to do anything", async (t) => {
+  for (const [first, front, name] of [
+    [scroll, "popup", "another program's, after a scroll"],
+    [scroll, "dialog", "the same program's: a scroll opens nothing"],
+    [click, "popup", "another program's, after a click"],
+  ]) {
+    const come = () => (state.front = front);
+    const state = twoApps({
+      windowAt: () => "A",
+      click: async () => (state.got.push([state.front, "click"]), come()),
+    });
+    state.onScroll = come;
+    const main = planned(t, state, [first, tabKey, tabKey]);
+    main.command("Look further down");
+    await untilEnded(main);
+    assert.equal(state.got.length, 1, name);
+    assert.match(
+      JSON.stringify(main.claude.requests[1].input.history),
+      /Step 2 \(press\) did not run: another window came to the front/,
+      name,
+    );
+    assert.ok(!statuses(main).includes(forApp), name);
+    assert.match(lastEnd(main).kind, /^(?:done|reply)$/, name);
+  }
+});
+
+test("another AI hears it too, and sends nothing more before it has looked", async (t) => {
   const state = twoApps();
-  state.onScroll = () => (state.front = "dialog");
+  state.onScroll = () => (state.front = "popup");
+  const said = [];
   const main = windows(t, {
     driver: state.driver,
-    client: steps(scroll, scroll),
+    media: () => image + state.front,
+    client: fakeClient(async (client) => {
+      await client.observe(await client.frame());
+      said.push(await client.act([scroll, scroll]));
+      said.push(await client.act([scroll]));
+      await client.observe(await client.frame());
+      state.onScroll = null;
+      await client.act([scroll]);
+    }),
   });
   main.command("Look further down");
   await untilEnded(main);
+  for (const words of said)
+    assert.match(words, /Something else may have the keyboard/);
+  // It has seen the window by then, so what it does there is meant for it.
   assert.deepEqual(state.got, [
     ["A", 300],
-    ["dialog", 300],
+    ["popup", 300],
   ]);
+});
+
+test("the person's own steps wait for their app after a scroll, and follow what a key opened", async (t) => {
+  for (const [first, waits] of [
+    ["scroll down", true],
+    ["press primary+n", false],
+  ]) {
+    const state = twoApps();
+    const come = () => state.got.length === 1 && (state.front = "popup");
+    state.onScroll = come;
+    const { press: send } = state.driver;
+    state.driver.press = async (text) => (await send(text), come());
+    const main = windows(t, { driver: state.driver });
+    let pictures = 0;
+    main.guard.read = async () => "frame" + pictures++;
+    main.guard.patchMatches = () => true;
+    await main.command(`save workflow two ["${first}","scroll down"]`);
+    main.command("run workflow two");
+    if (waits) {
+      await waiting(main, forApp);
+      assert.equal(state.got.length, 1);
+      state.front = "A";
+    }
+    await untilEnded(main, 2);
+    assert.deepEqual(
+      state.got.map(([app]) => app),
+      ["A", waits ? "A" : "popup"],
+    );
+  }
 });
 
 test("a window that an app opened by itself gets nothing until Claude has seen it", async (t) => {
@@ -903,7 +1064,7 @@ test("a window that an app opened by itself gets nothing until Claude has seen i
   assert.deepEqual(state.got, [["B", 2]]);
   assert.match(
     JSON.stringify(main.claude.requests[1].input.history),
-    /another window came to the front by itself/,
+    /another window came to the front/,
   );
 });
 

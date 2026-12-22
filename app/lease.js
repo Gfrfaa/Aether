@@ -47,6 +47,7 @@ const readMethods = Object.freeze([
   "waitForApprovalRelease",
   "waitForEnterRelease",
   "watchFullScreen",
+  "windowAt",
 ]);
 // The Linux drivers' session helpers (GNOME's portal, Hyprland, app
 // launching). Some of them act on the desktop without the lease; Aether is
