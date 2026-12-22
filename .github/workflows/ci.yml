@@ -40,7 +40,12 @@ jobs:
           npm_config_cache: ${{ runner.temp }}/npm-audit
           npm_config_maxsockets: ${{ runner.os == 'Windows' && '1' || '15' }}
         run: npm run audit:deps
-      - run: npm run check
+      - name: Run npm run check
+        # The second reporter names each failed test on the run's own page.
+        run: >-
+          npm run check --
+          --test-reporter=spec --test-reporter-destination=stdout
+          --test-reporter=./scripts/ci-reporter.js --test-reporter-destination=stdout
       - name: Exercise Electron on a virtual X11 desktop
         if: runner.os == 'Linux'
         run: xvfb-run -a npm run smoke
