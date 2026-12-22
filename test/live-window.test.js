@@ -131,6 +131,61 @@ const inNotepad = "Waiting until you’re in Notepad…";
 const waitsFor = (it, words) =>
   until(() => it.said().some(([, text]) => text === words));
 
+for (const words of ["type hello", "press enter", "scroll down"]) {
+  for (const enter of [false, true]) {
+    test(`${words} by ${enter ? "Enter" : "Send"} stops when the window behind the bar closes`, async (t) => {
+      const it = office(t, {
+        driver: {
+          focus: () => 0,
+          enterHeld: () => enter,
+          waitForEnterRelease: async () => {},
+        },
+      });
+      const { main } = it;
+      await main.inside.show({ listen: false });
+      it.open = ["Discord"];
+      main.bar.blur = () => {
+        main.bar.focused = false;
+        it.front = "Discord";
+      };
+      await main.command(words);
+      await untilEnded(main);
+      assert.deepEqual(it.got, []);
+      assert.match(lastEnd(main).notice.text, /The target changed/);
+    });
+  }
+}
+
+test("clicking the bar after switching apps types in the newly chosen window", async (t) => {
+  const it = office(t);
+  const { main } = it;
+  await main.inside.show({ listen: false });
+  main.inside.watchPrevious();
+  t.after(() => (main.bar.isDestroyed = () => true));
+  it.click("Discord");
+  await pause(250);
+  main.bar.focus();
+  await main.command("type hello");
+  await untilEnded(main);
+  assert.deepEqual([it.typedIn(), it.text()], [["Discord"], "hello"]);
+});
+
+test("Claude looks again when an old Notepad comes forward without the bar focused", async (t) => {
+  const it = office(t, {
+    words: poem,
+    plans: [[openIt, { ...type, text: "first" }], [type]],
+  });
+  it.front = "Discord";
+  it.open.push("Notepad");
+  const main = await it.ask();
+  it.planned();
+  await until(() => main.opened.length === 1);
+  it.front = "Notepad";
+  await untilEnded(main);
+  assert.deepEqual([it.typedIn(), it.text()], [["Notepad"], "hi there"]);
+  assert.equal(main.claude.requests.length, 2);
+});
+
 test("the owner's case: a click on the desktop, the bar opened, and the text still arrives", async (t) => {
   // Its window is new. Or Notepad was open already: that window can hold the
   // person's own text, so Claude looks at it before anything is typed.

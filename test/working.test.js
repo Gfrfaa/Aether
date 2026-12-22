@@ -433,7 +433,9 @@ test("on Windows it has a Stop: clicks count on the glass, and it never takes th
   assert.equal(working.passes(win), false);
 });
 
-test("it steps aside for Aether's own click, and nothing counts as a press then", () => {
+test("a Stop already on its way counts for 35 ms after the strip steps aside", (t) => {
+  let now = 100;
+  t.mock.method(performance, "now", () => now);
   const { working, made } = indicator({ clicks: true });
   const under = { x: 900, y: 20 };
   working.bar(false);
@@ -451,7 +453,12 @@ test("it steps aside for Aether's own click, and nothing counts as a press then"
   assert.equal(win.shown, true);
   assert.equal(working.stepAside(under), true);
   assert.equal(win.shown, false);
-  // Whatever happens meanwhile, it stays away and takes no press.
+  assert.equal(working.pressed(press()), true);
+  now += 20;
+  assert.equal(working.pressed(press()), true);
+  assert.equal(working.pressed({ ...press(), senderFrame: {} }), false);
+  now += 15;
+  // By the time Aether clicks, it stays away and takes no press.
   working.update(thinking, true);
   working.bar(true);
   working.bar(false);

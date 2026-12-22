@@ -864,6 +864,32 @@ test("a window that came to the front before the wait began isn't the one to go 
   }
 });
 
+for (const words of ["click", "double click", "right click", "scroll down"]) {
+  test(`a queued ${words} checks the window under the pointer`, async (t) => {
+    for (const at of ["A", "B"]) {
+      const held = Promise.withResolvers();
+      const driver = desk({
+        active: () => "A",
+        windowAt: () => at,
+        press: () => held.promise,
+      });
+      const main = windows(t, { driver });
+      const first = main.command("press enter");
+      await until(() => main.inside.now().executing !== undefined);
+      await main.command(words);
+      const [queued] = main.tasks.waiting();
+      held.resolve();
+      await first;
+      await until(() => queued.done || queued.status === "PAUSED");
+      const sent =
+        words === "scroll down" ? driver.log.scrolls : driver.log.clicks;
+      assert.equal(sent.length, at === "A" ? 1 : 0);
+      if (at === "B")
+        assert.match(lastEnd(main).notice.text, /The target changed/);
+    }
+  });
+}
+
 test("a window that comes up right after a command was sent doesn't get it", async (t) => {
   for (const input of ["press enter", "type hello", "scroll down"]) {
     const state = twoApps();

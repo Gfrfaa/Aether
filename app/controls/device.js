@@ -530,9 +530,11 @@ function createClient(start, limits, protocol) {
     return new Promise((resolve) => {
       const job = { ...request, signal, resolve, done: false };
       job.abort = () => {
-        settle(job, null, true);
+        settle(job, null, !protocol.changes);
         const at = queue.indexOf(job);
         if (at >= 0) queue.splice(at, 1);
+        // A change goes on in the helper until that ends.
+        if (protocol.changes && helper?.job === job) stop(helper);
       };
       signal?.addEventListener("abort", job.abort, { once: true });
       queue.push(job);

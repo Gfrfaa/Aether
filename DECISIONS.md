@@ -487,7 +487,7 @@ The owner asked for this on the first day: “dont let it stop unitl i click the
 
 **The rule (PRODUCT.md WORK-4, WORK-8, WORK-9).** The strip ends with the same Stop as the bar. It never takes the keyboard and stays out of pictures. This replaces “nothing in it can be clicked”.
 
-**Aether can't press it.** The strip leaves the screen before Aether clicks, scrolls or points where it hangs, and comes back when that step is over. A press counts only while it is on screen. If it were still there, the click is refused and the task ends.
+**Aether can't press it.** The strip leaves the screen before Aether clicks, scrolls or points where it hangs, and comes back when that step is over. A press counts only while it is on screen, or in the 35 milliseconds after it left, before Aether's own click: the press was then on its way already. If it were still there, the click is refused and the task ends.
 
 **A press acts as the button goes down**, not when it comes up, because the strip may have to step aside in between. A press that arrives in that very moment reaches the app under it and counts as the owner's own click there. He then has to press again.
 

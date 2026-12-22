@@ -1829,6 +1829,12 @@ async function secondOutcome(call, signal, heard = false) {
   }
   return done;
 }
+// Ends a question that belongs to no task, on Stop and the emergency stop.
+let asking = new AbortController();
+function endQuestion() {
+  asking.abort();
+  asking = new AbortController();
+}
 // One device question in the approval window, with no picture and no voice
 // answer: an AI's change (Q8) or a display setting to keep (DEVICE-15). The
 // words are Aether's own. A timeout, Stop, a closed window or a question
@@ -1837,7 +1843,7 @@ async function secondOutcome(call, signal, heard = false) {
 // start while this question is open, and `pending` is set before approve()
 // returns, so the two never overlap.
 async function deviceReview(words, signal, { wait } = {}) {
-  signal ??= new AbortController().signal;
+  signal ??= asking.signal;
   if (signal.aborted || reviewing() || executing !== undefined) return false;
   const allowed = await approve(
     {
@@ -3451,7 +3457,7 @@ async function release({ fromBar: sent = true, fromChat = false } = {}) {
   if (forced === keyboardRefused)
     throw Error("Paused · Another action is pending.");
   // `kept`: Windows left the bar the keyboard, so any window can come up now.
-  return { forced, window, kept: stepAside() };
+  return { forced, window, kept: stepAside(), theirs: previous };
 }
 // The chat steps aside for its own task (CHAT-12). The task is for the window
 // behind it: the one the person came from.
@@ -3660,6 +3666,7 @@ function endChatWaits() {
 // Disconnect and quit also end a Claude sign-in that is still waiting.
 function personStop() {
   earlier = [];
+  endQuestion();
   endChatWaits();
   autonomy.stop("stop");
   mcpServers?.stop();
@@ -5163,6 +5170,10 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
     if (view.lost) return true;
     const now = ownFocused() ? null : personFront();
     if (!now || now === view.front) return false;
+    // The window the opened app had before can hold the person's own work (LEASE-9).
+    const { opened } = view;
+    if (batch && enforce && opened && !opened.found && opened.had.includes(now))
+      return true;
     if (view.front && !broughtBy(view.acted)) return true;
     view.front = now;
     return false;
@@ -5845,6 +5856,13 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       await check();
       const send = (place) => {
         overOwnWindow(at);
+        // One that waited in the queue is only for the window it was sent from (QUEUE-2).
+        if (
+          options.window &&
+          driver.windowAt &&
+          driver.windowAt(place) !== options.window
+        )
+          throw Error(targetChanged);
         if (a === "scroll") {
           checkHands?.(true);
           if (looked !== check.waits) throw handsBusy;
@@ -7424,6 +7442,8 @@ async function run(
   if (rung?.why === "ask" || rung?.why === "not-yours")
     return void routing.sayBack(input, rung);
   if (rung?.rung === 0) return void personStop();
+  // What waits in the queue is routed again, so it keeps “use Claude for this”.
+  const said = input;
   if (rung?.why === "forced") input = rung.text;
   const command = rung?.why === "numbers" ? rung.hit.numbers : undefined;
   if (command === undefined) numbers.clear();
@@ -7474,13 +7494,14 @@ async function run(
   // A new request while a foreground task is at work (Phase 7A, D20 NEW)
   // doesn't cancel it. A device question runs alongside it, in the
   // background lane; anything else waits its turn behind it. A live voice
-  // conversation and numbered choices keep today's rule.
+  // conversation with an AI that hears the person directly, and numbered
+  // choices, keep today's rule.
   if (
     !queued &&
     !resumed &&
     // An AI client stays for a while after a request. Only one with the
-    // microphone open is a conversation.
-    !(live && voice) &&
+    // microphone open, and that hears the person directly, is a conversation.
+    !(live && voice && hearsDirectly()) &&
     command === undefined &&
     busy &&
     foregroundAtWork()
@@ -7492,13 +7513,14 @@ async function run(
     // Or that task would wait for the chat to lose the keyboard.
     if (work) chat.park();
     if (device) return void forChat(alongside(input, device));
-    return void forChat(
-      queueBehind(
-        input,
-        routing.joins.has(join?.kind) && join,
-        step && sendsInput(step, true),
-      ),
+    const waits = queueBehind(
+      said,
+      routing.joins.has(join?.kind) && join,
+      step && sendsInput(step, true),
     );
+    // Refused: the bar gives the words back (BAR-6). The chat keeps its own.
+    if (!waits && !work) ui("draft", said);
+    return void forChat(waits);
   }
   if (live) live.interrupt({ next: true });
   else cancel();
@@ -7544,15 +7566,21 @@ async function run(
       needsReview(step)
         ? ownPlace(step)
         : undefined;
-    let window, aside, from;
+    let window, aside, from, theirs;
     // Wayland has no local control map. Don't open GNOME's screen-sharing
     // dialog just to report that a number command has no matching control.
     // A device question types nothing, so the keyboard stays with the bar.
     if (!localWorkflow && !device && (command === undefined || !compositor))
-      ({ window, kept: aside } =
-        (await release({ fromBar: !queued, fromChat: !!work && !queued })) ??
-        {});
+      ({
+        window,
+        kept: aside,
+        theirs,
+      } = (await release({ fromBar: !queued, fromChat: !!work && !queued })) ??
+      {});
     if (token !== epoch) return;
+    // Their window is gone or didn't come back: the one that came up instead gets nothing (LEASE-8).
+    if (!window && !aside && theirs && step && sendsInput(step, true))
+      window = theirs;
     // Keys must reach the window people came from, however they sent this.
     const presses = ["press", "type"].includes(step?.action);
     const { signal } = guard;
@@ -7916,11 +7944,11 @@ function queueBehind(input, join = null, keys = false) {
       throw error;
     }
   });
-  // Too many waiting: the pill says so, and the request isn't kept.
+  // Too many waiting: the bar says so, and the request isn't queued.
   if (!task) {
     if (full)
-      ui(
-        "status",
+      end(
+        "reply",
         tr("Too many tasks are waiting. Ask again when one has finished."),
       );
     return;
@@ -7939,24 +7967,24 @@ function queueBehind(input, join = null, keys = false) {
 // not paused: a paused task waits for the person).
 // A foreground task never begins while the bar or Settings has the keyboard:
 // the person may be typing, and beginning would take it from them (QUEUE-2).
-// Nor while they may still be reading the last answer, which it would wipe. It is
-// tried again a moment later.
+// Nor while they may still be reading the last answer, which it would wipe, while
+// a question is open or while the microphone starts. It is tried again a moment
+// later.
 let drainLater = null;
 function drain() {
   const ready = book(() => tasks.startable()) ?? [];
   for (const task of ready) {
     if (task.lane === "background") void runBackground(task);
-    else if (!busy && executing === undefined && !reviewing()) {
-      const current = tasks.current;
-      if (current && !current.done) continue;
+    else {
+      const working = busy || executing !== undefined || reviewing();
       // Pasted text is no command (CHAT-10).
       const key = task.chat?.pasted ? null : shortcuts.peek(task.objective);
       const sound = key?.action === "press" && !sendsInput(key, true);
-      if (sound && !ownFocused() && !recording.active()) {
+      if (sound && !working && !ownFocused() && !recording.active()) {
         void pressSound(task, key);
         continue;
       }
-      if (ownFocused() || Date.now() < readUntil) {
+      if (working || ownFocused() || Date.now() < readUntil) {
         drainLater ??= setTimeout(() => {
           drainLater = null;
           drain();
@@ -8802,6 +8830,7 @@ function emergencyStop() {
   // every key and button Aether held is let go (LEASE-6).
   // That includes freeing the pointer, whatever pinned it.
   inputLease.revoke("emergency");
+  endQuestion();
   autonomy.stop("stop");
   quietly(() => suggestWire?.halt());
   mcpServers?.stop();

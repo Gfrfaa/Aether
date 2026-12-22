@@ -15,9 +15,9 @@ const turn = () => new Promise(setImmediate);
 
 // No WMI calls. The test plays the helper's side of every line. Each start of
 // the helper makes a new fake child; `desk` speaks for the newest.
-function bridge(limits) {
+function bridge(limits, create = createDevice) {
   const children = [];
-  const device = createDevice((file, args, options) => {
+  const device = create((file, args, options) => {
     const child = new EventEmitter();
     child.exitCode = null;
     child.command = { file, args, options };
@@ -55,6 +55,27 @@ function bridge(limits) {
     },
   };
 }
+
+test("aborting a sent Tier 2 change ends the helper and the next question starts a new one", async () => {
+  const { createTier2Helper } = require("../app/controls/device-tier2");
+  const desk = bridge({}, createTier2Helper);
+  const stop = new AbortController();
+  const pending = desk.device.change("cleantemp", "p1", {
+    signal: stop.signal,
+  });
+  desk.hello();
+  assert.equal(desk.asked[0].kind, "cleantemp");
+  stop.abort();
+  assert.equal(await pending, null);
+  assert.equal(desk.children[0].killed, true);
+  const next = desk.device.read("self");
+  assert.equal(desk.children.length, 2);
+  desk.hello();
+  const result = { elevated: false, uacOff: false };
+  desk.send({ id: desk.id, result });
+  assert.deepEqual(await next, result);
+  desk.device.close();
+});
 
 const samples = {
   cpu: { load: 12, cores: 8, top: [{ name: "chrome", percent: 6.5 }] },

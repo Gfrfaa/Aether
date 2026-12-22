@@ -137,6 +137,66 @@ async function listening(t, { words = "", config = {}, ...options } = {}) {
   return { main, client, heard, sound, desk: log };
 }
 
+for (const block of ["review", "voice startup"]) {
+  test(`the queue tries again after a ${block} outlasts the answer`, async (t) => {
+    const first = Promise.withResolvers();
+    let reviewing = false;
+    const main = loadMain(t, {
+      platform: "win32",
+      driver: desk(),
+      reviewing: () => reviewing,
+      request: async (_, _options, round) => {
+        if (round === 1) await first.promise;
+        return { answer: "Fine.", steps: [], sawScreen: false };
+      },
+    });
+    main.inside.setConfig({ provider: "claude" });
+    main.command("explain rain");
+    await until(() => main.claude.requests.length === 1);
+    await main.command("explain sand");
+    first.resolve();
+    await until(() => lastEnd(main)?.kind === "reply");
+    if (block === "review") {
+      reviewing = true;
+      await pause(600);
+      reviewing = false;
+    } else {
+      main.inside.connect().voiceReady = () => pause(900);
+      await main.invoke("voice", true);
+      assert.equal(main.inside.now().voice, true);
+      main.send("hide");
+    }
+    assert.equal(main.claude.requests.length, 1);
+    main.send("held", false);
+    // The answer's reading time can go on for 4 seconds after the microphone.
+    await until(() => main.claude.requests.length === 2, 8000);
+    assert.equal(main.claude.requests[1].input.objective, "explain sand");
+  });
+}
+
+test("a typed request waits for a dictated Claude task without cancelling it", async (t) => {
+  const first = Promise.withResolvers();
+  const { main, sound } = await listening(t, {
+    words: "What is a llama",
+    request: async (_, _options, round) => {
+      if (round === 1) await first.promise;
+      return { answer: "Fine.", steps: [], sawScreen: true };
+    },
+  });
+  await sound(20);
+  await until(() => main.claude.requests.length === 1);
+  const spoken = main.tasks.current;
+  await main.command("explain sand");
+  assert.equal(spoken.done, false);
+  assert.equal(main.tasks.waiting().length, 1);
+  first.resolve();
+  await until(() => spoken.status === "COMPLETED");
+  main.send("held", false);
+  await until(() => main.claude.requests.length === 2);
+  assert.equal(main.claude.requests[1].input.objective, "explain sand");
+  assert.equal(main.inside.now().voice, true);
+});
+
 test("noise without words is no request: nothing thinks, looks, moves or is sent", async (t) => {
   const { main, sound } = await listening(t);
   // The bar has the keyboard, as it has when it was just opened.

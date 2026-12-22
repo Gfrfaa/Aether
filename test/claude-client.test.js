@@ -656,6 +656,37 @@ test("a plan whose every step Aether confirmed ends with Claude's answer, in one
   assert.equal(quiet.log.requests.length, 2);
 });
 
+// Its first word is Claude's, or the screen's through Claude: it pauses nothing.
+test("Claude's words that begin like a pause are marked as its answer", async () => {
+  const words = "Paused · the video is stopped now";
+  const ended = async (decision, answer, result) => {
+    const done = [];
+    const { client, log } = setup({
+      imageVerified: true,
+      replies: [
+        { answer, steps: [{ action: "scroll", dy: 300, effect: "none" }] },
+      ],
+      act: async () => result,
+      judge: () => decision,
+      done: (...args) => done.push(args),
+    });
+    await client.ask("Pause the video");
+    assert.deepEqual(log.errors, []);
+    assert.equal(log.requests.length, 1);
+    return done;
+  };
+  for (const decision of [
+    { action: "done", verified: true },
+    { action: "ask" },
+  ])
+    assert.deepEqual(await ended(decision, words, ""), [
+      [words, { answer: true }],
+    ]);
+  // Aether's own words still pause.
+  const own = "Paused · You took control";
+  assert.deepEqual(await ended({ action: "ask" }, "", own), [[own, undefined]]);
+});
+
 test("every screenshot sent to Claude is counted, exactly, and none when blind", async () => {
   let shots = 0;
   const { client, log } = setup({

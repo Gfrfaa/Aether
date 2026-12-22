@@ -612,6 +612,7 @@ function resultData(kind, value) {
 }
 
 const protocol = {
+  changes: true,
   script,
   field: "result",
   line: (job) =>
