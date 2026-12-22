@@ -14,6 +14,7 @@ const { errors, ProviderError } = require("./provider");
 const { blindActions } = require("./claude-prompt");
 const { Roles, RoleError, needsPlanner } = require("../roles");
 const { chooseTier } = require("../model-choice");
+const { looksPrivate, lookupCommand } = require("../lookup");
 const { batchKey, createLookAhead, kindOf, whyNot } = require("../lookahead");
 
 // What a look-ahead draft (D19) is told the current batch will have done.
@@ -46,6 +47,10 @@ function resetTime(value) {
         minute: "2-digit",
       });
 }
+
+// Why a question wasn't looked up (D30, app/lookup.js).
+const privateLookup =
+  "Aether didn’t search the web. The question has something in it that looks private, such as a password, an email address or a long number. Ask again without it.";
 
 // Each provider error, in plain words. Cancelled says nothing: whoever
 // cancelled already knows.
@@ -81,6 +86,11 @@ function message(error, tr) {
     case errors.timeout:
       return tr("Claude didn’t answer in time. Nothing was done.");
     case errors.crashed:
+      // An option it doesn't know, such as --effort (D29).
+      if (error.detail?.reason === "oldVersion")
+        return tr(
+          "This version of Claude Code is too old for Aether. Update Claude Code, then ask again. Nothing was done.",
+        );
       return tr("Claude Code stopped unexpectedly. Nothing was done.");
     case errors.unavailable:
       return tr("Claude is busy or having a problem right now. Try later.");
@@ -88,6 +98,10 @@ function message(error, tr) {
       if (error.detail?.reason === "blind")
         return tr(
           "Claude can’t act on the screen until it can see it. It can answer and open apps or folders. Nothing was done.",
+        );
+      if (error.detail?.reason === "maxTurns")
+        return tr(
+          "Claude didn’t finish in the turns Aether allows. Nothing was done. Try a shorter question.",
         );
       return tr(
         "Claude’s answer couldn’t be used: {why}. Aether ignored that answer.",
@@ -100,6 +114,7 @@ function message(error, tr) {
     case errors.disconnected:
       return tr("Aether isn’t using Claude. Connect it again in Settings.");
     case errors.badRequest:
+      if (error.detail?.reason === "lookup") return tr(privateLookup);
       return tr(
         "That request is too long to send to Claude. Nothing was sent.",
       );
@@ -145,6 +160,16 @@ const refusals = [
     /^(?:Device|Server) (?:and steps|change|call)$/,
     "a device change or a server tool comes alone, with no steps",
     "it mixed two kinds of action",
+  ],
+  [
+    /^Lookup refused$/,
+    "lookup can't be used for this request. Answer from what you know, and say what you aren't sure of",
+    "it asked for a web search that isn’t allowed here",
+  ],
+  [
+    /^Lookup/,
+    "lookup is one short question of at most 200 characters and comes alone, with no steps, device or mcp",
+    "it asked for a web search in the wrong way",
   ],
   [/^empty$/, "it had no answer and no steps", "it was empty"],
 ];
@@ -305,6 +330,13 @@ class ClaudeClient {
               cache: (this.roleCache ??= new Map()),
             })
           : null;
+      // The person asked for a search in so many words (D30): the usual round
+      // is skipped, and nothing is captured.
+      const wanted =
+        roles && this.lookUp?.(true) === true ? lookupCommand(text) : null;
+      const search = (question) =>
+        this.search(question, { roles, objective: text, preferences, signal });
+      if (wanted) return await search(wanted);
       let outline = null;
       if (roles && needsPlanner(text)) {
         this.status(this.tr("Planning…"));
@@ -313,7 +345,7 @@ class ClaudeClient {
             { objective: text, preferences },
             {
               signal,
-              tier: chooseTier({ role: "planner", choice: this.brainTier }),
+              tier: chooseTier({ choice: this.brainTier }),
             },
           );
         } catch (error) {
@@ -334,17 +366,10 @@ class ClaudeClient {
       // The step Claude's next batch replaces, after recovery asked for a
       // different approach (DECISIONS.md D5).
       let replanOf = null;
-      // Plans of this task that needed a replan: the strongest model only
-      // after two (D17).
+      // Plans of this task that needed a replan: after two, Smart answers
+      // whatever the mode (D17, D29).
       let failedPlans = 0;
-      const tierNow = () =>
-        chooseTier({
-          objective: text,
-          sees,
-          outline,
-          failedPlans,
-          choice: this.brainTier,
-        });
+      const tierNow = () => chooseTier({ choice: this.brainTier, failedPlans });
       // A look-ahead draft's reply that came true, used as this round's
       // reply. It still goes through every check below like any other.
       let carried = null;
@@ -356,6 +381,7 @@ class ClaudeClient {
         if (sees) sees = await this.maySee(signal);
         if (signal.aborted) return;
         let screenshot, hints;
+        let lookup = false;
         let reply;
         const prepaid = carried !== null;
         if (carried) {
@@ -386,6 +412,11 @@ class ClaudeClient {
           // Counted on the task as it goes (LV2), whatever Claude answers.
           if (screenshot) this.screenshotSent?.();
           let streamed = "";
+          const mcpTools = this.mcpTools?.();
+          // D30: whether this reply may ask for one web search. Never with
+          // words in it from a skill or a program someone else wrote.
+          lookup =
+            !!roles && !skills && !mcpTools?.length && this.lookUp?.() === true;
           try {
             reply = await ask(
               {
@@ -398,7 +429,8 @@ class ClaudeClient {
                 ...(skills ? { skills } : {}),
                 ...(notes ? { notes } : {}),
                 // Phase 6: the tools of programs the person added, if any.
-                ...(this.mcpTools ? { mcpTools: this.mcpTools() } : {}),
+                ...(mcpTools ? { mcpTools } : {}),
+                lookup,
                 screenshot,
               },
               {
@@ -435,6 +467,15 @@ class ClaudeClient {
         }
         if (signal.aborted) return;
         const { answer = "", steps = [] } = reply || {};
+        // D30: one web search, whose answer ends this request. The switch is
+        // asked again: it may have changed since.
+        if (reply?.lookup) {
+          if (steps.length || !lookup || this.lookUp?.() !== true)
+            throw new ProviderError(errors.badReply, "Lookup", {
+              reason: "Lookup refused",
+            });
+          return await search(reply.lookup);
+        }
         const blind = reply?.sawScreen !== true;
         // DM2b: one device change, checked by the provider and again by
         // Aether's device code, which asks per QUESTIONS.md Q8. The task
@@ -629,6 +670,36 @@ class ClaudeClient {
       await throwAway();
       if (this.round === round) this.round = null;
     }
+  }
+  // One web search (D30, SEARCH-1 to SEARCH-12). Its answer is shown and goes
+  // nowhere else: not to a later round, a step, a note or an approval.
+  async search(question, { roles, objective, preferences, signal }) {
+    // Without what Aether adds to a request that is carried on.
+    objective = this.personWords?.(objective) ?? objective;
+    // The search gets the whole request, so that is checked as well.
+    if (looksPrivate(question) || looksPrivate(objective))
+      return this.done(this.tr(privateLookup));
+    this.status(this.tr("Searching the web…"));
+    const { answer, sources, searched } = await roles.ask(
+      "researcher",
+      { objective, lookup: question, preferences },
+      { signal, tier: chooseTier({ choice: this.brainTier }) },
+    );
+    if (signal.aborted) return;
+    this.done(
+      searched && sources.length
+        ? answer +
+            "\n\n" +
+            this.tr("Sources: {names}", { names: sources.join(", ") })
+        : answer,
+      {
+        note: this.tr(
+          searched
+            ? "From a web search."
+            : "Claude answered without searching the web.",
+        ),
+      },
+    );
   }
   // One look-ahead draft (D19), or null. Only when look-ahead is on, this
   // kind of task still keeps more than half its drafts, and the task has a

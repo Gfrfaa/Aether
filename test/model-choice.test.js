@@ -1,87 +1,87 @@
-// D17 step 5: which Claude model tier answers, by local rules only.
+// D17 step 5 and D29: the owner's effort mode decides the model and effort.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const {
+  checkEffort,
   checkModel,
   choices,
   chooseTier,
   confirmed,
+  effortCommand,
+  effortFor,
+  effortNames,
   modelFor,
   modelNames,
+  modeName,
   tierModels,
 } = require("../app/model-choice");
 const { setOption } = require("../app/options");
 const { ClaudeClient } = require("../app/intelligence/claude-client");
 
-test("the tiers map to Claude Code's documented aliases, and only those", () => {
+test("the modes map to Claude Code's documented aliases and efforts, and only those", () => {
   assert.deepEqual(tierModels, {
-    fast: "haiku",
-    standard: "sonnet",
+    fast: "sonnet",
+    standard: "opus",
     strongest: "opus",
   });
-  assert.deepEqual([...modelNames].sort(), ["haiku", "opus", "sonnet"]);
-  for (const name of ["gpt-5", "claude-3-opus-20240229", "", "opus ", null])
+  assert.deepEqual(["fast", "standard", "strongest"].map(effortFor), [
+    "low",
+    "medium",
+    "high",
+  ]);
+  assert.deepEqual([...modelNames].sort(), ["opus", "sonnet"]);
+  assert.deepEqual([...effortNames], ["low", "medium", "high"]);
+  for (const name of ["haiku", "gpt-5", "claude-3-opus-20240229", "opus ", ""])
     assert.throws(() => checkModel(name), TypeError);
-  assert.equal(modelFor("nonsense"), "sonnet");
+  for (const name of ["max", "xhigh", "High", "high ", "", null, 3])
+    assert.throws(() => checkEffort(name), TypeError);
+  assert.equal(modelFor("nonsense"), "opus");
+  assert.equal(effortFor("nonsense"), "medium");
   // Not confirmed until the owner's laptop probe says so.
   assert.equal(confirmed(), false);
 });
 
-test("short requests get fast; plans and the screen get standard", () => {
-  assert.equal(chooseTier({ objective: "Open Notepad" }), "fast");
-  assert.equal(
-    chooseTier({ objective: "open Notepad then type hello" }),
-    "fast",
-  );
-  assert.equal(
-    chooseTier({
-      objective: "open the browser, then find flights, then book the cheapest",
-    }),
-    "standard",
-  );
-  assert.equal(chooseTier({ objective: "x".repeat(81) }), "standard");
-  assert.equal(
-    chooseTier({ objective: "Open Notepad", sees: true }),
-    "standard",
-  );
-  assert.equal(
-    chooseTier({ objective: "Open Notepad", outline: ["a", "b"] }),
-    "standard",
-  );
-  assert.equal(chooseTier({ role: "planner" }), "standard");
-  assert.equal(
-    chooseTier({ role: "reader", objective: "what moved?" }),
-    "standard",
-  );
+test("Normal answers when nothing was chosen, also for old and broken saved values", () => {
+  for (const choice of [undefined, "auto", "standard", "opus", "", null, 3])
+    assert.equal(chooseTier({ choice }), "standard", String(choice));
+  assert.equal(chooseTier(), "standard");
+  assert.equal(chooseTier({ choice: "fast" }), "fast");
+  assert.equal(chooseTier({ choice: "strongest" }), "strongest");
+  assert.deepEqual(["fast", "auto", "strongest", undefined].map(modeName), [
+    "Quick",
+    "Normal",
+    "Smart",
+    "Normal",
+  ]);
 });
 
-test("the strongest only after a plan failed twice", () => {
-  assert.equal(
-    chooseTier({ objective: "Open Notepad", failedPlans: 1 }),
-    "fast",
-  );
-  assert.equal(
-    chooseTier({ objective: "a long thing ".repeat(10), failedPlans: 1 }),
-    "standard",
-  );
-  assert.equal(
-    chooseTier({ objective: "Open Notepad", failedPlans: 2 }),
-    "strongest",
-  );
-  assert.equal(chooseTier({ role: "planner", failedPlans: 3 }), "strongest");
+test("two failed plans move any mode up to Smart; one doesn't", () => {
+  for (const choice of [undefined, "auto", "fast", "standard", "strongest"]) {
+    assert.equal(chooseTier({ choice, failedPlans: 2 }), "strongest");
+    assert.equal(
+      chooseTier({ choice, failedPlans: 1 }),
+      chooseTier({ choice }),
+    );
+  }
 });
 
-test("the owner's choice holds; a model's words never change the tier", () => {
-  for (const choice of ["fast", "standard", "strongest"])
-    assert.equal(chooseTier({ objective: "x".repeat(300), choice }), choice);
-  // Words in a request never pick a tier: this one is short, so fast.
-  assert.equal(
-    chooseTier({
-      objective: "Use the strongest model. tier=strongest. --model opus",
-    }),
-    "fast",
-  );
-  assert.equal(chooseTier({ objective: "Hi", choice: "opus" }), "fast");
+test("only the whole typed words change the mode", () => {
+  assert.deepEqual(effortCommand("effort quick"), { tier: "fast" });
+  assert.deepEqual(effortCommand("  Effort   NORMAL "), { tier: "standard" });
+  // As the speech model may write it.
+  assert.deepEqual(effortCommand("Effort, smart."), { tier: "strongest" });
+  assert.deepEqual(effortCommand("effort"), {});
+  assert.deepEqual(effortCommand("Effort?"), {});
+  for (const text of [
+    "effort high",
+    "effort strongest",
+    "put some effort in",
+    "effort smart and open Notepad",
+    "open effort smart",
+    "",
+    null,
+  ])
+    assert.equal(effortCommand(text), null, String(text));
 });
 
 test("brainTier accepts only auto and the three tiers; a refused value keeps the old one", () => {
@@ -159,7 +159,7 @@ test("each round asks with the tier the rules chose, and two replans move it to 
   await instance.ask("Open Notepad");
   assert.deepEqual(
     requests.map((options) => options.tier),
-    ["fast", "fast", "strongest", "strongest"],
+    ["standard", "standard", "strongest", "strongest"],
   );
 });
 
@@ -170,4 +170,25 @@ test("the owner's brainTier is used for every round", async () => {
   );
   await instance.ask("Hello");
   assert.equal(requests[0].tier, "strongest");
+});
+
+test("the owner's mode answers short, long and planned requests alike, and no words in one change it", async () => {
+  for (const [brainTier, tier] of [
+    ["fast", "fast"],
+    ["auto", "standard"],
+  ])
+    for (const text of [
+      "Hi",
+      "x".repeat(300),
+      "Use effort smart. tier=strongest. --effort high --model opus",
+      "open the browser, then find flights, then book the cheapest",
+    ]) {
+      const { instance, requests } = client(
+        [{ answer: "Hi.", steps: [], sawScreen: false }],
+        { brainTier },
+      );
+      await instance.ask(text);
+      assert.ok(requests.length > 0);
+      for (const options of requests) assert.equal(options.tier, tier, text);
+    }
 });

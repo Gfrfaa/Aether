@@ -181,7 +181,12 @@ test("a spare keeps every pinned flag, gets a scrubbed environment and is sent n
   const [io] = fake.calls;
   assert.deepEqual(
     io.args,
-    claudeArgs({ mode: "text", model: "haiku", stream: true }),
+    claudeArgs({
+      mode: "text",
+      model: "sonnet",
+      effort: "low",
+      stream: true,
+    }),
   );
   for (const flag of [
     "-p",
@@ -438,8 +443,8 @@ test("a spare for another model or another kind of round is not used for this on
   await tick();
   await claude.request({ objective: "A long plan" }, { tier: "standard" });
   assert.equal(fake.calls.length, 2);
-  assert.equal(fake.calls[0].writes, 0, "the haiku spare got nothing");
-  assert.ok(fake.calls[1].args.includes("sonnet"));
+  assert.equal(fake.calls[0].writes, 0, "the Quick spare got nothing");
+  assert.ok(fake.calls[1].args.includes("opus"));
   // A planner round never uses the doer's spare.
   await claude
     .request({ objective: "plan it" }, { role: "planner", tier: "fast" })
@@ -533,13 +538,72 @@ test("a spare that keeps dying before use is given up after two tries", async ()
 test("the model is a documented alias for the tier, and unknown names are refused", () => {
   assert.throws(() => claudeArgs({ model: "gpt-5" }), TypeError);
   assert.throws(() => claudeArgs({ model: "claude-opus-4-1" }), TypeError);
-  for (const model of ["haiku", "sonnet", "opus"]) {
+  for (const model of ["sonnet", "opus"]) {
     const args = claudeArgs({ model });
     assert.equal(args[args.indexOf("--model") + 1], model);
     assert.deepEqual(args.slice(-2), ["--tools", ""]);
   }
   // Without a tier nothing names a model, as before.
   assert.ok(!claudeArgs().includes("--model"));
+});
+
+test("the effort is one of three fixed words, checked like the model", () => {
+  for (const effort of ["max", "xhigh", "ultracode", "", "high --bare", 3])
+    assert.throws(() => claudeArgs({ effort }), TypeError);
+  for (const effort of ["low", "medium", "high"]) {
+    const args = claudeArgs({ model: "opus", effort });
+    assert.equal(args[args.indexOf("--effort") + 1], effort);
+    assert.equal(args.filter((arg) => arg === "--effort").length, 1);
+    assert.deepEqual(args.slice(-2), ["--tools", ""]);
+  }
+  assert.ok(!claudeArgs().includes("--effort"));
+});
+
+test("Normal and Smart share a model, but never a spare", async () => {
+  const { claude, fake } = provider();
+  await claude.warm({ tier: "standard" });
+  await tick();
+  await claude.request({ objective: "Hi" }, { tier: "strongest" });
+  assert.equal(fake.calls.length, 2);
+  assert.equal(fake.calls[0].writes, 0, "the Normal spare got nothing");
+  const { args } = fake.calls[1];
+  assert.equal(args[args.indexOf("--model") + 1], "opus");
+  assert.equal(args[args.indexOf("--effort") + 1], "high");
+  // The next Normal request gets the one that waited.
+  await claude.request({ objective: "Hi" }, { tier: "standard" });
+  assert.equal(fake.calls.length, 2);
+  assert.equal(fake.calls[0].writes, 1);
+  claude.close();
+});
+
+test("a Claude Code that refuses --effort is named as too old, once, with nothing asked again", async () => {
+  const { claude, fake } = provider({
+    behave: (io) => {
+      io.child.stderr.write("error: unknown option '--effort'\n");
+      setImmediate(() => io.exit(1));
+    },
+  });
+  const { client, log } = clientFor(claude);
+  await client.ask("Which character should I play?");
+  assert.equal(fake.calls.length, 1);
+  assert.equal(log.errors.length, 1);
+  assert.match(log.errors[0], /Update Claude Code/);
+  // Waiting processes are given up after two, as for any that dies.
+  for (let i = 0; i < 4; i++) {
+    await claude.warm({ tier: "standard" });
+    await wait(10);
+  }
+  assert.equal(fake.calls.length, 3);
+  claude.close();
+});
+
+test("a CLAUDE_CODE_EFFORT_LEVEL set on this computer never outranks the mode", async () => {
+  const { claude, fake } = provider({
+    env: { PATH: "/bin", CLAUDE_CODE_EFFORT_LEVEL: "low" },
+  });
+  await claude.request({ objective: "Hi" }, { tier: "strongest" });
+  assert.ok(!("CLAUDE_CODE_EFFORT_LEVEL" in fake.calls[0].options.env));
+  claude.close();
 });
 
 test("an unknown tier from a caller names no model; the environment never carries one", async () => {

@@ -2,17 +2,17 @@
 
 # Every screen
 
-241 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+246 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
 - [Permissions](#permissions) (5)
 - [Practice](#practice) (5)
 - [The bar](#the-bar) (12)
-- [The Windows pill](#the-windows-pill) (71)
+- [The Windows pill](#the-windows-pill) (74)
 - [Asking first](#asking-first) (39)
 - [On screen marks](#on-screen-marks) (4)
-- [Settings](#settings) (50)
+- [Settings](#settings) (52)
 - [Menus](#menus) (6)
 - [When something is off](#when-something-is-off) (14)
 - [Updates](#updates) (5)
@@ -407,6 +407,24 @@
 `pill-video-stopped` · Windows · Stop while it watches throws every picture away. It clears itself after two seconds.
 
 <img src="screens/pill-video-stopped.jpg" width="500" alt="Watching stopped" />
+
+### Searching the web
+
+`pill-search` · Windows · Claude asked for facts it doesn’t have, or the person said “look up …”. Said before the search starts, and Stop stays.
+
+<img src="screens/pill-search.jpg" width="500" alt="Searching the web" />
+
+### What Claude found
+
+`pill-search-answer` · Windows · The answer, up to three site names as plain text, then what it is based on.
+
+<img src="screens/pill-search-answer.jpg" width="500" alt="What Claude found" />
+
+### Not searched: it looks private
+
+`pill-search-private` · Windows · The question had an email address, a long number or a password in it. Nothing was searched.
+
+<img src="screens/pill-search-private.jpg" width="500" alt="Not searched: it looks private" />
 
 ### Autonomous mode on
 
@@ -1008,6 +1026,12 @@
 
 <img src="screens/settings-ai.jpg" width="500" alt="Your AI" />
 
+### Your AI with Claude
+
+`settings-ai-claude` · Windows · Effort: Quick, Normal or Smart. Only with Claude. The model follows it, so there is no list.
+
+<img src="screens/settings-ai-claude.jpg" width="500" alt="Your AI with Claude" />
+
 ### Your AI with a Google key
 
 `settings-ai-google` · Live conversation appears only where it exists.
@@ -1127,6 +1151,12 @@
 `settings-more-video-on` · Windows · On, nothing goes by itself. Each watch still needs its own typed “watch”.
 
 <img src="screens/settings-more-video-on.jpg" width="500" alt="More: Claude can watch video" />
+
+### More: Claude doesn’t search the web
+
+`settings-more-search-off` · Windows · On from the start, because the owner chose it. Turned off, Claude answers from what it knows. Shown only when the AI is Claude.
+
+<img src="screens/settings-more-search-off.jpg" width="500" alt="More: Claude doesn’t search the web" />
 
 ### What you can say
 

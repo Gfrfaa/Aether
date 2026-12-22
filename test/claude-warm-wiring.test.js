@@ -40,12 +40,12 @@ test("opening the pill refreshes the app list, but not over a full-screen game",
   }
 });
 
-test("the wait is the owner's warmMinutes, 5 when unset; the first tier follows brainTier", async (t) => {
+test("the wait is the owner's warmMinutes, 5 when unset; the mode follows brainTier", async (t) => {
   const main = loadMain(t, { platform: "win32", driver: desk() });
   main.inside.setConfig({ provider: "claude" });
   main.inside.wakeClaude();
   assert.equal(main.claude.warms[0].warmMs, 5 * 60 * 1000);
-  assert.equal(main.claude.warms[0].tier, "fast");
+  assert.equal(main.claude.warms[0].tier, "standard");
   main.inside.setConfig({ warmMinutes: 2, brainTier: "fast" });
   main.inside.wakeClaude();
   assert.equal(main.claude.warms[1].warmMs, 2 * 60 * 1000);
@@ -54,9 +54,11 @@ test("the wait is the owner's warmMinutes, 5 when unset; the first tier follows 
 
 // request() takes a spare only when its model matches exactly, so one
 // started for another tier is a process nobody uses.
-test("the spare from opening the pill is the tier a short first request asks for", async (t) => {
+test("the spare from opening the pill is the mode the first request asks for", async (t) => {
   const cases = [
-    [{ provider: "claude" }, false, "fast"],
+    [{ provider: "claude" }, false, "standard"],
+    [{ provider: "claude", brainTier: "auto" }, false, "standard"],
+    [{ provider: "claude", brainTier: "fast" }, true, "fast"],
     [{ provider: "claude" }, true, "standard"],
     [{ provider: "claude", brainTier: "strongest" }, false, "strongest"],
   ];

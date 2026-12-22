@@ -204,5 +204,8 @@ test("consent-lowering settings are recognised (final review 2, high 1)", () => 
   assert.equal(lowersConsent("excludedAppsRemoved", [], ["x.exe"]), true);
   assert.equal(lowersConsent("shareVideo", undefined, true), true);
   assert.equal(lowersConsent("shareVideo", true, false), false);
+  assert.equal(lowersConsent("searchWeb", false, true), true);
+  assert.equal(lowersConsent("searchWeb", undefined, true), false);
+  assert.equal(lowersConsent("searchWeb", true, false), false);
   assert.equal(lowersConsent("speak", "off", "voice"), false);
 });

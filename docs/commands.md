@@ -145,6 +145,28 @@ If input goes to the wrong window, use **Stop**, refocus the app and try a singl
 
 [All supported phrases](../app/shortcuts.js) · [Matching and limits](../app/commands.js) · [Tests](../test/shortcuts.test.js)
 
+## Choose how much thought Claude gives
+
+These work when Claude is your AI, and only when you type or say them yourself as the whole request. Changing the mode ends a request that is running. The same choice is in **Settings → Your AI → Effort**. [Rules](../PRODUCT.md#faster-claude-the-warm-spare-effort-modes-and-thinking-ahead)
+
+| Say or type | What Aether does |
+| --- | --- |
+| `effort quick` | Use Sonnet with low effort. |
+| `effort normal` | Use Opus with medium effort. This is the mode at first. |
+| `effort smart` | Use Opus with high effort. It uses more of your Claude plan. |
+| `effort` | Say which mode is on. |
+
+## Let Claude search the web
+
+This one is not local: it goes to Claude and to Anthropic's web search. It works when Claude is your AI and **Settings → More → Let Claude search the web** is on, which it is at first.
+
+| Say or type | What Aether does |
+| --- | --- |
+| `look up GTA 6 release date` | Search the web once and show a short answer with the names of the sites. |
+| `search the web for the latest Fortnite patch` | The same. |
+
+Claude can also search by itself when you ask something it doesn't know or that changes. It can't when a [skill](../PRODUCT.md#skills) or a tool server goes along with your request; one word of a skill's name is enough. Start with `look up` then. A request or question with something in it that looks private, such as a password, an email address or a long number, isn't searched. [Rules](../PRODUCT.md#searching-the-web)
+
 ## Let Claude watch for a few seconds (Windows)
 
 This one is not local: it sends a picture of your screen to Claude. It works only when Claude is your AI, [pictures for Claude](../PRODUCT.md#claude-through-claude-code) are on and you turned on **Settings → More → Let Claude watch video**. That switch is off at first, and off again after you switch AI.

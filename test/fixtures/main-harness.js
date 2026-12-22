@@ -439,6 +439,8 @@ function loadMain(
     "wakeClaude",
     // Q29: the autonomous-mode policy, to read its run record.
     "autonomy",
+    // D30: the words of a request that is carried on.
+    "carryWords",
   ];
   const inside = names
     .map(

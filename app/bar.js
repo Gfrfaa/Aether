@@ -452,6 +452,7 @@ function showReply(text, note) {
 const roleLabels = {
   planner: "Planner at work",
   doer: "Doer at work",
+  researcher: "Searching the web",
 };
 const taskGroups = [
   ["running", "Running"],

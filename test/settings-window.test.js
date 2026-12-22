@@ -198,6 +198,58 @@ test("More lets the person turn Claude's watching on and off, only with Claude o
   }
 });
 
+test("More has the web search switch, only for Claude, and says what can leave", async () => {
+  const { root, emit, calls, saved } = await load("more");
+  const words = (node) =>
+    typeof node === "string"
+      ? node
+      : [node?.textContent, ...(node?.children ?? []).map(words)].join("");
+  const label = "Let Claude search the web";
+  const find = (node) =>
+    node?.role === "switch" && words(node).startsWith(label)
+      ? node
+      : (node?.children ?? []).map(find).find(Boolean);
+  assert.ok(!words(root).includes(label), "another AI");
+  for (const searchWeb of [true, false]) {
+    emit("prefs", { ...saved, provider: "claude", searchWeb });
+    assert.match(
+      words(root),
+      /What it searches for can include words from your screen or notes\. If it doesn’t search, start with “look up”\./,
+    );
+    const button = find(root);
+    assert.equal(String(button["aria-checked"]), String(searchWeb));
+    await button.onclick();
+    assert.deepEqual(calls.at(-1), ["set", "searchWeb", !searchWeb]);
+  }
+});
+
+test("Your AI has one Effort row, only for Claude", async () => {
+  const { root, emit, calls, saved } = await load("ai");
+  const words = (node) =>
+    typeof node === "string"
+      ? node
+      : [node?.textContent, ...(node?.children ?? []).map(words)].join("");
+  const all = (node) => [node, ...(node?.children ?? []).flatMap(all)];
+  const group = () =>
+    all(root).filter((node) => node?.["aria-label"] === "Effort");
+  assert.equal(group().length, 0, "another AI");
+  for (const brainTier of ["fast", "standard", "strongest"]) {
+    emit("prefs", { ...saved, provider: "claude", claude: "ready", brainTier });
+    assert.equal(group().length, 1);
+    assert.match(words(root), /Smart uses more of your plan/);
+    const buttons = group()[0].children;
+    assert.deepEqual(buttons.map(words), ["Quick", "Normal", "Smart"]);
+    assert.deepEqual(
+      buttons.map((button) => button.ariaChecked),
+      ["fast", "standard", "strongest"].map((tier) =>
+        String(tier === brainTier),
+      ),
+    );
+  }
+  await group()[0].children[0].onclick();
+  assert.deepEqual(calls.at(-1), ["set", "brainTier", "fast"]);
+});
+
 test("Settings saves through the same preferences call as the bar", async () => {
   const { run, root, calls } = await load("instructions");
   root.querySelector("textarea").value = "Use metric units.";

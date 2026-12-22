@@ -28,8 +28,8 @@ function fake(replies = {}) {
   };
 }
 
-test("only three roles exist, and the doer is the existing round", () => {
-  assert.deepEqual(roleNames, ["planner", "doer", "reader"]);
+test("only four roles exist, and the doer is the existing round", () => {
+  assert.deepEqual(roleNames, ["planner", "doer", "reader", "researcher"]);
 });
 
 test("Open Notepad makes no planner request; a request with several parts does", async () => {
@@ -53,6 +53,7 @@ test("Open Notepad makes no planner request; a request with several parts does",
     planner: 0,
     doer: 0,
     reader: 0,
+    researcher: 0,
   });
 });
 
@@ -336,9 +337,9 @@ test("the task sheet shows which role is working, and no role once the task ends
   assert.equal(tasks.view().running[0].role, "planner");
   task.working(null);
   assert.equal(tasks.view().running[0].role, null);
-  assert.throws(() => task.working("researcher"), /role/);
   assert.throws(() => task.working("approver"), /role/);
   task.working("reader");
+  task.working("researcher");
   assert.throws(() => task.working("checker"), /role/);
   task.cancel();
   assert.equal(task.role, null);

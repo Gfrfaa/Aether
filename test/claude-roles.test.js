@@ -113,7 +113,11 @@ test("the provider says it can ask roles", () => {
 });
 
 test("role schemas have no step field, position, tier, lane or approval", () => {
-  assert.deepEqual(Object.keys(roleSchemas).sort(), ["planner", "reader"]);
+  assert.deepEqual(Object.keys(roleSchemas).sort(), [
+    "planner",
+    "reader",
+    "researcher",
+  ]);
   assert.deepEqual(Object.keys(roleSchemas.reader.properties), ["answer"]);
   assert.deepEqual(roleSchemas.reader.required, ["answer"]);
   for (const schema of Object.values(roleSchemas)) {
@@ -160,8 +164,7 @@ test("a role request uses the same pinned flags with its own schema and prompt",
   assert.deepEqual(claudeArgs({ mode: "text", role: "doer" }), plain);
   assert.deepEqual(plain.at(-2), "--tools");
   assert.deepEqual(plain.at(-1), "");
-  for (const role of ["checker", "researcher"])
-    assert.throws(() => claudeArgs({ role }), TypeError);
+  assert.throws(() => claudeArgs({ role: "checker" }), TypeError);
   // The planner never sees the screen.
   assert.throws(
     () => claudeArgs({ mode: "image", role: "planner" }),
@@ -341,7 +344,8 @@ test("a reader request streams its answer, says when the picture went and uses t
   assert.deepEqual(sentWhen, [1]);
   assert.equal(calls.length, 1);
   const { args, input } = calls[0];
-  assert.equal(args[args.indexOf("--model") + 1], "sonnet");
+  assert.equal(args[args.indexOf("--model") + 1], "opus");
+  assert.equal(args[args.indexOf("--effort") + 1], "medium");
   assert.equal(input.split("iVBOR").length, 2);
 });
 

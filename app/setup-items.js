@@ -58,7 +58,7 @@ function build({ claude, microphone, device } = {}) {
             action: "page",
           }),
   });
-  // The model tiers' documented aliases (app/model-choice.js, D17). Shown
+  // The effort modes' documented aliases (app/model-choice.js, D29). Shown
   // as unconfirmed until the owner's laptop probe has seen each answer.
   add({
     id: "claudeModels",
@@ -67,12 +67,12 @@ function build({ claude, microphone, device } = {}) {
     ...(modelsConfirmed()
       ? {
           state: "done",
-          detail: "Fast haiku, standard sonnet, strongest opus",
+          detail: "Sonnet for Quick, Opus for Normal and Smart",
         }
       : {
           state: "optional",
           detail:
-            "Fast haiku, standard sonnet, strongest opus. To be checked on the laptop",
+            "Sonnet for Quick, Opus for Normal and Smart. To be checked on the laptop",
         }),
   });
   add({

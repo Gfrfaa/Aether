@@ -190,20 +190,20 @@ test("the whole check sends 35 requests, says so first and saves numbers only", 
         r.args.includes("--input-format") === waiting,
     ).length;
   // A picture always goes as stream-json, so P2 and P3 count together here.
-  assert.equal(count("sonnet", true, true), 8);
-  assert.equal(count("haiku", true, true), 16);
-  assert.equal(count("haiku", false, false), 8);
+  assert.equal(count("opus", true, true), 8);
+  assert.equal(count("sonnet", true, true), 16);
+  assert.equal(count("sonnet", false, false), 8);
   // Each round of four has every arm, and no two requests are the same
   // words, so none is answered from Claude's own cache of another.
   for (let i = 0; i < 32; i += 4)
     assert.equal(
-      speed.slice(i, i + 4).filter((r) => r.image && r.model === "haiku")
+      speed.slice(i, i + 4).filter((r) => r.image && r.model === "sonnet")
         .length,
       2,
     );
   assert.equal(new Set(speed.map((r) => r.text)).size, 32);
   for (const r of out.requests.slice(33)) {
-    assert.equal(r.model, "sonnet");
+    assert.equal(r.model, "opus");
     assert.equal(r.image, true);
   }
 

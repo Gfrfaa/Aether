@@ -289,7 +289,8 @@ const displays = require("./displays");
 const exclusions = require("./exclusions");
 const frames = require("./frames");
 const { createRegistry, decide: resourcePolicy } = require("./resources");
-const { chooseTier } = require("./model-choice");
+const { chooseTier, effortCommand, modeName } = require("./model-choice");
+const { lookupCommand } = require("./lookup");
 const { createLookAhead } = require("./lookahead");
 const uiState = require("./ui-state");
 const speak = require("./speak");
@@ -1975,6 +1976,7 @@ function change(name, value) {
       "localVoice",
       "voice",
       "brainTier",
+      "searchWeb",
       "lookAhead",
     ].includes(name)
   )
@@ -2019,6 +2021,8 @@ function settings() {
     shareControls: config.shareControls === true,
     // Whether a typed “watch” may send Claude moments of the screen (D25).
     shareVideo: config.shareVideo === true,
+    // Whether Claude may search the web once for an answer (D30).
+    searchWeb: config.searchWeb !== false,
     // Whether replies are said aloud, and by which Windows voice ("" picks
     // one). Always a voice on this computer (app/speak.js).
     speak: speakMode(),
@@ -2028,6 +2032,8 @@ function settings() {
     controlNames: !driver.hypr && !driver.gnome,
     pointerMode: pointerMode(config.pointerMode),
     speed: config.speed || "",
+    // The effort mode for Claude (D29); an old "auto" shows as Normal.
+    brainTier: chooseTier({ choice: config.brainTier }),
     shortcut,
     shortcutKeys: labels(shortcut),
     shortcutFixed: !!driver.gnome,
@@ -2189,7 +2195,13 @@ ipcMain.handle("skills", async (event, act, id) => {
 // of the screen is read from the owner's own check (D24) and from nowhere else.
 const claude = new ClaudeCode({
   imageProof: (version) => provenFor(app.getPath("userData"), version),
+  searchOn,
 });
+// “Let Claude search the web” (D30): on unless the owner turned it off, and
+// only ever for Claude.
+function searchOn() {
+  return provider() === "claude" && config.searchWeb !== false;
+}
 // The `claude -p` round in flight and a sign-in that is still waiting.
 resources.own("claude", () => claude.close());
 // The warm spare (D18): ended on quit with the rest, and by itself after
@@ -2204,15 +2216,9 @@ function wakeClaude() {
   claude.warmMs = minutes * 60 * 1000;
   if (!minutes || provider() !== "claude" || config.claudeDisconnected) return;
   if (!resourceState().warmHelpers) return claude.dropSpare();
-  // A spare serves only its own model, and nothing is asked yet: start the
-  // one a short request will ask for, the usual first request. warm() asks
-  // again after its sign-in check, which may turn pictures on or off.
-  const tierNow = () =>
-    chooseTier({
-      objective: "Open an app",
-      sees: claude.imageVerified === true,
-      choice: config.brainTier,
-    });
+  // A spare serves only its own model and effort: start the one the next
+  // request will ask for. warm() asks again after its sign-in check.
+  const tierNow = () => chooseTier({ choice: config.brainTier });
   claude.warm({ tier: tierNow(), tierNow }).catch(() => {});
 }
 // Per kind of task, how often look-ahead drafts came true (D19): counts
@@ -4698,8 +4704,13 @@ function connect() {
           skills: skillsFor,
           // And the person's own notes that fit it (M2).
           notes: notesFor,
-          // D17: the `brainTier` setting; "auto" follows the local rules.
-          brainTier: config.brainTier ?? "auto",
+          // D29: the person's effort mode.
+          brainTier: config.brainTier,
+          // D30: whether a search may start: from the person's own words
+          // (`asked`), or from a reply to them, never in autonomous mode.
+          lookUp: (asked) =>
+            searchOn() && (asked === true || !autonomy.active()),
+          personWords: withoutCarry,
           // D19: drafts of the next batch, off in lowResource.
           lookAhead: config.lookAhead !== false && !resourceState().gaming,
           lookahead: lookAheadStats,
@@ -4740,6 +4751,14 @@ function connect() {
       // Heard notes words are told to type (M2). No model hears them.
       if (noteCommand(text)) {
         end("note", tr(notesTypeIt));
+        return Promise.resolve("");
+      }
+      // “Effort smart” said aloud changes the mode here (D29). Like Stop, it
+      // ends the session first, so no empty reply follows the note.
+      const effort = effortCommand(text);
+      if (effort) {
+        stop();
+        effortWords(effort);
         return Promise.resolve("");
       }
       request = text;
@@ -4821,15 +4840,18 @@ function connect() {
       return book(() => task.round()) ?? true;
     },
     // After doing something, a few words are enough. An answer stays open.
-    done: (message) =>
-      message.startsWith("Paused · ")
-        ? stop(message)
-        : finish(
-            tr(message),
-            acted && message.length <= 48 && !/[\n?]/.test(message)
-              ? "done"
-              : "reply",
-          ),
+    // With a note, it is an answer whatever its words are (D30).
+    done: (message, { note } = {}) =>
+      note
+        ? finish(message, "reply", { note })
+        : message.startsWith("Paused · ")
+          ? stop(message)
+          : finish(
+              tr(message),
+              acted && message.length <= 48 && !/[\n?]/.test(message)
+                ? "done"
+                : "reply",
+            ),
     missed: () => finish(tr("Didn’t catch that. Try again?"), "missed"),
     preview: () => visibility?.restore(),
     error: stop,
@@ -5348,6 +5370,13 @@ ipcMain.on("command", (event, input) => {
     const words = modeCommand(input)?.mode;
     if (words) return void modeWords(words);
   }
+  // “Effort quick”, “effort normal”, “effort smart” and “effort” (D29). Only
+  // the person's own words, typed here or heard (the client's workflow()): no
+  // model reply, queued request, schedule, skill or screen text reaches this.
+  if (!waylandOnly) {
+    const words = effortCommand(input);
+    if (words) return effortWords(words);
+  }
   // “Schedule … daily at 9:00” typed in the bar (Phase 7D, SCHED-2): shown
   // back in the task list for the person to approve. No model sees it.
   if (!waylandOnly) {
@@ -5360,6 +5389,27 @@ ipcMain.on("command", (event, input) => {
   spokenRequest = false;
   return run(input);
 });
+function effortWords({ tier }) {
+  if (provider() !== "claude")
+    return void end(
+      "note",
+      tr("Effort is only for Claude. Switch AI in Settings, Your AI."),
+    );
+  // The same mode again changes nothing, so it stops nothing either.
+  if (tier && tier !== chooseTier({ choice: config.brainTier }))
+    try {
+      change("brainTier", tier);
+    } catch {
+      return void end("note", tr("Nothing changed."));
+    }
+  end(
+    "note",
+    tr(
+      "Effort is {mode}. Type “effort quick”, “effort normal” or “effort smart” to change it.",
+      { mode: modeName(config.brainTier) },
+    ),
+  );
+}
 function autoWords({ act, minutes, task }) {
   if (act === "end") return void autonomy.stop("stop");
   if (act !== "start")
@@ -5584,13 +5634,19 @@ function refuseCarry(reason) {
 // The request a resumed task sends to the model: what happened before the
 // pause in Aether's own words (app/checkpoint.js report()), then the
 // person's request.
+const carryStart =
+  "Carry on with this request. Aether paused it, and part of it may already be done. ";
+const carryEnd =
+  " Look at the screen first and check whether the next step already happened. Don't repeat a step that may have happened: ";
 function carryWords(text, from) {
-  return (
-    "Carry on with this request. Aether paused it, and part of it may already be done. " +
-    checkpoint.report(from) +
-    " Look at the screen first and check whether the next step already happened. Don't repeat a step that may have happened: " +
-    text
-  );
+  return carryStart + checkpoint.report(from) + carryEnd + text;
+}
+// The same request without what carryWords() put before it. A web search gets
+// no history (SEARCH-6).
+function withoutCarry(text) {
+  const from = text.indexOf(carryStart);
+  const to = from < 0 ? -1 : text.indexOf(carryEnd, from);
+  return to < 0 ? text : text.slice(0, from) + text.slice(to + carryEnd.length);
 }
 // What heard or queued notes words are told (M2).
 const notesTypeIt =
@@ -5675,7 +5731,11 @@ async function run(
   // may join one of their own tasks. Shown, and "new task" undoes it.
   const join = queued
     ? routing.joinOf(queued)
-    : !resumed && !call && rung?.rung === 6
+    : !resumed &&
+        !call &&
+        rung?.rung === 6 &&
+        // “Look up …” is whole by itself (D30).
+        !(searchOn() && lookupCommand(input))
       ? routing.sortWords(input)
       : null;
   if (join?.kind === "wait" || join?.kind === "unclear")
@@ -6011,7 +6071,7 @@ async function watchScreen({ seconds, question, input }) {
       },
       {
         signal,
-        tier: chooseTier({ role: "reader", choice: config.brainTier }),
+        tier: chooseTier({ choice: config.brainTier }),
         // From here “Nothing was sent” is no longer true (WATCH-8).
         onSent: () => {
           watch.sent = true;

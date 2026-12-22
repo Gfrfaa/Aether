@@ -53,7 +53,7 @@ Rules:
    - **a provider, key or token set in the `env` block of Claude Code's own settings files.** Aether never reads those files (rule 1), and the child environment can only remove what Aether itself passes on. Whether `--safe-mode` ignores that block is not documented. If such a setting makes a run report a non-subscription `apiKeySource`, the init guard stops it; that field is itself unverified until the owner's probe prints it.
 
 5. **Turn limit.** Requests pass `--max-turns 4` (2 until 2026-12-22), not 1, set by the provider's `maxTurns` option (1 to 5). If Claude Code delivers `--json-schema` output through a tool call, that call may take a turn of its own, so one turn could end every run with `error_max_turns`. That result is reported as a bad reply with `detail.reason: "maxTurns"`, and the owner's probe prints it, so the limit can be settled on the laptop. With 2, a first reply that didn't fit the schema left no room to correct it. Claude has no tools, so a turn can do nothing but answer.
-6. **Locked-down sessions.** Inference runs with built-in tools off (`--tools ""`), MCP tools denied except Aether's own validated tool set, no session persistence, and never a permission-bypass mode. Claude proposes actions. Aether's own engine approves, executes and verifies them.
+6. **Locked-down sessions.** Inference runs with built-in tools off (`--tools ""`; one role may search the web since [D30](#d30--claude-may-search-the-web-once-to-answer--accepted--2026-12-22)), MCP tools denied except Aether's own validated tool set, no session persistence, and never a permission-bypass mode. Claude proposes actions. Aether's own engine approves, executes and verifies them.
 7. **No idle inference.** The process starts on demand and ends with the request, or on Stop or quit.
 
 **Policy note (read 2026-12-19, code.claude.com/docs/en/agent-sdk/overview).** "Unless previously approved, Anthropic does not allow third party developers to offer claude.ai login or rate limits for their products, including agents built on the Claude Agent SDK."
@@ -307,3 +307,45 @@ A review found that text on a page could make Claude type an address and press E
 **Left open.** One matching button name still counts as proof that a pay, send or delete step worked. It isn’t small: SECURITY.md says what it needs.
 
 **Not proved.** Everything was tried with fakes. The places in a real browser window are from memory, not measured: LAPTOP row 112.
+
+## D29 · Effort modes for Claude: Quick, Normal and Smart · Accepted · 2026-12-22
+
+The owner was in a game, told Aether its name and asked which character to play. Claude didn’t know the characters. The owner then said: “Aether isn’t really smart give it effort modes so it’s smarter … set the normal model to opus or sonnet”. **This revises the model tiers of D17**: Aether no longer picks a model by the length of a request.
+
+**The modes.** Quick is Sonnet with low effort, Normal is Opus with medium effort and is the default, Smart is Opus with high effort. Haiku is no longer used. The setting is still `brainTier` with its old values, so there is one setting and no file to convert: `fast` is Quick, `standard` is Normal, `strongest` is Smart, and `auto` or nothing is Normal. Only the owner changes it, in Settings or with typed or spoken `effort` words (PRODUCT.md TIER-1 to TIER-4). Two failed plans still raise the rest of that task to the strongest, now whatever the mode.
+
+**What the documentation says (read 2026-12-22).** Model configuration page: Sonnet “suits lighter, well-scoped tasks” and Opus is the recommended start for most complex work; the levels are low, medium, high, xhigh and max, and medium is the default of Opus 5.5 and later. CLI reference: `--effort` holds for the one session and isn’t saved. Environment variables page: `CLAUDE_CODE_EFFORT_LEVEL` outranks the flag, so Aether removes it from the child environment.
+
+**Found on the way.** The words for a Claude Code that refuses an option (“Update Claude Code”) never reached the owner, who read “stopped unexpectedly” instead. They do now.
+
+**Answers.** The prompt asked for “brief words”. It now asks for a full, useful answer with named options and a pick, and for a plain “I don’t know”.
+
+**What it costs.** Normal uses more of the Claude plan than before, because short requests went to Haiku and the rest to Sonnet, and first words may come later. Neither was measured.
+
+**What it doesn’t fix.** A stronger model still doesn’t know a game that is newer than it. The owner also said “Yes let it use web search obv”; that is [D30](#d30--claude-may-search-the-web-once-to-answer--accepted--2026-12-22).
+
+**Not proved.** Everything was tried with fakes. Whether both names and all three efforts answer on the owner’s plan is LAPTOP row 47, and whether the answers are better is row 113.
+
+## D30 · Claude may search the web once to answer · Accepted · 2026-12-22
+
+The owner named a game and asked which character to play. Claude didn’t know the characters. Asked about web search, the owner said: “Yes let it use web search obv” (PRODUCT.md SEARCH-1 to SEARCH-12). **This changes rule 6 of D3 for one role.** Every other request to Claude still gets no tools at all.
+
+**The shape.** Claude’s usual reply may hold one short question, `lookup`, and nothing else beside it. Aether then starts one more process, the **researcher**, with Claude Code’s own WebSearch and no other tool. It gets the request, the question and the saved preferences: no picture, no button names, no history, no notes. It can only give back an answer and up to three names of sites. That answer is shown and ends the request. “Search the web for …” and “look up …” go straight to it.
+
+**On from the start.** **Let Claude search the web** (`searchWeb`) is on when unset, because the owner chose it with the words above. That is unlike **Let Claude watch video** (D25), which is off. It exists only for Claude; another AI never gets it.
+
+**Why a role of its own.** What a search returns is written by strangers. A request that can propose steps must never read it. The researcher’s reply has no field for a step, and nothing it says reaches another request.
+
+**Why a skill or a tool server switches it off for that request.** Only the person may start a search. A request that also carries a skill’s words, or the list of a tool server, holds text somebody else wrote that could ask for one, and Aether can’t tell who did. So Claude can’t ask for a search then, nor in autonomous mode. The person’s own “look up …” still works. The price: a skill goes along when the request has one word of its name, so with “Roblox ideas” on, a question that says “Roblox” isn’t looked up by itself, and Claude is told to suggest “look up”. With “Slow to faster PC speed boost” on, “speed” or “boost” does the same, and “code” with “Code debugger”: “which character has the best speed?” is an ordinary game question. **Open, for the owner:** keep it, leave out a skill that matches on one word when the request is only a question, or offer a **Search the web** button that searches the person’s own words.
+
+**What the documentation says (code.claude.com/docs/en, read 2026-12-22).**
+
+- _CLI reference:_ `--tools "WebSearch"` restricts the built-in tools to that one. It doesn’t affect MCP tools, which `--disallowedTools "mcp__*"` removes. `--allowedTools` lets a tool run without a question and restricts nothing. `--strict-mcp-config` skips configured servers. With `--safe-mode`, built-in tools and permissions work normally. `--max-turns` works in `-p` only.
+- _Permissions and permission modes:_ WebSearch needs permission, and its rule takes no specifier. With nobody to answer, a `-p` run denies what isn’t allowed. So both `--tools` and `--allowedTools` are needed.
+- _Tools reference:_ WebSearch asks Anthropic’s own search service and returns titles and addresses; it opens no page. One call may make up to eight searches. In `-p` its limit counts per turn, and `CLAUDE_CODE_MAX_WEB_SEARCHES_PER_SESSION` sets it (Aether sets 3). EndConversation, which `--tools` can’t remove, isn’t in `-p` runs.
+- _Structured outputs:_ `--json-schema` adds a tool named `StructuredOutput`, and the start message lists it in `tools`.
+- _Agent loop:_ each round with tool calls is a turn, plus one for a final text reply. Three searches, one that the cap refuses, the reply, two corrections and the end make eight. Each tool’s result comes back as a `user` message; a denied call gets a rejection there, and the final result lists it in `permission_denials` (_TypeScript reference_). “From a web search.” rests on these.
+
+**What only the first real search can show** (LAPTOP row 114): that these work together on the owner’s plan, that the start message lists exactly those two tools, that eight turns and 90 seconds are enough, and how long it takes.
+
+**Known limits.** The question comes from a Claude that saw the screen, the saved instructions, up to 5 notes and the steps so far, so words from any of these can end up in a search. Aether refuses when the question or the request looks like it holds a password, a key, an email address, a card or phone number or a code, but it can’t know a private name or sentence. It checks these, not the words Claude then types into the search. An answer can be wrong, or shaped by a page made to mislead.

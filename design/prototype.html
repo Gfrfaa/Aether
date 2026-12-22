@@ -3962,7 +3962,7 @@
         heard: false,
         perm: {},
         where: "both",
-        set: {},
+        set: { search: true },
         page: "main",
         ai: "ChatGPT",
         model: "GPT-6.1 Terra",
@@ -5792,6 +5792,24 @@
           )}${line("Open at login", "", sw(S.login, "login", "Open at login"))}${S.os === "win" ? link("Set up", "Claude, voice, local models and what this PC still needs", "", 'data-pg="setup"') + link("Stored data", "Only on " + here(), "", 'data-pg="data"') + link("My notes", "Claude sees up to 5 of your notes with each request", "", 'data-pg="notes"') + link("Skills", "2 added, 1 on", "", 'data-pg="skills"') : ""}${link("More", "", `<span>Version 0.9</span>`, 'data-pg="more"')}</div></div>`;
         },
         ai() {
+          // Claude has no model list: the effort mode picks the model.
+          if (S.ai === "Claude")
+            return page(
+              "Your AI",
+              `${link("Claude", "Connected", "Switch", 'data-pg="switch"')}${line("Claude Code", "Through Claude Code on " + here(), "Connected")}<div style="display:flex;gap:9px"><button class="btn sec" style="flex:1">Disconnect</button></div>${line(
+                "Effort",
+                "Smart uses more of your plan",
+                seg(
+                  "effort",
+                  [
+                    ["fast", "Quick"],
+                    ["standard", "Normal"],
+                    ["strongest", "Smart"],
+                  ],
+                  S.set.effort || "standard",
+                ),
+              )}`,
+            );
           const gpt = S.ai === "ChatGPT",
             l = gpt
               ? [
@@ -5967,7 +5985,7 @@
         more() {
           return page(
             "More",
-            `${link("What you can say", "Quick commands that skip your AI", "", 'data-pg="cmds"')}${link("Instructions", "How Aether should work with you", "", 'data-pg="inst"')}${line("Slower mouse", "So you can follow along", sw(S.set.slow, "slow", "Slower mouse"))}${line("Share button names", "Helps your AI find things. Names can include private text.", sw(S.set.names, "names", "Share button names"))}${S.ai === "Claude" ? line("Let Claude watch video", "Each time you type “watch”, a few moments of your whole screen go to Claude. That includes anything on top, like a message that pops up.", sw(S.set.video, "video", "Let Claude watch video")) : ""}${link("Updates", "Up to date", "", 'data-pg="upd"')}${link("Set up again", "", "", 'data-go="welcome"')}`,
+            `${link("What you can say", "Quick commands that skip your AI", "", 'data-pg="cmds"')}${link("Instructions", "How Aether should work with you", "", 'data-pg="inst"')}${line("Slower mouse", "So you can follow along", sw(S.set.slow, "slow", "Slower mouse"))}${line("Share button names", "Helps your AI find things. Names can include private text.", sw(S.set.names, "names", "Share button names"))}${S.ai === "Claude" ? line("Let Claude watch video", "Each time you type “watch”, a few moments of your whole screen go to Claude. That includes anything on top, like a message that pops up.", sw(S.set.video, "video", "Let Claude watch video")) + line("Let Claude search the web", "For facts Claude doesn’t know or that change, like a game’s characters. What it searches for can include words from your screen or notes. If it doesn’t search, start with “look up”.", sw(S.set.search, "search", "Let Claude search the web")) : ""}${link("Updates", "Up to date", "", 'data-pg="upd"')}${link("Set up again", "", "", 'data-go="welcome"')}`,
           );
         },
         cmds() {
@@ -6190,7 +6208,7 @@
                 );
           return page(
             "Set up",
-            `${note}<p class="tip">Claude and ChatGPT</p>${line("Claude Code", "Found on this PC", tag("Done"))}${line("Claude models", "Fast haiku, standard sonnet, strongest opus. To be checked on the laptop", tag("Optional"))}${line("ChatGPT sign-in", "Opens OpenAI’s own page. Aether never sees your password", open("Sign in"))}<p class="tip">Voice</p>${line("Microphone", "Allowed", tag("Done"))}${line("Speech to text", "The built-in base model is in use", tag("Done"))}${line("Better speech, small or medium", "Not available yet: Aether can’t check these files", tag("Not available yet", "warn"))}<p class="tip">On this PC</p>${eyes}${line("Backup brain, Qwen 35B-A3B", "Large. Never started unless both clouds are away or you pick local only", open("Open page"))}${line("Local runner", "llama-server comes with Aether. Magnitude isn’t checked and isn’t used", tag("Done"))}${line("Ollama", "Another way to run local models", open("Open page"))}<p class="tip">Windows</p>${line("Reading text on screen", "Add a language in Windows settings if one is missing", open("Open"))}${line("Speech voices", "Add an English voice in Windows settings", open("Open"))}${link("Word hints", "Names and words Aether should know", "", 'data-pg="instructions"')}<p class="tip">On the laptop: plug in, set best performance, point the eyes model at a Settings screenshot and expect the right spot in under half a second.</p>${servers()}`,
+            `${note}<p class="tip">Claude and ChatGPT</p>${line("Claude Code", "Found on this PC", tag("Done"))}${line("Claude models", "Sonnet for Quick, Opus for Normal and Smart. To be checked on the laptop", tag("Optional"))}${line("ChatGPT sign-in", "Opens OpenAI’s own page. Aether never sees your password", open("Sign in"))}<p class="tip">Voice</p>${line("Microphone", "Allowed", tag("Done"))}${line("Speech to text", "The built-in base model is in use", tag("Done"))}${line("Better speech, small or medium", "Not available yet: Aether can’t check these files", tag("Not available yet", "warn"))}<p class="tip">On this PC</p>${eyes}${line("Backup brain, Qwen 35B-A3B", "Large. Never started unless both clouds are away or you pick local only", open("Open page"))}${line("Local runner", "llama-server comes with Aether. Magnitude isn’t checked and isn’t used", tag("Done"))}${line("Ollama", "Another way to run local models", open("Open page"))}<p class="tip">Windows</p>${line("Reading text on screen", "Add a language in Windows settings if one is missing", open("Open"))}${line("Speech voices", "Add an English voice in Windows settings", open("Open"))}${link("Word hints", "Names and words Aether should know", "", 'data-pg="instructions"')}<p class="tip">On the laptop: plug in, set best performance, point the eyes model at a Settings screenshot and expect the right spot in under half a second.</p>${servers()}`,
           );
         },
         upd() {
@@ -7801,6 +7819,45 @@
               "win",
             ],
             [
+              "pill-search",
+              "Searching the web",
+              "Claude asked for facts it doesn’t have, or the person said “look up …”. Said before the search starts, and Stop stays.",
+              () => pillScene(pill("exec", "Searching the web…")),
+              "win",
+            ],
+            [
+              "pill-search-answer",
+              "What Claude found",
+              "The answer, up to three site names as plain text, then what it is based on.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("idle", "Ask a follow-up"),
+                    psheet(
+                      "Which character to play",
+                      '<p class="sp2">Start with <b>Luna</b>. She heals the team from far away and is easy to learn. Pick <b>Rook</b> if you like to go in first.</p><p class="sp2">Sources: Game Guide, Fan Wiki</p><p class="cap">From a web search.</p>',
+                    ),
+                  ),
+                ),
+              "win",
+            ],
+            [
+              "pill-search-private",
+              "Not searched: it looks private",
+              "The question had an email address, a long number or a password in it. Nothing was searched.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("idle", "Ask a follow-up"),
+                    psheet(
+                      "Reply",
+                      '<p class="sp2">Aether didn’t search the web. The question has something in it that looks private, such as a password, an email address or a long number. Ask again without it.</p>',
+                    ),
+                  ),
+                ),
+              "win",
+            ],
+            [
               "pill-autonomous-on",
               "Autonomous mode on",
               "Typed only. Says how long, and what it still asks about.",
@@ -8859,6 +8916,16 @@
               () => sett("ai"),
             ],
             [
+              "settings-ai-claude",
+              "Your AI with Claude",
+              "Effort: Quick, Normal or Smart. Only with Claude. The model follows it, so there is no list.",
+              () => {
+                S.ai = "Claude";
+                sett("ai");
+              },
+              "win",
+            ],
+            [
               "settings-ai-google",
               "Your AI with a Google key",
               "Live conversation appears only where it exists.",
@@ -9012,6 +9079,17 @@
               () => {
                 S.ai = "Claude";
                 S.set.video = true;
+                sett("more");
+              },
+              "win",
+            ],
+            [
+              "settings-more-search-off",
+              "More: Claude doesn’t search the web",
+              "On from the start, because the owner chose it. Turned off, Claude answers from what it knows. Shown only when the AI is Claude.",
+              () => {
+                S.ai = "Claude";
+                S.set.search = false;
                 sett("more");
               },
               "win",
@@ -9557,7 +9635,7 @@
           sv: 0,
           mode: "idle",
           heard: false,
-          set: {},
+          set: { search: true },
           page: "main",
           dataEmpty: false,
           dataNote: "",

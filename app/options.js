@@ -19,6 +19,9 @@ const options = {
   // when unset, and again when the AI changes. It only allows one: nothing
   // but the person's own typed command ever starts a watch.
   shareVideo: flag,
+  // Whether Claude may search the web once to answer a request (D30). On when
+  // unset, because the owner chose it. Only Claude ever uses it.
+  searchWeb: flag,
   automaticUpdates: flag,
   // Only Aether stops using Claude. Claude Code stays signed in.
   claudeDisconnected: flag,
@@ -53,9 +56,9 @@ const options = {
   // D18: minutes a spare Claude process waits unused before it ends, 0 to
   // 30 (0: no spare). 5 when unset.
   warmMinutes: (value) => Number.isInteger(value) && value >= 0 && value <= 30,
-  // D17: which Claude model tier answers: "auto" (fast for short requests,
-  // standard for plans and the screen, strongest after two failed plans),
-  // or one tier always. Anything else is refused and "auto" stays.
+  // D29: the effort mode for Claude: "fast" (Quick), "standard" (Normal) or
+  // "strongest" (Smart). "auto", from before the modes, is Normal, and so is
+  // unset (app/model-choice.js). Anything else is refused.
   brainTier: validChoice,
   // D19: drafts of the next batch while one runs. On when unset.
   lookAhead: flag,

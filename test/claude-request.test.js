@@ -2064,3 +2064,18 @@ test("Stop, close or disconnect while the sign-in check runs means no process st
     } else assert.equal(fake.calls.length, 0, how);
   }
 });
+
+test("Claude is told to answer a question fully, with a pick, and to say when it doesn't know", () => {
+  const { claudePrompt } = require("../app/intelligence/claude-prompt");
+  for (const sees of [false, true]) {
+    const prompt = claudePrompt("win32", { sees });
+    assert.match(prompt, /answer it fully and usefully/);
+    assert.match(prompt, /a few short sentences or a short list/);
+    assert.match(prompt, /name concrete options/);
+    assert.match(prompt, /recommend one/);
+    assert.match(prompt, /say so plainly when you don't know/i);
+    assert.doesNotMatch(prompt, /brief words for the person/);
+    // With steps the words stay brief.
+    assert.match(prompt, /With steps, keep "answer" brief/);
+  }
+});

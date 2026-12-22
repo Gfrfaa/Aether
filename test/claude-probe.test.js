@@ -482,7 +482,7 @@ test("--tier asks with that tier's alias and prints only the family that answere
       type: "result",
       subtype: "success",
       is_error: false,
-      modelUsage: { [secrets[4] + "-haiku-9"]: { inputTokens: 1 } },
+      modelUsage: { [secrets[4] + "-sonnet-9"]: { inputTokens: 1 } },
       structured_output: { answer: "ready", steps: [] },
     },
   ]);
@@ -494,10 +494,10 @@ test("--tier asks with that tier's alias and prints only the family that answere
   });
   assert.equal(code, 0);
   const args = fake.calls[0].args;
-  assert.equal(args[args.indexOf("--model") + 1], "haiku");
+  assert.equal(args[args.indexOf("--model") + 1], "sonnet");
   const text = lines.join("\n");
-  assert.match(text, /Model asked: {5}fast \(haiku\)/);
-  assert.match(text, /Model answered: {2}haiku/);
+  assert.match(text, /Model asked: {5}fast \(sonnet\)/);
+  assert.match(text, /Model answered: {2}sonnet/);
   assert.match(text, /Warm spare: {6}not asked/);
   for (const secret of secrets) assert.ok(!text.includes(secret), secret);
 });

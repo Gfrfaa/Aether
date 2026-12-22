@@ -1,92 +1,106 @@
-// Which Claude model answers a request (D17 step 5, R7). Pure: local rules
-// only, never a model's own words. A model never promotes itself.
+// The effort modes (D29, PRODUCT.md TIER-1 to TIER-4): which Claude model
+// answers and how hard it thinks. The person picks one: Quick, Normal or
+// Smart. Pure: local rules only, never a model's own words.
 //
-// The names are Claude Code's documented model aliases, read from the
-// Claude Code model configuration page (code.claude.com/docs/en/model-config,
-// read 2026-12-20), not from memory: `haiku` "for simple tasks", `sonnet`
-// "for lighter, well-scoped tasks" and `opus` "for most coding and other
-// complex, multi-step work". Aliases, not dated ids, so Claude Code resolves
-// each to the model the owner's plan has today.
+// What Claude Code's documentation says (read 2026-12-22, not from memory):
+//   - Model configuration page (code.claude.com/docs/en/model-config):
+//     `sonnet` "suits lighter, well-scoped tasks" and `opus` is "the
+//     recommended starting point for most coding and other complex,
+//     multi-step work". Aliases, not dated ids, so Claude Code resolves each
+//     to the model the owner's plan has today. Effort levels are low, medium,
+//     high, xhigh and max; medium is the default of Opus 5.5 and Sonnet 5.5
+//     and later. A level the model doesn't have runs as the highest one it
+//     has below it.
+//   - CLI reference (code.claude.com/docs/en/cli-reference): `--effort` sets
+//     the effort level for the current session, overrides the saved effort
+//     settings and doesn't persist.
+//   - Environment variables page (code.claude.com/docs/en/env-vars):
+//     CLAUDE_CODE_EFFORT_LEVEL takes precedence over `--effort`, so
+//     claude-code.js never passes it on.
 //
 // UNCONFIRMED until the owner's laptop probe (scripts/claude-probe.js
-// --models, docs/overnight/LAPTOP.md row 47) shows each alias answering on
+// --tier, docs/overnight/LAPTOP.md row 47) shows each alias answering on
 // the owner's plan. Until then the Setup page says "checked on the laptop".
-const { needsPlanner } = require("./roles");
 
+// The names in the saved file. The person sees Quick, Normal and Smart.
 const tiers = Object.freeze(["fast", "standard", "strongest"]);
-const tierModels = Object.freeze({
-  fast: "haiku",
-  standard: "sonnet",
-  strongest: "opus",
+const modes = Object.freeze({
+  fast: Object.freeze({ name: "Quick", model: "sonnet", effort: "low" }),
+  standard: Object.freeze({ name: "Normal", model: "opus", effort: "medium" }),
+  strongest: Object.freeze({ name: "Smart", model: "opus", effort: "high" }),
 });
-// The only names Aether ever passes to --model.
-const modelNames = Object.freeze(Object.values(tierModels));
+const tierModels = Object.freeze(
+  Object.fromEntries(tiers.map((tier) => [tier, modes[tier].model])),
+);
+// The only words Aether ever passes to --model and --effort.
+const modelNames = Object.freeze([...new Set(Object.values(tierModels))]);
+const effortNames = Object.freeze(tiers.map((tier) => modes[tier].effort));
 // Filled in by the maintainer from the probe's printout, never at run time.
 const confirmedModels = Object.freeze([]);
 const confirmed = () =>
   modelNames.every((name) => confirmedModels.includes(name));
-// The `brainTier` setting: "auto" follows the rules below; a tier is used
-// for every request.
+// The `brainTier` setting. "auto", from before the modes, means Normal.
 const choices = Object.freeze(["auto", ...tiers]);
 const defaultTier = "standard";
-// A request this short, in one part, with no screen, is "short".
-const shortRequest = 80;
-// The strongest model only after a plan failed this many times.
+// Smart, whatever the mode, only after a plan failed this many times.
 const strongestAfter = 2;
 
-// Throws on any name that isn't one of the aliases above: an unknown name is
+// Throws on any name that isn't one of the words above: an unknown name is
 // refused, never passed on.
 function checkModel(name) {
   if (typeof name !== "string" || !modelNames.includes(name))
     throw new TypeError("Unknown Claude model");
   return name;
 }
-// The alias for a tier; anything unknown gets the default tier's.
-function modelFor(tier) {
-  return tierModels[tiers.includes(tier) ? tier : defaultTier];
+function checkEffort(name) {
+  if (typeof name !== "string" || !effortNames.includes(name))
+    throw new TypeError("Unknown effort level");
+  return name;
 }
+// Anything unknown, unset or "auto" is Normal.
+const known = (tier) => (tiers.includes(tier) ? tier : defaultTier);
+const modelFor = (tier) => modes[known(tier)].model;
+const effortFor = (tier) => modes[known(tier)].effort;
+const modeName = (tier) => modes[known(tier)].name;
 function validChoice(value) {
   return typeof value === "string" && choices.includes(value);
 }
 
-// facts: { objective, role, sees, outline, failedPlans, choice }
-//   role         "doer" (default), "planner" or "reader"
-//   sees         a screenshot goes with this request
-//   outline      the request carries a planner's outline
-//   failedPlans  how many of this task's plans needed a replan so far
-//   choice       the `brainTier` setting
-function chooseTier(facts = {}) {
-  const {
-    objective,
-    role = "doer",
-    sees,
-    outline,
-    failedPlans,
-    choice,
-  } = facts;
-  if (validChoice(choice) && choice !== "auto") return choice;
-  const failed = Number.isInteger(failedPlans) ? failedPlans : 0;
-  if (failed >= strongestAfter) return "strongest";
-  // Plans and reading the screen.
-  if (["planner", "reader"].includes(role)) return "standard";
-  if (sees === true) return "standard";
-  if (Array.isArray(outline) && outline.length) return "standard";
-  const text = typeof objective === "string" ? objective.trim() : "";
-  if (!text || text.length > shortRequest || needsPlanner(text))
-    return "standard";
-  return "fast";
+// choice: the `brainTier` setting. failedPlans: how many of this task's plans
+// needed a replan so far.
+function chooseTier({ choice, failedPlans = 0 } = {}) {
+  return failedPlans >= strongestAfter ? "strongest" : known(choice);
+}
+
+// The person's own words, typed or said: “effort quick”, “effort normal”,
+// “effort smart”, or “effort” to hear the present one ({}). Only these whole
+// forms, with the punctuation the speech model may add; else null.
+function effortCommand(text) {
+  if (typeof text !== "string") return null;
+  const said = /^effort(?:[:,]?\s+(quick|normal|smart))?[.!?]?$/i.exec(
+    text.trim(),
+  );
+  if (!said) return null;
+  const word = said[1]?.toLowerCase();
+  return word
+    ? { tier: tiers.find((tier) => modes[tier].name.toLowerCase() === word) }
+    : {};
 }
 
 module.exports = {
+  checkEffort,
   checkModel,
   choices,
   chooseTier,
   confirmed,
   confirmedModels,
   defaultTier,
+  effortCommand,
+  effortFor,
+  effortNames,
+  modeName,
   modelFor,
   modelNames,
-  shortRequest,
   strongestAfter,
   tierModels,
   tiers,

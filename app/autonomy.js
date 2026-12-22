@@ -127,6 +127,9 @@ function lowersConsent(name, before, value) {
       return true;
     case "shareVideo":
       return value === true && before !== true;
+    // On when unset (D30).
+    case "searchWeb":
+      return value === true && before === false;
     default:
       return false;
   }

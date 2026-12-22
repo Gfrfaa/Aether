@@ -1095,7 +1095,25 @@ const pages = {
         prefs.configured ? aiStatus() : tr("Not set up yet"),
         { value: tr("Switch") },
       ),
-      ...(prefs.provider === "claude" ? claudeRows() : []),
+      ...(prefs.provider === "claude"
+        ? [
+            ...claudeRows(),
+            row(
+              tr("Effort"),
+              tr("Smart uses more of your plan"),
+              segments(
+                tr("Effort"),
+                [
+                  ["fast", tr("Quick")],
+                  ["standard", tr("Normal")],
+                  ["strongest", tr("Smart")],
+                ],
+                prefs.brainTier,
+                attempt((value) => set("brainTier", value)),
+              ),
+            ),
+          ]
+        : []),
       list.length > 0 && h(".lab", null, tr("Model")),
       list.length > 0 &&
         choices(
@@ -1535,6 +1553,15 @@ const pages = {
           ),
           prefs.shareVideo,
           attempt((on) => set("shareVideo", on)),
+        ),
+      prefs.provider === "claude" &&
+        toggles(
+          tr("Let Claude search the web"),
+          tr(
+            "For facts Claude doesn’t know or that change, like a game’s characters. What it searches for can include words from your screen or notes. If it doesn’t search, start with “look up”.",
+          ),
+          prefs.searchWeb,
+          attempt((on) => set("searchWeb", on)),
         ),
       section("updates", tr("Updates"), ""),
       opens(tr("Set up again"), "", () =>

@@ -22,7 +22,7 @@ const {
   errors,
   ProviderError,
 } = require("../app/intelligence/provider");
-const { modelFor } = require("../app/model-choice");
+const { effortFor, modelFor } = require("../app/model-choice");
 const { Perf } = require("../app/perf");
 const {
   loadMain,
@@ -192,10 +192,14 @@ test("the spare is started for what its own sign-in check found", async (t) => {
   let proven = true;
   const { claude, calls, later } = provider({ imageProof: () => proven });
   t.after(() => claude.close());
-  // As main.js works it out: pictures use the standard tier.
+  // A tier that follows the switch, to show that warm() asks again.
   const tierNow = () => (claude.imageVerified ? "standard" : "fast");
   const wanted = (mode, tier) =>
-    claude.spareKey({ mode, model: modelFor(tier) });
+    claude.spareKey({
+      mode,
+      model: modelFor(tier),
+      effort: effortFor(tier),
+    });
   assert.equal(tierNow(), "fast");
   assert.equal(await claude.warm({ tier: tierNow(), tierNow }), true);
   assert.equal(claude.spare.key, wanted("image", "standard"));
@@ -392,12 +396,11 @@ test("main.js reads the record from Aether's own folder", async (t) => {
   recordProof(dir, "2.1.353");
   assert.equal(imageProof("2.1.353"), true);
   assert.equal(imageProof("2.2.0"), false);
-  // The spare's model follows the switch as warm() finds it after its check.
+  // The spare's mode is the owner's, whatever the switch says.
   main.inside.setConfig({ provider: "claude" });
   main.inside.wakeClaude();
   const { tier, tierNow } = main.claude.warms[0];
-  assert.equal(tier, "fast");
-  assert.equal(tierNow(), "fast");
+  assert.equal(tier, "standard");
   main.claude.instance.imageVerified = true;
   assert.equal(tierNow(), "standard");
 });

@@ -158,7 +158,11 @@ In build order. O = Opus, S = Sonnet. Owner questions Q5 to Q24 are in docs/over
 - [x] Probe: `scripts/claude-probe.js --tier <tier>` and `--warm`
 - [ ] Laptop rows 47 and 48: each alias answers (then fill `confirmedModels`); first action with and without the spare; no `claude` in Task Manager 5 minutes after the pill closed and after Aether is ended from Task Manager
 - [ ] Laptop row 49: gap between batches with and without look-ahead on three tasks, and the discard rate
-- [ ] Settings rows for `warmMinutes`, `brainTier` and `lookAhead` (U1; drawn first)
+- [x] Effort modes (D29): Quick, Normal, Smart in Settings › Your AI and as typed or spoken words; `brainTier` with `--effort`. Fakes only
+- [ ] Laptop row 113: real answers in each mode
+- [x] Web search (D30; PRODUCT.md SEARCH-1 to SEARCH-12): the researcher role with WebSearch only, `look up …`, the **Let Claude search the web** switch, on by default. Fakes only
+- [ ] Laptop row 114: a real search with real Claude
+- [ ] Settings rows for `warmMinutes` and `lookAhead` (U1; drawn first)
 
 ## Watching for Claude (D25; PRODUCT.md WATCH-1 to WATCH-12, ROLE-9)
 
