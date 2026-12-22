@@ -253,7 +253,7 @@
   opacity: 1;
   width: 30px;
 }
-.windows #gear:not(:hover, :focus-visible) {
+.windows :is(#chat, #gear):not(:hover, :focus-visible) {
   background: none;
 }
 

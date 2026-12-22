@@ -212,6 +212,35 @@ Open [the Windows pill](prototype.html#pill-idle) or pick any state in the catal
 | Check contrast | Compare on bright and dark desktops, then switch off transparency. | `pill-over-light`, `pill-over-dark`, `pill-opaque` |
 | Check accessibility | Inspect stationary waveform levels, visible outlines and doubled text with wrapping. | `pill-reduced-motion`, `pill-focus`, `pill-large-text` |
 
+### The chat
+
+On Windows. Claude only answers here. The window has the frame of Settings, 900 × 720, and can be made larger or as small as 440 × 560.
+
+| Step | What happens | Screens |
+| --- | --- | --- |
+| Open it | The chat button in the bar opens the window, and words typed there move over. Text over 4,000 characters stays in the bar with one button that takes it to the chat. Nothing is sent | `chat-bar`, `chat-bar-bright`, `chat-bar-long` |
+| Start | Three starts put a first line in the box. A new chat is empty until the first message | `chat-new`, `chat-new-bright`, `chat-large-new` |
+| Write | The box grows, then scrolls. A paste over 4,000 characters folds into one line that opens for editing. Over 40,000 Send is off and says by how much | `chat-long`, `chat-paste`, `chat-paste-long`, `chat-paste-open` |
+| A key in it | A card asks before anything is sent. **Take it out** sends the rest, **Send anyway** sends all of it. On neither, the text stays in the box, and changing it takes the card away | `chat-key` |
+| Choose the effort | The menu changes the bar’s effort too, and says so. While Aether works it is refused | `chat-effort` |
+| Wait and read | “Thinking…” at once, then the words as they come, with Stop where Send was. Esc does the same | `chat-thinking`, `chat-answering`, `chat-open`, `chat-game`, `chat-large` |
+| Copy | A quiet button under the answer, and one on every script that stays on top while it scrolls | `chat-code`, `chat-code-small` |
+| Stop | What was written stays, marked. Closing the window does the same | `chat-stopped` |
+| It breaks off | What was written stays, with the reason under it | `chat-broken` |
+| Go on for long | A line shows how far back Claude reads. The rest stays readable | `chat-older` |
+| Go back to a chat | The list stands on the left. In a small window one button shows it over the whole width | `chat-small`, `chat-list` |
+| Delete | One or all, asked in the question window. On “no”, silence or Stop everything stays. While Aether works it says to try again later | `chat-delete-one`, `chat-delete` |
+| It fails | The message is back in the box with the reason and **Try again**. With another chat open, that waits until its own is opened. Chats that can’t be read say so on the same kind of card. A chat that can’t be saved goes on and says so. At 300 chats a new one waits until one is deleted | `chat-trouble`, `chat-not-saved`, `chat-full` |
+| No Claude | With another AI, or after Disconnect, the old chats can be read and deleted. The box keeps its words, to read, copy or change, and Send is off | `chat-no-claude` |
+
+Drawn and approved, not built yet:
+
+| Step | What happens | Screens |
+| --- | --- | --- |
+| Use the PC | One message at a time, chosen in the box or on a card. Claude can offer it, never start it. Then the chat steps aside and the bar shows the outcome | `chat-needs-pc`, `chat-use-pc`, `chat-pc-pasted`, `chat-pc-web`, `chat-parked`, `chat-result`, `chat-back` |
+| Search the web | The searched words show while it searches. A site opens only on a click | `chat-searching`, `chat-search` |
+| Remember something | A card with the person’s own words. Nothing is saved without Yes or Save | `chat-remember`, `chat-remember-edit`, `chat-remember-yes`, `chat-remember-no`, `chat-remember-later` |
+
 ### Asking first
 
 | Action | Asks by default | What the question shows | Screen |

@@ -18,6 +18,7 @@ Every component needs a hover, pressed, focused and disabled state, and works wi
 | [Orb](#orb) | [Practice coach](#practice-coach) | | |
 | [Step ring](#step-ring) | [Summary chips](#summary-chips) | | |
 | [Settings window](#settings-window) | | | |
+| [Chat window](#chat-window) | | | |
 
 ## Windows pill
 
@@ -36,7 +37,7 @@ The [Windows prototype](prototype.html#pill-idle) follows the [Aether design](..
 | Shimmer | `.shim` is one slow band of iris light while thinking. Executing shows the [step ring](#step-ring). An error tints the glass and swings it twice. See `pill-thinking`, `pill-error`. |
 | Lens parts | `.th` is the lens on a switch, a slider (`.sld`) and the selected segment of `.sg`. It bends the track under it. `.pmenu` selects with a glass blob. Buttons keep one white primary. See `pill-glass`. |
 | Middle | Use Segoe UI Variable with Segoe UI and system fallbacks. The mark is 24 DIP in a 34 DIP place, and trailing actions are 30 DIP. Use a single polite status region. The field has no box of its own: with focus, the bar’s own rim turns iris (`orb-open`). |
-| Trailing buttons | Settings, then the microphone or Send; Stop alone while live. The field takes the rest, so a chat button can come later: 30 DIP, left of Settings, with room for “Ask a follow-up” still. Don’t draw or reserve an empty gap for it now. |
+| Trailing buttons | The chat, Settings, then the microphone or Send; Stop alone while live. The field takes the rest, with room for “Ask a follow-up” still. The chat button makes room together with Settings. |
 | Activity | Sample microphone and playback levels have different labels and glyphs. With reduced motion, hold the levels and progress cue still. The idle pill parks the prototype’s animation loop. |
 | Reply or recovery | The 352 DIP sheet has a fixed header and reachable actions. Its body scrolls and wraps as text grows. Preserve the draft on close. |
 | Review | A separate window in the bar’s place, solid, with its own Stop in the bar’s spot. It shows the question, exactly what, a picture of the button when the name might mislead, the safe choice and Allow, then the keys. Only the separate question presents Allow. See `orb-ask`, `orb-ask-bright`, `ask-address`. |
@@ -72,6 +73,24 @@ The mark in a 34 place with a ring round it, `glass-ring` wide. It replaces the 
 | Claude plans as it goes | A quarter arc that turns, 1.4 s a turn | “Step 3”, and no number while it looks. Never a total |
 
 It is decorative: the words carry the same meaning. Reduced motion: the quarter arc stands still.
+
+## Chat window
+
+`.chat` · `.cside` · `.msgs` · `.me` · `.ccode` · `.chip` · `.openp` · `.cardx` · `.comp` · `.under` · `.old` · see `chat-new`, `chat-open`, `chat-code`, `chat-paste-open`, `chat-key`, `chat-small`, `chat-large`
+
+The [Settings window](#settings-window)’s frame and frost, 900 × 720 at first and at least 440 × 560. In the app: `app/chat.html` and `app/chat.css`.
+
+| Part | Value |
+| --- | --- |
+| List | 212 wide. Rows of 38 with up to two lines, the open one with an iris edge and a bin. Under 640 wide it folds into one button and then takes the whole width, with the times |
+| Conversation | One column of at most 760 in the middle, `body`, just above the box. The person’s message is a tile on the right, an answer has no tile. It stays at the end until the person scrolls up |
+| Script | A `smoke-solid` block. The row with the language and **Copy code** stays on top while the block scrolls by. Long lines scroll sideways inside it |
+| Pasted text | One line with its number of lines. Open shows it: in the box it can be changed, in the conversation only read |
+| Card | A question or a problem in the conversation, primary button on the right. A button that takes the place of another waits 0.4 seconds |
+| Box | A dark well with an iris edge while it has the keyboard, up to 45% of the window. Under it Effort, then Send or Stop in the same place, then one line that says what goes to Claude. The line turns `stop` when the text is too long |
+| Marks | “You stopped this answer”, why an answer broke off, or that a key was taken out, in `caption` under the answer. The line “Claude no longer reads above this line” crosses the column |
+
+**Accessibility.** The box has the keyboard at first. Enter sends, Shift + Enter makes a new line, Ctrl + N a new chat, Esc closes the menu or stops the answer. One polite region says that Claude thinks, writes, answered or was stopped, never the words as they come.
 
 ## Settings window
 

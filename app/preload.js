@@ -248,6 +248,14 @@ contextBridge.exposeInMainWorld("sky", {
       ipc.send("open");
       return;
     }
+    // The chat button: the words in the field move over. main.js opens the
+    // window and sends nothing to anybody.
+    if (name === "chat:open") {
+      const [text] = args;
+      if (args.length === 1 && typeof text === "string")
+        ipc.send("chat:open", text);
+      return;
+    }
     if (name === "held") {
       const [held, live] = args;
       if (

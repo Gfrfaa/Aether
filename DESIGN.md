@@ -2,7 +2,7 @@
 
 ## The Windows 11 pill
 
-Aether stays near the edge of the desktop. At rest it is a tiny glass orb. Click it, press Ctrl + Space or use push-to-talk and it opens into the pill: a small mark, a field labelled “Ask Aether”, Settings and a microphone button. Typing works with the microphone off. As a task progresses, the middle of the pill changes from a request to a short account of what is happening. Stop stays at the trailing end. The owner approved this look on 2026-12-22 ([D31](DECISIONS.md)); its pictures start with `orb-` and `set-`.
+Aether stays near the edge of the desktop. At rest it is a tiny glass orb. Click it, press Ctrl + Space or use push-to-talk and it opens into the pill: a small mark, a field labelled “Ask Aether”, Settings and a microphone button. Typing works with the microphone off. As a task progresses, the middle of the pill changes from a request to a short account of what is happening. Stop stays at the trailing end. The owner approved this look on 2026-12-22 ([D31](DECISIONS.md)); its pictures start with `orb-` and `set-`. The [chat window](PRODUCT.md#the-chat)’s start with `chat-` ([D61](DECISIONS.md)).
 
 This is the Phase 2 design target from [the project brief, sections 13–15](docs/prompts/00-project-brief.md). The [screen catalogue](design/SCREENS.md) records the current prototype. Until each Windows screen is redrawn, use it for behavior and content. Preserve existing setup, provider choices, built-in commands, replies, recording and recovery. The [original Opensky guide](docs/upstream/DESIGN.md) documents inherited surfaces outside the Windows redesign. They keep the old look until the restyle in [RESTYLE.md](docs/overnight/RESTYLE.md) is built. The glass is ported from [glisse](THIRD-PARTY-NOTICES.md) (decision D12).
 
@@ -32,6 +32,7 @@ Keep these numbers stable for reviews. The [product rules](PRODUCT.md) and [secu
 | Expanded pill | Keep the 320 DIP width while typing and allow up to 400 DIP for status. Let long content wrap in a sheet. Never squeeze Stop, the editor or live indicators out of view. |
 | Reply or recovery | Start at 352 DIP wide. Fit the work area. Keep the header and exit reachable and scroll the body. Save the reading position across streamed updates. |
 | Approval | Use the separate review window with the same material and aligned edges. Put the real action and consequence first. Preserve the refusal button, timer, long-text reading guard and trusted input checks. |
+| Chat | A normal window with the frame of Settings, 900 × 720 DIP and at least 440 × 560, larger if the person wants. The words keep one column of at most 760. The box, Send or Stop and the line that says what goes to Claude never scroll away. Under 640 wide the list folds into one button. |
 | Settings | A separate, keyboard-accessible window, 440 × 640 DIP, with a clear title and back path. Its first page has at most six groups, each with its state in one line, and a search field. A setting has one home. Preserve edits, pending permissions and shortcut recording. Closing it must leave the task and chosen pill position intact. |
 
 ## Liquid glass
@@ -48,7 +49,7 @@ Build every surface in this order. Names are in [tokens.json](design/tokens.json
 
 | Layer | How | Tokens |
 | --- | --- | --- |
-| Frost | Only the Settings window has real frost (Windows acrylic, Windows 11 22H2 and later, with dark Windows colours: the light blur is too bright for white words). Its tint, lit edge and dividers are drawn by Aether and stay when Windows stops the blur, which it does when the window isn’t in front. Without acrylic the window is `smoke-solid`: the frost tints alone are too thin for words | `frost-top`, `frost-bottom`, `divider`; `glass-frost-blur`, `glass-saturate`, `glass-frost-bright` for the pictures |
+| Frost | Only the Settings and chat windows have real frost (Windows acrylic, Windows 11 22H2 and later, with dark Windows colours: the light blur is too bright for white words). Its tint, lit edge and dividers are drawn by Aether and stay when Windows stops the blur, which it does when the window isn’t in front. Without acrylic the window is `smoke-solid`: the frost tints alone are too thin for words | `frost-top`, `frost-bottom`, `divider`; `glass-frost-blur`, `glass-saturate`, `glass-frost-bright` for the pictures |
 | Body | A top-to-bottom smoke gradient under the words, nearly solid. A question uses `smoke-solid`. The orb holds no words, so its shell is clear all through | `glass-body-top`, `glass-body-bottom`, `orb-top` |
 | Band | A clear 4 px ring round the body, violet at the top left and teal at the bottom right. No words sit on it | `glass-band`, `glass-band-a`, `glass-band-b` |
 | Rim | A 1.5 px ring lit from the top left. Its reflection lights the bottom right. A patch of it follows the pointer. It never goes out between them | `glass-lit`, `glass-lit-soft`, `glass-lit` width |
@@ -64,7 +65,7 @@ A filter bends only what its own window draws. A transparent Electron window **c
 
 - The orb, the pill, the sheets and the question show tint, band, rim and light. They do not blur or bend the desktop. Do not promise or draw either.
 - Real refraction is used where the content is ours: the listening and speaking wave bends at the pill’s rim, and thumbs bend the track under them.
-- Windows acrylic fills a whole window rectangle with Windows’ own 8 DIP corners. It cannot be shaped into a capsule. So only the Settings window asks for `backgroundMaterial: "acrylic"`, and it keeps today’s solid surface elsewhere. How bright the real blur is has not been measured: check it over a white window.
+- Windows acrylic fills a whole window rectangle with Windows’ own 8 DIP corners. It cannot be shaped into a capsule. So only the Settings and chat windows ask for `backgroundMaterial: "acrylic"`, and it keeps today’s solid surface elsewhere. How bright the real blur is has not been measured: check it over a white window.
 - Chromium supports `backdrop-filter: url(#filter)` with `feDisplacementMap`. Safari and Firefox do not matter here.
 
 ### How glass reacts

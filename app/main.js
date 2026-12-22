@@ -310,6 +310,8 @@ const { createLookAhead } = require("./lookahead");
 const uiState = require("./ui-state");
 const speak = require("./speak");
 const { SettingsWindow, calls: settingsCalls } = require("./settings-host");
+const { createChats } = require("./chats");
+const { createChat } = require("./chat-host");
 // Every helper Aether starts, owned where it starts, so quitting ends each
 // one (app/resources.js). Their own stops are safe to call twice: quit's
 // cleanup() below still calls most of them too.
@@ -623,6 +625,7 @@ function stateChanged() {
       // The working indicator (WORK-2): only while a task is in progress.
       const active = busy || executing !== undefined || reviewing();
       working?.update(state, active, stripWords);
+      chat.guard(active || voice);
       orb?.settle();
     } catch {
       perf.record("ui.state.failed", 1);
@@ -1337,7 +1340,7 @@ async function modeWords(words) {
         ).catch(() => null);
   deviceScreen.refresh();
   // Gaming mode holds lowResource: no spare Claude process (D18).
-  if (modeHolds().lowResource) claude.dropSpare();
+  if (modeHolds().lowResource) everyClaude((each) => each.dropSpare());
   end("note", done?.text ?? tr("Aether couldn’t save that."));
 }
 // Skills (Phase 6, app/skills/*, PRODUCT.md SKILL-1 to SKILL-14): added,
@@ -2022,7 +2025,7 @@ function change(name, value) {
   if (name === "automaticUpdates") updates.schedule(value);
   if (name === "claudeDisconnected") {
     if (value) disconnectClaude();
-    else claude.connect();
+    else everyClaude((each) => each.connect());
   }
   if (name === "show") applyPresence();
   // Turned off while a watch has sent nothing yet: it ends here (WATCH-5).
@@ -2047,7 +2050,7 @@ function change(name, value) {
     (name === "lowResource" && value === true) ||
     (name === "warmMinutes" && value === 0)
   )
-    claude.dropSpare();
+    everyClaude((each) => each.dropSpare());
   refreshSettings();
   return settings();
 }
@@ -2199,6 +2202,7 @@ function refreshSettings() {
   ui("prefs", data);
   setup?.send("prefs", data);
   settingsWindow.send("prefs", data);
+  chat.refresh();
 }
 // Handlers answer only Aether's own bar and setup window, never a frame
 // inside them.
@@ -2237,9 +2241,10 @@ function handle(name, fn) {
     return fn(...args);
   });
 }
-// The window that has the keyboard is one of Aether's own: the bar, or the
-// Settings window. Input waits for neither.
-const ownFocused = () => bar.isFocused() || settingsWindow.focused();
+// The window that has the keyboard is one of Aether's own: the bar, the
+// Settings window or the chat. Input waits for none of them.
+const ownFocused = () =>
+  bar.isFocused() || settingsWindow.focused() || chat.focused();
 handle("set", change);
 // The Stored data page (P5-screen, app/stored-data.js): the Settings
 // window's own top frame only, never the bar or setup. It reads, deletes and
@@ -2255,6 +2260,7 @@ ipcMain.handle("mcp", async (event, act, name) => {
   if (!mcpActs.includes(act)) throw Error("Unknown act.");
   return act === "list" ? mcp().view() : mcp().act(act, name);
 });
+const atWork = () => busy || !!executing || tasks.runningBackground() > 0;
 let storedData = null;
 // Made once, for the page and for My notes' delete (M2).
 function storedDataOf() {
@@ -2270,7 +2276,8 @@ function storedDataOf() {
       });
       return picked.canceled ? null : picked.filePath;
     },
-    busy: () => busy || !!executing || tasks.runningBackground() > 0,
+    busy: atWork,
+    chats: chat,
     tr,
   });
   return storedData;
@@ -2305,29 +2312,84 @@ const claude = new ClaudeCode({
   imageProof: (version) => provenFor(app.getPath("userData"), version),
   searchOn,
 });
+// The chat window's own (D61): never a picture, so no imageProof, and longer to
+// write. Its spare waits for a chat message.
+const chatClaude = new ClaudeCode({ spareRole: "chat", timeoutMs: 300000 });
+// Every Claude Aether may ask. What ends or allows one goes to each of them.
+const claudes = [claude, chatClaude];
+const everyClaude = (tell) => claudes.forEach((each) => tell(each));
+// The chat (D61, app/chat-host.js): a window that only gets answers. Its request
+// is no task: it has no lease, no steps and no place in the queue.
+const chat = createChat({
+  create: (options) => new BrowserWindow(options),
+  ipcMain,
+  screen,
+  theme: nativeTheme,
+  chats: createChats({
+    dir: () => path.join(app.getPath("userData"), "chats"),
+    protect: {
+      ready: () => safeStorage.isEncryptionAvailable(),
+      lock: (text) => safeStorage.encryptString(text),
+      open: (bytes) => safeStorage.decryptString(bytes),
+    },
+  }),
+  claude: chatClaude,
+  // Asked before every message, whatever the window shows (CHAT-6).
+  refuses: () =>
+    provider() !== "claude"
+      ? "other"
+      : config.claudeDisconnected === true
+        ? "disconnected"
+        : "",
+  notesOn: () => config.notesOff !== true,
+  notes: (text, before) =>
+    book(() => notesWired().forRequest(text, undefined, before)) ?? [],
+  about: () => book(() => notesWired().aboutMe?.()) ?? "",
+  preferences: () => ownPreferences(),
+  tier: () => chooseTier({ choice: config.brainTier }),
+  pick: (tier) => change("brainTier", tier),
+  review: (words) => deviceReview(words),
+  busy: atWork,
+  settings: () => openSettingsWindow("ai"),
+  copy: (text) => clipboard.writeText(text),
+  room: {
+    get: () => config.chatSize,
+    set: (chatSize) => write({ ...config, chatSize }),
+  },
+  leftOut,
+  wake: () => wakeClaude(chatClaude),
+  tr,
+});
+// The bar's button, and its offer for text that is too long. The words move
+// over and are not sent.
+ipcMain.on("chat:open", (event, text) => {
+  if (!fromBar(event) || waylandOnly || process.platform !== "win32") return;
+  if (typeof text === "string") chat.open({ text });
+});
 // “Let Claude search the web” (D30): on unless the owner turned it off, and
 // only ever for Claude.
 function searchOn() {
   return provider() === "claude" && config.searchWeb !== false;
 }
 // The `claude -p` round in flight and a sign-in that is still waiting.
-resources.own("claude", () => claude.close());
+resources.own("claude", () => everyClaude((each) => each.close()));
 // The warm spare (D18): ended on quit with the rest, and by itself after
 // `warmMinutes` unused.
-resources.own("claude-spare", () => claude.dropSpare());
+resources.own("claude-spare", () => everyClaude((each) => each.dropSpare()));
 // D18: a spare Claude Code process may start only on a wake event (the pill
 // opens, push-to-talk is pressed, speech starts), only with Claude chosen,
 // and never in Gaming mode, a full-screen game or lowResource. It receives
-// nothing until a whole request is ready, then serves that one request.
-function wakeClaude() {
+// nothing until a whole request is ready, then serves that one request. The
+// chat's own starts when its window comes to the front.
+function wakeClaude(which = claude) {
   const minutes = config.warmMinutes ?? 5;
-  claude.warmMs = minutes * 60 * 1000;
+  which.warmMs = minutes * 60 * 1000;
   if (!minutes || provider() !== "claude" || config.claudeDisconnected) return;
-  if (!resourceState().warmHelpers) return claude.dropSpare();
+  if (!resourceState().warmHelpers) return which.dropSpare();
   // A spare serves only its own model and effort: start the one the next
   // request will ask for. warm() asks again after its sign-in check.
   const tierNow = () => chooseTier({ choice: config.brainTier });
-  claude.warm({ tier: tierNow(), tierNow }).catch(() => {});
+  which.warm({ tier: tierNow(), tierNow }).catch(() => {});
 }
 // Per kind of task, how often look-ahead drafts came true (D19): counts
 // only, for this session.
@@ -2367,7 +2429,7 @@ handle("intelligence", refreshClaude);
 // does it start `claude auth login`, and it only waits for that to end. It
 // never reads what the sign-in prints.
 handle("connectClaude", async () => {
-  claude.connect();
+  everyClaude((each) => each.connect());
   if (config.claudeDisconnected)
     write(setOption(config, "claudeDisconnected", false));
   const status = await detectClaude();
@@ -2388,8 +2450,8 @@ handle("cancelClaudeLogin", () => {
 // Aether stops using Claude: nothing more is asked, and a round or a
 // sign-in in flight ends now. However it was asked for.
 function disconnectClaude() {
-  claude.disconnect();
-  claude.cancel();
+  everyClaude((each) => each.disconnect());
+  everyClaude((each) => each.cancel());
   claude.cancelLogin();
   if (provider() === "claude") stop();
 }
@@ -2567,6 +2629,7 @@ handle("connect", async (choice) => {
   const before = reviewMode();
   write(next);
   chosen = "";
+  if (!same) everyClaude((each) => each.cancel());
   stop();
   refreshSettings();
   // “Never ask” was a choice for the AI they had. Say that it ended.
@@ -2814,7 +2877,8 @@ function watchPrevious() {
   stopActiveWatch?.();
   stopActiveWatch = watchActiveWindow(bar, () => {
     // Settings is no app a task could be for (D32).
-    if (!settingsWindow.focused()) previous = driver.active();
+    if (!settingsWindow.focused() && !chat.focused())
+      previous = driver.active();
     if (full.before) full.before = full.told || fillsScreen();
   });
 }
@@ -3110,6 +3174,8 @@ function closeDraft() {
 function watchEscape() {
   if (!globalShortcut.isRegistered("Escape"))
     globalShortcut.register("Escape", () => {
+      // In front, the chat keeps Esc for its own answer (CHAT-7).
+      if (chat.focused()) return void chat.stop();
       if (escapeRepeats() || closeDraft()) return;
       const now = Date.now();
       const watched = unsentWatch();
@@ -3245,6 +3311,7 @@ function personStop() {
   earlier = [];
   autonomy.stop("stop");
   mcpServers?.stop();
+  everyClaude((each) => each.cancel());
   claude.cancelLogin();
   if (!endWatch()) stop();
   holdQueue();
@@ -3498,7 +3565,8 @@ function media(kind, arg) {
   };
   const read = () => (unseen && kind !== "record" ? unseen.read(take) : take());
   // The working indicator stays out of the picture too (WORK-5).
-  const taken = working ? working.look(read) : read();
+  // And so does the chat (CHAT-3).
+  const taken = chat.look(() => (working ? working.look(read) : read()));
   return taken.finally(done);
 }
 // The app in front can change while a picture is taken. It is looked at
@@ -4246,7 +4314,11 @@ function personClicks() {
   allClicks ??= all;
   if (all !== allClicks) {
     const at = screen.getCursorScreenPoint();
-    if (inside(bar, at) || inside(settingsWindow.window, at))
+    if (
+      inside(bar, at) ||
+      inside(settingsWindow.window, at) ||
+      inside(chat.window, at)
+    )
       overOwn = {
         count: (overOwn?.count ?? 0) + all - allClicks,
         at: performance.now(),
@@ -4684,6 +4756,13 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       if (windows && touching && (handsOn(mouse) || away())) {
         if (bound && !handsOn(mouse)) throw Error(targetChanged);
         await personDone();
+        reviewed = false;
+        continue;
+      }
+      // Claude's picture has no chat in it, so the step can be for what is
+      // behind the window (CHAT-7).
+      if (touching && (mouse || !localOnly) && chat.aside()) {
+        await delay(400);
         reviewed = false;
         continue;
       }
@@ -6225,6 +6304,18 @@ ipcMain.on("command", (event, input) => {
   // The words go back in the field, which the bar has cleared (BAR-6).
   if (input.length > 4000) {
     ui("draft", input);
+    if (!waylandOnly && process.platform === "win32")
+      return end(
+        "notice",
+        {
+          title: tr("Too long for the bar"),
+          text: tr(
+            "The bar takes 4,000 characters, the chat 40,000. Your text moves over and is not sent yet.",
+          ),
+          right: { label: tr("Open chat"), act: "chat" },
+        },
+        { problem: false },
+      );
     return end(
       "reply",
       tr("That’s too long. Send up to 4,000 characters at a time."),
@@ -8037,7 +8128,7 @@ function emergencyStop() {
   backgroundWork.clear();
   setImmediate(() => tasks.reopen());
   const done = perf.start("stop.emergency");
-  claude.cancel();
+  everyClaude((each) => each.cancel());
   claude.cancelLogin();
   // A device question in progress ends, and its helper with it, and so does
   // the change helper; the last change is forgotten for undo.
@@ -8183,10 +8274,10 @@ else
     );
     process.on("exit", () => quietly(() => inputLease.revoke("exit")));
     // A spare Claude process (D18) ends with it.
-    process.on("uncaughtExceptionMonitor", () =>
-      quietly(() => claude.dropSpare()),
-    );
-    process.on("exit", () => quietly(() => claude.dropSpare()));
+    const dropSpares = () =>
+      quietly(() => everyClaude((each) => each.dropSpare()));
+    process.on("uncaughtExceptionMonitor", dropSpares);
+    process.on("exit", dropSpares);
     // Every MCP server the person added ends too (Phase 6, MCP-12).
     process.on("uncaughtExceptionMonitor", () =>
       quietly(() => mcpServers?.stop()),
@@ -8248,7 +8339,8 @@ else
         );
     }
     // Someone chose Disconnect before. Aether keeps not using Claude.
-    if (config.claudeDisconnected === true) claude.disconnect();
+    if (config.claudeDisconnected === true)
+      everyClaude((each) => each.disconnect());
     packagedWhisper();
     // The pause after a sentence: the person's `speechPause`, else 0.9 s.
     useSpeechPause(() => config.speechPause);
@@ -8428,6 +8520,7 @@ function displayAdded(...event) {
 app.on("before-quit", () => {
   if (saying || speakingNow) quietly(() => ui("cancel"));
   quietly(() => settingsWindow.close({ quitting: true }));
+  quietly(() => chat.close({ quitting: true }));
 });
 app.on("will-quit", () => {
   // Every helper's stop is called here, in this tick: the process may end
@@ -8442,7 +8535,7 @@ app.on("will-quit", () => {
   resources.closeAll();
   try {
     quietly(() => emergency?.close());
-    quietly(() => claude.close());
+    quietly(() => everyClaude((each) => each.close()));
     quietly(() => savePerf());
     cleanup();
   } finally {

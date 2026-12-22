@@ -342,7 +342,7 @@ test("every notice act the app uses maps to a recovery id or is left out on purp
   for (const file of ["main.js", "trouble.js", "bar.js", "emergency.js"])
     for (const m of source(file).matchAll(/act: "([^"]+)"/g)) acts.add(m[1]);
   // Answers to an offer, not a way back from a problem.
-  const offers = /^(update(:.*)?|daily:(on|off))$/;
+  const offers = /^(update(:.*)?|daily:(on|off)|chat)$/;
   for (const act of acts)
     if (!offers.test(act)) assert.ok(recoveryId(act), act);
     else assert.equal(recoveryId(act), null, act);

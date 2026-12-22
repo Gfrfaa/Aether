@@ -132,6 +132,8 @@ function createStoredData({
   busy = () => false,
   write = (file, text) => writeAtomic(file, text, { io: fs }),
   now = Date.now,
+  // The kept chats (CHAT-4) are not in the store: count(), unread(), clear().
+  chats = { count: () => 0, unread: () => false, clear: () => true },
   tr = same,
 } = {}) {
   const label = (name) => tr(labels[name]);
@@ -224,7 +226,7 @@ function createStoredData({
 
   function summary() {
     const counts = store.counts();
-    let total = 0;
+    let total = chats.count();
     const collections = names.map((name) => {
       total += counts[name].records;
       return {
@@ -234,7 +236,7 @@ function createStoredData({
         dropped: counts[name].dropped,
       };
     });
-    return { ok: true, collections, total };
+    return { ok: true, collections, chats: chats.count(), total };
   }
 
   function list(name) {
@@ -290,15 +292,18 @@ function createStoredData({
     const counts = store.counts();
     const count =
       name === "all"
-        ? names.reduce((sum, each) => sum + counts[each].records, 0)
+        ? names.reduce((sum, each) => sum + counts[each].records, chats.count())
         : counts[name].records;
-    if (!count) return refuse("empty");
+    const chatsLeft = () =>
+      refuse("failed", "Couldn’t delete every chat. The rest is gone.");
+    if (!count)
+      return name === "all" && chats.unread() ? chatsLeft() : refuse("empty");
     const yes = await ask(
       name === "all"
         ? {
             title: tr("Delete everything Aether keeps?"),
             details: tr(
-              "{count} in task history, schedules, saved procedures and their earlier versions, playbooks, modes, device changes, suggestions, notes, About me and skills. This can’t be undone.",
+              "{count} in task history, schedules, saved procedures and their earlier versions, playbooks, modes, device changes, suggestions, notes, About me, skills and chats. This can’t be undone.",
               {
                 count:
                   count === 1
@@ -323,6 +328,10 @@ function createStoredData({
     if (busy()) return refuse("busy");
     const done = name === "all" ? store.clearAll() : store.clear(name);
     if (!done.ok) return refuse("failed");
+    if (name === "all") {
+      done.removed += chats.count();
+      if (!chats.clear()) return chatsLeft();
+    }
     return { ok: true, text: tr("Deleted {count}.", { count: done.removed }) };
   }
 
@@ -349,7 +358,10 @@ function createStoredData({
     } catch {
       return { ok: false, reason: "failed", text: tr(results.exportFailed) };
     }
-    return { ok: true, text: tr("Exported.") };
+    return {
+      ok: true,
+      text: tr(name === "all" ? "Exported, without your chats." : "Exported."),
+    };
   }
 
   return {

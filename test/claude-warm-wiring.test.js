@@ -203,20 +203,17 @@ test("speech starting, a crash and an exit are wired to the spare", () => {
   );
   assert.match(
     source,
-    /process\.on\("uncaughtExceptionMonitor", \(\) =>\s*quietly\(\(\) => claude\.dropSpare\(\)\),?\s*\);/,
+    /const dropSpares = \(\) =>\s*quietly\(\(\) => everyClaude\(\(each\) => each\.dropSpare\(\)\)\);\s*process\.on\("uncaughtExceptionMonitor", dropSpares\);/,
   );
-  assert.match(
-    source,
-    /process\.on\("exit", \(\) => quietly\(\(\) => claude\.dropSpare\(\)\)\);/,
-  );
+  assert.match(source, /process\.on\("exit", dropSpares\);/);
   // Quit: owned under its own kind, ended with every other helper.
   assert.match(
     source,
-    /resources\.own\("claude-spare", \(\) => claude\.dropSpare\(\)\)/,
+    /resources\.own\("claude-spare", \(\) => everyClaude\(\(each\) => each\.dropSpare\(\)\)\)/,
   );
   // Gaming mode, which holds lowResource, ends it too.
   assert.match(
     source,
-    /if \(modeHolds\(\)\.lowResource\) claude\.dropSpare\(\);/,
+    /if \(modeHolds\(\)\.lowResource\) everyClaude\(\(each\) => each\.dropSpare\(\)\);/,
   );
 });

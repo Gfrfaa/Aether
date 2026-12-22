@@ -2187,6 +2187,13 @@ const pages = {
           { computer: here() },
         ),
       ),
+      summary.chats > 0 &&
+        tip(
+          tr(
+            "Your chats ({count}) are kept too, in the chat window. Export everything leaves them out, and Delete everything takes them.",
+            { count: summary.chats },
+          ),
+        ),
       two(
         btn("sec", tr("Export everything"), () => storedAct("export", "all")),
         btn("sec", tr("Delete everything"), () => storedAct("clear", "all"), {

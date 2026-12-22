@@ -76,6 +76,7 @@ for (const name of ["spawnSync", "execSync", "execFileSync"]) {
 //   changer   the fake change helper (app/controls/device-change.js
 //             createChanger()): read, change and close; by default every
 //             answer is null, so nothing on the computer changes
+//   electron  more members of the fake Electron, such as BrowserWindow
 //   save      answers Electron's save dialog: (options) => { canceled,
 //             filePath }; by default the person cancels it
 function loadMain(
@@ -107,6 +108,7 @@ function loadMain(
       close() {},
     },
     save = async () => ({ canceled: true }),
+    electron = {},
     // Escape counts as already registered, unless a test wants to press it.
     escape = false,
     // D19 look-ahead drafts are an extra Claude request per batch. Tests
@@ -136,6 +138,9 @@ function loadMain(
     constructor(options) {
       Object.assign(this, { id: "claude-code", name: "Claude" });
       this.imageVerified = false;
+      // The chat window's own instance is told apart: `claude.chat`.
+      if (options.spareRole === "chat")
+        return chatInstance((claude.chat = { options, told: [] }));
       claude.instance = this;
       claude.options = options;
     }
@@ -170,6 +175,25 @@ function loadMain(
     cancelLogin() {}
     disconnect() {}
     connect() {}
+  }
+  // Answers nothing by itself; a test resolves `claude.chat.asked`. Everything
+  // main.js tells it is on `told`.
+  function chatInstance(chat) {
+    const tell =
+      (name) =>
+      (...args) =>
+        void chat.told.push([name, ...args]);
+    const names = ["connect", "disconnect", "cancel", "close", "dropSpare"];
+    return Object.assign(
+      { warm: async (...args) => tell("warm")(...args) },
+      Object.fromEntries(names.map((name) => [name, tell(name)])),
+      {
+        request: (input, options) =>
+          new Promise((resolve, reject) => {
+            chat.asked = { input, options, resolve, reject };
+          }),
+      },
+    );
   }
   function stub(name, exports) {
     const id = require.resolve(name);
@@ -221,6 +245,7 @@ function loadMain(
     toBitmap: () => Buffer.alloc(width * height * 4, 9),
   });
   stub("electron", {
+    ...electron,
     ipcMain,
     dialog: { showSaveDialog: async (_window, options) => save(options) },
     desktopCapturer: { getSources: () => sources() },
@@ -336,7 +361,12 @@ function loadMain(
     ...windowsApps,
     // Also when a test loaded that file before this one.
     openWindowsApp: (name) =>
-      windowsApps.openWindowsApp(name, { run: processes.spawn }),
+      windowsApps.openWindowsApp(name, {
+        run: processes.spawn,
+        // The same on every computer, whatever is installed there.
+        installed: () => true,
+        exists: () => true,
+      }),
     loadStartApps: async () => menuReads.push(platform),
   });
   stub("../../app/controls/platform", { platformAccess: () => helpers });
@@ -471,6 +501,12 @@ function loadMain(
     "layout",
     "barLoaded",
     "settingsWindow",
+    "chat",
+    "change",
+    "personStop",
+    "watchEscape",
+    "ownFocused",
+    "stateChanged",
     "choose",
     "startTalk",
     "changeTalk",

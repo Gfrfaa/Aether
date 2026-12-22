@@ -18,6 +18,9 @@ const { createHash } = require("node:crypto");
 // - researcher: searches the web once for a short question (D30). It is the
 //   only role with a tool, Claude Code's own WebSearch, and its reply is an
 //   answer and up to three names of sites. That reply ends the request.
+// - chat: one answer in the chat window (D61, app/chat-host.js). It has no
+//   task, so the chat asks its own Claude instance directly and not the Roles
+//   below. Its reply is an answer and nothing else.
 //
 // Rules (PRODUCT.md ROLE-1 to ROLE-9): no role starts another role (one
 // request at a time, one level deep); a role can't raise a tier or lane,
@@ -30,6 +33,14 @@ const { createHash } = require("node:crypto");
 // holds (queueClaude), so roles never add a request in flight.
 
 const roleNames = Object.freeze(["planner", "doer", "reader", "researcher"]);
+// The chat (CHAT-5). A longer answer is cut, and `cut` says so.
+const chatLimits = Object.freeze({
+  message: 40000,
+  earlier: 60000,
+  answer: 24000,
+});
+const chatLength = ({ text = "", pastes = [] }) =>
+  pastes.reduce((sum, paste) => sum + paste.length, text.length);
 // Every request a task may make to Claude, all roles together, and how long
 // its requests may take in all. Only time spent waiting for Claude counts:
 // time the person takes over a review never does.
@@ -110,6 +121,15 @@ function checkRoleReply(role, output) {
     const answer = output.answer.trim().slice(0, answerLimit);
     if (!answer) throw bad();
     return Object.freeze({ answer });
+  }
+  if (role === "chat") {
+    if (keys.length !== 1 || typeof output.answer !== "string") throw bad();
+    const answer = output.answer.trim();
+    if (!answer) throw bad();
+    return Object.freeze({
+      answer: answer.slice(0, chatLimits.answer),
+      cut: answer.length > chatLimits.answer,
+    });
   }
   if (role === "researcher") {
     const { answer, sources } = output;
@@ -278,6 +298,8 @@ module.exports = {
   RoleError,
   answerLimit,
   budgetWords,
+  chatLength,
+  chatLimits,
   checkRoleReply,
   contentKey,
   needsPlanner,

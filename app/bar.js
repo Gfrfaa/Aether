@@ -6,6 +6,7 @@ $("micActive").append(draw("mic"));
 $("screenActive").append(draw("screen"));
 $("go").append(draw("mic"));
 $("stop").append(draw("stop"));
+$("chat").append(draw("chat"));
 
 let prefs,
   // What the bar is doing. Only the main process changes it, except for a
@@ -443,6 +444,7 @@ function refresh() {
     !idle ||
     !!prefs?.wayland ||
     (windows && !open && (hintShown() || state === "paused"));
+  $("chat").hidden = $("gear").hidden || !windows || open;
   $("gear").replaceChildren(draw(open ? "close" : "gear"));
   $("gear").title = tr(open ? "Close" : "Settings");
   $("gear").setAttribute("aria-label", $("gear").title);
@@ -1129,6 +1131,7 @@ function notice({ title, text, strong, note, left, right, progress }) {
       closeSheet();
       refresh();
       if (b.act === "settings") openSettings(b.page);
+      else if (b.act === "chat") openChat();
       else if (b.act === "mic") sky.invoke("permissions", "mic").catch(fail);
       else sky.send("next", b.act);
     });
@@ -1680,6 +1683,13 @@ $("stop").onclick = () => {
   sky.send("stop");
 };
 $("carry").onclick = () => sky.send("next", "carry");
+// The chat window (app/chat-host.js). What is typed here moves over.
+function openChat() {
+  sky.send("chat:open", input.value);
+  input.value = "";
+  refresh();
+}
+$("chat").onclick = openChat;
 // Autonomous mode (AUTO-4): always on the pill while it is on. One real
 // click stops it, and the task with it. It can't turn anything on. refresh()
 // hides it for the seconds of a watch.

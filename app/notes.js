@@ -1,5 +1,6 @@
 "use strict";
 
+const { takeOut } = require("./chat-secrets");
 const { createMemory, LIMITS } = require("./memory");
 
 // My notes (M2, PRODUCT.md MEMORY-1 to MEMORY-14): a plain list of short
@@ -169,7 +170,11 @@ function createNotes({
   // About me, whole: a line break becomes a space, and empty clears it.
   function setAbout(text) {
     const about = text.trim().replace(/\s+/g, " ");
-    const done = memory.setAbout(about, OWNER);
+    // It goes along with every request, so the chat's stricter look at keys
+    // comes first (D62).
+    const done = takeOut(about).found
+      ? { ok: false, reason: "secret-shaped" }
+      : memory.setAbout(about, OWNER);
     if (done.ok) return { ok: true, text: tr("Saved.") };
     const reason = why(done.reason);
     return {

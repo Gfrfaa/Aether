@@ -264,4 +264,14 @@ class SettingsWindow {
   }
 }
 
-module.exports = { SettingsWindow, pages, calls, size };
+module.exports = {
+  SettingsWindow,
+  pages,
+  calls,
+  size,
+  // The chat window has the same frame (app/chat-host.js).
+  blurs,
+  buttons,
+  overlap,
+  solid,
+};

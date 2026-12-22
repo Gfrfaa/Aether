@@ -279,7 +279,10 @@ test("a paste that is too long comes back in the field, and nothing is sent", as
     on(main.sent, "ui").find(([name]) => name === "draft"),
     ["draft", long],
   );
-  assert.match(lastEnd(main).text, /too long.*4,000/);
+  // The chat takes more, so the message offers it (D61).
+  const { notice } = lastEnd(main);
+  assert.match(notice.title + notice.text, /Too long.*4,000/);
+  assert.equal(notice.right.act, "chat");
   assert.equal(main.claude.requests.length, 0);
 });
 
@@ -336,7 +339,7 @@ test("Stored data shows each note, names all it deletes and says what can go to 
   await data.call("clear", "all");
   assert.match(
     asked[0].details,
-    /^1 entry in .*modes.*notes, About me and skills\./,
+    /^1 entry in .*modes.*notes, About me, skills and chats\./,
   );
   store.add("notes", { note: "Mine", kind: "preference", private: true });
   await data.call("clear", "all");

@@ -1853,6 +1853,38 @@ test("a short message shows whole in the bar, a long one in the card", async () 
   setPrefs({ platform: "win32" });
 });
 
+test("the chat button takes the typed words along and stands beside Settings", async () => {
+  const { get, sent, ui } = loadBar({ windows: true });
+  assert.equal(get("chat").hidden, false);
+  get("prompt").value = "Plan level 8";
+  get("chat").onclick();
+  assert.deepEqual(sent.at(-1), ["chat:open", "Plan level 8"]);
+  assert.equal(get("prompt").value, "");
+  // It makes room with the gear, and only Windows has the window.
+  await ui("end", { kind: "note", text: "Nothing changed." });
+  assert.equal(get("chat").hidden, true);
+  const mac = loadBar();
+  await mac.ui("draft", "");
+  assert.equal(mac.get("chat").hidden, true);
+});
+
+test("text too long for the bar goes to the chat with one button", async () => {
+  const { get, sent, ui, buttons } = loadBar({ windows: true });
+  await ui("draft", "a".repeat(4001));
+  await ui("end", {
+    kind: "notice",
+    notice: {
+      title: "Too long for the bar",
+      text: "The bar takes 4,000 characters.",
+      right: { label: "Open chat", act: "chat" },
+    },
+  });
+  assert.equal(get("prompt").value.length, 4001);
+  buttons()[0].onclick();
+  assert.deepEqual(sent.at(-1), ["chat:open", "a".repeat(4001)]);
+  assert.equal(get("sheet").hidden, true);
+});
+
 test("a problem has a close button that does what Esc does, and says where the words are", async () => {
   const problem = {
     title: "Your server isn’t answering",

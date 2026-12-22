@@ -259,36 +259,27 @@ test("a key in About me is refused like in a note, and never repeated", async (t
   assert.equal(store.list("about")[0].about, "I make games");
 });
 
-// Named merge step (D60, TASKS.md): when the chat brings app/chat-secrets.js,
-// this runs and fails until setAbout() in app/notes.js asks takeOut() too.
-test(
-  "ordinary keys and a named password in About me are refused",
-  {
-    skip:
-      !fs.existsSync(path.join(__dirname, "../app/chat-secrets.js")) &&
-      "app/chat-secrets.js is not merged yet",
-  },
-  async (t) => {
-    const { store, notes } = open(t);
-    const made = "aB3dE5gH7".repeat(5);
-    for (const secret of [
-      "github_pat_" + made,
-      "AIza" + made.slice(0, 35),
-      "glpat-" + made.slice(0, 20),
-      "hf_" + made.slice(0, 34),
-      "sk_live_" + made.slice(0, 24),
-      "npm_" + made.slice(0, 36),
-      [made.slice(0, 24), made.slice(0, 6), made.slice(0, 38)].join("."),
-      "-----BEGIN PRIVATE KEY----- " + made,
-      "password: Tiger#2041",
-    ]) {
-      const done = await notes.call("about", undefined, "Mine is " + secret);
-      assert.equal(done.reason, "secret-shaped", secret);
-      assert.ok(!JSON.stringify(done).includes(secret));
-    }
-    assert.equal(store.list("about").length, 0);
-  },
-);
+// About me uses the chat's look at keys (D62).
+test("ordinary keys and a named password in About me are refused", async (t) => {
+  const { store, notes } = open(t);
+  const made = "aB3dE5gH7".repeat(5);
+  for (const secret of [
+    "github_pat_" + made,
+    "AIza" + made.slice(0, 35),
+    "glpat-" + made.slice(0, 20),
+    "hf_" + made.slice(0, 34),
+    "sk_live_" + made.slice(0, 24),
+    "npm_" + made.slice(0, 36),
+    [made.slice(0, 24), made.slice(0, 6), made.slice(0, 38)].join("."),
+    "-----BEGIN PRIVATE KEY----- " + made,
+    "password: Tiger#2041",
+  ]) {
+    const done = await notes.call("about", undefined, "Mine is " + secret);
+    assert.equal(done.reason, "secret-shaped", secret);
+    assert.ok(!JSON.stringify(done).includes(secret));
+  }
+  assert.equal(store.list("about").length, 0);
+});
 
 test("only the person writes About me, and with notes off it is neither sent nor changed", async (t) => {
   const { store, notes } = open(t);

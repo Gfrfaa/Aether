@@ -445,8 +445,34 @@ The owner approved a plan for a chat window and a better memory (“Yes, build i
 
 **About me (MEMORY-11).** One paragraph of up to 600 characters, written on the My notes page only. It goes with every round Claude acts on or answers, as its own untrusted field, never to the planner, reader or researcher. The notes switch turns it off too. It is a separate record in the store, not a long note, because it always goes along and must not push notes out. Like a note it is checked for a few known key shapes and doesn’t mark a task as tainted, because only the owner can write it.
 
-**Merge step: a better key check.** That check misses GitHub, Google, GitLab, Hugging Face, Stripe, npm and Discord keys, private keys and `password: …`, and About me goes along every time. So About me isn’t released before `app/chat-secrets.js` from the chat is merged and `setAbout()` in `app/notes.js` refuses what its `takeOut()` finds. The test “ordinary keys and a named password in About me are refused” is skipped until that file is there. Then it fails until the check is wired. A card number and a password without a name still get through after that.
+**A better key check.** The check for notes misses GitHub, Google, GitLab, Hugging Face, Stripe, npm and Discord keys, private keys and `password: …`, and About me goes along every time. So `setAbout()` in `app/notes.js` also refuses what the chat’s `takeOut()` finds (D62). A card number and a password without a name still get through.
 
 **Where the page differs from the approved drawing.** The two rows about suggestions aren’t there yet, because nothing suggests anything. **Add** and the line about plain text stayed, so nothing that was on the page got lost; “Don’t write passwords or keys on this page” moved from the end to right under About me. The drawing had no way to save About me: **Discard** and **Save** now appear while it is changed. “Delete all…” deletes the notes and leaves About me.
 
 **Not proved.** Everything was tried with fakes. Real Claude and the real page are LAPTOP rows 160 and 161.
+
+## D61 · A chat window where Claude only answers · Accepted · 2026-12-22
+
+The owner wanted room for long prompts and to go back to old chats. He approved the plan and its drawings (“Yes, build it”). It is built in steps; this is the second. The first is About me and a better choice of notes, the next ones let one message use the PC, search the web, and offer to remember something.
+
+**Two places, two jobs.** The bar does things. The chat answers. It has no switch for the PC yet and no button that does nothing: Claude is told to send the person to the bar for that. The later screens are drawn and approved, and stand under “The chat later” in the prototype.
+
+**Its own Claude.** The role `chat` in a second `ClaudeCode` instance: no picture, no tool, a reply that is one field of words, five minutes. A second instance keeps a chat answer and a task from cancelling each other. The review of the plan found the price: Disconnect on one instance left the other connected. So all instances stand in one list, and connect, disconnect, Stop, the emergency stop, quit and another AI go through it. When a task ends by itself, the chat’s answer goes on.
+
+**Not in the list of tasks.** A chat message has no lease, no steps and no place in the queue. It may run beside a task, so there can be one request more than `queueClaude` says.
+
+**Never in a picture.** The plan’s first version stepped aside once. Aether now asks Windows before and after every picture, because the window can come back from the taskbar at any time. A task still minimizes it, before its input and not before its pictures: Claude can’t see the chat, so it aims at what is behind it. It never does that while the person writes there.
+
+**Kept until deleted.** One file for each chat, protected with Windows. The owner chose that over plain files: any program can read a plain file. No automatic deletion, and at 300 chats a new one is refused instead of dropping the oldest. A file that can’t be opened isn’t renamed or deleted, because a passing problem with the Windows protection would then cost every chat.
+
+**Closing the window stops the answer.** The plan didn’t say. Nothing should go on where nobody can see or stop it. What was written is kept. Another chat can be opened meanwhile; the answer goes on in its own, and a message that fails there waits there.
+
+**Not in this step.** The card before a built-in command such as “open Chrome”: Claude says to use the bar instead, and the card comes with “Use my PC”, because it needs the PC. The approval keys still work while the chat has the keyboard; that rule is part of the same step.
+
+**Not proved.** Everything was tried with fakes, and the page was drawn once without Aether. Real Claude, the time to the first word with 60,000 characters, the real blur, the protection and the pictures are LAPTOP rows 162 to 166.
+
+## D62 · Aether looks for keys before a chat message goes · Accepted · 2026-12-22
+
+People paste whole scripts, and scripts hold keys. `app/chat-secrets.js` looks for shapes on this PC and asks: **Take it out** or **Send anyway**. It uses no model. The pattern for notes (`secretValue` in `app/store.js`) refuses a note and may be strict; this one runs over game scripts, so it wants a digit and a letter in a named value and leaves `password = "opensesame"` alone.
+
+What is kept never holds a match, whatever the person chose, also not in an answer or a title. So a chat can show “[key taken out]” where Claude did get the key. That is on purpose: the file lives longer than the question. It can also hit a harmless value in a script Claude wrote, so a line under the answer says that something was taken out.

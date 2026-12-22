@@ -61,6 +61,10 @@ Every client follows the same unwritten contract, which `main.js:1765-1870` puts
 
 In Opensky 0.9.2, Claude was reachable only through gateways, as `anthropic/claude-haiku-5.5` via OpenRouter, Vercel or TrustedRouter. Phase 1 adds the `claude` provider id: `app/intelligence/claude-client.js` over the signed-in Claude Code CLI (section 1b, [DECISIONS.md](DECISIONS.md) D3). There is still no client that calls the Anthropic API itself.
 
+### The chat window
+
+`app/chat-host.js` (D61) owns a window of its own on Windows and one request at a time to a second `ClaudeCode` instance, in the role `chat`. It shares nothing with `run()`: no task, lease, epoch or client. `app/chats.js` keeps the chats, `app/chat-secrets.js` looks for keys, `app/chat.js` draws. In `main.js` it is told about every state change (`guard()`), every picture goes through its `look()`, a task’s input first calls `aside()`, and `claudes` lists both instances for connect, disconnect, stop and quit.
+
 ### Perception
 
 - **Capture.** `getDisplayMedia` captures the **primary display only**. Frames are sampled on demand and dedupe happens only in the Codex and Gemini clients.

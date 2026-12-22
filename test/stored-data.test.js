@@ -36,6 +36,7 @@ function setup(t, options = {}) {
     },
     busy: () => !!options.busy?.(),
     write: options.write,
+    chats: options.chats,
   });
   return { dir, out, store, data, asked, picked };
 }
@@ -256,7 +257,7 @@ test("delete all asks with the count, and an empty collection asks nothing", asy
   // Final review 1, finding 10: the question names everything it deletes.
   assert.match(
     asked.at(-1).details,
-    /task history, schedules, saved procedures and their earlier versions, playbooks, modes, device changes, suggestions, notes, About me and skills\./,
+    /task history, schedules, saved procedures and their earlier versions, playbooks, modes, device changes, suggestions, notes, About me, skills and chats\./,
   );
 });
 
@@ -303,6 +304,25 @@ test("export writes exactly one collection to the file the person picked", async
   assert.equal(all.ok, true);
   const every = JSON.parse(fs.readFileSync(path.join(out, picked[1]), "utf8"));
   assert.deepEqual(Object.keys(every.collections), names);
+});
+
+test("the chats are counted, go with everything and are in no export", async (t) => {
+  const chats = { kept: 2, left: 0, count: () => chats.kept };
+  chats.clear = () => ((chats.kept = chats.left), !chats.left);
+  const { data, asked, picked, out } = setup(t, { chats });
+  const summary = await data.call("summary");
+  assert.deepEqual([summary.chats, summary.total], [2, 2]);
+  const exported = await data.call("export", "all");
+  assert.equal(exported.text, "Exported, without your chats.");
+  const written = fs.readFileSync(path.join(out, picked[0]), "utf8");
+  assert.equal(JSON.parse(written).collections.chats, undefined);
+  // One collection never touches them.
+  await data.call("clear", "notes");
+  assert.equal(chats.kept, 2);
+  assert.equal((await data.call("clear", "all")).text, "Deleted 2.");
+  assert.equal(asked.length, 1);
+  Object.assign(chats, { kept: 2, left: 1 });
+  assert.match((await data.call("clear", "all")).text, /every chat/);
 });
 
 test("export cancelled, refused or failing writes nothing", async (t) => {

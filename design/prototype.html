@@ -4334,6 +4334,679 @@
       html.shots .proto {
         display: none !important;
       }
+
+      /* the chat: a normal window, 760 by 640, that can be made bigger */
+      .pset.six.chat {
+        width: 760px;
+        margin-left: -380px;
+        top: 52px;
+      }
+      .chat .cw {
+        display: grid;
+        grid-template-columns: 196px 1fr;
+        flex: 1;
+        min-height: 0;
+      }
+      .chat .cside {
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+        padding: var(--space-2) var(--space-3) var(--space-3);
+        border-right: 1px solid var(--color-divider);
+        min-height: 0;
+      }
+      .chat .cside button {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        min-height: 38px;
+        padding: 0 10px;
+        border-radius: var(--radius-control);
+        font: inherit;
+        font-size: var(--size-label);
+        color: var(--color-text);
+        text-align: left;
+      }
+      .chat .cside button span {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        flex: 1;
+      }
+      .chat .cside button.on {
+        background: var(--color-fill-hover);
+        box-shadow: inset 2px 0 0 var(--color-iris);
+      }
+      .chat .cside button svg {
+        width: 17px;
+        flex: none;
+        color: var(--color-iris);
+      }
+      .chat .cside .clab {
+        color: var(--color-iris);
+        margin: var(--space-3) 10px var(--space-1);
+        font-size: var(--size-caption);
+      }
+      .chat .cside .quiet {
+        margin-top: auto;
+        color: var(--color-text-2);
+        font-size: var(--size-caption);
+      }
+      .chat .talk {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        min-height: 0;
+      }
+      .chat .msgs {
+        flex: 1;
+        min-height: 0;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        gap: var(--space-3);
+        padding: 0 var(--space-5) var(--space-3);
+        font-size: var(--size-body);
+        line-height: 1.45;
+      }
+      .chat .msgs.top {
+        justify-content: flex-start;
+      }
+      .chat .msgs p {
+        margin: 0 0 6px;
+      }
+      .chat .me {
+        align-self: flex-end;
+        max-width: 78%;
+        padding: 8px 13px;
+        border-radius: var(--radius-tile);
+        background: var(--color-fill-hover);
+      }
+      .chat .chip {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 6px;
+        padding: 6px 10px;
+        border-radius: var(--radius-control);
+        background: var(--color-well);
+        font-size: var(--size-caption);
+      }
+      .chat .chip button {
+        color: var(--color-text);
+        display: grid;
+      }
+      .chat .chip svg {
+        width: 15px;
+      }
+      .chat .ccode {
+        position: relative;
+        margin: 2px 0 8px;
+        padding: 9px 74px 9px 12px;
+        border-radius: var(--radius-control);
+        background: var(--color-well);
+        font:
+          13px/1.5 "Cascadia Mono",
+          Consolas,
+          monospace;
+        white-space: pre;
+      }
+      .chat .ccode button {
+        position: absolute;
+        right: 6px;
+        top: 6px;
+      }
+      .chat .tiny {
+        min-height: 30px;
+        padding: 0 10px;
+        border-radius: var(--radius-control);
+        font: 600 13px var(--ui);
+        color: var(--color-text);
+        background: var(--color-fill);
+      }
+      .chat .under {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        font-size: var(--size-caption);
+        color: var(--color-text-2);
+      }
+      .chat .old {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-size: var(--size-caption);
+        color: var(--color-text-2);
+      }
+      .chat .old::before,
+      .chat .old::after {
+        content: "";
+        flex: 1;
+        height: 1px;
+        background: var(--color-divider);
+      }
+      .chat .cardx {
+        padding: 12px 14px;
+        border-radius: var(--radius-tile);
+        background: var(--color-fill);
+        box-shadow: inset 0 0 0 1px var(--color-glass-edge);
+      }
+      .chat .cardx b {
+        display: block;
+        margin-bottom: 3px;
+      }
+      .chat .cardx .acts {
+        display: flex;
+        justify-content: flex-end;
+        gap: 8px;
+        margin-top: 10px;
+      }
+      .chat .cardx .btn {
+        min-height: 38px;
+      }
+      .chat .cardx .find {
+        width: 100%;
+      }
+      .chat .comp {
+        margin: 0 var(--space-4) var(--space-4);
+        padding: 10px 10px 10px 14px;
+        border-radius: var(--radius-tile);
+        background: var(--color-well);
+        box-shadow: inset 0 0 0 1px var(--color-outline);
+      }
+      .chat .comp.kf {
+        outline: 0;
+        box-shadow: inset 0 0 0 2px var(--color-iris);
+      }
+      .chat .comp .box {
+        min-height: 44px;
+        font-size: var(--size-body);
+        line-height: 1.45;
+        white-space: pre-wrap;
+      }
+      .chat .comp .box.ph0 {
+        color: var(--color-text-2);
+      }
+      .chat .comp .row1 {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-top: 8px;
+      }
+      .chat .two {
+        display: flex;
+        padding: 2px;
+        border-radius: var(--radius-capsule);
+        background: var(--color-fill);
+      }
+      .chat .two button {
+        min-height: 30px;
+        padding: 0 13px;
+        border-radius: var(--radius-capsule);
+        font: 600 13px var(--ui);
+        color: var(--color-text-2);
+      }
+      .chat .two .on {
+        color: var(--color-on-light);
+        background: var(--color-primary);
+      }
+      .chat .eff {
+        font: 13px var(--ui);
+        color: var(--color-text-2);
+        min-height: 30px;
+        display: flex;
+        align-items: center;
+        gap: 2px;
+      }
+      .chat .eff svg {
+        width: 14px;
+        rotate: 90deg;
+      }
+      .chat .comp .rnd {
+        margin-left: auto;
+        width: 34px;
+        height: 34px;
+        background: var(--color-primary);
+        color: var(--color-on-light);
+        display: grid;
+        place-items: center;
+        border-radius: var(--radius-capsule);
+      }
+      .chat .comp .rnd svg {
+        width: 19px;
+      }
+      .chat .goes {
+        margin: 8px 0 0;
+        font-size: var(--size-caption);
+        color: var(--color-text-2);
+      }
+      .chat .goes.pc {
+        color: var(--color-warn);
+      }
+      .chat .goes.bad {
+        color: var(--color-stop);
+      }
+      .chat .empty {
+        margin: auto;
+        text-align: center;
+        max-width: 330px;
+        color: var(--color-text-2);
+      }
+      .chat .empty b {
+        display: block;
+        font-size: var(--size-heading);
+        color: var(--color-text);
+        margin-bottom: 6px;
+      }
+      .chat .dots {
+        display: inline-block;
+        width: 8px;
+        height: 17px;
+        border-radius: 2px;
+        background: var(--color-iris);
+        vertical-align: -3px;
+      }
+      .chat .banner {
+        margin: 0 var(--space-5) var(--space-3);
+        padding: 9px 13px;
+        border-radius: var(--radius-control);
+        background: var(--color-iris-soft);
+        font-size: var(--size-caption);
+      }
+      .chat .drop {
+        position: absolute;
+        z-index: 3;
+        left: 150px;
+        top: 176px;
+        width: 150px;
+      }
+
+      /* starters: they fill the box, they never send */
+      .chat .starts {
+        display: grid;
+        gap: var(--space-2);
+        margin-top: var(--space-4);
+        text-align: left;
+      }
+      .chat .starts button {
+        padding: 9px 14px;
+        border-radius: var(--radius-tile);
+        background: var(--color-fill);
+        box-shadow: inset 0 0 0 1px var(--color-glass-edge);
+        font: 600 var(--size-label)/1.4 var(--ui);
+        color: var(--color-text);
+        text-align: left;
+      }
+      .chat .starts small {
+        display: block;
+        font-weight: 400;
+        font-size: var(--size-caption);
+        color: var(--color-text-2);
+      }
+      .chat .msgs p.li {
+        padding-left: 12px;
+        border-left: 2px solid var(--color-iris);
+      }
+      .chat .caret {
+        display: inline-block;
+        width: 2px;
+        height: 17px;
+        background: var(--color-iris);
+        vertical-align: -3px;
+      }
+      .chat .cside button .more {
+        margin-left: auto;
+        width: 16px;
+        color: var(--color-text);
+      }
+      .chat .count {
+        font-size: var(--size-caption);
+        color: var(--color-text-2);
+        margin-left: auto;
+      }
+      .chat .count + .rnd {
+        margin-left: 0;
+      }
+      .chat .msgs:not(.top) {
+        mask-image: linear-gradient(transparent, #000 18px);
+      }
+      .chat .comp .rnd:disabled {
+        opacity: 0.4;
+      }
+      /* small: the list folds into one button. The smallest size is 440 by 540 */
+      .pset.six.chat.sm {
+        width: 440px;
+        height: 540px;
+        margin-left: -220px;
+        top: 72px;
+      }
+      .chat.sm .cw {
+        grid-template-columns: 1fr;
+        position: relative;
+      }
+      .chat .bar1 {
+        display: flex;
+        align-items: center;
+        gap: var(--space-1);
+        padding: 0 var(--space-3) var(--space-2);
+        border-bottom: 1px solid var(--color-divider);
+        font-size: var(--size-label);
+      }
+      .chat .bar1 button {
+        min-height: 38px;
+        padding: 0 10px;
+        border-radius: var(--radius-control);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font: 600 var(--size-label) var(--ui);
+        color: var(--color-text);
+      }
+      .chat .bar1 button.on {
+        background: var(--color-fill-hover);
+      }
+      .chat .bar1 button svg {
+        width: 17px;
+        color: var(--color-iris);
+      }
+      .chat .bar1 span {
+        flex: 1;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        color: var(--color-text-2);
+      }
+
+      .chat.sm .me {
+        max-width: 88%;
+      }
+      .chat .listx {
+        flex: 1;
+        border: 0 !important;
+      }
+      .chat .listx button small {
+        font-size: var(--size-caption);
+        color: var(--color-text-2);
+      }
+      /* large: the words keep one readable width. Drawn at 62% to fit the picture */
+      .pset.six.chat.lg {
+        width: 1250px;
+        height: 1000px;
+        margin-left: -625px;
+        top: 58px;
+        zoom: 0.62;
+      }
+      .chat.lg .cw {
+        grid-template-columns: 280px 1fr;
+      }
+      .chat.lg .msgs > *,
+      .chat.lg .comp {
+        width: 100%;
+        max-width: 760px;
+        margin-left: auto;
+        margin-right: auto;
+        box-sizing: border-box;
+      }
+      .chat.lg .msgs > .me {
+        width: auto;
+        max-width: 560px;
+        margin-right: calc((100% - 760px) / 2);
+      }
+      .chat.lg .msgs {
+        padding: var(--space-5) var(--space-5) var(--space-5);
+      }
+
+      /* round 3: more room, quieter controls, code that never runs under its button */
+      .pset.six.chat {
+        width: 900px;
+        height: 720px;
+        margin-left: -450px;
+        top: 69px;
+        zoom: 0.84;
+      }
+      .chat .cw {
+        grid-template-columns: 212px 1fr;
+      }
+      .chat .cside button {
+        min-height: 38px;
+        padding-block: 5px;
+        line-height: 1.35;
+      }
+      .chat .cside .nm span {
+        white-space: normal;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+      }
+      .chat .comp {
+        padding: 8px 8px 8px 14px;
+        margin-bottom: var(--space-3);
+      }
+      .chat .comp .box {
+        min-height: 24px;
+      }
+      .chat .comp .row1 {
+        margin-top: 6px;
+      }
+      .chat .comp .goes {
+        margin: 0;
+        flex: 1;
+        min-width: 0;
+        text-align: right;
+      }
+      .chat .comp .rnd {
+        margin-left: 0;
+        flex: none;
+      }
+      .chat .goesrow {
+        margin: 6px 0 0;
+        font-size: var(--size-caption);
+        color: var(--color-text-2);
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .chat .goesrow.w {
+        color: var(--color-warn);
+      }
+      .chat .goesrow.bad {
+        color: var(--color-stop);
+      }
+      .chat .quietb {
+        width: 30px;
+        height: 30px;
+        display: grid;
+        place-items: center;
+        border-radius: var(--radius-control);
+        color: var(--color-text-2);
+        flex: none;
+      }
+      .chat .quietb svg {
+        width: 17px;
+      }
+      .chat .under {
+        min-height: 30px;
+      }
+      .chat .under .quietb:first-child {
+        margin-left: -7px;
+      }
+      .chat .under a {
+        color: var(--color-iris);
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      .chat .ccode {
+        padding: 0;
+        white-space: normal;
+        overflow: hidden;
+      }
+      .chat .ccode .ctop {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 4px 4px 4px 12px;
+        border-bottom: 1px solid var(--color-divider);
+        font: 13px var(--ui);
+        color: var(--color-text-2);
+      }
+      .chat .ccode .ctop button {
+        position: static;
+        background: none;
+      }
+      .chat .ccode pre {
+        margin: 0;
+        padding: 9px 12px 11px;
+        white-space: pre;
+        overflow-x: auto;
+        font: inherit;
+        scrollbar-width: none;
+      }
+      .chat .ccode .hs {
+        height: 8px;
+        margin: 0 6px 5px;
+        border-radius: var(--radius-capsule);
+        position: relative;
+      }
+      .chat .ccode .hs i {
+        position: absolute;
+        left: 0;
+        top: 2px;
+        height: 4px;
+        width: 62%;
+        border-radius: inherit;
+        background: var(--color-ring-rest);
+      }
+      .chat .chip {
+        width: 100%;
+        box-sizing: border-box;
+        color: var(--color-text);
+        text-align: left;
+        font-family: var(--ui);
+      }
+      .chat .chip span {
+        flex: 1;
+      }
+      .chat .openp {
+        margin-top: 6px;
+        border-radius: var(--radius-control);
+        background: var(--color-smoke-solid);
+        box-shadow: inset 0 0 0 1px var(--color-outline);
+      }
+      .chat .openp .ph1 {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 4px 4px 4px 12px;
+        font-size: var(--size-caption);
+        border-bottom: 1px solid var(--color-divider);
+      }
+      .chat .openp .ph1 span {
+        flex: 1;
+      }
+      .chat .openp svg {
+        width: 15px;
+        flex: none;
+      }
+      .chat .openp pre {
+        margin: 0;
+        padding: 9px 12px;
+        height: 200px;
+        overflow: hidden;
+        font:
+          13px/1.5 "Cascadia Mono",
+          Consolas,
+          monospace;
+        white-space: pre;
+      }
+      .chat .wait {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: var(--color-text-2);
+      }
+      .chat .wait svg {
+        width: 17px;
+        color: var(--color-iris);
+      }
+      .chat .starts {
+        width: 420px;
+        max-width: 100%;
+        margin-inline: auto;
+      }
+      .chat .empty {
+        max-width: 460px;
+      }
+      .chat .effm {
+        position: absolute;
+        z-index: 3;
+        left: 400px;
+        bottom: 84px;
+        width: 268px;
+      }
+      .chat .effm small {
+        display: block;
+        color: var(--color-text-2);
+        font-size: var(--size-caption);
+      }
+      .chat .effm .mt {
+        padding: 6px 12px 4px;
+        font-size: var(--size-caption);
+        color: var(--color-text-2);
+      }
+      .chat .later {
+        margin: 0 var(--space-4) var(--space-3);
+      }
+      .pset.six.chat.sm {
+        width: 440px;
+        height: 560px;
+        margin-left: -220px;
+        top: 58px;
+        zoom: 1;
+      }
+      .chat.sm .msgs {
+        padding-top: var(--space-3);
+        padding-inline: var(--space-4);
+      }
+      .chat.sm .cw {
+        grid-template-columns: 1fr;
+      }
+      .pset.six.chat.lg {
+        width: 1250px;
+        height: 1000px;
+        margin-left: -625px;
+        top: 94px;
+        zoom: 0.62;
+      }
+      .chat .comp .row1 .sp {
+        flex: 1;
+      }
+      .chat .comp .row1 {
+        margin-top: 10px;
+      }
+      .chat .cardx .btn.sec {
+        background: color-mix(in srgb, var(--color-text) 14%, transparent);
+        backdrop-filter: none;
+        box-shadow: inset 0 0 0 1px var(--color-glass-edge);
+      }
+      .chat .ccode pre.end {
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-end;
+        overflow: hidden;
+        padding-top: 0;
+      }
+      .set.endp > * {
+        flex: none;
+      }
+      .chat .me .chip {
+        margin-top: 8px;
+      }
+      .pill .opn {
+        flex: none;
+      }
     </style>
   </head>
   <body>
@@ -5676,7 +6349,7 @@
               go(() =>
                 dataAsk(
                   "Delete everything Aether keeps?",
-                  "174 entries in task history, schedules, saved procedures and their earlier versions, playbooks, modes, device changes, suggestions, notes, About me and skills. This can’t be undone.",
+                  "174 entries in task history, schedules, saved procedures and their earlier versions, playbooks, modes, device changes, suggestions, notes, About me, skills and chats. This can’t be undone.",
                   "Keep them",
                 ),
               ),
@@ -5780,6 +6453,7 @@
       // Fixed synthetic samples keep the catalogue deterministic.
       const pwave = (levels) =>
         `<span class="lvl" aria-hidden="true">${levels.map((h, i) => `<i style="--h:${h};--delay:${-((i * 173) % 800)}ms"></i>`).join("")}</span>`;
+      const pchat = `<button class="rnd gearb" data-a="chat" aria-label="Open the chat" title="Chat">${I.chat}</button>`;
       const pgear =
         '<button class="rnd gearb" data-a="settings" aria-label="Settings">' +
         I.gear +
@@ -5833,9 +6507,9 @@
         text = plain(text);
         const inner = {
           idle: () =>
-            `<input class="t" aria-label="Ask Aether" placeholder="${text || "Ask Aether"}" autocomplete="off" spellcheck="false">${pgear}<button class="rnd mic" data-a="mic" aria-label="Start listening">${I.mic}</button>`,
+            `<input class="t" aria-label="Ask Aether" placeholder="${text || "Ask Aether"}" autocomplete="off" spellcheck="false">${pchat}${pgear}<button class="rnd mic" data-a="mic" aria-label="Start listening">${I.mic}</button>`,
           type: () =>
-            `<input class="t" aria-label="Ask Aether" value="${text}" autocomplete="off" spellcheck="false">${pgear}<button class="rnd snd" data-a="send" aria-label="Send">${I.send}</button>`,
+            `<input class="t" aria-label="Ask Aether" value="${text}" autocomplete="off" spellcheck="false">${pchat}${pgear}<button class="rnd snd" data-a="send" aria-label="Send">${I.send}</button>`,
           listen: () =>
             `${pwaveglass(0.7)}<span class="ind mic">${I.mic}Listening</span><span class="t"></span>${pstop()}`,
           think: () =>
@@ -6065,6 +6739,134 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
       const DAY = { bg: "day", desk: web({ max: true }) };
       const EVENING = { desk: web({ x: 56, y: 330 }), night: true };
       const NIGHT = { desk: web({ x: 56, y: 88 }), night: true };
+      /* ---------- the chat ---------- */
+      I.menu2 =
+        '<svg class="i" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg>';
+      const plus =
+        '<svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>';
+      const chats = [
+        [
+          "Today",
+          [
+            "My door turns see-through but players",
+            "I play Fortnite and I’m new to Marvel Rivals",
+          ],
+        ],
+        [
+          "Earlier",
+          [
+            "Ideas for level 8",
+            "What size is a game icon?",
+            "Maths: fractions",
+          ],
+        ],
+      ];
+      const COPYI =
+        '<svg class="i" viewBox="0 0 24 24"><rect x="8.500" y="8.500" width="11" height="11" rx="2"/><path d="M15.500 5.500a1.500 1.500 0 0 0-1.500-1.500H6A1.500 1.500 0 0 0 4.500 5.500V14A1.500 1.500 0 0 0 6 15.500"/></svg>';
+      const BIN =
+        '<svg class="i more" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4.500h4V7M7 7l.8 12.500h8.400L17 7M10.500 10.500v5.500M13.500 10.500v5.500"/></svg>';
+      const talkBox = (o = {}) =>
+        `<div class="comp ${o.focus ? "kf" : ""}"><div class="box ${o.text ? "" : "ph0"}">${o.text || "Write to Claude. Shift + Enter makes a new line"}</div>${o.chip || ""}<div class="row1">${o.pc === undefined ? "" : `<span class="two" role="radiogroup" aria-label="What this message does"><button role="radio" class="${o.pc ? "" : "on"}">Ask</button><button role="radio" class="${o.pc ? "on" : ""}">Use my PC</button></span>`}<button class="eff" aria-label="Effort: Normal. Also changes the bar" aria-expanded="${!!o.eff}">Effort: Normal${I.go}</button><span class="sp"></span><button class="rnd" ${o.bad || o.mute ? "disabled" : ""} aria-label="${o.stop ? "Stop" : "Send"}">${o.stop ? I.stop : I.send}</button></div><p class="goesrow ${o.pc ? "w" : ""} ${o.bad ? "bad" : ""}"><span>${o.mute ? "&nbsp;" : o.goes || (o.pc ? "Aether uses your PC. Claude also gets pictures of your screen" : "Claude gets this chat, About me and some notes, not your screen")}</span>${o.act ? `<button class="tiny">${o.act}</button>` : ""}</p></div>`;
+      const cwin = (msgs, o = {}) =>
+        `<div class="pset glass six chat ${o.size || ""}" role="dialog" aria-label="Aether chat"><div class="tbar">${img}<span>${o.title || "Aether chat"}</span><span class="wcap" aria-hidden="true"><i><svg viewBox="0 0 10 10"><path d="M0 5.5h10"/></svg></i><i><svg viewBox="0 0 10 10"><path d="M.5 .5h9v9h-9z"/></svg></i><i><svg viewBox="0 0 10 10"><path d="m0 0 10 10M10 0 0 10"/></svg></i></span></div><div class="cw">${
+          o.size === "sm"
+            ? ""
+            : `<nav class="cside" aria-label="Chats"><button class="${o.at === "new" ? "on" : ""}">${plus}<span>New chat</span></button>${chats
+                .map(
+                  ([g, l], a) =>
+                    `<div class="clab">${g}</div>${l
+                      .map((c, b) => {
+                        const on = (o.at ?? 0) === a * 2 + b;
+                        return `<button class="nm ${on ? "on" : ""}"><span>${c}</span>${on ? BIN : ""}</button>`;
+                      })
+                      .join("")}`,
+                )
+                .join(
+                  "",
+                )}<button class="quiet">Delete all chats…</button></nav>`
+        }<section class="talk">${o.size === "sm" ? `<div class="bar1"><button class="${o.list ? "on" : ""}" aria-expanded="${!!o.list}">${I.menu2}Chats</button><span>${o.list ? "" : o.name || chats[0][1][0]}</span><button aria-label="New chat">${plus}</button></div>` : ""}${o.banner ? `<div class="banner">${o.banner}</div>` : ""}${o.list ? o.list : `<div class="msgs ${o.topped ? "top" : ""}">${msgs}</div>${o.later || ""}${talkBox(o)}`}</section></div>${o.drop || ""}</div>`;
+      const me = (t, chip = "") => `<div class="me">${t}${chip}</div>`;
+      const copyb = `<button class="quietb" aria-label="Copy this answer" title="Copy">${COPYI}</button>`;
+      const it = (h, note = "", copyable = true) =>
+        `<div class="it">${h}${note || copyable ? `<div class="under">${note ? `<span>${note}</span>` : ""}${copyable ? copyb : ""}</div>` : ""}</div>`;
+      const from = (site, q) =>
+        `From the web: ${site.map((x) => `<a>${x}</a>`).join(", ")} · searched “${q}”`;
+      const code = (t, wide, h) =>
+        `<div class="ccode"><div class="ctop"><span>Luau</span><button class="tiny">Copy code</button></div><pre ${h ? `class="end" style="height:${h}px"` : ""}><span>${t}</span></pre>${wide ? '<div class="hs" aria-hidden="true"><i></i></div>' : ""}</div>`;
+      const chip = (t, x = true) =>
+        `<button class="chip" aria-expanded="false">${HI.keys}<span>${t}</span>${x ? "Open" : "Show"}</button>`;
+      const wait = (ic, t) =>
+        `<div class="wait" role="status">${ic}<span>${t}</span></div>`;
+      const DOOR =
+        "door.Transparency = 0.5\ndoor.CanCollide = false  -- new\ntask.wait(3)\ndoor.CanCollide = true   -- new\ndoor.Transparency = 0";
+      const SCRIPT =
+        '-- Script inside the door part. One player opens it, everybody can walk through.\nlocal door = script.Parent\nlocal prompt = door:FindFirstChildOfClass("ProximityPrompt")\nlocal openSound = door:FindFirstChild("OpenSound")\n\nlocal OPEN_SECONDS = 3\nlocal busy = false\n\nlocal function setOpen(open)\n    door.Transparency = if open then 0.5 else 0\n    door.CanCollide = not open\nend\n\nlocal function playerFrom(hit)\n    local character = hit:FindFirstAncestorOfClass("Model")\n    return character and game:GetService("Players"):GetPlayerFromCharacter(character)\nend\n\ndoor.Touched:Connect(function(hit)\n    if busy or not playerFrom(hit) then\n        return\n    end\n    busy = true\n    setOpen(true)\n    if openSound then\n        openSound:Play()\n    end\n    task.wait(OPEN_SECONDS)\n    setOpen(false)\n    busy = false\nend)';
+      const doorTalk =
+        me(
+          "My door turns see-through but players still bump into it. It uses Touched.",
+          "",
+        ) +
+        it(
+          "<p>Transparency only changes the look. Turn collisions off too, so players can walk through:</p>" +
+            code(DOOR) +
+            "<p>Swap this in for the three lines inside Touched.</p>",
+        );
+      const pasteTalk =
+        me("Find the bug in this one", chip("Pasted text, 640 lines", false)) +
+        it(
+          "<p>The door never turns its collisions off. Add the two lines marked new:</p>" +
+            code(DOOR),
+        );
+      const rivals = (note) =>
+        me(
+          "I play Fortnite and I’m new to Marvel Rivals. Who should I play first?",
+        ) +
+        it(
+          '<p class="li"><b>The Punisher.</b> He aims and shoots with guns, like in Fortnite.</p><p class="li"><b>Scarlet Witch.</b> Her main attack locks on to enemies close by.</p><p>Start with The Punisher. You already know how to aim.</p>',
+          note,
+        );
+      const gameTalk = rivals();
+      const webTalk = rivals(
+        from(["example.com", "example.org"], "easy Marvel Rivals heroes"),
+      );
+      const LIST = `<nav class="cside listx" aria-label="Chats">${[
+        [
+          "Today",
+          ["My door turns see-through but players", "9:32"],
+          ["I play Fortnite and I’m new to Marvel Rivals", "9:05"],
+        ],
+        [
+          "Earlier",
+          ["Ideas for level 8", "Yesterday"],
+          ["What size is a game icon?", "18 December"],
+          ["Maths: fractions", "11 December"],
+        ],
+      ]
+        .map(
+          ([g, ...l], a) =>
+            `<div class="clab">${g}</div>${l.map(([c, t], b) => `<button class="${a + b ? "" : "on"}"><span>${c}</span><small>${t}</small>${BIN}</button>`).join("")}`,
+        )
+        .join("")}<button class="quiet">Delete all chats…</button></nav>`;
+      // The question window, with the words app/controls/question.js gives it.
+      const askDel = (h, p) =>
+        asks(
+          h,
+          p,
+          "Keep",
+          "Click Delete or press Ctrl + Shift + Enter. Voice can’t approve this.",
+        )
+          .replace(">Allow<", ">Delete<")
+          .replace(
+            'class="rv ask glass"',
+            'class="rv ask glass" style="top:6px;z-index:30"',
+          );
+      const EMPTY =
+        '<div class="empty"><b>Ask about your game, a script or anything else</b>Claude only answers here. It can’t see your screen or touch your PC.<div class="starts"><button>Fix a Roblox script<small>Paste it and say what goes wrong</small></button><button>Plan a level<small>Say what you have and what players should learn</small></button><button>Pick a character<small>Name the game and how you like to play</small></button></div></div>';
+      const cardx = (h, body, acts) =>
+        `<div class="cardx" role="group"><b>${h}</b>${body}${acts ? `<div class="acts">${acts}</div>` : ""}</div>`;
+      const sec = (t) => `<button class="btn sec">${t}</button>`,
+        pri = (t) => `<button class="btn pri">${t}</button>`;
+      const CHATNIGHT = { bg: "bloom", night: true };
       // Navigation is local to the prototype. No command, audio or review
       // message leaves this page. Discard pending transitions on navigation.
       let pillTimer;
@@ -8702,6 +9504,731 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
               "My notes, switched off",
               "Your words stay on this PC, and the lines say what Claude no longer gets.",
               () => notesPage({ on: false }),
+              "win",
+            ],
+          ],
+        ],
+        [
+          "The chat",
+          [
+            [
+              "chat-bar",
+              "The chat button",
+              "The bar gets one more button. It opens the chat window, and words already typed move over with you.",
+              () => pillScene(pill("idle"), NIGHT),
+              "win",
+            ],
+            [
+              "chat-bar-bright",
+              "The chat button, bright desktop",
+              "The same bar over white.",
+              () => pillScene(pill("idle"), DAY),
+              "win",
+            ],
+            [
+              "chat-bar-long",
+              "Too long for the bar",
+              "Text over 4,000 characters moves to the chat instead of being cut.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("idle", "Plan level 8 of Lava Hop with"),
+                    psheet(
+                      "Too long for the bar",
+                      "<p>The bar takes 4,000 characters, the chat 40,000. Your text moves over and is not sent yet.</p>",
+                      pbtn2("Open chat"),
+                    ),
+                  ),
+                  DAY,
+                ),
+              "win",
+            ],
+            [
+              "chat-new",
+              "A new chat",
+              "Three ways to start. Each one puts a first line in the box for you to finish. Nothing is sent.",
+              () =>
+                pillScene(orb(), {
+                  ...CHATNIGHT,
+                  over: cwin(EMPTY, { at: "new", focus: true }),
+                }),
+              "win",
+            ],
+            [
+              "chat-new-bright",
+              "A new chat, bright desktop",
+              "The same window over white.",
+              () =>
+                pillScene(orb(), {
+                  ...DAY,
+                  over: cwin(EMPTY, { at: "new", focus: true }),
+                }),
+              "win",
+            ],
+            [
+              "chat-long",
+              "Writing a long prompt",
+              "The box grows up to half the window, then scrolls. Enter sends, Shift + Enter makes a new line.",
+              () =>
+                pillScene(orb(), {
+                  ...CHATNIGHT,
+                  over: cwin(
+                    '<div class="empty"><b>Ask about your game, a script or anything else</b>Claude only answers here. It can’t see your screen or touch your PC.</div>',
+                    {
+                      at: "new",
+                      focus: true,
+                      text: 'Plan level 8 of Lava Hop with me.\n\nWhat I have: level 6 is a long jump over lava with two moving platforms. Level 7 is the dark one, where you carry a lamp.\n\nWhat I want:\n- harder than 7, but done in two minutes\n- one new idea, not more jumps\n- a safe spot in the middle\n- it has to work on a phone\n\nGive me three ideas first and no code yet. For each one, say what players learn and what could annoy them.<i class="caret"></i>',
+                    },
+                  ),
+                }),
+              "win",
+            ],
+            [
+              "chat-paste",
+              "A normal paste",
+              "Up to 4,000 characters go into the box as text you can read and change.",
+              () =>
+                pillScene(orb(), {
+                  ...CHATNIGHT,
+                  over: cwin(doorTalk, {
+                    focus: true,
+                    text:
+                      "Why does this door only open once?\n\n" +
+                      "local door = script.Parent\nlocal busy = false\n\ndoor.Touched:Connect(function(hit)\n    if busy then return end\n    busy = true\n    door.Transparency = 0.5\n    task.wait(3)\n    door.Transparency = 0\n    busy = false\nend)" +
+                      '<i class="caret"></i>',
+                  }),
+                }),
+              "win",
+            ],
+            [
+              "chat-paste-long",
+              "A very long paste",
+              "Above 4,000 characters it folds into one line. Open shows it.",
+              () =>
+                pillScene(orb(), {
+                  ...CHATNIGHT,
+                  over: cwin(doorTalk, {
+                    focus: true,
+                    text: "Find the bug in this one",
+                    chip: chip("Pasted text, 640 lines"),
+                  }),
+                }),
+              "win",
+            ],
+            [
+              "chat-paste-open",
+              "Too long, and opened",
+              "Over the limit nothing is sent and nothing is cut. The pasted text opens here, so you can shorten it.",
+              () =>
+                pillScene(orb(), {
+                  ...CHATNIGHT,
+                  over: cwin(doorTalk, {
+                    text: "Find the bug in this one",
+                    chip: `<div class="openp"><div class="ph1">${HI.keys}<span>Pasted text, 1,460 lines</span><button class="tiny">Remove</button><button class="tiny">Close</button></div><pre>${SCRIPT}</pre></div>`,
+                    bad: true,
+                    goes: "Too long: 52,300 of 40,000 characters. Shorten the pasted text",
+                  }),
+                }),
+              "win",
+            ],
+            [
+              "chat-key",
+              "It looks like a key",
+              "Asked before anything is sent. Your text stays in the box.",
+              () =>
+                pillScene(orb(), {
+                  ...CHATNIGHT,
+                  over: cwin(
+                    doorTalk +
+                      cardx(
+                        "This looks like a key",
+                        '<span>“_|WARNING:-DO-NOT-SH…” can let someone into your account. Take it out before Claude gets it?</span><div class="under">Aether catches some keys, not all, and not ordinary passwords.</div>',
+                        sec("Send anyway") + pri("Take it out"),
+                      ),
+                    {
+                      text: "Why does my login script fail? _|WARNING:-DO-NOT-SHARE-THIS…",
+                    },
+                  ),
+                }),
+              "win",
+            ],
+            [
+              "chat-effort",
+              "Effort",
+              "The one setting the bar uses too, and it says so.",
+              () =>
+                pillScene(orb(), {
+                  ...CHATNIGHT,
+                  over: cwin(EMPTY, {
+                    at: "new",
+                    eff: true,
+                    drop: '<div class="pmenu glass effm" role="menu" aria-label="Effort"><div role="menuitemradio">Quick<small>Fast answers to easy things</small></div><div role="menuitemradio" aria-checked="true" class="on">Normal<small>Good for most things</small></div><div role="menuitemradio">Smart<small>Thinks longer, uses more of your plan</small></div><hr><div class="mt">Also changes the bar</div></div>',
+                  }),
+                }),
+              "win",
+            ],
+            [
+              "chat-open",
+              "A conversation",
+              "Copy is a quiet button under an answer. Code has its own.",
+              () =>
+                pillScene(orb(), {
+                  ...DAY,
+                  over: cwin(
+                    doorTalk +
+                      me("What if two players touch it at once?") +
+                      it(
+                        "<p>Then the first timer closes the door on the second player. Add a “busy” value and skip the touch while it is true.</p>",
+                      ),
+                    { focus: true },
+                  ),
+                }),
+              "win",
+            ],
+            [
+              "chat-game",
+              "A chat about a game",
+              "The follow-up needs no game name, because Claude still has the chat.",
+              () =>
+                pillScene(orb(), {
+                  ...CHATNIGHT,
+                  over: cwin(
+                    gameTalk +
+                      me("And if my team needs a healer?") +
+                      it(
+                        "<p><b>Jeff the Land Shark.</b> He heals teammates and can dive into the ground to get away.</p>",
+                      ),
+                    { at: 1, focus: true },
+                  ),
+                }),
+              "win",
+            ],
+            [
+              "chat-thinking",
+              "Just sent",
+              "Shown at once, before the first word. Stop is there from the start.",
+              () =>
+                pillScene(orb(), {
+                  ...CHATNIGHT,
+                  over: cwin(
+                    doorTalk +
+                      me("Can you write the whole script?") +
+                      wait('<span class="dots"></span>', "Thinking…"),
+                    { stop: true },
+                  ),
+                }),
+              "win",
+            ],
+            [
+              "chat-answering",
+              "Answering",
+              "The answer grows as Claude writes. Stop stands where Send was, and Esc in this window does the same.",
+              () =>
+                pillScene(orb(), {
+                  ...CHATNIGHT,
+                  over: cwin(
+                    doorTalk +
+                      me("Can you write the whole script?") +
+                      it(
+                        '<p>Yes. This one opens for one player at a time and always closes again <span class="dots"></span></p>',
+                        "Claude is writing…",
+                        false,
+                      ),
+                    { stop: true },
+                  ),
+                }),
+              "win",
+            ],
+            [
+              "chat-code",
+              "A long script",
+              "The row with Copy code stays on top while the script scrolls under it. Long lines scroll sideways inside the block.",
+              () =>
+                pillScene(orb(), {
+                  ...DAY,
+                  over: cwin(
+                    it(
+                      code(
+                        SCRIPT.replace(
+                          "One player opens it, everybody can walk through.",
+                          "One player opens it, everybody can walk through, and it closes by itself after three seconds.",
+                        ),
+                        true,
+                        462,
+                      ),
+                    ),
+                    { focus: true, topped: true },
+                  ),
+                }),
+              "win",
+            ],
+            [
+              "chat-code-small",
+              "The script, small window",
+              "The same block at the smallest size.",
+              () =>
+                pillScene(orb(), {
+                  ...CHATNIGHT,
+                  over: cwin(it(code(SCRIPT, true, 240)), {
+                    size: "sm",
+                    topped: true,
+                  }),
+                }),
+              "win",
+            ],
+            [
+              "chat-stopped",
+              "A stopped answer",
+              "What was written stays, with a note that it is not complete.",
+              () =>
+                pillScene(orb(), {
+                  ...CHATNIGHT,
+                  over: cwin(
+                    doorTalk +
+                      me("Can you write the whole script?") +
+                      it(
+                        "<p>Yes. This one opens for one player at a time and always</p>",
+                        "You stopped this answer",
+                      ),
+                    { focus: true },
+                  ),
+                }),
+              "win",
+            ],
+            [
+              "chat-broken",
+              "An answer that broke off",
+              "What was written stays here too, with the reason.",
+              () =>
+                pillScene(orb(), {
+                  ...CHATNIGHT,
+                  over: cwin(
+                    doorTalk +
+                      me("Can you write the whole script?") +
+                      it(
+                        "<p>Yes. This one opens for one player at a time and always</p>",
+                        "This answer broke off. Claude can’t be reached. Check your network connection.",
+                      ),
+                    { focus: true },
+                  ),
+                }),
+              "win",
+            ],
+            [
+              "chat-older",
+              "A long chat",
+              "A line shows how far back Claude still reads. The rest stays here for you.",
+              () =>
+                pillScene(orb(), {
+                  ...CHATNIGHT,
+                  over: cwin(
+                    it("<p>So level 6 needs two moving platforms.</p>") +
+                      '<div class="old">Claude no longer reads above this line</div>' +
+                      me("Now level 7, the dark one") +
+                      it(
+                        "<p>Give players a lamp that only lights a small circle. Hide one key behind them, so they learn to turn around.</p>",
+                      ),
+                    { at: 2 },
+                  ),
+                }),
+              "win",
+            ],
+            [
+              "chat-small",
+              "A small window",
+              "The smallest useful size. The list folds into one button.",
+              () =>
+                pillScene(orb(), {
+                  ...CHATNIGHT,
+                  over: cwin(gameTalk, { size: "sm", name: chats[0][1][1] }),
+                }),
+              "win",
+            ],
+            [
+              "chat-list",
+              "The list of chats",
+              "In a small window the list takes the whole width. The newest is on top.",
+              () =>
+                pillScene(orb(), {
+                  ...CHATNIGHT,
+                  over: cwin("", { size: "sm", list: LIST }),
+                }),
+              "win",
+            ],
+            [
+              "chat-large",
+              "A large window",
+              "The words keep one readable width in the middle. The picture is drawn at 62%.",
+              () =>
+                pillScene(orb(), {
+                  ...DAY,
+                  over: cwin(
+                    doorTalk +
+                      me("What if two players touch it at once?") +
+                      it(
+                        "<p>Then the first timer closes the door on the second player. Add a “busy” value and skip the touch while it is true.</p>",
+                      ) +
+                      me("Do level 5 too, but it needs a key") +
+                      it(
+                        "<p>Same script, with one check at the top. Leave the function if the player has no key.</p><p>Where do you keep the keys, in the backpack or as a number on the player?</p>",
+                      ),
+                    { size: "lg", focus: true },
+                  ),
+                }),
+              "win",
+            ],
+            [
+              "chat-large-new",
+              "A large new chat",
+              "The starters and the box stay in the middle.",
+              () =>
+                pillScene(orb(), {
+                  ...CHATNIGHT,
+                  over: cwin(EMPTY, { size: "lg", at: "new", focus: true }),
+                }),
+              "win",
+            ],
+            [
+              "chat-delete-one",
+              "Delete one chat",
+              "The question names the chat. Keep is the safe way out.",
+              () =>
+                pillScene(orb(), {
+                  ...DAY,
+                  over:
+                    cwin(doorTalk, {}) +
+                    askDel(
+                      "Delete this chat?",
+                      "“My door turns see-through but players”<br>It is removed from this PC and can’t be brought back. Your notes stay.",
+                    ),
+                }),
+              "win",
+            ],
+            [
+              "chat-delete",
+              "Delete all chats",
+              "Asked in Aether’s question window, like every other delete. Keep is the safe way out.",
+              () =>
+                pillScene(orb(), {
+                  ...CHATNIGHT,
+                  over:
+                    cwin(doorTalk, {}) +
+                    askDel(
+                      "Delete all 5 chats?",
+                      "They are removed from this PC and can’t be brought back. Your notes stay.",
+                    ),
+                }),
+              "win",
+            ],
+            [
+              "chat-trouble",
+              "When it goes wrong",
+              "Your words stay in the box, and the reason is in plain words.",
+              () =>
+                pillScene(orb(), {
+                  ...CHATNIGHT,
+                  over: cwin(
+                    doorTalk +
+                      cardx(
+                        "Claude can’t be reached",
+                        "<span>Check your network connection. Your message is still in the box.</span>",
+                        pri("Try again"),
+                      ),
+                    { text: "Can you write the whole script?" },
+                  ),
+                }),
+              "win",
+            ],
+            [
+              "chat-not-saved",
+              "The chat can’t be saved",
+              "The chat goes on, and says that it won’t be there next time.",
+              () =>
+                pillScene(orb(), {
+                  ...DAY,
+                  over: cwin(
+                    doorTalk +
+                      cardx(
+                        "This chat isn’t saved",
+                        "<span>Windows couldn’t protect the file. You can go on, but it is gone when you close Aether.</span>",
+                        pri("Try again"),
+                      ),
+                    {},
+                  ),
+                }),
+              "win",
+            ],
+            [
+              "chat-full",
+              "No room for more chats",
+              "Nothing is dropped by itself. You choose what goes.",
+              () =>
+                pillScene(orb(), {
+                  ...CHATNIGHT,
+                  over: cwin(
+                    cardx(
+                      "You have 300 chats",
+                      "<span>That is the most Aether keeps. Delete one in the list to start a new one. Your message is still in the box.</span>",
+                      "",
+                    ),
+                    { at: "new", text: "Give me ideas for level 9" },
+                  ),
+                }),
+              "win",
+            ],
+            [
+              "chat-no-claude",
+              "Another AI is chosen",
+              "The chat works with Claude only, and says so. What was typed stays in the box, and Send is off. After Disconnect the same card says that Claude is disconnected.",
+              () =>
+                pillScene(orb(), {
+                  ...CHATNIGHT,
+                  over: cwin(
+                    doorTalk +
+                      cardx(
+                        "The chat needs Claude",
+                        "<span>You use another AI now. You can still read and delete old chats.</span>",
+                        pri("Open Settings"),
+                      ),
+                    { mute: true, text: "Can you write the whole script?" },
+                  ),
+                }),
+              "win",
+            ],
+          ],
+        ],
+        [
+          "The chat later",
+          [
+            [
+              "chat-searching",
+              "Searching the web",
+              "The searched words show while it searches, so you can stop it.",
+              () =>
+                pillScene(orb(), {
+                  ...CHATNIGHT,
+                  over: cwin(
+                    me("What size does my game icon need to be?") +
+                      wait(
+                        HI.find,
+                        "Searching the web for “Roblox game icon size”…",
+                      ),
+                    { at: 3, stop: true, pc: false },
+                  ),
+                }),
+              "win",
+            ],
+            [
+              "chat-search",
+              "From a web search",
+              "Where it came from, and the words that were searched. A site opens only when you click it.",
+              () =>
+                pillScene(orb(), {
+                  ...CHATNIGHT,
+                  over: cwin(
+                    me("What size does my game icon need to be?") +
+                      it(
+                        "<p>Make the icon 512 by 512 pixels. Roblox shows it much smaller in lists, so use one big shape and few words.</p><p>The wide pictures are 1920 by 1080.</p>",
+                        from(["create.roblox.com"], "Roblox game icon size"),
+                      ),
+                    { at: 3, pc: false },
+                  ),
+                }),
+              "win",
+            ],
+            [
+              "chat-needs-pc",
+              "It needs your PC",
+              "Ask can’t act. When the words need the PC, a card offers it. Only a click starts it.",
+              () =>
+                pillScene(orb(), {
+                  ...CHATNIGHT,
+                  over: cwin(
+                    doorTalk +
+                      me("Put that in my door script in Studio") +
+                      cardx(
+                        "This needs your PC",
+                        "<span>Aether would do: “Put that in my door script in Studio”. Pictures of your screen go to Claude while it works.</span>",
+                        sec("Not now") + pri("Use my PC"),
+                      ),
+                    { pc: false },
+                  ),
+                }),
+              "win",
+            ],
+            [
+              "chat-use-pc",
+              "Use my PC",
+              "Chosen for one message, then it goes back to Ask. The line under the box says what is different, in words and in colour.",
+              () =>
+                pillScene(orb(), {
+                  ...DAY,
+                  over: cwin(doorTalk, {
+                    pc: true,
+                    text: "Put that in my door script in Studio",
+                    focus: true,
+                  }),
+                }),
+              "win",
+            ],
+            [
+              "chat-pc-pasted",
+              "Use my PC after a paste",
+              "When Claude’s last answer was written from pasted text, the line says it goes along. Leave it out is one click.",
+              () =>
+                pillScene(orb(), {
+                  ...DAY,
+                  over: cwin(pasteTalk, {
+                    pc: true,
+                    focus: true,
+                    text: "Put that in my door script in Studio",
+                    goes: "Claude gets pictures of your screen and its last answer, made from pasted text",
+                    act: "Leave it out",
+                  }),
+                }),
+              "win",
+            ],
+            [
+              "chat-pc-web",
+              "Use my PC after a web search",
+              "A web page can’t steer your PC. The line says that the answer stays behind, before you send.",
+              () =>
+                pillScene(orb(), {
+                  ...CHATNIGHT,
+                  over: cwin(webTalk, {
+                    at: 1,
+                    pc: true,
+                    focus: true,
+                    text: "Open Marvel Rivals",
+                    goes: "Claude gets pictures of your screen. Its last answer used the web and stays out",
+                  }),
+                }),
+              "win",
+            ],
+            [
+              "chat-parked",
+              "Working on your PC",
+              "The chat steps down to the taskbar before the first picture. The strip shows the steps and Esc stops it.",
+              () => pillScene(pwork("working", "Typing", "Step 3"), NIGHT),
+              "win",
+            ],
+            [
+              "chat-result",
+              "The result, and the way back",
+              "After a task that clicked or typed, the chat stays on the taskbar. The bar shows the outcome and opens the chat again.",
+              () =>
+                pillScene(
+                  pstack(
+                    pill("idle", "Ask a follow-up"),
+                    psheet(
+                      "Check the result",
+                      "<p>Aether couldn’t confirm every step. It added the two CanCollide lines to your door script.</p>",
+                      pbtn2("Open chat"),
+                    ),
+                  ),
+                  DAY,
+                ),
+              "win",
+            ],
+            [
+              "chat-back",
+              "Back in the chat",
+              "After a task that clicked or typed, the chat waits on the taskbar and the bar shows the outcome, so it never covers the result. After a task that only looked, it comes back by itself, without taking the keyboard.",
+              () =>
+                pillScene(orb(), {
+                  ...DAY,
+                  over: cwin(
+                    doorTalk +
+                      me("Put that in my door script in Studio") +
+                      it(
+                        "<p>Done, but Aether couldn’t confirm every step. Check the result.</p><p>I added the two CanCollide lines to your door script.</p>",
+                        "Used your PC. Pictures of your screen went to Claude.",
+                      ),
+                    { pc: false },
+                  ),
+                }),
+              "win",
+            ],
+            [
+              "chat-remember",
+              "May I remember this?",
+              "One small card under the answer, made on this PC from a sentence you typed. It shows exactly what would be saved.",
+              () =>
+                pillScene(orb(), {
+                  ...DAY,
+                  over: cwin(
+                    webTalk +
+                      cardx(
+                        "Remember this?",
+                        '<span>“I play Fortnite”</span><div class="under">Your own words. Saved only if you say yes.</div>',
+                        sec("No, don’t ask again") + sec("Edit") + pri("Yes"),
+                      ),
+                    { at: 1, pc: false },
+                  ),
+                }),
+              "win",
+            ],
+            [
+              "chat-remember-edit",
+              "Change it first",
+              "Edit puts the words in a box. Save keeps what is in the box and nothing else.",
+              () =>
+                pillScene(orb(), {
+                  ...CHATNIGHT,
+                  over: cwin(
+                    webTalk +
+                      cardx(
+                        "Remember this?",
+                        '<input class="find kf" aria-label="What to remember" value="I play Fortnite on keyboard">',
+                        sec("Cancel") + pri("Save"),
+                      ),
+                    { at: 1, pc: false },
+                  ),
+                }),
+              "win",
+            ],
+            [
+              "chat-remember-yes",
+              "After Yes",
+              "A small line says where it went.",
+              () =>
+                pillScene(orb(), {
+                  ...DAY,
+                  over: cwin(
+                    webTalk + '<div class="old">Saved in My notes</div>',
+                    { at: 1, pc: false },
+                  ),
+                }),
+              "win",
+            ],
+            [
+              "chat-remember-no",
+              "After No",
+              "A small line, then it is gone. Those words are not asked again until you clear them in My notes.",
+              () =>
+                pillScene(orb(), {
+                  ...CHATNIGHT,
+                  over: cwin(
+                    webTalk +
+                      '<div class="old">Not saved. Aether won’t ask that again</div>',
+                    { at: 1, pc: false },
+                  ),
+                }),
+              "win",
+            ],
+            [
+              "chat-remember-later",
+              "Asked next time",
+              "If you closed the chat before answering, the card waits above the box the next time you open it. It is gone when Aether quits.",
+              () =>
+                pillScene(orb(), {
+                  ...DAY,
+                  over: cwin(EMPTY, {
+                    at: "new",
+                    pc: false,
+                    later: `<div class="later">${cardx("Remember this?", '<span>“I play Fortnite”</span><div class="under">From your chat about Marvel Rivals. Saved only if you say yes.</div>', sec("No, don’t ask again") + sec("Edit") + pri("Yes"))}</div>`,
+                  }),
+                }),
               "win",
             ],
           ],

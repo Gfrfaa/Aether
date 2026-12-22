@@ -2,7 +2,7 @@
 
 # Every screen
 
-274 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+318 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
@@ -10,6 +10,8 @@
 - [Practice](#practice) (5)
 - [The bar](#the-bar) (12)
 - [The refresh](#the-refresh) (27)
+- [The chat](#the-chat) (30)
+- [The chat later](#the-chat-later) (14)
 - [The Windows pill](#the-windows-pill) (75)
 - [Asking first](#asking-first) (39)
 - [On screen marks](#on-screen-marks) (4)
@@ -468,6 +470,274 @@
 `set-notes-about-off` · Windows · Your words stay on this PC, and the lines say what Claude no longer gets.
 
 <img src="screens/set-notes-about-off.jpg" width="500" alt="My notes, switched off" />
+
+## The chat
+
+### The chat button
+
+`chat-bar` · Windows · The bar gets one more button. It opens the chat window, and words already typed move over with you.
+
+<img src="screens/chat-bar.jpg" width="500" alt="The chat button" />
+
+### The chat button, bright desktop
+
+`chat-bar-bright` · Windows · The same bar over white.
+
+<img src="screens/chat-bar-bright.jpg" width="500" alt="The chat button, bright desktop" />
+
+### Too long for the bar
+
+`chat-bar-long` · Windows · Text over 4,000 characters moves to the chat instead of being cut.
+
+<img src="screens/chat-bar-long.jpg" width="500" alt="Too long for the bar" />
+
+### A new chat
+
+`chat-new` · Windows · Three ways to start. Each one puts a first line in the box for you to finish. Nothing is sent.
+
+<img src="screens/chat-new.jpg" width="500" alt="A new chat" />
+
+### A new chat, bright desktop
+
+`chat-new-bright` · Windows · The same window over white.
+
+<img src="screens/chat-new-bright.jpg" width="500" alt="A new chat, bright desktop" />
+
+### Writing a long prompt
+
+`chat-long` · Windows · The box grows up to half the window, then scrolls. Enter sends, Shift + Enter makes a new line.
+
+<img src="screens/chat-long.jpg" width="500" alt="Writing a long prompt" />
+
+### A normal paste
+
+`chat-paste` · Windows · Up to 4,000 characters go into the box as text you can read and change.
+
+<img src="screens/chat-paste.jpg" width="500" alt="A normal paste" />
+
+### A very long paste
+
+`chat-paste-long` · Windows · Above 4,000 characters it folds into one line. Open shows it.
+
+<img src="screens/chat-paste-long.jpg" width="500" alt="A very long paste" />
+
+### Too long, and opened
+
+`chat-paste-open` · Windows · Over the limit nothing is sent and nothing is cut. The pasted text opens here, so you can shorten it.
+
+<img src="screens/chat-paste-open.jpg" width="500" alt="Too long, and opened" />
+
+### It looks like a key
+
+`chat-key` · Windows · Asked before anything is sent. Your text stays in the box.
+
+<img src="screens/chat-key.jpg" width="500" alt="It looks like a key" />
+
+### Effort
+
+`chat-effort` · Windows · The one setting the bar uses too, and it says so.
+
+<img src="screens/chat-effort.jpg" width="500" alt="Effort" />
+
+### A conversation
+
+`chat-open` · Windows · Copy is a quiet button under an answer. Code has its own.
+
+<img src="screens/chat-open.jpg" width="500" alt="A conversation" />
+
+### A chat about a game
+
+`chat-game` · Windows · The follow-up needs no game name, because Claude still has the chat.
+
+<img src="screens/chat-game.jpg" width="500" alt="A chat about a game" />
+
+### Just sent
+
+`chat-thinking` · Windows · Shown at once, before the first word. Stop is there from the start.
+
+<img src="screens/chat-thinking.jpg" width="500" alt="Just sent" />
+
+### Answering
+
+`chat-answering` · Windows · The answer grows as Claude writes. Stop stands where Send was, and Esc in this window does the same.
+
+<img src="screens/chat-answering.jpg" width="500" alt="Answering" />
+
+### A long script
+
+`chat-code` · Windows · The row with Copy code stays on top while the script scrolls under it. Long lines scroll sideways inside the block.
+
+<img src="screens/chat-code.jpg" width="500" alt="A long script" />
+
+### The script, small window
+
+`chat-code-small` · Windows · The same block at the smallest size.
+
+<img src="screens/chat-code-small.jpg" width="500" alt="The script, small window" />
+
+### A stopped answer
+
+`chat-stopped` · Windows · What was written stays, with a note that it is not complete.
+
+<img src="screens/chat-stopped.jpg" width="500" alt="A stopped answer" />
+
+### An answer that broke off
+
+`chat-broken` · Windows · What was written stays here too, with the reason.
+
+<img src="screens/chat-broken.jpg" width="500" alt="An answer that broke off" />
+
+### A long chat
+
+`chat-older` · Windows · A line shows how far back Claude still reads. The rest stays here for you.
+
+<img src="screens/chat-older.jpg" width="500" alt="A long chat" />
+
+### A small window
+
+`chat-small` · Windows · The smallest useful size. The list folds into one button.
+
+<img src="screens/chat-small.jpg" width="500" alt="A small window" />
+
+### The list of chats
+
+`chat-list` · Windows · In a small window the list takes the whole width. The newest is on top.
+
+<img src="screens/chat-list.jpg" width="500" alt="The list of chats" />
+
+### A large window
+
+`chat-large` · Windows · The words keep one readable width in the middle. The picture is drawn at 62%.
+
+<img src="screens/chat-large.jpg" width="500" alt="A large window" />
+
+### A large new chat
+
+`chat-large-new` · Windows · The starters and the box stay in the middle.
+
+<img src="screens/chat-large-new.jpg" width="500" alt="A large new chat" />
+
+### Delete one chat
+
+`chat-delete-one` · Windows · The question names the chat. Keep is the safe way out.
+
+<img src="screens/chat-delete-one.jpg" width="500" alt="Delete one chat" />
+
+### Delete all chats
+
+`chat-delete` · Windows · Asked in Aether’s question window, like every other delete. Keep is the safe way out.
+
+<img src="screens/chat-delete.jpg" width="500" alt="Delete all chats" />
+
+### When it goes wrong
+
+`chat-trouble` · Windows · Your words stay in the box, and the reason is in plain words.
+
+<img src="screens/chat-trouble.jpg" width="500" alt="When it goes wrong" />
+
+### The chat can’t be saved
+
+`chat-not-saved` · Windows · The chat goes on, and says that it won’t be there next time.
+
+<img src="screens/chat-not-saved.jpg" width="500" alt="The chat can’t be saved" />
+
+### No room for more chats
+
+`chat-full` · Windows · Nothing is dropped by itself. You choose what goes.
+
+<img src="screens/chat-full.jpg" width="500" alt="No room for more chats" />
+
+### Another AI is chosen
+
+`chat-no-claude` · Windows · The chat works with Claude only, and says so. What was typed stays in the box, and Send is off. After Disconnect the same card says that Claude is disconnected.
+
+<img src="screens/chat-no-claude.jpg" width="500" alt="Another AI is chosen" />
+
+## The chat later
+
+### Searching the web
+
+`chat-searching` · Windows · The searched words show while it searches, so you can stop it.
+
+<img src="screens/chat-searching.jpg" width="500" alt="Searching the web" />
+
+### From a web search
+
+`chat-search` · Windows · Where it came from, and the words that were searched. A site opens only when you click it.
+
+<img src="screens/chat-search.jpg" width="500" alt="From a web search" />
+
+### It needs your PC
+
+`chat-needs-pc` · Windows · Ask can’t act. When the words need the PC, a card offers it. Only a click starts it.
+
+<img src="screens/chat-needs-pc.jpg" width="500" alt="It needs your PC" />
+
+### Use my PC
+
+`chat-use-pc` · Windows · Chosen for one message, then it goes back to Ask. The line under the box says what is different, in words and in colour.
+
+<img src="screens/chat-use-pc.jpg" width="500" alt="Use my PC" />
+
+### Use my PC after a paste
+
+`chat-pc-pasted` · Windows · When Claude’s last answer was written from pasted text, the line says it goes along. Leave it out is one click.
+
+<img src="screens/chat-pc-pasted.jpg" width="500" alt="Use my PC after a paste" />
+
+### Use my PC after a web search
+
+`chat-pc-web` · Windows · A web page can’t steer your PC. The line says that the answer stays behind, before you send.
+
+<img src="screens/chat-pc-web.jpg" width="500" alt="Use my PC after a web search" />
+
+### Working on your PC
+
+`chat-parked` · Windows · The chat steps down to the taskbar before the first picture. The strip shows the steps and Esc stops it.
+
+<img src="screens/chat-parked.jpg" width="500" alt="Working on your PC" />
+
+### The result, and the way back
+
+`chat-result` · Windows · After a task that clicked or typed, the chat stays on the taskbar. The bar shows the outcome and opens the chat again.
+
+<img src="screens/chat-result.jpg" width="500" alt="The result, and the way back" />
+
+### Back in the chat
+
+`chat-back` · Windows · After a task that clicked or typed, the chat waits on the taskbar and the bar shows the outcome, so it never covers the result. After a task that only looked, it comes back by itself, without taking the keyboard.
+
+<img src="screens/chat-back.jpg" width="500" alt="Back in the chat" />
+
+### May I remember this?
+
+`chat-remember` · Windows · One small card under the answer, made on this PC from a sentence you typed. It shows exactly what would be saved.
+
+<img src="screens/chat-remember.jpg" width="500" alt="May I remember this?" />
+
+### Change it first
+
+`chat-remember-edit` · Windows · Edit puts the words in a box. Save keeps what is in the box and nothing else.
+
+<img src="screens/chat-remember-edit.jpg" width="500" alt="Change it first" />
+
+### After Yes
+
+`chat-remember-yes` · Windows · A small line says where it went.
+
+<img src="screens/chat-remember-yes.jpg" width="500" alt="After Yes" />
+
+### After No
+
+`chat-remember-no` · Windows · A small line, then it is gone. Those words are not asked again until you clear them in My notes.
+
+<img src="screens/chat-remember-no.jpg" width="500" alt="After No" />
+
+### Asked next time
+
+`chat-remember-later` · Windows · If you closed the chat before answering, the card waits above the box the next time you open it. It is gone when Aether quits.
+
+<img src="screens/chat-remember-later.jpg" width="500" alt="Asked next time" />
 
 ## The Windows pill
 

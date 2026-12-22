@@ -90,6 +90,7 @@ Some topics have their own document, and this guide links to it instead of repea
 | [Numbers](#numbers)                                       | ✅  |   ✅    |  🟡   | X11 at normal display scaling only                                                                                    |
 | [Workflows](#workflows)                                   | ✅  |   ✅    |  🟡   | Steps that look for a button by name need X11. Not on niri or Sway                                                    |
 | [Skills](#skills)                                         | ➖  |   🟡    |  ➖   | Added only from your own folders, shown whole first. Not yet tried on a real laptop                                   |
+| [The chat](#the-chat) | ➖ | 🟡 | ➖ | Claude only, and it only answers. Not yet tried with real Claude or on a real screen |
 | [Letting Claude watch](#letting-claude-watch)             | ➖  |   🟡    |  ➖   | A typed `watch 5s` sends nine moments as one picture. Not yet tried with real Claude on a real screen                 |
 | [Schedules](#schedules)                                   | ➖  |   🟡    |  ➖   | Device checks run by themselves; workflows wait for Run now. Not yet tried on a real laptop (wake, charger, toasts)   |
 | [Suggestions](#suggestions)                               | ➖  |   🟡    |  ➖   | Off by default. Repeated steps and paused tasks only. Not yet tried on a real laptop (toasts, microphone sign)        |
@@ -201,7 +202,7 @@ Ask for something new while Aether is working and the task in front keeps going:
 | Rule        | What must stay true                                                                                                                                                                                                                                                                                                                                                                                                                                                                                       |
 | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **QUEUE-1** | At most one task that needs the mouse, the keyboard or the window in front (a foreground task) is live at a time. A second one waits behind it and never cancels it while it works. It begins only when the one in front has ended, not while it is paused: a paused task waits for you. Opening the bar while Aether is sending input makes it wait on Windows ([LEASE-8](#stopping-and-taking-over)); a request you send there that queues gives the keyboard back, so the task in front goes on. Elsewhere it is taking over: that task pauses, and the request you then send replaces it. The next one leaves an answer on screen until you close it or have had time to read it (4 to 30 seconds by its length, 3 for a problem). A volume or media key doesn’t wait for that and leaves the answer there. The answer to a device question you ask meanwhile shows in the pill and stays in the task list. It never takes the place of a pause or a problem. At most 20 tasks wait; past that a request is refused in plain words.               |
-| **QUEUE-2** | A queued task asks for the input lease with a wait ([LEASE-3](#stopping-and-taking-over)): it waits while you type, hold a button, move the pointer or have a full-screen app in front, and the pill says so. On Windows it waits as long as it takes; elsewhere it gives up after 30 seconds and pauses (“You were using the computer”). It never begins while the bar or Settings has the keyboard, and never takes the keyboard from the bar. On Windows a key, text or click of your own that waited goes only to the window you sent it from: if another one is in front when its turn comes, nothing is sent and Aether says “The target changed. Ask again.” Taking over while it works pauses it, as for any task. Your own request in the bar takes the lease at once. |
+| **QUEUE-2** | A queued task asks for the input lease with a wait ([LEASE-3](#stopping-and-taking-over)): it waits while you type, hold a button, move the pointer or have a full-screen app in front, and the pill says so. On Windows it waits as long as it takes; elsewhere it gives up after 30 seconds and pauses (“You were using the computer”). It never begins while the bar, Settings or the chat has the keyboard, and never takes the keyboard from the bar. On Windows a key, text or click of your own that waited goes only to the window you sent it from: if another one is in front when its turn comes, nothing is sent and Aether says “The target changed. Ask again.” Taking over while it works pauses it, as for any task. Your own request in the bar takes the lease at once. |
 | **QUEUE-3** | A background task uses only tools whose lane is background (device facts today). One that finds it needs the mouse or keyboard never asks for the lease: it moves to “Waiting for you”. Background tasks run together up to `queueBackground` (3 unless you change it, 1 to 8), and requests to Claude in flight are held to `queueClaude` (2, 1 to 4).                                                                                                                                                   |
 | **QUEUE-4** | Pause holds a waiting task back or pauses a running one; Resume lets a held task go again. A running background task can’t be paused; Stop ends it. Resume on a paused task is the same as **Carry on** ([CHECKPOINT-1](#carrying-on-a-paused-task)): only the last task you paused can be carried on, and it looks first and asks before anything changes. Pressed again while that task works, it does nothing. Nothing resumes a task by itself.                                                       |
 | **QUEUE-5** | After a restart, tasks that were waiting or running come back to the list as paused. They keep no words, so none of them starts: Resume carries on that row’s checkpoint, with its lock, once you type what you were doing. A row that never began says to ask again. Stop on such a row ends its checkpoint for good.                                                                                                                                                                                    |
@@ -236,9 +237,9 @@ You often give a job in parts. Aether sorts each new thing you type against your
 | Rule       | What must stay true                                                                                                                                                                                                                                          |
 | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **SORT-1** | Sorting is plain code with no model. It decides only which of your own tasks new words belong to; it never approves, schedules or changes a tier. Everything joined still goes through every check and question as any other request.                       |
-| **SORT-2** | Only your own words are sorted, and only your own foreground tasks can be joined: never a scheduled task, a task brought back after a restart, a typed [watch](#letting-claude-watch) or a task that ended before it, a model’s reply or screen text. What this computer served itself, such as `type …`, a device question or a workflow, is never joined either, so its words never reach Claude later ([ROUTE-2](#rules)).                                                                               |
+| **SORT-2** | Only your own words are sorted, and only your own foreground tasks can be joined: never a scheduled task, a task brought back after a restart, a typed [watch](#letting-claude-watch) or a task that ended before it, a model’s reply or screen text. What this computer served itself, such as `type …`, a device question or a workflow, is never joined either, so its words never reach Claude later ([ROUTE-2](#rules)). A message in [the chat](#the-chat) belongs to its own chat and joins no task. |
 | **SORT-3** | “Stop”, “cancel”, “halt”, “quit”, “never mind”, “nvm”, “forget it”, “leave it”, “shut up” and “that’s enough” stop the task in front like Stop, also with “pls”, “now”, “ok” or “wait” round them. So does a stop word that names nothing but Aether’s own work, such as “stop doing that” or “cancel everything”; “stop the music” isn’t one. They never wait in the queue. “Pause the task” and “hold on” pause your own task. A whole built-in command wins: “pause” alone is the media key, but while your own task works it pauses that task, typed or said. An AI that hears you directly ends the task as soon as you speak, so there only typing or the task list pauses it. “Carry on”, skip, slower and undo pass on as before: only Carry on carries a task on ([CHECKPOINT-1](#carrying-on-a-paused-task)). None of them approves anything, and they work with Claude unavailable. |
-| **SORT-4** | Words that end open (a trailing “and”, “and then”, comma or “, after that”) start nothing. They stay in the field to finish.                                                                                                                                  |
+| **SORT-4** | Words that end open (a trailing “and”, “and then”, comma or “, after that”) start nothing. They stay in the field to finish. The chat sends them as they are. |
 | **SORT-5** | When two of your tasks fit, or the one task was in another app, Aether asks instead of guessing.                                                                                                                                                             |
 | **SORT-6** | A join is always shown, and “new task” undoes it. Once Aether acted on the joined request, nothing is stopped or repeated by itself: it says to stop it and ask again. **Carry on** and Try again keep the join, so “it” still means the same.               |
 | **SORT-7** | Joins and your answers are in memory only, never in the store, and the emergency stop clears them; nothing that ended before it is joined.                                                                                                                  |
@@ -431,7 +432,7 @@ A long request with several parts (“open Settings, then Bluetooth, then turn i
 
 | Rule       | What must stay true                                                                                                                                                                                                                                                                                                          |
 | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **ROLE-1** | A role is one more Claude request, asked by Aether’s own code inside the request already running for a task in the list. There is no second engine and no second queue. Only four roles exist: planner, doer, reader and researcher.                                                                                                    |
+| **ROLE-1** | A role is one more Claude request, asked by Aether’s own code inside the request already running for a task in the list. There is no second engine and no second queue. Only four roles exist in a task: planner, doer, reader and researcher. The [chat](#the-chat) window’s role is no part of a task: it answers there, one at a time, outside the list and beside `queueClaude`. |
 | **ROLE-2** | Only the doer can propose steps, and its steps go through every check, question and the input lease as before ([AI-13](#rules-2)). The other roles’ answers have no step field; an answer with steps, a tier, a lane, an approval or any other field is refused whole, and text that looks like steps stays text. |
 | **ROLE-3** | When the doer says it has finished, its answer is shown with no further request or picture. No answer of Claude’s makes a step verified, answers a question for you or approves anything (QUESTIONS.md Q11 b). What says Done stays Aether’s own checks ([TASK-1](#saying-its-done)), and a step that may pay, send or delete and isn’t confirmed still comes to you.                                                                 |
 | **ROLE-4** | No role can start another role, take the input lease, raise a tool’s tier or lane, or approve. Roles run one at a time inside the one Claude slot the task already holds, so they never add a request in flight beyond `queueClaude`.                                                                                        |
@@ -731,6 +732,125 @@ The pill draws from one state the main process works out ([ui-state.js](app/ui-s
 </table>
 
 **Code and tests.** [bar.js](app/bar.js) and [bar.css](app/bar.css) draw it, with parts from [ui.js](app/ui.js) and [ui.css](app/ui.css). [bar-bounds.js](app/bar-bounds.js) keeps it on the screen, [visibility.js](app/visibility.js) hides and returns it, and [wave.js](app/wave.js) draws your voice as mountains. Tests: [bar bounds](test/bar-bounds.test.js), [bar preview](test/bar-preview.test.js), [window lifecycle](test/window-lifecycle.test.js).
+
+## The chat
+
+A normal window for long questions, on Windows and with Claude only. Its button in the bar is left of Settings, and words you had typed move over. Your old chats stand beside the conversation. Claude only answers there: it doesn’t see your screen and can’t touch your PC. For something on your PC, type it in the bar ([D61](DECISIONS.md)).
+
+**The box.** <kbd>Enter</kbd> sends, <kbd>Shift</kbd> + <kbd>Enter</kbd> makes a new line and <kbd>Ctrl</kbd> + <kbd>N</kbd> starts a new chat. It grows up to nearly half the window, then scrolls. A paste of up to 4,000 characters is ordinary text. A longer one folds into one line that opens for editing.
+
+**The answer** grows as Claude writes it, with Stop where Send was. An answer and every script in it has its own copy button. Lists, bold words and scripts get their looks; an address stays plain text.
+
+**Effort** (Quick, Normal, Smart) is the same setting as the bar’s, and the menu says so.
+
+| What | Limit | Over it |
+| --- | --- | --- |
+| One message with its pasted text | 40,000 characters | Send is off and says how much too long it is |
+| Earlier messages that go with it | 60,000 characters, whole messages, newest first | A line shows how far back Claude reads |
+| One answer | 24,000 characters | The rest is missing, and a line under it says so |
+| Kept chats | 300, each up to 1 MB | It says so and drops nothing |
+
+### Rules
+
+| Rule | What must stay true |
+| --- | --- |
+| **CHAT-1** | Claude only answers here. A request from the chat carries no picture and no tool, and its reply is words: with steps, a device change, a server’s tool or any other field it is refused whole. |
+| **CHAT-2** | Nothing in the chat can use your PC: no answer, paste, saved chat or timer there starts a task, answers a question or saves a note. A chat message is no task, and its words never count as yours for one. |
+| **CHAT-3** | The chat is never in a picture Aether takes. While a task runs or Aether listens, Windows keeps the window out of pictures. Aether asks Windows just before and just after each one. Without a clear yes the window goes to the taskbar, and if that doesn’t help no picture is taken and the request ends. |
+| **CHAT-4** | Chats stay on this PC, protected with Windows, and hold what you typed and pasted, the answers, their times and the marks of CHAT-5. Never a picture, a window title or a step. If the protection or the file fails, the chat goes on, says that it isn’t saved and offers to try again. You can delete one or all of them; it asks first, takes temporary and damaged copies too and waits while Aether works. A chat that can’t be read stays in the list until you delete it. If the whole folder can’t be read the window says so and tries again, and nothing else in Aether stops working. |
+| **CHAT-5** | Nothing is cut silently. Too long is refused with your text kept, and lines show how far back Claude reads, where an answer was too long, where it broke off and where a key was taken out. A message with anything pasted, dropped or brought over from the bar is marked until the box is empty again, and so is every answer Claude wrote with it in view. |
+| **CHAT-6** | Before each message Aether checks that Claude is the chosen AI and connected. Disconnect, another AI, your own Stop, the emergency stop and quitting end the chat’s Claude together with the bar’s. When a task ends or fails by itself, the chat’s answer goes on. |
+| **CHAT-7** | With the chat in front, <kbd>Esc</kbd> stops its answer and nothing else. What was written stays, marked as stopped. Closing the window stops it too. The bar’s input never goes to the chat window. A task waits while the chat has the keyboard, as it does for Settings, and otherwise puts the window on the taskbar before its input, with your text kept. |
+| **CHAT-8** | Text that looks like a key is asked about before it goes: **Take it out** or **Send anyway**. No key it found is ever kept, in a message, an answer or a title. It doesn’t find every key, and no ordinary password, and says so. |
+| **CHAT-9** | If something goes wrong before Claude wrote anything, or its reply is refused, your message is back in the box with the reason. If you are in another chat by then, that happens when you open its own again. If Claude breaks off later, what it wrote stays, with the reason under it. Without Claude your text stays in the box and can’t be sent. Aether never sends it again by itself. |
+
+### Screens
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="design/screens/chat-bar.jpg" width="280" alt="The chat button"><br>The chat button<br><code>chat-bar</code></td>
+<td align="center" width="33%"><img src="design/screens/chat-bar-bright.jpg" width="280" alt="The chat button, bright desktop"><br>The chat button, bright desktop<br><code>chat-bar-bright</code></td>
+<td align="center" width="33%"><img src="design/screens/chat-bar-long.jpg" width="280" alt="Too long for the bar"><br>Too long for the bar<br><code>chat-bar-long</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/chat-new.jpg" width="280" alt="A new chat"><br>A new chat<br><code>chat-new</code></td>
+<td align="center" width="33%"><img src="design/screens/chat-new-bright.jpg" width="280" alt="A new chat, bright desktop"><br>A new chat, bright desktop<br><code>chat-new-bright</code></td>
+<td align="center" width="33%"><img src="design/screens/chat-long.jpg" width="280" alt="Writing a long prompt"><br>Writing a long prompt<br><code>chat-long</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/chat-paste.jpg" width="280" alt="A normal paste"><br>A normal paste<br><code>chat-paste</code></td>
+<td align="center" width="33%"><img src="design/screens/chat-paste-long.jpg" width="280" alt="A very long paste"><br>A very long paste<br><code>chat-paste-long</code></td>
+<td align="center" width="33%"><img src="design/screens/chat-paste-open.jpg" width="280" alt="Too long, and opened"><br>Too long, and opened<br><code>chat-paste-open</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/chat-key.jpg" width="280" alt="It looks like a key"><br>It looks like a key<br><code>chat-key</code></td>
+<td align="center" width="33%"><img src="design/screens/chat-effort.jpg" width="280" alt="Effort"><br>Effort<br><code>chat-effort</code></td>
+<td align="center" width="33%"><img src="design/screens/chat-open.jpg" width="280" alt="A conversation"><br>A conversation<br><code>chat-open</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/chat-game.jpg" width="280" alt="A chat about a game"><br>A chat about a game<br><code>chat-game</code></td>
+<td align="center" width="33%"><img src="design/screens/chat-thinking.jpg" width="280" alt="Just sent"><br>Just sent<br><code>chat-thinking</code></td>
+<td align="center" width="33%"><img src="design/screens/chat-answering.jpg" width="280" alt="Answering"><br>Answering<br><code>chat-answering</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/chat-code.jpg" width="280" alt="A long script"><br>A long script<br><code>chat-code</code></td>
+<td align="center" width="33%"><img src="design/screens/chat-code-small.jpg" width="280" alt="The script, small window"><br>The script, small window<br><code>chat-code-small</code></td>
+<td align="center" width="33%"><img src="design/screens/chat-stopped.jpg" width="280" alt="A stopped answer"><br>A stopped answer<br><code>chat-stopped</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/chat-broken.jpg" width="280" alt="An answer that broke off"><br>An answer that broke off<br><code>chat-broken</code></td>
+<td align="center" width="33%"><img src="design/screens/chat-older.jpg" width="280" alt="A long chat"><br>A long chat<br><code>chat-older</code></td>
+<td align="center" width="33%"><img src="design/screens/chat-small.jpg" width="280" alt="A small window"><br>A small window<br><code>chat-small</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/chat-list.jpg" width="280" alt="The list of chats"><br>The list of chats<br><code>chat-list</code></td>
+<td align="center" width="33%"><img src="design/screens/chat-large.jpg" width="280" alt="A large window"><br>A large window<br><code>chat-large</code></td>
+<td align="center" width="33%"><img src="design/screens/chat-large-new.jpg" width="280" alt="A large new chat"><br>A large new chat<br><code>chat-large-new</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/chat-delete-one.jpg" width="280" alt="Delete one chat"><br>Delete one chat<br><code>chat-delete-one</code></td>
+<td align="center" width="33%"><img src="design/screens/chat-delete.jpg" width="280" alt="Delete all chats"><br>Delete all chats<br><code>chat-delete</code></td>
+<td align="center" width="33%"><img src="design/screens/chat-trouble.jpg" width="280" alt="When it goes wrong"><br>When it goes wrong<br><code>chat-trouble</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/chat-not-saved.jpg" width="280" alt="The chat can’t be saved"><br>The chat can’t be saved<br><code>chat-not-saved</code></td>
+<td align="center" width="33%"><img src="design/screens/chat-full.jpg" width="280" alt="No room for more chats"><br>No room for more chats<br><code>chat-full</code></td>
+<td align="center" width="33%"><img src="design/screens/chat-no-claude.jpg" width="280" alt="Another AI is chosen"><br>Another AI is chosen<br><code>chat-no-claude</code></td>
+</tr>
+</table>
+
+### Drawn, not built
+
+You approved these with the plan. They come in later steps: using the PC from a chat, web search in it and offering to remember something. Until then there is no button for them.
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="design/screens/chat-searching.jpg" width="280" alt="Searching the web"><br>Searching the web<br><code>chat-searching</code></td>
+<td align="center" width="33%"><img src="design/screens/chat-search.jpg" width="280" alt="From a web search"><br>From a web search<br><code>chat-search</code></td>
+<td align="center" width="33%"><img src="design/screens/chat-needs-pc.jpg" width="280" alt="It needs your PC"><br>It needs your PC<br><code>chat-needs-pc</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/chat-use-pc.jpg" width="280" alt="Use my PC"><br>Use my PC<br><code>chat-use-pc</code></td>
+<td align="center" width="33%"><img src="design/screens/chat-pc-pasted.jpg" width="280" alt="Use my PC after a paste"><br>Use my PC after a paste<br><code>chat-pc-pasted</code></td>
+<td align="center" width="33%"><img src="design/screens/chat-pc-web.jpg" width="280" alt="Use my PC after a web search"><br>Use my PC after a web search<br><code>chat-pc-web</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/chat-parked.jpg" width="280" alt="Working on your PC"><br>Working on your PC<br><code>chat-parked</code></td>
+<td align="center" width="33%"><img src="design/screens/chat-result.jpg" width="280" alt="The result, and the way back"><br>The result, and the way back<br><code>chat-result</code></td>
+<td align="center" width="33%"><img src="design/screens/chat-back.jpg" width="280" alt="Back in the chat"><br>Back in the chat<br><code>chat-back</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/chat-remember.jpg" width="280" alt="May I remember this?"><br>May I remember this?<br><code>chat-remember</code></td>
+<td align="center" width="33%"><img src="design/screens/chat-remember-edit.jpg" width="280" alt="Change it first"><br>Change it first<br><code>chat-remember-edit</code></td>
+<td align="center" width="33%"><img src="design/screens/chat-remember-yes.jpg" width="280" alt="After Yes"><br>After Yes<br><code>chat-remember-yes</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/chat-remember-no.jpg" width="280" alt="After No"><br>After No<br><code>chat-remember-no</code></td>
+<td align="center" width="33%"><img src="design/screens/chat-remember-later.jpg" width="280" alt="Asked next time"><br>Asked next time<br><code>chat-remember-later</code></td>
+</tr>
+</table>
+
+**Code and tests.** [chat-host.js](app/chat-host.js) owns the window and the request, [chats.js](app/chats.js) the files, [chat-secrets.js](app/chat-secrets.js) the key check, [chat.js](app/chat.js) the page and [chat-preload.js](app/chat-preload.js) the bridge. Tests: [window](test/chat-host.test.js), [files](test/chats.test.js), [keys](test/chat-secrets.test.js), [page](test/chat-page.test.js), [Claude](test/chat-claude.test.js), [wiring](test/chat-wiring.test.js).
 
 ## Voice
 
@@ -2017,7 +2137,7 @@ Aether speaks English only ([D27](DECISIONS.md)): its menus, setup, settings and
 | An API key                               | That company, and for OpenRouter, Vercel and TrustedRouter also the company behind the model | Your words, the recent conversation and pictures of your screen                                                                                |
 | A live conversation                      | That company, and for OpenRouter also Google                                                 | Your voice and your screen, until you stop                                                                                                     |
 | Your own server                          | That server                                                                                  | Your words, the recent conversation and pictures of your screen                                                                                |
-| Claude                                   | Anthropic, through Claude Code                                                               | Your words, your saved instructions, and what happened to earlier steps in the task. A picture of the screen only after you [turn it on](#claude-through-claude-code); for a typed [`watch`](#letting-claude-watch), one picture of nine moments. Never your voice |
+| Claude | Anthropic, through Claude Code | Your words, your saved instructions, and what happened to earlier steps in the task. In [the chat](#the-chat): your message, that chat up to 60,000 characters, your instructions and up to 5 notes that fit, never a picture. A picture of the screen only after you [turn it on](#claude-through-claude-code); for a typed [`watch`](#letting-claude-watch), one picture of nine moments. Never your voice |
 | Downloads                                | Hugging Face or npm                                                                          | Your IP address. Updates are off, so GitHub gets nothing                                                                                       |
 
 ### What stays on your computer
@@ -2030,6 +2150,7 @@ Aether keeps these in its own folder.
 | `workflows.json`   | Your workflows, as plain text                                                                                                                                                                     |
 | `skills/`          | A copy of each skill you added, exactly as you approved it. Its folder is never read again                                                                                                        |
 | `store.json`       | What Aether remembers about its own work: task history, schedules, saved procedures, the device journal and suggestion history. Fixed fields only, never a password, token, typed text or picture |
+| `chats/` | Your chats with Claude: what you typed and pasted, the answers and their times, protected with Windows |
 | `claude-image.json` | Only after you [turn on pictures](#claude-through-claude-code) for Claude: that the check passed, the Claude Code version and the date. Written by the check, never by the app                    |
 | `models/`          | The private AI, if you downloaded it                                                                                                                                                              |
 | `connector/`       | OpenAI’s program for ChatGPT, if you needed it                                                                                                                                                    |
@@ -2052,7 +2173,7 @@ The folder is named Aether (`%APPDATA%\Aether` on Windows). The app was called S
 
 | Rule         | What must stay true                                                                                                                                                                                                                                |
 | ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **STORE-1**  | The store holds only the fields its schema names. A record with any other field, or one named like a password, token, typed text, picture, window title or path, is refused whole.                                                                 |
+| **STORE-1** | The store holds only the fields its schema names. A record with any other field, or one named like a password, token, typed text, picture, window title or path, is refused whole. Chats are not in the store; they have their own folder and rules ([CHAT-4](#the-chat)). |
 | **STORE-2**  | Values shaped like a key, a token or a picture, and byte buffers, are refused even in an allowed field.                                                                                                                                            |
 | **STORE-3**  | Only the main part of the app writes to it. No window or bridge can add or change a record (the Stored data page can only list, delete and export, STORE-12), except that My notes can add or change a note or About me by your own action, through `app/notes.js`, and the store never sends anything anywhere.                                         |
 | **STORE-4**  | A write replaces the whole file or nothing. A failed write changes nothing, in the file or in memory.                                                                                                                                              |
@@ -2060,9 +2181,9 @@ The folder is named Aether (`%APPDATA%\Aether` on Windows). The app was called S
 | **STORE-6**  | Each collection has a size limit. History drops its oldest records and counts them; schedules and procedures refuse a new record when full.                                                                                                        |
 | **STORE-7**  | Deleting a collection, deleting everything (including kept-aside copies) and exporting are available in the module; exporting never mixes collections you didn’t pick.                                                                             |
 | **STORE-8**  | The Stored data page shows each collection’s count and opens its newest 100 entries in Aether’s own words: a status, a count, a tool name, a name you gave, a note you wrote or About me. Never a raw stored value it has no words for.                                        |
-| **STORE-9**  | Deleting one entry, a whole collection or everything asks first in the approval window, by click or key, never by voice. **Keep**, Stop, Escape, a timeout or a question already open deletes nothing. A failed write says so and changes nothing. |
-| **STORE-10** | Nothing is deleted while Aether is working; it says to try again when it’s done. Device changes are deleted all together, never one entry, so undo always knows what changed.                                                                      |
-| **STORE-11** | Export writes exactly the collection you picked, or everything, to the file you choose in Windows’s own save dialog, never into Aether’s own folder. The page never names or learns the path. Nothing is sent anywhere.                            |
+| **STORE-9** | Deleting one entry, a whole collection, everything or a chat asks first in the approval window, by click or key, never by voice. Everything includes the chats. **Keep**, Stop, Escape, a timeout or a question already open deletes nothing. A failed write says so and changes nothing. |
+| **STORE-10** | Nothing is deleted while Aether is working, chats included; it says to try again when it’s done. Device changes are deleted all together, never one entry, so undo always knows what changed. |
+| **STORE-11** | Export writes exactly the collection you picked, or everything, to the file you choose in Windows’s own save dialog, never into Aether’s own folder. **Export everything** leaves the chats out and says so. The page never names or learns the path. Nothing is sent anywhere. |
 | **STORE-12** | Only the Settings window’s own page reaches the store, with five acts: count, list, delete, delete all and export. None of them can add or change an entry. My notes has its own way to `app/notes.js`, for a note or About me only.                                                                                           |
 
 ### Memory rules
@@ -2073,9 +2194,9 @@ Aether’s memory is the local store. Four kinds sit over it: **working** (the c
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **MEMORY-1** | Text from the screen, a file, a web page, a model reply or a tool can never write memory. The only ways in are Aether’s own modules, each with fixed fields, from your own actions (a task you ran, a schedule or procedure you saved, a change you made).                                                                                             |
 | **MEMORY-2** | Everything kept is shown back on the Stored data page, and you can delete or export it there.                                                                                                                                                                                                                                                          |
-| **MEMORY-3** | Memory never holds a password, token, key, typed text, the words of a request, a picture, a window title or a file path, whatever asks for it ([STORE-1](#local-store-rules), [STORE-2](#local-store-rules)). Two things hold your own words, notes and About me; in them only some keys are recognized (MEMORY-5).                                                                                                                                          |
+| **MEMORY-3** | Memory never holds a password, token, key, typed text, the words of a request, a picture, a window title or a file path, whatever asks for it ([STORE-1](#local-store-rules), [STORE-2](#local-store-rules)). Three things hold your own words: notes, About me, and saved chats, which are kept apart ([CHAT-4](#the-chat)). In them only some keys are recognized (MEMORY-5).                                                                                                                                          |
 | **MEMORY-4** | A note is a short line of up to 200 characters, a preference or a fact, for one app or for all, that you chose to keep. It is written only by your own action: typed in the bar or on Aether’s Settings window. No screen text, file, web page, tool result or AI reply can add or change one. At most 200 notes; a full list refuses a new one and never drops an old one. |
-| **MEMORY-5** | A note or About me that holds a picture or one of a few known key shapes is refused (STORE-2). Most keys and passwords aren’t recognized and would be saved, and About me would go to Claude with every request. The page asks you not to write them: write only what you are happy to have stored in plain text on this computer.                                                                                                                      |
+| **MEMORY-5** | A note or About me that holds a picture or one of a few known key shapes is refused (STORE-2). About me is also checked for the shapes the chat knows ([CHAT-8](#the-chat)), because it goes to Claude with every request. A password without a name in front of it, a card number and an unusual key aren’t recognized and would be saved. The page asks you not to write them: write only what you are happy to have stored in plain text on this computer.                                                                                                                      |
 | **MEMORY-6** | One switch turns memory off. While it is off nothing is looked up for a task, no note is added or changed, About me isn’t sent or changed, and working memory is emptied. You can still see, export and delete what was kept.                                                                                                                                                           |
 | **MEMORY-7** | A **private** note is shown only to you, in Stored data and in an export. It is never given to a task or an AI.                                                                                                                                                                                                                                        |
 | **MEMORY-8** | When Aether looks notes up for a task it picks at most 5 (and 600 characters) by the meaningful words of your request, in a chat also those of your last two typed messages there (they count half), and the name of the program in front. Endings such as “s” and “ing” don’t matter, a word that few of your notes have counts more, and a note’s word of 5 letters or more counts when it is in the program’s file name, which stays on this PC. Technical words in a file name, such as “shipping” and “client”, don’t count. A note that doesn’t fit is skipped. It is the same notes in the same order every time, and Aether never reads a note’s words aloud or sends them anywhere on its own.                                                                                                  |
@@ -2133,7 +2254,7 @@ Aether’s memory is the local store. Four kinds sit over it: **working** (the c
 
 ### Stored data
 
-**Settings → Privacy and data → Stored data** (the Windows Settings window) lists task history, schedules, saved procedures and their earlier versions, playbooks, modes, device changes, suggestion history, notes, About me and skills with how many entries each has. Open one to see its newest entries, delete one, delete all of them or export them. **Export everything** and **Delete everything** cover all of them. The page says which of these can go to Claude: About me, the notes that fit a request and the words of skills that do. Deleting a paused task means it can no longer be carried on.
+**Settings → Privacy and data → Stored data** (the Windows Settings window) lists task history, schedules, saved procedures and their earlier versions, playbooks, modes, device changes, suggestion history, notes, About me and skills with how many entries each has. Open one to see its newest entries, delete one, delete all of them or export them. **Export everything** and **Delete everything** cover all of them. Your chats are only counted here: Delete everything takes them, Export everything leaves them out. The page says which of these can go to Claude: About me, the notes that fit a request and the words of skills that do. Deleting a paused task means it can no longer be carried on.
 
 <table>
 <tr>
@@ -2246,6 +2367,7 @@ flowchart LR
 | Looks                               | [tokens.css](app/tokens.css), [ui.css](app/ui.css), [ui.js](app/ui.js), [wave.js](app/wave.js), [glass.js](app/glass.js), [glass.css](app/glass.css), [examples.js](app/examples.js)                                                                                                                                                  |
 | Living on your computer             | [presence.js](app/presence.js), [hotkey.js](app/hotkey.js), [login.js](app/login.js), [permissions.js](app/permissions.js), [updates.js](app/updates.js), [visibility.js](app/visibility.js), [bar-bounds.js](app/bar-bounds.js), [options.js](app/options.js), [trouble.js](app/trouble.js), [i18n.js](app/i18n.js)                  |
 | Command line                        | Everything in [app/headless](app/headless)                                                                                                                                                                                                                                                                                            |
+| The chat | [chat-host.js](app/chat-host.js), [chats.js](app/chats.js), [chat-secrets.js](app/chat-secrets.js), [chat.js](app/chat.js), [chat-preload.js](app/chat-preload.js) |
 | Letting Claude watch                | [watch.js](app/watch.js) |
 | Showing Aether how                  | Everything in [app/record](app/record)                                                                                                                                                                                                                                                                                                |
 
