@@ -15,7 +15,10 @@
   <body>
     <main id="bar" class="surface">
       <form id="command">
-        <img src="../assets/icon.svg" alt="" title="Drag to move Aether" />
+        <span id="bead" class="bead">
+          <img src="../assets/icon.svg" alt="" title="Drag to move Aether" />
+        </span>
+        <button id="orb" type="button" aria-label="Ask Aether" hidden></button>
         <span id="micActive" role="img" aria-label="Microphone" hidden></span>
         <span
           id="screenActive"
@@ -69,8 +72,10 @@
           hidden
         ></button>
       </form>
-      <section id="sheet" hidden></section>
-      <section id="settings" hidden></section>
+      <div id="card">
+        <section id="sheet" hidden></section>
+        <section id="settings" hidden></section>
+      </div>
     </main>
     <div id="live" class="sr" role="status"></div>
     <script src="i18n.js"></script>

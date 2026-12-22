@@ -5,16 +5,25 @@
 // has settled, and none of this draws while the window is hidden.
 (() => {
   const glass = window.SkyGlass;
-  const panel =
-    document.getElementById("bar") || document.querySelector("main");
-  if (!glass || !panel) return;
+  const bar = document.getElementById("bar") || document.querySelector("main");
+  if (!glass || !bar) return;
+  // On Windows the bar is two pieces of glass: the capsule and the card that
+  // hangs under it. Elsewhere, and in the other windows, it is one.
+  const command =
+    /Win/.test(navigator.platform) && document.getElementById("command");
+  const panel = command || bar;
+  const card = command && document.getElementById("card");
   panel.classList.add("glass");
+  if (card) {
+    card.classList.add("glass");
+    glass.light(card);
+  }
   const shim = document.createElement("i");
   shim.className = "shim";
   shim.setAttribute("aria-hidden", "true");
   panel.prepend(shim);
   glass.light(panel);
-  glass.controls(panel);
+  glass.controls(bar);
   // The level wave is bent at its rim, like a lens in the glass.
   const wave = document.getElementById("wave");
   if (wave) glass.lens(wave, { scale: 0.5 });
@@ -26,13 +35,14 @@
   sync();
 
   // An error or a refusal: two small swings, once, as it arrives.
-  let state = panel.dataset.state;
+  let state = bar.dataset.state;
   new MutationObserver(() => {
-    const next = panel.dataset.state;
+    const next = bar.dataset.state;
     if (next === state) return;
     state = next;
+    if (command) command.dataset.state = next;
     if (next === "error") glass.shake(panel);
-  }).observe(panel, { attributes: true, attributeFilter: ["data-state"] });
+  }).observe(bar, { attributes: true, attributeFilter: ["data-state"] });
   panel.addEventListener("animationend", (event) => {
     if (event.target === panel) panel.classList.remove("lg-shake");
   });

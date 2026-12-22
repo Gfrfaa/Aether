@@ -41,11 +41,19 @@ ipcRenderer.once("proposal", async (_, data) => {
       return;
     }
   }
-  // Long text has to be read to its end before anyone can allow it.
+  // The window can't be taller than its display, so what doesn't fit scrolls.
+  if (data.room > 0)
+    document.querySelector("main").style.maxHeight = data.room + "px";
+  // Long text has to be read to its end before anyone can allow it, and so
+  // does what only a scroll brings into sight.
   const text = get("details");
+  const body = get("body");
+  // One place to scroll, not a second one inside it.
+  if (body.scrollHeight - body.clientHeight > 2) text.style.maxHeight = "none";
   const read = () => {
-    if (text.scrollHeight - text.clientHeight - text.scrollTop > 2) return;
-    text.onscroll = null;
+    for (const node of [text, body])
+      if (node.scrollHeight - node.clientHeight - node.scrollTop > 2) return;
+    text.onscroll = body.onscroll = null;
     get("allow").disabled = false;
     get("how").textContent = data.how || "";
     ipcRenderer.send("opensky:read");
@@ -62,7 +70,7 @@ ipcRenderer.once("proposal", async (_, data) => {
     "opensky:painted",
     Math.ceil(document.querySelector("main").getBoundingClientRect().height),
   );
-  text.onscroll = read;
+  text.onscroll = body.onscroll = read;
   read();
   if (text.onscroll) get("how").textContent = data.scroll || "";
 });

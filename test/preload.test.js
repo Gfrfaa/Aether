@@ -75,10 +75,14 @@ test("the bar receives UI data without the privileged Electron event", () => {
   assert.deepEqual(received, ["status", "Ready"]);
 });
 
-function review(decode, tall = 0) {
+function review(decode, tall = 0, room) {
   const sent = [];
   const handlers = {};
   const elements = { preview: { decode, naturalWidth: 240 } };
+  const main = {
+    style: {},
+    getBoundingClientRect: () => ({ height: 180 }),
+  };
   load(
     "controls/review-preload.js",
     {
@@ -93,11 +97,12 @@ function review(decode, tall = 0) {
       getElementById: (id) =>
         (elements[id] ??= Object.assign(elements[id] ?? {}, {
           setAttribute() {},
+          style: {},
           scrollHeight: id === "details" ? tall : 0,
           clientHeight: 0,
           scrollTop: 0,
         })),
-      querySelector: () => ({ getBoundingClientRect: () => ({ height: 180 }) }),
+      querySelector: () => main,
     },
   );
   const ready = handlers.proposal(
@@ -105,9 +110,10 @@ function review(decode, tall = 0) {
     {
       picture: "sample",
       details: "<b>sample</b>",
+      room,
     },
   );
-  return { sent, elements, ready };
+  return { sent, elements, ready, main };
 }
 
 test("a broken preview cancels the action without enabling approval", async () => {
@@ -140,6 +146,23 @@ test("long text has to be read to its end before Allow works", async () => {
   assert(!sent.some(([name]) => name === "opensky:read"));
   elements.details.scrollTop = 900;
   elements.details.onscroll();
+  assert.equal(elements.allow.disabled, false);
+  assert.deepEqual(sent.at(-1), ["opensky:read"]);
+});
+
+test("on a small display the question fits, and what only a scroll shows is seen before Allow", async () => {
+  const { sent, elements, ready, main } = review(async () => {}, 0, 320);
+  elements.body = {
+    scrollHeight: 240,
+    clientHeight: 120,
+    scrollTop: 0,
+  };
+  await ready;
+  assert.equal(main.style.maxHeight, "320px");
+  assert.notEqual(elements.allow.disabled, false);
+  assert(!sent.some(([name]) => name === "opensky:read"));
+  elements.body.scrollTop = 120;
+  elements.body.onscroll();
   assert.equal(elements.allow.disabled, false);
   assert.deepEqual(sent.at(-1), ["opensky:read"]);
 });
@@ -267,5 +290,17 @@ test("the bar can ask to open Settings with a page name, nothing else", () => {
   assert.deepEqual(calls, [
     ["send", "settings:open", "voice"],
     ["send", "settings:open", "main"],
+  ]);
+});
+
+test("the orb's click carries nothing, and what holds the bar open is two booleans", () => {
+  const { sky, calls } = bar();
+  sky.send("open", "anything", { approve: true });
+  sky.send("held", true, false);
+  for (const args of [[], [true], [true, "yes"], [true, false, true], ["a", 1]])
+    sky.send("held", ...args);
+  assert.deepEqual(calls, [
+    ["send", "open"],
+    ["send", "held", true, false],
   ]);
 });

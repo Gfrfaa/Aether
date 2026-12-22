@@ -621,7 +621,7 @@ function createMcp({
   }
 
   // ---- The Settings page ----------------------------------------------
-  // What the Set up page shows: Aether's own words about each server.
+  // What the Tool servers page shows: Aether's own words about each server.
   function view() {
     return all().map((s) => ({
       name: s.name,

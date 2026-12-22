@@ -71,7 +71,7 @@ contextBridge.exposeInMainWorld("sky", {
     if (act === "edit" ? noteText(value) : typeof value === "boolean")
       return ipc.invoke("notes", act, id, value);
   },
-  // The Set up page's tool servers (Phase 6, K6): list, turn on or off and
+  // The Tool servers page (Phase 6, K6): list, turn on or off and
   // remove one by its name. Nothing here can add a server or mark a tool.
   mcp: (act, name) => {
     if (!mcpActs.includes(act)) return;

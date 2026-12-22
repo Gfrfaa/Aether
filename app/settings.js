@@ -1,6 +1,9 @@
 // Both settings hosts use the same controls, validation and save behavior.
 const separateSettings = document.body.classList.contains("settings-window");
 let page = "";
+// The window keeps a page's head above what scrolls (app/settings.html). In
+// the bar the head scrolls with its page.
+const fixedHead = separateSettings ? $("head") : null;
 const here = () =>
   tr(
     prefs.platform === "darwin"
@@ -23,11 +26,6 @@ const attempt = (fn) => async (value) => {
   }
 };
 const quietly = (fn) => (value) => attempt(fn)(value).catch(() => {});
-const askNames = {
-  matters: "Moving, sending, buying, deleting",
-  all: "Every click and keystroke",
-  never: "Never asks",
-};
 function accessRows() {
   const { input, screen, mic } = prefs.permissions;
   const fix = (action) => () =>
@@ -39,6 +37,7 @@ function accessRows() {
     const off = ["allow", "settings", "help", "restricted"].includes(state);
     rows.push({
       off,
+      title,
       node: off
         ? h(
             "button.ln",
@@ -85,7 +84,8 @@ async function watchAccess() {
   applyPrefs(await sky.invoke("settings"));
 }
 window.addEventListener("focus", () => {
-  if (page === "access" || page === "main") watchAccess().catch(() => {});
+  if (["access", "permissions", "main"].includes(page))
+    watchAccess().catch(() => {});
 });
 
 function aiLine() {
@@ -248,6 +248,310 @@ const connect = (connection, model) =>
 const section = (name, title, detail, props) =>
   opens(title, detail, () => go(name), { ...props, "data-page": name });
 
+// The first page (D31, SET-6): six groups, each with its state in one line.
+// A state is [words, amber]; amber when something in the group is off.
+const joined = (keys) => keys.join(prefs.platform === "darwin" ? " " : " + ");
+const service = () => tr(serviceName(prefs.provider));
+const small = (text) => text.charAt(0).toLowerCase() + text.slice(1);
+const canGet = {
+  pictures: "screen pictures",
+  notes: "notes",
+  search: "web search",
+  names: "button names",
+  video: "video",
+  instructions: "instructions",
+  skills: "skills",
+  voice: "your voice",
+};
+const getNames = (names) =>
+  names
+    .filter((name) => canGet[name])
+    .map((name) => tr(canGet[name]))
+    .join(", ");
+// When Aether asks (ASK), whatever access is on or off.
+const askLine = () =>
+  ({
+    never: [tr("Never asks before acting"), true],
+    all: [tr("Asks before every click and keystroke")],
+  })[prefs.reviewMode] || [tr("Asks before moving, sending, buying, deleting")];
+const groups = {
+  ai: [
+    "chat",
+    () => {
+      if (!prefs.configured) return [tr("Not set up yet"), true];
+      if (prefs.provider !== "claude") return [aiLine()];
+      const [label, , ok] = claudeState();
+      return [
+        tr("Claude, {state}", { state: small(tr(label)) }),
+        !ok && !!claudeStates[prefs.claude],
+      ];
+    },
+  ],
+  voice: [
+    "mic",
+    () =>
+      !prefs.voice
+        ? [tr("Off. You can still type"), true]
+        : accessRows()[0].off
+          ? [tr("On, but the microphone is off"), true]
+          : prefs.hears === "ai"
+            ? [tr("On. {service} hears you", { service: service() })]
+            : [
+                tr("On. Speech becomes text on {computer}", {
+                  computer: here(),
+                }),
+              ],
+  ],
+  permissions: [
+    "shield",
+    () => {
+      const off = accessRows().find((row) => row.off);
+      const [asks, never] = askLine();
+      if (!off) return [asks, never];
+      const line = tr("{name} is off", { name: off.title });
+      return [never ? asks + ". " + line : line, true];
+    },
+  ],
+  start: [
+    "display",
+    () => {
+      const [updates, off] = updateLine();
+      const login =
+        prefs.startAtLoginAvailable &&
+        tr(prefs.startAtLogin ? "Opens at login" : "Doesn’t open at login");
+      return [[login, updates].filter(Boolean).join(". "), off];
+    },
+  ],
+  keys: [
+    "keys",
+    () =>
+      prefs.stopShortcutKeys && !prefs.stopShortcutKeys.length
+        ? [tr("No keys stop everything"), true]
+        : prefs.shortcutFixed
+          ? [tr("Your desktop’s own shortcut opens Aether")]
+          : !prefs.shortcutKeys.length
+            ? [tr("No keys open Aether"), true]
+            : prefs.talkKeysState === "taken"
+              ? [tr("Another app uses the push-to-talk keys"), true]
+              : [
+                  tr("{keys} opens Aether", {
+                    keys: joined(prefs.shortcutKeys),
+                  }),
+                ],
+  ],
+  privacy: ["lock", () => [privacyLine()]],
+};
+// Only what main really knows: a look that found nothing newer says so.
+function updateLine() {
+  if (prefs.updateProgress) return [prefs.updateProgress];
+  if (prefs.updateWaiting)
+    return [
+      tr("Aether {version} is available", { version: prefs.updateWaiting }),
+    ];
+  const checks = prefs.updatesOn && prefs.packaged;
+  if (checks && !prefs.automaticUpdates)
+    return [
+      tr(
+        prefs.updatesNewest
+          ? "Up to date. Automatic updates are off"
+          : "Updates are off",
+      ),
+      true,
+    ];
+  if (prefs.updatesNewest) return [tr("Up to date")];
+  if (!checks) return [tr("Doesn’t check for updates yet")];
+  return [tr("Checks for updates every day")];
+}
+// What the AI can get besides the request (SET-7). main.js names each from the
+// switch or check that decides it (aiGets), so this line can't promise more.
+function nothingGoes() {
+  if (!prefs.configured) return tr("Nothing goes out until you choose an AI");
+  if (
+    prefs.provider === "claude" &&
+    ["notSignedIn", "notInstalled", "otherSignIn", "disconnected"].includes(
+      prefs.claude,
+    )
+  )
+    return tr("Nothing goes to Claude until it’s connected");
+}
+function privacyLine() {
+  const nothing = nothingGoes();
+  if (nothing) return nothing;
+  if (!prefs.gets)
+    return tr("Checking what {service} can get…", { service: service() });
+  return prefs.gets.length
+    ? tr("{service} can get: {list}", {
+        service: service(),
+        list: getNames(prefs.gets),
+      })
+    : tr("Nothing extra goes to {service}", { service: service() });
+}
+const group = (name) => {
+  const [mark, state] = groups[name];
+  const [text, off] = state();
+  return tagged(
+    h(
+      "button.ln.hm",
+      { onclick: () => go(name), "data-page": name },
+      h("span.ic", null, draw(mark)),
+      words(tr(titles[name][0]), text, off),
+      h("span.r", null, draw("go")),
+    ),
+    tr(titles[name][0]),
+    text,
+  );
+};
+
+// Search (SET-8). It reads what each row says about itself (tagged in ui.js)
+// from the same functions that draw the pages, so what isn't shown isn't
+// found, and it never changes a setting. The person's own lists (words, notes,
+// skills, stored entries) aren't settings and aren't searched.
+// A page behind another one is searched only while that one offers it.
+const searched = [
+  ["ai", "ai", "switch"],
+  ["voice", "voice", "speechmodel", "speechpause"],
+  ["permissions", "permissions", "ask", "access"],
+  ["start", "start", "updates", "setup"],
+  ["keys", "keys", "commands"],
+  ["privacy", "privacy"],
+];
+let query = "";
+let homes, finder;
+// The rows and buttons a page returned, also those inside a pair or a list.
+const rowsOf = (nodes) =>
+  nodes
+    .flat()
+    .filter(Boolean)
+    .flatMap((node) =>
+      node.about ? [node] : node.className === "two" ? [...node.children] : [],
+    )
+    .filter((node) => node.about && !node.hidden);
+const plain = (text) => text.toLowerCase().replace(/[’‘]/g, "'");
+function findSettings(text) {
+  const wanted = plain(text).split(/\s+/).filter(Boolean);
+  const fits = (...parts) => {
+    const all = plain(parts.filter(Boolean).join(" "));
+    return wanted.every((word) => all.includes(word));
+  };
+  const found = [];
+  for (const [home, ...names] of searched) {
+    const place = tr(titles[home][0]);
+    if (fits(place))
+      found.push({ about: { title: place }, page: home, top: 1 });
+    const seen = new Set();
+    const offers = rowsOf(pages[home]()).map((node) =>
+      node.getAttribute("data-page"),
+    );
+    for (const name of names) {
+      if (name !== home && !offers.includes(name)) continue;
+      for (const { about } of rowsOf(pages[name]())) {
+        const { title, detail, also } = about;
+        // A list of examples shows the one that fits.
+        const example = also?.find((line) => fits(line));
+        if (seen.has(title) || !(fits(title, detail) || example)) continue;
+        seen.add(title);
+        found.push({ about, page: name, place, example, top: fits(title) });
+      }
+    }
+  }
+  return found.sort((a, b) => b.top - a.top);
+}
+const result = ({ about, page, place, example }) =>
+  opens(
+    about.title,
+    [place, example].filter(Boolean).join(". "),
+    () => go(page, about.title),
+    { value: about.value && tr(about.value) },
+  );
+function search(text) {
+  // Values other pages only read when they open, once per search.
+  if (text && !query) loadValues("setup", "keys", "privacy");
+  query = text;
+  drawHomes();
+}
+function drawHomes() {
+  homes ??= h("div.homes");
+  finder?.show(query);
+  const found = query.trim() ? findSettings(query) : null;
+  const none =
+    found?.length === 0 &&
+    tr("No setting called “{query}”. Clear the search to see all six groups.", {
+      query: query.trim(),
+    });
+  finder?.say(
+    none ||
+      (found ? tr("{count} settings found", { count: found.length }) : ""),
+  );
+  homes.replaceChildren(
+    ...(none
+      ? [tip(none)]
+      : found
+        ? found.map(result)
+        : [
+            ...Object.keys(groups).map(group),
+            h(
+              "p.foot1",
+              null,
+              tr("Aether {version}", { version: prefs.version }),
+            ),
+          ]),
+  );
+  return homes;
+}
+// One field for as long as Settings is there, so what is being typed stays.
+function searchField() {
+  if (finder) return finder;
+  const field = h("input.find", {
+    placeholder: tr("Search settings"),
+    "aria-label": tr("Search settings"),
+    maxlength: 60,
+    autocomplete: "off",
+    spellcheck: "false",
+  });
+  const clear = round("", tr("Clear"), "close", () => {
+    search("");
+    field.focus();
+  });
+  const status = h("span.sr", { role: "status" });
+  field.oninput = () => search(field.value);
+  field.onkeydown = (event) => {
+    if (event.key !== "Enter" || event.isComposing || !query.trim()) return;
+    event.preventDefault();
+    homes.children[0].onclick?.();
+  };
+  finder = h(".srch", { role: "search" }, draw("find"), field, clear, status);
+  finder.show = (text) => {
+    if (field.value !== text) field.value = text;
+    clear.hidden = !text;
+  };
+  finder.say = (text) => {
+    if (status.textContent !== text) status.textContent = text;
+  };
+  finder.show(query);
+  return finder;
+}
+// How many notes, skills and so on: asked when a page or the search shows it.
+const loadValues = (...names) => {
+  if (names.includes("setup") && separateSettings && !setupView.rows)
+    loadSetup();
+  if (names.includes("keys")) {
+    if (skillsAvailable()) loadSkills();
+    if (hasServers()) serverAct("list");
+  }
+  if (names.includes("privacy")) {
+    if (notesAvailable()) loadNotes();
+    if (storedAvailable()) loadStored();
+  }
+};
+const count = (number, one, many) =>
+  number === undefined
+    ? undefined
+    : !number
+      ? tr("None")
+      : number === 1
+        ? tr(one)
+        : tr(many, { count: number });
+
 // Voice, speech to text on this computer (PRODUCT, Voice): word hints, the
 // model, the pause after a sentence and "read it back". They apply only when
 // speech becomes text here, so with a live conversation one line says so.
@@ -270,12 +574,11 @@ function speechRows() {
         ),
       ),
     ];
-  const count = prefs.speechWords.length;
   return [
     section(
       "speechwords",
       tr("Word hints"),
-      count ? tr("{count} words", { count }) : tr("None"),
+      count(prefs.speechWords.length, "1 word", "{count} words"),
     ),
     section(
       "speechmodel",
@@ -297,13 +600,43 @@ function speechRows() {
     ),
   ];
 }
-// Draw the open page again after a change on a page that keeps its field.
-function redraw(name) {
-  if (page !== name) return;
+// Draw the open page again, but keep the place and the focused control.
+// `names`: only while one of these is open, or the search shows their rows.
+const controls = () =>
+  [fixedHead, $("settings")]
+    .filter(Boolean)
+    .flatMap((from) => [
+      ...from.querySelectorAll("[role=heading], button, input"),
+    ]);
+function redraw(...names) {
+  if (names.length && !names.includes(page) && !(page === "main" && query))
+    return;
   const top = $("settings").scrollTop;
-  const [title, back] = titles[name];
-  draw1(title, back, pages[name]());
+  const at = controls().indexOf(document.activeElement);
+  if (page === "main") drawHomes();
+  else {
+    const [title, back] = titles[page];
+    draw1(title, back, pages[page]());
+  }
   $("settings").scrollTop = top;
+  if (!aim()) controls()[at]?.focus({ preventScroll: true });
+}
+// The row a search result or an old page name asked for. It may come later,
+// when the page has read what it shows.
+let wantedRow = "";
+let drawn = [];
+function aim() {
+  const node =
+    wantedRow && rowsOf(drawn).find(({ about }) => about.title === wantedRow);
+  if (!node) return false;
+  wantedRow = "";
+  const inside =
+    node.tag === "button" || node.matches?.("button")
+      ? node
+      : (node.querySelector?.("[aria-checked=true], button") ?? node);
+  if (inside === node && !node.onclick) node.setAttribute("tabindex", "-1");
+  inside.focus({ focusVisible: true });
+  return true;
 }
 const problem = (text) => {
   $("settings").querySelector(".problem")?.remove();
@@ -357,6 +690,7 @@ function speakingVoice() {
     globalThis.speechSynthesis.speak(said);
   });
   return [
+    h(".lab", null, tr("Voice that speaks")),
     choices(
       tr("Voice that speaks"),
       [
@@ -389,11 +723,7 @@ function speakingVoice() {
 }
 // Windows may list its voices after this page opened: draw the row again.
 globalThis.speechSynthesis?.addEventListener?.("voiceschanged", () => {
-  if (page !== "voice" || recording) return;
-  const top = $("settings").scrollTop;
-  const [title, back] = titles.voice || [];
-  draw1(title, back, pages.voice());
-  $("settings").scrollTop = top;
+  if (page === "voice" && !recording) redraw();
 });
 
 // The Set up page asks main for its rows each time it opens (app/setup-items.js)
@@ -411,7 +741,6 @@ const setupGroups = {
   voice: "Voice",
   local: "On this PC",
   windows: "Windows",
-  laptop: "On the laptop",
 };
 const setupStates = {
   done: "Done",
@@ -419,13 +748,7 @@ const setupStates = {
   optional: "Optional",
 };
 const setupGb = (bytes) => (bytes / 1e9).toFixed(1) + " GB";
-function redrawSetup() {
-  if (page !== "setup") return;
-  const top = $("settings").scrollTop;
-  const [title, back] = titles.setup;
-  draw1(title, back, pages.setup());
-  $("settings").scrollTop = top;
-}
+const redrawSetup = () => redraw("setup");
 // The tool servers the person added (Phase 6, K6, PRODUCT.md MCP-11), from
 // main's own list. A row turns its server off or on, or removes it, which
 // asks in the approval window first. Adding is only from the bar's typed
@@ -442,12 +765,11 @@ async function serverAct(act, name) {
         ? tr("Couldn’t read the tool servers.")
         : tr("Aether couldn’t change that.");
   }
-  redrawSetup();
+  redraw("servers", "keys");
 }
 function serverRows() {
-  if (!hasServers()) return [];
   const list = setupView.servers;
-  const out = [tip(tr("Tool servers"))];
+  const out = [];
   if (setupView.serverNote) out.push(tip(setupView.serverNote, "warn"));
   if (!list) return setupView.serverNote ? out : [...out, tip(tr("Looking…"))];
   if (!list.length)
@@ -492,7 +814,6 @@ function serverRows() {
 }
 async function loadSetup() {
   clearTimeout(setupView.timer);
-  if (hasServers()) serverAct("list");
   try {
     setupView.rows = await sky.invoke("setupItems", "list");
     setupView.note = "";
@@ -592,11 +913,7 @@ const unreadable = () =>
   });
 const storedNote = () =>
   storedView.note && tip(storedView.note, storedView.warn ? "warn" : "");
-function redrawStored() {
-  if (page !== "data" && page !== "datalist") return;
-  const [title, back] = titles[page];
-  draw1(title, back, pages[page]());
-}
+const redrawStored = () => redraw("data", "datalist", "privacy");
 async function loadStored() {
   try {
     const summary = await sky.store("summary");
@@ -661,11 +978,7 @@ const skillStates = {
   gone: "Aether’s copy is missing",
   unusable: "Needs a tool Aether doesn’t have",
 };
-function redrawSkills() {
-  if (page !== "skills" && page !== "skill") return;
-  const [title, back] = titles[page];
-  draw1(title, back, pages[page]());
-}
+const redrawSkills = () => redraw("skills", "skill", "keys");
 async function loadSkills() {
   try {
     const list = await sky.skills("list");
@@ -725,11 +1038,7 @@ const notesAvailable = () =>
 const noteTip = () =>
   noteView.note && tip(noteView.note, noteView.warn ? "warn" : "");
 const maxNotes = 200;
-function redrawNotes() {
-  if (page !== "notes" && page !== "note") return;
-  const [title, back] = titles[page];
-  draw1(title, back, pages[page]());
-}
+const redrawNotes = () => redraw("notes", "note", "privacy");
 async function loadNotes() {
   try {
     const list = await sky.notes("list");
@@ -790,50 +1099,51 @@ async function noteAct(channel, act, id, value) {
 // A typed “watch” (PRODUCT.md, WATCH-1) is for Claude, on Windows.
 const watches = () => prefs.provider === "claude" && prefs.platform === "win32";
 const pages = {
-  main() {
-    const off = accessRows().some((r) => r.off);
-    const places =
-      prefs.platform === "darwin" ? ["Menu bar", "Dock"] : ["Tray", "Taskbar"];
+  main: () => [drawHomes()],
+  permissions() {
+    const off = accessRows().find((row) => row.off);
     return [
-      section("ai", tr("Your AI"), aiLine()),
-      section(
-        "voice",
-        tr("Voice"),
-        !prefs.voice
-          ? tr("Off")
-          : prefs.hears === "ai"
-            ? tr("Heard by {service}", {
-                service: tr(serviceName(prefs.provider)),
-              })
-            : tr("Turned into text on {computer}", { computer: here() }),
-      ),
-      section("ask", tr("Ask before"), tr(askNames[prefs.reviewMode])),
+      section("ask", tr("Ask before"), askLine()[0], {
+        value: tr(
+          { all: "Every step", never: "Never" }[prefs.reviewMode] ||
+            "When it matters",
+        ),
+        warn: askLine()[1],
+      }),
       section(
         "access",
         tr("Access"),
-        tr(off ? "Something is off" : "Everything is on"),
-        { warn: off },
+        off ? tr("{name} is off", { name: off.title }) : tr("Everything is on"),
+        { warn: !!off },
       ),
-      section(
-        "shortcut",
-        tr("Shortcut"),
-        prefs.shortcutKeys.join(" ") || tr("Not set"),
-        { warn: !prefs.shortcutKeys.length && !prefs.shortcutFixed },
+      toggles(
+        tr("Slower mouse"),
+        tr("So you can follow along"),
+        prefs.slow,
+        attempt((on) => set("slow", on)),
       ),
-      !prefs.wayland &&
-        section(
-          "talk",
-          tr("Push to talk"),
-          prefs.talkKeysLabels?.join(" ") || tr("Not set"),
-          { warn: prefs.talkKeysState === "taken" },
+      // Elsewhere Aether has its own pointer, so there is nothing to pause.
+      prefs.platform === "linux" &&
+        row(
+          tr("Pause when I move the mouse"),
+          "",
+          segments(
+            tr("Pause when I move the mouse"),
+            [
+              ["sensitive", tr("Easily")],
+              ["standard", tr("Normal")],
+              ["controller", tr("Less")],
+            ],
+            prefs.pointerMode,
+            attempt((mode) => set("pointerMode", mode)),
+          ),
         ),
-      separateSettings &&
-        prefs.platform === "win32" &&
-        section(
-          "setup",
-          tr("Set up"),
-          tr("Claude, voice, local models and what this PC still needs"),
-        ),
+    ];
+  },
+  start() {
+    const places =
+      prefs.platform === "darwin" ? ["Menu bar", "Dock"] : ["Tray", "Taskbar"];
+    return [
       prefs.platform !== "linux" &&
         row(
           tr("Show Aether in"),
@@ -856,32 +1166,174 @@ const pages = {
           prefs.startAtLogin,
           attempt((on) => sky.invoke("startAtLogin", on).then(applyPrefs)),
         ),
+      section("updates", tr("Updates"), updateLine()[0], {
+        warn: updateLine()[1],
+      }),
+      separateSettings &&
+        prefs.platform === "win32" &&
+        section(
+          "setup",
+          tr("Set up"),
+          tr("Claude, voice, local models and what this PC still needs"),
+        ),
+      opens(tr("Set up again"), tr("Goes through the first steps"), () =>
+        sky.invoke("openSetup", "welcome").catch(fail),
+      ),
+    ];
+  },
+  keys() {
+    const taken = prefs.talkKeysState === "taken";
+    const stops = prefs.stopShortcutKeys || [];
+    const none = !prefs.shortcutKeys.length && !prefs.shortcutFixed;
+    return [
+      h(".lab", null, tr("Keys")),
+      section(
+        "shortcut",
+        tr("Shortcut"),
+        tr(none ? "No keys open Aether" : "Opens and closes Aether"),
+        {
+          value: prefs.shortcutFixed
+            ? ""
+            : joined(prefs.shortcutKeys) || tr("Not set"),
+          warn: none,
+        },
+      ),
+      !prefs.wayland &&
+        section(
+          "talk",
+          tr("Push to talk"),
+          taken
+            ? tr("Another app uses these keys")
+            : tr("Press, speak, press again to send"),
+          {
+            value: joined(prefs.talkKeysLabels || []) || tr("Not set"),
+            warn: taken,
+          },
+        ),
+      // A line to read: the keys registered now, never the ones hoped for.
+      row(
+        tr("Stop everything"),
+        tr("From any app. Esc stops a task"),
+        joined(stops) || tr("Not set"),
+      ),
+      h(".lab", null, tr("Things Aether can do")),
+      section(
+        "commands",
+        tr("What you can say"),
+        tr("Quick commands that skip your AI"),
+      ),
+      skillsAvailable() &&
+        section("skills", tr("Skills"), tr("Saved ways of doing a job"), {
+          value: count(skillView.rows?.length, "1", "{count}"),
+        }),
+      hasServers() &&
+        prefs.platform === "win32" &&
+        section(
+          "servers",
+          tr("Tool servers"),
+          tr("Programs that give Aether more tools"),
+          { value: count(setupView.servers?.length, "1", "{count}") },
+        ),
+    ];
+  },
+  // What can go to the AI, then what stays here (SET-7). Notes, video and web
+  // search only ever go to Claude.
+  privacy() {
+    const claudes = prefs.provider === "claude";
+    const gets = prefs.gets || [];
+    const extra = gets.filter((name) =>
+      ["instructions", "skills", "voice"].includes(name),
+    );
+    const notes =
+      notesAvailable() &&
+      section(
+        "notes",
+        tr("My notes"),
+        tr("Claude sees up to 5 of your notes with each request"),
+        {
+          value:
+            noteView.rows && !noteView.on
+              ? tr("Off")
+              : count(noteView.rows?.length, "1 note", "{count} notes"),
+          // The switch on its page, so search finds it. The notes themselves
+          // are not searched.
+          also: [tr("Use my notes")],
+        },
+      );
+    const stays = [
+      !claudes && notes,
       // Only the Settings window has a way to the store (settings-preload.js).
       storedAvailable() &&
         section(
           "data",
           tr("Stored data"),
-          tr("Only on {computer}", { computer: here() }),
+          tr("Task history, schedules and saved steps"),
+          {
+            value: count(
+              storedView.summary?.total,
+              "1 entry",
+              "{count} entries",
+            ),
+          },
         ),
-      notesAvailable() &&
-        section(
-          "notes",
-          tr("My notes"),
-          tr("Claude sees up to 5 of your notes with each request"),
+    ].filter(Boolean);
+    return [
+      h(
+        ".lab",
+        null,
+        tr("Can go to {service}", {
+          service: prefs.configured ? service() : tr("your AI"),
+        }),
+      ),
+      tip(
+        nothingGoes() ||
+          [
+            !prefs.gets
+              ? privacyLine()
+              : gets.includes("pictures")
+                ? tr("Your request, and screen pictures when it needs to look.")
+                : tr(
+                    "Your request, in words. {service} can’t see your screen yet.",
+                    { service: service() },
+                  ),
+            extra.length && tr("Also: {list}.", { list: getNames(extra) }),
+          ]
+            .filter(Boolean)
+            .join(" "),
+      ),
+      watches() &&
+        toggles(
+          tr("Let Claude watch video"),
+          tr(
+            "Each time you type “watch”, a few moments of your whole screen go to Claude. That includes anything on top, like a message that pops up.",
+          ),
+          prefs.shareVideo,
+          attempt((on) => set("shareVideo", on)),
         ),
-      skillsAvailable() &&
-        section(
-          "skills",
-          tr("Skills"),
-          tr("Only from folders on {computer} you choose", {
-            computer: here(),
-          }),
+      claudes &&
+        toggles(
+          tr("Let Claude search the web"),
+          tr(
+            "For facts Claude doesn’t know or that change, like a game’s characters. What it searches for can include words from your screen or notes. If it doesn’t search, start with “look up”.",
+          ),
+          prefs.searchWeb,
+          attempt((on) => set("searchWeb", on)),
         ),
-      section("more", tr("More"), "", {
-        value: tr("Version {version}", { version: prefs.version }),
-      }),
+      prefs.controlNames &&
+        prefs.provider !== "minicpm" &&
+        toggles(
+          tr("Share button names"),
+          tr("Helps your AI find things. Names can include private text."),
+          prefs.shareControls,
+          attempt((on) => set("shareControls", on)),
+        ),
+      claudes && notes,
+      stays.length > 0 &&
+        h(".lab", null, tr("Stays on {computer}", { computer: here() })),
+      ...stays,
     ];
   },
+  servers: () => serverRows(),
   // Skills (Phase 6, PRODUCT SKILL-1 to SKILL-14): each with its version,
   // on or off and how many tools. Each opens what it can do.
   skills() {
@@ -1071,11 +1523,12 @@ const pages = {
     ];
   },
   ai() {
-    const service = serviceFor(prefs.provider);
     const chat = prefs.provider === "chatgpt";
     const list = chat
       ? chatModels.map((m) => ({ ...m, connection: "chatgpt" }))
-      : (service?.models || []).filter((m) => !m.live || m.id === prefs.model);
+      : (serviceFor(prefs.provider)?.models || []).filter(
+          (m) => !m.live || m.id === prefs.model,
+        );
     const current = prefs.provider + " " + prefs.model;
     const key = (m) => m.connection + " " + m.id;
     if (prefs.model && !list.some((m) => key(m) === current))
@@ -1162,6 +1615,11 @@ const pages = {
             return connect(next.connection, next.id);
           }),
         ),
+      section(
+        "instructions",
+        tr("Instructions"),
+        tr("How Aether should work with you"),
+      ),
     ];
   },
   models() {
@@ -1261,7 +1719,9 @@ const pages = {
           attempt((on) => set("autoListen", on)),
         ),
       hearing(),
+      prefs.voice && h(".lab", null, tr("How it hears you")),
       ...speechRows(),
+      h(".lab", null, tr("Speak replies")),
       choices(
         tr("Speak replies"),
         [
@@ -1298,7 +1758,7 @@ const pages = {
     const change = (next) =>
       quietly(async () => {
         await set("speechWords", next);
-        redraw("speechwords");
+        redraw();
         $("settings").querySelector("input.find")?.focus();
       })();
     const add = () => {
@@ -1391,7 +1851,7 @@ const pages = {
           "speechPause",
           Math.min(pauseMax, Math.max(pauseMin, ms + by)),
         );
-        redraw("speechpause");
+        redraw();
       });
     return [
       row(tr("Wait after you stop talking"), secondsText(ms)),
@@ -1503,89 +1963,35 @@ const pages = {
       ),
     ];
   },
-  more() {
-    return [
-      section(
-        "commands",
-        tr("What you can say"),
-        tr("Quick commands that skip your AI"),
-      ),
-      section(
-        "instructions",
-        tr("Instructions"),
-        tr("How Aether should work with you"),
-      ),
-      // Elsewhere Aether has its own pointer, so there is nothing to pause.
-      prefs.platform === "linux" &&
-        row(
-          tr("Pause when I move the mouse"),
-          "",
-          segments(
-            tr("Pause when I move the mouse"),
-            [
-              ["sensitive", tr("Easily")],
-              ["standard", tr("Normal")],
-              ["controller", tr("Less")],
-            ],
-            prefs.pointerMode,
-            attempt((mode) => set("pointerMode", mode)),
-          ),
-        ),
-      toggles(
-        tr("Slower mouse"),
-        tr("So you can follow along"),
-        prefs.slow,
-        attempt((on) => set("slow", on)),
-      ),
-      prefs.controlNames &&
-        prefs.provider !== "minicpm" &&
-        toggles(
-          tr("Share button names"),
-          tr("Helps your AI find things. Names can include private text."),
-          prefs.shareControls,
-          attempt((on) => set("shareControls", on)),
-        ),
-      watches() &&
-        toggles(
-          tr("Let Claude watch video"),
-          tr(
-            "Each time you type “watch”, a few moments of your whole screen go to Claude. That includes anything on top, like a message that pops up.",
-          ),
-          prefs.shareVideo,
-          attempt((on) => set("shareVideo", on)),
-        ),
-      prefs.provider === "claude" &&
-        toggles(
-          tr("Let Claude search the web"),
-          tr(
-            "For facts Claude doesn’t know or that change, like a game’s characters. What it searches for can include words from your screen or notes. If it doesn’t search, start with “look up”.",
-          ),
-          prefs.searchWeb,
-          attempt((on) => set("searchWeb", on)),
-        ),
-      section("updates", tr("Updates"), ""),
-      opens(tr("Set up again"), "", () =>
-        sky.invoke("openSetup", "welcome").catch(fail),
-      ),
-    ];
-  },
   commands() {
+    const examples = [
+      ["“Scroll down”", "Any page"],
+      ["“Open Calculator”", "Any app"],
+      [
+        prefs.platform === "darwin"
+          ? "“Press Command + A”"
+          : "“Press Ctrl + A”",
+        "Any keys",
+      ],
+      ["“Type Hello”", "Where you’re typing"],
+      ["“Show numbers”", "Then “Click 6”"],
+      ["“Point to the Search button”", ""],
+      ["“Take a screenshot”", "To the clipboard"],
+      ["“Record 10”", "Seconds of video"],
+    ].map(([say, what]) => [say, tr(what)]);
     return [
-      h(
-        ".cmds",
-        null,
-        ...[
-          ["“Scroll down”", "Any page"],
-          ["“Open Calculator”", "Any app"],
-          ["“Press Command A”", "Any keys"],
-          ["“Type Hello”", "Where you’re typing"],
-          ["“Show numbers”", "Then “Click 6”"],
-          ["“Point to the Search button”", ""],
-          ["“Take a screenshot”", "To the clipboard"],
-          ["“Record 10”", "Seconds of video"],
-        ].map(([say, what]) =>
-          h("div", null, h("bdi", null, say), h("span", null, tr(what))),
+      tagged(
+        h(
+          ".cmds",
+          null,
+          ...examples.map(([say, what]) =>
+            h("div", null, h("bdi", null, say), h("span", null, what)),
+          ),
         ),
+        tr("What you can say"),
+        "",
+        "",
+        examples.map((example) => example.filter(Boolean).join(": ")),
       ),
       tip(tr("These happen right away, without your AI.")),
     ];
@@ -1609,14 +2015,14 @@ const pages = {
         separateSettings &&
           btn("sec", tr("Discard"), () => {
             area.value = prefs.preferences;
-            go("more");
+            go("ai");
           }),
         btn(
           "pri",
           tr("Save"),
           quietly(async () => {
             await set("preferences", area.value);
-            go("more");
+            go("ai");
           }),
         ),
       ),
@@ -1634,7 +2040,7 @@ const pages = {
     let group = "";
     for (const item of rows) {
       if (item.group !== group)
-        out.push(tip(tr(setupGroups[(group = item.group)])));
+        out.push(h(".lab", null, tr(setupGroups[(group = item.group)])));
       out.push(...setupRow(item));
     }
     if (rows.some((r) => r.state === "cancelled"))
@@ -1645,7 +2051,6 @@ const pages = {
           ),
         ),
       );
-    out.push(...serverRows());
     return out;
   },
   data() {
@@ -1750,11 +2155,18 @@ const pages = {
     ];
   },
 };
+// Page names that are gone, and the page and row they open now (SET-9).
+const aliases = { more: ["privacy", "Let Claude watch video"] };
 const titles = {
-  setup: ["Set up", "main"],
-  data: ["Stored data", "main"],
-  skills: ["Skills", "main"],
-  notes: ["My notes", "main"],
+  permissions: ["Permissions", "main"],
+  start: ["Start and updates", "main"],
+  keys: ["Shortcuts and skills", "main"],
+  privacy: ["Privacy and data", "main"],
+  servers: ["Tool servers", "keys"],
+  setup: ["Set up", "start"],
+  data: ["Stored data", "privacy"],
+  skills: ["Skills", "keys"],
+  notes: ["My notes", "privacy"],
   note: ["Note", "notes"],
   // The skill that is open, by its own name.
   get skill() {
@@ -1764,7 +2176,7 @@ const titles = {
   get datalist() {
     return [storedView.list?.label || "Stored data", "data"];
   },
-  ai: ["Your AI", "main"],
+  ai: ["AI", "main"],
   models: ["More models", "ai"],
   switch: ["Switch AI", "ai"],
   claude: ["Claude", "switch"],
@@ -1772,14 +2184,13 @@ const titles = {
   speechwords: ["Word hints", "voice"],
   speechmodel: ["Speech model", "voice"],
   speechpause: ["Pause before sending", "voice"],
-  ask: ["Ask before", "main"],
-  access: ["Access", "main"],
-  shortcut: ["Shortcut", "main"],
-  talk: ["Push to talk", "main"],
-  more: ["More", "main"],
-  commands: ["What you can say", "more"],
-  instructions: ["Instructions", "more"],
-  updates: ["Updates", "more"],
+  ask: ["Ask before", "permissions"],
+  access: ["Access", "permissions"],
+  shortcut: ["Shortcut", "keys"],
+  talk: ["Push to talk", "keys"],
+  commands: ["What you can say", "keys"],
+  instructions: ["Instructions", "ai"],
+  updates: ["Updates", "start"],
 };
 
 let recording = false,
@@ -1915,34 +2326,44 @@ async function recordShortcut(page = "shortcut") {
   window.addEventListener("keydown", onShortcutKey, true);
 }
 
-// Draw a page under its title. The main page keeps the bar on top instead.
+// Draw a page under its title. The main page has the search field there, and
+// in the bar it keeps the bar on top.
 function draw1(title, back, ...nodes) {
   const main = !title;
   if (!separateSettings) {
     panel.classList.toggle("paged", !main);
     if (onWindows()) setRoom();
   }
-  $("settings").replaceChildren(
-    ...(main && !separateSettings
-      ? []
-      : [
+  drawn = nodes.flat().filter(Boolean);
+  const head = main
+    ? [
+        separateSettings &&
           h(
-            ".head",
-            null,
-            !main && round("", tr("Back"), "back", () => go(back)),
-            h(
-              "span",
-              { role: "heading", "aria-level": "1", tabindex: "-1" },
-              main ? tr("Settings") : tr(title),
-            ),
-            !separateSettings && round("", tr("Close"), "close", closeSettings),
+            "span.sr",
+            { role: "heading", "aria-level": "1", tabindex: "-1" },
+            tr("Settings"),
           ),
-        ]),
-    ...nodes.flat().filter(Boolean),
-  );
+        searchField(),
+      ].filter(Boolean)
+    : [
+        h(
+          ".head",
+          null,
+          round("", tr("Back"), "back", () => go(back)),
+          h(
+            "span",
+            { role: "heading", "aria-level": "1", tabindex: "-1" },
+            tr(title),
+          ),
+          !separateSettings && round("", tr("Close"), "close", closeSettings),
+        ),
+      ];
+  fixedHead?.replaceChildren(...head);
+  $("settings").replaceChildren(...(fixedHead ? [] : head), ...drawn);
 }
 const positions = new Map();
-function go(next) {
+// `row`: the title of a row on that page to put the keyboard on.
+function go(next, row = "") {
   stopVoiceTest();
   if (separateSettings && keepEditing()) return;
   if (recording || shortcutPending) cancelShortcut();
@@ -1951,14 +2372,25 @@ function go(next) {
   const [title, back] = titles[next] || [];
   if (back === from) positions.set(from, settings.scrollTop);
   page = next;
+  wantedRow = row;
   draw1(title, back, pages[next]());
   // Ask Claude Code again when its page opens. The answer redraws it.
-  if ((next === "ai" && prefs.provider === "claude") || next === "claude")
+  // The pages that say what Claude can get ask only when nobody has yet.
+  if (
+    next === "claude" ||
+    (prefs.provider === "claude" &&
+      (next === "ai" || (["main", "privacy"].includes(next) && !prefs.claude)))
+  )
     checkClaude();
   if (next === "setup") {
     setupView.rows = null;
     loadSetup();
   }
+  if (next === "servers") {
+    Object.assign(setupView, { servers: null, serverNote: "" });
+    serverAct("list");
+  }
+  loadValues(next);
   // My notes reads the list each time its page opens.
   if (next === "notes") {
     if (from !== "note")
@@ -1980,21 +2412,28 @@ function go(next) {
   const opener = settings.querySelector(`[data-page="${from}"]`);
   settings.scrollTop = opener ? (positions.get(next) ?? 0) : 0;
   if (!separateSettings) refresh();
+  if (aim()) return;
   if (opener) return opener.focus();
   // Start at the search field or the title, so Tab reaches the controls next.
   if (separateSettings || next !== "main")
-    settings.querySelector("input.find, [role=heading]").focus();
+    (
+      settings.querySelector("input.find") ??
+      (fixedHead ?? settings).querySelector("input.find, [role=heading]")
+    ).focus();
 }
 function openSettings(next = "main") {
   if (prefs?.wayland) return;
+  if (typeof next !== "string") next = "main";
+  const [name, row] = Object.hasOwn(aliases, next) ? aliases[next] : [next];
   if (separateSettings) {
-    if (recording || shortcutPending || next === page || keepEditing()) return;
-    if (typeof next !== "string") next = "main";
+    if (recording || shortcutPending || (name === page && !row)) return;
+    if (keepEditing()) return;
   } else closeSheet();
   positions.clear();
   page = "";
+  query = "";
   $("settings").hidden = false;
-  go(Object.hasOwn(pages, next) ? next : "main");
+  go(Object.hasOwn(pages, name) ? name : "main", row);
 }
 function closeSettings() {
   stopVoiceTest();
@@ -2009,12 +2448,16 @@ function closeSettings() {
   input.focus();
 }
 function settingsBack() {
+  if (page === "main" && query) {
+    search("");
+    return (finder.querySelector("input.find") ?? finder).focus();
+  }
   const back = titles[page]?.[1];
   if (back) go(back);
   else closeSettings();
 }
-// Draw the open page again when something changed, but keep the place, what
-// is being typed and the focused control.
+// Something changed: draw the open page again, but not one with a field that
+// is being typed in.
 function applyPrefs(next) {
   prefs = next;
   // The in-bar page has the speaker; the Settings window has none.
@@ -2027,15 +2470,7 @@ function applyPrefs(next) {
     ["instructions", "models", "speechwords", "notes", "note"].includes(page)
   )
     return;
-  const top = $("settings").scrollTop;
-  const list = () => [
-    ...$("settings").querySelectorAll("[role=heading], button, input"),
-  ];
-  const at = list().indexOf(document.activeElement);
-  const [title, back] = titles[page] || [];
-  draw1(title, back, pages[page]());
-  $("settings").scrollTop = top;
-  list()[at]?.focus({ preventScroll: true });
+  redraw();
 }
 
 if (!separateSettings) {

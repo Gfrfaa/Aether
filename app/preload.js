@@ -64,9 +64,10 @@ function presentState(value) {
       typeof progress !== "object" ||
       Array.isArray(progress) ||
       !Number.isSafeInteger(progress.step) ||
-      !Number.isSafeInteger(progress.of) ||
       progress.step < 1 ||
-      progress.step > progress.of
+      // No total: the steps are counted, and the end isn't known.
+      (progress.of !== null &&
+        (!Number.isSafeInteger(progress.of) || progress.step > progress.of))
     )
       return null;
     steps = { step: progress.step, of: progress.of };
@@ -233,6 +234,22 @@ contextBridge.exposeInMainWorld("sky", {
       const [page = "main"] = args;
       if (args.length <= 1 && typeof page === "string" && page.length <= 32)
         ipc.send("settings:open", page);
+      return;
+    }
+    // The orb (app/orb.js): a click that opens the bar, the word alone, and
+    // whether something keeps the bar open.
+    if (name === "open") {
+      ipc.send("open");
+      return;
+    }
+    if (name === "held") {
+      const [held, live] = args;
+      if (
+        args.length === 2 &&
+        typeof held === "boolean" &&
+        typeof live === "boolean"
+      )
+        ipc.send("held", held, live);
       return;
     }
     // Push-to-talk's release (app/talk.js): the word alone, nothing with it.

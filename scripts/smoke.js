@@ -245,8 +245,11 @@ app
       "voice",
       "ask",
       "access",
+      "permissions",
+      "start",
+      "keys",
+      "privacy",
       "shortcut",
-      "more",
       "commands",
       "instructions",
       "updates",
@@ -257,7 +260,7 @@ app
       );
       assert(
         await run(
-          '[...$("settings").querySelectorAll("button")].every((b) => b.offsetHeight >= 24 && (b.textContent.trim() || b.ariaLabel))',
+          '[...$("settings").querySelectorAll("button:not([hidden])")].every((b) => b.offsetHeight >= 24 && (b.textContent.trim() || b.ariaLabel))',
         ),
         page + " has a button without a name or too small to press",
       );
@@ -305,14 +308,18 @@ app
         );
       // Each Back step returns to the row that opened that page.
       const top = await run('$("settings").scrollTop');
-      await run(row("More") + ".click()");
-      await run(row("Instructions") + ".click()");
+      await run(row("Shortcuts and skills") + ".click()");
+      await run(row("What you can say") + ".click()");
       await run('$("settings").querySelector(".head button").click()');
-      assert(await run("document.activeElement === " + row("Instructions")));
+      assert(
+        await run("document.activeElement === " + row("What you can say")),
+      );
       await run(
         'document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }))',
       );
-      assert(await run("document.activeElement === " + row("More")));
+      assert(
+        await run("document.activeElement === " + row("Shortcuts and skills")),
+      );
       assert.equal(await run('$("settings").scrollTop'), top);
     } finally {
       screen.getDisplayMatching = matchDisplay;
@@ -356,7 +363,7 @@ app
     );
     assert.equal(await run("page"), "instructions");
     // Only Linux shares one pointer with the person.
-    await open("more");
+    await open("permissions");
     const pause = row("Pause when I move the mouse");
     assert.equal(await run(`!!${pause}`), process.platform === "linux");
     await run('sky.invoke("set", "pointerMode", "controller")');
@@ -380,7 +387,7 @@ app
     const before = await prefs();
     assert.equal(before.startAtLogin, false);
     assert.equal(before.startedAtLogin, false);
-    await open("main");
+    await open("start");
     if (process.platform === "linux") {
       const entry = require("node:path").join(
         xdg,
@@ -783,12 +790,16 @@ app
 
     // The renderer and the frameless native window must agree on the size.
     // An invisible larger window could still intercept desktop clicks.
+    // On Windows an idle bar without the keyboard rests as the orb (D31).
+    const windows = process.platform === "win32";
+    const wide = windows ? 320 : 240;
+    const resting = "innerWidth === 42 && innerHeight === 42";
+    if (windows) secondLaunch([], false);
     await run('over = false; closeSheet(); show("idle")');
-    await check("innerWidth === 240 && innerHeight === 42");
-    assert.deepEqual(
-      [bar.getBounds().width, bar.getBounds().height],
-      [240, 42],
-    );
+    await check(`innerWidth === ${wide} && innerHeight === 42`);
+    // Whole physical pixels can add up to 2 DIP at a fractional scale.
+    assert(Math.abs(bar.getBounds().width - wide) <= 2);
+    assert(Math.abs(bar.getBounds().height - 42) <= 2);
     await run('finish({ kind: "reply", text: "مرحبا ".repeat(200) })');
     await check("innerHeight > 200 && innerHeight < 340 && innerWidth === 352");
     const reply = 'document.querySelector(".reply")';
@@ -841,14 +852,16 @@ app
     await run(
       'document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })); document.onkeydown(new KeyboardEvent("keydown", { key: "Escape" }))',
     );
-    await until(() => !bar.isVisible(), "Esc to close the reply, then hide");
+    if (windows) await check(resting);
+    else
+      await until(() => !bar.isVisible(), "Esc to close the reply, then hide");
     secondLaunch([], false);
     await check(
-      '$("sheet").hidden && innerWidth === 240 && innerHeight === 42',
+      `$("sheet").hidden && innerWidth === ${wide} && innerHeight === 42`,
     );
-    if (process.platform === "win32") {
-      // On Windows the gear opens the separate Settings window and the bar
-      // stays as it is. Closing that window leaves the bar compact.
+    if (windows) {
+      // On Windows the gear opens the separate Settings window. The bar has
+      // nothing in it, so it rests, and closing that window leaves the orb.
       const settingsWindow = () =>
         BrowserWindow.getAllWindows().find(
           (w) =>
@@ -860,10 +873,11 @@ app
         () => settingsWindow()?.isVisible(),
         "the gear to open the Settings window",
       );
-      await check('innerWidth === 240 && $("settings").hidden');
+      await check(resting + ' && $("settings").hidden');
       settingsWindow().close();
       await until(() => !settingsWindow(), "the Settings window to close");
-      await check('innerWidth === 240 && $("settings").hidden');
+      await check(resting + ' && $("settings").hidden');
+      secondLaunch([], false);
       // The fallback: when the window can't open, Settings opens in the bar.
       await run('openSettings("main")');
       await check('innerWidth === 352 && page === "main"');
@@ -874,7 +888,7 @@ app
       await run('$("gear").click()');
     }
     await check(
-      "innerWidth === 240 && innerHeight === 42 && document.activeElement === input",
+      `innerWidth === ${wide} && innerHeight === 42 && document.activeElement === input`,
     );
     console.log("Compact bar, long reply and settings round trip passed");
     await send("label مرحبًا");

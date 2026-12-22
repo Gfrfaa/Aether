@@ -261,6 +261,82 @@ test("a small display never gets a window larger than its work area", () => {
   assert.ok(options.y >= 0);
 });
 
+// SET-10: Windows' own blur, only where white words stay readable on it.
+test("the window asks for Windows' blur only on a dark Windows 11 22H2 or later", () => {
+  const theme = (more) =>
+    Object.assign(new EventEmitter(), {
+      shouldUseDarkColors: true,
+      shouldUseHighContrastColors: false,
+      ...more,
+    });
+  const look = (extra) => {
+    const { settings, fake } = host(extra);
+    settings.open();
+    const { options } = fake.made[0];
+    return [options.backgroundMaterial, options.backgroundColor];
+  };
+  const solid = ["none", "#20242d"];
+  const release = "10.0.22621";
+  assert.deepEqual(look({ theme: theme(), release }), ["acrylic", "#00000000"]);
+  assert.deepEqual(look({ theme: theme(), release: "10.0.22000" }), solid);
+  assert.deepEqual(look({ theme: theme(), release: "10.0.19045" }), solid);
+  assert.deepEqual(look({ release }), solid);
+  for (const more of [
+    { shouldUseDarkColors: false },
+    { shouldUseHighContrastColors: true },
+  ])
+    assert.deepEqual(look({ theme: theme(more), release }), solid);
+  // The solid colour is smoke-solid, as in the page's own solid look.
+  const tokens = fs.readFileSync(
+    path.join(__dirname, "../app/tokens.css"),
+    "utf8",
+  );
+  assert.match(tokens, /--color-smoke-solid: #20242d;/);
+});
+
+test("the page draws the title bar, and Windows its buttons over it", () => {
+  const { settings, fake } = host();
+  settings.open();
+  const { options } = fake.made[0];
+  assert.equal(options.titleBarStyle, "hidden");
+  assert.deepEqual(options.titleBarOverlay, {
+    color: "#00000000",
+    symbolColor: "#ffffff",
+    height: 38,
+  });
+  const styles = fs.readFileSync(
+    path.join(__dirname, "../app/bar.css"),
+    "utf8",
+  );
+  const bar = styles.slice(styles.indexOf(".settings-window .tbar {"));
+  assert.match(bar.slice(0, bar.indexOf("}")), /height: 38px;[\s\S]*drag;/);
+});
+
+test("a change of Windows' colours changes an open window, and is let go of after", () => {
+  const theme = Object.assign(new EventEmitter(), {
+    shouldUseDarkColors: true,
+    shouldUseHighContrastColors: false,
+  });
+  const { settings, fake } = host({ theme, release: "10.0.26100" });
+  settings.open();
+  const [win] = fake.made;
+  const seen = [];
+  win.setBackgroundMaterial = (value) => seen.push(value);
+  win.setBackgroundColor = (value) => seen.push(value);
+  win.setTitleBarOverlay = ({ color }) => seen.push(color);
+  theme.shouldUseDarkColors = false;
+  theme.emit("updated");
+  assert.deepEqual(seen.splice(0), ["none", "#20242d", "#00000000"]);
+  theme.shouldUseDarkColors = theme.shouldUseHighContrastColors = true;
+  theme.emit("updated");
+  assert.deepEqual(seen.splice(0), ["none", "#20242d", "#20242d"]);
+  theme.shouldUseHighContrastColors = false;
+  theme.emit("updated");
+  assert.deepEqual(seen.splice(0), ["acrylic", "#00000000", "#00000000"]);
+  win.close();
+  assert.equal(theme.listenerCount("updated"), 0);
+});
+
 // The preload, run with a recording IPC transport.
 function preload() {
   const exposed = {};
@@ -450,14 +526,17 @@ test("the Settings calls are the bar's, without listening", () => {
     [...calls].sort(),
     bar.filter((name) => name !== "voice").sort(),
   );
-  // Every page the window can open is one of app/settings.js's pages.
+  // Every page the window can open is one of app/settings.js's pages, or an
+  // old name with a page that is one. settings-window.test.js opens each.
   const pagesSource = fs.readFileSync(
     path.join(__dirname, "../app/settings.js"),
     "utf8",
   );
   const titles = pagesSource.slice(pagesSource.indexOf("const titles = {"));
-  for (const page of pages.filter((p) => p !== "main"))
-    assert.match(titles.slice(0, titles.indexOf("};")), new RegExp(page));
+  const named = titles.slice(0, titles.indexOf("\n};"));
+  for (const page of pages.filter((p) => p !== "main" && p !== "more"))
+    assert.match(named, new RegExp(`^ {2}${page}: \\[`, "m"));
+  assert.match(pagesSource, /const aliases = \{ more: \["privacy", /);
 });
 
 // The wiring in main.js.
@@ -713,4 +792,61 @@ test("the gear on Windows sends the request; elsewhere it opens in the bar", () 
     source,
     /\$\("gear"\)\.onclick = \(\) =>[\s\S]{0,300}sky\.send\("settings:open"/,
   );
+});
+
+// SET-7: the Privacy line's list comes from what really decides each thing.
+test("what Claude can get follows each real switch and check", async (t) => {
+  const { main } = withSettings(t);
+  const gets = () => main.inside.settings().gets;
+  const { setConfig } = main.inside;
+  setConfig({ provider: "claude", voice: true });
+  assert.equal(gets(), null, "nobody has asked Claude Code yet");
+  await main.invoke("intelligence");
+  assert.deepEqual(gets(), ["notes", "search"], "no picture check yet");
+  setConfig({ shareVideo: true });
+  assert.ok(!gets().includes("video"), "a watch can't start without pictures");
+  main.claude.instance.imageVerified = true;
+  assert.deepEqual(gets(), ["pictures", "notes", "search", "video"]);
+  setConfig({ shareControls: true, preferences: "Use metric units." });
+  assert.deepEqual(gets(), [
+    "pictures",
+    "notes",
+    "search",
+    "names",
+    "video",
+    "instructions",
+  ]);
+  setConfig({
+    shareVideo: false,
+    shareControls: false,
+    preferences: "",
+    searchWeb: false,
+    notesOff: true,
+  });
+  main.claude.instance.imageVerified = false;
+  assert.deepEqual(gets(), []);
+  // A skill's words go too, while it is on.
+  const { id } = main.inside.stored().add("skills", {
+    name: "Tidy notes",
+    version: "1.0.0",
+    hash: "a".repeat(64),
+    enabled: true,
+    tools: [],
+  });
+  assert.ok(id, "the skill was kept");
+  assert.deepEqual(gets(), ["skills"]);
+  main.inside.stored().update("skills", id, { enabled: false });
+  assert.deepEqual(gets(), []);
+  // Another AI: it sees the screen, and gets nothing that is only for Claude.
+  setConfig({ provider: "openai", searchWeb: true, notesOff: false });
+  assert.deepEqual(gets(), ["pictures"]);
+  setConfig({ provider: "api" });
+  assert.deepEqual(gets(), ["pictures", "voice"]);
+});
+
+test("typed words about tool servers open their own page", async (t) => {
+  const { main, settings } = withSettings(t);
+  main.command("mcp servers");
+  await untilEnded(main).catch(() => {});
+  assert.equal(settings.page, "servers");
 });

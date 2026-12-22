@@ -17,6 +17,8 @@ const {
   Notification,
   // P5-screen: the save dialog for an export.
   dialog,
+  // Whether Windows is dark, for the blur behind Settings. Absent in tests.
+  nativeTheme,
 } = require("electron");
 // The request must survive failed session detection. Exit before registering
 // provider handlers or loading saved auto-listen preferences on any fallback.
@@ -146,7 +148,14 @@ const {
   isMediaResult,
 } = require("./ipc-guard");
 const { permissions, requestMicrophone, OldAccess } = require("./permissions");
-const { compact, BarBounds, onlyRoom, reviewAnchor } = require("./bar-bounds");
+const {
+  compact,
+  shape,
+  BarBounds,
+  onlyRoom,
+  reviewAnchor,
+} = require("./bar-bounds");
+const { Orb } = require("./orb");
 const { snapOnRelease } = require("./windows-snap");
 const {
   Visibility,
@@ -456,6 +465,8 @@ const ui = (name, data) => {
   )
     silence();
   noteShown(name, data);
+  // Before the bar steps aside for the first picture (ORB-3).
+  if (name === "busy" && data) orb?.wake();
   const sent = bar && !bar.isDestroyed() && toBar("ui", name, data);
   if (uiState.messages[uiState.message(name, data)]) stateChanged();
   return sent;
@@ -510,6 +521,10 @@ function sayReply() {
   if (mode === "off" || approvalShown || reviewing()) return false;
   return mode === "always" || ((voice || spokenRequest) && !typedRequest);
 }
+const pauseShown = () => shownResult?.kind === "paused";
+function endPause() {
+  if (pauseShown()) ui("unpause");
+}
 function noteShown(name, data) {
   if (name === "end") {
     const { kind, text, notice } = data ?? {};
@@ -519,8 +534,9 @@ function noteShown(name, data) {
     shownResult = null;
     heardWords = false;
   }
-  // Opening the bar again ends a pause on screen; the task still waits.
-  if (name === "opened" && shownResult?.kind === "paused")
+  // Opening or closing the bar, or Stop, ends a pause on screen; the task
+  // still waits.
+  if (["opened", "unpause"].includes(name) && pauseShown())
     shownResult = { kind: "opened" };
   if (name === "status") shownStatus = typeof data === "string" ? data : "";
   if (name === "partial") heardWords = !!data;
@@ -570,16 +586,23 @@ function interfaceState() {
     },
     error: result?.kind === "notice" && result.problem,
     text: busy ? shownStatus : "",
-    total: planned && planned.task === tasks.current ? planned.total : null,
+    // A plan known before its first step has a total (“2 of 4”). Claude plans
+    // as it goes, so its steps are only counted (“Step 3”).
+    ...(planned && planned.task === tasks.current
+      ? planned.whole
+        ? { total: planned.total, step: planned.step }
+        : { counted: true, step: planned.step }
+      : {}),
   });
 }
-// The length of the plan being run, when it is known: a batch whose steps
-// are all known before the first one runs. Set and cleared by runBatch(); the
-// interface only reads it.
+// The plan being run: a batch whose steps are all known before the first one
+// runs. It is the `whole` plan when the person chose it and nothing ran before
+// it. Set and cleared by runBatch(); the interface only reads it.
 let planned = null;
 // The bar's page loaded, the first time or again after a reload: it has
 // nothing yet, so it gets the current state.
 function barLoaded() {
+  if (orb) toBar("ui", "rest", orb.resting);
   stateChanged();
 }
 function stateChanged() {
@@ -591,7 +614,9 @@ function stateChanged() {
       const state = interfaceState();
       if (bar && !bar.isDestroyed()) toBar("state", state);
       // The working indicator (WORK-2): only while a task is in progress.
-      working?.update(state, busy || executing !== undefined || reviewing());
+      const active = busy || executing !== undefined || reviewing();
+      working?.update(state, active, stripWords);
+      orb?.settle();
     } catch {
       perf.record("ui.state.failed", 1);
     }
@@ -1208,7 +1233,7 @@ function mcp() {
 resources.own("mcp", () => mcpServers?.close());
 // The bar's typed words about servers, one at a time (MCP-2).
 async function mcpWords(words) {
-  if (words.act === "show") return void openSettingsWindow("setup");
+  if (words.act === "show") return void openSettingsWindow("servers");
   if (busy || executing !== undefined || reviewing())
     return end("note", tr("Finish or stop the current task first."));
   const said = await mcp()
@@ -1761,6 +1786,8 @@ const numbers = new Numbers({
     if (!busy) dropAim();
     if (!busy && !voice) globalShortcut.unregister("Escape");
     if (!busy) end("note", tr("Numbers hidden."));
+    // They held the bar open (ORB-3).
+    stateChanged();
   },
 });
 // The router ladder and sorting what the person says (D17, D20,
@@ -1850,7 +1877,7 @@ const updates = new Updates({
   // An update is waiting, or was taken back.
   offered: () => {
     presence?.refresh();
-    if (bar?.isVisible()) updates.offer ? tellNews() : ui("offer");
+    if (barOpen()) updates.offer ? tellNews() : ui("offer");
   },
   progress: (text, percent) => {
     updateProgress = text;
@@ -2001,6 +2028,11 @@ function settings() {
     automaticUpdates: config.automaticUpdates !== false,
     updatesItself: updates.installs(),
     updateProgress,
+    // Whether there is anywhere to look for updates, and what the last look
+    // since Aether started found.
+    updatesOn: updates.on === true,
+    updatesNewest: updates.newest === true,
+    updateWaiting: updates.offer?.version || "",
     provider: connection,
     configured: configured(),
     // Level 3 through Claude Code: its last known state, if checked yet.
@@ -2023,6 +2055,7 @@ function settings() {
     shareVideo: config.shareVideo === true,
     // Whether Claude may search the web once for an answer (D30).
     searchWeb: config.searchWeb !== false,
+    gets: aiGets(),
     // Whether replies are said aloud, and by which Windows voice ("" picks
     // one). Always a voice on this computer (app/speak.js).
     speak: speakMode(),
@@ -2083,6 +2116,41 @@ function settings() {
     permissions: permissionState(),
   };
 }
+// What the chosen AI can get besides the request, for the Privacy line in
+// Settings (SET-7): each from the switch or check that really decides it, by
+// name. Null while nobody has asked Claude Code yet.
+function aiGets() {
+  const id = provider();
+  const claudes = id === "claude";
+  if (claudes && !claudeState()) return null;
+  const pictures = !claudes || claude.picturesOn();
+  return Object.entries({
+    pictures,
+    notes: claudes && config.notesOff !== true,
+    search: searchOn(),
+    names:
+      config.shareControls === true &&
+      id !== "minicpm" &&
+      !driver.hypr &&
+      !driver.gnome,
+    video:
+      config.shareVideo === true &&
+      claudes &&
+      pictures &&
+      process.platform === "win32",
+    voice: config.voice !== false && hearsDirectly(),
+    instructions: !!config.preferences,
+    skills:
+      claudes &&
+      book(() =>
+        stored()
+          .list("skills")
+          .some((skill) => skill.enabled),
+      ),
+  })
+    .filter(([, on]) => on)
+    .map(([name]) => name);
+}
 function hearsDirectly() {
   const id = provider();
   return (
@@ -2111,6 +2179,7 @@ const settingsWindow = new SettingsWindow({
   screen,
   prefs: () => settings(),
   closed: settingsClosed,
+  theme: nativeTheme,
 });
 // Who is recording new shortcut keys, while the shortcut is let go of.
 let shortcutRecorder = null;
@@ -2141,7 +2210,7 @@ handle("set", change);
 // exports; it can't add or change a record. Delete asks in the approval
 // window, and nothing is deleted while a task runs. Export goes to the file
 // the person picks in the save dialog; the page never names or learns a path.
-// The Set up page's tool servers (Phase 6, K6, MCP-11): the Settings
+// The Tool servers page (Phase 6, K6, MCP-11): the Settings
 // window's own top frame only. It lists, turns on or off and removes, which
 // asks first; nothing here can add a server or mark a tool.
 const mcpActs = ["list", "on", "off", "remove"];
@@ -2187,7 +2256,10 @@ ipcMain.handle("notes", async (event, act, id, value) => {
 // window.
 ipcMain.handle("skills", async (event, act, id) => {
   if (!settingsWindow.owns(event)) throw Error("Unknown window.");
-  return skillsWired().call(act, id);
+  const done = await skillsWired().call(act, id);
+  // A skill that is on can go to Claude: the Privacy line says so (SET-7).
+  if (act !== "list" && act !== "view") refreshSettings();
+  return done;
 });
 // Level 3: Claude through the Claude Code installation on this computer.
 // Checking runs `claude --version` and `claude auth status` only. Local
@@ -2400,6 +2472,8 @@ setupHandler("shortcut", async (event, action, value, which) => {
     talk?.resume();
   } else if (action === "change" || action === "clear") {
     shortcutRecorder = null;
+    // The strip names the keys that stop Aether now (WORK-2).
+    setImmediate(stateChanged);
     // Push-to-talk keys are changed the same way as the open shortcut.
     if (which === "talk") {
       hotkey?.resume();
@@ -2594,13 +2668,125 @@ function placeBar() {
   bar.setBounds(layout.place(primary().workArea, null));
   if (process.platform === "win32") snapOnRelease(bar, screen, layout);
 }
-function position(size) {
+// `pill` is how wide the capsule is once the bar has its size. Windows then
+// sends clicks beside the glass to the app below. While it grows, the whole
+// window counts, or the glass would be cut off.
+let pillNow;
+function reshape() {
+  if (!orb || bar.isDestroyed()) return;
+  const size = layout.last;
+  bar.setShape(
+    size && Number.isInteger(pillNow)
+      ? shape(size, Math.min(pillNow, size.width))
+      : [],
+  );
+}
+function position(size, pill) {
+  if (size) pillNow = pill;
   const bounds = bar.getBounds();
   const next = layout.fit(screen, bounds, size);
   if (Object.keys(next).some((key) => next[key] !== bounds[key]))
     bar.setBounds(next);
+  reshape();
   // macOS draws the shadow from the shape of the window's contents.
   if (mac) bar.invalidateShadow();
+}
+// The orb (app/orb.js): Aether at rest, on Windows. Elsewhere the bar is open
+// or hidden, as it always was.
+let orb = null;
+const barOpen = () =>
+  orb ? orb.open : !!bar && !bar.isDestroyed() && bar.isVisible();
+// An app that fills the screen, as Windows reports it (ORB-5): what the Shell
+// last told, what it answered when the orb came to rest, and whether the
+// keyboard just went back to such an app. `before` is what it said before the
+// bar took the keyboard, because that alone can change the answer. So `back`
+// only bridges the moment until Windows can answer again (`backTimer`).
+const full = { told: false, now: false, back: false, before: false };
+let stopFullScreenWatch, backTimer;
+function fullScreenTold(on) {
+  full.told = on;
+  if (!on) full.now = full.back = false;
+  orb?.refresh();
+}
+const fillsScreen = () => {
+  try {
+    return driver.fullScreenApp?.() === true;
+  } catch {
+    return false;
+  }
+};
+function makeOrb() {
+  return new Orb({
+    win: bar,
+    tell: (resting) => toBar("ui", "rest", resting),
+    activates: (on) =>
+      quietly(() => driver.activates?.(bar.getNativeWindowHandle(), on)),
+    protect: protectBar,
+    away: () =>
+      full.told || full.now || full.back || modeHolds().mode === "gaming",
+    live: () =>
+      busy ||
+      voice ||
+      executing !== undefined ||
+      reviewing() ||
+      recording.active() ||
+      numbers.active ||
+      !!setup?.active,
+    parked: () => !!visibility?.parked,
+    keyboardBack() {
+      full.back = full.before;
+      withKeyboard((input) => letGo(bar, previous, input.focus));
+    },
+    opened: watchPrevious,
+    rested() {
+      stopActiveWatch?.();
+      stopActiveWatch = null;
+      full.now = fillsScreen();
+      clearTimeout(backTimer);
+      if (full.back)
+        backTimer = setTimeout(() => {
+          full.back = false;
+          full.now = fillsScreen();
+          orb?.refresh();
+        }, 1000);
+    },
+  });
+}
+// What is in front before the bar takes the keyboard: the app that gets it
+// back, and whether it fills the screen.
+function seeFront(fullScreen) {
+  fullScreenAtOpen = fullScreen;
+  if (orb) {
+    clearTimeout(backTimer);
+    full.before = full.told || fillsScreen();
+    full.back = false;
+  }
+  previous = driver.active?.();
+}
+// Windows asks a clicked window whether it wants the keyboard, before it can
+// get it. The orb doesn't, but Electron answers yes for it, so look now.
+function orbPressed() {
+  if (orb?.resting) seeFront(gameInFront());
+}
+// At rest the orb stays out of every picture (ORB-7), and so does the bar
+// while a watch takes its pictures (WATCH-7).
+function protectBar(taking = false) {
+  bar.setContentProtection(taking || orb?.resting === true);
+}
+// Which window had the keyboard before somebody clicks the open bar. The orb
+// never takes the keyboard, so nothing asks while it rests (ORB-6).
+function watchPrevious() {
+  stopActiveWatch?.();
+  stopActiveWatch = watchActiveWindow(bar, () => {
+    previous = driver.active();
+    if (full.before) full.before = full.told || fillsScreen();
+  });
+}
+// The person closed the bar.
+function closeBar() {
+  endPause();
+  if (orb) orb.close();
+  else bar.hide();
 }
 // The icon, the shortcut and a second launch all lead here.
 function open() {
@@ -2618,6 +2804,12 @@ function presenceState() {
     updates: !waylandOnly,
     updateReady: !!updates.ready,
     settings: !waylandOnly,
+    hide:
+      !!orb &&
+      bar.isVisible() &&
+      (!orb.held || pauseShown()) &&
+      !busy &&
+      !voice,
     text: tr("Ready"),
   };
   if (waylandOnly) return state;
@@ -2650,6 +2842,10 @@ function choose(id) {
   if (id === "access") return setup.open("access");
   if (id === "mic") return openMicrophone();
   if (id === "show") return open();
+  if (id === "hide") {
+    endPause();
+    return orb?.sendAway();
+  }
   // Settings has boxes to type in, such as for a key. While Aether listens,
   // the bar would give the keyboard back to another app at the first sound.
   if (id === "settings" && voice) stop();
@@ -2667,9 +2863,15 @@ function choose(id) {
   if (id === "settings") ui("open", "main");
 }
 function openSettingsWindow(page = "main") {
-  // Closing it gives the keyboard back to the bar if the bar was open, with
-  // whatever was typed in it.
-  const returnTo = bar && !bar.isDestroyed() && bar.isVisible() ? bar : null;
+  // Closing it gives the keyboard back to the bar if the bar is still open,
+  // with whatever was typed in it. The orb never takes the keyboard.
+  const returnTo = barOpen()
+    ? {
+        isDestroyed: () => bar.isDestroyed(),
+        isVisible: barOpen,
+        focus: () => bar.focus(),
+      }
+    : null;
   try {
     return settingsWindow.open(page, { returnTo });
   } catch {
@@ -2681,22 +2883,24 @@ function openSettingsWindow(page = "main") {
 // the way, or opening it for something else, doesn't.
 async function show({ listen = true } = {}) {
   if (!bar || bar.isDestroyed()) return;
-  const opened =
-    listen && !bar.isVisible() && !visibility?.parked && !setup?.active;
+  const opened = listen && !barOpen() && !visibility?.parked && !setup?.active;
+  // Opening a bar that shows a pause starts something new as well.
+  const paused = listen && pauseShown();
   if (visibility) visibility.parked = false;
   // Taking focus can make Windows leave exclusive mode immediately.
   const fullScreen = gameInFront();
   if (!bar.isFocused()) {
-    fullScreenAtOpen = fullScreen;
     if (waylandOnly) {
+      fullScreenAtOpen = fullScreen;
       if (busy) stop();
       const { signal } = guard;
       const target = await wayland.target(signal).catch((error) => ({ error }));
       if (signal.aborted || bar.isDestroyed()) return;
       previous = target;
-    } else previous = driver.active?.();
+    } else seeFront(fullScreen);
   }
   const warm = resourceState(fullScreen).warmHelpers;
+  orb?.unrest();
   bar.show();
   bar.focus();
   // Only warm the keyboard helper when the pre-focus policy allows it.
@@ -2711,7 +2915,8 @@ async function show({ listen = true } = {}) {
   // problem shown first is not covered by the stop notice.
   if (waylandOnly && previous?.error) problem(previous.error.message);
   else if (!(opened && tellStop())) tellNews();
-  if (opened && !busy && !voice) ui("opened");
+  if ((opened || paused) && !busy && !voice) ui("opened");
+  else if (paused) endPause();
 }
 // The bar stays above other windows, so it would cover GNOME's dialog.
 async function share() {
@@ -2825,27 +3030,49 @@ function withKeyboard(fn) {
     input.release("finished");
   }
 }
+// Windows repeats a key that is held down, and a shortcut with it. Until
+// Escape is up again it is the same press: it can stop, but not hide Aether.
+let escapeDown = false;
+function escapePressed() {
+  escapeDown = driver.escapeHeld?.() === true;
+  if (escapeDown) setTimeout(escapePressed, 15);
+}
+function escapeRepeats() {
+  if (!escapeDown) {
+    escapePressed();
+    return false;
+  }
+  if (busy || voice || executing !== undefined) personStop();
+  return true;
+}
 function watchEscape() {
   if (!globalShortcut.isRegistered("Escape"))
     globalShortcut.register("Escape", () => {
+      if (escapeRepeats()) return;
       const now = Date.now();
       const watched = unsentWatch();
       if (now - escapeTime < 1000) {
         personStop();
-        bar.hide();
+        if (orb) orb.sendAway();
+        else bar.hide();
       } else {
         personStop();
-        watchEscape();
-        clearTimeout(escapeTimer);
-        escapeTimer = setTimeout(() => {
-          if (!busy && !voice && !numbers.active)
-            globalShortcut.unregister("Escape");
-        }, 1050);
+        awaitSecondEscape();
         // A watch has already said that nothing was sent.
         if (!watched) end("note", tr("Stopped. Press Esc again to hide."));
       }
       escapeTime = now;
     });
+  // The strip names the key that works now (WORK-2).
+  stateChanged();
+}
+// For a second after Escape, another one hides Aether.
+function awaitSecondEscape() {
+  watchEscape();
+  clearTimeout(escapeTimer);
+  escapeTimer = setTimeout(() => {
+    if (!busy && !voice && !numbers.active) globalShortcut.unregister("Escape");
+  }, 1050);
 }
 function clearOverlay() {
   clearTimeout(clearMarks);
@@ -2963,13 +3190,14 @@ function personStop() {
   replayWire?.cancel();
   // Heard words waiting to be read back are dropped: nothing is sent.
   readBack.cancel();
+  endPause();
 }
 // Aether started again: from the taskbar's jump list (--stop, --settings) or
 // by the person. The jump list's Stop is the person's own.
 function secondInstance(argv, data) {
   if (argv.includes("--stop")) {
     personStop();
-    if (!bar.isDestroyed()) bar.hide();
+    if (!bar.isDestroyed()) closeBar();
   } else if (argv.includes("--settings") && !waylandOnly) choose("settings");
   else if (
     !argv.includes(LOGIN_FLAG) &&
@@ -3383,9 +3611,23 @@ const steps = {
   "Checking…": "Checking the result",
   "Connecting to ChatGPT…": "Connecting to ChatGPT",
 };
+// What the working indicator may say about the step (WORK-2): fixed words, and
+// an app's name only from Aether's own list. An app a model names from the
+// Start menu, and anything it wrote, stays out.
+let stripWords = "";
+const stripStep = (step) =>
+  step.action === "open" &&
+  !Object.hasOwn(programs, step.text) &&
+  !folders.includes(step.text)
+    ? tr("Opening an app")
+    : doing(step);
 function progress(text) {
   if (text === "Listening…") return ui("listening");
-  if (Object.hasOwn(steps, text)) return status(tr(steps[text]));
+  if (Object.hasOwn(steps, text)) {
+    stripWords = tr(steps[text]);
+    return status(stripWords);
+  }
+  stripWords = "";
   ui("answering", text);
 }
 // The task record (app/task.js): what the person asked for, where it is and
@@ -3905,7 +4147,11 @@ async function runBatch(steps, localOnly, resolveStep, options = {}) {
       // The next message to the bar carries it; a state sent now would
       // run ahead of what the bar shows.
       if (tracked > 0)
-        plan = planned = { task, total: task.steps.length + tracked };
+        plan = planned = {
+          task,
+          total: task.steps.length + tracked,
+          whole: !!options.own && task.steps.length === 0,
+        };
     }
     return await execute(steps, localOnly, resolveStep, {
       ...options,
@@ -4110,6 +4356,10 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       timing.acted = true;
       perf.record(timing.kind + ".firstAction", perf.now() - timing.began);
     }
+    stripWords = stripStep(s);
+    // Its number, before it is recorded as begun.
+    if (planned && planned.task === task && mutates(s))
+      planned.step = task.steps.length + 1;
     status(doing(s));
     // LV2: a click Claude described by meaning is found on this computer, as
     // a point in the grid. None, two that fit, or less confidence than the
@@ -4575,7 +4825,10 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       const sendEscape =
         s.text.trim().toLowerCase() === "escape" &&
         globalShortcut.isRegistered("Escape");
-      if (sendEscape) globalShortcut.unregister("Escape");
+      if (sendEscape) {
+        globalShortcut.unregister("Escape");
+        stateChanged();
+      }
       try {
         begin();
         await input.press(s.text, signal);
@@ -4914,10 +5167,10 @@ const links = {
 handle("getKey", (id) => {
   if (Object.hasOwn(links, id)) return shell.openExternal(links[id]);
 });
-ipcMain.on("resize", (event, width, height) => {
+ipcMain.on("resize", (event, width, height, pill) => {
   if (!fromBar(event) || !Number.isFinite(width) || !Number.isFinite(height))
     return;
-  position({ width, height });
+  position({ width, height }, pill);
 });
 ipcMain.on("stop", (event, reason) => {
   if (!fromBar(event) && !setup?.owns(event)) return;
@@ -4937,7 +5190,19 @@ ipcMain.on("hide", (event) => {
   // sheet stops reading facts.
   recording.cancel("hidden");
   deviceScreen.stop();
-  if (!bar.isDestroyed()) bar.hide();
+  if (bar.isDestroyed()) return;
+  closeBar();
+  if (!orb) return;
+  escapeTime = Date.now();
+  escapePressed();
+  awaitSecondEscape();
+});
+// What the page says keeps the bar open, and a click on the orb (app/orb.js).
+ipcMain.on("held", (event, held, live) => {
+  if (fromBar(event)) orb?.hold(held === true, live === true);
+});
+ipcMain.on("open", (event) => {
+  if (fromBar(event) && orb?.resting) open();
 });
 ipcMain.on("audio", (event, bytes) => {
   if (!fromBar(event) || !isAudio(bytes)) return;
@@ -5393,7 +5658,7 @@ function effortWords({ tier }) {
   if (provider() !== "claude")
     return void end(
       "note",
-      tr("Effort is only for Claude. Switch AI in Settings, Your AI."),
+      tr("Effort is only for Claude. Switch AI in Settings, AI."),
     );
   // The same mode again changes nothing, so it stops nothing either.
   if (tier && tier !== chooseTier({ choice: config.brainTier }))
@@ -5932,7 +6197,7 @@ function watchIsOff(input) {
   const strong = tr("Let Claude watch video");
   refuseWatch(input, {
     title: tr("Watching is off"),
-    text: tr("To use this, turn on {name} in Settings, More.", {
+    text: tr("To use this, turn on {name} in Settings, Privacy and data.", {
       name: strong,
     }),
     strong,
@@ -5959,7 +6224,7 @@ function watchHolds() {
   const watch = unsentWatch();
   if (!watch) return false;
   // Hidden by something other than the watch itself (visibility.park()).
-  if (!bar.isVisible() && !visibility.parked) dropWatch();
+  if (!barOpen() && !visibility.parked) dropWatch();
   else if (!claude.picturesOn()) watchIsBlind(watch.input);
   else if (!barLeftOut())
     stop(
@@ -6028,7 +6293,7 @@ async function watchScreen({ seconds, question, input }) {
     if (token !== epoch) return;
     // Windows leaves the bar out of every picture, so Stop stays on screen.
     // Where it won't, the bar steps aside; Esc and the stop keys still work.
-    bar.setContentProtection(true);
+    protectBar(true);
     if (!barLeftOut()) visibility.park();
     // A stream opened before that could still show it, so this one is new.
     ui("release");
@@ -6049,7 +6314,7 @@ async function watchScreen({ seconds, question, input }) {
     });
     watch.taking = false;
     ui("release");
-    bar.setContentProtection(false);
+    protectBar();
     visibility.restore();
     if (token !== epoch) return;
     const screenshot = sheet.picture();
@@ -6104,7 +6369,7 @@ async function watchScreen({ seconds, question, input }) {
     sheet.drop();
     if (videoWatch === watch) videoWatch = null;
     // Another watch may have begun meanwhile, and needs it.
-    if (!videoWatch && !bar.isDestroyed()) bar.setContentProtection(false);
+    if (!videoWatch && !bar.isDestroyed()) protectBar();
   }
 }
 // The task queue (Phase 7A). app/task.js decides what may begin; this part
@@ -7018,7 +7283,7 @@ function gameInFront() {
   }
 }
 function resourceState(fullScreen = gameInFront()) {
-  const visible = !!bar && !bar.isDestroyed() && bar.isVisible();
+  const visible = barOpen();
   return resourcePolicy({
     task: busy || executing !== undefined,
     voice,
@@ -7039,7 +7304,7 @@ function activity() {
   if (executing !== undefined) return "executing";
   if (busy) return "busy";
   if (voice) return "listening";
-  if (bar && !bar.isDestroyed() && !bar.isVisible()) return "hidden";
+  if (bar && !bar.isDestroyed() && !barOpen()) return "hidden";
   return "idle";
 }
 // With diagnostics on, keep the numbers on this computer only.
@@ -7080,8 +7345,11 @@ function cleanup() {
   quietly(() => disarm());
   quietly(() => stopActiveWatch?.());
   stopActiveWatch = null;
+  quietly(() => stopFullScreenWatch?.());
+  stopFullScreenWatch = null;
   clearTimeout(idleTimer);
   clearTimeout(escapeTimer);
+  clearTimeout(backTimer);
   clearTimeout(clearMarks);
   quietly(() => updates.close());
   quietly(() => driver.close?.());
@@ -7245,7 +7513,9 @@ else
         screen,
         barBounds: () => bar.getBounds(),
         tr,
+        // The key that stops Aether now, and only a registered one (WORK-2).
         keys: () => {
+          if (globalShortcut.isRegistered("Escape")) return "Esc";
           const keys = stopStatus().shortcut;
           return keys ? spell(keys) : null;
         },
@@ -7262,14 +7532,24 @@ else
     if (process.platform === "win32")
       bar.on("blur", () => {
         fullScreenAtOpen = false;
+        orb?.settle();
       });
-    bar.on("focus", barFocused);
+    // Another display can have another scale, and the shape is in its pixels.
+    if (process.platform === "win32") bar.on("moved", reshape);
+    bar.on("focus", () => {
+      if (orb) orb.closing = false;
+      barFocused();
+    });
     bar.webContents.on("before-input-event", (_, input) => barTyped(input));
     placeBar();
-    if (process.platform === "win32")
-      stopActiveWatch = watchActiveWindow(bar, () => {
-        previous = driver.active();
+    if (process.platform === "win32") watchPrevious();
+    if (process.platform === "win32" && !waylandOnly) {
+      orb = makeOrb();
+      bar.hookWindowMessage(0x21, orbPressed); // WM_MOUSEACTIVATE
+      quietly(() => {
+        stopFullScreenWatch = driver.watchFullScreen?.(bar, fullScreenTold);
       });
+    }
     if (!waylandOnly) {
       onDevice = new OnDevice({
         programs: packagedPrograms("llama"),
@@ -7286,14 +7566,16 @@ else
           bar.hide();
         },
         showBar: show,
+        // Left halfway or finished: at rest again, once Aether can be used.
+        closed: () => config.onboarded && quietly(() => orb?.begin()),
         remember,
       });
     }
     const toggle = () => {
-      if (!bar.isVisible() && setup?.pressed()) return;
-      if (bar.isVisible() && bar.isFocused()) {
+      if (!barOpen() && setup?.pressed()) return;
+      if (barOpen() && bar.isFocused()) {
         stop();
-        bar.hide();
+        closeBar();
       } else {
         open();
       }
@@ -7330,14 +7612,17 @@ else
     screen.on("display-removed", () => settingsWindow.fit());
     screen.on("display-metrics-changed", () => settingsWindow.fit());
     screen.on("display-added", displayAdded);
-    // A login launch waits in the tray; the shortcut and tray menu still work.
+    // A login launch waits as the orb, without the keyboard (HOME-4), or in the
+    // tray where there is no orb. The shortcut and tray menu still work.
     bar.once("ready-to-show", () => {
       barReady = true;
-      if (startedAtLogin) return;
+      if (startedAtLogin) return config.onboarded ? orb?.begin() : undefined;
       if (!waylandOnly && !config.onboarded)
         return setup.open(config.setupStep || "welcome");
-      if (process.argv.includes("--settings") && !waylandOnly)
+      if (process.argv.includes("--settings") && !waylandOnly) {
+        orb?.begin();
         return choose("settings");
+      }
       visibility.showOnReady(show, voice);
     });
     bar.on("closed", () => {

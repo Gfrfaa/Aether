@@ -125,7 +125,7 @@ To stop, press or say **Stop**, or press <kbd>Esc</kbd>.
 
 ### Linux
 
-On Linux, Opensky drives your real pointer, so moving the mouse pauses it. If it says “Paused. You took over.” while your hands are off the mouse or stick, open **Settings → More → Pause when I move the mouse**. Changes apply right away.
+On Linux, Opensky drives your real pointer, so moving the mouse pauses it. If it says “Paused. You took over.” while your hands are off the mouse or stick, open **Settings → Permissions → Pause when I move the mouse**. Changes apply right away.
 
 | Setting | When to use it                                                                                                                                                                                |
 | ------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -141,13 +141,13 @@ On Linux, Opensky drives your real pointer, so moving the mouse pauses it. If it
 | `screenshot` · `take a screenshot` | Copy a primary-screen image to the clipboard, replacing the previous contents. |
 | `record 3`                         | Save a silent WebM to Movies or Videos. Choose 1–15 seconds.                   |
 
-If input goes to the wrong window, use **Stop**, refocus the app and try a single shortcut. Open **Settings → Access** and press **Test everything**. On Windows, keep the target at normal privileges. On Linux, check [desktop tools and Hyprland bindings](linux.md).
+If input goes to the wrong window, use **Stop**, refocus the app and try a single shortcut. Open **Settings → Permissions → Access** and press **Test everything**. On Windows, keep the target at normal privileges. On Linux, check [desktop tools and Hyprland bindings](linux.md).
 
 [All supported phrases](../app/shortcuts.js) · [Matching and limits](../app/commands.js) · [Tests](../test/shortcuts.test.js)
 
 ## Choose how much thought Claude gives
 
-These work when Claude is your AI, and only when you type or say them yourself as the whole request. Changing the mode ends a request that is running. The same choice is in **Settings → Your AI → Effort**. [Rules](../PRODUCT.md#faster-claude-the-warm-spare-effort-modes-and-thinking-ahead)
+These work when Claude is your AI, and only when you type or say them yourself as the whole request. Changing the mode ends a request that is running. The same choice is in **Settings → AI → Effort**. [Rules](../PRODUCT.md#faster-claude-the-warm-spare-effort-modes-and-thinking-ahead)
 
 | Say or type | What Aether does |
 | --- | --- |
@@ -158,7 +158,7 @@ These work when Claude is your AI, and only when you type or say them yourself a
 
 ## Let Claude search the web
 
-This one is not local: it goes to Claude and to Anthropic's web search. It works when Claude is your AI and **Settings → More → Let Claude search the web** is on, which it is at first.
+This one is not local: it goes to Claude and to Anthropic's web search. It works when Claude is your AI and **Settings → Privacy and data → Let Claude search the web** is on, which it is at first.
 
 | Say or type | What Aether does |
 | --- | --- |
@@ -169,7 +169,7 @@ Claude can also search by itself when you ask something it doesn't know or that 
 
 ## Let Claude watch for a few seconds (Windows)
 
-This one is not local: it sends a picture of your screen to Claude. It works only when Claude is your AI, [pictures for Claude](../PRODUCT.md#claude-through-claude-code) are on and you turned on **Settings → More → Let Claude watch video**. That switch is off at first, and off again after you switch AI.
+This one is not local: it sends a picture of your screen to Claude. It works only when Claude is your AI, [pictures for Claude](../PRODUCT.md#claude-through-claude-code) are on and you turned on **Settings → Privacy and data → Let Claude watch video**. That switch is off at first, and off again after you switch AI.
 
 | Type | Result |
 | --- | --- |
@@ -204,10 +204,10 @@ When the model targets the center of a supported button in the active window, Op
 
 When Opensky asks, check the app and exactly what it will click, type or send. **Allow** covers that one action. You can press it, say it or use the keys shown. Paying, deleting, running a command and clicking something Opensky can’t read need a click or the keys, not your voice. The other button, **Stop** or 24 seconds without an answer cancels. Where global shortcuts work, **Esc** cancels too. After a button press it isn’t sure about, Opensky stops rather than click twice.
 
-**Settings → Ask before** has three choices. **Only when it matters** is the default for new setups. It asks before a step that could pay, send, share, delete, move or record something, or when Opensky can’t tell. **Every click and keystroke** asks before nearly everything. **Never** doesn’t ask. If you had **Every click and keystroke** before 0.9.1, the update moves you to **Only when it matters** once and tells you. Choose it again and it stays. [What it can miss](../SECURITY.md#when-opensky-asks-first)
+**Settings → Permissions → Ask before** has three choices. **Only when it matters** is the default for new setups. It asks before a step that could pay, send, share, delete, move or record something, or when Opensky can’t tell. **Every click and keystroke** asks before nearly everything. **Never** doesn’t ask. If you had **Every click and keystroke** before 0.9.1, the update moves you to **Only when it matters** once and tells you. Choose it again and it stays. [What it can miss](../SECURITY.md#when-opensky-asks-first)
 
 Numbered selections always ask. Switching to another AI changes **Never** back to **Only when it matters**. Opensky still checks the target and pauses if you take control or an action has no visible effect.
 
 After an input that should affect the screen, Opensky checks for a visible response. For a click with coordinates it checks the area around the click, so an animation elsewhere doesn't count as feedback. If that area stays the same after a second sample, Opensky skips dependent steps and asks the model to inspect the new image. The click may have worked elsewhere on the screen. A changed image alone cannot prove that a payment, save or other operation succeeded. Check the result in the app.
 
-**Settings → More → Share button names** is optional. It can help distinguish similar targets. Check [what gets shared](../SECURITY.md#active-window-controls) before turning it on.
+**Settings → Privacy and data → Share button names** is optional. It can help distinguish similar targets. Check [what gets shared](../SECURITY.md#active-window-controls) before turning it on.

@@ -8,7 +8,7 @@ The rest of this page is for Linux, or for running a model of your own with **Ol
 
 1. Install [Ollama](https://ollama.com/download), disable its cloud features and start it. Keep the server on this computer.
 2. Run `ollama pull qwen3-vl:2b-instruct`. This was the quickest model in my [pointing test](latency.md#local-models).
-3. In setup, or under **Settings → Your AI → Switch**, choose **Connect your own server** and enter `http://localhost:11434/v1`. Press **Connect**, pick the model and press **Continue**. Try `point to the mute button` while the call controls are visible. This phrasing draws a label. It won’t click a guessed coordinate.
+3. In setup, or under **Settings → AI → Switch**, choose **Connect your own server** and enter `http://localhost:11434/v1`. Press **Connect**, pick the model and press **Continue**. Try `point to the mute button` while the call controls are visible. This phrasing draws a label. It won’t click a guessed coordinate.
 
 Opensky sends each likely model a tiny test picture and grays out those that can’t see it. For speech on Linux, add Whisper below.
 

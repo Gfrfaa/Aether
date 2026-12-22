@@ -27,9 +27,46 @@ const icons = {
   server:
     '<rect x="3.500" y="4" width="17" height="6.500" rx="2"/><rect x="3.500" y="13.500" width="17" height="6.500" rx="2"/><path d="M7 7.25h.01M7 16.750h.01M11 7.25h6M11 16.750h6"/>',
   lock: '<rect x="5" y="10.500" width="14" height="9.500" rx="2.500"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/>',
+  shield:
+    '<path d="M12 3.500 5 6v5.500c0 4.300 2.900 7.300 7 9 4.100-1.700 7-4.700 7-9V6z"/><path d="m9 12 2.200 2.200L15.300 10"/>',
+  display:
+    '<rect x="3.500" y="4.500" width="17" height="12" rx="2"/><path d="M9 20h6M12 16.500V20"/>',
+  keys: '<rect x="2.500" y="6" width="19" height="12" rx="2.500"/><path d="M6.500 10h.01M10.200 10h.01M13.900 10h.01M17.500 10h.01M8 14.200h8"/>',
+  find: '<circle cx="11" cy="11" r="6.500"/><path d="m16 16 4.500 4.500"/>',
   key: '<circle cx="8" cy="15" r="4.500"/><path d="m11.500 11.500 8-8M16 7l3 3"/>',
 };
 const draw = (name) => icon(icons[name]);
+// The ring round the bead while Aether works. With a known plan, one arc per
+// step: done, now, still to come. Over 8 steps, one arc for the share done.
+// Without one, a quarter arc that turns (`.bead.un`). The words say the same.
+function ring(step, of) {
+  const svg = icon("");
+  svg.setAttribute("viewBox", "0 0 34 34");
+  svg.setAttribute("class", "ring");
+  const arc = (kind, length, at, total) => {
+    const circle = document.createElementNS(svg.namespaceURI, "circle");
+    for (const [name, value] of Object.entries({
+      class: kind,
+      cx: 17,
+      cy: 17,
+      r: 15,
+      pathLength: total,
+      "stroke-dasharray": length + " " + total,
+      "stroke-dashoffset": -at,
+    }))
+      circle.setAttribute(name, value);
+    svg.append(circle);
+  };
+  if (of && of <= 8)
+    for (let i = 0; i < of; i++)
+      arc(i + 1 < step ? "dn" : i + 1 === step ? "nw" : "", 0.84, i + 0.08, of);
+  else {
+    arc("", 100, 0, 100);
+    if (of) arc("dn", ((step - 1) / of) * 100, 0, 100);
+    else arc("nw", 25, 0, 100);
+  }
+  return svg;
+}
 
 // h("button.btn.pri", { onclick }, "Continue")
 function h(name, props, ...children) {
@@ -53,8 +90,12 @@ function setPlatform(platform) {
   document.documentElement.classList.add(platformName(platform));
   if (platform !== "darwin") document.documentElement.classList.add("win");
 }
+// What a row says, kept with it: Settings' search reads this instead of the
+// page, so a row can't be shown without being found.
+const tagged = (node, title, detail, value, also) =>
+  Object.assign(node, { about: { title, detail, value, also } });
 const btn = (kind, text, onclick, props) =>
-  h("button.btn." + kind, { onclick, ...props }, text);
+  tagged(h("button.btn." + kind, { onclick, ...props }, text), text);
 const two = (...buttons) => h(".two", null, ...buttons);
 const round = (kind, label, name, onclick, props) =>
   h(
@@ -70,20 +111,31 @@ const words = (title, detail, warn) =>
     detail && h("small" + (warn ? ".warn" : ""), null, detail),
   );
 // A row that opens something. It shows its current value.
-const opens = (title, detail, onclick, { value, warn, ...props } = {}) =>
-  h(
-    "button.ln",
-    { onclick, ...props },
-    words(title, detail, warn),
-    h("span.r", null, value, draw("go")),
+const opens = (title, detail, onclick, { value, warn, also, ...props } = {}) =>
+  tagged(
+    h(
+      "button.ln",
+      { onclick, ...props },
+      words(title, detail, warn),
+      h("span.r", null, value, draw("go")),
+    ),
+    title,
+    detail,
+    value,
+    also,
   );
 const row = (title, detail, right, status) =>
-  h(
-    ".ln",
-    null,
-    status && h("span.st." + status),
-    words(title, detail),
-    right && h("span.r", null, right),
+  tagged(
+    h(
+      ".ln",
+      null,
+      status && h("span.st." + status),
+      words(title, detail),
+      right && h("span.r", null, right),
+    ),
+    title,
+    detail,
+    typeof right === "string" ? right : right?.about?.value,
   );
 // The whole row flips the switch. If saving fails it flips back and says why.
 function toggles(title, detail, on, change, props) {
@@ -106,7 +158,7 @@ function toggles(title, detail, on, change, props) {
       node.disabled = false;
     }
   };
-  return node;
+  return tagged(node, title, detail, on ? "On" : "Off");
 }
 // One choice at a time. Arrow keys move, as in any radio group.
 function choose(group, options, current, change) {
@@ -150,27 +202,40 @@ function choose(group, options, current, change) {
   return group;
 }
 const choices = (label, list, current, change) =>
-  choose(
-    h(".mds", { "aria-label": label }),
-    list.map(({ value, title, detail, badge, disabled }) => ({
-      value,
-      node: h(
-        "button.md",
-        { disabled },
-        h("i"),
-        h("span", null, title, detail && h("small", null, detail)),
-        badge && h("em", null, badge),
-      ),
-    })),
-    current,
-    change,
+  tagged(
+    choose(
+      h(".mds", { "aria-label": label }),
+      list.map(({ value, title, detail, badge, disabled }) => ({
+        value,
+        node: h(
+          "button.md",
+          { disabled },
+          h("i"),
+          h("span", null, title, detail && h("small", null, detail)),
+          badge && h("em", null, badge),
+        ),
+      })),
+      current,
+      change,
+    ),
+    label,
+    list
+      .flatMap((o) => [o.title, o.detail])
+      .filter(Boolean)
+      .join(" "),
+    list.find((o) => o.value === current)?.title,
   );
 const segments = (label, list, current, change) =>
-  choose(
-    h("span.seg", { "aria-label": label }),
-    list.map(([value, text]) => ({ value, node: h("button", null, text) })),
-    current,
-    change,
+  tagged(
+    choose(
+      h("span.seg", { "aria-label": label }),
+      list.map(([value, text]) => ({ value, node: h("button", null, text) })),
+      current,
+      change,
+    ),
+    label,
+    "",
+    list.find(([value]) => value === current)?.[1],
   );
 const tip = (text, kind) => h("p.tip" + (kind ? "." + kind : ""), null, text);
 const safe = (text, warn) =>

@@ -349,3 +349,43 @@ The owner named a game and asked which character to play. Claude didn’t know t
 **What only the first real search can show** (LAPTOP row 114): that these work together on the owner’s plan, that the start message lists exactly those two tools, that eight turns and 90 seconds are enough, and how long it takes.
 
 **Known limits.** The question comes from a Claude that saw the screen, the saved instructions, up to 5 notes and the steps so far, so words from any of these can end up in a search. Aether refuses when the question or the request looks like it holds a password, a key, an email address, a card or phone number or a code, but it can’t know a private name or sentence. It checks these, not the words Claude then types into the search. An answer can be wrong, or shaped by a page made to mislead.
+
+## D31 · A tiny orb at rest, clearer glass and six Settings groups · Accepted · 2026-12-22
+
+The owner asked for a smaller, more glass-like Aether that shows each step. New drawings were made, and the owner approved them on 2026-12-22: “Yes, build it”. The pictures start with `orb-` and `set-` in [design/SCREENS.md](design/SCREENS.md). The rules are in DESIGN.md and in PRODUCT.md ORB-1 to ORB-8, WORK-2, WORK-8 and SET-6 to SET-10.
+
+**What changes.**
+
+- _At rest_ only a glass bead shows, 36 across in a window of 42. A click, Ctrl + Space, the tray or push-to-talk opens the bar, 320 by 42.
+- _Glass:_ a nearly solid middle for words, solid for a question, and round it a clear 4 px band with a white rim and a dark hairline, so the shape shows on black and on white. No outer shadow.
+- _Steps:_ “2 of 4” and one arc per step only when the whole plan is known before it starts. Claude plans as it goes, so its tasks say “Step 3” and no total. The strip names the step in Aether’s own words and the key that stops it, and only a key that is really registered.
+- _Settings_ has six groups, each with its state in one line, and a search field. **More** is gone. The old page names still open the right place.
+
+**Decided for the owner, and told to them.**
+
+- Only the Settings window has real blur. Windows blurs behind a whole rectangle, never behind a capsule, and Aether doesn’t look at the desktop to fake it. It needs Windows 11 22H2, and Windows turns it off when the window isn’t in front. Elsewhere the window keeps today’s solid look.
+- The orb shows after Aether starts at login, without taking the keyboard. Before, Aether waited in the tray only.
+- The orb hides in gaming mode, with a full-screen app, on a second Escape within a second, and from the tray menu.
+
+**What doesn’t change.** Approvals keep their words, buttons, safe focus, keys and timing. Stop stays within reach at every moment of a task. The bar, the strip and the orb stay out of pictures (D26). No setting changes its value, and the colours of the palette stay: the new ones are tints of glass.
+
+**Added after the owner saw the drawings.** Effort, web search and the questions about addresses (D28 to D30) came later. They got the new look with the same words: `settings-ai-claude`, `set-privacy`, `settings-more-search-off`, `pill-search` and `ask-address` with its three others. **Let Claude search the web** stands beside **Let Claude watch video**, and the line under **Privacy and data** names web search. The eye is gone from “Searching the web…”, because nothing looks at the screen then. The owner hasn’t seen these yet.
+
+**A chat button can come later.** The open bar has room for one 30 px button left of Settings. Nothing is drawn or built for it.
+
+**Built in three parts.** This entry, the drawings and the rules were the first. The bar, the orb, the strip and the question were the second. Settings was the third: the six groups, the search field, the title bar and the blur.
+
+**How Settings says only what is true.** The line under **Privacy and data** is a list from `aiGets()` in `app/main.js`, which asks the same switches and checks that decide each thing. It also names your instructions, skills that are on and your voice when they go, which the drawings didn’t show, because the line must not leave out something that leaves the PC. “Up to date” needs a check that found nothing newer. Until Aether has releases of its own it says “Doesn’t check for updates yet”. Search reads what each row was built from, so no second list can go stale.
+
+**The blur, as built.** Windows acrylic on Windows 11 22H2 and later, while Windows uses dark colours. In light colours the blur would be too bright for white words, so the window is solid there. The page always lays the same tint over what is behind it.
+
+**One text differs from the drawing.** Push to talk says “Press, speak, press again to send”, because that is what the keys do (VOICE-12). The drawing said to hold them; it is corrected.
+
+**How the bar rests.** One window has two shapes, so opening never swaps windows. `app/orb.js` holds which one it is; `win.isVisible()` no longer means “open”. The orb is on Windows only. Elsewhere closing the bar still hides it. Two choices the drawings left open:
+
+- _Typed words._ Escape with words in the field gives the keyboard back and leaves the bar with the words. A second Escape within a second hides it, and the words are there the next time.
+- _Settings._ A bar with nothing in it becomes the orb while the Settings window is in front. Closing Settings then leaves the orb and doesn’t give it the keyboard.
+
+**After the review.** A pause ends when you close the bar, press Stop or open Aether again. Aether’s own messages show whole: in the bar up to 400 wide, longer ones in the card. A problem has a close button. Code in an answer has its own box. A question fits a small display. Notes meant for the builders left the Set up page, and their pictures were retaken.
+
+**Not proved.** The clicks beside the orb and a full-screen game, on the real desktop ([LAPTOP](docs/overnight/LAPTOP.md) rows 115 and 116). How bright the real Windows blur is: the drawings assume a value, so check it over a white window ([LAPTOP](docs/overnight/LAPTOP.md) row 117). Whether a borderless game reports itself as full screen. Aether listens to the Shell’s own message about any app that fills the screen, not only exclusive games, but if none comes the orb stays until the owner hides it.

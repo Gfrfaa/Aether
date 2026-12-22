@@ -266,6 +266,9 @@ function loadMain(
       installs() {
         return false;
       }
+      shouldTell() {
+        return false;
+      }
       close() {}
     },
   });
@@ -441,6 +444,10 @@ function loadMain(
     "autonomy",
     // D30: the words of a request that is carried on.
     "carryWords",
+    // D31: a click on the resting orb, and the numbers on screen.
+    "orbPressed",
+    "numbers",
+    "presenceState",
   ];
   const inside = names
     .map(
@@ -461,6 +468,8 @@ function loadMain(
       " aim: () => aim," +
       " setOverlay: (window) => (overlay = window)," +
       " setWorking: (strip) => (working = strip)," +
+      // D31: the resting orb, made the way the app makes it on Windows.
+      " useOrb: () => (orb = makeOrb())," +
       " setHotkey: (value) => (hotkey = value)," +
       " setShortcut: (value) => (shortcut = value)," +
       " setVerify: (fn) => (verifyStep = fn)," +

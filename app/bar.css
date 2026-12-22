@@ -13,12 +13,12 @@
   height: 42px;
   padding: 0 6px 0 7px;
 }
-#command img {
+/* The bead is the drag handle. */
+#bead {
   -webkit-app-region: drag;
-  border-radius: var(--radius-small);
-  flex: none;
-  height: 28px;
-  width: 28px;
+}
+#orb {
+  display: none;
 }
 #prompt {
   background: none;
@@ -60,6 +60,11 @@
   height: 9px;
   margin: 0 2px;
   width: 9px;
+}
+@media (forced-colors: active) {
+  #rec {
+    forced-color-adjust: none;
+  }
 }
 /* Always in the Tab order, but it takes no room until it’s needed. */
 #gear {
@@ -128,6 +133,26 @@
 .reply li + li {
   margin-top: 4px;
 }
+.reply :is(code, pre) {
+  background: var(--color-well);
+  border-radius: var(--radius-small);
+  font-family: var(--mono);
+  font-size: var(--size-caption);
+}
+.reply code {
+  padding: 1px var(--space-1);
+}
+.reply pre {
+  border-radius: var(--radius-tile);
+  box-shadow: inset 0 0 0 1px var(--color-line);
+  overflow-x: auto;
+  overflow-wrap: normal;
+  padding: var(--space-2) var(--space-3);
+  tab-size: 4;
+}
+.reply pre:focus-visible {
+  outline-offset: -2px;
+}
 .reply a {
   color: var(--color-iris);
   cursor: pointer;
@@ -159,27 +184,51 @@
   outline: none;
 }
 
-/* Windows 11. Keep the capsule and sheets within their native hit area. */
+/* Elsewhere than on Windows the bar is one surface, and draws its own edge. */
+#bar:not(.windows).glass {
+  --band: 0px;
+}
+
+/* Windows 11: the capsule, and 8 under it the card with an answer. Each is a
+   piece of glass (app/glass-boot.js). #bar only holds them. */
 #bar.windows {
   font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
-  border-radius: var(--radius-capsule);
   max-width: 100%;
-  transition:
-    width var(--motion-quick) var(--ease-out),
-    border-radius var(--motion-quick) var(--ease-out);
+  transition: none;
 }
-#bar.windows:has(:is(#settings, #sheet):not([hidden])) {
-  border-radius: var(--radius-sheet);
+#bar.windows:not(.glass) {
+  background: none;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: visible;
 }
 .windows #command {
-  gap: var(--space-2);
-}
-.windows #command img {
   border-radius: var(--radius-capsule);
+  gap: var(--space-2);
+  margin: 0 auto;
+  max-width: 100%;
+  padding: 0 2px 0 0;
+  transition:
+    height var(--motion-quick) var(--ease-out),
+    margin var(--motion-quick) var(--ease-out),
+    width var(--motion-quick) var(--ease-out);
+}
+.windows #card {
+  border-radius: var(--radius-sheet);
+  margin: var(--space-2) auto 0;
+  max-width: 100%;
+  width: 352px;
+}
+.windows #card:not(:has(> :not([hidden]))) {
+  display: none;
+}
+.windows.paged #card {
+  margin-top: 0;
 }
 .windows #prompt {
+  caret-color: var(--color-iris);
   height: 30px;
-  border-radius: var(--radius-small);
+  padding: 0 0 0 5px;
 }
 .windows #prompt::placeholder {
   color: var(--color-text-2);
@@ -188,12 +237,92 @@
   outline: 2px solid var(--color-iris);
   outline-offset: 3px;
 }
-.windows #gear {
-  margin-left: calc(-1 * var(--space-2));
+/* The field has no box of its own: with focus, the bar's own rim turns iris. */
+.windows #command #prompt {
+  outline: 0;
 }
-.windows.wide #gear,
-.windows #gear:focus-visible {
+.windows #command:has(#prompt:focus-visible)::before {
+  background: var(--color-iris);
+  padding: calc(var(--glass-hair) + 2px);
+}
+.windows #gear {
   margin-left: 0;
+  opacity: 1;
+  width: 30px;
+}
+.windows #gear:not(:hover, :focus-visible) {
+  background: none;
+}
+
+/* At rest: only the bead in a clear round shell, 36 across in a window of 42.
+   Nothing in it moves or waits. The button covers the whole window. */
+.windows.orb #command {
+  display: grid;
+  height: var(--glass-orb);
+  margin: 3px auto;
+  padding: 0;
+  place-items: center;
+}
+.windows.orb #command > :not(#bead, #orb),
+.windows.orb #command::after {
+  display: none !important;
+}
+.windows.orb #command.glass {
+  background:
+    radial-gradient(circle at 26% 16%, var(--color-glass-lit), transparent 38%)
+      border-box,
+    linear-gradient(var(--color-orb-top), var(--color-orb-top)) border-box,
+    linear-gradient(
+        135deg,
+        var(--color-iris-deep) -30%,
+        transparent 52%,
+        var(--color-glass-band-b) 90%
+      )
+      border-box;
+  box-shadow: none;
+}
+.windows.orb #command[data-lit]::before {
+  background: var(--color-glass-lit);
+}
+.windows.orb #bead {
+  -webkit-app-region: no-drag;
+  height: 24px;
+  width: 24px;
+}
+.windows.orb #bead img {
+  box-shadow: 0 1px 4px 0.5px var(--color-glass-drop);
+}
+.windows.orb #orb {
+  border-radius: 50%;
+  display: block;
+  inset: calc(-1 * (var(--glass-band) + 3px));
+  position: absolute;
+  z-index: 3;
+}
+/* The window ends 3 outside the glass, so the outline goes inside it. */
+.windows.orb #command #orb:focus-visible {
+  outline-offset: -2px;
+}
+/* Opening: the glass widens, the words arrive, the last button comes last. */
+@keyframes arrive {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .windows.opening #command > :not(#bead, .shim) {
+    animation: arrive var(--motion-quick) var(--ease-out) 80ms backwards;
+  }
+  .windows.opening #command > :is(#go, #stop) {
+    animation-delay: var(--motion-quick);
+  }
+}
+@media (prefers-reduced-transparency: reduce),
+  (prefers-contrast: more),
+  (forced-colors: active) {
+  .windows.orb #command.glass {
+    background: var(--color-smoke-solid);
+  }
 }
 .windows #go {
   background: var(--color-primary);
@@ -201,6 +330,9 @@
 }
 .windows :is(#go, #stop):hover {
   background: var(--color-iris);
+}
+.windows #mark {
+  margin-right: 6px;
 }
 .windows #command #carry {
   border-radius: var(--radius-control);
@@ -210,6 +342,16 @@
   width: 76px;
   flex: 0 1 76px;
   min-width: 40px;
+}
+/* Until there are words, the level runs along the whole bar, behind the label.
+   Behind words that were heard its line would cross them. */
+.windows.listening:not(.heard) #command #wave {
+  border-radius: inherit;
+  height: 100%;
+  inset: 0;
+  position: absolute;
+  width: 100%;
+  z-index: -1;
 }
 .windows.listening:not(.heard) #words {
   font-weight: 600;
@@ -243,6 +385,7 @@
 }
 .windows #sheet,
 .windows #settings {
+  padding-inline: 14px;
   scrollbar-width: thin;
   overscroll-behavior: contain;
 }
@@ -259,13 +402,20 @@
 .windows .replyHead .sh {
   flex: 1;
 }
+/* The small line under a problem: near its text, clear of the buttons. */
+.windows #sheet .sp2:has(+ .tip:not([hidden])) {
+  margin-bottom: 0;
+}
+.windows #sheet .sp2 + .tip {
+  padding-bottom: 14px;
+}
 .windows #settings .head {
   position: sticky;
   top: -4px;
   z-index: 1;
-  background: var(--color-glass-top);
+  background: var(--color-glass-body-top);
 }
-.windows #settings .head [role="heading"] {
+#settings .head [role="heading"] {
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -276,9 +426,6 @@
   width: 38px;
   height: 38px;
 }
-.windows.concealed .st.go {
-  animation: none;
-}
 .windows #settings .ln {
   min-height: 38px;
 }
@@ -287,21 +434,87 @@
 }
 @media (prefers-reduced-motion: reduce) {
   #bar.windows,
+  .windows #command,
   .windows #command * {
     transition: none !important;
     animation: none !important;
   }
-  .windows .st.go {
-    background: conic-gradient(var(--color-text) 75%, transparent 0);
-  }
 }
 
-/* Settings in its own window (app/settings.html): the glass fills it. */
-.settings-window {
-  background: var(--color-smoke-solid);
+/* The first page of Settings: a search field, then six groups (D31). */
+.srch {
+  position: relative;
+  margin: var(--space-1) 0 var(--space-3);
 }
+.srch .find {
+  padding: 0 38px;
+}
+.srch .find::placeholder {
+  color: var(--color-text-2);
+}
+.srch > svg {
+  position: absolute;
+  left: 12px;
+  top: 11px;
+  width: 16px;
+  color: var(--color-text-2);
+  pointer-events: none;
+}
+.srch .rnd,
+.windows .srch .rnd {
+  position: absolute;
+  right: 4px;
+  top: 4px;
+  background: none;
+}
+.srch .rnd:hover {
+  background: var(--color-fill);
+}
+#settings .ln.hm {
+  gap: var(--space-3);
+  font-size: var(--size-body);
+  font-weight: 600;
+}
+/* Inside the row: a row that rings when pressed clips what is outside it. */
+#settings .ln + .ln::before {
+  top: 0;
+}
+.hm small {
+  font-weight: 400;
+}
+.hm .ic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-tile);
+  color: var(--color-iris);
+  background: linear-gradient(var(--color-fill-hover), var(--color-fill));
+  box-shadow:
+    inset 0 0 0 1px var(--color-glass-edge),
+    inset 1px 1.5px 1px -1px var(--color-glass-lit);
+}
+.hm .ic svg {
+  width: 20px;
+}
+.ln.hm + .ln.hm::before {
+  left: 58px !important;
+}
+.foot1 {
+  margin-top: auto;
+  padding: var(--space-2) 0;
+  color: var(--color-text-2);
+  font-size: var(--size-caption);
+}
+
+/* Settings in its own window (app/settings.html). It fills a frame Windows
+   draws: its corners, shadow and three buttons. Behind the page is Windows'
+   blur, or smoke-solid where there is none (app/settings-host.js), so the page
+   only lays a tint over either, and is solid when transparency is off. */
 .settings-window #bar.windows:has(#settings) {
-  border-radius: var(--radius-control);
+  --band: 0px;
+  border-radius: var(--radius-window);
   display: flex;
   flex-direction: column;
   height: 100vh;
@@ -309,25 +522,103 @@
   max-width: none;
   width: 100%;
 }
+.settings-window #bar.glass {
+  background:
+    radial-gradient(90% 45% at 0 0, var(--color-iris-soft), transparent),
+    linear-gradient(var(--color-frost-top), var(--color-frost-bottom));
+  box-shadow: none;
+}
+.settings-window #bar.glass::before {
+  box-shadow: none;
+  padding: var(--glass-lit);
+}
 /* Keep the pointer highlight behind small labels low enough for contrast. */
 .settings-window .glass[data-lit]::after {
   opacity: 0.38;
 }
+.settings-window .tbar {
+  align-items: center;
+  display: flex;
+  flex: none;
+  font-size: var(--size-caption);
+  gap: var(--space-2);
+  height: 38px;
+  padding-left: var(--space-5);
+  -webkit-app-region: drag;
+}
+.settings-window .tbar img {
+  border-radius: var(--radius-small);
+  height: 16px;
+  width: 16px;
+}
+.settings-window #head {
+  flex: none;
+}
+.settings-window .srch {
+  margin: var(--space-2) var(--space-5) var(--space-3);
+}
+.settings-window .head {
+  height: 38px;
+  margin: 0;
+  padding: 0 var(--space-5) var(--space-2) var(--space-2);
+  box-sizing: content-box;
+  background: none;
+}
+.settings-window .head .rnd {
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-control);
+}
+.settings-window .head [role="heading"] {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
 .settings-window #settings {
   flex: 1;
   max-height: none;
-  padding: 0 var(--space-5) var(--space-5);
-  scroll-padding-top: 56px;
+  padding: 0 var(--space-5) var(--space-3);
+  scrollbar-color: var(--color-outline) transparent;
 }
-.settings-window #settings .head {
-  top: 0;
-  height: 56px;
-  margin-inline: calc(-1 * var(--space-5));
-  padding-inline: var(--space-5);
-  background: var(--color-smoke-solid);
+.settings-window :is(.seg, .seg button) {
+  border-radius: var(--radius-control);
 }
-.settings-window .head .rnd {
-  margin-left: -8px;
+.settings-window .homes {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+.settings-window .homes > * {
+  flex-shrink: 0;
+}
+.settings-window #settings .ln.hm {
+  min-height: 74px;
+}
+.settings-window .ln + .ln::before {
+  background: var(--color-divider);
+}
+.settings-window .lab {
+  color: var(--color-iris);
+}
+.settings-window .sw {
+  --knob: 96%;
+  background: var(--color-well);
+  box-shadow: inset 0 0 0 1.5px var(--color-outline);
+}
+.settings-window [aria-checked="true"] .r > .sw {
+  background: var(--color-iris-deep);
+  box-shadow: inset 0 0 0 1px var(--color-glass-lit-soft);
+}
+.settings-window .btn.sec {
+  background: color-mix(in srgb, var(--color-text) 14%, transparent);
+  box-shadow:
+    inset 0 0 0 1px var(--color-glass-edge),
+    inset 1px 1.5px 1px -1px var(--color-glass-lit);
+}
+.settings-window .btn.sec:hover:not(:disabled) {
+  background: var(--color-fill-hover);
 }
 .settings-window .unsaved {
   color: var(--color-warn);
@@ -343,10 +634,18 @@
 .settings-window :focus-visible {
   outline-color: var(--color-iris);
 }
+@media (prefers-reduced-transparency: reduce),
+  (prefers-contrast: more),
+  (forced-colors: active) {
+  .settings-window #bar.glass {
+    background: var(--color-smoke-solid);
+  }
+}
 #auto {
   white-space: nowrap;
 }
 .windows #command #auto {
   border-radius: var(--radius-control);
   font-size: var(--size-caption);
+  padding-inline: var(--space-2);
 }

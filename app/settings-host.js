@@ -7,6 +7,7 @@
 // One window at most. Opening it again brings it forward on the page asked
 // for. Closing it hands the keyboard back to the bar when the bar was open
 // with a draft in it. A display that goes away never strands it off screen.
+const os = require("node:os");
 const path = require("node:path");
 const { fromWindow } = require("./ipc-guard");
 
@@ -22,12 +23,18 @@ const pages = Object.freeze([
   "access",
   "shortcut",
   "talk",
+  // The name of a page that is gone: it opens where its rows went (SET-9).
   "more",
   "commands",
   "instructions",
   "updates",
   "data",
   "setup",
+  "permissions",
+  "start",
+  "keys",
+  "privacy",
+  "servers",
 ]);
 // The calls the Settings pages make. The bar's "voice" is not one of them:
 // Settings never starts listening.
@@ -50,6 +57,27 @@ const calls = Object.freeze([
   "setupItems",
 ]);
 const size = Object.freeze({ width: 440, height: 640 });
+// The height of the page's own title bar (.tbar in app/bar.css). Windows draws
+// its three buttons over it.
+const titleBar = 38;
+// The colour of smoke-solid (design/tokens.json), behind the page wherever
+// there is no blur, so nothing flashes white before the page draws.
+const solid = "#20242d";
+// Windows' own blur (SET-10): Windows 11 22H2 and later, and only while
+// Windows is dark, because its light blur is too bright for white words.
+// Windows stops it by itself when another window is in front or transparency
+// is off. The page has the same tint over either.
+const blurs = (theme, release = os.release()) =>
+  Number(release.split(".")[2]) >= 22621 &&
+  theme?.shouldUseDarkColors === true &&
+  !theme.shouldUseHighContrastColors;
+// Windows' three buttons: clear over the page, or solid in high contrast, where
+// the page has the person's own colours.
+const buttons = (theme) => ({
+  color: theme?.shouldUseHighContrastColors ? solid : "#00000000",
+  symbolColor: "#ffffff",
+  height: titleBar,
+});
 // How much of the window must stay on a display to count as reachable: its
 // title bar, so it can still be dragged and closed.
 const reach = 48;
@@ -62,16 +90,19 @@ class SettingsWindow {
   // create(options): a new BrowserWindow. screen: Electron's screen. prefs():
   // the Settings data (main.js settings()). closed(): after the window has
   // gone. dir: where settings.html and its preload are.
-  // ipcMain: where the page's own close arrives.
+  // ipcMain: where the page's own close arrives. theme: Electron's
+  // nativeTheme. release: this Windows, for the tests.
   constructor({
     create,
     ipcMain,
     screen,
     prefs,
     closed,
+    theme,
+    release,
     dir = __dirname,
   } = {}) {
-    Object.assign(this, { create, screen, prefs, closed, dir });
+    Object.assign(this, { create, screen, prefs, closed, theme, release, dir });
     this.window = null;
     this.page = "main";
     this.returnTo = null;
@@ -118,15 +149,17 @@ class SettingsWindow {
       return this.window;
     }
     this.returnTo = returnTo;
+    const blurred = blurs(this.theme, this.release);
     const win = (this.window = this.create({
       ...this.bounds(),
       minWidth: 360,
       minHeight: 420,
       show: false,
       title: "Aether Settings",
-      // The colour of smoke-solid (design/tokens.json), so nothing flashes white
-      // before the page draws.
-      backgroundColor: "#20242d",
+      backgroundColor: blurred ? "#00000000" : solid,
+      backgroundMaterial: blurred ? "acrylic" : "none",
+      titleBarStyle: "hidden",
+      titleBarOverlay: buttons(this.theme),
       autoHideMenuBar: true,
       maximizable: false,
       fullscreenable: false,
@@ -154,7 +187,17 @@ class SettingsWindow {
       win.show();
       win.focus();
     });
+    // Windows turned light, dark or to high contrast while the window is open.
+    const themed = () => {
+      if (win.isDestroyed()) return;
+      const on = blurs(this.theme, this.release);
+      win.setBackgroundMaterial(on ? "acrylic" : "none");
+      win.setBackgroundColor(on ? "#00000000" : solid);
+      win.setTitleBarOverlay(buttons(this.theme));
+    };
+    this.theme?.on("updated", themed);
     win.on("closed", () => {
+      this.theme?.off("updated", themed);
       if (win !== this.window) return;
       this.window = null;
       const back = this.returnTo;

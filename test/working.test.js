@@ -186,12 +186,24 @@ test("it says only fixed words, the step count and the stop keys", () => {
         kind: "working",
         title: "Working",
         step: "",
-        stop: "Ctrl + Alt + Shift + S stops",
+        ring: null,
+        key: "Ctrl + Alt + Shift + S",
+        stops: "stops",
       },
     ],
   ]);
   working.update(executing, true);
-  assert.equal(made[0].sent.at(-1)[1].step, "Step 2 of 4");
+  assert.equal(made[0].sent.at(-1)[1].step, "2 of 4");
+  assert.deepEqual(made[0].sent.at(-1)[1].ring, { step: 2, of: 4 });
+  // Claude's steps are counted, and its long keys get the wider strip.
+  working.update(
+    { state: "executing", progress: { step: 3, of: null } },
+    true,
+    "Opening Chrome",
+  );
+  const { title, step, ring } = made[0].sent.at(-1)[1];
+  assert.deepEqual([title, step, ring], ["Opening Chrome", "Step 3", null]);
+  assert.equal(made[0].bounds.width, 400);
   const all = JSON.stringify(made[0].sent);
   assert.ok(!all.includes("Sam"), "no status text from the task");
   assert.ok(!all.includes("hello"), "no typed text");
@@ -201,7 +213,7 @@ test("each state has its own words", () => {
   const seen = new Set();
   for (const state of ["executing", "awaitingApproval", "paused"]) {
     const said = message({ state, progress: { step: 1, of: 3 } }, tr, "F12");
-    assert.equal(said.stop, "F12 stops");
+    assert.deepEqual([said.key, said.stops], ["F12", "stops"]);
     seen.add(said.title);
   }
   assert.equal(seen.size, 3);
@@ -211,12 +223,14 @@ test("each state has its own words", () => {
   );
   assert.equal(message({ state: "paused" }, tr).title, "Paused");
   // No emergency stop registered: it names none rather than guess.
-  assert.equal(message({ state: "thinking" }, tr, null).stop, "");
+  const none = message({ state: "thinking" }, tr, null);
+  assert.deepEqual([none.key, none.stops], ["", ""]);
   // A step count that doesn't add up isn't shown.
   for (const progress of [
     { step: 5, of: 4 },
     { step: 0, of: 4 },
     { step: "2", of: 4 },
+    { step: 1, of: 1 },
   ])
     assert.equal(message({ state: "executing", progress }, tr).step, "");
   assert.equal(message({ state: "idle" }, tr), null);

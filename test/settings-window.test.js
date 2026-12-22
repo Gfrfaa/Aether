@@ -3,10 +3,12 @@ const path = require("node:path");
 const vm = require("node:vm");
 const assert = require("node:assert/strict");
 const test = require("node:test");
+const { build } = require("../app/setup-items");
+const { pages: hostPages } = require("../app/settings-host");
 
 // Load the Settings document with a narrow synthetic bridge. There is no bar,
 // microphone, command, approval, warm-up, or desktop in this context.
-async function load(initial, shortcut, store, skills, notes) {
+async function load(initial, shortcut, store, skills, notes, mcp, more) {
   const calls = [],
     events = new Map();
   const saved = {
@@ -21,6 +23,7 @@ async function load(initial, shortcut, store, skills, notes) {
     startedAtLogin: false,
     autoListen: false,
     onboarded: true,
+    ...more,
   };
   let emit;
   const node = (tag) => ({
@@ -66,6 +69,8 @@ async function load(initial, shortcut, store, skills, notes) {
   };
   const context = vm.createContext({
     document,
+    setTimeout,
+    clearTimeout,
     window: {
       addEventListener: (name, fn, capture) =>
         events.set(capture ? "capture" : name, fn),
@@ -91,6 +96,12 @@ async function load(initial, shortcut, store, skills, notes) {
           return notes(...args);
         },
       }),
+      ...(mcp && {
+        async mcp(...args) {
+          calls.push(["mcp", ...args]);
+          return mcp(...args);
+        },
+      }),
       send(name) {
         calls.push([name]);
       },
@@ -102,6 +113,7 @@ async function load(initial, shortcut, store, skills, notes) {
         calls.push(args);
         if (args[0] === "settings") return saved;
         if (args[0] === "shortcut") return shortcut?.(args[1]);
+        if (args[0] === "setupItems") return build({ claude: "ready" });
         if (args[0] === "set") return { ...saved, [args[1]]: args[2] };
         throw Error("Unexpected call");
       },
@@ -160,7 +172,7 @@ test("Settings keeps unsaved instructions across open, back, preference refresh 
   assert.equal(area.value, "not saved");
   assert.deepEqual(calls, []);
   root.children.find((node) => node.className === "two").children[0].onclick();
-  assert.equal(run("page"), "more");
+  assert.equal(run("page"), "ai");
   events.get("beforeunload")({
     preventDefault() {
       assert.fail("Already discarded");
@@ -169,8 +181,8 @@ test("Settings keeps unsaved instructions across open, back, preference refresh 
   assert.deepEqual(calls, []);
 });
 
-test("More lets the person turn Claude's watching on and off, only with Claude on Windows", async () => {
-  const { root, emit, calls, saved } = await load("more");
+test("Privacy and data lets the person turn Claude's watching on and off, only with Claude on Windows", async () => {
+  const { root, emit, calls, saved } = await load("privacy");
   const words = (node) =>
     typeof node === "string"
       ? node
@@ -198,8 +210,8 @@ test("More lets the person turn Claude's watching on and off, only with Claude o
   }
 });
 
-test("More has the web search switch, only for Claude, and says what can leave", async () => {
-  const { root, emit, calls, saved } = await load("more");
+test("Privacy and data has the web search switch, only for Claude, and says what can leave", async () => {
+  const { root, emit, calls, saved } = await load("privacy");
   const words = (node) =>
     typeof node === "string"
       ? node
@@ -223,7 +235,7 @@ test("More has the web search switch, only for Claude, and says what can leave",
   }
 });
 
-test("Your AI has one Effort row, only for Claude", async () => {
+test("AI has one Effort row, only for Claude", async () => {
   const { root, emit, calls, saved } = await load("ai");
   const words = (node) =>
     typeof node === "string"
@@ -257,7 +269,7 @@ test("Settings saves through the same preferences call as the bar", async () => 
     .find((node) => node.className === "two")
     .children.at(-1)
     .onclick();
-  assert.equal(run("page"), "more");
+  assert.equal(run("page"), "ai");
   assert.deepEqual(calls, [["set", "preferences", "Use metric units."]]);
 });
 
@@ -285,7 +297,7 @@ test("Leaving before shortcut capture starts cannot install a late key handler",
   resolve();
   await pending;
   assert.equal(events.has("capture"), false);
-  assert.equal(run("page"), "main");
+  assert.equal(run("page"), "keys");
   assert.deepEqual(calls, [
     ["shortcut", "record", "", undefined],
     ["shortcut", "cancel"],
@@ -389,9 +401,12 @@ test("Stored data shows counts, opens a list and deletes through main", async ()
     }
     return { ok: false, reason: "kept", text: "Nothing deleted." };
   };
-  const { run, root, calls } = await load("main", undefined, store);
-  // The main page has the row, in the Settings window only.
+  const { run, root, calls } = await load("privacy", undefined, store);
+  // The row is there, in the Settings window only, with what is kept.
   assert.match(text(root), /Stored data/);
+  await tick();
+  assert.match(text(root), /1 entry\b/);
+  calls.length = 0;
   run("go('data')");
   await tick();
   assert.match(text(root), /Saved procedures/);
@@ -450,7 +465,7 @@ test("Stored data says so when a delete was kept or failed", async () => {
 });
 
 test("Without the store bridge, Settings has no Stored data row", async () => {
-  const { root } = await load("main");
+  const { root } = await load("privacy");
   assert.doesNotMatch(text(root), /Stored data/);
 });
 
@@ -506,8 +521,9 @@ test("Skills lists, opens what a skill can do, turns it off and removes it throu
     }
     return { ok: false, reason: "cancelled", text: "Nothing changed." };
   };
-  const { run, root, calls } = await load("main", undefined, undefined, skills);
-  assert.match(text(root), /Skills/);
+  const { run, root, calls } = await load("keys", undefined, undefined, skills);
+  assert.match(text(root), /Skills Saved ways of doing a job\s+1\b/);
+  calls.length = 0;
   run("go('skills')");
   await tick();
   assert.match(text(root), /Tidy notes/);
@@ -596,17 +612,20 @@ test("My notes lists, adds, marks private, turns off and removes through main", 
     return { ok: false, reason: "kept", text: "Nothing deleted." };
   };
   const { run, root, calls } = await load(
-    "main",
+    "privacy",
     undefined,
     store,
     undefined,
     notes,
   );
+  await tick();
   assert.match(text(root), /My notes/);
+  assert.match(text(root), /1 note\b/);
   assert.match(
     text(root),
     /Claude sees up to 5 of your notes with each request/,
   );
+  calls.length = 0;
   run("go('notes')");
   await tick();
   assert.match(text(root), /I use metric units/);
@@ -650,4 +669,438 @@ test("My notes lists, adds, marks private, turns off and removes through main", 
       ["notes", "list"],
     ],
   );
+});
+
+// D31: six groups, each with its state in one line, and one search field.
+const claudePrefs = {
+  provider: "claude",
+  configured: true,
+  claude: "ready",
+  packaged: true,
+  voice: true,
+  hears: "here",
+  reviewMode: "matters",
+  shortcutKeys: ["Ctrl", "Space"],
+  stopShortcutKeys: ["Ctrl", "Alt", "Shift", "S"],
+  startAtLoginAvailable: true,
+  startAtLogin: true,
+  updatesOn: true,
+  updatesNewest: true,
+  automaticUpdates: true,
+  updateProgress: "",
+  gets: ["pictures", "notes", "search"],
+  searchWeb: true,
+  controlNames: true,
+  speechWords: [],
+  speechModel: "base",
+  speechPause: 900,
+  speechModels: [{ name: "base", available: true }],
+  credentials: {},
+  version: "0.9.2",
+  slow: false,
+};
+const withClaude = (page, more) =>
+  load(
+    page,
+    undefined,
+    async () => ({ ok: true, total: 174, collections: [] }),
+    async () => ({ ok: true, rows: [] }),
+    async () => ({ ok: true, on: true, rows: [] }),
+    async () => [],
+    { ...claudePrefs, ...more },
+  );
+const lines = (root) =>
+  root.children
+    .find((node) => node?.className === "homes")
+    .children.filter((node) => node["data-page"])
+    .map((node) => {
+      const detail = find(node, (n) => n.tag === "small");
+      return [
+        node["data-page"],
+        text(detail),
+        ...(detail.className === "warn" ? ["warn"] : []),
+      ];
+    });
+
+test("the first page is six groups, each with its state", async () => {
+  const { root } = await withClaude("main");
+  assert.deepEqual(lines(root), [
+    ["ai", "Claude, connected"],
+    ["voice", "On. Speech becomes text on this PC"],
+    ["permissions", "Asks before moving, sending, buying, deleting"],
+    ["start", "Opens at login. Up to date"],
+    ["keys", "Ctrl + Space opens Aether"],
+    ["privacy", "Claude can get: screen pictures, notes, web search"],
+  ]);
+  assert.match(text(root), /Aether 0\.9\.2/);
+});
+
+test("each group says what is true, and something off is in amber", async () => {
+  const { root, emit, saved } = await withClaude("main");
+  const says = (page, more) => {
+    emit("prefs", { ...saved, ...more });
+    return lines(root)
+      .find(([name]) => name === page)
+      .slice(1);
+  };
+  const never = "Nothing goes to Claude until it’s connected";
+  for (const [page, more, ...line] of [
+    ["ai", { claude: "notSignedIn" }, "Claude, not signed in", "warn"],
+    ["ai", { claude: "" }, "Claude, checking…"],
+    ["ai", { configured: false }, "Not set up yet", "warn"],
+    [
+      "ai",
+      { provider: "here", model: "qwen3-vl-4b" },
+      "On-device AI, Qwen3-VL 4B",
+    ],
+    ["voice", { voice: false }, "Off. You can still type", "warn"],
+    ["voice", { provider: "chatgpt", hears: "ai" }, "On. ChatGPT hears you"],
+    [
+      "voice",
+      { permissions: { mic: "settings" } },
+      "On, but the microphone is off",
+      "warn",
+    ],
+    [
+      "permissions",
+      { reviewMode: "never" },
+      "Never asks before acting",
+      "warn",
+    ],
+    // Both facts: one must not hide the other.
+    [
+      "permissions",
+      { reviewMode: "never", permissions: { mic: "settings" } },
+      "Never asks before acting. Microphone is off",
+      "warn",
+    ],
+    [
+      "permissions",
+      { reviewMode: "all" },
+      "Asks before every click and keystroke",
+    ],
+    [
+      "permissions",
+      { permissions: { mic: "allow" } },
+      "Microphone is off",
+      "warn",
+    ],
+    [
+      "start",
+      { updatesNewest: false },
+      "Opens at login. Checks for updates every day",
+    ],
+    [
+      "start",
+      { updatesNewest: false, updatesOn: false, startAtLogin: false },
+      "Doesn’t open at login. Doesn’t check for updates yet",
+    ],
+    [
+      "start",
+      {
+        updatesNewest: false,
+        startAtLoginAvailable: false,
+        automaticUpdates: false,
+      },
+      "Updates are off",
+      "warn",
+    ],
+    [
+      "start",
+      { automaticUpdates: false },
+      "Opens at login. Up to date. Automatic updates are off",
+      "warn",
+    ],
+    [
+      "start",
+      { updatesNewest: false, updateWaiting: "1.0.0" },
+      "Opens at login. Aether 1.0.0 is available",
+    ],
+    ["keys", { shortcutKeys: [] }, "No keys open Aether", "warn"],
+    [
+      "keys",
+      { talkKeysState: "taken" },
+      "Another app uses the push-to-talk keys",
+      "warn",
+    ],
+    ["keys", { stopShortcutKeys: [] }, "No keys stop everything", "warn"],
+    ["privacy", { gets: [] }, "Nothing extra goes to Claude"],
+    ["privacy", { gets: null }, "Checking what Claude can get…"],
+    ["privacy", { gets: ["notes"], claude: "disconnected" }, never],
+    [
+      "privacy",
+      { gets: ["pictures", "notes", "search", "names", "video"] },
+      "Claude can get: screen pictures, notes, web search, button names, video",
+    ],
+    [
+      "privacy",
+      { gets: ["instructions", "skills", "voice"], provider: "chatgpt" },
+      "ChatGPT can get: instructions, skills, your voice",
+    ],
+    [
+      "privacy",
+      { configured: false },
+      "Nothing goes out until you choose an AI",
+    ],
+  ])
+    assert.deepEqual(says(page, more), line, JSON.stringify(more));
+});
+
+test("every page name main may ask for opens a page, and the old ones where their rows went", async () => {
+  for (const name of hostPages) {
+    const { run, emit, document } = await withClaude("main");
+    emit("open", name);
+    assert.equal(run("page"), name === "more" ? "privacy" : name);
+    if (name === "more")
+      assert.match(text(document.activeElement), /^\s*Let Claude watch video/);
+  }
+  // Without that row, the page opens all the same.
+  const { run } = await load("more");
+  assert.equal(run("page"), "privacy");
+  // Asked for again while the page is open, the row gets the keyboard.
+  const again = await withClaude("privacy");
+  again.emit("open", "more");
+  assert.match(text(again.document.activeElement), /Let Claude watch video/);
+});
+
+test("a setting has one home, and none got lost", async () => {
+  const { run } = await withClaude("main");
+  const homes = run(
+    'Object.fromEntries(Object.entries(pages).map(([name, page]) => [name, [...String(page).matchAll(/\\bset\\(\\s*"(\\w+)"/g)].map(([, option]) => option)]))',
+  );
+  const all = Object.values(homes).flat();
+  assert.equal(new Set(all).size, all.length, String(all));
+  assert.deepEqual(
+    JSON.parse(JSON.stringify({ ...homes, voice: undefined })),
+    JSON.parse(
+      JSON.stringify({
+        ...Object.fromEntries(Object.keys(homes).map((name) => [name, []])),
+        voice: undefined,
+        ai: ["brainTier", "speed"],
+        speechwords: ["speechWords"],
+        speechmodel: ["speechModel"],
+        speechpause: ["speechPause"],
+        ask: ["reviewMode"],
+        permissions: ["slow", "pointerMode"],
+        start: ["show"],
+        privacy: ["shareVideo", "searchWeb", "shareControls"],
+        instructions: ["preferences"],
+        updates: ["automaticUpdates"],
+      }),
+    ),
+  );
+  assert.deepEqual([...homes.voice], ["voice", "autoListen", "speak"]);
+});
+
+const results = (root) =>
+  root.children.find((node) => node?.className === "homes").children;
+async function searching(page, more) {
+  const loaded = await withClaude(page, more);
+  const look = async (words) => {
+    const field = find(loaded.root, (n) => n.className === "find");
+    field.value = words;
+    field.oninput();
+    await tick();
+    return results(loaded.root);
+  };
+  return { ...loaded, look };
+}
+
+test("search finds every row on every page, by title and by description", async () => {
+  const { run, look } = await searching("main");
+  await look("x");
+  const shown = JSON.parse(
+    run(
+      'JSON.stringify(searched.flatMap(([, ...names]) => names).flatMap((name) => rowsOf(pages[name]()).map(({ about }) => [about.title, about.detail || ""])))',
+    ),
+  );
+  assert.ok(shown.length > 45, String(shown.length));
+  for (const [title, detail] of shown)
+    for (const words of [title, detail].filter(Boolean)) {
+      const found = (await look(words)).map((node) => node.about?.title);
+      assert.ok(found.includes(title), title + " by “" + words + "”");
+    }
+  // Each page that has rows of its own is searched.
+  const skipped = run(
+    "Object.keys(pages).filter((name) => !searched.flat().includes(name)).join()",
+  );
+  assert.equal(
+    skipped,
+    "main,servers,skills,notes,note,skill,models,claude,speechwords,shortcut,talk,instructions,data,datalist",
+  );
+});
+
+test("a result shows its value and place, opens its page on that row, and changes nothing", async () => {
+  const { run, look, calls, document, root } = await searching("main");
+  const [video, say] = await look("VIDEO");
+  assert.equal(
+    text(video).replace(/\s+/g, " ").trim(),
+    "Let Claude watch video Privacy and data Off",
+  );
+  assert.equal(
+    text(say).replace(/\s+/g, " ").trim(),
+    "What you can say Shortcuts and skills. “Record 10”: Seconds of video",
+  );
+  video.onclick();
+  assert.equal(run("page"), "privacy");
+  assert.match(text(document.activeElement), /Let Claude watch video/);
+  // Back to what was found, then Enter opens the first one.
+  run("settingsBack()");
+  assert.equal(results(root).length, 2);
+  // A straight apostrophe finds a curved one, and all words must match.
+  assert.equal((await look("claude's characters"))[0].about, undefined);
+  assert.ok((await look("game's characters"))[0].about);
+  await look("slower mouse");
+  find(root, (n) => n.className === "find").onkeydown({
+    key: "Enter",
+    preventDefault() {},
+  });
+  assert.equal(run("page"), "permissions");
+  assert.match(text(document.activeElement), /Slower mouse/);
+  assert.ok(!calls.some(([name]) => name === "set"));
+});
+
+test("nothing found says so, and Escape clears the search before it closes", async () => {
+  const { look, run, root, calls, events } = await searching("main");
+  const [none] = await look("wallpaper");
+  assert.equal(
+    none.children[0],
+    "No setting called “wallpaper”. Clear the search to see all six groups.",
+  );
+  calls.length = 0;
+  const escape = () =>
+    events.get("keydown")({ key: "Escape", preventDefault() {} });
+  escape();
+  assert.equal(lines(root).length, 6);
+  assert.deepEqual(calls, []);
+  assert.equal(run("page"), "main");
+  escape();
+  assert.deepEqual(calls, [["close"]]);
+});
+
+test("the keys page names the keys that stop everything, as they are now", async () => {
+  const { root, emit, saved } = await withClaude("keys");
+  await tick();
+  const all = () => text(root).replace(/\s+/g, " ");
+  assert.match(
+    all(),
+    /Stop everything From any app\. Esc stops a task Ctrl \+ Alt \+ Shift \+ S/,
+  );
+  assert.match(all(), /Tool servers Programs that give Aether more tools None/);
+  emit("prefs", { ...saved, stopShortcutKeys: [] });
+  assert.match(all(), /Stop everything .* Not set/);
+});
+
+test("Privacy and data tells what can leave from what stays", async () => {
+  const { root, emit, saved } = await withClaude("privacy");
+  await tick();
+  const all = () => text(root).replace(/\s+/g, " ");
+  assert.match(
+    all(),
+    /Can go to Claude Your request, and screen pictures when it needs to look\..*My notes.*Stays on this PC.*Stored data.*174 entries/,
+  );
+  emit("prefs", { ...saved, gets: ["notes", "instructions"] });
+  assert.match(
+    all(),
+    /Your request, in words\. Claude can’t see your screen yet\. Also: instructions\./,
+  );
+  // Notes go only to Claude, so with another AI they stay.
+  emit("prefs", { ...saved, provider: "chatgpt" });
+  assert.match(all(), /Can go to ChatGPT.*Stays on this PC.*My notes/);
+});
+
+test("search finds only what its page offers now, and the notes switch by its name", async () => {
+  const titles = async (words, more) => {
+    const { look } = await searching("main", more);
+    return (await look(words)).map((node) => node.about?.title);
+  };
+  assert.ok((await titles("speech model")).includes("Speech model"));
+  assert.ok((await titles("longer")).length);
+  // Voice off, or an AI that hears you itself: those pages don't apply.
+  for (const more of [{ voice: false }, { provider: "chatgpt", hears: "ai" }]) {
+    assert.deepEqual(await titles("longer", more), [undefined]);
+    assert.ok(!(await titles("speech model", more)).includes("Speech model"));
+    assert.deepEqual(await titles("wait after", more), [undefined]);
+  }
+  assert.deepEqual(await titles("use my notes"), ["My notes"]);
+});
+
+test("Privacy and data asks Claude Code when nobody has yet", async () => {
+  for (const name of ["more", "privacy"]) {
+    const { calls } = await withClaude(name, { claude: "", gets: null });
+    assert.equal(
+      calls.filter(([call]) => call === "intelligence").length,
+      1,
+      name,
+    );
+  }
+  const { calls } = await withClaude("privacy");
+  assert.ok(!calls.some(([call]) => call === "intelligence"));
+});
+
+test("Ask before says when Aether asks, whatever access is off", async () => {
+  const { root, emit, saved } = await withClaude("permissions");
+  const ask = (more) => {
+    emit("prefs", { ...saved, permissions: { mic: "settings" }, ...more });
+    const row = root.children.find((node) => node["data-page"] === "ask");
+    const detail = find(row, (node) => node.tag === "small");
+    return [text(detail), detail.className === "warn"];
+  };
+  assert.deepEqual(ask({ reviewMode: "never" }), [
+    "Never asks before acting",
+    true,
+  ]);
+  assert.deepEqual(ask({ reviewMode: "matters" }), [
+    "Asks before moving, sending, buying, deleting",
+    false,
+  ]);
+});
+
+test("Privacy and data says when nothing goes out, and names no AI before one is chosen", async () => {
+  const { root, emit, saved } = await withClaude("privacy");
+  const all = () => text(root).replace(/\s+/g, " ");
+  emit("prefs", { ...saved, configured: false, provider: "chatgpt" });
+  assert.match(
+    all(),
+    /Can go to your AI Nothing goes out until you choose an AI/,
+  );
+  assert.doesNotMatch(all(), /ChatGPT|Your request/);
+  emit("prefs", { ...saved, claude: "notSignedIn" });
+  assert.match(
+    all(),
+    /Can go to Claude Nothing goes to Claude until it’s connected/,
+  );
+  assert.doesNotMatch(all(), /Your request/);
+});
+
+test("the Shortcut row is amber when no keys open Aether", async () => {
+  const { root, emit, saved } = await withClaude("keys");
+  const detail = (more) => {
+    emit("prefs", { ...saved, ...more });
+    const row = root.children.find((node) => node["data-page"] === "shortcut");
+    return find(row, (node) => node.tag === "small");
+  };
+  assert.equal(detail({}).className, undefined);
+  const none = detail({ shortcutKeys: [] });
+  assert.deepEqual(
+    [text(none), none.className],
+    ["No keys open Aether", "warn"],
+  );
+  assert.equal(
+    detail({ shortcutKeys: [], shortcutFixed: true }).className,
+    undefined,
+  );
+});
+
+test("the examples name keys this computer has, and really are quick commands", async () => {
+  const { LocalCommands } = require("../app/commands");
+  const { root, emit, saved } = await withClaude("commands");
+  for (const [platform, example, keys] of [
+    ["win32", "Press Ctrl + A", "ctrl+a"],
+    ["darwin", "Press Command + A", "primary+a"],
+  ]) {
+    emit("prefs", { ...saved, platform });
+    assert.ok(text(root).includes("“" + example + "”"), platform);
+    assert.equal(new LocalCommands().match(example).text, keys);
+  }
 });

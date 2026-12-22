@@ -2,13 +2,14 @@
 
 # Every screen
 
-246 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+269 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
 - [Permissions](#permissions) (5)
 - [Practice](#practice) (5)
 - [The bar](#the-bar) (12)
+- [The refresh](#the-refresh) (23)
 - [The Windows pill](#the-windows-pill) (74)
 - [Asking first](#asking-first) (39)
 - [On screen marks](#on-screen-marks) (4)
@@ -304,17 +305,157 @@
 
 <img src="screens/bar-missed.jpg" width="500" alt="Didn’t catch that" />
 
+## The refresh
+
+### The orb at rest
+
+`orb-rest` · Windows · Only the glass bead in a clear shell, 36 across. A click, Ctrl + Space or push-to-talk opens it; pointing at it only lights the rim. The dashed square is its 42 click area, and the large copy is a close-up.
+
+<img src="screens/orb-rest.jpg" width="500" alt="The orb at rest" />
+
+### The orb on a bright desktop
+
+`orb-rest-bright` · Windows · The same orb over a white window. The dark hairline draws the shape here, as the white rim does on a dark desktop.
+
+<img src="screens/orb-rest-bright.jpg" width="500" alt="The orb on a bright desktop" />
+
+### Hide Aether
+
+`orb-hide` · Windows · The orb can always go. Escape closes the bar to the orb, a second Escape straight after hides it, and the tray menu has the same choice. Ctrl + Space, the talk key or anything live brings it back.
+
+<img src="screens/orb-hide.jpg" width="500" alt="Hide Aether" />
+
+### Opening
+
+`orb-opening` · Windows · Part of the way there. The glass widens from the middle and the bead leads the left end. Keys typed now already land in the field. The microphone arrives last, at full white. The dashed line is the open bar.
+
+<img src="screens/orb-opening.jpg" width="500" alt="Opening" />
+
+### Open and ready
+
+`orb-open` · Windows · The bar, ready to type: the rim turns violet and the cursor waits. It goes back to the orb after Escape, Ctrl + Space or a click elsewhere with the field empty, and the keyboard goes back to the app before it.
+
+<img src="screens/orb-open.jpg" width="500" alt="Open and ready" />
+
+### A quick command, step by step
+
+`orb-working` · Windows · The whole plan is known before it starts, so the step has its number: one arc per step, violet is done, white is now. Aether doesn’t need to look, so the bar stays, with Stop where the microphone was.
+
+<img src="screens/orb-working.jpg" width="500" alt="A quick command, step by step" />
+
+### A quick command on a bright desktop
+
+`orb-working-bright` · Windows · The same over a white window.
+
+<img src="screens/orb-working-bright.jpg" width="500" alt="A quick command on a bright desktop" />
+
+### Claude is working
+
+`orb-parked` · Windows · What most of a Claude task looks like. The bar steps out of Claude’s pictures and this strip stands in. Clicks go through it, so the key that stops Aether stands where the button would. Claude plans as it goes: the step is counted, the end isn’t made up, and the arc turns.
+
+<img src="screens/orb-parked.jpg" width="500" alt="Claude is working" />
+
+### Claude is working, on a bright desktop
+
+`orb-parked-bright` · Windows · The same over a white window.
+
+<img src="screens/orb-parked-bright.jpg" width="500" alt="Claude is working, on a bright desktop" />
+
+### One Claude task, moment by moment
+
+`orb-rounds` · Windows · Each line takes the place of the one above. Claude looks, acts, then looks again, so there is never a total. While it looks there is no number.
+
+<img src="screens/orb-rounds.jpg" width="500" alt="One Claude task, moment by moment" />
+
+### When Esc is taken
+
+`orb-keys` · Windows · Another app holds Esc, so the strip widens and names the keys that do work. With no stop key registered it names none.
+
+<img src="screens/orb-keys.jpg" width="500" alt="When Esc is taken" />
+
+### The answer
+
+`orb-answer` · Windows · The last line says what it was based on and who got it.
+
+<img src="screens/orb-answer.jpg" width="500" alt="The answer" />
+
+### Asking first
+
+`orb-ask` · Windows · The review window as the app draws it: one card in the bar’s place, with its own Stop, the words, a picture of the button and the keys. Only the edge is new. It never takes the keyboard, so no button has a focus ring.
+
+<img src="screens/orb-ask.jpg" width="500" alt="Asking first" />
+
+### Asking first, on a bright desktop
+
+`orb-ask-bright` · Windows · Questions are solid, so nothing behind can be read through them.
+
+<img src="screens/orb-ask-bright.jpg" width="500" alt="Asking first, on a bright desktop" />
+
+### Solid surface
+
+`orb-solid` · Windows · Windows transparency effects off, or high contrast: no band, rim or light. One plain outline.
+
+<img src="screens/orb-solid.jpg" width="500" alt="Solid surface" />
+
+### Reduced motion
+
+`orb-still` · Windows · Windows animations off: the orb becomes the bar at once, nothing crosses the glass and the arc stands still.
+
+<img src="screens/orb-still.jpg" width="500" alt="Reduced motion" />
+
+### Settings, six places
+
+`set-home` · Windows · Every group says its state in one line, so most visits end here. The last line is built from the real switches: it names what can go to Claude.
+
+<img src="screens/set-home.jpg" width="500" alt="Settings, six places" />
+
+### Settings on a bright desktop
+
+`set-home-bright` · Windows · The same window over a white one, with Windows’ blur behind it.
+
+<img src="screens/set-home-bright.jpg" width="500" alt="Settings on a bright desktop" />
+
+### Settings behind another window
+
+`set-home-behind` · Windows · Windows stops the blur when Settings isn’t in front, and before Windows 11 22H2 there is none. The tint, the lit edge and the lines stay.
+
+<img src="screens/set-home-behind.jpg" width="500" alt="Settings behind another window" />
+
+### Settings, searching
+
+`set-search` · Windows · Results are the settings themselves, with their value and where they live. Enter or a click opens the page with that row in focus.
+
+<img src="screens/set-search.jpg" width="500" alt="Settings, searching" />
+
+### Settings, nothing found
+
+`set-none` · Windows · Says so, and offers the way back.
+
+<img src="screens/set-none.jpg" width="500" alt="Settings, nothing found" />
+
+### Privacy and data
+
+`set-privacy` · Windows · First what can go to Claude, then what stays here. Video and button names are off until switched on. Web search is on from the start, because the owner chose it.
+
+<img src="screens/set-privacy.jpg" width="500" alt="Privacy and data" />
+
+### Shortcuts and skills
+
+`set-keys` · Windows · The keys that stop everything are written here, as they are registered now. They are a line to read, not a button.
+
+<img src="screens/set-keys.jpg" width="500" alt="Shortcuts and skills" />
+
 ## The Windows pill
 
 ### Idle
 
-`pill-idle` · Windows · A 240 by 42 capsule holds the mark, “Ask Aether” and the microphone.
+`pill-idle` · Windows · The open bar, 320 by 42: the mark, “Ask Aether”, Settings and the microphone.
 
 <img src="screens/pill-idle.jpg" width="500" alt="Idle" />
 
 ### Typing
 
-`pill-typing` · Windows · Widens to 320. Send replaces the microphone and Settings appears.
+`pill-typing` · Windows · Send replaces the microphone.
 
 <img src="screens/pill-typing.jpg" width="500" alt="Typing" />
 
@@ -386,7 +527,7 @@
 
 ### Watching is off
 
-`pill-video-off` · Windows · The switch is off, so nothing was looked at. Says where to turn it on. Open Settings opens More.
+`pill-video-off` · Windows · The switch is off, so nothing was looked at. Says where to turn it on. Open Settings opens Privacy and data at that row.
 
 <img src="screens/pill-video-off.jpg" width="500" alt="Watching is off" />
 
@@ -458,7 +599,7 @@
 
 ### Working, with the pill out of the way
 
-`pill-working` · Windows · While Aether clicks or looks at the screen the pill steps aside. A glass strip stays in its place with a slow light, the state and the stop keys. Clicks go through it, and it is left out of every picture Aether takes.
+`pill-working` · Windows · While Aether clicks or looks at the screen the pill steps aside. A glass strip stays in its place with the step and the key that stops it. Clicks go through it, and it is left out of every picture Aether takes.
 
 <img src="screens/pill-working.jpg" width="500" alt="Working, with the pill out of the way" />
 
@@ -470,13 +611,13 @@
 
 ### Working, paused
 
-`pill-working-paused` · Windows · The task is held. The strip says Paused and the keys that stop it. Carry on is in the pill, never here.
+`pill-working-paused` · Windows · The task is held. The strip says Paused and the key that stops it. Carry on is in the pill, never here.
 
 <img src="screens/pill-working-paused.jpg" width="500" alt="Working, paused" />
 
 ### Working with reduced motion
 
-`pill-working-still` · Windows · Windows animations off: no light crosses the glass and the circle steps slowly.
+`pill-working-still` · Windows · Windows animations off: no light crosses the glass and the arc stands still.
 
 <img src="screens/pill-working-still.jpg" width="500" alt="Working with reduced motion" />
 
@@ -772,25 +913,25 @@
 
 ### Open an address you didn’t name
 
-`ask-address` · Shows all of it, and the site it leads to. Needs a click or a key.
+`ask-address` · Windows · Shows all of it, and the site it leads to. Needs a click or a key.
 
 <img src="screens/ask-address.jpg" width="500" alt="Open an address you didn’t name" />
 
 ### An address Aether can’t read
 
-`ask-address-unread` · Something was pasted or changed in the address bar.
+`ask-address-unread` · Windows · Something was pasted or changed in the address bar.
 
 <img src="screens/ask-address-unread.jpg" width="500" alt="An address Aether can’t read" />
 
 ### Send, when an address could open too
 
-`ask-address-send` · Paying, sending and deleting keep their own question. The address comes below it.
+`ask-address-send` · Windows · Paying, sending and deleting keep their own question. The address comes below it.
 
 <img src="screens/ask-address-send.jpg" width="500" alt="Send, when an address could open too" />
 
 ### Run something from File Explorer
 
-`ask-address-run` · Its address bar and the Run box start programs. So do a browser’s developer tools.
+`ask-address-run` · Windows · Its address bar and the Run box start programs. So do a browser’s developer tools.
 
 <img src="screens/ask-address-run.jpg" width="500" alt="Run something from File Explorer" />
 
@@ -1026,11 +1167,11 @@
 
 <img src="screens/settings-ai.jpg" width="500" alt="Your AI" />
 
-### Your AI with Claude
+### AI with Claude
 
 `settings-ai-claude` · Windows · Effort: Quick, Normal or Smart. Only with Claude. The model follows it, so there is no list.
 
-<img src="screens/settings-ai-claude.jpg" width="500" alt="Your AI with Claude" />
+<img src="screens/settings-ai-claude.jpg" width="500" alt="AI with Claude" />
 
 ### Your AI with a Google key
 
@@ -1140,23 +1281,23 @@
 
 <img src="screens/settings-more.jpg" width="500" alt="More" />
 
-### More: let Claude watch video
+### Privacy and data: the video row
 
-`settings-more-video` · Windows · Off until the person turns it on, and off again when they switch AI. Shown only when the AI is Claude, below the other sharing switch.
+`settings-more-video` · Windows · Where the old name “more” leads: Privacy and data, with this row in focus. Off until the person turns it on, and off again when they switch AI. Shown only when the AI is Claude.
 
-<img src="screens/settings-more-video.jpg" width="500" alt="More: let Claude watch video" />
+<img src="screens/settings-more-video.jpg" width="500" alt="Privacy and data: the video row" />
 
-### More: Claude can watch video
+### Privacy and data: Claude can watch video
 
 `settings-more-video-on` · Windows · On, nothing goes by itself. Each watch still needs its own typed “watch”.
 
-<img src="screens/settings-more-video-on.jpg" width="500" alt="More: Claude can watch video" />
+<img src="screens/settings-more-video-on.jpg" width="500" alt="Privacy and data: Claude can watch video" />
 
-### More: Claude doesn’t search the web
+### Privacy and data: no web search
 
 `settings-more-search-off` · Windows · On from the start, because the owner chose it. Turned off, Claude answers from what it knows. Shown only when the AI is Claude.
 
-<img src="screens/settings-more-search-off.jpg" width="500" alt="More: Claude doesn’t search the web" />
+<img src="screens/settings-more-search-off.jpg" width="500" alt="Privacy and data: no web search" />
 
 ### What you can say
 

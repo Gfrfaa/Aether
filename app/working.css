@@ -1,6 +1,6 @@
 /*
  * The working indicator (app/working.js, PRODUCT.md WORK-1 to WORK-8).
- * design/prototype.html draws it as `.pill.wk`; see pill-working.
+ * design/prototype.html draws it as `.pill.wk`; see orb-parked.
  * The window ignores the mouse: nothing here is a control.
  */
 html,
@@ -18,41 +18,43 @@ body {
 #working {
   align-items: center;
   border-radius: var(--radius-capsule);
-  box-sizing: border-box;
   display: flex;
   gap: var(--space-2);
   height: 100%;
-  padding: 0 var(--space-4) 0 7px;
+  padding-right: var(--space-3);
 }
-#working[hidden] {
-  display: none;
-}
-#working > img {
-  border-radius: var(--radius-capsule);
-  flex: none;
-  height: 28px;
-  width: 28px;
-}
-.lines {
-  display: flex;
+#title {
   flex: 1;
-  flex-direction: column;
-  line-height: 1.2;
+  font-size: var(--size-label);
+  letter-spacing: -0.01em;
   min-width: 0;
-}
-.lines > span {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-#title {
-  font-size: var(--size-label);
+#step {
+  color: var(--color-text-2);
+  flex: none;
+  font-size: var(--size-caption);
   font-variant-numeric: tabular-nums;
 }
-#stop {
-  color: var(--color-text-2);
-  font-size: var(--size-caption);
-}
-#stop:empty {
+#step:empty {
   display: none;
+}
+/* Nobody can click the strip, so the key that stops it stands where Stop does. */
+#stop {
+  align-items: center;
+  display: flex;
+  flex: none;
+  font-size: var(--size-caption);
+  gap: 6px;
+  padding-left: var(--space-1);
+}
+#stop kbd {
+  background: var(--color-fill);
+  border-radius: var(--radius-small);
+  box-shadow: inset 0 0 0 1px var(--color-outline);
+  font: inherit;
+  font-weight: 600;
+  padding: 2px 7px 3px;
 }

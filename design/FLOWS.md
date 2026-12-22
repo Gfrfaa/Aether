@@ -178,7 +178,13 @@ Open [the Windows pill](prototype.html#pill-idle) or pick any state in the catal
 
 | Start | Interaction and outcome | Screen |
 | --- | --- | --- |
-| Ready | Hover or focus to reveal Settings. Type to replace the microphone with Send. | `pill-idle`, `pill-typing` |
+| Rest | Only the orb. A click, Ctrl + Space, the tray or push-to-talk opens it; pointing at it only lights the rim. Any live state (listening, working, waiting, recording, paused, an error, an unread answer, words in the field) keeps the bar open. With none of them, Escape, Ctrl + Space or a click elsewhere brings the orb back and the keyboard returns to the app before it. The orb only takes clicks; the bead of the open bar is the drag handle, and the orb rests where the bar was left. After Aether starts at login the orb shows and doesn’t take the keyboard. | `orb-rest`, `orb-rest-bright`, `orb-opening`, `orb-open` |
+| Hide the orb | A second Escape within a second, or Hide Aether in the tray menu. It also stays away in gaming mode and while Windows reports a full-screen app. Ctrl + Space, push-to-talk, the tray or any live state brings Aether back. | `orb-hide` |
+| Work step by step | A quick command, a playbook or saved steps: the whole plan is known, so the step has its number, one arc per step and Stop. Never “1 of 1”. A Claude task: the bar leaves Claude’s pictures and the strip stands in. It says the step in fixed words and how many steps were done, never a total, and names the key that stops it: Esc, or the registered stop keys when Esc is taken, or none. | `orb-working`, `orb-working-bright`, `orb-parked`, `orb-parked-bright`, `orb-rounds`, `orb-keys` |
+| Answer and ask in the new glass | The answer stays until dismissed and says what it was based on. The question keeps its words, buttons, keys and timing. On “no”, silence or failure: `pill-refusal`, `pill-timeout`, `pill-failure`. | `orb-answer`, `orb-ask`, `orb-ask-bright` |
+| Glass steps back | A solid surface with one outline when Windows asks for less transparency or more contrast. No motion with animations off. | `orb-solid`, `orb-still` |
+| Find a setting | Six groups, or type in the search field: results are settings with their value and place. Nothing found says so and how to go back. Behind another window the blur stops and the tint stays. | `set-home`, `set-home-bright`, `set-home-behind`, `set-search`, `set-none`, `set-privacy`, `set-keys` |
+| Ready | Type to replace the microphone with Send. Settings is always there. | `pill-idle`, `pill-typing` |
 | Listen | Select the microphone to see sample levels. Type to return to the editor. Stop ends the animation. | `pill-listening` |
 | Submit | Send or Enter shows work, then a sample budget reply. Stop cancels the transition. | `pill-thinking`, `pill-reply` |
 | Act | Show the current action and known progress. Carry on resumes the example. Stop returns to idle. | `pill-executing`, `pill-paused` |
@@ -199,7 +205,7 @@ Open [the Windows pill](prototype.html#pill-idle) or pick any state in the catal
 | Review | The pill waits while a separate sample question opens on the safe choice. Decline, Escape or Stop keeps the draft. Silence cancels after 24 seconds. Review again opens a new question. | `pill-waiting`, `pill-refusal`, `pill-timeout` |
 | Recover | Type instead keeps the field. A changed window stops the task until an explicit retry. | `pill-error`, `pill-failure` |
 | Finish | A brief result clears after two seconds. A reply stays until dismissed. | `pill-completed` |
-| Settings | Open the gear or tray and try a sample switch. Close to return to the draft. | `pill-settings` |
+| Settings | Open the Settings button or tray and try a sample switch. Close to return to the draft. | `pill-settings` |
 | Check the glass | Move over the pill to see the light follow. Press a control to see it grow and ring. Watch the pill change width. Compare a busy picture. | `pill-pointer`, `pill-press`, `pill-morph`, `pill-over-busy` |
 | See the parts | Switch, slider, segmented control, buttons and menu in glass. | `pill-glass` |
 | Check contrast | Compare on bright and dark desktops, then switch off transparency. | `pill-over-light`, `pill-over-dark`, `pill-opaque` |
@@ -270,19 +276,19 @@ stateDiagram-v2
 
 ### Working, with the bar out of the way
 
-Screens: `pill-working`, `pill-working-waiting`, `pill-working-paused`, `pill-working-still`.
+Screens: `orb-parked`, `orb-rounds`, `orb-keys`, `pill-working`, `pill-working-waiting`, `pill-working-paused`, `pill-working-still`.
 
 ```mermaid
 stateDiagram-v2
   [*] --> Hidden
   Hidden --> Showing: a task runs and the bar steps aside (a picture, a click under it)
   Showing --> Hidden: the bar comes back (a question, you open it)
-  Showing --> Showing: Working, Waiting for you or Paused, step n of m
+  Showing --> Showing: the step and its number, Waiting for you or Paused
   Showing --> [*]: the task ends, Stop, emergency stop, quit (destroyed)
   Hidden --> [*]: the task ends (destroyed)
 ```
 
-1. You ask for something. While Aether looks at the screen or clicks where the pill hangs, the pill steps aside and the strip appears in its place: `Working · Step 2 of 4` over `Ctrl + Alt + Shift + S stops`.
+1. You ask for something. While Aether looks at the screen or clicks where the pill hangs, the pill steps aside and the strip appears in its place: `Opening Chrome`, `Step 3`, `Esc stops`. The number has a total (`2 of 4`) only when the whole plan was known before it started. When another app holds Esc it names the registered stop keys instead, and with none registered it names none.
 2. A question opens in its own window and the pill comes back; the strip goes. If the pill is away while it waits, the strip says `Waiting for you` and stays still.
 3. **No / failure.** Stop, the emergency keys, a failure or quitting ends the task and the strip with it. A click where the strip is lands on the app under it. A window that can't be made shows nothing and the task carries on. With animations off, `pill-working-still`.
 
@@ -303,7 +309,7 @@ Marks disappear when the window under them moves, when the next request starts o
 | --- | --- | --- |
 | Mac menu bar | Click | `menu-mac` |
 | Mac Dock | Right-click. Drawn by macOS | `menu-dock` |
-| Windows tray | Right-click. A click opens the bar | `menu-tray` |
+| Windows tray | Right-click. A click opens the bar. **Hide Aether** stands above Quit | `menu-tray`, `orb-hide` |
 | Windows taskbar | Right-click | `menu-taskbar` |
 
 The menu shows only what works now. While Aether is busy, **Stop** is first: `menu-working`. If something is off, the fix is first: `menu-mic-off`.
@@ -312,6 +318,12 @@ The menu shows only what works now. While Aether is busy, **Stop** is first: `me
 
 ```mermaid
 flowchart LR
+  set-home --> set-search --> set-none
+  set-home --> set-privacy --> settings-data
+  set-privacy --> settings-notes
+  set-home --> settings-ai-claude
+  set-home --> set-keys --> settings-skills
+  set-keys --> settings-shortcut
   settings --> settings-ai --> settings-switch
   settings --> settings-voice --> settings-voice-words
   settings-voice --> settings-voice-model
@@ -345,22 +357,36 @@ flowchart LR
   bar-typing --> bar-note-saved
 ```
 
-Settings opens inside the bar, one page at a time. The × on every page closes it, and so does a click anywhere else. Changes apply at once, so there’s no Save, except for instructions.
+On Windows, Settings has its own window. Its first page has six groups, each with its state in one line, and a search field: AI, Voice, Permissions, Start and updates, Shortcuts and skills, Privacy and data. The pages below that aren’t redrawn yet show what a page holds, in the earlier look. **More** is gone: its rows moved to the group they belong to, and the old name opens Privacy and data at the video row.
+
+| Group | Holds |
+| --- | --- |
+| AI | Your AI and Switch, Claude Code, model, speed, effort, live conversation, Instructions |
+| Voice | On or off, listen when opened, speech on this PC, how it hears you, spoken replies |
+| Permissions | Ask before, Access, Slower mouse, and on Linux Pause when I move the mouse |
+| Start and updates | Show Aether in, Open at login, Updates, Set up, Set up again |
+| Shortcuts and skills | Shortcut, Push to talk, the keys that stop everything, What you can say, Skills, Tool servers |
+| Privacy and data | Can go to Claude: Let Claude watch video, Let Claude search the web, Share button names, My notes. Stays on this PC: Stored data |
+
+Settings in the bar has the same groups and pages. It opens one page at a time. The × on every page closes it, and so does a click anywhere else. Changes apply at once, so there’s no Save, except for instructions.
 
 | Page | Contains | Screen |
 | --- | --- | --- |
-| Settings | Eight rows, each with its current value. The Windows Settings window adds Stored data | `settings`, `win-settings` |
-| Your AI | The account, the model, speed on ChatGPT plans, effort with Claude, live conversation where it exists | `settings-ai`, `settings-ai-claude`, `settings-ai-google` |
+| Settings | Six groups and a search field, see above. The pictures `settings` and `win-settings` show the earlier page | `set-home`, `settings`, `win-settings` |
+| AI | The account, the model, speed on ChatGPT plans, effort with Claude, live conversation where it exists | `settings-ai`, `settings-ai-claude`, `settings-ai-google` |
 | Switch AI | The same four ways as setup. The old one stays until the new one works | `settings-switch` |
 | Voice | On or off, listen when opened. With ChatGPT, whether speech becomes text on this computer. With any other AI, one line says who hears you. When speech becomes text here: Word hints (add and remove, up to 50), Speech model (only a checked one can be chosen), Pause before sending (0.5 to 0.9 seconds) and Read it back before sending | `settings-voice`, `settings-voice-chatgpt`, `settings-voice-google`, `settings-voice-words`, `settings-voice-words-empty`, `settings-voice-words-error`, `settings-voice-words-full`, `settings-voice-model`, `settings-voice-pause` |
 | Ask before | Only when it matters, every click and keystroke, never | `settings-ask`, `settings-ask-never` |
 | Access | Each permission, and one test for all of them | `settings-access` |
+| Shortcuts and skills | The keys, a line that names the keys that stop everything, What you can say, Skills and Tool servers | `set-keys` |
 | Shortcut | The keys. Press new ones to change them | `settings-shortcut`, `settings-shortcut-record`, `settings-shortcut-taken` |
-| More | Phrases, instructions, slower mouse, updates, setup. On Linux, also mouse sensitivity. When the AI is Claude, also **Let Claude watch video**: off until the person turns it on, and off again when they switch AI. Turning it on sends nothing by itself: each watch needs its own typed “watch”. And **Let Claude search the web**: on from the start | `settings-more`, `settings-more-video`, `settings-more-video-on`, `settings-more-search-off` |
+| More | Gone. The picture shows the earlier page; its rows are in the groups above | `settings-more` |
+| Privacy and data | What can go to Claude, then what stays here. When the AI is Claude: **Let Claude watch video**, off until the person turns it on, and off again when they switch AI. Turning it on sends nothing by itself: each watch needs its own typed “watch”. **Let Claude search the web**, on from the start. **Share button names**, off. Then My notes and Stored data | `set-privacy`, `settings-more-video`, `settings-more-video-on`, `settings-more-search-off` |
 | What you can say | Commands that skip the AI | `settings-commands` |
 | Instructions | Text sent with every request | `settings-instructions` |
 | Updates | Version and last check | `settings-updates` |
-| Set up | Windows Settings window only. Every setup item, each marked **Done**, missing, optional or **Not available yet**: Claude Code, ChatGPT sign-in (OpenAI’s own page), microphone, speech to text, the local eyes model, the backup brain, the runner, Ollama, Windows text reading and speech voices, word hints and what the laptop still needs. Links open fixed pages only | `settings-setup` |
+| Set up | Windows Settings window only. Every setup item, each marked **Done**, missing, optional or **Not available yet**: Claude Code, ChatGPT sign-in (OpenAI’s own page), microphone, speech to text, the local eyes model, the spare AI, what runs AI on this PC, Ollama, Windows text reading and speech voices, and word hints. Links open fixed pages only | `settings-setup` |
+| Tool servers | Windows Settings window only, on a page of its own under Shortcuts and skills. Each server: on or off, and **Remove**. The pictures show it on the earlier Set up page | `settings-setup-servers`, `settings-setup-servers-error` |
 | Stored data | Windows Settings window only. Each collection Aether keeps with its count, **Export everything** and **Delete everything**. With nothing kept, every count says so | `settings-data`, `settings-data-empty` |
 | One collection | Its newest 100 entries in Aether’s own words, **Delete** on each row, **Export** and **Delete all**. Device changes have no **Delete** per row: they go all together | `settings-data-list`, `settings-data-journal` |
 | Skills | Windows Settings window only. Each skill the person added, with its version, on or off and how many tools, and **Add a skill…**, which opens Windows’s folder picker. With none, one line says what a skill is | `settings-skills`, `settings-skills-empty` |

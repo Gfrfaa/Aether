@@ -75,8 +75,8 @@ The old kit gave 4 pass, 2 fail, 5 skipped, but its scoring was partly wrong (fi
 - **Smoke test.** `npm run smoke` fails on this laptop at window size and scroll checks (`scripts/smoke.js` lines 319, 498 and 792), the same on the commit before these changes. It passes on Windows CI. The cause is not found.
 
 - **The owner's check, 2026-12-22.** Claude sees pictures: 1.8 s for a short answer with the standard tier, 1.5 s with the fast one, 2.2 s for words instead of a picture, all 8 of 8 right. So words read by OCR and the fast tier for pictures were dropped (D25). A 3x3 sheet of video moments was read 5 of 5 right in 3.8 s.
-- **Watching video (D25).** `watch 5s <question>` is built, typed only, answer only. Its switch in Settings, More is off until the owner turns it on. Not tried on a real screen yet (LAPTOP row 110). Sound and video files are not built.
-- **Effort modes (D29).** Quick, Normal (default) and Smart in Settings, Your AI, or `effort smart`. Not tried with real Claude (LAPTOP row 113).
+- **Watching video (D25).** `watch 5s <question>` is built, typed only, answer only. Its switch in Settings, Privacy and data is off until the owner turns it on. Not tried on a real screen yet (LAPTOP row 110). Sound and video files are not built.
+- **Effort modes (D29).** Quick, Normal (default) and Smart in Settings, AI, or `effort smart`. Not tried with real Claude (LAPTOP row 113).
 - **Web search (D30).** Claude may search the web once to answer; `look up …` asks for it. On by default because the owner chose it. Tried with fakes only (LAPTOP row 114). With a skill or a tool server's list in the request, Claude can't ask for a search itself; one word of a skill's name (“speed”, “code”, “Roblox”) is enough. Whether to loosen that is the owner's choice (D30).
 
 **Planned next:** faster navigation, without a visible stop for a picture between steps.

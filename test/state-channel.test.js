@@ -203,32 +203,57 @@ test("the bar gets the current state each time its page loads", async (t) => {
   assert.match(source, /bar\.webContents\.on\("did-finish-load", barLoaded\)/);
 });
 
-test("a known plan's length reaches the bar as progress", async (t) => {
+test("Claude's steps are counted without a total, a quick command has one", async (t) => {
   const main = loadMain(t, {
     platform: "linux",
     driver: desk(),
     approve: async () => true,
     client: fakeClient((client) =>
       client.act([
-        { action: "type", text: "one" },
-        { action: "type", text: "two" },
+        { action: "open", text: "chrome" },
+        { action: "open", text: "notes" },
       ]),
     ),
   });
   main.inside.setConfig({ reviewMode: "all" });
-  main.command("Fill in two fields");
+  main.inside.setVerify(async () => ({ verdict: "verified", observed: true }));
+  main.command("Get two apps ready");
   await untilEnded(main);
   await settle();
   const progress = on(main.sent, "state")
     .map(([value]) => value.progress)
     .filter(Boolean);
   assert.ok(progress.length > 0, "no progress was sent");
-  for (const p of progress) assert.equal(p.of, 2);
-  assert.deepEqual(progress[0], { step: 1, of: 2 });
+  // The model may still ask for more, so nobody knows how many there will be.
+  assert.deepEqual(progress[0], { step: 1, of: null });
+  assert.ok(progress.every((p) => p.of === null));
+  // The second number shows while the second step is worked on, not after it.
+  assert.equal(progress.at(-1).step, 2);
   // Every state the main process sent passes the preload's check.
   const { got, deliver } = received();
   for (const [value] of on(main.sent, "state")) deliver(value);
   assert.equal(got.length, on(main.sent, "state").length);
   // Once the request has ended, no plan length is left over.
   assert.equal(on(main.sent, "state").at(-1)[0].progress, null);
+  // The person's own two steps are the whole plan. One step is never "1 of 1".
+  const first = { action: "open", text: "chrome" };
+  for (const [steps, expected] of [
+    [
+      [first, first],
+      [1, 2],
+    ],
+    [[first], []],
+  ]) {
+    main.sent.length = 0;
+    await main.inside.runBatch(steps, true, undefined, {
+      own: true,
+      task: main.tasks.create({ objective: "own" }),
+    });
+    await settle();
+    const own = on(main.sent, "state")
+      .map(([value]) => value.progress)
+      .filter(Boolean);
+    assert.deepEqual([...new Set(own.map((p) => p.step))], expected);
+    assert.ok(own.every((p) => p.of === 2));
+  }
 });

@@ -372,6 +372,12 @@ function opening(emergency, { visible, waylandOnly = false, target } = {}) {
   };
   const scope = {
     bar,
+    // No orb: the bar is open whenever it is on screen.
+    orb: null,
+    barOpen: () => bar.visible,
+    // Nothing is paused.
+    pauseShown: () => false,
+    endPause() {},
     visibility: { parked: false },
     setup: null,
     waylandOnly,
@@ -404,6 +410,7 @@ function opening(emergency, { visible, waylandOnly = false, target } = {}) {
     take("function stopStatus()"),
     take("function stopChanged()"),
     take("function tellStop()"),
+    take("function seeFront("),
     take("async function show("),
     "return { stopChanged, show };",
     "}",

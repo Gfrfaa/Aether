@@ -56,6 +56,9 @@ function loadMain(
       claude.logins++;
       return { ok: true, code: 0 };
     }
+    picturesOn() {
+      return false;
+    }
     cancelLogin() {
       claude.cancelLogins++;
     }

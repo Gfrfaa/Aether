@@ -267,3 +267,65 @@ test("its preload only listens, on one channel", () => {
   assert.equal(source.match(/ipc\.on\(/g).length, 1);
   assert.match(source, /"working:state"/);
 });
+
+test("the strip names the step in Aether's words, and an app only from its own list", async (t) => {
+  const { fakeClient, untilEnded } = require("./fixtures/main-harness");
+  const main = loadMain(t, {
+    platform: "linux",
+    driver: fakeDesk(),
+    client: fakeClient(async (client) => {
+      client.status("Looking…");
+      await new Promise(setImmediate);
+      client.status("I will tell Sam about the budget");
+      await new Promise(setImmediate);
+      await client.act([{ action: "open", text: "chrome" }]);
+    }),
+  });
+  main.inside.setVerify(async () => ({ verdict: "verified", observed: true }));
+  const said = [];
+  main.inside.setWorking({
+    update: (_state, active, words) => active && said.push(words),
+    look: (read) => read(),
+    close() {},
+  });
+  main.command("Get Chrome ready");
+  await untilEnded(main);
+  assert.ok(said.includes("Looking at your screen"));
+  assert.ok(said.includes("Opening Chrome"));
+  assert.ok(!said.join().includes("Sam"));
+  const source = readFileSync(require.resolve("../app/main"), "utf8");
+  const at = source.indexOf("const stripStep");
+  const { programs, folders } = require("../app/commands");
+  const stripStep = compileFunction(
+    source.slice(at, source.indexOf(";\n", at) + 2) + "return stripStep;",
+    ["programs", "folders", "tr", "doing"],
+  )(
+    programs,
+    folders,
+    (text) => text,
+    (step) => step.action + " " + step.text,
+  );
+  assert.equal(stripStep({ action: "open", text: "chrome" }), "open chrome");
+  assert.equal(
+    stripStep({ action: "open", text: "Sam’s private app" }),
+    "Opening an app",
+  );
+});
+
+test("the strip names Esc only while Esc is registered", () => {
+  const main = readFileSync(require.resolve("../app/main"), "utf8");
+  const at = main.indexOf("keys: () => {");
+  const keys = compileFunction(
+    "return { " + main.slice(at, main.indexOf("\n        },", at) + 11) + " }",
+    ["globalShortcut", "stopStatus", "spell"],
+  );
+  const named = (escape, shortcut) =>
+    keys(
+      { isRegistered: (key) => key === "Escape" && escape },
+      () => ({ shortcut }),
+      (value) => value,
+    ).keys();
+  assert.equal(named(true, "Ctrl + X"), "Esc");
+  assert.equal(named(false, "Ctrl + X"), "Ctrl + X");
+  assert.equal(named(false, null), null);
+});

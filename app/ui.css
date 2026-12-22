@@ -5,7 +5,10 @@
     -apple-system, BlinkMacSystemFont, "SF Pro Display",
     "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
   --mono: ui-monospace, "SF Mono", Consolas, monospace;
-  --surface: linear-gradient(var(--color-glass-top), var(--color-glass-bottom));
+  --surface: linear-gradient(
+    var(--color-glass-body-top),
+    var(--color-glass-body-bottom)
+  );
 }
 @media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
   :root {
@@ -298,8 +301,8 @@ button.ln:disabled {
 .seg button[aria-checked="true"] {
   background: color-mix(in srgb, var(--color-text) 30%, transparent);
   box-shadow:
-    inset 0 0 0 1px var(--color-glass-rim-soft),
-    inset 1px 1.5px 1px -1px var(--color-glass-rim),
+    inset 0 0 0 1px var(--color-glass-lit-soft),
+    inset 1px 1.5px 1px -1px var(--color-glass-lit),
     inset -1px -1.5px 1px -1px var(--color-glass-chroma-b);
   color: var(--color-text);
   font-weight: 600;
@@ -545,5 +548,35 @@ button.ln:disabled {
   /* A still spinner would look broken. Let it step slowly instead. */
   .st.go {
     animation: turn 2.4s steps(8) infinite !important;
+  }
+}
+/* High contrast takes backgrounds and inner shadows away, and with them which
+   switch is on and which choice is picked. Draw both in the person's colors. */
+@media (forced-colors: active) {
+  .btn,
+  .rnd,
+  .find,
+  .area,
+  .field,
+  .sw,
+  .seg {
+    border: 1px solid ButtonText;
+  }
+  .md > i {
+    border: 1.5px solid ButtonText;
+  }
+  .th {
+    background: ButtonText;
+    forced-color-adjust: none;
+  }
+  .sw .th {
+    top: 1px;
+  }
+  [aria-checked="true"] .sw,
+  .md[aria-checked="true"] > i,
+  .seg button[aria-checked="true"] {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
   }
 }

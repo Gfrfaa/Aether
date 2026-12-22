@@ -145,6 +145,7 @@ function approve(
   return new Promise((resolve) => {
     const { workArea } = display || screen.getPrimaryDisplay();
     const { x, y, height } = workArea;
+    const room = height - 24;
     // Drop down from the bar, so the question looks like part of it.
     const center = anchor?.center ?? x + workArea.width / 2;
     const top = anchor?.top ?? y + 7;
@@ -195,7 +196,7 @@ function approve(
     const painted = (event, size) => {
       if (!trusted(event) || ready || pending !== panel) return;
       const tall = Math.min(
-        height - 24,
+        room,
         Math.max(120, Number.isFinite(size) ? Math.ceil(size) : 200),
       );
       panel.setBounds({
@@ -268,6 +269,7 @@ function approve(
           ...words,
           picture,
           marker,
+          room,
           platform: process.platform,
           waiting: tr("Waiting for you"),
           stop: tr("Stop"),

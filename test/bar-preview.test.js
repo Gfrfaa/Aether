@@ -10,6 +10,9 @@ const speak = require("../app/speak");
 function loadBar(options = {}) {
   const elements = new Map();
   const sent = [];
+  // What the page said keeps the bar open (ORB-3), and the sizes it asked for.
+  const held = [];
+  const sizes = [];
   const processors = [];
   let emit, present, say;
   function element(id, children = []) {
@@ -126,13 +129,18 @@ function loadBar(options = {}) {
       },
     }),
     draw: (name) => element(name),
+    ring: (step, of) => element("ring " + step + "/" + of),
     h,
     row: (title, detail, controls) => h(".ln", null, title, detail, controls),
     btn: (kind, label, onclick) => h("button." + kind, { onclick }, label),
     two: (...buttons) => h(".two", null, ...buttons),
     reason: (error) => error.message,
     sky: {
-      send: (name, ...args) => name !== "resize" && sent.push([name, ...args]),
+      send: (name, ...args) => {
+        if (name === "resize") sizes.push(args);
+        else if (name === "held") held.push(args);
+        else sent.push([name, ...args]);
+      },
       invoke:
         options.invoke ||
         (async (name) =>
@@ -163,6 +171,8 @@ function loadBar(options = {}) {
   return {
     get,
     sent,
+    held,
+    sizes,
     processors,
     focused: () => sandbox.document.activeElement,
     text: (id) => text(get(id)),
@@ -275,7 +285,7 @@ test("a watch that is off says how to turn it on, and Open Settings opens More",
     kind: "notice",
     notice: {
       title: "Watching is off",
-      text: "To use this, turn on Let Claude watch video in Settings, More.",
+      text: "To use this, turn on Let Claude watch video in Settings, Privacy and data.",
       strong: "Let Claude watch video",
       note: "Nothing was sent. Your request is still in the field.",
       left: { label: "Not now", act: "dismiss" },
@@ -285,7 +295,7 @@ test("a watch that is off says how to turn it on, and Open Settings opens More",
   await ui("draft", "watch 5s what changed?");
   assert.equal(
     text("sheet"),
-    "Watching is offTo use this, turn on Let Claude watch video in Settings, More." +
+    "Watching is offTo use this, turn on Let Claude watch video in Settings, Privacy and data." +
       "Nothing was sent. Your request is still in the field.Not nowOpen Settings",
   );
   const [, words, note] = get("sheet").children;
@@ -373,7 +383,7 @@ test("how a request ended is shown whole, in any script", async () => {
   for (const [text, width, pill] of [
     ["Done", 34, 260],
     ["You stopped it. Nothing was sent.", 205, 320],
-    ["중지했습니다. 아무것도 보내지 않았습니다.", 266, 343],
+    ["중지했습니다. 아무것도 보내지 않았습니다.", 266, 352],
     ["A".repeat(90), 700, 400],
   ]) {
     const { get, ui } = loadBar({
@@ -698,7 +708,7 @@ test("Windows pill shows a new request immediately and cancels the old success t
     snapshot("executing", { text: "Opening", progress: { step: 2, of: 4 } }),
   );
   assert.equal(get("bar").dataset.state, "executing");
-  assert.equal(get("progress").textContent, "Step 2 of 4");
+  assert.equal(get("progress").textContent, "2 of 4");
   assert.equal(get("stop").hidden, false);
   assert.equal(get("words").textContent, "Opening");
   await ui("reset");
@@ -779,11 +789,12 @@ test("Windows sheet room follows the current work area, including the bar row", 
   const { get, screen } = loadBar({ windows: true });
   screen.availHeight = 600;
   screen.onchange();
-  assert.equal(get("sheet").style.maxHeight, "534px");
-  assert.equal(get("settings").style.maxHeight, "534px");
+  // The bar, the 8 under it and the card's own band of 4 on both sides.
+  assert.equal(get("sheet").style.maxHeight, "518px");
+  assert.equal(get("settings").style.maxHeight, "518px");
   get("bar").classList.toggle("paged", true);
   screen.onchange();
-  assert.equal(get("settings").style.maxHeight, "576px");
+  assert.equal(get("settings").style.maxHeight, "568px");
 });
 
 test("Windows typing after a partial transcript stops voice and keeps only the typed draft", async () => {
@@ -1329,8 +1340,8 @@ test("A task row says which role is working, before its reason, and sends nothin
     ],
   });
   const sheet = text("sheet");
-  assert.match(sheet, /Doer at work · Looking/);
-  assert.match(sheet, /Planner at work/);
+  assert.match(sheet, /Working on it · Looking/);
+  assert.match(sheet, /Making a plan/);
   assert.doesNotMatch(sheet, /approver/);
   assert.deepEqual(sent, []);
 });
@@ -1396,4 +1407,168 @@ test("The Device sheet says when it shows, sends only real clicks, and says when
   // Closed, an update doesn't open it again.
   await ui("device", { ...view, open: false });
   assert.equal(sheet.hidden, true);
+});
+
+test("the bar says what keeps it open, and what of that is live", async () => {
+  const { get, ui, held } = loadBar({ windows: true });
+  const last = () => [...held.at(-1)];
+  assert.deepEqual(last(), [false, false]);
+  await ui("draft", "half a thought");
+  assert.deepEqual(last(), [true, false], "typed words hold it");
+  await ui("draft", "");
+  await ui("end", { kind: "note", text: "Stopped. Press Esc again to hide." });
+  assert.deepEqual(last(), [true, false], "a note holds it while it shows");
+  await ui("end", { kind: "reply", text: "An answer." });
+  assert.deepEqual(last(), [true, true], "an answer until it is closed");
+  get("sheet").firstChild.children.at(-1).onclick();
+  assert.deepEqual(last(), [false, false]);
+  await ui("busy", true);
+  assert.deepEqual(last(), [true, true]);
+  await ui("busy", false);
+  await ui("auto", { task: true, endsAt: Date.now() + 60000 });
+  assert.deepEqual(last(), [true, true], "autonomous mode is always seen");
+  await ui("auto", null);
+  assert.deepEqual(last(), [false, false]);
+  // Elsewhere than on Windows there is no orb, and nothing is said.
+  const mac = loadBar();
+  await mac.ui("busy", true);
+  assert.deepEqual(mac.held, []);
+});
+
+test("at rest the page is one small round window, and a click only opens the bar", async () => {
+  const { get, ui, sent, sizes } = loadBar({ windows: true });
+  assert.equal(get("orb").hidden, true);
+  await ui("rest", true);
+  assert.equal(get("orb").hidden, false);
+  assert.equal(get("bar").classList.contains("orb"), true);
+  await new Promise((resolve) => setTimeout(resolve, 260));
+  assert.deepEqual([...sizes.at(-1)], [42, 42, 42]);
+  get("orb").onclick();
+  assert.deepEqual(sent, [["open"]]);
+  // Only the main process turns it back into the bar.
+  assert.equal(get("orb").hidden, false);
+  await ui("rest", false);
+  assert.equal(get("orb").hidden, true);
+  await new Promise((resolve) => setTimeout(resolve, 260));
+  assert.deepEqual([...sizes.at(-1)], [320, 42, 320]);
+});
+
+test("a pause goes when main says so, and not with anything else on screen", async () => {
+  const { get, ui, held } = loadBar({ windows: true });
+  await ui("end", { kind: "paused", text: "Paused. You took over." });
+  assert.equal(get("carry").hidden, false);
+  assert.deepEqual([...held.at(-1)], [true, true]);
+  await ui("unpause");
+  assert.equal(get("carry").hidden, true);
+  assert.deepEqual([...held.at(-1)], [false, false]);
+  await ui("draft", "half a thought");
+  await ui("busy", true);
+  await ui("unpause");
+  assert.equal(get("prompt").value, "half a thought");
+  assert.equal(get("stop").hidden, false, "work goes on");
+});
+
+test("a short message shows whole in the bar, a long one in the card", async () => {
+  const { get, ui, sizes, text, setPrefs } = loadBar({ windows: true });
+  const settled = async () => {
+    await new Promise((resolve) => setTimeout(resolve, 240));
+    return sizes.at(-1).at(-1);
+  };
+  // 7 px a letter here. The mark, the microphone and the space take 97.
+  for (const note of [
+    "Didn’t catch that. Try again?",
+    "Stopped. Press Esc again to hide.",
+    "Finish or stop the current task first.",
+  ]) {
+    await ui("end", { kind: "note", text: note });
+    assert.equal(get("prompt").placeholder, note);
+    assert.equal(get("gear").hidden, true, "Settings makes room");
+    assert.equal(get("sheet").hidden, true);
+    const wide = await settled();
+    assert.ok(wide >= note.length * 7 + 97, note + " " + wide);
+    assert.ok(wide <= 400 && wide >= 320);
+  }
+  const long =
+    "Effort is Quick. Type “effort quick”, “effort normal” or “effort smart” to change it.";
+  await ui("end", { kind: "note", text: long });
+  assert.equal(get("sheet").hidden, false);
+  assert.ok(text("sheet").includes(long));
+  assert.equal(get("gear").hidden, false);
+  // Words in the field hide the message, so nothing makes room for it.
+  const typed = loadBar({ windows: true });
+  await typed.ui("draft", "open notepad");
+  await typed.ui("end", { kind: "note", text: "Nothing changed." });
+  assert.equal(typed.get("gear").hidden, false);
+  setPrefs({ platform: "win32" });
+});
+
+test("a problem has a close button that does what Esc does, and says where the words are", async () => {
+  const problem = {
+    title: "Your server isn’t answering",
+    text: "Check that it’s on.",
+    left: { label: "Use another AI", act: "settings" },
+    right: { label: "Try again", act: "retry" },
+  };
+  const { get, ui, sent, text } = loadBar({ windows: true });
+  const kept = () =>
+    get("sheet").children.find((node) =>
+      /still in the field/.test(node.children),
+    );
+  await ui("end", { kind: "notice", notice: problem });
+  assert.equal(kept().hidden, true, "the field is empty");
+  await ui("draft", "where did I go over?");
+  assert.equal(kept().hidden, false);
+  get("prompt").value = "";
+  get("prompt").oninput();
+  assert.equal(kept().hidden, true);
+  sent.length = 0;
+  const close = get("sheet").children[0].children.at(-1);
+  assert.equal(close["aria-label"], "Close");
+  close.onclick();
+  assert.equal(get("sheet").hidden, true);
+  assert.deepEqual(sent, [["next", "dismiss"]]);
+  // A message that says it itself doesn't say it twice.
+  await ui("end", { kind: "notice", notice: { ...problem, note: "Kept." } });
+  await ui("draft", "watch 5s");
+  assert.doesNotMatch(text("sheet"), /still in the field/);
+});
+
+test("code in an answer keeps its lines and spaces, and loses its marks", async () => {
+  const { get, ui } = loadBar();
+  const show = async (text) => {
+    await ui("end", { kind: "reply", text });
+    return get("sheet").children[0].children;
+  };
+  const [words, code, after] = await show(
+    "Set `CanCollide`:\n```lua\nif open then\n    door.CanCollide = **false**\n\nend\n```\nThen wait.",
+  );
+  assert.deepEqual(
+    words.children.map((part) => part.localName || part),
+    ["Set ", "code", ":"],
+  );
+  assert.equal(words.children[1].children[0], "CanCollide");
+  assert.equal(code.localName, "pre");
+  assert.deepEqual(
+    [...code.children],
+    ["if open then\n    door.CanCollide = **false**\n\nend"],
+  );
+  assert.equal(code.dir, "ltr");
+  assert.equal(after.children[0], "Then wait.");
+  // Still being written: the block is open.
+  const [, open] = await show("Try:\n  ```\n  <b>x</b>");
+  assert.deepEqual([...open.children], ["  <b>x</b>"]);
+});
+
+test("Space goes into a field of its own, such as the Settings search", async () => {
+  const { bar } = talkBar();
+  let prevented = 0;
+  const field = (own) => ({
+    closest: (selector) => (own && /input/.test(selector) ? {} : null),
+  });
+  const press = (target) =>
+    bar.key({ key: " ", target, preventDefault: () => prevented++ });
+  await press(field(true));
+  assert.equal(prevented, 0);
+  await press(field(false));
+  assert.equal(prevented, 1);
 });

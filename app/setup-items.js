@@ -53,8 +53,7 @@ function build({ claude, microphone, device } = {}) {
           }
         : {
             state: "missing",
-            detail:
-              "Found, but not signed in yet. Open it in Settings, Your AI",
+            detail: "Found, but not signed in yet. Open it in Settings, AI",
             action: "page",
           }),
   });
@@ -72,7 +71,7 @@ function build({ claude, microphone, device } = {}) {
       : {
           state: "optional",
           detail:
-            "Sonnet for Quick, Opus for Normal and Smart. To be checked on the laptop",
+            "Sonnet for Quick, Opus for Normal and Smart. Not tried on this PC yet",
         }),
   });
   add({
@@ -180,19 +179,18 @@ function build({ claude, microphone, device } = {}) {
   add({
     id: "backup",
     group: "local",
-    title: "Backup brain, Qwen 35B-A3B",
+    title: "Spare AI on this PC",
     state: "optional",
     detail:
-      "Large. Listed only: Aether never starts it unless both clouds are away and you choose local only",
+      "A large download for when Claude and ChatGPT can’t be reached. Aether only lists it and never starts it",
     link: "backupBrain",
   });
   add({
     id: "runner",
     group: "local",
-    title: "Local runner",
+    title: "What runs AI on this PC",
     state: "done",
-    detail:
-      "llama-server comes with Aether. Magnitude isn’t checked and isn’t used",
+    detail: "Comes with Aether",
   });
   add({
     id: "ollama",
@@ -225,14 +223,6 @@ function build({ claude, microphone, device } = {}) {
     state: "optional",
     detail: "Names and words Aether should know",
     action: "page",
-  });
-  add({
-    id: "laptop",
-    group: "laptop",
-    title: "Laptop checks",
-    state: "optional",
-    detail:
-      "Plug in and set best performance. Point the eyes model at a Settings screenshot: the right spot in under half a second is good",
   });
   return rows;
 }

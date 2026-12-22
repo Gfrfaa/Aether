@@ -18,7 +18,11 @@
 //             of done, reply, paused, missed, notice, note
 //   error     the result on screen is a problem, not information
 //   text      the status text the bar shows (passed through, never built)
-//   total     how many steps the current plan has, when known
+//   total     how many steps the whole plan has, when it was known before the
+//             first one ran
+//   counted   the steps are counted, but how many there will be isn't known
+//   step      which step is being worked on, when the caller knows it before
+//             the task has recorded it
 //   speaking  Aether is speaking (Phase 3; never true before then)
 //   watch     the person is showing Aether how they do something (Phase
 //             8A, app/record/session.js): "choosing" (waiting for the
@@ -116,12 +120,18 @@ function words(value) {
   return typeof value === "string" ? value : "";
 }
 
-// Step n of m, when the plan's length is known.
-function progress(task, total) {
-  if (!task || !Number.isInteger(total) || total < 1) return null;
+// Step n of m when the plan's length is known, never 1 of 1. Step n with no
+// total (`of` null) when the steps are only counted.
+function progress(task, { total, counted, step }) {
+  if (!task) return null;
+  const known = Number.isInteger(total) && total > 1;
+  if (!known && counted !== true) return null;
   const done = Array.isArray(task.steps) ? task.steps.length : 0;
-  const step = Math.min(total, done + (task.step ? 1 : 0));
-  return step >= 1 ? { step, of: total } : null;
+  const now = Number.isInteger(step) ? step : done + (task.step ? 1 : 0);
+  if (now < 1) return null;
+  return known
+    ? { step: Math.min(total, now), of: total }
+    : { step: now, of: null };
 }
 
 function state(facts = {}) {
@@ -174,7 +184,7 @@ function present(facts = {}) {
     ...(name === "error" ? { title: words(notice?.title) } : {}),
     progress:
       name === "executing" || name === "awaitingApproval"
-        ? progress(facts.task, facts.total)
+        ? progress(facts.task, facts)
         : null,
     canStop: stoppable.has(name) || facts.voice === true || facts.busy === true,
     recovery:
@@ -208,8 +218,13 @@ const messages = Object.freeze({
   prefs: null,
   open: null,
   focus: null,
+  // The orb or the open bar (app/orb.js): the shape of the window, not what
+  // Aether is doing.
+  rest: null,
   // Opening the bar again ends a pause.
   opened: Object.freeze(["idle", "listening"]),
+  // So does closing it, or Stop. The task can still be carried on.
+  unpause: Object.freeze(["idle", "listening"]),
   draft: null,
   listen: Object.freeze(["listening"]),
   "review:true": Object.freeze(["awaitingApproval"]),

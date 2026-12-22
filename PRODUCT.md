@@ -291,7 +291,7 @@ The order matters. Voice comes before the AI, because hearing it work is the mom
 | **SETUP-3** | Closing the window keeps what’s done. Opening Aether again returns to the same step.                                       |
 | **SETUP-4** | While you try your voice, nothing reaches an AI, and nothing you say is acted on outside the setup window.                 |
 | **SETUP-5** | Practice uses the real bar and the real questions, so what people learn is true later. Each task can be skipped.           |
-| **SETUP-6** | Someone who updates keeps their AI, keys and settings. They can open setup again under **Settings → More → Set up again**. |
+| **SETUP-6** | Someone who updates keeps their AI, keys and settings. They can open setup again under **Settings → Start and updates → Set up again**. |
 
 ### Screens
 
@@ -332,7 +332,7 @@ The order matters. Voice comes before the AI, because hearing it work is the mom
 
 ## Your AI
 
-Aether doesn’t have an AI of its own. You choose one, and you can change it whenever you like. There are four ways in from setup, and each one ends with a model already picked. Aether adds a fifth, [Claude](#claude-through-claude-code), in **Settings → Your AI → Switch**.
+Aether doesn’t have an AI of its own. You choose one, and you can change it whenever you like. There are four ways in from setup, and each one ends with a model already picked. Aether adds a fifth, [Claude](#claude-through-claude-code), in **Settings → AI → Switch**.
 
 | Way in                                 | What it means                                                                                                     | What it costs                                                                 |
 | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
@@ -363,7 +363,7 @@ Aether doesn’t have an AI of its own. You choose one, and you can change it wh
 
 Aether reaches Claude through the official Claude Code program on your own computer, signed in with your own Claude subscription. Claude Code does the signing in. Aether never sees, stores or sends a password, token or key for Claude, and it never asks for one. Aether is a personal build for one person. If it is ever given to other people, this way in has to be replaced by one where each person brings their own key.
 
-**Choosing it.** In **Settings → Your AI → Switch**, choose **Claude**. Aether asks Claude Code whether it’s signed in. Claude becomes your AI only once the answer is “ready”. Until then your current AI stays, and the Claude page shows what’s missing: **Install Claude Code**, which opens the official page, **Connect Claude**, which starts Claude Code’s own sign-in in your browser, with **Cancel** while it waits, or **Check again**. **Disconnect** only makes Aether stop using Claude. Claude Code stays signed in.
+**Choosing it.** In **Settings → AI → Switch**, choose **Claude**. Aether asks Claude Code whether it’s signed in. Claude becomes your AI only once the answer is “ready”. Until then your current AI stays, and the Claude page shows what’s missing: **Install Claude Code**, which opens the official page, **Connect Claude**, which starts Claude Code’s own sign-in in your browser, with **Cancel** while it waits, or **Check again**. **Disconnect** only makes Aether stop using Claude. Claude Code stays signed in.
 
 **Only the subscription.** If Claude Code is signed in another way, such as with an API key, Aether says so and doesn’t use it. It never falls back to API billing.
 
@@ -400,7 +400,7 @@ Aether reaches Claude through the official Claude Code program on your own compu
 
 **A warm spare (D18).** When you open the pill, press push-to-talk or start speaking, Aether may start one Claude Code process ahead of time, so it is ready when your request is. It has been sent nothing. When your whole request is ready, it gets that one request, answers it and ends; the next request gets a new process. If it isn’t used, it ends after 5 minutes (**warmMinutes**, 0 to 30; 0 means no spare). A follow-up request ends the old request’s process but keeps a waiting spare for itself. Stop, taking over, the emergency stop, quitting, Gaming mode and **Use fewer resources** end it at once, and a full-screen game in front means none is started. While a task runs, the next round’s process may also start while the hands work. If a spare ever breaks before it answers, Aether stops using spares until it restarts, and sends nothing again by itself.
 
-**Effort modes (D29).** You pick how much thought Claude gives, in **Settings → Your AI → Effort**, shown only with Claude: **Quick** (Sonnet, low effort), **Normal** (Opus, medium effort, the default) or **Smart** (Opus, high effort). Smart uses more of your Claude plan and can take longer; so does Normal, compared with Quick. You can also type or say `effort quick`, `effort normal` or `effort smart`; `effort` alone tells you the present one. A new mode counts from the next request, and changing it ends one that is still running. The mode serves every Claude request: the usual one, the planner, a `watch` and the waiting process. After a task’s plan needed a different approach twice, the rest of that task uses Smart. The names come from the Claude Code documentation; the Setup page says **To be checked on the laptop** until the owner’s probe has seen each one answer.
+**Effort modes (D29).** You pick how much thought Claude gives, in **Settings → AI → Effort**, shown only with Claude: **Quick** (Sonnet, low effort), **Normal** (Opus, medium effort, the default) or **Smart** (Opus, high effort). Smart uses more of your Claude plan and can take longer; so does Normal, compared with Quick. You can also type or say `effort quick`, `effort normal` or `effort smart`; `effort` alone tells you the present one. A new mode counts from the next request, and changing it ends one that is still running. The mode serves every Claude request: the usual one, the planner, a `watch` and the waiting process. After a task’s plan needed a different approach twice, the rest of that task uses Smart. The names come from the Claude Code documentation; the Setup page says **To be checked on the laptop** until the owner’s probe has seen each one answer.
 
 **Answers (D29).** Claude is told to answer a question fully in a few short sentences or a short list, to name concrete options and recommend one when you ask for a pick, and to say plainly when it doesn’t know. Words that go with steps stay brief.
 
@@ -501,7 +501,7 @@ Aether can only see and click if your computer allows it. Each system does this 
 | **PERM-3** | It notices by itself when you’ve turned something on. You don’t have to come back and press a button.                                                      |
 | **PERM-4** | Dragging always has another way: the **+** button in the same list.                                                                                        |
 | **PERM-5** | On a Mac, Aether can remove its own old entry from the list if that entry is broken. Only after you press the button, and it can never give itself access. |
-| **PERM-6** | **Settings → Access → Test everything** checks it all at once. The picture it takes stays on your computer.                                                |
+| **PERM-6** | **Settings → Permissions → Access → Test everything** checks it all at once. The picture it takes stays on your computer.                                                |
 
 ### Screens
 
@@ -530,7 +530,7 @@ Aether can only see and click if your computer allows it. Each system does this 
 
 ## The bar
 
-The bar is Aether, most of the time. It’s a small strip near the top of the screen, 240 by 42, in the color of the night sky. It gets bigger only when it has something to show, and it shrinks back.
+At rest, Aether is the **orb**: a glass bead in a clear round shell, 36 across, near the top of the screen. Click it and it opens into the bar, a small strip of 320 by 42. The bar gets bigger only when it has something to show, and goes back to the orb when it’s done ([the orb](#the-orb), [D31](DECISIONS.md)).
 
 Press <kbd>Ctrl</kbd> + <kbd>Space</kbd> (<kbd>⌃</kbd> <kbd>Space</kbd> on a Mac) and it opens and starts listening. Talk, or just type and it stops listening. Drag it where you like.
 
@@ -542,7 +542,8 @@ Aether checks the Windows Shell notification state before the bar takes focus. I
 
 | The bar is | When                                          | Until                                                                          |
 | ---------- | --------------------------------------------- | ------------------------------------------------------------------------------ |
-| Idle       | It’s open with nothing to do                  | You speak, type or hide it                                                     |
+| At rest    | It’s closed with nothing to do                | You click the orb, press the shortcut, use the tray or push to talk            |
+| Idle       | It’s open with nothing to do                  | You speak, type or close it to the orb                                         |
 | Listening  | It opens, or you press the microphone         | You stop talking or start typing                                               |
 | Working    | It’s doing what you asked                     | It’s done, has a question or is stopped                                        |
 | Asking     | The next step could cost you something        | You answer, or 24 seconds pass                                                 |
@@ -562,11 +563,49 @@ Aether checks the Windows Shell notification state before the bar takes focus. I
 | **BAR-5** | The bar can’t approve anything. Questions have their own window.                                                                                                                                                       |
 | **BAR-6** | If something goes wrong, your request is kept, so you don’t have to say it again.                                                                                                                                      |
 | **BAR-7** | Everything in it works with the keyboard and has a name for screen readers.                                                                                                                                            |
-| **BAR-8** | The bar, the pointer and questions stay above other windows, also above a full-screen one and the taskbar.                                                                                                             |
+| **BAR-8** | The open bar, the pointer and questions stay above other windows, also above a full-screen one and the taskbar. The resting orb doesn’t: it stays away in gaming mode and while Windows reports a full-screen app ([ORB-5](#the-orb)). |
+
+### The orb
+
+The orb is what Aether looks like on Windows with nothing to do. On a Mac and on Linux the bar still hides instead. The bead that opens the bar is the bar’s own mark, so it stays where you left it.
+
+| Rule      | What must stay true |
+| --------- | ------------------- |
+| **ORB-1** | At rest only the orb shows. A click, Ctrl + Space, the tray or push to talk opens the bar. Pointing at it lights its rim and does nothing else. |
+| **ORB-2** | The resting orb never takes the keyboard. It takes clicks only in its small round area, 42 across at most; every other click goes to the app under it. A screen reader finds a button called “Ask Aether”, and Ctrl + Space or the tray do the same from the keyboard. |
+| **ORB-3** | Anything live keeps the bar open: listening, working, waiting, recording, speaking, a pause, a problem, an answer you haven’t closed or words in the field. With none of these, Escape, Ctrl + Space or a click elsewhere brings the orb back, and the keyboard goes back to the app that had it. With words in the field, Escape and Ctrl + Space give the keyboard back too, and the bar stays with your words. A pause ends on screen when you close the bar, press Stop or open Aether again; the task itself can still be carried on. Numbers on the screen hold the bar until they are gone. |
+| **ORB-4** | You drag the open bar by its bead. The orb rests where the bar was left, on any display and at any scale, and never outside the work area. It can’t be dragged itself. |
+| **ORB-5** | You can always send it away: a second Escape within a second, or **Hide Aether** in the tray menu. Holding Escape down is one press. It also stays away in gaming mode and while Windows reports a full-screen app. Ctrl + Space, push to talk, the tray or anything live brings Aether back. A borderless game may not say that it is full screen, so hide the orb there. |
+| **ORB-6** | It costs no processor time at rest: no timer and no animation. |
+| **ORB-7** | It is left out of pictures of the screen, as the bar and the [working indicator](#the-working-indicator) are. |
+| **ORB-8** | With Windows animations off it becomes the bar at once. With transparency off or high contrast it is solid with an outline. |
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="design/screens/orb-rest.jpg" width="280" alt="The orb at rest"><br>The orb at rest<br><code>orb-rest</code></td>
+<td align="center" width="33%"><img src="design/screens/orb-rest-bright.jpg" width="280" alt="The orb on a bright desktop"><br>The orb on a bright desktop<br><code>orb-rest-bright</code></td>
+<td align="center" width="33%"><img src="design/screens/orb-hide.jpg" width="280" alt="Hide Aether"><br>Hide Aether<br><code>orb-hide</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/orb-opening.jpg" width="280" alt="Opening"><br>Opening<br><code>orb-opening</code></td>
+<td align="center" width="33%"><img src="design/screens/orb-open.jpg" width="280" alt="Open and ready"><br>Open and ready<br><code>orb-open</code></td>
+<td align="center" width="33%"><img src="design/screens/orb-working.jpg" width="280" alt="A quick command, step by step"><br>A quick command, step by step<br><code>orb-working</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/orb-working-bright.jpg" width="280" alt="A quick command on a bright desktop"><br>A quick command on a bright desktop<br><code>orb-working-bright</code></td>
+<td align="center" width="33%"><img src="design/screens/orb-answer.jpg" width="280" alt="The answer"><br>The answer<br><code>orb-answer</code></td>
+<td align="center" width="33%"><img src="design/screens/orb-solid.jpg" width="280" alt="Solid surface"><br>Solid surface<br><code>orb-solid</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/orb-still.jpg" width="280" alt="Reduced motion"><br>Reduced motion<br><code>orb-still</code></td>
+</tr>
+</table>
+
+**Code and tests.** [orb.js](app/orb.js) holds whether the bar rests and when it changes; `main.js` wires it in `makeOrb()`, `barOpen()`, `closeBar()` and `show()`. [bar.js](app/bar.js) draws both shapes and says what keeps the bar open. `shape()` in [bar-bounds.js](app/bar-bounds.js) is the part of the window that takes clicks: Windows gives every other click to the app under it, beside the orb and beside the open bar. [native.js](app/native.js) asks Windows not to give the orb the keyboard, and hears from the Windows Shell when an app fills the screen, so nothing has to look at intervals. [test/orb.test.js](test/orb.test.js). Not tried on the real desktop yet ([LAPTOP](docs/overnight/LAPTOP.md) rows 115 and 116).
 
 ### The working indicator
 
-While Aether works, the bar steps out of the way so it is not in a picture of the screen and not under a click (BAR-4). So the bar never seems to vanish, a small glass strip stays where it hangs: a slow light and a turning circle, the state in Aether's own words (**Working**, **Waiting for you** or **Paused**), the step count when the plan has one, and the keys of the emergency stop, such as `Ctrl + Alt + Shift + S stops`. It is a sign, not a control: clicks go through it to the app under it, and it never takes the keyboard. With Windows animations off, nothing crosses the glass and the circle steps slowly. When the bar comes back (a question, the task ends) the strip goes.
+While Aether works, the bar steps out of the way so it is not in a picture of the screen and not under a click (BAR-4). So the bar never seems to vanish, a small glass strip stays where it hangs: the bead with a ring, the step in Aether's own words (such as **Looking at your screen** or **Opening Chrome**, or **Waiting for you** or **Paused**), its number and the key that stops it, such as `Esc stops`. A quick command has a plan that is known before it starts, so it says `2 of 4` and its ring has one arc per step. Claude plans as it goes, so a Claude task says `Step 3`, never a total, and a quarter arc turns. It is a sign, not a control: clicks go through it to the app under it, and it never takes the keyboard. With Windows animations off, nothing crosses the glass and the arc stands still. When the bar comes back (a question, the task ends) the strip goes.
 
 <table>
 <tr>
@@ -582,13 +621,24 @@ While Aether works, the bar steps out of the way so it is not in a picture of th
 | Rule       | What must stay true |
 | ---------- | ------------------- |
 | **WORK-1** | It shows only while a task is in progress (a request, input being sent or a question open) and the bar is not on screen. When the bar is visible, the bar shows the state itself. |
-| **WORK-2** | It says only fixed words: Working, Waiting for you or Paused, the step count when the plan has one, and the stop keys. Never text from the screen, the words being typed or anything a model wrote. With no emergency stop registered it names no keys rather than guess. |
+| **WORK-2** | It says only Aether's fixed words: the step it is on, or Waiting for you or Paused, with app names only from Aether's own list; then the step's number and the key that stops it. Never text from the screen, the words being typed or anything a model wrote. “n of m” shows only when the whole plan is known before it starts, and never “1 of 1”. A total is never made up. It names Esc while Esc is registered, otherwise the registered stop keys, otherwise none. |
 | **WORK-3** | It never takes the keyboard or focus: its window can't be focused, isn't in the taskbar or Alt + Tab and is shown without activating. |
 | **WORK-4** | Clicks go through it. Its window ignores the mouse, and the refusal of input inside Aether's own windows passes over it, as over the parked bar and the pointer; any other visible Aether window still refuses. A click is never moved or retried because of it. |
 | **WORK-5** | It is not in any picture Aether takes, or anyone else's: Windows leaves it out (content protection). Aether asks Windows at every picture, while the strip shows, because Windows says no for a window it has never shown. Only when Windows doesn't say yes, or the question fails, does the strip hide, wait 120 ms and come back after the picture. So it doesn't blink on Windows 11. A picture is never taken within 120 ms of the bar or the strip coming or going, because a shared screen can still hand out a frame from before. |
 | **WORK-6** | It hangs at the bar's place, on the bar's display, inside the work area, above full-screen apps and the taskbar. A bar whose display went away brings it to the main display. |
 | **WORK-7** | There is one at most. The task ending, Stop, the emergency stop and quitting destroy it; a window that can't be made leaves the task as it was. |
-| **WORK-8** | It has no Stop button, because nothing in it can be clicked. Stop stays on the bar, Esc and the emergency stop keys it names. |
+| **WORK-8** | It has no Stop button, because nothing in it can be clicked. The key that stops Aether stands where the button would, and works at that moment. Stop stays on the bar. |
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="design/screens/orb-parked.jpg" width="280" alt="Claude is working"><br>Claude is working<br><code>orb-parked</code></td>
+<td align="center" width="33%"><img src="design/screens/orb-parked-bright.jpg" width="280" alt="Claude is working, on a bright desktop"><br>Claude is working, on a bright desktop<br><code>orb-parked-bright</code></td>
+<td align="center" width="33%"><img src="design/screens/orb-rounds.jpg" width="280" alt="One Claude task, moment by moment"><br>One Claude task, moment by moment<br><code>orb-rounds</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/orb-keys.jpg" width="280" alt="When Esc is taken"><br>When Esc is taken<br><code>orb-keys</code></td>
+</tr>
+</table>
 
 **Code and tests.** [working.js](app/working.js) (the window, its place and its words), [working.html](app/working.html), [working-page.js](app/working-page.js), [working-preload.js](app/working-preload.js) (one channel, main to page), [working.css](app/working.css); `main.js` wires it in `stateChanged()`, `media()`, `overOwnWindow()`, `stop()`, `finish()` and `cleanup()`. [test/working.test.js](test/working.test.js), [test/working-wiring.test.js](test/working-wiring.test.js). Not measured on Windows yet ([LAPTOP](docs/overnight/LAPTOP.md) rows 104 to 106).
 
@@ -596,9 +646,9 @@ While Aether works, the bar steps out of the way so it is not in a picture of th
 
 [Try the Windows prototype](design/prototype.html#pill-idle) or [follow the example paths](design/FLOWS.md#aether-on-windows--prototype). The prototype uses sample levels and a fictional budget. No voice, desktop data or message leaves the page.
 
-**How it looks.** The pill, its sheets and the review and Settings windows are smoked liquid glass ([DESIGN.md](DESIGN.md#liquid-glass), decision D12). The light follows your pointer, controls grow and ring when pressed, the pill stretches a little as it changes width, and the wave in the glass follows your voice. Aether never looks at your desktop to draw this: it bends only its own content. With Windows animations off the glass is still, and with transparency off or high contrast it is a solid surface.
+**How it looks.** The orb, the pill, its sheets and the review and Settings windows are smoked liquid glass ([DESIGN.md](DESIGN.md#liquid-glass), decisions D12 and D31). Words sit on a nearly solid middle, a question’s is solid, and a clear band with a white rim and a dark line round it shows the shape on any desktop. Only the Settings window blurs what is behind it: Windows does that, on Windows 11 22H2 and later with dark colours, and stops when the window isn’t in front. The light follows your pointer, controls grow and ring when pressed, the pill stretches a little as it changes width, and the wave in the glass follows your voice. Aether never looks at your desktop to draw this: it bends only its own content. With Windows animations off the glass is still, and with transparency off or high contrast it is a solid surface.
 
-**How the glass is built (2026-12-20).** [glass.css](app/glass.css) holds the layers (tint, rim, edge, inner thickness, specular, thinking shimmer, error tint) and [glass.js](app/glass.js) the behaviour; [glass-boot.js](app/glass-boot.js) attaches both to the bar, the review window and Settings and only reads what those pages already show. One frame loop serves every spring; it runs only while a spring moves, and a hidden window snaps every spring to rest and freezes CSS animation. The wave (a canvas in [wave.js](app/wave.js)) redraws while listening and only on a change of level with reduced motion. Three honest limits: a transparent window is exactly the size of the pill, so there is no outer drop shadow (it would be cut off) and the squash on a change of width only compresses (it never grows past the window); a drag is done by Windows (`-webkit-app-region`), so the pill does not stretch while dragged; and the frost is the tint alone until acrylic on a capsule is measured on hardware. Switch thumbs and the level wave are lenses: they need `img-src data:` in the bar and Settings pages (the displacement map is a data image drawn by the page itself). The mark is the glass bead ([assets/icon.svg](assets/icon.svg); [scripts/mark.js](scripts/mark.js) draws the PNGs).
+**How the glass is built (2026-12-20).** [glass.css](app/glass.css) holds the layers (body, band, rim, hairline, edge, specular, thinking shimmer, error tint) and the bead with its ring and [glass.js](app/glass.js) the behaviour; [glass-boot.js](app/glass-boot.js) attaches both to the bar, the card under it, the review window and Settings and only reads what those pages already show. One frame loop serves every spring; it runs only while a spring moves, and a hidden window snaps every spring to rest and freezes CSS animation. The wave (a canvas in [wave.js](app/wave.js)) redraws while listening and only on a change of level with reduced motion. Three honest limits: a transparent window ends where the glass does, so there is no outer drop shadow (it would be cut off) and the squash on a change of width only compresses (it never grows past the window); a drag is done by Windows (`-webkit-app-region`), so the pill does not stretch while dragged; and nothing behind the bar is blurred, because Windows can’t do that for a capsule. Switch thumbs and the level wave are lenses: they need `img-src data:` in the bar and Settings pages (the displacement map is a data image drawn by the page itself). The mark is the glass bead ([assets/icon.svg](assets/icon.svg); [scripts/mark.js](scripts/mark.js) draws the PNGs).
 
 In the Windows app, type to switch from listening to a written request. The wave in the glass follows microphone volume. Microphone and screen indicators show when their streams are open. Stop remains available while Aether works or waits for a decision. Only the separate review window accepts approval. You can close a streaming reply without stopping the request.
 
@@ -606,7 +656,7 @@ The examples below also show planned features. A step count such as “2 of 3”
 
 The pill draws from one state the main process works out ([ui-state.js](app/ui-state.js)) and sends on its own `state` channel. The bar can only receive it: its preload drops any value of the wrong shape, and nothing the bar sends can set a state or approve anything ([BAR-5](#rules-4)). When the bar’s page loads or reloads, it gets the current state at once.
 
-**Settings has its own window on Windows.** The pill’s gear, the tray’s **Settings** and the jump list’s Settings open it on its first page. Opening it again brings the same window forward, never a second one. It has the same pages and makes the same changes as Settings in the bar, which other systems and a window that can’t be made still use. It can’t listen, start or stop a request, look at the screen or answer a question. Opening it ends listening first, as Settings in the bar does, so the first sound can’t give the keyboard to another app while you type a key. Otherwise opening or closing it leaves the bar and a request as they were, and if the window can’t be made, Settings opens in the bar. While it has the keyboard, Aether sends no input, as when you click the bar ([taking over](#stopping-and-taking-over)). Closing it gives the keyboard back to the bar if the bar was open, with what you typed still there. If you were choosing new shortcut keys, the old shortcut works again. If its display goes away, it moves to the middle of the main one. Quitting Aether closes it. [settings-host.js](app/settings-host.js) owns the window and [settings-preload.js](app/settings-preload.js) lists what its page can do. The [window](app/settings.html) and bar use the same [controls](app/settings.js).
+**Settings has its own window on Windows.** The pill’s Settings button, the tray’s **Settings** and the jump list’s Settings open it on its first page. Opening it again brings the same window forward, never a second one. Its first page has six groups and a search field ([Settings](#settings)). It makes the same changes as Settings in the bar, which other systems and a window that can’t be made still use. It can’t listen, start or stop a request, look at the screen or answer a question. Opening it ends listening first, as Settings in the bar does, so the first sound can’t give the keyboard to another app while you type a key. Otherwise opening or closing it leaves the bar and a request as they were, and if the window can’t be made, Settings opens in the bar. While it has the keyboard, Aether sends no input, as when you click the bar ([taking over](#stopping-and-taking-over)). Closing it gives the keyboard back to the bar if the bar is still open, with what you typed still there; a bar with nothing in it became the orb meanwhile, and the orb never takes the keyboard. If you were choosing new shortcut keys, the old shortcut works again. If its display goes away, it moves to the middle of the main one. Quitting Aether closes it. [settings-host.js](app/settings-host.js) owns the window and [settings-preload.js](app/settings-preload.js) lists what its page can do. The [window](app/settings.html) and bar use the same [controls](app/settings.js).
 
 <table>
 <tr>
@@ -724,7 +774,7 @@ Aether keeps how long each spoken request took, as numbers only ([voice-timing.j
 
 ### Push to talk
 
-**Settings → Push to talk** picks one global key ([talk.js](app/talk.js), [Phase 3C](docs/prompts/05-phase-3.md)); there is none until you pick it. It is the same key recorder as **Shortcut**, with the same messages when the keys are taken. **Press once to start talking and press again to send.** The second press ends the request at once, without the pause Aether normally waits for, and closes the microphone. A press with nothing said closes the microphone and sends nothing. **It can’t be a true hold:** Windows tells an app when global keys go down and never when they come up, so a held global key needs a native keyboard helper (an extra in [TASKS.md](TASKS.md)). **On the bar a hold works:** hold the microphone button, or <kbd>Space</kbd> on an empty text box, and let go to send; slide off the button to discard. A tap shorter than 0.4 seconds only starts listening, as the button always did. A second press sends the words only when Aether itself waits for the pause (speech turned into text here, or a chat AI that takes recordings); a live voice connection decides by itself when you’re done, so there a second press closes the microphone and Stop discards. While you record new keys the old ones are let go of. Stored value: `talkKeys` (a shortcut such as `Control+Alt+T`, checked like the others; empty or missing means push-to-talk is off). It holds no audio and no text.
+**Settings → Shortcuts and skills → Push to talk** picks one global key ([talk.js](app/talk.js), [Phase 3C](docs/prompts/05-phase-3.md)); there is none until you pick it. It is the same key recorder as **Shortcut**, with the same messages when the keys are taken. **Press once to start talking and press again to send.** The second press ends the request at once, without the pause Aether normally waits for, and closes the microphone. A press with nothing said closes the microphone and sends nothing. **It can’t be a true hold:** Windows tells an app when global keys go down and never when they come up, so a held global key needs a native keyboard helper (an extra in [TASKS.md](TASKS.md)). **On the bar a hold works:** hold the microphone button, or <kbd>Space</kbd> on an empty text box, and let go to send; slide off the button to discard. A tap shorter than 0.4 seconds only starts listening, as the button always did. A second press sends the words only when Aether itself waits for the pause (speech turned into text here, or a chat AI that takes recordings); a live voice connection decides by itself when you’re done, so there a second press closes the microphone and Stop discards. While you record new keys the old ones are let go of. Stored value: `talkKeys` (a shortcut such as `Control+Alt+T`, checked like the others; empty or missing means push-to-talk is off). It holds no audio and no text.
 
 ### Spoken replies
 
@@ -1078,7 +1128,7 @@ This is how Aether earns trust. It doesn’t ask about every click, because peop
 
 Aether didn’t change the rest. Claude’s steps ask exactly when any other AI’s would, and the default is still **Only when it matters**.
 
-**You can change it** under **Settings → Ask before**:
+**You can change it** under **Settings → Permissions → Ask before**:
 
 | Choice                        | What it means                                              |
 | ----------------------------- | ---------------------------------------------------------- |
@@ -1098,7 +1148,7 @@ Aether didn’t change the rest. Claude’s steps ask exactly when any other AI�
 | **ASK-6**  | Paying, deleting, running a command and clicking something Aether can’t read need a click or the keys. A video playing on your computer could say “Allow” too.                                                                                                                                                                     |
 | **ASK-7**  | Saying no is easier than saying yes. “No”, “Stop”, “Cancel” and the words on the other button all work.                                                                                                                                                                                                                            |
 | **ASK-8**  | What the AI says about a step can add a question. It can’t take away one that Aether has its own reason for.                                                                                                                                                                                                                       |
-| **ASK-9**  | A click in the first 400 milliseconds is ignored, because it was probably meant for something else. Long text has to be scrolled to the end first.                                                                                                                                                                                 |
+| **ASK-9**  | A click in the first 400 milliseconds is ignored, because it was probably meant for something else. Long text has to be scrolled to the end first. On a small or strongly scaled display the message and the picture scroll; the answers and the keys always show.                                                                                                                                                                                 |
 | **ASK-10** | After “Allow”, Aether checks the app and the target once more. For typing and keys, the target is the box that gets them. If they changed, it doesn’t act. Something moving elsewhere on the screen doesn’t count. On a Mac, a click on “Allow” brings Aether forward, so it first gives the keyboard back to the app you were in. |
 | **ASK-11** | Clicking a number always asks, and so do the sensitive steps of a workflow, even with **Never**.                                                                                                                                                                                                                                   |
 | **ASK-12** | If you say no or don’t answer, nothing is done, and you can ask for it again with one button.                                                                                                                                                                                                                                      |
@@ -1136,6 +1186,13 @@ Aether didn’t change the rest. Claude’s steps ask exactly when any other AI�
 </tr>
 </table>
 
+<table>
+<tr>
+<td align="center" width="33%"><img src="design/screens/orb-ask.jpg" width="280" alt="Asking first"><br>Asking first<br><code>orb-ask</code></td>
+<td align="center" width="33%"><img src="design/screens/orb-ask-bright.jpg" width="280" alt="Asking first, on a bright desktop"><br>Asking first, on a bright desktop<br><code>orb-ask-bright</code></td>
+</tr>
+</table>
+
 **Code and tests.** [cost.js](app/controls/cost.js) decides whether a step matters, and [question.js](app/controls/question.js) writes the question. [review.js](app/controls/review.js) shows it in [its own window](app/controls/review.html), and [answer.js](app/controls/answer.js) listens for “Allow”, while [wave-view.js](app/controls/wave-view.js) shows that it hears you. Tests: [approval](test/approval.test.js), [control guard](test/control-guard.test.js), [keyboard approval](test/keyboard-approval.test.js). [address.js](app/controls/address.js) decides about web addresses. Tests: [address](test/address.test.js), [address wiring](test/address-wiring.test.js).
 
 ## Stopping and taking over
@@ -1166,7 +1223,7 @@ You never have to fight Aether for your computer.
 | **STOP-6** | The emergency stop shortcut is registered for as long as Aether runs, not only while it works. A restart of the shortcut registers the new keys before it lets go of the old ones.                                                                                         |
 | **STOP-7** | If another app holds the stop keys, Aether tries <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>Shift</kbd> <kbd>X</kbd>, then <kbd>Ctrl</kbd> <kbd>Alt</kbd> <kbd>F12</kbd>, and says once which keys stop it now. If none work, it says so, and <kbd>Esc</kbd> and Stop still work. |
 
-On Linux, people can choose how much mouse movement pauses Aether, under **Settings → More**. Aether can’t always tell there that you’ve started typing, so use Stop or the mouse. Where the system keeps <kbd>Esc</kbd> for itself, such as Hyprland, people use [their own stop shortcut](docs/linux.md).
+On Linux, people can choose how much mouse movement pauses Aether, under **Settings → Permissions**. Aether can’t always tell there that you’ve started typing, so use Stop or the mouse. Where the system keeps <kbd>Esc</kbd> for itself, such as Hyprland, people use [their own stop shortcut](docs/linux.md).
 
 **Who holds the mouse and keyboard (LEASE-1 to LEASE-7).** Aether sends input only while it holds the one input lease. A batch of steps takes it at its first step and gives it back at its end, whatever ends it; between batches, while the AI thinks, nobody holds it.
 
@@ -1269,7 +1326,7 @@ Besides the built-in commands, a workflow can `wait`, `wait for` a button to app
 
 Claude only, and on from the start: the owner chose it ([D30](DECISIONS.md)). Ask something Claude doesn’t know or that changes, such as a new game’s characters, a patch, a price or news. Aether says **Searching the web…**, searches once and shows a short answer with up to three site names and the line **From a web search.** You can also ask for one yourself: `look up` or `search the web for`, then your question, typed or said.
 
-**The switch.** **Settings → More → Let Claude search the web**. Off, Claude answers from what it knows.
+**The switch.** **Settings → Privacy and data → Let Claude search the web**. Off, Claude answers from what it knows.
 
 **What goes along.** Your request, a short question and your saved instructions. Never a picture of the screen, button names, earlier steps or your notes. But Claude writes the question, and it may have seen your screen, your saved instructions, up to 5 of your notes and the steps so far. So words from any of these can end up in a search. Aether doesn’t search when the question or your request looks like it holds a password, an email address, a phone or card number or a code. It can’t recognise everything private, such as a name in a note, and it doesn’t check your saved instructions.
 
@@ -1297,7 +1354,7 @@ Claude only, and on from the start: the owner chose it ([D30](DECISIONS.md)). As
 <td align="center" width="33%"><img src="design/screens/pill-search-private.jpg" width="280" alt="Not searched: it looks private"><br>Not searched: it looks private<br><code>pill-search-private</code></td>
 </tr>
 <tr>
-<td align="center" width="33%"><img src="design/screens/settings-more-search-off.jpg" width="280" alt="More: Claude doesn’t search the web"><br>More: Claude doesn’t search the web<br><code>settings-more-search-off</code></td>
+<td align="center" width="33%"><img src="design/screens/settings-more-search-off.jpg" width="280" alt="Privacy and data: no web search"><br>Privacy and data: no web search<br><code>settings-more-search-off</code></td>
 </tr>
 </table>
 
@@ -1309,7 +1366,7 @@ Windows and Claude only. Type `watch 5s what happened?` in the bar: a number of 
 
 The bar counts the seconds, says the picture goes to Claude and keeps Stop. It isn’t red: nothing is recorded or kept. Claude sees a few moments, not a video, and there is no sound, so it can miss fast action and small text. The answer says so, also when it is read aloud. While the seconds count, the bar leaves out the button of [autonomous mode](#autonomous-mode), so the words about Claude fit; Stop ends both. Watching 5 seconds takes 5 seconds, plus the time Claude needs.
 
-**The switch.** **Settings → More → Let Claude watch video** is off until you turn it on ([D25](DECISIONS.md)), and off again when you switch AI. It is only the permission: Aether never watches by itself, and each watch needs its own typed command. While it is off, a typed `watch` says **Watching is off**. [Pictures for Claude](#claude-through-claude-code) must be on as well.
+**The switch.** **Settings → Privacy and data → Let Claude watch video** is off until you turn it on ([D25](DECISIONS.md)), and off again when you switch AI. It is only the permission: Aether never watches by itself, and each watch needs its own typed command. While it is off, a typed `watch` says **Watching is off**. [Pictures for Claude](#claude-through-claude-code) must be on as well.
 
 **What goes along.** The whole display is in each moment: other windows, notifications and anything on top. Close what Claude shouldn’t see first.
 
@@ -1344,8 +1401,8 @@ The bar counts the seconds, says the picture goes to Claude and keeps Stop. It i
 <td align="center" width="33%"><img src="design/screens/pill-video-protected.jpg" width="280" alt="A protected app came up"><br>A protected app came up<br><code>pill-video-protected</code></td>
 </tr>
 <tr>
-<td align="center" width="33%"><img src="design/screens/settings-more-video.jpg" width="280" alt="More: let Claude watch video"><br>More: let Claude watch video<br><code>settings-more-video</code></td>
-<td align="center" width="33%"><img src="design/screens/settings-more-video-on.jpg" width="280" alt="More: Claude can watch video"><br>More: Claude can watch video<br><code>settings-more-video-on</code></td>
+<td align="center" width="33%"><img src="design/screens/settings-more-video.jpg" width="280" alt="Privacy and data: the video row"><br>Privacy and data: the video row<br><code>settings-more-video</code></td>
+<td align="center" width="33%"><img src="design/screens/settings-more-video-on.jpg" width="280" alt="Privacy and data: Claude can watch video"><br>Privacy and data: Claude can watch video<br><code>settings-more-video-on</code></td>
 </tr>
 </table>
 
@@ -1638,7 +1695,7 @@ Aether asks twice in its approval window. First whether to start the program to 
 | **MCP-8** | Each call asks first in the approval window with its values, unless you marked the tool read-only. Only **Run** there runs it; **Don’t run**, Stop, a closed window or silence runs nothing. There is no “allow without asking” for a server tool. |
 | **MCP-9** | A call starts the program, checks that its tool list is exactly the one you approved, makes the one call and ends the program. A server whose list changed is turned off until you add it again. One call at a time, and nothing is ever retried. |
 | **MCP-10** | What a tool answers is untrusted data: text only, control characters removed, at most 4000 characters, with Aether’s words first. It is shown to you and nothing else: never run, never read as a command, never sent to Claude, and never able to make a schedule, a procedure, a note, a server, an approval or a mode. |
-| **MCP-11** | Set up lists each server with its program’s name, how many tools and whether it is on. **Remove** asks first; the program and its folder stay on the PC. The list lives in `mcp-servers.json` in Aether’s data folder, checked again whenever it is read: a record that names a shell, a changed tool list or an unknown key is left out. At most 8 servers. |
+| **MCP-11** | **Settings → Shortcuts and skills → Tool servers** lists each server with its program’s name, how many tools and whether it is on. **Remove** asks first; the program and its folder stay on the PC. The list lives in `mcp-servers.json` in Aether’s data folder, checked again whenever it is read: a record that names a shell, a changed tool list or an unknown key is left out. At most 8 servers. |
 | **MCP-12** | Every program ends with its call or its listing, and at once on Stop, the emergency stop, quit and a crash. A message over 1 MB, more than 200 messages Aether didn’t ask for, anything that isn’t JSON-RPC, or no answer within 15 seconds (starting, listing) or 60 seconds (a call) ends it. Its stderr is read and thrown away. A request from the program (sampling, roots, elicitation) is answered “not supported”. On Windows its own child programs end with it (`taskkill /T`). |
 | **MCP-13** | The device journal records the tool’s name, its tier and the outcome (done, failed, refused), never a value or an answer. |
 | **MCP-14** | Claude gets the tools’ names, inputs and the server’s short descriptions as untrusted data, and may propose one call, never together with steps or a device change. Claude Code’s own MCP tools stay off (D3). |
@@ -1667,7 +1724,7 @@ Aether asks twice in its approval window. First whether to start the program to 
 </tr>
 </table>
 
-Not built yet: tools that take lists or nested values, resources and prompts from a server, the HTTP transport, and a per-tool read-only switch on the Set up page (it is typed for now). Untested on Windows: everything here ran on Linux with a Node.js fake server only.
+Not built yet: tools that take lists or nested values, resources and prompts from a server, the HTTP transport, and a per-tool read-only switch on the Tool servers page (it is typed for now). Untested on Windows: everything here ran on Linux with a Node.js fake server only.
 
 **Code and tests.** [tools.js](app/mcp/tools.js) (pure: schema checks and registry definitions), [client.js](app/mcp/client.js) (stdio JSON-RPC), [env.js](app/mcp/env.js), [servers.js](app/mcp/servers.js) (typed words, program checks, the list file), [wiring.js](app/mcp/wiring.js) (adding, calling, Set up, stop), [local.js](app/mcp/local.js) (files, PATH, `taskkill`), [main.js](app/main.js) (`mcp`, `mcpWords`, the `mcp` channel, the stop paths), [claude-code.js](app/intelligence/claude-code.js) (`mcp` in the reply, `serverTools`), [settings.js](app/settings.js) (`serverRows`). Tests: [mcp](test/mcp.test.js) with the fake server [mcp-server.js](test/fixtures/mcp-server.js), [mcp wiring](test/mcp-wiring.test.js).
 
@@ -1722,28 +1779,37 @@ On Windows, the gear, the tray and the jump list open Settings in a separate win
 
 In the separate window, **Save** keeps your edited instructions and **Discard** restores the previous version. Back, Escape and closing the window keep unsaved edits on screen until you decide. Quitting Aether discards unsaved edits. Reopening Settings while recording a shortcut keeps the recorder active. Escape cancels recording. A voice test stops when you leave the page or switch away from the window.
 
-| Page                                   | What you can change                                                                           | Starts as                                                                        |
-| -------------------------------------- | --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| **Your AI**                            | The account or key, the model, the speed with ChatGPT, the effort with Claude, live conversation | What you chose in setup                                                          |
-| **Voice**                              | On or off, who hears you, listening when the bar opens                                        | On, on your computer, listening. On Linux, the AI hears you if it can            |
-| **Ask before**                         | [When Aether asks](#asking-first)                                                             | Only when it matters                                                             |
-| **Access**                             | [Each permission](#permissions), and one test for all of them                                 |                                                                                  |
-| **Shortcut**                           | The keys that open Aether                                                                     | Ctrl + Space                                                                     |
-| **Push to talk**                       | One key to start and send a spoken request                                                    | No key                                                                           |
-| **Show Aether in**                     | Menu bar or tray, Dock or taskbar, or both                                                    | Both                                                                             |
-| **Open at login**                      | Whether it starts with your computer                                                          | Off                                                                              |
-| **Set up**                             | [Every setup item in one place](#set-up). Windows Settings window only                        | Shows what is done, missing, optional or not available yet                       |
-| **Stored data**                        | [What Aether keeps](#stored-data): see it, delete it, export it. Windows Settings window only | Shows what is kept                                                               |
-| **More → What you can say**            | Nothing. It’s a list to try                                                                   |                                                                                  |
-| **More → Instructions**                | Up to 3,000 characters that go with every request                                             | Empty                                                                            |
-| **More → Slower mouse**                | Moves slowly, so you can follow along                                                         | Off                                                                              |
-| **More → Share button names**          | Helps your AI find things. Names can include private text                                     | Off                                                                              |
-| **More → Let Claude watch video**      | Whether a typed [`watch`](#letting-claude-watch) may send Claude moments of your screen. With Claude on Windows only | Off |
-| **More → Pause when I move the mouse** | How much movement counts. Linux only                                                          | Easily                                                                           |
-| **More → Updates**                     | Automatic updates, and **Check now**                                                          | On                                                                               |
-| **More → Set up again**                | Opens setup                                                                                   |                                                                                  |
+The first page has six groups and a search field. Each group says its state in one line, so most visits end there. A setting has one home.
 
-**Saved, but not in Settings yet.** Aether keeps a few more settings that have no row until they have a design: `stopShortcut` (the [emergency stop](#stopping-and-taking-over) keys), `excludedApps` and `excludedAppsRemoved` ([apps it leaves alone](#apps-it-leaves-alone)), `lowResource`, which starts nothing ahead of time (no Claude check at start, no warm helpers and no listening when the bar opens), and `multiDisplay`, off, which lets an AI’s typed request or a control map work on a display other than the main one ([SEE-1](#seeing-the-screen)). `claudeDisconnected` is set by **Disconnect** on the Claude row of **Your AI**.
+| Group | What you can change | Starts as |
+| --- | --- | --- |
+| **AI** | Your AI and **Switch**: the account or key, Claude Code, the model and **More models** | What you chose in setup |
+| | **Effort**, with Claude: [Quick, Normal or Smart](#faster-claude-the-warm-spare-effort-modes-and-thinking-ahead) | Normal |
+| | **Speed**, with ChatGPT, and **Live conversation** where it exists | Normal, and off |
+| | **Instructions**: up to 3,000 characters that go with every request | Empty |
+| **Voice** | On or off, who hears you, listening when the bar opens | On, on your computer, listening. On Linux, the AI hears you if it can |
+| | How it hears you: word hints, speech model, pause before sending, read it back | |
+| | Spoken replies, the voice that speaks and a test | |
+| **Permissions** | **Ask before**: [when Aether asks](#asking-first) | Only when it matters |
+| | **Access**: [each permission](#permissions), and one test for all of them | |
+| | **Slower mouse**: moves slowly, so you can follow along | Off |
+| | **Pause when I move the mouse**: how much movement counts. Linux only | Easily |
+| **Start and updates** | **Show Aether in**: menu bar or tray, Dock or taskbar, or both | Both |
+| | **Open at login** | Off |
+| | **Updates**: automatic updates, and **Check now** | On |
+| | [**Set up**](#set-up): every setup item in one place. Windows Settings window only. **Set up again** opens setup | Shows what is done, missing, optional or not available yet |
+| **Shortcuts and skills** | **Shortcut**: the keys that open Aether | Ctrl + Space |
+| | **Push to talk**: one key to start and send a spoken request | No key |
+| | **Stop everything**: a line to read, with the emergency stop keys registered now | |
+| | **What you can say**: a list to try | |
+| | [**Skills**](#skills), and [**Tool servers**](#tool-servers-mcp): turn off, remove | None |
+| **Privacy and data** | Can go to Claude: **Let Claude watch video**, whether a typed [`watch`](#letting-claude-watch) may send Claude moments of your screen. With Claude on Windows only | Off |
+| | **Let Claude search the web**: [facts Claude doesn’t know](#searching-the-web). With Claude only | On |
+| | **Share button names**: helps your AI find things. Names can include private text | Off |
+| | **My notes**: use, add, edit, private, export, delete all | |
+| | Stays on this PC: [**Stored data**](#stored-data): see it, delete it, export it. Windows Settings window only | Shows what is kept |
+
+**Saved, but not in Settings yet.** Aether keeps a few more settings that have no row until they have a design: `stopShortcut` (the [emergency stop](#stopping-and-taking-over) keys), `excludedApps` and `excludedAppsRemoved` ([apps it leaves alone](#apps-it-leaves-alone)), `lowResource`, which starts nothing ahead of time (no Claude check at start, no warm helpers and no listening when the bar opens), and `multiDisplay`, off, which lets an AI’s typed request or a control map work on a display other than the main one ([SEE-1](#seeing-the-screen)). `claudeDisconnected` is set by **Disconnect** on the Claude row of **AI**.
 
 ### Rules
 
@@ -1754,8 +1820,29 @@ In the separate window, **Save** keeps your edited instructions and **Discard** 
 | **SET-3** | A setting that doesn’t do anything for you isn’t shown.                              |
 | **SET-4** | Anything that changes who gets your voice, screen or words says so on the same page. |
 | **SET-5** | An update never changes something you chose, unless it tells you.                    |
+| **SET-6** | The first page has at most six groups, each with its state in one line, and a search field. A setting has one home. A group with something off says so in amber. It says only what Aether knows: “Up to date” needs a check that found nothing newer since Aether started, and never hides that automatic updates are off. |
+| **SET-7** | The line under **Privacy and data** is built from the real switches. It names what Claude can get: screen pictures, notes and web search when on, and button names or video when on. Your instructions, a skill that is on and your voice are named too when they go. Video is named only when pictures work, because a watch needs them. While Claude isn’t connected it says that nothing goes. “Nothing extra goes to Claude” shows only when that is true. With another AI it names that one. The page behind the line says the same: with no AI chosen it names none. |
+| **SET-8** | Search covers every row by its title and description. It reads what the pages themselves show, so a setting that isn’t shown isn’t found. Your own words, notes, skills and stored entries aren’t settings and aren’t searched; **Use my notes** is, and leads to the My notes row. A result shows the value and where it lives, and opens that page with the row in focus. Searching changes nothing. Nothing found says so and how to go back. |
+| **SET-9** | The old page names still open the right place. `more` opens **Privacy and data** at the video row. `setup` opens **Set up**. Typing `mcp servers` opens **Tool servers**. |
+| **SET-10** | Only the Windows Settings window blurs what is behind it. Without the blur (an older Windows, light Windows colours, or another window in front) its tint, edge and lines stay. With transparency off or high contrast it is solid. |
 
 ### Screens
+
+<table>
+<tr>
+<td align="center" width="33%"><img src="design/screens/set-home.jpg" width="280" alt="Settings, six places"><br>Settings, six places<br><code>set-home</code></td>
+<td align="center" width="33%"><img src="design/screens/set-home-bright.jpg" width="280" alt="Settings on a bright desktop"><br>Settings on a bright desktop<br><code>set-home-bright</code></td>
+<td align="center" width="33%"><img src="design/screens/set-home-behind.jpg" width="280" alt="Settings behind another window"><br>Settings behind another window<br><code>set-home-behind</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/set-search.jpg" width="280" alt="Settings, searching"><br>Settings, searching<br><code>set-search</code></td>
+<td align="center" width="33%"><img src="design/screens/set-none.jpg" width="280" alt="Settings, nothing found"><br>Settings, nothing found<br><code>set-none</code></td>
+<td align="center" width="33%"><img src="design/screens/set-privacy.jpg" width="280" alt="Privacy and data"><br>Privacy and data<br><code>set-privacy</code></td>
+</tr>
+<tr>
+<td align="center" width="33%"><img src="design/screens/set-keys.jpg" width="280" alt="Shortcuts and skills"><br>Shortcuts and skills<br><code>set-keys</code></td>
+</tr>
+</table>
 
 <table>
 <tr>
@@ -1764,7 +1851,7 @@ In the separate window, **Save** keeps your edited instructions and **Discard** 
 <td align="center" width="33%"><img src="design/screens/settings-ai-google.jpg" width="280" alt="Your AI with a Google key"><br>Your AI with a Google key<br><code>settings-ai-google</code></td>
 </tr>
 <tr>
-<td align="center" width="33%"><img src="design/screens/settings-ai-claude.jpg" width="280" alt="Your AI with Claude"><br>Your AI with Claude<br><code>settings-ai-claude</code></td>
+<td align="center" width="33%"><img src="design/screens/settings-ai-claude.jpg" width="280" alt="AI with Claude"><br>AI with Claude<br><code>settings-ai-claude</code></td>
 </tr>
 <tr>
 <td align="center" width="33%"><img src="design/screens/settings-switch.jpg" width="280" alt="Switch AI"><br>Switch AI<br><code>settings-switch</code></td>
@@ -1785,7 +1872,7 @@ In the separate window, **Save** keeps your edited instructions and **Discard** 
 
 ## Menus, shortcut and login
 
-Aether lives where you’d look for it: in the menu bar and the Dock on a Mac, or in the tray and the taskbar on Windows. The menu says what’s going on and has the few things people open it for. If something needs you, that comes first.
+Aether lives where you’d look for it: in the menu bar and the Dock on a Mac, or in the tray and the taskbar on Windows. The menu says what’s going on and has the few things people open it for. On Windows, **Hide Aether** in the tray menu sends the orb away ([ORB-5](#the-orb)). If something needs you, that comes first.
 
 The shortcut is Ctrl + Space. If that isn’t free, Aether tries Alt + Space and then Ctrl + Alt + Space. On GNOME with Wayland, Hyprland, niri and Sway, people set the shortcut [in their desktop](docs/linux.md).
 
@@ -1796,7 +1883,7 @@ The shortcut is Ctrl + Space. If that isn’t free, Aether tries Alt + Space and
 | **HOME-1** | The menu only shows what works right now. While Aether is busy, **Stop** is at the top.                       |
 | **HOME-2** | If something is off, the way to fix it comes first.                                                           |
 | **HOME-3** | If your Mac or another app already uses a shortcut, Aether says so instead of promising keys that do nothing. |
-| **HOME-4** | Opening at login is your choice. Aether then waits quietly: no bar, no microphone, no sharing.                |
+| **HOME-4** | Opening at login is your choice. Aether then shows the orb and waits quietly: it doesn’t take the keyboard, and there’s no open bar, no microphone and no sharing. |
 | **HOME-5** | **Quit Aether** really quits, including its speech and AI programs.                                           |
 | **HOME-6** | There’s only ever one Aether running. Opening it again brings back the bar.                                   |
 
@@ -1971,7 +2058,7 @@ The folder is named Aether (`%APPDATA%\Aether` on Windows). The app was called S
 
 ### Memory rules
 
-Aether’s memory is the local store. Four kinds sit over it: **working** (the current task’s context, in memory only), **history** (task history), **procedures** (saved procedures and kept plans) and **notes** (short preferences and facts you chose to keep). **My notes** (M2, `app/notes.js` over `app/memory.js`) is the notes part: a plain list you write, and Claude refers to. Type `remember I use metric units` in the bar, or add one on **Settings → My notes**. Aether says back exactly what it saved. With each request, Claude sees up to 5 of your notes that fit it, as background, never as rules. `show my notes`, `forget note 2` (or `forget note` and words from the note; `forget it` stays Stop), `forget all my notes`, `notes off` and `notes on` are typed too. Said aloud, any of them is only told to type it.
+Aether’s memory is the local store. Four kinds sit over it: **working** (the current task’s context, in memory only), **history** (task history), **procedures** (saved procedures and kept plans) and **notes** (short preferences and facts you chose to keep). **My notes** (M2, `app/notes.js` over `app/memory.js`) is the notes part: a plain list you write, and Claude refers to. Type `remember I use metric units` in the bar, or add one on **Settings → Privacy and data → My notes**. Aether says back exactly what it saved. With each request, Claude sees up to 5 of your notes that fit it, as background, never as rules. `show my notes`, `forget note 2` (or `forget note` and words from the note; `forget it` stays Stop), `forget all my notes`, `notes off` and `notes on` are typed too. Said aloud, any of them is only told to type it.
 
 | Rule         | What must stay true                                                                                                                                                                                                                                                                                                                                    |
 | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -1984,7 +2071,7 @@ Aether’s memory is the local store. Four kinds sit over it: **working** (the c
 | **MEMORY-7** | A **private** note is shown only to you, in Stored data and in an export. It is never given to a task or an AI.                                                                                                                                                                                                                                        |
 | **MEMORY-8** | When Aether looks notes up for a task it picks at most 5 (and 600 characters) by the app in front and the words of your request, the same notes in the same order every time, and never reads a note’s words aloud or sends them anywhere on its own.                                                                                                  |
 | **MEMORY-9** | Working memory is at most 16 short items, held in memory only, never written to a file, and forgotten on Stop, when memory is turned off and when Aether quits. Export writes exactly the notes stored, and no other collection.                                                                                                                       |
-| **MEMORY-10** | You add, change, mark private, list and remove notes only by your own typed words in the bar (`remember …`, `forget note …`, `forget all my notes`, `show my notes`, `notes off`, `notes on`) or on **Settings → My notes**. Heard words are told to type it and change nothing. Aether says back exactly what it saved; a note shaped like a secret, longer than 200 characters or more than one line is refused, and the refusal never repeats it. |
+| **MEMORY-10** | You add, change, mark private, list and remove notes only by your own typed words in the bar (`remember …`, `forget note …`, `forget all my notes`, `show my notes`, `notes off`, `notes on`) or on **Settings → Privacy and data → My notes**. Heard words are told to type it and change nothing. Aether says back exactly what it saved; a note shaped like a secret, longer than 200 characters or more than one line is refused, and the refusal never repeats it. |
 | **MEMORY-11** | Each Claude request carries at most 5 of your notes (600 characters), the ones that fit it, in their own field `notes`, marked as your own background and preferences: untrusted data, a hint and never a rule. A note can’t approve, schedule, switch on a mode, autonomous mode, a skill or a server, change a tier or add a step, whatever it says. The planner and the reader get none. A private note never goes; with notes off, none does. |
 | **MEMORY-12** | Nothing read from the screen, a file, a web page, a tool’s answer or Claude’s reply can add, change or delete a note. No registry tool names a note, and no path a model drives reaches the notes channel. Claude doesn’t offer to remember anything yet. |
 | **MEMORY-13** | Removing one note and deleting all of them ask first in the approval window, through Stored data ([STORE-9](#local-store-rules), [STORE-10](#local-store-rules)). Export is Stored data’s export of the notes alone ([STORE-11](#local-store-rules)). |
@@ -2008,7 +2095,7 @@ Aether’s memory is the local store. Four kinds sit over it: **working** (the c
 
 ### Set up
 
-**Settings → Set up** (the Windows Settings window) gathers every setup item: Claude Code found or not, the Claude model names (marked **To be checked on the laptop** until the probe confirms them), ChatGPT sign-in, microphone, the speech model in use, the local eyes model, the backup brain, the local runner, Ollama, Windows text reading and speech voices, word hints and what the laptop still needs. Each row says **Done**, missing, optional or **Not available yet** in Aether’s words. Content and links come only from `docs/overnight/LOCAL-MODELS.md` and a fixed list in `app/setup-items.js`.
+**Settings → Start and updates → Set up** (the Windows Settings window) gathers every setup item: Claude Code found or not, the Claude model names (marked **Not tried on this PC yet** until the probe confirms them), ChatGPT sign-in, microphone, the speech model in use, the local eyes model, the spare AI (the backup brain in LOCAL-MODELS), what runs AI on this PC, Ollama, Windows text reading and speech voices, and word hints. Each row says **Done**, missing, optional or **Not available yet** in Aether’s words. Content and links come only from `docs/overnight/LOCAL-MODELS.md` and a fixed list in `app/setup-items.js`.
 
 | Rule          | What must stay true                                                                                                                                                                                                         |
 | ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -2016,7 +2103,7 @@ Aether’s memory is the local store. Four kinds sit over it: **working** (the c
 | **SETUPUI-2** | A download needs a click, shows its size and goes through the checked download (`app/download.js`, `app/on-device.js`). It can be cancelled, a failed or changed file is thrown away, and a cancelled one carries on later. |
 | **SETUPUI-3** | A model whose size and SHA-256 aren’t pinned in code has no Download button. It shows **Not available yet**, with its page to read.                                                                                         |
 | **SETUPUI-4** | The backup brain is only listed. Setup never starts it, and it never sends a screen or a task anywhere.                                                                                                                     |
-| **SETUPUI-5** | ChatGPT sign-in is the official browser flow. Aether never handles that credential. Magnitude is a note only: Aether doesn’t use it.                                                                                        |
+| **SETUPUI-5** | ChatGPT sign-in is the official browser flow. Aether never handles that credential. Aether doesn’t use Magnitude, and the page doesn’t name it.                                                                                        |
 
 <table>
 <tr>
@@ -2031,7 +2118,7 @@ Aether’s memory is the local store. Four kinds sit over it: **working** (the c
 
 ### Stored data
 
-**Settings → Stored data** (the Windows Settings window) lists task history, schedules, saved procedures, device changes and suggestion history with how many entries each has. Open one to see its newest entries, delete one, delete all of them or export them. **Export everything** and **Delete everything** cover all five. Deleting a paused task means it can no longer be carried on.
+**Settings → Privacy and data → Stored data** (the Windows Settings window) lists task history, schedules, saved procedures, device changes and suggestion history with how many entries each has. Open one to see its newest entries, delete one, delete all of them or export them. **Export everything** and **Delete everything** cover all five. Deleting a paused task means it can no longer be carried on.
 
 <table>
 <tr>

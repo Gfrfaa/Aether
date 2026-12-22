@@ -23,14 +23,14 @@ In my [changing-screen test](latency.md), Gemini 4 Live took a median **1.31 sec
 ### I have a ChatGPT subscription and want quick commands
 
 1. In setup, choose **Use ChatGPT** and sign in.
-2. Check the model under **Settings → Your AI**. I used [GPT-6.1 Terra](https://developers.openai.com/api/docs/models/gpt-6.1-terra). If it’s missing, use another one from your account’s list.
+2. Check the model under **Settings → AI**. I used [GPT-6.1 Terra](https://developers.openai.com/api/docs/models/gpt-6.1-terra). If it’s missing, use another one from your account’s list.
 3. With a long page open, try “scroll down” and “a little more”. For something it has to see, try “what does this warning mean?”
 
 Audio stays on your computer while **Settings → Voice → Turn speech into text on this computer** is on. If it’s off, ChatGPT gets a voice clip and even a scroll takes a model call. With it on, a built-in scroll uses none of your plan. For the warning, ChatGPT gets the text and a screenshot. Plan limits apply. Choosing **Fast** can affect requests to ChatGPT. You can always type instead.
 
 ### I want speech and vision to stay on my computer
 
-On Mac or Windows, choose **Keep it on this Mac** or **this PC** in setup. It downloads Qwen3-VL 4B once, 3.3 GB, and uses it with the speech recognition that’s already included. To keep everything offline after that, turn off **Settings → More → Updates → Check every day**.
+On Mac or Windows, choose **Keep it on this Mac** or **this PC** in setup. It downloads Qwen3-VL 4B once, 3.3 GB, and uses it with the speech recognition that’s already included. To keep everything offline after that, turn off **Settings → Start and updates → Updates → Check every day**.
 
 On Linux, or to use your own model, set up [Ollama](local.md#ollama) or [MonstarX Studio](local.md#monstarx-studio) and choose **Connect your own server**.
 

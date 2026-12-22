@@ -98,7 +98,7 @@ app
       "bar",
       'input.value="";finish({kind:"reply",text:"You’re over in two places:\\n- **Groceries** by 142\\n- **Eating out** by 141\\n\\nThe rest is on track."});input.blur()',
     );
-    for (const page of ["main", "ai", "voice", "ask", "access", "more"])
+    for (const page of ["main", "ai", "voice", "ask", "access", "privacy"])
       await shot("settings-" + page, "bar", `openSettings("${page}")`);
     await find("bar").webContents.executeJavaScript(
       'closeSettings();sky.invoke("openSetup","welcome");0',

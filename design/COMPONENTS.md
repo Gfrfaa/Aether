@@ -15,8 +15,9 @@ Every component needs a hover, pressed, focused and disabled state, and works wi
 | [Settings page](#settings-page) | [Key or address field](#key-or-address-field) | [Choice list](#choice-list) | |
 | [Menu](#menu) | [Key caps](#key-caps) | [Progress line](#progress-line) | |
 | [Windows pill](#windows-pill) | [Permission helper](#permission-helper) | [Privacy line](#privacy-line) | |
-| | [Practice coach](#practice-coach) | | |
-| | [Summary chips](#summary-chips) | | |
+| [Orb](#orb) | [Practice coach](#practice-coach) | | |
+| [Step ring](#step-ring) | [Summary chips](#summary-chips) | | |
+| [Settings window](#settings-window) | | | |
 
 ## Windows pill
 
@@ -26,20 +27,66 @@ The [Windows prototype](prototype.html#pill-idle) follows the [Aether design](..
 
 | Part | Behavior |
 | --- | --- |
-| Capsule | Start at 240 × 42 DIP, 7 below the work area. Expand to 320 when typing and up to 400 for status at normal scale. Use the capsule radius and the liquid-glass layers in [DESIGN.md](../DESIGN.md#liquid-glass). |
-| Glass | Every surface (`.glass`) has tint, a lit rim (`::before`), a specular that follows the pointer (`::after`), an edge line with a warm and a cool fringe, an inner glow and two shadows. Use the `glass-*` tokens. Under reduced transparency or more contrast it becomes `smoke-solid` with a 1 px outline and loses every layer. See `pill-over-busy`, `pill-opaque`. |
+| Capsule | 320 × 42 DIP whenever it is open, 7 below the work area, and up to 400 for status at normal scale. At rest it is the [orb](#orb). Use the capsule radius and the liquid-glass layers in [DESIGN.md](../DESIGN.md#liquid-glass). |
+| Glass | Every surface (`.glass`) has a nearly solid body, a clear 4 px band round it (a transparent border), a lit rim with a dark hairline outside it (`::before`), a specular that follows the pointer (`::after`) and an edge line with a warm and a cool fringe. A question’s body is solid. No outer shadow and no blur. Use the `glass-body-*`, `glass-band*`, `glass-lit*` and `glass-hair` tokens. Under reduced transparency or more contrast it becomes `smoke-solid` with a 1 px outline and loses every layer. See `orb-answer`, `pill-over-busy`, `orb-solid`. |
 | Light | `--lg-x` and `--lg-y` (percent) place the specular and the rim patch. They follow the pointer, one update a frame, and rest at the top left. See `pill-pointer`. |
 | Press | Controls grow 6 px, ring out from the touch point (`.lg-rip`) and spring back past rest. See `pill-press`. |
 | Change of shape | The surface stretches up to 6% along a resize or drag and settles with a spring. `.ghost` marks where it was in the picture only. See `pill-morph`. |
-| Level wave | `.lgw` is two filled waves behind the label. Height is the real microphone level, a flat line is silence. Its rim is bent by a lens. See `pill-listening`, `pill-speaking`. |
-| Shimmer | `.shim` is one slow band of iris light while thinking. Executing is steady. An error tints the glass and swings it twice. See `pill-thinking`, `pill-error`. |
+| Level wave | `.lgw` is two filled waves behind the label. Height is the real microphone level, a flat line is silence. It runs along the whole bar until words are heard; then it is a short piece beside Stop, because its line would cross the words. Its rim is bent by a lens. See `pill-listening`, `pill-speaking`. |
+| Shimmer | `.shim` is one slow band of iris light while thinking. Executing shows the [step ring](#step-ring). An error tints the glass and swings it twice. See `pill-thinking`, `pill-error`. |
 | Lens parts | `.th` is the lens on a switch, a slider (`.sld`) and the selected segment of `.sg`. It bends the track under it. `.pmenu` selects with a glass blob. Buttons keep one white primary. See `pill-glass`. |
-| Middle | Use Segoe UI Variable with Segoe UI and system fallbacks. Keep space for the 28 DIP mark and trailing 30 DIP action. Use a single polite status region. |
+| Middle | Use Segoe UI Variable with Segoe UI and system fallbacks. The mark is 24 DIP in a 34 DIP place, and trailing actions are 30 DIP. Use a single polite status region. The field has no box of its own: with focus, the bar’s own rim turns iris (`orb-open`). |
+| Trailing buttons | Settings, then the microphone or Send; Stop alone while live. The field takes the rest, so a chat button can come later: 30 DIP, left of Settings, with room for “Ask a follow-up” still. Don’t draw or reserve an empty gap for it now. |
 | Activity | Sample microphone and playback levels have different labels and glyphs. With reduced motion, hold the levels and progress cue still. The idle pill parks the prototype’s animation loop. |
 | Reply or recovery | The 352 DIP sheet has a fixed header and reachable actions. Its body scrolls and wraps as text grows. Preserve the draft on close. |
-| Review | A separate sample question shows the destination, message, countdown and safe choice. The pill can stop the example. Only the separate question presents Allow. |
-| Settings | A separate 400 DIP window contains labelled switches, a single Tab stop per row and an exit back to the pill. Changes are local to the example. |
-| Working indicator | `.pill.wk`: its own 320 × 42 DIP window where the pill hangs, shown only while the pill is parked for a task (app/working.js, PRODUCT WORK-1 to WORK-8). Mark, status circle (`.st.go` working, `.st` waiting, `.st.no` paused), `label` line with the state and step, `caption` line with the stop keys. Working has the shimmer. No button and no hover: the window ignores the mouse, so it draws no Stop circle (rule 6 is kept by the pill, Esc and the named keys). Reduced motion: no shimmer, the circle steps. See `pill-working`, `pill-working-waiting`, `pill-working-paused`, `pill-working-still`. |
+| Review | A separate window in the bar’s place, solid, with its own Stop in the bar’s spot. It shows the question, exactly what, a picture of the button when the name might mislead, the safe choice and Allow, then the keys. Only the separate question presents Allow. See `orb-ask`, `orb-ask-bright`, `ask-address`. |
+| Settings | See [Settings window](#settings-window). |
+| Working indicator | `.pill.wk`: its own 320 × 42 DIP window where the pill hangs (400 when it names the long keys), shown only while the pill is parked for a task (app/working.js, PRODUCT WORK-1 to WORK-8). Mark with its [step ring](#step-ring) while working, the status circle waiting (`.st`) or paused (`.st.no`), `label` with the step in fixed words, `caption` with its number, then `.esc`: a key cap and “stops”, where Stop would stand. The cap says Esc while Esc is registered, otherwise the registered stop keys, otherwise it isn’t drawn. Working has the shimmer. No button and no hover: the window ignores the mouse, so it draws no Stop circle (rule 6). Reduced motion: no shimmer, the arc stands still. See `orb-parked`, `orb-rounds`, `orb-keys`, `pill-working`, `pill-working-waiting`, `pill-working-paused`, `pill-working-still`. |
+
+## Orb
+
+`.orb` · `.hit` · see `orb-rest`, `orb-rest-bright`, `orb-opening`, `orb-hide`
+
+Aether at rest: one button, and nothing else on the screen.
+
+| Property | Value |
+| --- | --- |
+| Bead | 24, the mark |
+| Glass | `glass-orb`, 36 across, band included. Clear all through (`orb-top`), because it holds no words |
+| Window | 42 × 42. The 3 round the glass is the only margin in Aether that takes clicks |
+| Place | Where the open bar’s center was, 7 below the work area at first |
+
+**Behavior.** Pointing at it lights the rim. A click opens the bar: the glass widens from the middle, the bead leads the left end, keys typed now already land in the field, and the microphone arrives last. It only takes clicks. To move it, open the bar and drag the bead. It has no timer and no animation at rest.
+
+**Accessibility.** A button called “Ask Aether”. It never takes the keyboard while it rests; Ctrl + Space and the tray do the same. Reduced motion: it becomes the bar at once. Reduced transparency or more contrast: solid, with an outline.
+
+## Step ring
+
+`.bead` · see `orb-working`, `orb-parked`, `orb-rounds`, `orb-still`
+
+The mark in a 34 place with a ring round it, `glass-ring` wide. It replaces the spinner in the bar.
+
+| When | Ring | Words |
+| --- | --- | --- |
+| The whole plan is known before it starts | One arc per step: done in `iris`, now in `text`, still to come in `ring-rest`. Over 8 steps, one arc for the share done | “2 of 4”. Never “1 of 1” |
+| Claude plans as it goes | A quarter arc that turns, 1.4 s a turn | “Step 3”, and no number while it looks. Never a total |
+
+It is decorative: the words carry the same meaning. Reduced motion: the quarter arc stands still.
+
+## Settings window
+
+`.six` · `.tbar` · `.srch` · `.hm` · `.foot1` · see `set-home`, `set-home-behind`, `set-search`, `set-none`, `set-privacy`, `set-keys`, `settings-ai-claude`
+
+The Windows Settings window: 440 × 640, with Windows’ own corners, shadow and caption buttons over a page title bar of 38.
+
+| Part | Behavior |
+| --- | --- |
+| First page | At most six groups (`.hm`): a 38 tile with an icon, a `body` title, and its state in one `caption` line. Something off says so in `warn`. The state is what Aether knows, never a guess. The version is plain text at the bottom |
+| Search | `.srch` stays above the groups. Results are the settings themselves, with their value and group. A row is found by what its builder in `app/ui.js` was given, so use `opens`, `row`, `toggles` and `choices` for every setting. Enter or a click opens the page with that row in focus. The × or Escape clears it |
+| A page | Back, the `heading` title, then rows under short `iris` labels. The body scrolls inside the window |
+| Privacy line | Built from the real switches: “Claude can get: screen pictures, notes, web search”, with button names, video, instructions, skills or your voice added when they go. It may take two lines. “Nothing extra goes to Claude” only when true |
+| Frost | Windows acrylic behind `frost-top` to `frost-bottom`, `divider` between rows. When another window is in front Windows stops the blur, and the tint, edge and lines stay. No acrylic, or light Windows colours: `smoke-solid` under the same tint |
+| Switch | Off is a white knob on a dark, outlined track. It isn’t disabled |
 
 ## Bar
 
@@ -71,11 +118,11 @@ Aether’s home. Everything in daily use grows out of it and returns to it.
 | Paused | “Paused. You took over.” | **Carry on** |
 | Done | What it did | Green tick, gone in 2 seconds |
 
-**Behavior.** Width changes in `move` from the center, so the middle never jumps. The settings button has no size until it’s needed, but is always in the Tab order. The stop button replaces the microphone in the same spot, so a second click there always stops.
+**Behavior.** Width changes in `move` from the center, so the middle never jumps. On Windows it opens from the orb and is 320 wide whenever it is open, with the settings button always there; elsewhere that button has no size until it’s needed, but is always in the Tab order. The stop button replaces the microphone in the same spot, so a second click there always stops.
 
 **Accessibility.** The field is labelled “Ask Aether”. State changes go to one polite live region.
 
-**In the app.** `app/bar.html`, `app/bar.js`, `app/bar-bounds.js`. Resize the window before growing and after shrinking, so nothing is cut off during the animation. Transparent areas must let clicks through.
+**In the app.** `app/bar.html`, `app/bar.js`, `app/bar-bounds.js`. Resize the window before growing and after shrinking, so nothing is cut off during the animation. Transparent areas must let clicks through: on Windows `shape()` cuts the window to the glass once it has its size.
 
 ## Sheet
 
@@ -124,19 +171,19 @@ A sheet that asks one question.
 
 `note()` in the script · see `off-offline`, `update-daily`, `update-ready`
 
-The same sheet with a heading, one or two sentences and two buttons. For anything that went wrong or needs a decision that isn’t an approval. Left is the quiet choice, right is the way forward. No icon and no red.
+The same sheet with a heading, one or two sentences and two buttons. For anything that went wrong or needs a decision that isn’t an approval. Left is the quiet choice, right is the way forward. No icon and no red. On Windows the title has the round close button of a [reply](#reply), which does what Escape does, and while the request is back in the field a `caption` line says “Your request is still in the field.”
 
 ## Reply
 
 `.long` · see `bar-reply`, `bar-long`
 
-`label` at 1.45 line height. Bold only for the answer itself. Lists and paragraphs are 10 apart. Grows to 262 high, then scrolls. If the answer is about something visible, ring it on the screen at the same time. Text can be selected and copied. Links open in the browser after showing where they go.
+`label` at 1.45 line height. Bold only for the answer itself. Lists and paragraphs are 10 apart. Grows to 262 high, then scrolls. If the answer is about something visible, ring it on the screen at the same time. Text can be selected and copied. Links open in the browser after showing where they go. Code between ``` marks keeps its lines and spaces in a `well` box (`pre`) that scrolls sideways; `short code` gets the same colour in the line. On Windows a short message of Aether’s own shows whole in the bar, up to 400 wide, and Settings steps aside for it; a longer one opens here.
 
 ## Settings page
 
 `.ph2` is its header · see `settings-ai`, `settings-voice`
 
-A sheet whose first row is a 30 back button, a `heading` title and a 30 close button. The main page keeps the bar instead, and its settings button becomes the close button. A click anywhere else closes Settings too, in the bar or in another app. It stays open while that would lose something: unsaved instructions, a shortcut being recorded, or a permission someone is turning on in the system’s settings. Pages never nest more than three deep. Each is made of rows, choice lists and at most one pair of buttons.
+Settings inside the bar. Windows has its own [window](#settings-window) for it. A sheet whose first row is a 30 back button, a `heading` title and a 30 close button. The main page keeps the bar instead, and its settings button becomes the close button. A click anywhere else closes Settings too, in the bar or in another app. It stays open while that would lose something: unsaved instructions, a shortcut being recorded, or a permission someone is turning on in the system’s settings. Pages never nest more than three deep. Each is made of rows, choice lists and at most one pair of buttons.
 
 ## Menu
 
@@ -150,7 +197,7 @@ A sheet whose first row is a 30 back button, a `heading` title and a 30 close bu
 | Selected item | `accent` with white text |
 | Top | Logo 32, “Aether”, and its state with a colored dot |
 
-Order: the fix if something is off, Stop if busy, then Ask Aether, Start listening, a line, Settings, Check for updates, a line, Quit. Leave out what can’t be used now. Don’t gray it out.
+Order: the fix if something is off, Stop if busy, then Ask Aether, Start listening, a line, Settings, Check for updates, a line, Hide Aether (Windows, while the orb shows), Quit. Leave out what can’t be used now. Don’t gray it out.
 
 **Behavior.** Opens next to its icon and stays 10 inside the screen. Closes on a click elsewhere, Escape or a choice. Up, Down, Home, End and the first letter move through it.
 

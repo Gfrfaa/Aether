@@ -108,10 +108,12 @@ test("text can be read", () => {
       .reduce((sum, n, i) => sum + n * [0.2126, 0.7152, 0.0722][i], 0);
   const over = ({ rgb, alpha }, below) =>
     rgb.map((n, i) => n * alpha + below[i] * (1 - alpha));
-  for (const [text, background, least] of tokens.contrast.pairs) {
-    // Surfaces are nearly solid. Whichever window is behind them, text must pass.
+  for (const [text, background, least, base] of tokens.contrast.pairs) {
+    // Surfaces are nearly solid. Whichever window is behind them, text must
+    // pass. Only the Settings tints lie on Windows acrylic (`base`), never bare.
+    if (base) assert.match(background, /^frost-/);
     for (const behind of [
-      [255, 255, 255],
+      base ? parse(base).rgb : [255, 255, 255],
       [0, 0, 0],
     ]) {
       const back = over(parse(background), behind);

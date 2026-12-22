@@ -6,17 +6,18 @@
 // It is only a sign. Its window ignores the mouse, so every click goes to the
 // app under it; it never takes the keyboard; Windows leaves it out of every
 // picture of the screen (content protection). Where that can't be confirmed,
-// it hides for the moment a picture is taken. It shows the state in Aether's
-// own fixed words, the step count when the plan has one, and the keys of the
-// emergency stop. Never screen text, typed text or anything a model wrote.
+// it hides for the moment a picture is taken. It names the step in Aether's own
+// fixed words, then its number and the key that stops Aether now. Never screen
+// text, typed text or anything a model wrote.
 //
 // It shows only while a task is in progress and the bar is not on screen.
 // Every end (the task ends, Stop, the emergency stop, quit) destroys it. There
 // is never more than one.
 const { compact } = require("./bar-bounds");
 
-// The width of the bar while typing, the height of the bar at rest.
+// As wide as the open bar. The long stop keys need the wider one.
 const size = Object.freeze({ width: 320, height: compact.height });
+const wide = Object.freeze({ width: 400, height: compact.height });
 
 // The presentation states (app/ui-state.js) it has words for. Everything else
 // is not a task in progress, and it doesn't show.
@@ -47,7 +48,7 @@ function windowOptions() {
 // work area. Electron gives every rectangle in DIP, with negative origins for
 // displays left of or above the primary one. A bar whose display is gone
 // brings it to the primary display, as the bar itself would come back.
-function placeBy(screen, bar) {
+function placeBy(screen, bar, room = size) {
   const display = screen.getDisplayMatching(bar);
   const inside =
     bar.x + bar.width > display.bounds.x &&
@@ -55,8 +56,8 @@ function placeBy(screen, bar) {
     bar.x < display.bounds.x + display.bounds.width &&
     bar.y < display.bounds.y + display.bounds.height;
   const area = inside ? display.workArea : screen.getPrimaryDisplay().workArea;
-  const width = Math.min(size.width, area.width);
-  const height = Math.min(size.height, area.height);
+  const width = Math.min(room.width, area.width);
+  const height = Math.min(room.height, area.height);
   const center = inside ? bar.x + bar.width / 2 : area.x + area.width / 2;
   const top = inside ? bar.y : area.y + 7;
   return {
@@ -76,38 +77,47 @@ function placeBy(screen, bar) {
 
 // What the strip says, from the presentation state. Only fixed words and
 // numbers: the state's own text (which can hold what the model said it is
-// doing) is never read.
-function message(state, tr, keys) {
+// doing) is never read. `words` is the step in main.js's own words.
+function message(state, tr, key, words) {
   const kind = phases[state?.state];
   if (!kind) return null;
   const title = {
-    working: tr("Working"),
+    working: words || tr("Working"),
     waiting: tr("Waiting for you"),
     paused: tr("Paused"),
   }[kind];
-  const progress = state.progress;
-  const step =
-    Number.isInteger(progress?.step) &&
-    Number.isInteger(progress?.of) &&
-    progress.step >= 1 &&
-    progress.step <= progress.of
-      ? tr("Step {now} of {total}", { now: progress.step, total: progress.of })
+  const { step: now, of: total } = state.progress ?? {};
+  const counted = Number.isInteger(now) && now >= 1;
+  // A total only when the whole plan was known, and never “1 of 1”.
+  const known = counted && Number.isInteger(total) && total > 1 && now <= total;
+  const step = known
+    ? tr("{now} of {total}", { now, total })
+    : counted && total === null
+      ? tr("Step {now}", { now })
       : "";
-  // With no emergency stop registered, it names none rather than guess.
-  const stop = keys ? tr("{keys} stops", { keys }) : "";
-  return { kind, title, step, stop };
+  return {
+    kind,
+    title,
+    step,
+    // Which arcs the ring draws, or null for the arc that turns.
+    ring: known ? { step: now, of: total } : null,
+    // With no key registered, it names none rather than guess.
+    key: key || "",
+    stops: key ? tr("stops") : "",
+  };
 }
 
 class Working {
   // create(options) makes the window (main.js windowFor with this page and
   // preload). screen is Electron's. barBounds() is where the bar is now.
-  // keys() names the emergency stop, or null. leftOut(win) says whether the
-  // system keeps the window out of pictures right now. delay waits.
+  // keys() names the key that stops Aether now, or null. leftOut(win) says
+  // whether the system keeps the window out of pictures right now. delay waits.
   constructor({ create, screen, barBounds, tr, keys, leftOut, delay }) {
     Object.assign(this, { create, screen, barBounds, tr, keys, leftOut });
     this.delay = delay ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
     this.win = null;
     this.state = null;
+    this.words = "";
     this.active = false;
     this.barVisible = true;
     this.reading = 0;
@@ -115,9 +125,11 @@ class Working {
     this.movedAt = -Infinity;
   }
   // The presentation state and whether a task is in progress (busy, a
-  // review open or input being sent). Called on every state change.
-  update(state, active) {
+  // review open or input being sent), with the step in Aether's own words.
+  // Called on every state change.
+  update(state, active, words = "") {
     this.state = state;
+    this.words = words;
     this.active = !!active;
     if (!this.active || !phases[state?.state]) return this.close();
     this.sync();
@@ -137,7 +149,7 @@ class Working {
     return !!this.win && !this.win.isDestroyed() && this.win.isVisible();
   }
   sync() {
-    const said = message(this.state, this.tr, this.keys?.());
+    const said = message(this.state, this.tr, this.keys?.(), this.words);
     if (!said || !this.active) return this.close();
     if (this.barVisible) {
       if (this.visible) this.win.hide();
@@ -145,7 +157,9 @@ class Working {
     }
     const win = this.open();
     if (!win) return;
-    win.setBounds(placeBy(this.screen, this.barBounds()));
+    win.setBounds(
+      placeBy(this.screen, this.barBounds(), said.key.length > 3 ? wide : size),
+    );
     this.send(said);
     // A picture being taken while it can't be left out of it: it comes back
     // when the picture is done.

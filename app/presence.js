@@ -26,6 +26,7 @@ function entries({
   updates,
   updateReady,
   settings,
+  hide,
 }) {
   const list = [];
   if (fix) list.push({ ...fix, fix: true });
@@ -54,6 +55,8 @@ function entries({
       label: tr(updateReady ? "Restart to update" : "Check for updates"),
     });
   if (!list.at(-1).line) list.push({ line: true });
+  // Windows: the orb stays away until Aether is opened again (ORB-5).
+  if (hide) list.push({ id: "hide", label: tr("Hide Aether") });
   list.push({ id: "quit", label: tr("Quit Aether"), hint: mac ? "⌘ Q" : "" });
   return list;
 }

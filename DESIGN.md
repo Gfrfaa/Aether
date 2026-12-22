@@ -2,7 +2,7 @@
 
 ## The Windows 11 pill
 
-Aether stays near the edge of the desktop. At rest, the pill holds a small mark, a field labelled “Ask Aether” and a microphone button. Press Ctrl + Space to bring it forward. Typing works with the microphone off. As a task progresses, the middle of the pill changes from a request to a short account of what is happening. Stop stays at the trailing end.
+Aether stays near the edge of the desktop. At rest it is a tiny glass orb. Click it, press Ctrl + Space or use push-to-talk and it opens into the pill: a small mark, a field labelled “Ask Aether”, Settings and a microphone button. Typing works with the microphone off. As a task progresses, the middle of the pill changes from a request to a short account of what is happening. Stop stays at the trailing end. The owner approved this look on 2026-12-22 ([D31](DECISIONS.md)); its pictures start with `orb-` and `set-`.
 
 This is the Phase 2 design target from [the project brief, sections 13–15](docs/prompts/00-project-brief.md). The [screen catalogue](design/SCREENS.md) records the current prototype. Until each Windows screen is redrawn, use it for behavior and content. Preserve existing setup, provider choices, built-in commands, replies, recording and recovery. The [original Opensky guide](docs/upstream/DESIGN.md) documents inherited surfaces outside the Windows redesign. They keep the old look until the restyle in [RESTYLE.md](docs/overnight/RESTYLE.md) is built. The glass is ported from [glisse](THIRD-PARTY-NOTICES.md) (decision D12).
 
@@ -15,10 +15,10 @@ Keep these numbers stable for reviews. The [product rules](PRODUCT.md) and [secu
 3. **Start small.** Show one useful next step. Put advanced controls in a dedicated Settings window reachable from the pill and tray.
 4. **Preserve consent.** The trusted review window names the action, destination and actual content. Only the review flow can authorize a single action. Silence, dismissal and timeout deny it. Preserve every ASK rule.
 5. **Provide a keyboard path.** Every visible control has a name, focus indication and keyboard equivalent. Preserve the restrictions on voice approval.
-6. **Keep Stop within reach.** While listening, working, reviewing, recording or speaking, use the same trailing white circle with a square glyph. Never move it to make room for another control. Keep Escape and the configured emergency shortcut effective during transitions.
+6. **Keep Stop within reach.** While listening, working, reviewing, recording or speaking, use the same trailing white circle with a square glyph. Never move it to make room for another control. Where Aether can’t be clicked, name the key that stops it, and only a key that is registered. Keep Escape and the configured emergency shortcut effective during transitions.
 7. **Show what is active.** Identify microphone use and screen capture independently of task state. Name the recipient before anything leaves the computer. No transcript of text being injected, private field values or model rationale in status labels.
 8. **Make the whole row work.** A settings row and its switch perform one action with one Tab stop. Keep separate actions separate.
-9. **Fit the available space.** Grow for useful content, preserve the chosen edge and return to compact size. Transparent margins must never catch desktop clicks.
+9. **Fit the available space.** Grow for useful content, preserve the chosen edge and return to compact size. Transparent margins never catch clicks, except the 3 DIP round the resting orb (window 42, glass 36). The orb only takes clicks. The open bar’s bead is the drag handle, and the orb rests where the bar was left.
 10. **Use tokens.** Colors, type sizes and corners come from [tokens.json](design/tokens.json). Generate [tokens.css](app/tokens.css). Reuse [UI builders](app/ui.js) and [shared styles](app/ui.css). Explain new tokens in their own commit.
 11. **Keep text readable.** At least 13 CSS pixels and 4.5 to 1 contrast for words. Pair every color cue with text or a distinct shape.
 12. **Respect Windows.** Use Segoe UI Variable, then Segoe UI and the system font. Use Windows terms and keys. Windows owns permission prompts. Never imitate a system dialog in the app.
@@ -27,29 +27,34 @@ Keep these numbers stable for reviews. The [product rules](PRODUCT.md) and [secu
 
 | Element | Windows specification |
 | --- | --- |
-| Compact pill | 240 × 42 device-independent pixels (DIP), fully rounded ends. A 28 DIP mark, flexible middle and 30 DIP action with consistent insets. |
-| Expanded pill | Use the existing 320 DIP typing width and allow up to 400 DIP for status. Let long content wrap in a sheet. Never squeeze Stop, the editor or live indicators out of view. |
+| Compact pill | At rest: the orb, a 24 DIP bead in clear glass, 36 across. Open: 320 × 42, fully rounded ends, the same bead, a flexible middle and 30 DIP actions with consistent insets. A click, Ctrl + Space, the tray or push-to-talk opens it. Escape, Ctrl + Space or a click elsewhere returns it to the orb and gives the keyboard back. Any live state, unread answer or typed words keep it open. |
+| Hidden orb | A second Escape within a second, or **Hide Aether** in the tray menu, hides the orb. It stays away in gaming mode and while Windows reports a full-screen app. Ctrl + Space, push-to-talk, the tray or a live state brings Aether back. |
+| Expanded pill | Keep the 320 DIP width while typing and allow up to 400 DIP for status. Let long content wrap in a sheet. Never squeeze Stop, the editor or live indicators out of view. |
 | Reply or recovery | Start at 352 DIP wide. Fit the work area. Keep the header and exit reachable and scroll the body. Save the reading position across streamed updates. |
 | Approval | Use the separate review window with the same material and aligned edges. Put the real action and consequence first. Preserve the refusal button, timer, long-text reading guard and trusted input checks. |
-| Settings | A separate, keyboard-accessible window with a clear title and back path. Preserve edits, pending permissions and shortcut recording. Closing it must leave the task and chosen pill position intact. |
+| Settings | A separate, keyboard-accessible window, 440 × 640 DIP, with a clear title and back path. Its first page has at most six groups, each with its state in one line, and a search field. A setting has one home. Preserve edits, pending permissions and shortcut recording. Closing it must leave the task and chosen pill position intact. |
 
 ## Liquid glass
 
-Aether is made of one material: **smoked liquid glass**. It is dark enough that white text passes over a white desktop (7 to 1 for the main text) and clear enough that the rim, the light and the motion read as glass. It replaces the inherited Opensky look (sky blue, clouds, mountains, the blue paper-plane mark). Nothing in the Windows design may use those colours, pictures or names. The one accent is `iris`, a soft violet used for activity, listening level and focus. The mark is a glass bead.
+Aether is made of one material: **smoked liquid glass**. The part that holds words is dark and nearly solid, so white text passes over a white desktop (7 to 1 for the main text). The rim, a clear band inside it and the light make it read as glass. It replaces the inherited Opensky look (sky blue, clouds, mountains, the blue paper-plane mark). Nothing in the Windows design may use those colours, pictures or names. The one accent is `iris`, a soft violet used for activity, listening level and focus. The mark is a glass bead.
 
 The brief (section 13) wins over this file: minimal, soft transparency, subtle depth, natural springs, monochrome with a restrained accent. Do not add neon, big gradients or decorative animation.
 
 ### What glass is made of
 
+Words sit on a nearly solid body; a question’s body is solid. Round it runs a clear 4 px band, violet to teal, with a white rim and a dark hairline outside it, so the shape shows on black and on white. No outer shadow.
+
 Build every surface in this order. Names are in [tokens.json](design/tokens.json).
 
 | Layer | How | Tokens |
 | --- | --- | --- |
-| Frost | Blur and saturate what is behind. In the app Windows acrylic does this for separate windows. The capsule uses a plain tint if acrylic cannot be shaped | `glass-blur`, `glass-saturate`, `glass-bright` |
-| Tint | A top-to-bottom smoke gradient. Deeper at the bottom so the pill looks thick | `glass-top`, `glass-bottom` |
-| Rim | A 1.25 px ring lit from the top left. Its reflection lights the bottom right. A patch of it follows the pointer | `glass-rim`, `glass-rim-soft`, `glass-rim` width |
-| Edge | A 1 px line so glass is visible over black, and a faint warm and cool fringe on opposite edges | `glass-edge`, `glass-chroma-a`, `glass-chroma-b` |
-| Thickness | A soft inner glow at the edge, a lighter lower edge, a long drop shadow and a tight contact shadow | `glass-sheen`, `glass-drop`, `glass-contact` |
+| Frost | Only the Settings window has real frost (Windows acrylic, Windows 11 22H2 and later, with dark Windows colours: the light blur is too bright for white words). Its tint, lit edge and dividers are drawn by Aether and stay when Windows stops the blur, which it does when the window isn’t in front. Without acrylic the window is `smoke-solid`: the frost tints alone are too thin for words | `frost-top`, `frost-bottom`, `divider`; `glass-frost-blur`, `glass-saturate`, `glass-frost-bright` for the pictures |
+| Body | A top-to-bottom smoke gradient under the words, nearly solid. A question uses `smoke-solid`. The orb holds no words, so its shell is clear all through | `glass-body-top`, `glass-body-bottom`, `orb-top` |
+| Band | A clear 4 px ring round the body, violet at the top left and teal at the bottom right. No words sit on it | `glass-band`, `glass-band-a`, `glass-band-b` |
+| Rim | A 1.5 px ring lit from the top left. Its reflection lights the bottom right. A patch of it follows the pointer. It never goes out between them | `glass-lit`, `glass-lit-soft`, `glass-lit` width |
+| Hairline | A 1 px dark line outside the rim. It draws the shape on a white desktop, as the rim does on a dark one | `glass-hair` |
+| Edge | A 1 px line between the body and the band, with a faint warm and cool fringe on opposite edges | `glass-edge`, `glass-chroma-a`, `glass-chroma-b` |
+| Sheen | A faint lift across the upper half. No outer shadow: the window ends where the glass does | `glass-sheen` |
 | Specular | A soft highlight that rests at the top left and follows the pointer | `glass-spec` |
 | Lens | A bezel that bends the content **inside the window** by Snell’s law: the level wave, switch thumbs, slider knobs and the selected segment | `glass-bezel`, `glass-refraction`, `glass-curvature`, `glass-chroma`, `glass-specular` |
 
@@ -57,9 +62,9 @@ Build every surface in this order. Names are in [tokens.json](design/tokens.json
 
 A filter bends only what its own window draws. A transparent Electron window **cannot refract the desktop behind it**, and Aether never captures the desktop to fake it. So:
 
-- The capsule and sheets show frost, tint, rim, edge, thickness and light. They do not bend the desktop. Do not promise or draw refraction of the desktop.
+- The orb, the pill, the sheets and the question show tint, band, rim and light. They do not blur or bend the desktop. Do not promise or draw either.
 - Real refraction is used where the content is ours: the listening and speaking wave bends at the pill’s rim, and thumbs bend the track under them.
-- On Windows 11 the separate Settings and review windows may ask for `backgroundMaterial: "acrylic"`. It blurs the real desktop but fills the whole window rectangle with Windows’ own 8 DIP corners. It cannot be shaped into a capsule. Whether a capsule can use it is unproven: measure it on hardware. If not, the capsule uses the tint only and a higher tint.
+- Windows acrylic fills a whole window rectangle with Windows’ own 8 DIP corners. It cannot be shaped into a capsule. So only the Settings window asks for `backgroundMaterial: "acrylic"`, and it keeps today’s solid surface elsewhere. How bright the real blur is has not been measured: check it over a white window.
 - Chromium supports `backdrop-filter: url(#filter)` with `feDisplacementMap`. Safari and Firefox do not matter here.
 
 ### How glass reacts
@@ -72,16 +77,16 @@ A filter bends only what its own window draws. A transparent Electron window **c
 | Change of shape | The window jumps to its final size at once. The glass stretches along the move (up to 6%) and settles with a spring (stiffness 600, damping 46). Margins stay click-through | After the spring settles |
 | `listening` | The glass fills like a liquid. The wave rises to the right of the label and its height is the real microphone level. A flat line means silence | When listening ends |
 | `thinking` | A slow light crosses the glass inside it, one pass every 2.6 s, in iris | When thinking ends |
-| `executing` | Steady. A faint iris glow at the edge and no motion | |
+| `executing` | Steady. A ring round the bead shows the steps, see [State and transitions](#state-and-transitions). Without a known plan a quarter arc turns, one turn every 1.4 s | When the action ends |
 | `error` and refusal | A warm tint and two small swings of 4 px, 360 ms. The tint stays while the error does | After the swings |
-| Hover and focus | Hover lights the specular. Focus draws the 2 DIP iris outline, 3 DIP away | |
+| Hover and focus | Hover lights the specular; on the orb it lights only the rim. Focus draws the 2 DIP iris outline, 3 DIP away (1 on the orb, whose window ends there). In the open bar, focus turns the bar’s own rim iris: no box in the box | |
 
-One frame loop serves all springs. It runs only while something moves, at 60 frames per second at most, and stops when the window is hidden. At rest Aether draws nothing and uses almost no processor time. Animate only transform, opacity and the `scale` and `translate` properties. Never animate blur, filters or layout.
+One frame loop serves all springs. It runs only while something moves, at 60 frames per second at most, and stops when the window is hidden. The orb at rest has no timer and no animation, so it costs no processor time. Animate only transform, opacity and the `scale` and `translate` properties. Never animate blur, filters or layout.
 
 ### When glass steps back
 
-- **Reduced motion** (Windows animations off): static glass. No springs, no ring, no swings, no shimmer. The wave shows the level as a still shape and the tint still marks an error.
-- **Transparency off, more contrast or forced colors:** a solid `smoke-solid` surface with a 1 px outline. No blur, rim, light or lens.
+- **Reduced motion** (Windows animations off): static glass. The orb becomes the pill at once and the quarter arc stands still. No springs, no ring, no swings, no shimmer. The wave shows the level as a still shape and the tint still marks an error.
+- **Transparency off, more contrast or forced colors:** a solid `smoke-solid` surface with a 1 px outline. No blur, band, rim, light or lens.
 - **Light and dark desktops:** the tint is dark enough on both. Check white, black and a busy picture, and keep text at 4.5 to 1 (7 to 1 for the main text) over all three.
 - **Keyboard:** focus needs no hover. Press feedback also plays for Enter and Space, at least 120 ms.
 - **200% text:** the capsule grows into a rounded sheet. The glass layers stay inside the corners.
@@ -96,23 +101,23 @@ The main process supplies [presentation states](app/ui-state.js). Rendering a st
 
 | State | Middle | Action and exit |
 | --- | --- | --- |
-| `idle` | Quiet mark and editable prompt. No animation. | Microphone when available or Send for a typed request. Settings remains keyboard accessible. |
+| `idle` | At rest, the orb. Open, the mark and an editable prompt. No animation. | Open: Settings, and the microphone when available or Send for a typed request. |
 | `listening` | Expand to a waveform driven by actual microphone levels. Make silence and missing access distinguishable. | Stop. Typing ends listening. |
 | `thinking` | A short status and subtle activity indicator. | Stop. Replace stale completion text on the first new request. |
-| `executing` | Describe the current action in plain language. Show a step count only when supplied. For recording, keep the elapsed time and recording mark visible. | Stop. After a review closes, show work until execution really ends. |
+| `executing` | Describe the current action in plain language. Show “n of m” and one arc per step only when the whole plan is known before it starts, and never “1 of 1”. Done arcs are iris, the current one white; over 8 steps, one arc for the share done. A Claude task shows “Step n”, no total, and a turning quarter arc. For recording, keep the elapsed time and recording mark visible. | Stop. After a review closes, show work until execution really ends. |
 | `speaking` | Show a waveform tied to playback. Until Phase 3, exercise this with a synthetic prototype fixture only. | Stop. Do not imply the microphone is active from playback alone. |
 | `awaitingApproval` | “Waiting for you” while the separate review window is visible. | Stop in the pill. Review controls stay in their own window. |
 | `paused` | Explain the interruption. | Offer Carry on when valid and keep Stop available. Resuming requires a fresh check of the target. |
 | `completed` | A tick and short outcome. Preserve an answer in its reply sheet. | Clear a brief success after two seconds or immediately on a new request. Never dismiss an unread reply on that timer. |
 | `error` | Explain the problem and what can still be done. Keep the draft. | Show only available recovery actions, including a safe exit. |
 
-While the pill is parked for a task (out of a picture, or out from under a click) a **working indicator** stands where it hangs: a click-through glass strip, left out of screen pictures, with the state in fixed words (`Working`, `Waiting for you`, `Paused`), the step count when supplied and the emergency stop keys. It is not a control, so it draws no Stop circle; Stop stays on the pill, Esc and the named keys (rule 6). See `pill-working` and PRODUCT.md WORK-1 to WORK-8.
+While the pill is parked for a task (out of a picture, or out from under a click) a **working indicator** stands where it hangs: a click-through glass strip, left out of screen pictures. It names the step in Aether’s fixed words (`Looking at your screen`, `Opening Chrome`), or `Waiting for you` or `Paused`, with app names only from Aether’s own list, then the step’s number and the key that stops it. That is `Esc` while Esc is registered, otherwise the registered stop keys, otherwise none. It is not a control, so it draws no Stop circle; the key stands where Stop would (rule 6). See `orb-parked`, `orb-rounds`, `orb-keys` and PRODUCT.md WORK-1 to WORK-8.
 
 For example, “Open my budget” can become “Finding your budget”, “Opening the spreadsheet” and “Opened”. If the target changes, show the reason and stop. Never fabricate progress to make a transition look smoother.
 
 ## Placement and motion
 
-- Start 7 DIP below the top center of the primary work area. Drag from the noninteractive surface. Keep text selection, controls and resize regions out of the drag region. Provide a keyboard-accessible way to restore the default position.
+- Start 7 DIP below the top center of the primary work area. The orb sits where the open pill’s center was. After Aether starts at login the orb shows without taking the keyboard. Drag the open pill by its bead or another noninteractive surface. Keep text selection, controls and resize regions out of the drag region. Provide a keyboard-accessible way to restore the default position.
 - Snap once on release within 16 DIP of a work-area edge. Leave 7 DIP where space permits. Near the top center, align to the center too. Drag away to release the anchor. Keep a free placement free.
 - Recompute bounds on expansion, contraction, taskbar changes and monitor loss. Use the monitor containing the bar and account for negative origins. A fully disconnected placement returns to the primary work area. Moving the pill never chooses the screen to capture or control.
 - Show review on the task’s display. Align it to the pill only if both occupy the same display. Otherwise use the target’s top center. Clamp to the work area, including near the bottom.
@@ -121,7 +126,7 @@ For example, “Open my budget” can become “Finding your budget”, “Openi
 
 ## Accessibility and language
 
-Keep 30 DIP minimum pill targets and 38 DIP settings targets. Give focus a visible 2 DIP outline with a 3 DIP offset or an equally visible inset where the surface clips. Tab follows reading order. Enter submits the focused field. A review opens on the safe path. Route Escape through the existing cancellation rules. Preserve focus return to the original app before acting.
+Keep 30 DIP minimum pill targets, 42 DIP for the orb and 38 DIP settings targets. The orb never takes the keyboard while it rests; Ctrl + Space and the tray do the same as a click, and a screen reader hears a button called “Ask Aether”. Give focus a visible 2 DIP outline with a 3 DIP offset or an equally visible inset where the surface clips. Tab follows reading order. Enter submits the focused field. A review opens on the safe path. Route Escape through the existing cancellation rules. Preserve focus return to the original app before acting.
 
 Use one polite live region for state changes. Announce an outcome once. Skip individual animation frames, samples and timer ticks. At 200% text size, allow wrapping and scrolling with controls reachable. Test keyboard-only operation, screen readers, high contrast, and names and typed text that read from right to left.
 

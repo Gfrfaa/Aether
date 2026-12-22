@@ -26,7 +26,9 @@ let prefs,
   display,
   opening,
   displayVersion = 0,
-  version = 0;
+  version = 0,
+  // At rest on Windows: the orb (app/orb.js). Only the main process says so.
+  resting = false;
 const video = document.createElement("video");
 video.muted = true;
 
@@ -72,9 +74,9 @@ function validPresentation(value) {
     (["executing", "awaitingApproval"].includes(state) &&
       !!progress &&
       Number.isSafeInteger(progress.step) &&
-      Number.isSafeInteger(progress.of) &&
       progress.step >= 1 &&
-      progress.step <= progress.of)
+      (progress.of === null ||
+        (Number.isSafeInteger(progress.of) && progress.step <= progress.of)))
   );
 }
 
@@ -139,29 +141,56 @@ document.addEventListener?.("visibilitychange", paintWave);
 // Grow it before the bar grows and shrink it after, or the edges are cut off.
 let size = { width: 240, height: 42 },
   shrink;
+const card = {
+  width: 352,
+  open: () => !$("sheet").hidden || !$("settings").hidden,
+};
 const measure = document.createElement("canvas").getContext("2d");
 function textWidth(text) {
   const style = getComputedStyle(input);
   measure.font = style.font || style.fontSize + " sans-serif";
   return Math.ceil(measure.measureText(text).width);
 }
-function wantedWidth() {
-  if (!$("sheet").hidden || !$("settings").hidden) return 352;
-  if (onWindows()) {
-    const state = pillState();
-    if (state === "listening") return said ? 352 : 280;
-    if (state === "speaking") return 280;
-    if (state === "awaitingApproval") return 280;
-    if (mode === "recording") return 360;
-    if (state === "executing" || state === "paused") return 400;
-    if (state === "thinking") return 320;
-    if (state === "completed" && mode === "done") {
-      // The mark, the tick and the space around them take 77.
-      const wide = textWidth(said) + 77;
-      return wide > 260 ? Math.min(400, Math.max(320, wide)) : 260;
-    }
-    if (state === "error" && presentation?.text) return 352;
+// The room a short message needs: the mark, the microphone and the space round
+// them take 97, then the autonomous-mode indicator. Settings steps aside for it.
+const hintWidth = (text) =>
+  textWidth(text) + 99 + ($("auto").hidden ? 0 : $("auto").offsetWidth + 8);
+const hintShown = () => !!hint && !input.value;
+// How wide the capsule is on Windows. The card hangs under it, 352 wide.
+function pillWidth() {
+  if (resting) return 36;
+  if (mode === "idle" && hintShown())
+    return Math.min(400, Math.max(320, hintWidth(hint)));
+  const most = card.open() ? card.width : 400;
+  const state = pillState();
+  if (state === "listening") return said ? 352 : 280;
+  if (state === "speaking" || state === "awaitingApproval") return 280;
+  if (mode === "recording") return Math.min(most, 360);
+  if (state === "paused") return most;
+  if (state === "executing" || state === "thinking") {
+    // The bead, Stop and the space around them take 98; then what stands
+    // beside the words.
+    const beside =
+      (display ? 24 : 0) +
+      ($("progress").hidden ? 0 : 60) +
+      ($("auto").hidden ? 0 : $("auto").offsetWidth + 8);
+    return Math.min(
+      most,
+      Math.max(320, textWidth(pillLabel(state)) + 98 + beside),
+    );
   }
+  if (state === "completed" && mode === "done") {
+    // The mark, the tick and the space around them take 86.
+    const wide = textWidth(said) + 86;
+    return wide > 260 ? Math.min(most, Math.max(320, wide)) : 260;
+  }
+  // The autonomous-mode indicator needs the room.
+  return $("auto").hidden ? 320 : most;
+}
+function wantedWidth() {
+  if (onWindows())
+    return resting ? 42 : Math.max(card.open() ? card.width : 0, pillWidth());
+  if (card.open()) return card.width;
   // The autonomous-mode indicator takes its own room in every state.
   const auto = $("auto").hidden ? 0 : $("auto").offsetWidth + 8;
   if (mode === "idle" && (!hint || input.value))
@@ -173,42 +202,64 @@ function wantedWidth() {
     Math.max(220, textWidth(said || hint) + (extra[mode] || 118) + auto),
   );
 }
-function resize(width, height) {
-  if (width === size.width && height === size.height) return;
-  size = { width, height };
-  sky.send("resize", width, height);
+// On Windows `pill` comes with the size the bar keeps: how wide the capsule is,
+// so clicks beside the glass go to the app below (app/bar-bounds.js, shape()).
+function resize(width, height, pill) {
+  if (width === size.width && height === size.height && pill === size.pill)
+    return;
+  size = { width, height, pill };
+  if (pill === undefined) sky.send("resize", width, height);
+  else sky.send("resize", width, height, pill);
+}
+// The size the bar keeps, once nothing moves.
+function settleSize() {
+  clearTimeout(shrink);
+  const width = wantedWidth();
+  if (!onWindows()) return resize(width, panel.offsetHeight || size.height);
+  if (resting) return resize(42, 42, 42);
+  const paged = panel.classList.contains("paged");
+  resize(width, panel.offsetHeight || size.height, paged ? 0 : pillWidth());
 }
 function fit() {
   const width = wantedWidth();
   panel.style.width = width + "px";
+  if (onWindows()) $("command").style.width = pillWidth() + "px";
   const height = panel.offsetHeight;
   if (!height) return;
   clearTimeout(shrink);
   if (onWindows() && (document.hidden || wave.still?.matches))
-    return resize(width, height);
+    return settleSize();
+  if (
+    onWindows() &&
+    size.pill === (resting ? 42 : pillWidth()) &&
+    size.width === width &&
+    size.height === height
+  )
+    return;
   resize(Math.max(width, size.width), Math.max(height, size.height));
   // The observer also fires during width transitions. Once they settle,
   // shrink immediately so transparent space cannot intercept clicks.
-  shrink = setTimeout(
-    () => resize(width, panel.offsetHeight || height),
-    onWindows() ? 220 : 430,
-  );
+  shrink = setTimeout(settleSize, onWindows() ? 220 : 430);
 }
 new ResizeObserver(fit).observe(panel);
 panel.ontransitionend = (event) => {
-  if (onWindows() && event.target === panel && event.propertyName === "width") {
-    clearTimeout(shrink);
-    resize(wantedWidth(), panel.offsetHeight);
-  }
+  if (
+    onWindows() &&
+    [panel, $("command")].includes(event.target) &&
+    event.propertyName === "width"
+  )
+    settleSize();
 };
 // Long pages scroll inside the sheet, so the bar stays in reach.
 let roomHeight;
 function setRoom() {
   roomHeight = screen.availHeight;
   const room = Math.max(160, (screen.availHeight || 800) - 24);
-  const header = onWindows() && !panel.classList.contains("paged") ? 42 : 0;
-  $("settings").style.maxHeight = room - header + "px";
-  $("sheet").style.maxHeight = room - 42 + "px";
+  // On Windows the card hangs 8 under the capsule, with a band of 4 round it.
+  const header = panel.classList.contains("paged") ? 0 : 42;
+  const above = onWindows() ? (header && header + 8) + 8 : 0;
+  $("settings").style.maxHeight = room - above + "px";
+  $("sheet").style.maxHeight = room - (onWindows() ? above : 42) + "px";
 }
 setRoom();
 // Windows can move the window between monitors without a renderer reload.
@@ -231,6 +282,51 @@ function announce(text) {
   if (watchingClaude(text) && counted($("live").textContent) === counted(text))
     return;
   if ($("live").textContent !== text) $("live").textContent = text;
+}
+// Tells the main process what keeps the bar open (ORB-3), each time it changes.
+// A short note and typed words hold the bar, but only what is live brings it back.
+let heldSaid;
+function sayHeld() {
+  const live =
+    voice ||
+    busy ||
+    starting !== undefined ||
+    !!presentation?.canStop ||
+    ["listening", "working", "waiting", "recording", "paused"].includes(mode) ||
+    !$("sheet").hidden ||
+    !!watching ||
+    !!autoView;
+  const held =
+    live || !!input.value || !$("settings").hidden || mode !== "idle" || !!hint;
+  const said = held + "/" + live;
+  if (said === heldSaid) return;
+  heldSaid = said;
+  sky.send("held", held, live);
+}
+// The orb becomes the bar, or the bar the orb. Opening, the words arrive as
+// the glass widens and the last button comes last.
+let arriving;
+function rest(on) {
+  if (resting === on) return;
+  resting = on;
+  over = false;
+  clearTimeout(arriving);
+  panel.classList.toggle("opening", !on);
+  if (!on)
+    arriving = setTimeout(() => panel.classList.toggle("opening", false), 600);
+  refresh();
+}
+$("orb").onclick = () => sky.send("open");
+// The ring is drawn again only when it says something else.
+let ringed = "";
+function drawRing(key, step, of) {
+  if (key === ringed) return;
+  ringed = key;
+  $("bead").classList.toggle("un", key === "turns");
+  $("bead").replaceChildren(
+    ...[...$("bead").children].filter((node) => node.localName === "img"),
+    ...(key ? [ring(step, of)] : []),
+  );
 }
 function refresh() {
   const typed = !!input.value.trim();
@@ -260,6 +356,10 @@ function refresh() {
   const label = windows ? pillLabel(state) : said;
   panel.classList.toggle("windows", windows);
   panel.dataset.state = state;
+  panel.classList.toggle("orb", windows && resting);
+  $("orb").hidden = !(windows && resting);
+  const opens = (prefs?.shortcutKeys || []).join(" + ");
+  $("orb").title = tr("Ask Aether") + (opens ? " (" + opens + ")" : "");
   panel.classList.toggle(
     "wide",
     idle && (over || typed || !$("settings").hidden),
@@ -276,14 +376,18 @@ function refresh() {
   $("words").textContent = label;
   $("rec").hidden = !recording;
   $("wave").hidden = !listening;
-  wave.pill = windows;
+  wave.pill = windows && !said;
   if (windows) {
     const progress =
       state === "executing" && !recording && presentation?.progress;
+    const { step: now, of: total } = progress || {};
     $("progress").hidden = !progress;
-    $("progress").textContent = progress
-      ? tr("Step {now} of {total}", { now: progress.step, total: progress.of })
-      : "";
+    $("progress").textContent = !progress
+      ? ""
+      : total
+        ? tr("{now} of {total}", { now, total })
+        : tr("Step {now}", { now });
+    drawRing(!working ? "" : total ? now + "/" + total : "turns", now, total);
     const glyph = {
       awaitingApproval: "waiting",
       paused: "warning",
@@ -301,13 +405,15 @@ function refresh() {
   // For the seconds of a watch, who gets the pictures needs the room. Stop
   // ends autonomous mode as well.
   $("auto").hidden = !autoView || watchingClaude(label);
-  $("gear").hidden = !idle || !!prefs?.wayland;
   const open = !$("settings").hidden;
+  $("gear").hidden =
+    !idle || !!prefs?.wayland || (windows && !open && hintShown());
   $("gear").replaceChildren(draw(open ? "close" : "gear"));
   $("gear").title = tr(open ? "Close" : "Settings");
   $("gear").setAttribute("aria-label", $("gear").title);
   $("carry").hidden = mode !== "paused" || state !== "paused";
-  $("mark").hidden = !(working || done);
+  // On Windows the ring round the bead says it works.
+  $("mark").hidden = !((working && !windows) || done);
   $("mark").className = "st " + (done ? "ok" : "go");
   $("stop").hidden = !(running || recording);
   // Typing works without a microphone. The button then sends what's written.
@@ -318,7 +424,9 @@ function refresh() {
   $("go").replaceChildren(draw(typed ? "send" : "mic"));
   $("go").title = tr(typed ? "Send" : "Start listening");
   $("go").setAttribute("aria-label", $("go").title);
+  if (kept && !typed) kept.hidden = true;
   paintWave();
+  if (windows) sayHeld();
   fit();
 }
 function show(next, text = "") {
@@ -354,32 +462,52 @@ function openSheet(kind, ...nodes) {
   refresh();
 }
 
-// Replies are data. Only bold, lists and web addresses get any formatting.
+// Replies are data. Only bold, lists, code and web addresses get any formatting.
 function inline(text) {
   return text
-    .split(/(\*\*[^*\n]+\*\*|https:\/\/[^\s<>"”)\]]+[^\s<>"”)\].,;:!?])/)
+    .split(
+      /(`[^`\n]+`|\*\*[^*\n]+\*\*|https:\/\/[^\s<>"”)\]]+[^\s<>"”)\].,;:!?])/,
+    )
     .filter(Boolean)
     .map((part) =>
-      part.startsWith("**") && part.endsWith("**") && part.length > 4
-        ? h("b", null, part.slice(2, -2))
-        : part.startsWith("https://")
-          ? h(
-              "a",
-              {
-                role: "link",
-                tabindex: "0",
-                onclick: () => sky.invoke("openLink", part).catch(fail),
-                onkeydown: (e) => e.key === "Enter" && e.currentTarget.click(),
-              },
-              part,
-            )
-          : part,
+      /^`[^`]+`$/.test(part)
+        ? h("code", { dir: "ltr" }, part.slice(1, -1))
+        : part.startsWith("**") && part.endsWith("**") && part.length > 4
+          ? h("b", null, part.slice(2, -2))
+          : part.startsWith("https://")
+            ? h(
+                "a",
+                {
+                  role: "link",
+                  tabindex: "0",
+                  onclick: () => sky.invoke("openLink", part).catch(fail),
+                  onkeydown: (e) =>
+                    e.key === "Enter" && e.currentTarget.click(),
+                },
+                part,
+              )
+            : part,
     );
 }
 function reply(text) {
   const node = h(".reply", { tabindex: "0", dir: "auto" });
-  let list;
+  let list, code, lines;
   for (const line of text.split("\n")) {
+    // Between ``` marks every line stays as it is, spaces and all.
+    if (/^\s*```/.test(line)) {
+      list = null;
+      if (code) code = null;
+      else {
+        lines = [];
+        node.append((code = h("pre", { dir: "ltr", tabindex: "0" })));
+      }
+      continue;
+    }
+    if (code) {
+      lines.push(line);
+      code.replaceChildren(lines.join("\n"));
+      continue;
+    }
     const item = /^\s*(?:([-*•])|\d+[.)])\s+(.+)/.exec(line);
     if (item) {
       const kind = item[1] ? "ul" : "ol";
@@ -450,8 +578,8 @@ function showReply(text, note) {
 // Which role's Claude request is in flight (Phase 7C), in words. It
 // decides nothing; it only says who is working.
 const roleLabels = {
-  planner: "Planner at work",
-  doer: "Doer at work",
+  planner: "Making a plan",
+  doer: "Working on it",
   researcher: "Searching the web",
 };
 const taskGroups = [
@@ -949,6 +1077,8 @@ function deviceSheet(view) {
 // A problem or a decision. The main process sends the words and names the
 // action behind each button. Nothing here can approve anything.
 // `strong` is the part of the text shown in bold, `note` a small line under it.
+// `kept` says so while the request is back in the field.
+let kept;
 function notice({ title, text, strong, note, left, right, progress }) {
   clearTimeout(doneTimer);
   presentation = undefined;
@@ -963,9 +1093,29 @@ function notice({ title, text, strong, note, left, right, progress }) {
       else sky.send("next", b.act);
     });
   const buttons = [left && button("sec", left), right && button("pri", right)];
+  kept =
+    onWindows() &&
+    !note &&
+    h("p.tip", null, tr("Your request is still in the field."));
+  if (kept) kept.hidden = !input.value.trim();
   openSheet(
     "notice",
-    h("b.sh", null, title),
+    onWindows()
+      ? h(
+          ".replyHead",
+          null,
+          h("b.sh", null, title),
+          h(
+            "button.rnd",
+            {
+              type: "button",
+              "aria-label": tr("Close"),
+              onclick: dismissSheet,
+            },
+            draw("close"),
+          ),
+        )
+      : h("b.sh", null, title),
     h(
       "p.sp2",
       { dir: "auto" },
@@ -976,6 +1126,7 @@ function notice({ title, text, strong, note, left, right, progress }) {
         : [text]),
     ),
     note && h("p.tip", null, note),
+    kept,
     progress !== undefined &&
       h(".prog", null, h("i", { style: `width:${progress}%` })),
     (left || right) && two(...buttons.filter(Boolean)),
@@ -1081,6 +1232,17 @@ function finish({ kind, text, note, notice: problem }) {
   clearTimeout(startErrorTimer);
   if (kind === "notice") return notice(problem);
   if (kind === "paused") return show("paused", text);
+  // Too long to read in the bar: it goes in the card, unless something is
+  // already open there.
+  if (
+    ["missed", "note"].includes(kind) &&
+    onWindows() &&
+    hintWidth(text) > 400 &&
+    !card.open()
+  ) {
+    kind = "reply";
+    replyDismissed = false;
+  }
   if (kind === "missed" || kind === "note") {
     show("idle");
     hint = text;
@@ -1380,8 +1542,8 @@ async function listenOnOpen() {
 // Typing instead of speaking goes into the bar and stops listening.
 function typeInstead(e) {
   const paused = mode === "paused";
+  if (!$("settings").hidden) return;
   if (onWindows()) {
-    if (!$("settings").hidden) return;
     const state = pillState();
     if (!(
       state === "listening" ||
@@ -1443,17 +1605,28 @@ function autoShown(view) {
   autoTick = setInterval(paint, 30000);
   refresh();
 }
+// Escape, or the close button of a problem.
+function dismissSheet() {
+  const { kind } = $("sheet").dataset;
+  if (onWindows() && kind === "reply") return dismissReply();
+  if (kind === "notice") sky.send("next", "dismiss");
+  if (kind === "offer" && closing) sky.send("next", closing);
+  closeSheet();
+  refresh();
+  if (onWindows() && !input.hidden) input.focus();
+}
 document.onkeyup = (e) => {
   if (e.key === " ") holdEnd();
 };
 document.onkeydown = (e) => {
   if (e.isComposing) return;
   // Space on an empty text box holds to talk, when push-to-talk is chosen.
+  // Another field, such as the search in Settings, keeps its spaces.
   if (
     e.key === " " &&
     prefs?.talkKeys &&
     !input.value &&
-    !e.target?.closest?.("button")
+    !e.target?.closest?.("button, input:not(#prompt), textarea")
   ) {
     e.preventDefault();
     if (!e.repeat) holdStart();
@@ -1461,14 +1634,8 @@ document.onkeydown = (e) => {
   }
   if (e.key !== "Escape") return typeInstead(e);
   if (!$("settings").hidden) settingsBack();
-  else if (!$("sheet").hidden) {
-    const { kind } = $("sheet").dataset;
-    if (onWindows() && kind === "reply") return dismissReply();
-    if (kind === "notice") sky.send("next", "dismiss");
-    if (kind === "offer" && closing) sky.send("next", closing);
-    closeSheet();
-    refresh();
-  } else {
+  else if (!$("sheet").hidden) dismissSheet();
+  else {
     speaker.cancel();
     sky.send("hide");
   }
@@ -1638,14 +1805,21 @@ sky.on("ui", async (name, data) => {
     case "focus":
       if ($("settings").hidden) input.focus();
       break;
+    case "rest":
+      rest(data === true);
+      break;
     case "opened":
       // Opening the bar again starts something new.
       if (mode === "paused") show("idle");
       opened = true;
       listenOnOpen();
       break;
+    case "unpause":
+      if (mode === "paused") show(voice ? "listening" : "idle");
+      break;
     case "draft":
       input.value = data;
+      if (kept) kept.hidden = !data;
       refresh();
       break;
     case "listen":

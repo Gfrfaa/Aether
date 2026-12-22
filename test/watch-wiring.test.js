@@ -218,7 +218,7 @@ test("the sign-in check comes before the first picture, and its answer counts", 
   assert.match(lastEnd(other).notice.text, /isn’t signed in/);
 });
 
-test("the switch is off until the person turns it on; off, it says so and offers the More page", async (t) => {
+test("the switch is off until the person turns it on; off, it says so and offers the page with the switch", async (t) => {
   // Never set, turned off, or anything a damaged file could hold.
   for (const shareVideo of [undefined, false, "yes", 1]) {
     const main = start(t, { config: { shareVideo } });
@@ -229,7 +229,7 @@ test("the switch is off until the person turns it on; off, it says so and offers
     nothingSent(main);
     assert.deepEqual(lastEnd(main).notice, {
       title: "Watching is off",
-      text: "To use this, turn on Let Claude watch video in Settings, More.",
+      text: "To use this, turn on Let Claude watch video in Settings, Privacy and data.",
       strong: "Let Claude watch video",
       note: kept,
       left: { label: "Not now", act: "dismiss" },

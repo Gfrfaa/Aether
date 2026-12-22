@@ -184,6 +184,8 @@ class Updates {
       installs,
     });
     this.offer = null;
+    // Whether the last look, since Aether started, found nothing newer.
+    this.newest = false;
     this.current = app.getVersion();
     this.repository =
       typeof repository === "string" && /^[\w.-]+\/[\w.-]+$/.test(repository)
@@ -284,10 +286,12 @@ class Updates {
       return;
     }
     this.checking = true;
+    this.newest = false;
     this.quiet = !manual;
     if (manual) this.progress(this.tr("Checking for updates…"));
     try {
       const update = this.ready || (await this.latest());
+      this.newest = !update;
       if (this.quiet) {
         if (!update || !this.enabled) return;
         if (!this.ready) {

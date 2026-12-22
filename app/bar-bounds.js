@@ -1,5 +1,7 @@
 // The bar at rest. It only grows when there is something to show.
 const compact = { width: 240, height: 42 };
+// Aether at rest on Windows (app/orb.js): the orb's window.
+const orb = Object.freeze({ width: 42, height: 42 });
 
 // Electron supplies both rectangles in device-independent pixels. A drop
 // just outside the work area also catches the edge, including over a taskbar.
@@ -49,11 +51,13 @@ class BarBounds {
   place(area, current, size = compact, dropped = false) {
     const within = (value, low, high) =>
       Math.min(high, Math.max(low, Math.ceil(value)));
-    const width = within(size.width, 180, Math.min(area.width, 480));
+    const least = size.width === orb.width ? orb.width : 180;
+    const width = within(size.width, least, Math.min(area.width, 480));
     const height = within(size.height, compact.height, area.height - 24);
     // Converting back from physical pixels can shift an origin by one
-    // DIP. A manual drop always wins, even inside this tolerance.
-    const tolerance = this.edges ? 1 : 0;
+    // DIP. Without the tolerance the bar would creep each time the orb opens
+    // and closes. A manual drop always wins, even inside it.
+    const tolerance = 1;
     if (!current) {
       this.edges = undefined;
       this.center = area.x + area.width / 2;
@@ -97,6 +101,49 @@ class BarBounds {
     return this.last;
   }
 }
+// The part of the window that is glass, as rectangles for Electron's setShape():
+// the capsule, `pill` wide, and the card that hangs under it. Windows sends a
+// click anywhere else to the app below. Each corner is a stack of rows, never
+// smaller than the glass, so nothing drawn is cut off.
+const cardGap = 8;
+const cardRadius = 12;
+function rounded(x, y, width, height, radius) {
+  const rects = [];
+  // How far a row starts in, by the edge of it nearest the middle.
+  const inset = (row) => {
+    const up = radius - Math.min(row, height - 1 - row) - 1;
+    return up > 0 ? Math.floor(radius - Math.sqrt(radius ** 2 - up ** 2)) : 0;
+  };
+  let from = 0;
+  while (from < height) {
+    const by = inset(from);
+    let to = from + 1;
+    while (to < height && inset(to) === by) to++;
+    rects.push({
+      x: x + by,
+      y: y + from,
+      width: width - by * 2,
+      height: to - from,
+    });
+    from = to;
+  }
+  return rects;
+}
+function shape({ width, height }, pill) {
+  const top = pill ? compact.height + cardGap : 0;
+  return [
+    ...(pill
+      ? rounded(
+          Math.floor((width - pill) / 2),
+          0,
+          pill,
+          compact.height,
+          compact.height / 2,
+        )
+      : []),
+    ...(height > top ? rounded(0, top, width, height - top, cardRadius) : []),
+  ];
+}
 // Where a question about a task on `display` hangs: from the bar, but only
 // when the bar is on that very display. Otherwise the sheet centers on its own.
 function reviewAnchor(screen, bar, layout, display) {
@@ -109,4 +156,4 @@ function reviewAnchor(screen, bar, layout, display) {
 // land where they should.
 const onlyRoom = (metrics) =>
   !!metrics?.length && metrics.every((metric) => metric === "workArea");
-module.exports = { compact, BarBounds, onlyRoom, reviewAnchor };
+module.exports = { compact, orb, shape, BarBounds, onlyRoom, reviewAnchor };

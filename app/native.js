@@ -152,7 +152,7 @@ function windows() {
   // window, presentation mode or quiet time. Bind on demand so a missing
   // shell API cannot stop input from loading.
   let notificationState;
-  function fullScreen() {
+  function shellState() {
     try {
       notificationState ??= ffi
         .load("shell32.dll")
@@ -160,10 +160,26 @@ function windows() {
           "int32_t __stdcall SHQueryUserNotificationState(_Out_ int32_t *)",
         );
       const state = [0];
-      return notificationState(state) === 0 && state[0] === 3; // QUNS_RUNNING_D3D_FULL_SCREEN
+      return notificationState(state) === 0 ? state[0] : 0;
     } catch {
-      return false;
+      return 0;
     }
+  }
+  const fullScreen = () => shellState() === 3; // QUNS_RUNNING_D3D_FULL_SCREEN
+  const fullScreenApp = () => [2, 3, 4].includes(shellState());
+  // The Shell tells a registered window when a full-screen app opens and when
+  // the last one closes, so the resting orb needs no timer to find out. The
+  // window takes no room: it never asks for an edge.
+  let appBar;
+  function shellBar(message, handle, id = 0) {
+    appBar ??= ffi
+      .load("shell32.dll")
+      .func("uintptr_t __stdcall SHAppBarMessage(uint32_t, void *)");
+    const data = Buffer.alloc(48); // APPBARDATA
+    data.writeUInt32LE(48);
+    handle.copy(data, 8);
+    data.writeUInt32LE(id, 16);
+    return Number(appBar(message, data));
   }
   const move = lib.func("int SetCursorPos(int, int)");
   const mouse = lib.func(
@@ -185,6 +201,11 @@ function windows() {
     "int EnumDisplayDevicesW(const void *, uint32_t, void *, uint32_t)",
   );
   const show = lib.func("int ShowWindowAsync(void *, int)");
+  const messageOf = lib.func("uint32_t RegisterWindowMessageW(str16)");
+  const styleOf = lib.func("intptr_t GetWindowLongPtrW(void *, int)");
+  const setStyle = lib.func(
+    "intptr_t SetWindowLongPtrW(void *, int, intptr_t)",
+  );
   // Page Up through the arrows and Delete share scan codes with the keypad.
   // Without the extended flag, Num Lock makes Windows release Shift around them.
   // A keyboard sends the volume and media keys as extended keys too.
@@ -220,6 +241,32 @@ function windows() {
   return {
     active,
     fullScreen,
+    // Any app that fills the screen (2), an exclusive game (3) or a
+    // presentation (4), whatever it is drawn with.
+    fullScreenApp,
+    // `changed(true)` when a full-screen app opens, `changed(false)` when the
+    // last one closes. Returns how to end it, or null when Windows refuses. A
+    // taskbar that starts again has forgotten the window, and says so.
+    watchFullScreen(win, changed) {
+      const id = 0x8000 + 0x4ae; // WM_APP and up are the app's own.
+      const handle = win.getNativeWindowHandle();
+      win.hookWindowMessage(id, (wParam, lParam) => {
+        if (wParam.readUInt32LE(0) === 2) changed(lParam.readUInt32LE(0) !== 0); // ABN_FULLSCREENAPP
+      });
+      if (!shellBar(0, handle, id)) return null; // ABM_NEW
+      win.hookWindowMessage(messageOf("TaskbarCreated"), () => {
+        shellBar(0, handle, id);
+        changed(fullScreenApp());
+      });
+      return () => shellBar(1, handle); // ABM_REMOVE
+    },
+    // Whether a click gives this window the keyboard (WS_EX_NOACTIVATE).
+    // Electron's setFocusable() also moves the keyboard and the taskbar button.
+    activates(handle, on) {
+      const window = ffi.decode(handle, "void *");
+      const style = Number(styleOf(window, -20));
+      setStyle(window, -20, on ? style & ~0x08000000 : style | 0x08000000);
+    },
     // Physical coordinates in the virtual desktop, including negative origins.
     foregroundBounds() {
       const window = active();
@@ -256,6 +303,7 @@ function windows() {
     clicks: () => held.clicks(),
     strokes,
     enterHeld: () => held(13) < 0,
+    escapeHeld: () => held(27) < 0,
     heldKeys: () => [...windowsKeys(held)],
     // The number Windows gives the main display, or null if that's unclear.
     // Chromium numbers the screens it captures in the same order.

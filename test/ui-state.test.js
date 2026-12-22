@@ -494,6 +494,15 @@ const flows = {
     ["busy", false, { result: { kind: "paused" } }, "paused"],
     ["opened", undefined, {}, "idle"],
   ],
+  "a pause that is closed": [
+    [
+      "end",
+      { kind: "paused", text: "Paused. You took over." },
+      { result: { kind: "paused" } },
+      "paused",
+    ],
+    ["unpause", undefined, { result: { kind: "opened" } }, "idle"],
+  ],
   "a failure": [
     ["busy", true, { busy: true }, "idle"],
     ["reset", undefined, {}, "idle"],

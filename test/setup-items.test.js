@@ -127,9 +127,16 @@ test("too little memory or space says so and offers no download", () => {
   assert.equal(rows({ device: none }).eyes.state, "unavailable");
 });
 
-test("the runner row never starts or depends on Magnitude", () => {
-  assert.match(rows().runner.detail, /Magnitude/);
-  assert.match(rows().runner.detail, /isn’t used/);
+test("the rows speak to the person, not to the builders", () => {
+  for (const facts of [{}, { claude: "notInstalled", microphone: "settings" }])
+    for (const row of items.build({ ...ready, ...facts }))
+      assert.doesNotMatch(
+        row.title + " " + row.detail,
+        /laptop|brain|runner|Magnitude|llama-server|Qwen|To be checked|screenshot/i,
+        row.id,
+      );
+  assert.equal(rows().runner.state, "done");
+  // Magnitude is not used (SETUPUI-5).
   assert.doesNotMatch(read("package.json"), /magnitude/i);
 });
 

@@ -1,6 +1,8 @@
 // The level wave: two layers of liquid in the glass. A flat line is silence;
-// its height is the real microphone level. Still when motion is reduced.
-function drawWave(canvas, level, time) {
+// its height is the real microphone level. Still when motion is reduced. Along
+// the whole bar (`pill`) it lies low under the words on the left and rises to
+// the right of them.
+function drawWave(canvas, level, time, pill) {
   const ratio = Math.min(2, devicePixelRatio) || 1;
   const { clientWidth: width, clientHeight: height } = canvas;
   if (!width) return;
@@ -15,15 +17,17 @@ function drawWave(canvas, level, time) {
   const style = getComputedStyle(canvas);
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
   context.clearRect(0, 0, width, height);
-  const amplitude = 1.5 + level * (height * 0.6);
-  const base = height * 0.8;
+  const amplitude = 1.5 + level * (height * (pill ? 0.36 : 0.6));
+  const base = height * (pill ? 0.76 : 0.8);
   for (const [name, alpha, line, pace, shift] of [
     ["--color-text", 0.14, 0, 0.7, 2],
     ["--color-iris", 0.36, 1.2, 1, 0],
   ]) {
     const top = new Path2D();
     for (let x = 0; x <= width; x += 2) {
-      const edge = Math.sin((Math.PI * x) / width) ** 0.6;
+      const edge = pill
+        ? Math.max(0, Math.min(1, (x / width - 0.34) / 0.3)) ** 1.5
+        : Math.sin((Math.PI * x) / width) ** 0.6;
       const wobble =
         0.55 + 0.45 * Math.sin(x / (width / 7) / pace + time / 380 + shift);
       const y = base - edge * amplitude * wobble;
@@ -65,7 +69,8 @@ class Wave {
       this.level += (this.target - this.level) * 0.22;
       const settled = Math.abs(this.target - this.level) < 0.002;
       if (settled) this.level = this.target;
-      drawWave(this.canvas, this.level, this.still.matches ? 0 : time);
+      const at = this.still.matches ? 0 : time;
+      drawWave(this.canvas, this.level, at, this.pill);
       if (!this.still.matches || !settled) this.schedule();
     });
   }

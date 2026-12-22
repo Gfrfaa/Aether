@@ -24,13 +24,17 @@ const inputMethods = Object.freeze([
 ]);
 
 // What the view passes through: questions about the desktop and the person,
-// which send nothing.
+// which send nothing. `activates` and `watchFullScreen` change only Aether's
+// own bar window (app/orb.js), never another app's.
 const readMethods = Object.freeze([
+  "activates",
   "active",
   "clicks",
   "enterHeld",
+  "escapeHeld",
   "foregroundBounds",
   "fullScreen",
+  "fullScreenApp",
   "heldKeys",
   "leftOut",
   "passing",
@@ -40,6 +44,7 @@ const readMethods = Object.freeze([
   "typing",
   "waitForApprovalRelease",
   "waitForEnterRelease",
+  "watchFullScreen",
 ]);
 // The Linux drivers' session helpers (GNOME's portal, Hyprland, app
 // launching). Some of them act on the desktop without the lease; Aether is

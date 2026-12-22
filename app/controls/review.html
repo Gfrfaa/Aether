@@ -20,7 +20,7 @@
       aria-describedby="details"
     >
       <header>
-        <img alt="" src="../../assets/icon.svg" />
+        <span class="bead"><img alt="" src="../../assets/icon.svg" /></span>
         <span id="waiting"></span>
         <canvas id="wave" hidden></canvas>
         <button id="stop" class="rnd stop" type="button">
@@ -38,9 +38,11 @@
       </header>
       <section>
         <h1 id="title" class="sh" dir="auto"></h1>
-        <p id="details" class="sp2" dir="auto" tabindex="0"></p>
-        <div id="picture" hidden>
-          <img id="preview" alt="" /><i id="ring" hidden></i>
+        <div id="body">
+          <p id="details" class="sp2" dir="auto" tabindex="0"></p>
+          <div id="picture" hidden>
+            <img id="preview" alt="" /><i id="ring" hidden></i>
+          </div>
         </div>
         <div class="two">
           <button id="cancel" class="btn sec" type="button"></button>

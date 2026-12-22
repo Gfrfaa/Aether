@@ -240,6 +240,21 @@ test("a copy that can’t replace itself gets a link and no download", async () 
     "https://github.com/saadkamal/opensky/releases/tag/v0.10.1",
   );
 });
+test("up to date is said only after a look that found nothing newer", async () => {
+  let answer = () => Response.json([]);
+  const { client } = fixture([true, true, true], { request: () => answer() });
+  assert.equal(client.newest, false);
+  await client.check();
+  assert.equal(client.newest, true);
+  answer = () => {
+    throw Error("offline");
+  };
+  await client.check(false);
+  assert.equal(client.newest, false, "a look that failed knows nothing");
+  answer = () => Response.json([mac]);
+  await client.check(false);
+  assert.equal(client.newest, false);
+});
 test("a daily check that fails says nothing and tries again", async () => {
   const { client, events, engine, offers } = await daily();
   const { downloadUpdate } = engine;
