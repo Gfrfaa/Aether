@@ -9,6 +9,28 @@ const { errors, ProviderError } = require("../app/intelligence/provider");
 
 const shot = (n) => "data:image/png;base64,QUJD" + n;
 
+test("Claude's limit is told with its time, and no other error is", async () => {
+  for (const [code, told] of [
+    [errors.limitReached, ["2026-12-23T18:00:00.000Z"]],
+    [errors.offline, []],
+  ]) {
+    const heard = [];
+    const { client, log } = setup({
+      limited: (until) => heard.push(until),
+      replies: [
+        () => {
+          throw new ProviderError(code, "no", {
+            resetsAt: "2026-12-23T18:00:00.000Z",
+          });
+        },
+      ],
+    });
+    await client.ask("hello");
+    assert.deepEqual(heard, told);
+    assert.equal(log.errors.length, 1);
+  }
+});
+
 // A fake provider and fake main.js callbacks. Nothing real is started.
 function setup({ imageVerified = false, replies = [], ...overrides } = {}) {
   const log = {

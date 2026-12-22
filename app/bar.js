@@ -430,7 +430,7 @@ $("command").onclick = (event) => {
     sky.send("offer", "open", help.id);
 };
 function helpCard() {
-  const { id, title, quote, body, why, no } = help;
+  const { id, title, quote, body, rows = [], why, no, later, accept } = help;
   const answer = (act) => (event) => {
     if (
       event?.isTrusted !== true ||
@@ -461,17 +461,24 @@ function helpCard() {
     ),
     quote && h(".quote", { dir: "auto" }, h("p", null, quote)),
     ...body.map((text) => h("p.say", null, text)),
+    ...rows.map(([about, detail]) => row(about, detail)),
     why && h("p.tip", null, why),
     h(
       ".two.ask",
       null,
       !no && btn("sec", tr("Never"), answer("never")),
-      btn("sec", no || tr("Not now"), answer("later")),
-      btn("pri", help.accept, answer("do")),
+      btn(
+        accept ? "sec" : "pri",
+        no || later || tr("Not now"),
+        answer("later"),
+      ),
+      accept && btn("pri", accept, answer("do")),
     ),
   );
   helpAt = performance.now();
-  announce([title, quote, ...body, why].filter(Boolean).join(" "));
+  announce(
+    [title, quote, ...body, ...rows.flat(), why].filter(Boolean).join(" "),
+  );
 }
 // The card goes because something else comes.
 function leaveHelp() {
@@ -497,8 +504,12 @@ function drawRing(key, step, of) {
 const workingNow = (state = onWindows() ? pillState() : mode) =>
   mode !== "recording" && ["working", "thinking", "executing"].includes(state);
 let editing = false,
-  preparingInput = false;
+  preparingInput = false,
+  // Some of the field was pasted or dropped there: not the person's own words
+  // for a habit (PROACT-15). It lasts until the field is empty.
+  pasted = false;
 function refresh() {
+  if (!input.value) pasted = false;
   const typed = !!input.value.trim();
   const windows = onWindows();
   if (peek && !canPeek()) {
@@ -1445,8 +1456,10 @@ function leavePause() {
     sky.send("stop");
   } else if (onWindows()) sky.send("next", "dismiss");
 }
-input.oninput = () => {
+input.oninput = (event) => {
   preparingInput = false;
+  // Undo can bring a paste back after the field was empty.
+  if (event?.inputType?.startsWith("history")) pasted = true;
   if (workingNow()) return refresh();
   if (starting === version && !voice) {
     reset();
@@ -1674,7 +1687,7 @@ $("command").onsubmit = async (e) => {
     speaker.cancel();
     clearTimeout(startErrorTimer);
     if (!editing || $("sheet").dataset.kind !== "reply") closeSheet();
-    sky.send("command", input.value);
+    sky.send("command", input.value, ...(pasted ? [true] : []));
     input.value = "";
     refresh();
   } else if (prefs?.wayland || prefs?.voice === false || mode === "paused")
@@ -1776,14 +1789,18 @@ function typeInstead(e, text) {
   refresh();
   input.focus();
 }
-document.onpaste = (e) =>
+document.onpaste = (e) => {
+  pasted = true;
   typeInstead(e, e.clipboardData?.getData("text/plain") || "");
+};
 document.ondragover = (e) => {
   if (canTypeInstead(e) && e.dataTransfer?.types?.includes("text/plain"))
     e.preventDefault();
 };
-document.ondrop = (e) =>
+document.ondrop = (e) => {
+  pasted = true;
   typeInstead(e, e.dataTransfer?.getData("text/plain") || "");
+};
 document.onbeforeinput = (e) => {
   if (
     !e.isComposing &&
@@ -2093,6 +2110,8 @@ sky.on("ui", async (name, data) => {
     case "draft":
       preparingInput = false;
       input.value = data;
+      // It came back, and nobody knows any more whether it was pasted.
+      pasted = true;
       if (kept) kept.hidden = !data;
       refresh();
       break;

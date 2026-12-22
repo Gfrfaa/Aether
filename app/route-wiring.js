@@ -155,7 +155,7 @@ function createRouting(deps) {
         tr("Aether has already acted on it. Stop it, then ask again."),
       );
     personStop();
-    rerun("new task: " + was.input, was.input);
+    rerun("new task: " + was.input, was.input, was.task);
   }
 
   // Control words (SORT-3), handled at once with no model: pause words pause

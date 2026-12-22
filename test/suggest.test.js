@@ -75,7 +75,7 @@ function setup(
   // doesn't move with it.
   const clock = { now: start, set: 0 };
   const store = createStore({ dir, now: () => clock.now });
-  const log = { facts: 0, asked: [], changes: 0, timers: [] };
+  const log = { facts: 0, asked: [], changes: 0, timers: [], looked: [] };
   const state = {
     on,
     asks: false,
@@ -103,6 +103,7 @@ function setup(
         return state.facts();
       },
       changed: () => log.changes++,
+      looked: (again) => log.looked.push(again),
       setTimer: (fn, ms) => {
         const timer = { fn, at: clock.now + ms, ms, unref() {} };
         log.timers.push(timer);
@@ -350,8 +351,14 @@ test("a paused task Aether has no words for any more is not offered", async (t) 
   // Its words go while the offer waits: a yes does nothing.
   s.state.canResume = () => true;
   await s.suggester.poke("tick");
+  const paused = s.waiting().id;
+  s.suggester.seen([paused]);
+  s.clock.now += 1000;
   s.state.canResume = () => false;
-  assert.equal(s.answer("accept").reason, "untrue");
+  assert.equal(
+    s.suggester.answer(paused, "accept", { origin: "owner" }).reason,
+    "untrue",
+  );
 });
 
 test("the first question: once a day on three days at most, and nothing else before a yes", async (t) => {
@@ -530,6 +537,71 @@ test("an ordinary one is an hour after any other, a warning ten minutes", async 
   assert.equal((await s.suggester.poke("tick")).shown, "missed");
 });
 
+test("a habit keeps its time: ten minutes after any other, in an ordinary one's place, once", async (t) => {
+  const s = setup(t);
+  s.state.others = [other("brief")];
+  await s.suggester.poke("start");
+  const habit = (key) => other("habit", key, { since: s.clock.now });
+  s.state.others.push(habit("a"));
+  await s.pass(9 * MINUTE);
+  assert.equal((await s.suggester.poke("time")).reason, "budget");
+  await s.pass(MINUTE);
+  assert.equal((await s.suggester.poke("time")).shown, "habit");
+  // A second one ten minutes later, and the first isn't said twice.
+  s.state.others.push(habit("b"));
+  await s.pass(10 * MINUTE);
+  assert.equal((await s.suggester.poke("time")).shown, "habit");
+  await s.pass(10 * MINUTE);
+  assert.equal((await s.suggester.poke("time")).reason, "none");
+  assert.equal(s.shown().filter((r) => r.kind === "habit").length, 2);
+  // The others still wait an hour after it.
+  s.state.others = plenty();
+  assert.equal((await s.suggester.poke("tick")).reason, "budget");
+});
+
+test("a brief that is read and closed is no refusal, and one that has to wait isn't shown", async (t) => {
+  const s = setup(t);
+  s.state.others = [other("brief", "", { later: true })];
+  assert.equal((await s.suggester.poke("start")).reason, "none");
+  s.state.others = [other("brief")];
+  assert.equal((await s.suggester.poke("tick")).shown, "brief");
+  // What waits stays, also when it would have to wait now.
+  s.state.others = [other("brief", "", { later: true })];
+  await s.suggester.poke("tick");
+  assert.equal(s.waiting().kind, "brief");
+  assert.ok(s.answer("later").ok);
+  s.state.others = plenty();
+  for (let i = 0; i < 3; i++) {
+    await s.pass(HOUR);
+    assert.equal((await s.suggester.poke("tick")).shown, "missed", String(i));
+    s.answer("later");
+  }
+  await s.pass(HOUR);
+  assert.equal((await s.suggester.poke("tick")).reason, "budget");
+});
+
+test("one new habit is asked about in a day", async (t) => {
+  const s = setup(t);
+  s.state.others = [other("spot", "a"), other("spot", "b")];
+  assert.equal((await s.suggester.poke("tick")).shown, "spot");
+  s.answer("accept");
+  await s.pass(2 * HOUR);
+  assert.equal((await s.suggester.poke("tick")).reason, "budget");
+  s.clock.now = at(2026, 11, 22, 10, 0);
+  assert.equal((await s.suggester.poke("tick")).shown, "spot");
+});
+
+test("a look says whether another one follows", async (t) => {
+  const s = setup(t);
+  s.state.facts = () => ({ ...calm(), typing: true });
+  s.state.others = plenty();
+  await s.suggester.poke("start");
+  await s.pass(HOUR / 2);
+  assert.deepEqual(s.log.looked, [true, true, true, true, true]);
+  await s.pass(HOUR / 2);
+  assert.deepEqual(s.log.looked.slice(5), [false]);
+});
+
 test("three ordinary ones in a row without a yes: none until tomorrow", async (t) => {
   const s = setup(t);
   s.state.others = plenty();
@@ -648,8 +720,14 @@ test("no longer true: it leaves at the next look, and a yes does nothing", async
   const s2 = setup(t);
   s2.state.others = [other("missed", "a")];
   await s2.suggester.poke("start");
+  const { id } = s2.waiting();
+  s2.suggester.seen([id]);
+  s2.clock.now += 1000;
   s2.state.others = [];
-  assert.deepEqual(s2.answer("accept"), { ok: false, reason: "untrue" });
+  assert.deepEqual(s2.suggester.answer(id, "accept", { origin: "owner" }), {
+    ok: false,
+    reason: "untrue",
+  });
   assert.equal(s2.waiting(), undefined);
   assert.deepEqual(
     s2.store.list("suggestions").map((r) => r.outcome),
@@ -826,8 +904,27 @@ test("unanswered twice in a row: that offer rests 14 days, the brief after five"
     assert.equal(state(kind, rows(4, 3, 2, 1)), null, kind);
     assert.equal(state(kind, rows(5, 4, 3, 2, 1)), "ignored", kind);
   }
-  // A warning is never given up.
-  assert.equal(state("disk", rows(5, 4, 3, 2, 1)), null);
+  // A warning is never given up, but it isn't said every day.
+  assert.equal(state("disk", rows(9, 6, 3)), null);
+  assert.equal(state("disk", rows(2)), "rests");
+});
+
+test("an answer about a check is for that run, and it comes once a day", () => {
+  const about = digest("missed", "one");
+  const then = at(2026, 11, 21, 21, 46);
+  for (const outcome of ["shown", "snoozed", "accepted"]) {
+    const state = (now, since) =>
+      stateOf(
+        [{ about, outcome, createdAt: then }],
+        { kind: "missed", about, since },
+        now,
+      );
+    // Not the next morning about the evening before.
+    assert.equal(state(at(2026, 11, 22, 8, 1), then - 4 * HOUR), "today");
+    // The next run is a new one, less than a day later.
+    assert.equal(state(at(2026, 11, 22, 18, 1), at(2026, 11, 22, 18, 0)), null);
+    assert.equal(state(then + HOUR, then + 1), "today");
+  }
 });
 
 test("Not now rests a day, disk three days, the brief until tomorrow", () => {
@@ -839,10 +936,20 @@ test("Not now rests a day, disk three days, the brief until tomorrow", () => {
       { kind, about, ...more },
       now,
     );
-  assert.equal(state("missed", "snoozed", then + DAY - 1), "snoozed");
-  assert.equal(state("missed", "snoozed", then + DAY), null);
-  assert.equal(state("disk", "snoozed", then + 3 * DAY - 1), "snoozed");
-  assert.equal(state("disk", "snoozed", then + 3 * DAY), null);
+  assert.equal(state("back", "snoozed", then + DAY - 1), "snoozed");
+  assert.equal(state("back", "snoozed", then + DAY), null);
+  // Free up space a week. Another 2 GB gone ends it, but not the same day.
+  for (const [outcome, days] of [
+    ["shown", 3],
+    ["snoozed", 3],
+    ["accepted", 7],
+  ]) {
+    assert.equal(state("disk", outcome, then + days * DAY - 1), "rests");
+    assert.equal(state("disk", outcome, then + days * DAY), null);
+    const less = { since: then + HOUR };
+    assert.equal(state("disk", outcome, then + 2 * HOUR, less), "today");
+    assert.equal(state("disk", outcome, then + DAY, less), null);
+  }
   // The brief comes once a day, whatever the answer was.
   const midnight = at(2026, 11, 22, 0, 0);
   for (const outcome of ["shown", "snoozed", "accepted"]) {
@@ -850,8 +957,8 @@ test("Not now rests a day, disk three days, the brief until tomorrow", () => {
     assert.equal(state("brief", outcome, midnight), null, outcome);
   }
   // A yes: once a day, repeated steps a week.
-  assert.equal(state("missed", "accepted", midnight - 1), "accepted");
-  assert.equal(state("missed", "accepted", midnight), null);
+  assert.equal(state("back", "accepted", midnight - 1), "accepted");
+  assert.equal(state("back", "accepted", midnight), null);
   assert.equal(state("repeat", "accepted", then + 7 * DAY - 1), "accepted");
   assert.equal(state("repeat", "accepted", then + 7 * DAY), null);
   // The battery warning: once per discharge, and not at all without knowing
@@ -938,7 +1045,7 @@ test("Never for a spotted habit stops the habit too", async (t) => {
 
 test("a Never that can't be kept: the answer says why, the offer goes and rests a day", async (t) => {
   const s = setup(t);
-  s.state.others = [other("missed")];
+  s.state.others = [other("back")];
   await s.suggester.poke("start");
   for (let i = 0; i < 300; i++)
     s.store.add("offersOff", { kind: "missed", about: digest("x", "" + i) });
@@ -948,7 +1055,7 @@ test("a Never that can't be kept: the answer says why, the offer goes and rests 
   await s.pass(DAY - MINUTE);
   assert.equal((await s.suggester.poke("tick")).reason, "none");
   await s.pass(MINUTE);
-  assert.equal((await s.suggester.poke("tick")).shown, "missed");
+  assert.equal((await s.suggester.poke("tick")).shown, "back");
   // Nothing can be written: whatever the answer, it goes and nothing starts.
   for (const choice of ["accept", "later", "never"]) {
     const s2 = setup(t);
@@ -1053,7 +1160,11 @@ test("a full drive nobody answers comes once a day, and leaves room for the othe
   s.clock.now += MINUTE;
   assert.equal((await s.suggester.poke("tick")).shown, "battery");
   s.answer("later");
-  s.clock.now = at(2026, 11, 22, 7, 0);
+  // Three days later, not every day.
+  s.state.others = [other("disk")];
+  s.clock.now = at(2026, 11, 23, 7, 0);
+  assert.equal((await s.suggester.poke("tick")).reason, "none");
+  s.clock.now = at(2026, 11, 24, 7, 0);
   assert.equal((await s.suggester.poke("tick")).shown, "disk");
 });
 
@@ -1258,11 +1369,63 @@ test("no timer, look or event ever answers", async (t) => {
     "enabled",
     "forget",
     "poke",
+    "renew",
     "seen",
     "start",
     "stop",
     "view",
   ]);
+});
+
+test("a habit comes again the next day after Not now, and leaves when its time is over", async (t) => {
+  const s = setup(t, { start: at(2026, 11, 21, 9, 10) });
+  const due = () => other("habit", "code", { until: at(2026, 11, 21, 9, 45) });
+  s.state.others = [due()];
+  assert.equal((await s.suggester.poke("time")).shown, "habit");
+  // At 9:45, not 45 minutes after it came.
+  await s.pass(34 * MINUTE);
+  assert.equal(s.suggester.view().pending.length, 1);
+  await s.pass(2 * MINUTE);
+  assert.equal(s.suggester.view().pending.length, 0);
+  const start = at(2026, 11, 22, 9, 0);
+  for (const outcome of ["shown", "snoozed", "accepted"]) {
+    const state = (createdAt) =>
+      stateOf(
+        [{ about: "x", outcome, createdAt }],
+        { kind: "habit", about: "x", since: start },
+        start + 40 * MINUTE,
+      );
+    assert.equal(state(start + 10 * MINUTE), "today");
+    // The day before, later than the time it is now.
+    assert.equal(state(start - 23 * HOUR), null);
+  }
+});
+
+test("an opened card says what is so now, and a yes asks once more", async (t) => {
+  const s = setup(t);
+  s.state.others = [
+    other("battery", "", { since: 1, values: { percent: 20 } }),
+  ];
+  await s.suggester.poke("power");
+  s.state.others = [
+    other("battery", "", { since: 1, values: { percent: 17 } }),
+  ];
+  assert.equal(s.suggester.view().pending[0].values.percent, 20);
+  s.suggester.seen([s.waiting().id]);
+  assert.equal(s.suggester.view().pending[0].values.percent, 17);
+  // The charger came: it leaves without a look.
+  s.state.others = [];
+  const before = s.log.facts;
+  s.suggester.renew();
+  assert.deepEqual(s.suggester.view().pending, []);
+  assert.equal(s.log.facts, before);
+  // Not true any more when it is opened: no card with what was so before.
+  const s2 = setup(t);
+  s2.state.others = [other("disk")];
+  await s2.suggester.poke("start");
+  s2.state.others = [];
+  s2.suggester.seen([s2.waiting().id]);
+  assert.equal(s2.waiting(), undefined);
 });
 
 test("hand-offs: resume names the stored task, usual the procedure", async (t) => {

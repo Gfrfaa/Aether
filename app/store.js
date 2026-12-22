@@ -28,10 +28,10 @@ const yes = { t: "bool", required: true };
 const offerKinds = [
   "battery",
   "disk",
+  "habit",
   "missed",
   "back",
   "brief",
-  "habit",
   "usual",
   "resume",
   "spot",

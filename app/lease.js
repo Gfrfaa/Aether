@@ -25,8 +25,8 @@ const inputMethods = Object.freeze([
 ]);
 
 // What the view passes through: questions about the desktop and the person,
-// which send nothing. `activates` and `watchFullScreen` change only Aether's
-// own bar window (app/orb.js), never another app's.
+// which send nothing. `activates`, `watchFullScreen` and `watchPower` change only
+// Aether's own bar window (app/orb.js), never another app's.
 const readMethods = Object.freeze([
   "activates",
   "active",
@@ -44,6 +44,7 @@ const readMethods = Object.freeze([
   "jumps",
   "leftOut",
   "passing",
+  "powerStatus",
   "pressing",
   "primaryScreen",
   "screenBusy",
@@ -53,6 +54,7 @@ const readMethods = Object.freeze([
   "waitForApprovalRelease",
   "waitForEnterRelease",
   "watchFullScreen",
+  "watchPower",
   "windowAt",
   "windowsOf",
   "windowBounds",

@@ -716,6 +716,8 @@ class ClaudeClient {
       if (error instanceof RoleError) return this.fail(this.tr(error.message));
       if (error instanceof ProviderError) {
         if (error.code === errors.cancelled) return;
+        if (error.code === errors.limitReached)
+          this.limited?.(error.detail?.resetsAt);
         return this.fail(said(error));
       }
       this.fail(error?.message || said(null));

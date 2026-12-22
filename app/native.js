@@ -195,6 +195,21 @@ function windows() {
     data.writeUInt32LE(id, 16);
     return Number(appBar(message, data));
   }
+  // Whether the laptop runs on battery and how much is left, null when Windows
+  // doesn't know. No program and no wait.
+  let status;
+  function powerStatus() {
+    status ??= ffi
+      .load("kernel32.dll")
+      .func("int __stdcall GetSystemPowerStatus(void *)");
+    const data = Buffer.alloc(12); // SYSTEM_POWER_STATUS
+    if (!status(data) || data[0] > 1) return null;
+    return {
+      onBattery: data[0] === 0,
+      percent: data[2] > 100 ? null : data[2],
+      saving: data[3] === 1, // Energy saver is on
+    };
+  }
   const move = lib.func("int SetCursorPos(int, int)");
   const mouse = lib.func(
     "void mouse_event(uint32_t, uint32_t, uint32_t, uint32_t, uintptr_t)",
@@ -315,6 +330,28 @@ function windows() {
         changed(screenBusy());
       });
       return () => shellBar(1, handle); // ABM_REMOVE
+    },
+    powerStatus,
+    // `changed()` when Windows says that the charger came or went, or that the
+    // battery has another percentage, so nothing has to look for it. Returns
+    // how to end it, or null when Windows refuses.
+    watchPower(win, changed) {
+      const register = lib.func(
+        "void * __stdcall RegisterPowerSettingNotification(void *, void *, uint32_t)",
+      );
+      const end = lib.func(
+        "int __stdcall UnregisterPowerSettingNotification(void *)",
+      );
+      const window = ffi.decode(win.getNativeWindowHandle(), "void *");
+      // GUID_BATTERY_PERCENTAGE_REMAINING
+      const what = Buffer.from("4180ada75ab4ae4c87a3eecbb468a9e1", "hex");
+      const watch = register(window, what, 0);
+      if (!watch) return null;
+      win.hookWindowMessage(0x218, () => changed()); // WM_POWERBROADCAST
+      return () => {
+        end(watch);
+        if (!win.isDestroyed()) win.unhookWindowMessage(0x218);
+      };
     },
     // Whether a click gives this window the keyboard (WS_EX_NOACTIVATE).
     // Electron's setFocusable() also moves the keyboard and the taskbar button.

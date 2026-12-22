@@ -234,6 +234,7 @@ const {
   offerActs,
   quietHours,
 } = require("./suggest-wiring");
+const { createHabits } = require("./habits");
 const {
   createDeviceScreen,
   deviceScreenCommand,
@@ -1947,9 +1948,9 @@ const routing = createRouting({
   personStop: () => personStop(),
   pause: (id) => taskAction("pause", id),
   showTasks: () => showTasks(),
-  rerun: (words, said) => {
+  rerun: (words, said, task) => {
     request = said;
-    void run(words);
+    void run(words, { own: !task.notOwn });
   },
   state: () => ({ acted, runs }),
 });
@@ -2381,6 +2382,7 @@ function storedDataOf() {
     },
     busy: atWork,
     chats: chat,
+    habits: habits(),
     tr,
   });
   return storedData;
@@ -2389,14 +2391,16 @@ ipcMain.handle("store", async (event, act, collection, id) => {
   if (!settingsWindow.owns(event)) throw Error("Unknown window.");
   const done = await storedDataOf().call(act, collection, id);
   // What waits goes with its history (PROACT-10).
-  if (act === "delete" || act === "clear") suggestWire?.loaded();
+  if (act === "clear" && done?.ok) suggestWire?.deleted();
+  else if (act === "delete") suggestWire?.loaded();
   return done;
 });
 // The Offers page (PROACT-10): the Settings window's own top frame only. It
-// reads, and Allow again takes one Never away. The switch is a setting.
+// reads, Allow again takes one Never away and Remove one habit. The switch is a
+// setting.
 ipcMain.handle("offers", (event, act, id) => {
   if (!settingsWindow.owns(event)) throw Error("Unknown window.");
-  if (act !== "view" && act !== "again") throw Error("Unknown act.");
+  if (!["view", "again", "remove"].includes(act)) throw Error("Unknown act.");
   return suggestions().page(act, id);
 });
 // My notes (M2, app/notes.js): the Settings window's own top frame only,
@@ -3764,6 +3768,7 @@ function finish(message, kind = "done", { note } = {}) {
       message = tr(unconfirmedEnding);
     }
   }
+  if (kind === "done" || kind === "reply") quietly(() => noteAsked(task));
   guard.reset(numbers.active);
   restPointer();
   working?.close();
@@ -4243,6 +4248,8 @@ function newTask(text, resume = null, procedure = null) {
   // The words themselves, and whether they were heard: Carry on needs both,
   // whatever was asked, or said to the microphone, since.
   if (task) task.asked = { words: request, heard: !typedRequest, procedure };
+  // Without words of its own, `request` is from before (PROACT-15).
+  if (task && text === undefined) task.notOwn = true;
   if (task && resume) {
     quietly(() => marks().adopt(task, resume));
     // The row it came from after a restart is carried on by this task.
@@ -6113,6 +6120,7 @@ function connect() {
       ? {
           claude,
           roleWorking,
+          limited: claudeLimited,
           // Skills that fit a request go with it as untrusted data (K2).
           skills: skillsFor,
           // And the person's own notes that fit it (M2).
@@ -6871,7 +6879,8 @@ ipcMain.on("readback", (event, act, text) => {
   if (!fromBar(event)) return;
   readBack.answer(act, text);
 });
-ipcMain.on("command", (event, input) => {
+// `pasted`: the bar says that some of it was pasted or dropped there.
+ipcMain.on("command", (event, input, pasted) => {
   if (!fromBar(event) || typeof input !== "string") return;
   if (!input.trim()) return;
   // The words go back in the field, which the bar has cleared (BAR-6).
@@ -6985,17 +6994,18 @@ ipcMain.on("command", (event, input) => {
     if (words) return proposeSchedule(words);
   }
   if (waylandOnly) return waylandCommand(event, input);
-  return ask(input);
+  return ask(input, { own: pasted !== true });
 });
 // The person's own typed request. When it leaves the task at work alone, such as
 // in the queue, that task keeps its own words: the new ones don't count for its
 // question about an address (ASK-13), and Try again doesn't repeat them. It also
 // stays the newest run, so it still waits for their hands (QUEUE-2).
+// `heard`: words they had said, which an offer brings back: they stay said.
 function ask(words, options) {
   const front = foregroundAtWork() ? tasks.current : null;
   const was = [request, typedRequest, spokenRequest, acted, runs];
   request = words;
-  typedRequest = true;
+  typedRequest = options?.heard !== true;
   spokenRequest = false;
   const asked = run(words, options);
   if (front && tasks.current === front)
@@ -7273,6 +7283,7 @@ function carryOn(act, id = null) {
       joined: id ? null : routing.carried(tasks.current),
       work,
       heard: !typedRequest,
+      own: !tasks.current?.notOwn,
     },
   );
 }
@@ -7351,10 +7362,13 @@ async function run(
     learned: learnedRun = null,
     joined,
     heard = false,
+    // The person's own words, neither a button's nor pasted (PROACT-15).
+    own = !call && !queued?.notOwn,
     work = queued?.chat ?? null,
   } = {},
 ) {
   const forChat = (task) => {
+    if (task && !own) task.notOwn = true;
     if (!work || !task) return;
     Object.assign(task, { chat: work }).chat.task = task;
     const waits = task.status === taskStates.CREATED && task !== tasks.current;
@@ -8210,7 +8224,6 @@ function notifications() {
   return notifier;
 }
 function toast(kind, schedule) {
-  const notifier = notifications();
   const name = scheduleName(schedule.procedure);
   const body = {
     done: tr("{name} finished.", { name }),
@@ -8218,7 +8231,18 @@ function toast(kind, schedule) {
     waiting: tr("{name} is waiting for you.", { name }),
     missed: tr("{name} was missed while the laptop was off.", { name }),
   }[kind];
-  if (body) notifier.show({ title: "Aether", body });
+  if (!body) return;
+  const say = () => notifications().show({ title: "Aether", body }) === "shown";
+  if (kind === "done" || config.offers !== true || process.platform !== "win32")
+    return void say();
+  // With offers on, one that needs the person comes as an offer, not twice
+  // (SCHED-8). None comes while Aether is hidden or with the low-resource
+  // setting on.
+  suggestions().needs(
+    schedule.id,
+    say,
+    config.lowResource === true || !bar.isVisible(),
+  );
 }
 function schedules() {
   scheduler ??= createScheduler({
@@ -8233,9 +8257,64 @@ function schedules() {
   });
   return scheduler;
 }
+// Habits (PROACT-15, app/habits.js): one file, protected with Windows. Read
+// only while offers are on, when the person looks at or deletes it, and once at
+// the start without a yes, to empty what a lost settings file left.
+let habitFile = null;
+function habits() {
+  habitFile ??= createHabits({
+    file: path.join(app.getPath("userData"), "offers.dat"),
+    protect: {
+      ready: () => safeStorage.isEncryptionAvailable(),
+      lock: (text) => safeStorage.encryptString(text),
+      open: (bytes) => safeStorage.decryptString(bytes),
+    },
+  });
+  return habitFile;
+}
+// What counts for a habit: the person's own words for a whole request that ended
+// well. Not a button's, pasted ones, a saved procedure's, a chat's or a watch's,
+// not one that was carried on, and not one that joined another.
+function noteAsked(task) {
+  const { words, heard, procedure } = task?.asked ?? {};
+  if (
+    !words ||
+    procedure ||
+    task.notOwn ||
+    task.status !== taskStates.COMPLETED ||
+    task.resumed ||
+    task.chat ||
+    task.watched ||
+    routing.carried(task)
+  )
+    return;
+  suggestWire?.asked(words, { at: task.created, heard });
+}
+// The limit of Claude's plan ended this request. Its words stay with the task;
+// a newer task takes its place. A chat says it in its own window.
+let limitedTask = null;
+function claudeLimited(until) {
+  const task = tasks.current;
+  // Nothing pasted comes back on a card (PROACT-2).
+  if (!task?.asked?.words || task.notOwn || task.chat || task.watched) return;
+  limitedTask = task;
+  suggestWire?.limited(until, () => limitMet() === task);
+}
+const askingClaude = () =>
+  provider() === "claude" && config.claudeDisconnected !== true;
+// Only while Claude is still who would be asked.
+const limitMet = () =>
+  limitedTask && limitedTask === tasks.current && askingClaude()
+    ? limitedTask
+    : null;
+const windowsDrive = () =>
+  /^[A-Za-z]:$/.test(process.env.SystemDrive ?? "")
+    ? process.env.SystemDrive.toUpperCase()
+    : "C:";
 // Offers (Phase 9, app/suggest.js, app/suggest-wiring.js, PRODUCT PROACT-1 to
-// PROACT-14). Off until the person's own yes. They are only shown: a yes on
-// the card is the person's own press of Carry on or Run, with every review.
+// PROACT-15). Off until the person's own yes. They are only shown: a yes on
+// the card is the person's own press of a button that is there already, with
+// every review.
 let suggestWire = null;
 function suggestions() {
   suggestWire ??= createSuggestWiring({
@@ -8250,6 +8329,25 @@ function suggestions() {
     canRun: () => process.platform === "win32" && !waylandOnly,
     canResume: (id) => pausedHere(id) !== null,
     said: (id) => pausedHere(id)?.asked.words,
+    lastAsked: () => limitMet()?.asked.words,
+    power: () => driver.powerStatus?.(),
+    disk() {
+      const { bavail, blocks, bsize } = fs.statfsSync(windowsDrive() + "\\");
+      return { free: bavail * bsize, total: blocks * bsize };
+    },
+    drive: windowsDrive(),
+    checks: () => schedules().rows(),
+    checkName: scheduleName,
+    claude: askingClaude,
+    habits: habits(),
+    watchPower: (changed) => {
+      try {
+        return driver.watchPower?.(bar, changed);
+      } catch {
+        // The moments and the hourly look still see a low battery.
+        return null;
+      }
+    },
     facts: suggestFacts,
     execFile,
     ready: offerReady,
@@ -8273,6 +8371,32 @@ function suggestions() {
       return true;
     },
     run: (id) => procedureRuns().act("proc-run", id),
+    // Its row says how it goes, so the list opens. A workflow shows itself.
+    runCheck(id) {
+      scheduleAction("sched-run", id);
+      if (atRest()) showTasks(true);
+    },
+    again() {
+      const task = atRest() && limitMet();
+      if (!task) return false;
+      request = task.asked.words;
+      typedRequest = !task.asked.heard;
+      carryOn("retry");
+      return true;
+    },
+    saver: () =>
+      deviceButton({
+        words: tr("Open Energy saver"),
+        call: deviceChange("turn on energy saver"),
+      }),
+    freeUp: () =>
+      deviceButton(
+        book(() => deviceScreen.action("play-run", "builtin-free-up-space")),
+      ),
+    plan: (text) => void chat.open({ text }),
+    tasks: () => showTasks(true),
+    // By itself, whatever ended just now (SORT-1).
+    request: (words, options) => void ask(words, { ...options, joined: null }),
     note: (text) => end("note", text),
   });
   return suggestWire;
@@ -8310,7 +8434,8 @@ function startOffers() {
 // What holds an offer back (PROACT-5), read only when one is due. A fact that
 // can't be read throws, and the offer waits.
 async function suggestFacts() {
-  const power = await schedulePower().catch(() => null);
+  const power =
+    driver.powerStatus?.() ?? (await schedulePower().catch(() => null));
   const program = frontApp();
   const front = exclusions.excluded(program, excludedList(), process.platform);
   return {
@@ -8438,7 +8563,7 @@ function scheduleAction(act, id) {
     const name = now?.handoff?.procedure?.startsWith("workflow:")
       ? now.handoff.procedure.slice(9)
       : null;
-    if (name) void ask("run workflow " + name);
+    if (name) void ask("run workflow " + name, { own: false });
   }
   showTasks();
 }

@@ -1027,6 +1027,11 @@ async function offerAct(act = "view", id) {
   if (!offersAvailable()) return;
   try {
     offerView.page = await sky.offers(act, id);
+    if (act !== "view")
+      Object.assign(offerView, {
+        note: offerView.page?.problem || "",
+        warn: true,
+      });
   } catch {
     Object.assign(offerView, {
       page: null,
@@ -1290,7 +1295,7 @@ const pages = {
         toggles(
           tr("Offer help"),
           tr(
-            "A next step, like carrying on a task you paused. Up to 10 a day, only shown until you click. Made on this PC.",
+            "A morning brief, next steps, warnings and habits. Up to 10 a day, only shown until you click. To notice what you often ask, Aether keeps the times and a secret code for each request, not your words. All on this PC.",
           ),
           prefs.offers,
           attempt(async (on) => {
@@ -1382,6 +1387,16 @@ const pages = {
           ),
           "warn",
         ),
+      view.habits.length > 0 && h(".lab", null, tr("Offered at their time")),
+      ...view.habits.map(({ id, title, detail }) =>
+        row(
+          title,
+          detail,
+          btn("sec.sm", tr("Remove"), () => offerAct("remove", id), {
+            "aria-label": tr("Remove {name}", { name: title }),
+          }),
+        ),
+      ),
       view.never.length > 0 && h(".lab", null, tr("You said Never")),
       ...view.never.map(({ id, title, at }) =>
         row(
@@ -1393,7 +1408,12 @@ const pages = {
         ),
       ),
       two(btn("sec", tr("Delete all of this…"), deleteOffers)),
-      tip(tr("Kept only on {computer}.", { computer: here() })),
+      tip(
+        tr(
+          "To notice what you often ask, Aether keeps the times and a secret code for each request for 14 days. All of it stays on {computer}. Claude gets a habit’s words only when you press Do it.",
+          { computer: here() },
+        ),
+      ),
     ];
   },
   quiet() {
@@ -2380,6 +2400,12 @@ const pages = {
           tr(
             "Your chats ({count}) are kept too, in the chat window. Export everything leaves them out, and Delete everything takes them.",
             { count: summary.chats },
+          ),
+        ),
+      summary.habits > 0 &&
+        tip(
+          tr(
+            "What Aether keeps for habits is in Permissions, Offers. Export everything leaves it out, and Delete everything takes it.",
           ),
         ),
       two(
