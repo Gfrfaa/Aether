@@ -994,6 +994,7 @@ app
           const blur = bar.blur;
           const focus = driver.focus;
           const typing = driver.typing;
+          const { getFocusedWindow } = BrowserWindow;
           const cursor = screen.getCursorScreenPoint;
           const { OnDevice } = require("../app/on-device");
           const { start } = OnDevice.prototype;
@@ -1024,7 +1025,12 @@ app
             global.fetch = ready;
             target.focus();
             assert(target.isFocused());
-            // Restrict the foreground adapter to our test windows.
+            // Restrict the foreground adapter to our test windows. They stand
+            // for another app's, which Electron never names as its own.
+            BrowserWindow.getFocusedWindow = () => {
+              const own = getFocusedWindow.call(BrowserWindow);
+              return [target, dialog].includes(own) ? null : own;
+            };
             const handle = target.getNativeWindowHandle().readBigUInt64LE();
             const other = dialog.getNativeWindowHandle().readBigUInt64LE();
             driver.active = () =>
@@ -1105,6 +1111,7 @@ app
             driver.active = active;
             driver.focus = focus;
             driver.typing = typing;
+            BrowserWindow.getFocusedWindow = getFocusedWindow;
             OnDevice.prototype.start = start;
             screen.getCursorScreenPoint = cursor;
             await run('sky.send("stop")');
