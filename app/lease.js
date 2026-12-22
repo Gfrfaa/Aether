@@ -29,9 +29,11 @@ const readMethods = Object.freeze([
   "active",
   "clicks",
   "enterHeld",
+  "exists",
   "foregroundBounds",
   "fullScreen",
   "heldKeys",
+  "jumps",
   "leftOut",
   "passing",
   "pressing",
@@ -74,8 +76,8 @@ const messages = {
 };
 const refusal = (code) => Object.assign(Error(messages[code]), { code });
 
-// `activity()` names what the person is doing ("typing", "pressing",
-// "moving", "fullScreen") or returns null. A holder that asks with `wait`
+// `activity()` names what the person is doing ("typing", a held key's name,
+// "pressing", "moving", "fullScreen") or returns null. A holder that asks with `wait`
 // is granted only after `quiet` ms without any, and gives up after
 // `patience` ms.
 function createLease({
@@ -190,6 +192,31 @@ function createLease({
     refuseFirst(lane);
     return grant(purpose);
   }
+  // Until `look` has named nothing the person does for `quiet` ms in a row. One
+  // quiet look is not a quiet time: between two keys no key is down, and the
+  // first look can't tell a moving pointer. `stopped` is asked after each pause.
+  async function untilQuiet(
+    look,
+    { stopped, onWait = () => {}, patience = Infinity, pause = delay },
+  ) {
+    const started = now();
+    let reason = look(),
+      quietSince = reason ? null : started,
+      said = null;
+    for (;;) {
+      if (reason) {
+        quietSince = null;
+        if (reason !== said) onWait((said = reason));
+      } else {
+        quietSince ??= now();
+        if (now() - quietSince >= quiet) return;
+      }
+      if (now() - started >= patience) throw refusal("busy");
+      await pause(poll);
+      if (stopped()) throw refusal("stopped");
+      reason = look();
+    }
+  }
   async function acquire({
     purpose,
     lane = "input",
@@ -209,26 +236,11 @@ function createLease({
           throw refusal("busy");
         }
       };
-      // One quiet look is not a quiet time: between two keys no key is down,
-      // and the first look can't tell a moving pointer. So the grant comes
-      // only after `quiet` ms of looks in a row that found nothing.
-      const started = now();
-      let reason = look(),
-        quietSince = reason ? null : started,
-        said = null;
-      for (;;) {
-        if (reason) {
-          quietSince = null;
-          if (reason !== said) onWait((said = reason));
-        } else {
-          quietSince ??= now();
-          if (now() - quietSince >= quiet) break;
-        }
-        if (now() - started >= patience) throw refusal("busy");
-        await delay(poll);
-        if (me.stopped || signal?.aborted) throw refusal("stopped");
-        reason = look();
-      }
+      await untilQuiet(look, {
+        stopped: () => me.stopped || signal?.aborted,
+        onWait,
+        patience,
+      });
       if (me.stopped || signal?.aborted) throw refusal("stopped");
       waiter = null;
       return grant(purpose);
@@ -259,6 +271,8 @@ function createLease({
     view,
     acquire,
     tryAcquire,
+    // For a holder that waits for the person in the middle of its work (D31).
+    untilQuiet,
     revoke,
     state: () => ({
       held: !!holder,

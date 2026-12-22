@@ -177,27 +177,29 @@ test("a person's command holds the lease while it sends, then lets go", async (t
   assert.ok(releases(driver) >= 1);
 });
 
+// On Windows typing only holds a batch back (D31, test/keep-going.test.js). A
+// click while Aether types is a takeover.
 test("a takeover mid-batch lets go at once, pauses and sends nothing more", async (t) => {
-  let touched = false;
-  const driver = windowsDesk({ typing: () => touched });
-  driver.scroll = async (dy) => {
-    driver.log.scrolls.push(dy);
-    touched = true;
+  let clicks = 0;
+  const driver = windowsDesk({ clicks: () => clicks });
+  driver.type = async (text) => {
+    driver.log.typed.push(text);
+    clicks++;
   };
   const main = loadMain(t, {
     platform: "win32",
     driver,
     client: fakeClient((client) =>
       client.act([
-        { action: "scroll", dy: 300 },
-        { action: "scroll", dy: -300 },
+        { action: "type", text: "hello" },
         { action: "scroll", dy: 300 },
       ]),
     ),
   });
-  main.command("Look further down the page");
+  main.command("Say hello and look further down the page");
   await untilEnded(main);
-  assert.deepEqual(driver.log.scrolls, [300]);
+  assert.deepEqual(driver.log.typed, ["h"]);
+  assert.deepEqual(driver.log.scrolls, []);
   assert.equal(lastEnd(main).kind, "paused");
   assert.equal(main.inside.inputLease.state().held, false);
   assert.ok(releases(driver) >= 1);
@@ -335,7 +337,7 @@ test("a batch that waited runs once the person is done", async (t) => {
   assert.equal(main.inside.inputLease.state().held, false);
 });
 
-test("a person's own request isn't held back by the wait: typing is a takeover as before", async (t) => {
+test("a full-screen app never holds back the person's own request", async (t) => {
   // The ui-state and task-wiring tests hold the rest of the old behaviour:
   // a full-screen app never prevents a requested command.
   const driver = windowsDesk({ fullScreen: () => true });
@@ -366,8 +368,13 @@ function borrowDesk(during) {
   return { driver, order: () => order.filter((name) => name !== "release") };
 }
 
-test("a takeover inside a borrowed click puts the pointer back once and clicks nothing", async (t) => {
-  const { driver, order } = borrowDesk((state) => (state.touched = true));
+test("a key held inside a borrowed click puts the pointer back at once, and the click goes out later, once", async (t) => {
+  let hand;
+  const { driver, order } = borrowDesk((state) => {
+    if (hand) return;
+    hand = state;
+    state.touched = true;
+  });
   const main = loadMain(t, {
     platform: "win32",
     driver,
@@ -376,11 +383,27 @@ test("a takeover inside a borrowed click puts the pointer back once and clicks n
     ),
   });
   main.command("Click the middle");
-  await untilEnded(main);
+  await until(() =>
+    on(main.sent, "ui").some(
+      ([name, text]) =>
+        name === "status" && text === "Waiting until you stop typing…",
+    ),
+  );
   // The lease is still live while the borrow unwinds: one move puts the
-  // person's pointer back where their hand left it (LEASE-4).
+  // person's pointer back where their hand left it (LEASE-4), and it isn't
+  // held in place while Aether waits (D31).
   assert.deepEqual(order(), ["move", "pin", "unpin", "move"]);
-  assert.equal(lastEnd(main).kind, "paused");
+  hand.touched = false;
+  await untilEnded(main);
+  // The second move is because this fake pointer never arrives.
+  assert.deepEqual(order().slice(4), [
+    "move",
+    "pin",
+    "move",
+    "click",
+    "unpin",
+    "move",
+  ]);
   assert.equal(main.inside.inputLease.state().held, false);
 });
 

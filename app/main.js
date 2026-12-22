@@ -30,6 +30,9 @@ const { createLease } = require("./lease");
 const inputLease = createLease({
   driver: desktopDriver,
   activity: () => personActivity(),
+  delay: (ms) => delay(ms),
+  // On Windows only Stop ends a wait (D31).
+  ...(process.platform === "win32" ? { patience: Infinity } : {}),
 });
 const driver = inputLease.view;
 const { wayland } = driver;
@@ -311,6 +314,7 @@ const {
   watchMovement,
   foreground,
   typeWindowsText,
+  heldModifier,
   macText,
 } = require("./input-guard");
 const { tr, replyRule } = require("./i18n");
@@ -1126,10 +1130,13 @@ const guard = new Guard({
       await driver.reviewed();
     return allowed && (clicked ? "click" : keyboard ? "keys" : true);
   },
-  clicks: () => driver.clicks?.(),
-  strokes: () => driver.strokes?.(),
+  clicks: personClicks,
+  strokes: () => driver.strokes?.(ownKeys()),
+  jumps: () => driver.jumps?.(ownKeys()),
   inFront: frontNow,
+  person: personFront,
   tall: () => target().bounds.height,
+  autonomous: () => autonomy.active(),
   reviewMode,
   patchMatches,
 });
@@ -2697,6 +2704,8 @@ async function show({ listen = true } = {}) {
     } else previous = driver.active?.();
   }
   const warm = resourceState(fullScreen).warmHelpers;
+  // A key that is stuck is known by the time they have asked for something.
+  if (process.platform === "win32") driver.typing?.();
   bar.show();
   bar.focus();
   // Only warm the keyboard helper when the pre-focus policy allows it.
@@ -3004,9 +3013,11 @@ function finish(message, kind = "done", { note } = {}) {
   if (guard.unverified || guard.unverifiedClick || asked) {
     kind = "notice";
     // It held the rest back, because the keys would have gone somewhere else.
-    message = guard.lost
-      ? paused(tr("Paused · The target changed. Ask again."))
-      : unsure(tr);
+    // Not when only their key did that: the step itself is in doubt then (D31).
+    message =
+      guard.lost && !guard.heldBack
+        ? paused(tr("Paused · The target changed. Ask again."))
+        : unsure(tr);
   } else if (
     (kind === "done" || kind === "reply") &&
     !["none", "confirmed"].includes(level)
@@ -3071,6 +3082,10 @@ function disarm() {
 function arm() {
   handBack();
   disarm();
+  // Aether sends nothing while an AI thinks. On Windows the person's typing, a
+  // held key or the bar having the keyboard ends nothing then (D31): Aether
+  // waits for them just before its next input.
+  if (process.platform === "win32") return;
   const moved = watchMovement(config.pointerMode);
   let reading = false;
   const id = (monitor = setInterval(
@@ -3754,6 +3769,7 @@ const missReport = {
   missing: "Aether couldn't find its target on the screen.",
   disabled: "its target is there, but it can't be used now.",
   stale: "its target had changed since Aether last found it.",
+  moved: "another window came to the front by itself after the last picture.",
 };
 const missedOnce = new WeakSet();
 function batchReport(batch) {
@@ -3782,7 +3798,10 @@ function judge() {
   const task = tasks.current;
   const batch = lastJudged?.task === task ? lastJudged : null;
   const id = batch ? batch.id : null;
-  const doubt = !!(guard.unverified || guard.unverifiedClick);
+  // A key the person pressed after a step that did work only holds the rest
+  // back until Claude has looked again (D31).
+  const doubt =
+    !guard.heldBack && !!(guard.unverified || guard.unverifiedClick);
   let decision;
   if (!task || task.done) decision = { action: "stop" };
   else if (id == null) decision = { action: doubt ? "ask" : "continue" };
@@ -3844,14 +3863,64 @@ let queuedRun;
 let counting;
 function countInput() {
   if (counting || process.platform !== "win32") return;
+  lastFront = null;
+  lookAtHands();
   counting = setInterval(() => {
-    driver.clicks?.();
-    driver.strokes?.();
+    lookAtHands();
     if (busy || voice || executing !== undefined) return;
     clearInterval(counting);
     counting = undefined;
   }, 10);
   counting.unref?.();
+}
+// On Windows, keys pressed while the bar or Settings has the keyboard, and
+// clicks on them, do nothing in the app Aether works in (D31), so they don't
+// count. Such a click shows as theirs once their window has the keyboard, which
+// takes a moment.
+const ownKeys = () => process.platform === "win32" && ownFocused();
+let allClicks = null,
+  ownClicks = 0,
+  overOwn = null;
+function personClicks() {
+  const all = driver.clicks?.();
+  if (all == null || process.platform !== "win32") return all;
+  allClicks ??= all;
+  if (all !== allClicks) {
+    const at = screen.getCursorScreenPoint();
+    if (inside(bar, at) || inside(settingsWindow.window, at))
+      overOwn = {
+        count: (overOwn?.count ?? 0) + all - allClicks,
+        at: performance.now(),
+      };
+    allClicks = all;
+  }
+  if (overOwn && ownFocused()) ownClicks += overOwn.count;
+  if (overOwn && (ownFocused() || performance.now() - overOwn.at > 300))
+    overOwn = null;
+  return all - ownClicks;
+}
+// The window the person works in, or null: never one of Aether's own. While one
+// of those has the keyboard, it is the one from before.
+let lastFront = null;
+function personFront() {
+  if (process.platform !== "win32") return null;
+  if (ownFocused()) return lastFront;
+  const window = frontNow();
+  lastFront = window ?? lastFront;
+  return window;
+}
+// The window an AI's input is for (D31): the one that was in front in its newest
+// picture, or the one its own steps opened since. `acted` is what the person had
+// clicked and pressed when Aether last sent something, and `seen` the same for
+// the picture.
+let inView = null;
+// From the bar the person can go to any window, without a key or click that
+// counts. So only what was in front before that can be Aether's own doing.
+function lookAtHands() {
+  guard.hands();
+  if (!inView || !ownFocused()) return;
+  if (untouched(inView.acted)) inView.front = lastFront ?? inView.front;
+  inView.acted = inView.seen = null;
 }
 // `own` says the person chose these steps (a quick command, a number or a
 // saved workflow); otherwise a model proposed them. `task` names the task
@@ -3883,9 +3952,9 @@ async function runBatch(steps, localOnly, resolveStep, options = {}) {
     input;
   try {
     // One holder of the mouse and keyboard at a time (LEASE-1, LEASE-2). The
-    // person's own request doesn't wait for them: their typing is a takeover,
-    // as before. A holder that asks with `wait` waits until they're done
-    // (LEASE-3).
+    // person's own request takes it at once, and execute() waits for their
+    // hands before each input (D31). A holder that asks with `wait` gets it
+    // only when they're done (LEASE-3).
     // Without a wait the grant is immediate, so nothing else runs first.
     // A task that waited in the queue (Phase 7A) is the first that asks
     // with `wait`: the person may be in the middle of something.
@@ -3899,6 +3968,7 @@ async function runBatch(steps, localOnly, resolveStep, options = {}) {
           })
         : inputLease.tryAcquire({ purpose: "task" });
     if (token !== epoch) throw Error("Cancelled");
+    batchInput = input;
     const task = options.task ?? taskFor(!!options.own);
     if (task && !resolveStep && Array.isArray(steps)) {
       const tracked = steps.filter((step) => step && mutates(step)).length;
@@ -3920,22 +3990,64 @@ async function runBatch(steps, localOnly, resolveStep, options = {}) {
   } finally {
     // Finished, failed, stopped or taken over: held keys are let go (LEASE-5).
     input?.release("finished");
+    if (batchInput === input) batchInput = null;
     if (executing === token) executing = undefined;
     if (plan && planned === plan) planned = null;
   }
 }
-// What the pill says while a batch waits for the lease.
+// The driver of the batch that holds the lease, for leaveBar().
+let batchInput = null;
+// What the pill says while a batch waits for the lease, or for the person's
+// hands. Anything else is the name of the one key they hold.
 function waitingFor(why) {
   if (why === "typing") return tr("Waiting until you stop typing…");
   if (why === "pressing") return tr("Waiting until you let go of the mouse…");
   if (why === "moving") return tr("Waiting until you stop moving the mouse…");
-  return tr("Waiting until the full-screen app is closed…");
+  if (why === "own") return tr("Waiting until you go back to your app…");
+  if (why === "fullScreen")
+    return tr("Waiting until the full-screen app is closed…");
+  return tr("Waiting until you let go of {key}…", { key: why });
+}
+// "typing", the name of a modifier key that is held alone, or null. Windows
+// leaves out a key that is stuck (app/input-guard.js, watchKeys).
+function keysHeld() {
+  if (!driver.typing?.()) return null;
+  return heldModifier(driver.heldKeys?.() ?? []) ?? "typing";
+}
+// What Aether's input waits for on Windows (D31), or null: the person's keys,
+// one of Aether's own windows with the keyboard and, before the pointer is
+// used, a mouse button.
+function handsOn(mouse) {
+  if (ownFocused()) return "own";
+  return keysHeld() ?? (mouse && driver.pressing?.() ? "pressing" : null);
+}
+// Thrown by a check that may not wait, where the pointer is already borrowed.
+const handsBusy = Object.assign(Error("Paused · You took control"), {
+  code: "hands",
+});
+// Waits, with the reason in the pill, until the person has kept their hands off
+// for a moment. There is no time limit: Stop is in reach all the while. Nothing
+// looked at before counts afterwards, so the caller looks again.
+async function handsOff({ stopped, look, pause = delay }) {
+  const said = doingNow;
+  visibility.review(true);
+  try {
+    await inputLease.untilQuiet(look, {
+      stopped,
+      onWait: (why) => status(waitingFor(why)),
+      pause,
+    });
+  } finally {
+    visibility.review(false);
+  }
+  status(said || tr("Working"));
 }
 // What the person is doing now, for a holder that waits (LEASE-3). A pointer
 // counts as moving only against a look taken a moment ago.
 let lastLook = null;
 function personActivity() {
-  if (driver.typing?.()) return "typing";
+  const keys = keysHeld();
+  if (keys) return keys;
   if (driver.pressing?.()) return "pressing";
   const at = screen.getCursorScreenPoint();
   const before = lastLook;
@@ -4000,16 +4112,48 @@ function overOwnWindow(point) {
     // The working indicator is click-through (WORK-4): a click there lands
     // on the app under it, so it is passed over like the parked bar.
     if (win === bar || win === overlay || working?.owns(win)) continue;
-    if (win.isDestroyed() || !win.isVisible()) continue;
-    const b = win.getBounds();
-    if (
-      point.x >= b.x &&
-      point.y >= b.y &&
-      point.x < b.x + b.width &&
-      point.y < b.y + b.height
-    )
+    if (inside(win, point))
       throw Error(tr("Aether doesn’t click its own windows."));
   }
+}
+function inside(win, point) {
+  if (!win || win.isDestroyed()) return false;
+  const b = win.getBounds();
+  return (
+    point.x >= b.x &&
+    point.y >= b.y &&
+    point.x < b.x + b.width &&
+    point.y < b.y + b.height &&
+    win.isVisible()
+  );
+}
+// For the person's own key command, which has no picture to compare with (D31):
+// what they had pressed when they gave it, and which box had the keyboard when
+// Aether first had to wait for them.
+function ownPlace(step) {
+  const since = guard.hands();
+  let box = null;
+  return {
+    waits() {
+      box ??= ownFocused() ? null : guard.keysAt().catch(() => null);
+    },
+    box: () => box,
+    // Anything but typing acts on what is in the box: Enter would send a
+    // message they were still writing.
+    again: async () => guard.still(await box, since, step.action !== "type"),
+  };
+}
+// Whether the person has clicked and pressed nothing since `hand`, which says
+// what they had done when Aether sent its last input and how much of it was its
+// own.
+function untouched(hand) {
+  const now = guard.hands();
+  return (
+    !!hand &&
+    ["clicks", "strokes", "jumps"].every(
+      (key) => now[key] - hand[key] <= (hand.own[key] ?? 0),
+    )
+  );
 }
 async function execute(steps, localOnly, resolveStep, options = {}) {
   const { task, judged = false, enforce = false, input } = options;
@@ -4070,37 +4214,158 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
     !compositor && aim?.frame && display.id !== primary().id ? aim.frame : null;
   let last = await cursor(),
     result = "";
-  // Whether the step being checked sends input to the app in front. Each
-  // check, after every wait and question, looks at that app again.
-  let touching = false;
-  const check = async (reviewed = false) => {
+  const windows = process.platform === "win32";
+  // Whether the step being checked sends input to the app in front, and whether
+  // that takes the pointer. Each check, after every wait and question, looks at
+  // that app again.
+  let touching = false,
+    mouse = false;
+  const aimAt = (step) => {
+    bound = false;
+    touching = sendsInput(step, localOnly);
+    mouse = touching && !["press", "type"].includes(step.action);
+  };
+  // The window the input is for. The person's own command starts from the one
+  // they opened the bar in.
+  const view =
+    !localOnly && inView?.token === token
+      ? inView
+      : {
+          token,
+          front:
+            personFront() ?? ((windows && ownFocused() && previous) || null),
+          acted: null,
+        };
+  inView = view;
+  // Whether another window is in front now. One that Aether's own last step
+  // brought there is the right one, as long as the person did nothing since.
+  const away = () => {
+    const now = ownFocused() ? null : frontNow();
+    if (!now || now === view.front) return false;
+    if (view.front && !untouched(view.acted)) return true;
+    view.front = now;
+    return false;
+  };
+  // Whether another window ends the step instead of holding it back: the person
+  // said yes for the window they were asked about, or the text is half typed.
+  let bound = false;
+  const look = async (reviewed = false) => {
     if (token !== epoch) throw Error("Cancelled");
     // Every last-moment check, the guard's own before a native press
     // included, needs the live lease (LEASE-1).
     input.assert();
     if (aimMoved()) throw Error("Cancelled");
-    if (touching) keepOut("input");
+    // Aether's own window isn't the app the input is for: it waits below.
+    const own = windows && ownFocused();
+    if (touching && !own) keepOut("input");
     // The question just closed. Its app may not have the keyboard back yet.
-    if (reviewed && process.platform === "win32") await inFront(() => check());
+    if (reviewed && windows && !own) await inFront(() => look());
     const current = await cursor();
     if (reviewed && !ownPointer) last = current;
     if (token !== epoch) throw Error("Cancelled");
-    if (tookMouse(last, current) || ownFocused() || driver.typing())
+    if (
+      !windows &&
+      (tookMouse(last, current) || ownFocused() || driver.typing())
+    )
       throw Error("Paused · You took control");
+    return current;
+  };
+  // On Windows it waits while the person's hands are on the keyboard (D31), and
+  // counts that in `waits`: what was looked at before has to be looked at again.
+  const check = async (reviewed = false) => {
+    if (reviewed && reviewed !== "autonomous") {
+      bound = true;
+      // The question itself can still be in front for a moment.
+      const until = performance.now() + 400;
+      while (windows && away() && performance.now() < until) {
+        await delay(20);
+        await look();
+      }
+    }
+    for (;;) {
+      const current = await look(reviewed);
+      if (windows && touching && (handsOn(mouse) || away())) {
+        if (bound && !handsOn(mouse)) throw Error(targetChanged);
+        await personDone();
+        reviewed = false;
+        continue;
+      }
+      if (touching) keepOut("input");
+      return current;
+    }
+  };
+  // Only on Windows does it ever wait.
+  check.waits = windows ? 0 : undefined;
+  // The same without waiting, for when something of the person's is held.
+  check.now = async () => {
+    const current = await look();
+    if (windows && touching && (handsOn(mouse) || away())) throw handsBusy;
     if (touching) keepOut("input");
     return current;
   };
+  const personDone = async () => {
+    check.waits++;
+    place?.waits();
+    lookAtHands();
+    // The bar was opened from Settings: no window of theirs is known.
+    if (ownFocused() && driver.active() === view.front) view.front = null;
+    await handsOff({
+      stopped: () => {
+        // The window they would go back to was closed.
+        if (view.front && driver.exists?.(view.front) === false)
+          throw Error(targetChanged);
+        return token !== epoch || !input.live();
+      },
+      look: () =>
+        handsOn(mouse) ??
+        (!bound && view.front && (away() || frontNow() !== view.front)
+          ? "own"
+          : null),
+      pause: (ms) => {
+        // A live connection would take the wait for a stalled action.
+        if (!localOnly) live?.typingPause?.(ms);
+        return delay(ms);
+      },
+    });
+    // The bar goes out of the next picture again.
+    if (!localOnly) visibility.park();
+    await delay(85);
+    const now = await inFront(() => look(), view.front);
+    if (handsOn(mouse)) return;
+    // Nobody can say whether this is the window they gave the task in.
+    if (view.front ? !now : now && !driver.passing?.(now))
+      throw Error(targetChanged);
+  };
+  let place = null;
   for (const [index, step] of steps.entries()) {
     let s = step;
+    const { waits: earlier } = check;
     if (batch) batch.reached = index;
-    touching = sendsInput(step, localOnly);
+    aimAt(step);
+    place =
+      localOnly && ["press", "type"].includes(step.action) && needsReview(step)
+        ? (options.place ?? ownPlace(step))
+        : null;
+    // Nobody can go back from a window that an app opened by itself while
+    // Claude was thinking. Nothing goes there: Claude looks again.
+    if (
+      batch &&
+      enforce &&
+      touching &&
+      windows &&
+      untouched(view.seen) &&
+      away()
+    ) {
+      batch.surprise = { index, code: "moved" };
+      break;
+    }
     if (resolveStep) {
       await check();
       s = await resolveStep(step, check);
       await check();
       if (!s) continue;
       checkSteps([s]);
-      touching = sendsInput(s, localOnly);
+      aimAt(s);
     }
     const a = s.action;
     if (token !== epoch) throw Error("Cancelled");
@@ -4270,17 +4535,19 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       await stays?.();
       // A focus lookup can itself await a helper. Check takeover again.
       await check();
+      // After a wait everything is looked at again, and this once more.
+      if (looked !== check.waits) return;
       // The window can be away for a moment. A click meanwhile still counts.
       const both = async () => {
         await check();
-        await stays?.();
+        if (looked === check.waits) await stays?.();
       };
       if (
         process.platform === "win32" &&
         (await inFront(both, target)) !== target
       )
         throw Error(changed);
-      await stays?.();
+      if (looked === check.waits) await stays?.();
     };
     // It arrives while the target is checked, and before any question.
     const shown =
@@ -4299,27 +4566,37 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
     const measure = stepId != null && (a === "type" || a === "scroll");
     const windowsRead = measure && fromModel && process.platform === "win32";
     let checkHands, scrollWindow;
+    // On Windows a key they pressed meanwhile counts as a wait (D31): what was
+    // looked at before it is looked at again. A click could have chosen another
+    // place, so it ends the step.
     const captureFacts = async () => {
+      let waits;
       if (windowsRead) {
         await check();
+        ({ waits } = check);
         const hands = guard.hands();
         const window = frontNow();
         if (!window || (target && window !== target))
           throw Error(targetChanged);
         // A short click or key can be over before the helper replies.
         if (a === "scroll") scrollWindow = window;
-        checkHands = () => {
+        checkHands = (quick) => {
           if (token !== epoch) throw Error("Cancelled");
           const now = guard.hands();
-          if (hands.clicks !== now.clicks || hands.strokes !== now.strokes)
-            throw Error("Paused · You took control");
+          if (hands.clicks !== now.clicks)
+            throw quick && overOwn
+              ? handsBusy
+              : Error("Paused · You took control");
+          if (hands.strokes !== now.strokes) check.waits++;
         };
       }
       captured = await captureBefore(s, readFacts(false, fromModel)).catch(
         () => undefined,
       );
       if (windowsRead) {
+        if (overOwn) await delay(80);
         await check();
+        if (waits !== check.waits) return;
         checkHands();
         if ((target ?? scrollWindow) !== frontNow()) throw Error(targetChanged);
       }
@@ -4341,7 +4618,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
           }
         : (factsFirst ?? recheckField);
     const before = localOnly
-      ? {}
+      ? { again: place?.again }
       : await guard.before(s, check, {
           // A resumed task asks before every step it can ask about (P4b).
           requireReview: !!resolveStep || !!task?.resumed,
@@ -4353,6 +4630,9 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
         });
     if (token !== epoch) throw Error("Cancelled");
     if (tracked) advance(task, taskStates.EXECUTING);
+    // The guard has just looked at everything. For the person's own command
+    // nobody has.
+    let looked = localOnly ? earlier : check.waits;
     if (measure && !factsFirst) await captureFacts();
     if (token !== epoch) throw Error("Cancelled");
     let arrived = false;
@@ -4377,11 +4657,46 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       starts({ clicks: mac ? double : 1 });
       await input.click(place, a === "right_click" ? "right" : "left", double);
       // Look once, so the next press counts by itself.
-      driver.clicks?.();
+      guard.clicks();
     };
-    starts({ strokes: mac && a === "press" ? 1 : 0 });
-    const stays = !localOnly && target ? guard.stays() : null;
+    let stays = null;
+    const ready = () => {
+      starts({ strokes: mac && a === "press" ? 1 : 0 });
+      const same = !localOnly && target ? guard.stays() : null;
+      stays =
+        same &&
+        (async () => {
+          try {
+            same();
+          } catch (error) {
+            // It may have been on the bar, which gets the keyboard in a moment.
+            if (!overOwn) throw error;
+            await delay(80);
+            same();
+            check.waits++;
+          }
+        });
+    };
+    ready();
+    // Looks again at everything since the question, for as long as Aether has
+    // waited for the person since the last look. Only before the step's input.
+    const lookAgain = async () => {
+      while (looked !== check.waits) {
+        looked = check.waits;
+        await before.again?.();
+        if (measure && !factsFirst) await captureFacts();
+        ready();
+      }
+    };
     const verify = async () => {
+      view.acted = hand;
+      await judgeStep();
+      if (!windows || ownFocused()) return;
+      // What Aether opened is in front, whatever the person did meanwhile.
+      if (a === "open" && alreadyThere(s.text)) view.front = personFront();
+      away();
+    };
+    const judgeStep = async () => {
       if (!localOnly) {
         if (token !== epoch) throw Error("Cancelled");
         if (a === "move") return guard.hover(s, before);
@@ -4496,17 +4811,11 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       if (p) last = p;
       await shown;
       await check();
-      if (pointerInput && visibility.park(at)) await delay(35);
-      if (a.includes("click") && !localOnly) await guard.recheck(before, s);
-      // The located control, checked again before the step counts as sent;
-      // borrow() checks takeover once more just before the click.
-      await confirmTarget();
-      overOwnWindow(at);
-      begin();
       const send = (place) => {
         overOwnWindow(at);
         if (a === "scroll") {
-          checkHands?.();
+          checkHands?.(true);
+          if (looked !== check.waits) throw handsBusy;
           if (scrollWindow && scrollWindow !== frontNow())
             throw Error(targetChanged);
           return input.scroll(s.dy);
@@ -4517,14 +4826,35 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       const physical =
         (p && physicalFrame && displays.gridToPhysical(physicalFrame, s)) ||
         undefined;
-      if (p && pointerInput) {
-        await pointer.borrow(at, check, send, physical);
-        arrived = true;
-      } else {
-        await pointer.free(check);
-        // Hovering only works while the real pointer stays there.
-        if (pointerInput) await send(pointer.toScreen(at));
-        else await input.move(physical ?? pointer.toScreen(at));
+      for (;;) {
+        await lookAgain();
+        // They may have opened the bar over the target meanwhile.
+        if (pointerInput && visibility.park(at)) await delay(35);
+        if (a.includes("click") && !localOnly) await guard.recheck(before, s);
+        // The located control, checked again before the step counts as sent;
+        // borrow() checks takeover once more just before the click.
+        await confirmTarget();
+        if (looked !== check.waits) continue;
+        overOwnWindow(at);
+        begin();
+        try {
+          if (p && pointerInput) {
+            await pointer.borrow(at, check.now, send, physical);
+            arrived = true;
+          } else {
+            await pointer.free(check.now);
+            // Hovering only works while the real pointer stays there.
+            if (pointerInput) await send(pointer.toScreen(at));
+            else await input.move(physical ?? pointer.toScreen(at));
+          }
+          break;
+        } catch (error) {
+          // Nothing was sent, and the person has their pointer back. Aether
+          // waits, then looks at everything again.
+          if (error !== handsBusy) throw error;
+          check.waits++;
+          await check();
+        }
       }
     } else if (p) {
       const start = last;
@@ -4569,7 +4899,10 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       }
     }
     if (a === "press") {
-      await checkKeys();
+      do {
+        await lookAgain();
+        await checkKeys();
+      } while (looked !== check.waits);
       // Otherwise our global stop shortcut intercepts Escape before it
       // reaches the active app (e.g. leaving a text box in Excalidraw).
       const sendEscape =
@@ -4599,14 +4932,32 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
           await delay(250);
         },
       });
-    else if (a === "type" && process.platform === "win32")
+    else if (a === "type" && windows) {
+      let since;
       await typeWindowsText(
         s.text,
         input,
-        async () => {
-          await check();
-          await stays?.();
-          if (!begun) checkHands?.();
+        async (sent) => {
+          bound ||= sent > 0;
+          for (;;) {
+            if (!sent) await lookAgain();
+            await check();
+            if (looked !== check.waits) {
+              if (!sent) continue;
+              // The screen has Aether's own text on it by now.
+              looked = check.waits;
+              await guard.still(
+                localOnly ? await place?.box() : guard.aimed,
+                since,
+              );
+              continue;
+            }
+            if (sent) guard.stayed(since);
+            await stays?.();
+            if (!sent) checkHands?.();
+            if (looked === check.waits) break;
+          }
+          since = guard.hands();
           begin();
         },
         (ms) => {
@@ -4615,7 +4966,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
         },
         target,
       );
-    else if (a === "type") {
+    } else if (a === "type") {
       for (const chunk of mac
         ? macText(s.text)
         : driver.gnome
@@ -4874,6 +5225,15 @@ function connect() {
       if (background !== true) prepare();
       await settled;
       if (background !== true) await rested();
+      // The bar would be in the picture, and nobody could say which text box
+      // has the keyboard. So the person goes back to their app first (D31).
+      if (background !== true && ownKeys() && token === epoch) {
+        await handsOff({
+          stopped: () => token !== epoch,
+          look: () => (ownFocused() ? "own" : null),
+        }).catch(() => {});
+        if (token === epoch && visibility.park()) await delay(55);
+      }
       if (token !== epoch || reviewing()) return "";
       // Nothing is captured at idle: only for a request or a voice session.
       if (!busy && !voice && executing === undefined) return "";
@@ -4890,6 +5250,13 @@ function connect() {
       };
       if (token === epoch && (background !== true || working))
         guard.saw(frame, hands);
+      if (token === epoch && frame)
+        inView = {
+          token,
+          front: hands.front,
+          acted: null,
+          seen: { ...hands, own: {} },
+        };
       return token === epoch && count === reviewCount() && !reviewing()
         ? frame
         : "";
@@ -5251,30 +5618,72 @@ async function waylandCommand(event, input) {
   }
 }
 // Wait until the keys that started this are up and a window has the keyboard.
-// Windows can name none for a moment, or the taskbar, but another one, or
-// anything else the person presses, is a takeover. `window` is the one that was
-// given the keyboard. Without it, the first one that shows up has to stay.
-async function waitKeys(lifted, { signal, window, ...options }) {
+// Windows can name none for a moment, or the taskbar, but another one stops it.
+// Usually that is over in a moment. When they hold the keys longer, press
+// something else or go back to the bar, Aether waits for their hands (D31).
+// `window` is the one that was given the keyboard. Without it, the first one
+// that shows up has to stay.
+async function waitKeys(lifted, { signal, window, place, ...options }) {
   const origin = screen.getCursorScreenPoint();
+  // Windows wouldn't take the keyboard from the bar. Then it is for the window
+  // they opened the bar in, and for no other.
+  const kept = !window && ownFocused();
+  if (kept) window = previous;
+  let waited = false;
   const interrupted = () => {
+    if (bar?.isDestroyed() || ownFocused()) return true;
     let now = driver.active();
     if (now && now !== window && driver.passing?.(now)) now = null;
     window ||= now;
     return (
-      bar?.isDestroyed() ||
-      bar?.isFocused() ||
       (!!now && now !== window) ||
       tookMouse(origin, screen.getCursorScreenPoint())
     );
   };
-  await lifted({ ...options, signal, interrupted });
-  const now = await inFront(() => {
-    signal.throwIfAborted();
-    if (interrupted() || driver.typing() || driver.pressing())
-      throw Error("Paused · You took control");
-  }, window);
-  if (!now || (window && now !== window))
-    throw Error("Paused · The target changed. Ask again.");
+  try {
+    await lifted({ ...options, signal, interrupted });
+  } catch (error) {
+    if (signal.aborted || bar?.isDestroyed()) throw error;
+    waited = true;
+  }
+  for (;;) {
+    if (handsOn(true)) {
+      waited = true;
+      place?.waits();
+      await handsOff({
+        stopped: () => signal.aborted,
+        look: () => handsOn(true),
+      });
+    }
+    const now = await inFront(() => signal.throwIfAborted(), window);
+    if (handsOn(true)) continue;
+    if (!now || (window ? now !== window : kept)) throw Error(targetChanged);
+    if (waited) await place?.again();
+    if (handsOn(true)) continue;
+    return;
+  }
+}
+// The shortcut that opens the bar. Pressed again it closes it, but not while a
+// task works on Windows: closing is a Stop, and they only had a look (D31). The
+// keyboard goes back to their window and the bar stays, with Stop in reach.
+function toggleBar() {
+  if (!bar.isVisible() && setup?.pressed()) return;
+  if (!bar.isVisible() || !bar.isFocused()) return void open();
+  if (process.platform === "win32" && busy && foregroundAtWork())
+    return leaveBar();
+  stop();
+  bar.hide();
+}
+// They asked for something else while a task works. The keyboard goes back to
+// their window, or that task would wait for them to leave the bar (D31).
+function leaveBar() {
+  if (process.platform !== "win32" || !bar.isFocused()) return;
+  handedBack = performance.now();
+  // The keys they pressed in the bar are the bar's, also once it let go.
+  guard.hands();
+  const back = (input) => letGo(bar, previous, input.focus);
+  if (batchInput?.live()) back(batchInput);
+  else withKeyboard(back);
 }
 // "Read it back" (app/readback.js): the bar shows what was heard, the person
 // may fix it, and only a real Send from the bar goes on. The answer is used
@@ -5769,6 +6178,7 @@ async function run(
     // A playbook asks in the approval window: never beside another task.
     if (device?.playbook !== undefined)
       return void end("note", tr("Finish or stop the current task first."));
+    leaveBar();
     if (device) return void alongside(input, device);
     return void queueBehind(input, routing.joins.has(join?.kind) && join);
   }
@@ -5796,12 +6206,19 @@ async function run(
   clearTimeout(idleTimer);
   const token = epoch;
   busy = true;
+  doingNow = "";
   ui("busy", true);
   try {
     // Only grant a release window to Enter already held at submission.
     // A button submit or a later keypress must use the normal input guard.
     const enterHeld = driver.enterHeld?.();
     const keys = enterHeld ? driver.heldKeys?.() : [];
+    const place =
+      process.platform === "win32" &&
+      ["press", "type"].includes(step?.action) &&
+      needsReview(step)
+        ? ownPlace(step)
+        : undefined;
     let window;
     // Wayland has no local control map. Don't open GNOME's screen-sharing
     // dialog just to report that a number command has no matching control.
@@ -5815,6 +6232,7 @@ async function run(
         signal: guard.signal,
         window,
         keys,
+        place,
       });
       if (token !== epoch) return;
     }
@@ -5846,7 +6264,7 @@ async function run(
       const result =
         step.action === "numbers"
           ? await navigate(step.command)
-          : await act([step], true, { own: true });
+          : await act([step], true, { own: true, place });
       if (token === epoch) {
         shortcuts.completed(step);
         const done = tr("Done");
@@ -7268,7 +7686,8 @@ else
     placeBar();
     if (process.platform === "win32")
       stopActiveWatch = watchActiveWindow(bar, () => {
-        previous = driver.active();
+        // Settings is no app a task could be for (D31).
+        if (!settingsWindow.focused()) previous = driver.active();
       });
     if (!waylandOnly) {
       onDevice = new OnDevice({
@@ -7289,16 +7708,7 @@ else
         remember,
       });
     }
-    const toggle = () => {
-      if (!bar.isVisible() && setup?.pressed()) return;
-      if (bar.isVisible() && bar.isFocused()) {
-        stop();
-        bar.hide();
-      } else {
-        open();
-      }
-    };
-    hotkey = new Hotkey(globalShortcut, toggle);
+    hotkey = new Hotkey(globalShortcut, toggleBar);
     // The emergency stop is registered for the whole session, not only while
     // something runs, so it works the same every time.
     if (!waylandOnly)

@@ -241,12 +241,22 @@ for (const platform of ["win32", "darwin"])
     // The last move hands the mouse back. It isn't left on the target.
     assert.notDeepEqual(desk.moves.at(-1), [700, 300]);
   });
-test("typing by hand, or a click into another window, still stops it", async () => {
+test("typing by hand stops a Mac and holds Windows back; another window stops both", async () => {
   for (const platform of ["win32", "darwin"]) {
     const typing = desktop(platform);
-    typing.driver.typing = () => typing.approvals.length > 0;
-    await assert.rejects(typing.act([click]), /You took control/);
-    assert.deepEqual(typing.clicks, []);
+    let looks = 0;
+    // On Windows Aether waits for them and then clicks once (D31).
+    typing.driver.typing = () =>
+      typing.approvals.length > 0 && (platform !== "win32" || ++looks < 5);
+    if (platform === "win32") {
+      await typing.act([click]);
+      assert(looks > 5);
+      assert.deepEqual(typing.clicks, [[500, 500]]);
+      assert.deepEqual(typing.approvals, ["click"]);
+    } else {
+      await assert.rejects(typing.act([click]), /You took control/);
+      assert.deepEqual(typing.clicks, []);
+    }
     const other = desktop(platform);
     other.onReview = () => {
       other.x += 200;

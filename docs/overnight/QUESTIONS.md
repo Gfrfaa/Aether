@@ -289,6 +289,8 @@ From [08-plan-7-8-9-device.md](../prompts/08-plan-7-8-9-device.md), 2026-12-20. 
 
 **Recommendation.** Keep it. You just asked, so waiting for you to stop typing would mostly wait for the words you typed to Aether; a takeover already stops it the moment you type into another app.
 
+**Overtaken.** On 2026-12-22 you asked that only Stop ends a task. On Windows Aether now waits for your hands before each input ([D31](../../DECISIONS.md)).
+
 **Taken meanwhile.** That.
 
 ## Q26 · An open approval question and the lease

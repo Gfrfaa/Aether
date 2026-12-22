@@ -8,6 +8,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const {
   loadMain,
+  until,
   untilEnded,
   lastEnd,
   desk,
@@ -241,7 +242,9 @@ test("waiting for a fact never holds a quit open", () => {
 
 for (const change of ["field", "pixels", "click", "keystroke"]) {
   test(
-    "Windows rejects a stale typing target during verification: " + change,
+    change === "keystroke"
+      ? "Windows looks again after a key pressed during verification, then types (D31)"
+      : "Windows rejects a stale typing target during verification: " + change,
     async (t) => {
       let field = "first",
         frame = "frame",
@@ -251,11 +254,12 @@ for (const change of ["field", "pixels", "click", "keystroke"]) {
       let read = false;
       const { windows } = helper({
         fieldValue: () => {
+          const first = !read;
           read = true;
           if (change === "field") field = "second";
           if (change === "pixels") frame = "edited";
           if (change === "click") clicks++;
-          if (change === "keystroke") strokes++;
+          if (change === "keystroke" && first) strokes++;
           return "sample";
         },
         fieldId: () => field,
@@ -279,6 +283,8 @@ for (const change of ["field", "pixels", "click", "keystroke"]) {
       main.command("Fill in the greeting");
       await untilEnded(main);
       assert.equal(read, true);
+      if (change === "keystroke")
+        return assert.equal(driver.log.typed.join(""), "hello");
       assert.deepEqual(driver.log.typed, []);
       const end = lastEnd(main);
       if (change === "field" || change === "pixels")
@@ -324,9 +330,17 @@ test("Windows doesn't scroll another window after waiting for scroll facts", asy
     client: scrollBy(300),
   });
   main.command("Look further down");
-  await untilEnded(main);
+  await heldBack(main);
   assert.deepEqual(driver.log.scrolls, []);
 });
+// Another window holds the scroll back until the first one is back (D31).
+async function heldBack(main) {
+  const words = "Waiting until you go back to your app…";
+  await until(() =>
+    main.sent.some(([, name, text]) => name === "status" && text === words),
+  );
+  main.send("stop");
+}
 
 test("Windows checks the foreground again after moving the pointer for a scroll", async (t) => {
   let active = "first";
@@ -346,7 +360,8 @@ test("Windows checks the foreground again after moving the pointer for a scroll"
       return client.act([{ action: "scroll", x: 500, y: 500, dy: 300 }]);
     }),
   });
-  await main.command("Look further down");
+  main.command("Look further down");
+  await heldBack(main);
   assert.equal(active, "second");
   assert.deepEqual(driver.log.scrolls, []);
 });

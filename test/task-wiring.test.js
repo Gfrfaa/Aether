@@ -505,6 +505,24 @@ eachPlatform(
       ),
     });
     main.command("Look further down the page");
+    if (platform === "win32") {
+      // On Windows their typing isn't taking over: Aether waits (D31).
+      const said = () =>
+        main.sent.some(
+          ([, name, text]) =>
+            name === "status" && text === "Waiting until you stop typing…",
+        );
+      for (let i = 0; i < 300 && !said(); i++)
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      assert.ok(said());
+      assert.deepEqual(driver.log.scrolls, [300]);
+      assert.notEqual(main.created.at(-1).task.status, "PAUSED");
+      driver.scroll = async (dy) => driver.log.scrolls.push(dy);
+      touched = false;
+      await untilEnded(main);
+      assert.deepEqual(driver.log.scrolls, [300, -300]);
+      return;
+    }
     await untilEnded(main);
     assert.deepEqual(driver.log.scrolls, [300]);
     const { task } = main.created.at(-1);

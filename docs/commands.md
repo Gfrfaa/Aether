@@ -119,7 +119,7 @@ On Mac and Windows, Opensky has its own blue pointer. It shows where Opensky is 
 - **Buttons it can press directly** don’t involve your mouse at all.
 - **Other clicks and scrolling** borrow your mouse for a few hundredths of a second, then put it back. If you’re holding a mouse button, Opensky waits up to 5 seconds for you to let go, then pauses.
 - **A request to hover** moves your real pointer and leaves it there, because a menu closes when the pointer leaves.
-- **Typing pauses Opensky.** So does opening the bar. If you click another window before Opensky types, it stops instead of typing there.
+- **Typing pauses Opensky on a Mac.** So does opening the bar. On Windows it waits until you’re done and back in your app, and then goes on by itself. If you click another window before Opensky types, it never types there: a Mac stops, Windows waits.
 
 To stop, press or say **Stop**, or press <kbd>Esc</kbd>.
 

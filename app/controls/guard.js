@@ -147,9 +147,16 @@ class Guard {
     front = () => null,
     clicks = () => null,
     strokes = () => null,
+    // The keys among them that can move the text cursor or change what is in
+    // the same box (app/input-guard.js, movesAway). Null where nobody can tell.
+    jumps = () => null,
     inFront = () => null,
+    // The window the person works in: never one of Aether's own.
+    person = () => null,
     // The height of the display in DIP, for telling a page from the toolbar.
     tall = () => 1080,
+    // Whether autonomous mode, which can skip a question, is still on.
+    autonomous = () => true,
   }) {
     Object.assign(this, {
       access,
@@ -163,8 +170,11 @@ class Guard {
       front,
       clicks,
       strokes,
+      jumps,
       inFront,
+      person,
       tall,
+      autonomous,
     });
     this.reset();
   }
@@ -186,11 +196,11 @@ class Guard {
     // A numbered selection spans two commands and needs the original AX references.
     if (!keepAccess) this.access.close();
     this.observation = this.retry = this.cached = this.attempt = null;
-    this.hovered = this.aimed = this.newest = null;
+    this.hovered = this.aimed = this.newest = this.pictured = null;
     this.sights = new Map();
     this.unverified = false;
     this.unverifiedClick = false;
-    this.lost = this.unseen = this.strayed = false;
+    this.lost = this.unseen = this.strayed = this.heldBack = false;
     this.sawChange = false;
     // Words typed for one request must never appear in a question about another.
     this.typed = null;
@@ -240,7 +250,22 @@ class Guard {
   }
   // How often the person has clicked and pressed a key. Null if nobody counts.
   hands() {
-    return { clicks: this.clicks() ?? null, strokes: this.strokes() ?? null };
+    const strokes = this.strokes() ?? null;
+    return {
+      clicks: this.clicks() ?? null,
+      strokes,
+      jumps: this.jumps() ?? strokes,
+      front: this.person() ?? null,
+    };
+  }
+  // Whether they did any of `what` since `since`. Where nobody counts, such as
+  // on Linux, it may have happened.
+  did(since, ...what) {
+    const now = this.hands();
+    return what.some(
+      (key) =>
+        now[key] == null || since?.[key] == null || now[key] > since[key],
+    );
   }
   map() {
     const bounds = this.bounds();
@@ -279,7 +304,12 @@ class Guard {
       const again = await ask();
       // What the person did since the first answer still counts.
       if (again?.window === at.window)
-        at = { ...again, clicks: at.clicks, strokes: at.strokes };
+        at = {
+          ...again,
+          clicks: at.clicks,
+          strokes: at.strokes,
+          jumps: at.jumps,
+        };
     }
     if (!at || performance.now() - asked <= late) return at;
     // It still counts if the person did nothing meanwhile.
@@ -297,6 +327,7 @@ class Guard {
   saw(frame, hands) {
     const { sights } = this;
     if (frame) this.newest = frame;
+    if (frame && hands) this.pictured = { frame, hands };
     if (!frame || !this.access.focus || sights.has(frame)) return;
     const focus = this.focusedIn(hands).then((at) => {
       if (!at && sights.get(frame) === focus) sights.delete(frame);
@@ -348,7 +379,7 @@ class Guard {
     this.hovered = null;
     // The AI sees what became of its last steps, so it can tell how it went.
     if (frame === this.newest) {
-      this.strayed = false;
+      this.strayed = this.heldBack = false;
       // It still has to hear about a step that changed nothing.
       if (this.lost) {
         this.lost = false;
@@ -360,6 +391,7 @@ class Guard {
       frame,
       map: this.map(),
       focus: this.sights.get(frame) ?? null,
+      hands: this.pictured?.frame === frame ? this.pictured.hands : null,
     });
     if (!share) return "";
     const controls = await current.map;
@@ -378,6 +410,10 @@ class Guard {
   // target Claude described (LV2). If it throws, nothing is pressed.
   // `said` is the person's own words, for an address the step types or opens.
   // `own` says the person chose the step, so its address is theirs.
+  // `check` can wait for the person's hands on Windows (D31), and counts that in
+  // `check.waits`. Everything looked at before such a wait is looked at again.
+  // The answer's `again` does that for a wait that comes later. `check.now`
+  // never waits: it throws an error with the code "hands" instead.
   async before(
     step,
     check,
@@ -423,7 +459,25 @@ class Guard {
     if (!click && !review) {
       if (["press", "open"].includes(step.action))
         this.address.next(step, { app: this.front() });
-      return {};
+      // On Windows the person may have used another box since the picture, or
+      // while Aether waited for them (D31). Such a key needs no question, but
+      // it must not go there. Asking who has the keyboard takes a moment, so it
+      // happens only when they did something.
+      if (step.action !== "press" || check.waits == null || !observation?.frame)
+        return {};
+      const again = () =>
+        this.settled(check, async () => {
+          if (
+            !check.waits &&
+            !this.did(observation.hands, "clicks", "strokes", "jumps")
+          )
+            return;
+          const seen = await observation.focus;
+          signal.throwIfAborted();
+          await this.same(step, check, { frame: observation.frame, seen });
+        });
+      await again();
+      return { again };
     }
     await check();
     const frame =
@@ -437,7 +491,7 @@ class Guard {
       : null;
     signal.throwIfAborted();
     if (!observation && !this.observation)
-      this.observation = { frame, map: null, focus: seen };
+      this.observation = { frame, map: null, focus: seen, hands: seen };
     // A saved sequence can outlive the connection for which someone
     // reduced model prompts. Always review its sensitive steps.
     const app = review ? this.front() : null;
@@ -454,10 +508,10 @@ class Guard {
       foreign && (!costs || costs === "unknown") ? this.address.kind : costs;
     // Clicking Allow, or pressing its shortcut, is the person's doing too, but
     // it changes nothing else.
-    let allowed;
-    if (review && (requireReview || this.asks(step, item, kind, foreign))) {
-      const typed = this.typed;
-      const words = await this.written(app, item);
+    let allowed, typed, words;
+    const ask = async () => {
+      typed = this.typed;
+      words = await this.written(app, item);
       signal.throwIfAborted();
       const proposal = {
         step,
@@ -476,76 +530,66 @@ class Guard {
       signal.throwIfAborted();
       await this.delay(85);
       signal.throwIfAborted();
-      await check(true);
-      // The question was about this app. Never answer it in another one.
-      if (app && this.front()?.id !== app.id) stale();
-      // It also quoted words from one window, so the key must go to that one.
-      if (words && !(await this.inWindow(await typed.window, item))) stale();
-      signal.throwIfAborted();
-    }
-    // A Windows verifier may need a slow field read. Only read after
-    // approval, and leave the final screen and focus checks until after it.
-    if (step.action === "type" && beforeTyping) {
-      await beforeTyping();
-      signal.throwIfAborted();
-    }
-    // Right after Aether's own input the picture it compares with is new. Two
-    // pictures a moment apart are the same even while a page is loading.
-    const rest = 300 - (performance.now() - this.settledAt);
-    if (rest > 0 && !allowed) {
-      await this.delay(rest);
-      signal.throwIfAborted();
-      await check();
-    }
-    // A target must still look as it did in the proposal after confirmation.
-    // This also protects unlabelled controls and apps with no accessibility API.
-    // The bar and the question can still be in the first picture after it closed,
-    // so look again for 1.3 seconds. A change that stays still stops the step.
-    const clock = stopwatch();
-    for (;;) {
-      const now = await clock.took(0, () => this.read());
-      signal.throwIfAborted();
-      let area = null;
-      if (seen) {
-        let at = await this.focused();
-        // An app that is busy can fail to answer for a moment. Only reading.
-        for (let i = 0; i < 2 && !at; i++) {
-          await this.delay(50);
-          at = await this.focused();
-        }
+      await check(answer);
+    };
+    const look = async () => {
+      // While Aether waited, the person may have chosen to be asked more often,
+      // or autonomous mode may have ended. A yes of theirs still counts.
+      if (allowed === "autonomous" && !this.autonomous()) allowed = undefined;
+      if (
+        review &&
+        !allowed &&
+        (requireReview || this.asks(step, item, kind, foreign))
+      )
+        await ask();
+      if (allowed) {
+        // The question was about this app. Never answer it in another one.
+        if (app && this.front()?.id !== app.id) stale();
+        // It also quoted words from one window, so the key must go to that one.
+        if (words && !(await this.inWindow(await typed.window, item))) stale();
         signal.throwIfAborted();
-        // Where nobody counts, such as on Linux, it may have happened.
-        const did = (what, own) =>
-          at?.[what] == null ||
-          seen[what] == null ||
-          at[what] - seen[what] > +(allowed === own);
-        const touched = did("clicks", "click") || did("strokes", "keys");
-        area = keyArea(seen, at, touched);
-        if (area === false) stale();
-        this.aimed = at;
       }
-      if (this.patchMatches(frame, now, step, area)) break;
-      if (!allowed || clock.spent >= 1300) stale();
-      await clock.took(100, () => this.delay(100));
-      signal.throwIfAborted();
-      await check();
-    }
-    await check();
-    if (!item) return { frame };
-    if (centerButton(step, item)) {
-      if (confirm) {
-        await confirm();
+      // A Windows verifier may need a slow field read. Only read after
+      // approval, and leave the final screen and focus checks until after it.
+      if (step.action === "type" && beforeTyping) {
+        await beforeTyping();
+        signal.throwIfAborted();
+      }
+      // Right after Aether's own input the picture it compares with is new. Two
+      // pictures a moment apart are the same even while a page is loading.
+      const rest = 300 - (performance.now() - this.settledAt);
+      if (rest > 0 && !allowed) {
+        await this.delay(rest);
         signal.throwIfAborted();
         await check();
       }
+      await this.same(step, check, { frame, seen, allowed });
+    };
+    const again = () => this.settled(check, look);
+    await again();
+    if (!item) return { frame, again };
+    while (centerButton(step, item)) {
+      if (confirm) {
+        const { waits } = check;
+        await confirm();
+        signal.throwIfAborted();
+        await check();
+        if (check.waits !== waits) {
+          await again();
+          continue;
+        }
+      }
       // Native activation can await a slow app. Preserve takeover while it runs.
-      let paused;
+      // Nothing is sent after the press, so held keys can't get into it.
+      const now = check.now ?? check;
+      let paused,
+        hands = false;
       const poll = setInterval(
         () =>
           Promise.resolve()
-            .then(() => check())
+            .then(() => now())
             .catch((error) => {
-              if (!signal.aborted && !paused) {
+              if (error.code !== "hands" && !signal.aborted && !paused) {
                 paused = error;
                 this.access.close();
               }
@@ -553,27 +597,118 @@ class Guard {
         35,
       );
       let ok;
-      const hands = this.hands();
+      const counts = this.hands();
       try {
         onInput?.();
-        ok = await this.access.run("press", { ...item.target, check });
+        ok = await this.access.run("press", {
+          ...item.target,
+          check: async () => {
+            try {
+              return await now();
+            } catch (error) {
+              hands = error.code === "hands";
+              throw error;
+            }
+          },
+        });
       } finally {
         clearInterval(poll);
       }
       if (paused) throw paused;
       signal.throwIfAborted();
+      // The helper asks right before it presses, and a no means it didn't.
+      if (!ok && hands) {
+        await check();
+        await again();
+        continue;
+      }
       // The button didn't answer in time and nothing was pressed. The pointer
       // clicks it instead, if it still looks the same.
       if (ok === "unsent")
-        return { frame, target: item.target, unanswered: true };
+        return { frame, target: item.target, unanswered: true, again };
       // A timed-out activation may have succeeded. Never send a second click.
       if (!ok)
         throw Error(
           "Paused · Couldn’t confirm this button. No second click was sent.",
         );
-      return { pressed: true, hands };
+      return { pressed: true, hands: counts };
     }
-    return { frame, target: item.target };
+    return { frame, target: item.target, again };
+  }
+  // Looks, and looks again for as long as Aether waited for the person's hands
+  // meanwhile.
+  async settled(check, look) {
+    let waits;
+    do {
+      ({ waits } = check);
+      await look();
+    } while (check.waits !== waits);
+  }
+  // A target must still look as it did in the proposal after confirmation.
+  // This also protects unlabelled controls and apps with no accessibility API.
+  // The bar and the question can still be in the first picture after it closed,
+  // and the bar after a wait, so look again for 1.3 seconds. A change that
+  // stays still stops the step.
+  async same(step, check, { frame, seen, allowed }) {
+    const { signal } = this;
+    const clock = stopwatch();
+    for (;;) {
+      const now = await clock.took(0, () => this.read());
+      signal.throwIfAborted();
+      let area = null;
+      if (seen) {
+        const at = await this.keysAt();
+        // Where nobody counts, such as on Linux, it may have happened.
+        const did = (what, own) =>
+          at?.[what] == null ||
+          seen[what] == null ||
+          at[what] - seen[what] > +(allowed === own);
+        const touched =
+          did("clicks", "click") ||
+          did("strokes", "keys") ||
+          did("jumps", "keys");
+        area = keyArea(seen, at, touched);
+        if (area === false) stale();
+        this.aimed = at;
+      }
+      if (this.patchMatches(frame, now, step, area)) break;
+      if (!(allowed || check.waits) || clock.spent >= 1300) stale();
+      await clock.took(100, () => this.delay(100));
+      signal.throwIfAborted();
+      await check();
+    }
+    await check();
+  }
+  // Who would get a key right now.
+  async keysAt() {
+    const { signal } = this;
+    let at = await this.focused();
+    // An app that is busy can fail to answer for a moment. Only reading.
+    for (let i = 0; i < 2 && !at; i++) {
+      await this.delay(50);
+      at = await this.focused();
+    }
+    signal.throwIfAborted();
+    return at;
+  }
+  // Between two letters of a text (D31). A key that can move the text cursor, or
+  // put another chat in the same box, ends it.
+  stayed(since) {
+    const { jumps } = this.hands();
+    if (jumps != null && since?.jumps != null && jumps > since.jumps) stale();
+  }
+  // Aether waited for the person's hands where no picture can tell what changed:
+  // with part of its text typed, or before a command of their own. The keys may
+  // only go to the box from before. Where the app doesn't say which that is, any
+  // key they pressed can have changed it. `strict` is for a key of Aether's that
+  // acts on what is in the box, such as Enter.
+  async still(box, since, strict = false) {
+    this.stayed(since);
+    const at = await this.keysAt();
+    if (left(box, at)) stale();
+    if ((strict || !(box?.field && at?.field)) && this.did(since, "strokes"))
+      stale();
+    this.stayed(since);
   }
   // Typing takes a while, and by clicking the person can choose another box, or
   // another chat in the same one. Call this before each part of the text. A page
@@ -798,6 +933,10 @@ class Guard {
         (step.action === "type" && elsewhereNow(this.aimed, at)));
     this.lost = lost;
     this.unseen = same && !sent;
+    // Only their keys held the rest back, and this step did change something, or
+    // its click reached the target.
+    this.heldBack =
+      clicked && !again && !this.unseen && !waiting && !did("clicks");
     this.unverified = this.unseen || lost;
     this.unverifiedClick = this.unverified && local;
     this.retry = same ? this.attempt : null;
@@ -805,7 +944,7 @@ class Guard {
     this.cached = { frame, hands, at: this.settledAt };
     // Another complete call can arrive in this same model response.
     // Keep its baseline, but never reuse the previous control identities.
-    this.observation = { frame, map: null, focus: at };
+    this.observation = { frame, map: null, focus: at, hands };
     // What was seen before this input no longer counts.
     this.sights.clear();
     if (at) this.sights.set(frame, Promise.resolve(at));

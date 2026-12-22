@@ -127,6 +127,17 @@ test("Stop, or the person typing, during the wait after a click sends nothing mo
       interrupt(main, driver);
     };
     main.command("Write hello there");
+    // A key makes Aether wait on Windows (D31): nothing ends until Stop.
+    if (name === "typing") {
+      await until(() =>
+        on(main.sent, "ui").some(
+          ([kind, text]) =>
+            kind === "status" && text === "Waiting until you stop typing…",
+        ),
+      );
+      assert.deepEqual(driver.log.typed, []);
+      main.send("stop");
+    }
     await untilEnded(main);
     await until(() => !main.inside.now().busy);
     assert.equal(waits >= 8, true, name);

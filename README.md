@@ -19,7 +19,7 @@ It is a single-user build for its owner, not a product for sale. It is not yet t
 
 - **No API keys and no Claude login inside the app.** Aether never reads, stores or sends a Claude credential. It asks your own Claude Code whether you are signed in and nothing more ([DECISIONS.md](DECISIONS.md) D3).
 - **Approvals.** Real clicks and keystrokes need your approval. No timer, model reply or synthetic event can approve for you.
-- **Emergency stop.** A global shortcut (default Ctrl+Alt+Shift+S) stops everything. Typing or moving the mouse yourself takes over and stops Aether's input.
+- **Emergency stop.** A global shortcut (default Ctrl+Alt+Shift+S) stops everything. On Windows, Aether waits while you type or use another window and goes on by itself when you're done; Stop and Esc end the task.
 - **Journal.** Each change Aether makes to your device is noted in a local journal before it starts and again with the outcome, so you can look back at it.
 - **Nothing is sent without a click.** Local data does not go to a cloud provider unless you chose it and approved the send.
 

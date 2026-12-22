@@ -266,6 +266,9 @@ function loadMain(
       installs() {
         return false;
       }
+      shouldTell() {
+        return false;
+      }
       close() {}
     },
   });
@@ -414,6 +417,7 @@ function loadMain(
     "ownWhisper",
     "ownOnDevice",
     "show",
+    "toggleBar",
     "mark",
     "displayChanged",
     "displayAdded",
