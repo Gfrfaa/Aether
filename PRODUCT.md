@@ -394,6 +394,7 @@ Aether reaches Claude through the official Claude Code program on your own compu
 | **AI-13** | Claude gets no tools and can’t act. Its steps go through the same checks and questions as any other AI’s. A [watch](#claudes-helpers-roles) gets words back and no steps at all.                                                 |
 | **AI-14** | While pictures are off, Claude may only answer, open something from Aether’s list and wait. A watch sends nothing at all then; it is never asked in words instead.                                                               |
 | **AI-15** | Only your own check, with its own flag, turns on pictures of the screen for Claude. The app only reads the result. No reply, screen text, setting, skill, note, tool server or import can turn them on, and any doubt about the record means off. |
+| **AI-16** | When Aether refuses Claude’s reply, nothing in it runs. Aether tells Claude why in its own words and asks again, at most twice in one request. Then it says in plain words what was wrong. |
 
 ### Faster Claude: the warm spare, model tiers and thinking ahead
 

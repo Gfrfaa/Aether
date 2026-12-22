@@ -477,7 +477,9 @@ const inputModes = Object.freeze(["image", "text"]);
 // name is refused here, so it never reaches Claude Code. `stream` makes a
 // text round read one stream-json user message too: the warm spare (D18)
 // waits on stdin for that one message.
-const defaultMaxTurns = 2;
+// Four, so that Claude can correct a reply that Claude Code finds doesn't fit
+// the schema. It has no tools, so a turn can do nothing else.
+const defaultMaxTurns = 4;
 function claudeArgs({
   mode = "text",
   maxTurns = defaultMaxTurns,
@@ -960,17 +962,27 @@ function checkReply(output, { sawScreen }) {
   }
   if (!raw.length) {
     if (!answer.trim())
-      throw bad("Claude gave an empty answer. Nothing was done.");
+      throw bad("Claude gave an empty answer. Nothing was done.", {
+        reason: "empty",
+      });
     return { answer, steps: [] };
   }
   let steps;
+  let at = 0;
   try {
-    steps = raw.map(checkStep);
+    steps = raw.map((step, i) => {
+      at = i + 1;
+      const out = checkStep(step);
+      checkSteps([out], undefined, { plan: true });
+      return out;
+    });
+    at = 0;
     checkSteps(steps, undefined, { plan: true });
   } catch (error) {
+    // Which step, by its number. Never what it said.
     throw bad(
       "Claude proposed steps that fail Aether’s checks, so none of them were run.",
-      { reason: error.message },
+      { reason: error.message, ...(at ? { step: at } : {}) },
     );
   }
   // Without the screen every pointer, key, typing, mark, copy or record

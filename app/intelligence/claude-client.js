@@ -90,7 +90,8 @@ function message(error, tr) {
           "Claude can’t act on the screen until it can see it. It can answer and open apps or folders. Nothing was done.",
         );
       return tr(
-        "Claude’s answer couldn’t be used, so Aether ignored it. Nothing was done.",
+        "Claude’s answer couldn’t be used: {why}. Aether ignored that answer.",
+        { why: refusalOf(error).why },
       );
     case errors.unsafe:
       return tr(
@@ -106,6 +107,60 @@ function message(error, tr) {
       return tr("Claude couldn’t answer. Nothing was done.");
   }
 }
+
+// Why Aether refused a reply, in fixed words: `tell` for Claude, `why` for the
+// person. Never anything the reply said.
+const refusals = [
+  [
+    /^Unsupported app$/,
+    "open takes only an app or folder from Aether's list. For a website, open a browser from the list, press primary+l, type the address and press enter. For another app, use the system search",
+    "it tried to open something that isn’t an app Aether knows",
+  ],
+  [
+    /^Unsupported shortcut$/,
+    "that key isn't supported. press takes one key or one shortcut, such as enter, tab, escape, space, pagedown, an arrow or primary+l",
+    "it used a key Aether can’t press",
+  ],
+  [
+    /position or a target, not both/,
+    "a click has either x and y or a target, never both",
+    "a click had two different targets",
+  ],
+  [
+    /^A plan over|^Expected 1/,
+    "send at most 8 steps, or describe every step as the instructions say",
+    "it had too many steps at once",
+  ],
+  [
+    /scroll amount|^Invalid dy$/,
+    "scroll needs dy, a whole number from -3000 to 3000",
+    "a scroll had no usable distance",
+  ],
+  [
+    /effect$/,
+    "every step needs an effect from the schema",
+    "a step didn’t say what it would cause",
+  ],
+  [
+    /^(?:Device|Server) (?:and steps|change|call)$/,
+    "a device change or a server tool comes alone, with no steps",
+    "it mixed two kinds of action",
+  ],
+  [/^empty$/, "it had no answer and no steps", "it was empty"],
+];
+function refusalOf(error) {
+  const reason = String(error?.detail?.reason ?? "");
+  const [, tell, why] = refusals.find(([pattern]) => pattern.test(reason)) ?? [
+    null,
+    "it didn't fit the schema. Use only its fields, with values in range",
+    "it wasn’t in the form Aether needs",
+  ];
+  const step = error?.detail?.step;
+  return { tell: (Number.isInteger(step) ? `Step ${step}: ` : "") + tell, why };
+}
+// How often in one request Claude is told why a reply was refused and asked
+// again (AI-16). Nothing in a refused reply ever ran, so nothing is repeated.
+const maxCorrections = 2;
 
 class ClaudeClient {
   // callbacks are main.js's, plus `claude`: the ClaudeCode provider.
@@ -294,6 +349,7 @@ class ClaudeClient {
       // reply. It still goes through every check below like any other.
       let carried = null;
       let batchEnded = null;
+      let corrections = 0;
       for (let i = 0; i < maxRounds; i++) {
         this.arm();
         // Turned off since: words only for the rest of this request.
@@ -330,30 +386,51 @@ class ClaudeClient {
           // Counted on the task as it goes (LV2), whatever Claude answers.
           if (screenshot) this.screenshotSent?.();
           let streamed = "";
-          reply = await ask(
-            {
-              objective: text,
-              // Only steps and what came of them. Never an earlier screenshot.
-              history: history.slice(),
-              hints: hints || undefined,
-              preferences,
-              ...(outline ? { outline } : {}),
-              ...(skills ? { skills } : {}),
-              ...(notes ? { notes } : {}),
-              // Phase 6: the tools of programs the person added, if any.
-              ...(this.mcpTools ? { mcpTools: this.mcpTools() } : {}),
-              screenshot,
-            },
-            {
-              signal,
-              tier: tierNow(),
-              onText: (delta) => {
-                if (signal.aborted || typeof delta !== "string") return;
-                streamed += delta;
-                this.status(streamed);
+          try {
+            reply = await ask(
+              {
+                objective: text,
+                // Only steps and what came of them. Never an earlier screenshot.
+                history: history.slice(),
+                hints: hints || undefined,
+                preferences,
+                ...(outline ? { outline } : {}),
+                ...(skills ? { skills } : {}),
+                ...(notes ? { notes } : {}),
+                // Phase 6: the tools of programs the person added, if any.
+                ...(this.mcpTools ? { mcpTools: this.mcpTools() } : {}),
+                screenshot,
               },
-            },
-          );
+              {
+                signal,
+                tier: tierNow(),
+                onText: (delta) => {
+                  if (signal.aborted || typeof delta !== "string") return;
+                  streamed += delta;
+                  this.status(streamed);
+                },
+              },
+            );
+          } catch (error) {
+            // Refused as a whole, so nothing in it ran: Claude hears why, in
+            // Aether's fixed words, and plans again from a new look.
+            const again =
+              error instanceof ProviderError &&
+              error.code === errors.badReply &&
+              error.detail?.reason !== "blind" &&
+              corrections < maxCorrections;
+            if (signal.aborted || !again) throw error;
+            corrections++;
+            history.push({
+              steps: [],
+              observed:
+                "Aether refused your last reply and did nothing in it. " +
+                refusalOf(error).tell +
+                ". Reply again.",
+            });
+            if (this.charge && this.charge() === false) break;
+            continue;
+          }
           screenshot = undefined;
         }
         if (signal.aborted) return;

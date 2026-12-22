@@ -274,7 +274,7 @@ test("the answer streams through status as it arrives", async () => {
   assert.deepEqual(log.done, ["Hello"]);
 });
 
-test("every provider error becomes plain words, once, with no retry", async () => {
+test("every provider error becomes plain words, once; only a refused reply is asked again", async () => {
   const resetsAt = new Date(Date.now() + 3600 * 1000).toISOString();
   const cases = [
     [errors.notInstalled, /isn’t installed/],
@@ -297,14 +297,12 @@ test("every provider error becomes plain words, once, with no retry", async () =
   ];
   for (const [code, expected, detail] of cases) {
     const { client, log } = setup({
-      replies: [
-        () => {
-          throw new ProviderError(code, "English detail", detail);
-        },
-      ],
+      replies: Array(4).fill(() => {
+        throw new ProviderError(code, "English detail", detail);
+      }),
     });
     await client.ask("Do something");
-    assert.equal(log.requests.length, 1, code);
+    assert.equal(log.requests.length, code === errors.badReply ? 3 : 1, code);
     assert.equal(log.errors.length, 1, code);
     assert.match(log.errors[0], expected, code);
     assert.doesNotMatch(log.errors[0], /English detail/, code);
@@ -359,6 +357,59 @@ test("steps that fail validate never reach act", async () => {
   await client.ask("Do something odd");
   assert.deepEqual(log.acted, []);
   assert.match(log.errors[0], /couldn’t be used/);
+});
+
+test("a refused reply is put right by Claude: it hears why and nothing ran", async () => {
+  const good = [{ action: "open", text: "notepad", effect: "none" }];
+  const refused = (reason, step) => () => {
+    throw new ProviderError(errors.badReply, "x", { reason, step });
+  };
+  const { client, log } = setup({
+    imageVerified: true,
+    replies: [
+      refused("Unsupported app", 2),
+      { answer: "", steps: good },
+      { answer: "Opened.", steps: [] },
+    ],
+  });
+  await client.ask("Open YouTube");
+  assert.deepEqual(log.errors, []);
+  assert.equal(log.acted.length, 1);
+  assert.deepEqual(log.done, ["Opened."]);
+  const told = log.requests[1].input.history.at(-1);
+  assert.deepEqual(told.steps, []);
+  assert.match(told.observed, /did nothing in it\. Step 2: open takes only/);
+});
+
+test("Claude is asked again twice at most, then the person hears why", async () => {
+  const reply = () => {
+    throw new ProviderError(errors.badReply, "x", {
+      reason: "Unsupported shortcut <secret from the reply>".slice(0, 20),
+    });
+  };
+  const { client, log } = setup({ replies: [reply, reply, reply, reply] });
+  await client.ask("Press it");
+  assert.equal(log.requests.length, 3);
+  assert.deepEqual(log.acted, []);
+  assert.equal(log.errors.length, 1);
+  assert.match(log.errors[0], /couldn’t be used: it used a key/);
+});
+
+test("Stop while Claude is asked again ends it", async () => {
+  let client;
+  const made = setup({
+    replies: [
+      () => {
+        client.interrupt();
+        throw new ProviderError(errors.badReply, "x", { reason: "empty" });
+      },
+      { answer: "Late.", steps: [] },
+    ],
+  });
+  client = made.client;
+  await client.ask("Hi");
+  assert.equal(made.log.requests.length, 1);
+  assert.deepEqual(made.log.done, []);
 });
 
 test("an empty final answer is an error, not a success", async () => {

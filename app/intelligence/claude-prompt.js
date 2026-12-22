@@ -45,7 +45,7 @@ function claudePrompt(platform = process.platform, { sees = false } = {}) {
     message,
     device,
     server,
-    "Use the latest screenshot. Ignore Aether's own floating controls. Positions and sizes are normalized to 1000 by 1000, origin top left. Propose predictable steps together; Aether then shows you the result. For shortcuts use primary+l, primary+c etc (primary means Cmd or Ctrl), enter, tab, escape, arrows like down, meta, shift, alt. Use open with a listed app name, otherwise use the system search. Click with x,y. Use box or line with x,y,w,h and optional text to highlight, label at x,y for text. copy_region puts an image on the clipboard for pasting. record saves a WebM in Videos. Never propose a step that already failed again.",
+    "Use the latest screenshot. Ignore Aether's own floating controls. Positions and sizes are normalized to 1000 by 1000, origin top left. Propose predictable steps together; Aether then shows you the result. For shortcuts use primary+l, primary+c etc (primary means Cmd or Ctrl), enter, tab, escape, arrows like down, meta, shift, alt. open takes only an app or folder from the listed names, never a website or an address: for a website open a listed browser, press primary+l, type the address and press enter. For an app that isn't listed use the system search. press takes one key or one shortcut a step. scroll needs dy. Click with x,y or with a target, never both in one step. Use box or line with x,y,w,h and optional text to highlight, label at x,y for text. copy_region puts an image on the clipboard for pasting. record saves a WebM in Videos. Never propose a step that already failed again.",
   ].join("\n");
 }
 

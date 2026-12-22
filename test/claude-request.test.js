@@ -163,7 +163,7 @@ test("the argument list is pinned", () => {
     "--disable-slash-commands",
     "--no-session-persistence",
     "--max-turns",
-    "2",
+    "4",
     "--json-schema",
     JSON.stringify(replySchema),
     "--system-prompt",
@@ -1280,9 +1280,9 @@ const retry = (fields) => ({
   ...fields,
 });
 
-test("the turn limit is a provider option, 2 by default, pinned in the arguments", async () => {
+test("the turn limit is a provider option, 4 by default, pinned in the arguments", async () => {
   const at = (args) => args[args.indexOf("--max-turns") + 1];
-  assert.equal(at(claudeArgs()), "2");
+  assert.equal(at(claudeArgs()), "4");
   assert.equal(at(claudeArgs({ maxTurns: 1 })), "1");
   for (const maxTurns of [0, 6, 1.5, "2", null])
     assert.throws(() => claudeArgs({ maxTurns }), TypeError);
@@ -1316,8 +1316,8 @@ test("error_max_turns is a bad reply naming the turn limit, even with is_error",
       claude.request({ objective: "x" }),
       errors.badReply,
       (e) => {
-        assert.deepEqual(e.detail, { reason: "maxTurns", maxTurns: 2 });
-        assert.match(e.message, /2 turns/);
+        assert.deepEqual(e.detail, { reason: "maxTurns", maxTurns: 4 });
+        assert.match(e.message, /4 turns/);
         assert.match(e.message, /turn limit/);
       },
     );

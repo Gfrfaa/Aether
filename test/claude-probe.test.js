@@ -192,7 +192,7 @@ test("with the flag it makes one request and prints names, never values", async 
   assert.match(text, /Image colours: +red, green, blue, yellow/);
   assert.match(text, /Image seen: +yes/);
   assert.match(text, /Sign-in check: +ready/);
-  assert.match(text, /Turn limit: +2/);
+  assert.match(text, /Turn limit: +4/);
   assert.match(
     text,
     /tools: +0 \(StructuredOutput: no; all on the allow-list\)/,

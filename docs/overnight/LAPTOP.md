@@ -34,7 +34,7 @@ Send back these lines from each run:
 - `Image colours:` and `Image seen:` (row 6). `yes` means Claude named all four squares in order, so the screenshot path works. It turns nothing on by itself
 - `Pictures:` (row 6). `not changed` unless you add `--turn-on-pictures` to row 6. With it and a right answer it says `on`: from then on Aether sends a picture of your screen to Claude (Anthropic) with each request to Claude. Deleting `%APPDATA%\Aether\claude-image.json` turns it off
 - `Reply was ready:` (row 7)
-- `Outcome:`. If it says `turn limit reached, maxTurns`, the `--max-turns 2` setting is too low (DECISIONS.md D3 rule 5)
+- `Outcome:`. If it says `turn limit reached, maxTurns`, the `--max-turns 4` setting is too low (DECISIONS.md D3 rule 5)
 - `claude.start:`, `claude.firstToken:` and `claude.total:` (the timings)
 
 ## Connect Claude (row 8)
