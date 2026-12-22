@@ -113,6 +113,7 @@ Aether’s home. Everything in daily use grows out of it and returns to it.
 | Pointed at or typing | Their words | Settings, microphone |
 | Listening | Voice shape | Stop |
 | Working | What it’s doing, such as “Reading your budget” | Spinner, stop |
+| Typing while it works | Their words; the ring keeps the step | Send, stop |
 | Waiting | “Waiting for you” | Small voice shape, stop |
 | Recording | Red dot, “Recording, 0:04 of 0:10” | Stop |
 | Paused | “Paused. You took over.” | **Carry on** |

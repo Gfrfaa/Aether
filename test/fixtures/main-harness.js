@@ -493,6 +493,7 @@ function loadMain(
     "orbPressed",
     "numbers",
     "presenceState",
+    "ui",
     // The AI in use, to say something to it (VOICE-18).
     "connect",
     // What hears “Allow” while a question is open (ASK-5).

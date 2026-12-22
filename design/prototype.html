@@ -5803,6 +5803,7 @@
         listen: 280,
         think: 320,
         exec: 400,
+        draft: 400,
         speak: 280,
         wait: 280,
         hold: 400,
@@ -5825,6 +5826,9 @@
             `<i class="shim"></i>${pcap}<span class="t">${text}</span>${pstop()}`,
           exec: () =>
             `${o.quick ? "" : pcap}<span class="t">${text}</span>${o.step ? `<span class="n">${o.step}</span>` : ""}${pstop()}`,
+          /* a draft beside the task at work: the ring keeps the step, Stop stays (QUEUE-9) */
+          draft: () =>
+            `${pcap}<input class="t kf" aria-label="Ask Aether" value="${text}" autocomplete="off" spellcheck="false"><button class="rnd snd" data-a="send" aria-label="Send">${I.send}</button>${pstop()}`,
           speak: () =>
             `${pwaveglass(0.55)}<span class="ind">${PI.spk}</span><span class="t">${text || "Speaking"}</span>${pstop("Stop speaking")}`,
           wait: () =>
@@ -5841,7 +5845,7 @@
           err: () =>
             `<span class="warn">${PI.alert}</span><input class="t" aria-label="Ask Aether. Your request is kept" value="${text}" autocomplete="off" spellcheck="false"><button class="rnd snd" data-a="send" aria-label="Send">${I.send}</button>`,
         }[kind]();
-        return `<div class="pill glass ${kind === "idle" ? "rest" : ""} ${kind}" style="--w:${o.w || PW[kind]}" role="group" aria-label="Aether">${kind === "exec" || kind === "think" ? bead(o.step) : mark}${inner}<span class="vh" role="status" aria-live="polite">${text || { listen: "Listening", speak: "Speaking", wait: "Waiting for you" }[kind] || ""}</span></div>`;
+        return `<div class="pill glass ${kind === "idle" ? "rest" : ""} ${kind}" style="--w:${o.w || PW[kind]}" role="group" aria-label="Aether">${["exec", "think", "draft"].includes(kind) ? bead(o.step) : mark}${inner}<span class="vh" role="status" aria-live="polite">${text || { listen: "Listening", speak: "Speaking", wait: "Waiting for you" }[kind] || ""}</span></div>`;
       }
       /* The working indicator (WORK-1 to WORK-7): its own click-through window
        where the pill hangs, shown only while the pill is out of the way for a
@@ -6037,8 +6041,20 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
         field.dispatchEvent(new Event("input", { bubbles: true }));
         field.focus({ preventScroll: true });
       }
+      // A letter on the Thinking or Executing example opens a draft beside it.
+      function draftSample(first) {
+        pillPage("draft");
+        const field = $(".pill input");
+        field.value = first;
+        field.focus({ preventScroll: true });
+      }
       function sendSample(input) {
         if (!input.value.trim()) return input.focus();
+        if (input.closest(".draft")) {
+          pillPage("executing");
+          $(".pill .t").textContent += " · 1 queued";
+          return;
+        }
         if (input.closest(".err") && $(".pillhost [data-pill='waiting']"))
           return pillPage("waiting");
         pillPage("thinking");
@@ -6093,6 +6109,10 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
       document.addEventListener("input", (e) => {
         if (!e.target.matches(".pill input")) return;
         const host = e.target.closest(".pill");
+        if (host.classList.contains("draft")) {
+          if (!e.target.value) pillPage("executing");
+          return;
+        }
         if (host.classList.contains("err")) return;
         const typed = !!e.target.value.trim();
         host.classList.toggle("rest", !typed);
@@ -7650,6 +7670,7 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
             e.preventDefault();
             if ($(".rv")) return pillPage("refusal");
             const field = $(".pill input");
+            if ($(".pill.draft")) return pillPage("executing");
             if (field && ($(".pset") || $(".psheet")))
               return editPill(field.value);
             return pillPage("idle");
@@ -7659,7 +7680,7 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
             return sendSample(e.target);
           }
           if (
-            $(".pill.listen") &&
+            $(".pill:is(.listen, .think, .exec):not(.wk)") &&
             e.key.length === 1 &&
             !e.ctrlKey &&
             !e.metaKey &&
@@ -7667,7 +7688,7 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
             !e.target.closest("#ctrl")
           ) {
             e.preventDefault();
-            return editPill(e.key);
+            return $(".pill.listen") ? editPill(e.key) : draftSample(e.key);
           }
         }
         if (e.key === "Escape" && !$("#menu").hidden) return V.daily(S.mode);
@@ -8651,6 +8672,16 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
               () =>
                 pillScene(
                   pill("exec", "Opening the spreadsheet", { step: "2 of 4" }),
+                ),
+              "win",
+            ],
+            [
+              "pill-draft",
+              "Typing while it works",
+              "Your words beside the task. Send queues them, Escape closes only them, and Stop stays.",
+              () =>
+                pillScene(
+                  pill("draft", "Then email it to Sam", { step: "2 of 4" }),
                 ),
               "win",
             ],

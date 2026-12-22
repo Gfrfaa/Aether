@@ -236,6 +236,12 @@ contextBridge.exposeInMainWorld("sky", {
         ipc.send("settings:open", page);
       return;
     }
+    // Global Escape needs to know if a draft is open, never what's in it.
+    if (name === "editing") {
+      if (args.length === 1 && typeof args[0] === "boolean")
+        ipc.send("editing", args[0]);
+      return;
+    }
     // The orb (app/orb.js): a click that opens the bar, the word alone, and
     // whether something keeps the bar open.
     if (name === "open") {

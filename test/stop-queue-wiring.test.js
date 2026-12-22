@@ -95,6 +95,77 @@ const statuses = (main) =>
     .filter(([name]) => name === "status")
     .map(([, text]) => text);
 
+// A request at work with a draft open beside it, and the keyboard in the draft.
+async function drafting(t, extra = {}) {
+  const claude = slowClaude();
+  const main = loadMain(t, {
+    platform: "win32",
+    escape: true,
+    driver: desk(extra),
+    ...claude,
+  });
+  main.command("explain photosynthesis");
+  await until(() => claude.asked.length === 1);
+  main.bar.focused = true;
+  main.send("editing", true);
+  const working = () => main.inside.now().busy;
+  assert.equal(working(), true);
+  return {
+    main,
+    claude,
+    working,
+    escape: main.shortcuts.held.get("Escape"),
+    cleared: () =>
+      on(main.sent, "ui").filter(([name]) => name === "draft").length,
+  };
+}
+
+test("Escape in a draft closes the draft, and the answer still arrives", async (t) => {
+  const { main, claude, working, escape, cleared } = await drafting(t);
+  escape();
+  assert.equal(working(), true);
+  assert.equal(cleared(), 1);
+  claude.asked[0].answer("Plants make sugar from light.");
+  await until(() => replies(main).length === 1);
+  assert.deepEqual(replies(main), ["Plants make sugar from light."]);
+});
+
+test("the next Escape stops, also when it is held or the bar says nothing more", async (t) => {
+  // The bar never reports that its draft is gone, as when its page hangs.
+  const tapped = await drafting(t);
+  tapped.escape();
+  tapped.escape();
+  assert.equal(tapped.working(), false);
+  let down = true;
+  t.after(() => (down = false));
+  const held = await drafting(t, { escapeHeld: () => down });
+  held.escape();
+  assert.equal(held.working(), true);
+  held.escape();
+  assert.equal(held.working(), false);
+});
+
+test("a draft slows down no other way to stop", async (t) => {
+  for (const [name, stop] of Object.entries({
+    "Escape with the keyboard elsewhere": ({ main, escape }) => {
+      main.bar.focused = false;
+      escape();
+    },
+    "Escape with a question open": ({ main, escape }) => {
+      main.inside.ui("review", true);
+      escape();
+    },
+    "the Stop button": ({ main }) => main.send("stop"),
+    "the word": ({ main }) => main.command("stop"),
+    "the emergency stop": ({ main }) => main.hooks.emergencyStop(),
+  })) {
+    const draft = await drafting(t);
+    stop(draft);
+    assert.equal(draft.working(), false, name);
+    assert.equal(draft.cleared(), 0, name);
+  }
+});
+
 test("a new request while Claude thinks waits, and both are answered", async (t) => {
   const claude = slowClaude();
   const main = loadMain(t, { platform: "win32", driver: desk(), ...claude });

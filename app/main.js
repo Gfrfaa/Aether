@@ -3096,10 +3096,21 @@ function escapeRepeats() {
   if (busy || voice || executing !== undefined) personStop();
   return true;
 }
+// The bar shows a draft beside the task at work. This shortcut takes Escape
+// before the bar sees it. One press with the keyboard in the draft closes only
+// that; the next one, or holding it, stops, whatever the bar says (QUEUE-9).
+let editingDraft = false;
+function closeDraft() {
+  if (!editingDraft || !bar.isFocused()) return false;
+  editingDraft = false;
+  if (!busy || approvalShown || reviewing() || unsentWatch()) return false;
+  ui("draft", "");
+  return true;
+}
 function watchEscape() {
   if (!globalShortcut.isRegistered("Escape"))
     globalShortcut.register("Escape", () => {
-      if (escapeRepeats()) return;
+      if (escapeRepeats() || closeDraft()) return;
       const now = Date.now();
       const watched = unsentWatch();
       if (now - escapeTime < 1000) {
@@ -5784,6 +5795,9 @@ ipcMain.on("hide", (event) => {
   escapeTime = Date.now();
   escapePressed();
   awaitSecondEscape();
+});
+ipcMain.on("editing", (event, open) => {
+  if (fromBar(event) && typeof open === "boolean") editingDraft = open;
 });
 // What the page says keeps the bar open, and a click on the orb (app/orb.js).
 ipcMain.on("held", (event, held, live) => {

@@ -165,6 +165,7 @@ function pillWidth() {
   if (mode === "idle" && hintShown())
     return Math.min(400, Math.max(320, hintWidth(hint)));
   const most = card.open() ? card.width : 400;
+  if (editing) return most;
   const state = pillState();
   if (state === "listening") return said ? 352 : 280;
   if (state === "speaking" || state === "awaitingApproval") return 280;
@@ -196,6 +197,7 @@ function wantedWidth() {
   if (card.open()) return card.width;
   // The autonomous-mode indicator takes its own room in every state.
   const auto = $("auto").hidden ? 0 : $("auto").offsetWidth + 8;
+  if (editing) return 400 + auto;
   if (mode === "idle" && (!hint || input.value))
     return (over || input.value ? 320 : 240) + auto;
   if (mode === "listening" && !said) return 190;
@@ -331,6 +333,11 @@ function drawRing(key, step, of) {
     ...(key ? [ring(step, of)] : []),
   );
 }
+// A draft shares the row with work. It never changes the task's mode.
+const workingNow = (state = onWindows() ? pillState() : mode) =>
+  mode !== "recording" && ["working", "thinking", "executing"].includes(state);
+let editing = false,
+  preparingInput = false;
 function refresh() {
   const typed = !!input.value.trim();
   const windows = onWindows();
@@ -338,10 +345,19 @@ function refresh() {
   const recording = mode === "recording";
   const replyOpen = !$("sheet").hidden && $("sheet").dataset.kind === "reply";
   const listening = state === "listening" && (!windows || !replyOpen);
-  const working = windows
-    ? ["thinking", "executing"].includes(state) && !recording
-    : mode === "working";
+  const working = workingNow(state);
+  if (!working) preparingInput = false;
+  const label = windows ? pillLabel(state) : said;
   const done = mode === "done" && (!windows || state === "completed");
+  // While Claude watches, who gets the pictures needs the room.
+  const draft =
+    (working || done) &&
+    !watchingClaude(label) &&
+    (!!input.value || preparingInput);
+  if (editing !== draft) {
+    editing = draft;
+    sky.send("editing", draft);
+  }
   const idle = windows
     ? state === "idle" ||
       state === "error" ||
@@ -357,7 +373,6 @@ function refresh() {
       (presentation?.canStop ||
         activeStates.includes(state) ||
         state === "paused"));
-  const label = windows ? pillLabel(state) : said;
   panel.classList.toggle("windows", windows);
   panel.dataset.state = state;
   panel.classList.toggle("orb", windows && resting);
@@ -370,8 +385,8 @@ function refresh() {
   );
   panel.classList.toggle("listening", listening);
   panel.classList.toggle("heard", listening && !!said);
-  const back = input.hidden && idle;
-  input.hidden = !idle;
+  const back = input.hidden && (idle || draft);
+  input.hidden = !(idle || draft);
   // The field lost the keyboard when it went. What is typed next belongs in it.
   if (
     back &&
@@ -389,7 +404,7 @@ function refresh() {
         $("sheet").hidden &&
         label) ||
       (windows ? tr("Ask Aether") : tr("Ask Aether…"));
-  $("words").hidden = idle || (!windows && listening && !said);
+  $("words").hidden = idle || draft || (!windows && listening && !said);
   $("words").textContent = label;
   $("rec").hidden = !recording;
   $("wave").hidden = !listening;
@@ -398,7 +413,8 @@ function refresh() {
     const progress =
       state === "executing" && !recording && presentation?.progress;
     const { step: now, of: total } = progress || {};
-    $("progress").hidden = !progress;
+    // The ring keeps the step while the words need the room.
+    $("progress").hidden = !progress || draft;
     $("progress").textContent = !progress
       ? ""
       : total
@@ -437,7 +453,9 @@ function refresh() {
   $("stop").hidden = !(running || recording);
   // Typing works without a microphone. The button then sends what's written.
   const voiceOff = prefs?.wayland || prefs?.voice === false;
-  $("go").hidden = running || recording || !idle ? true : voiceOff && !typed;
+  $("go").hidden = draft
+    ? !typed
+    : running || recording || !idle || (voiceOff && !typed);
   $("go").classList.toggle("mic", !typed);
   $("go").classList.toggle("stop", typed);
   $("go").replaceChildren(draw(typed ? "send" : "mic"));
@@ -1307,6 +1325,8 @@ function leavePause() {
   } else if (onWindows()) sky.send("next", "dismiss");
 }
 input.oninput = () => {
+  preparingInput = false;
+  if (workingNow()) return refresh();
   if (starting === version && !voice) {
     reset();
     sky.send("stop");
@@ -1511,7 +1531,7 @@ function holdEnd(away = false) {
   else if (h.long) sky.send("talk");
 }
 $("go").onpointerdown = (e) => {
-  if (!prefs?.talkKeys || e.button !== 0) return;
+  if (!prefs?.talkKeys || e.button !== 0 || input.value.trim()) return;
   holdClick = true;
   setTimeout(() => (holdClick = false), 1000);
   return holdStart();
@@ -1521,6 +1541,8 @@ $("go").onpointerleave = () => holdEnd(true);
 $("go").onpointercancel = () => holdEnd(true);
 $("command").onsubmit = async (e) => {
   e.preventDefault();
+  if (inputBlocked()) return;
+  if (workingNow() && !input.value.trim()) return;
   // The click after a hold or a tap on the button is not a second press.
   if (holdClick) {
     holdClick = false;
@@ -1529,7 +1551,7 @@ $("command").onsubmit = async (e) => {
   if (input.value.trim()) {
     speaker.cancel();
     clearTimeout(startErrorTimer);
-    closeSheet();
+    if (!editing || $("sheet").dataset.kind !== "reply") closeSheet();
     sky.send("command", input.value);
     input.value = "";
     refresh();
@@ -1576,28 +1598,36 @@ async function listenOnOpen() {
   waiting = true;
   await beginVoice(true);
 }
-// Typing instead of speaking goes into the bar and stops listening.
+// A review, a recording and the seconds of a watch take no words.
+function inputBlocked() {
+  return (
+    mode === "recording" ||
+    mode === "waiting" ||
+    ["awaitingApproval", "recording", "recordingPaused"].includes(
+      pillState(),
+    ) ||
+    watchingClaude(pillLabel(pillState()))
+  );
+}
+// Typing instead of speaking goes into the bar and stops listening, but never
+// work or an answer (QUEUE-9).
 function canTypeInstead(e) {
   if (
     !$("settings").hidden ||
     resting ||
+    inputBlocked() ||
     e.defaultPrevented ||
     (!input.hidden && e.target === input) ||
     e.target?.closest?.("input:not(#prompt), textarea, [contenteditable]")
   )
     return false;
-  const state = onWindows() ? pillState() : mode;
-  if (
-    [
-      "executing",
-      "awaitingApproval",
-      "waiting",
-      "recording",
-      "recordingPaused",
-    ].includes(state)
-  )
-    return false;
-  return input.hidden || starting === version || waiting || mode === "paused";
+  return (
+    input.hidden ||
+    workingNow() ||
+    starting === version ||
+    waiting ||
+    mode === "paused"
+  );
 }
 function typeInstead(e, text) {
   if (!canTypeInstead(e)) return;
@@ -1608,15 +1638,14 @@ function typeInstead(e, text) {
     // draft intact on Enter so a truncated command can never run.
     input.value += text.replace(/[\r\n]+/g, " ");
   }
-  if (mode === "paused") leavePause();
+  if (workingNow()) {
+    // Process and dead keys need an editable target before there is text.
+    preparingInput = text === undefined;
+    holdClick = false;
+  } else if (mode === "paused") leavePause();
   else {
     const stop =
-      voice ||
-      busy ||
-      starting === version ||
-      waiting ||
-      mode === "working" ||
-      presentation?.canStop;
+      voice || busy || starting === version || waiting || presentation?.canStop;
     holdClick = false;
     reset();
     if (mode === "done") show("idle");
@@ -1719,7 +1748,11 @@ document.onkeydown = (e) => {
     return typeInstead(e, e.key);
   }
   if (!$("settings").hidden) settingsBack();
-  else if (!$("sheet").hidden) dismissSheet();
+  else if (editing) {
+    input.value = "";
+    preparingInput = false;
+    refresh();
+  } else if (!$("sheet").hidden) dismissSheet();
   else {
     speaker.cancel();
     sky.send("hide");
@@ -1903,6 +1936,7 @@ sky.on("ui", async (name, data) => {
       if (mode === "paused") show(voice ? "listening" : "idle");
       break;
     case "draft":
+      preparingInput = false;
       input.value = data;
       if (kept) kept.hidden = !data;
       refresh();

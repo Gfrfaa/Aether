@@ -2,7 +2,7 @@
 
 # Every screen
 
-269 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+270 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
@@ -10,7 +10,7 @@
 - [Practice](#practice) (5)
 - [The bar](#the-bar) (12)
 - [The refresh](#the-refresh) (23)
-- [The Windows pill](#the-windows-pill) (74)
+- [The Windows pill](#the-windows-pill) (75)
 - [Asking first](#asking-first) (39)
 - [On screen marks](#on-screen-marks) (4)
 - [Settings](#settings) (52)
@@ -476,6 +476,12 @@
 `pill-executing` · Windows · What it is doing now. The step count shows only when the plan has one.
 
 <img src="screens/pill-executing.jpg" width="500" alt="Executing" />
+
+### Typing while it works
+
+`pill-draft` · Windows · Your words beside the task. Send queues them, Escape closes only them, and Stop stays.
+
+<img src="screens/pill-draft.jpg" width="500" alt="Typing while it works" />
 
 ### Speaking
 

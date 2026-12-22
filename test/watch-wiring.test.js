@@ -442,6 +442,12 @@ test("Stop, Escape, the emergency stop and typed “stop” drop every picture a
   for (const [name, end] of Object.entries({
     stop: (main) => main.send("stop"),
     escape: (main) => main.shortcuts.held.get("Escape")(),
+    // A draft from just before it began doesn't keep the watch going.
+    drafting: (main) => {
+      main.bar.focused = true;
+      main.send("editing", true);
+      main.shortcuts.held.get("Escape")();
+    },
     emergency: (main) => main.hooks.emergencyStop(),
     words: (main) => main.command("stop"),
   })) {

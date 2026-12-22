@@ -12,6 +12,7 @@ function loadBar(options = {}) {
   const sent = [];
   // What the page said keeps the bar open (ORB-3), and the sizes it asked for.
   const held = [];
+  const editing = [];
   const sizes = [];
   const processors = [];
   let emit, present, say;
@@ -145,6 +146,7 @@ function loadBar(options = {}) {
       send: (name, ...args) => {
         if (name === "resize") sizes.push(args);
         else if (name === "held") held.push(args);
+        else if (name === "editing") editing.push(args);
         else sent.push([name, ...args]);
       },
       invoke:
@@ -178,6 +180,7 @@ function loadBar(options = {}) {
     get,
     sent,
     held,
+    editing,
     sizes,
     processors,
     focused: () => sandbox.document.activeElement,
@@ -920,7 +923,7 @@ test("L12 a pending voice start cannot hide a long pasted draft", async () => {
   }
 });
 
-test("L12 native editing, review, execution and settings keep their own input", async () => {
+test("L12 native editing, review, recording and settings keep their own input", async () => {
   const bar = loadBar({ windows: true });
   const paste = () =>
     bar.document.onpaste({
@@ -931,7 +934,7 @@ test("L12 native editing, review, execution and settings keep their own input", 
   await bar.ui("review", true);
   paste();
   await bar.ui("review", false);
-  bar.state(snapshot("executing"));
+  bar.state(snapshot("recording", { canStop: true }));
   paste();
   bar.state(snapshot("listening"));
   bar.get("settings").hidden = false;
@@ -980,17 +983,199 @@ test("Windows typing after a partial transcript stops voice and keeps only the t
     await ui("reset");
   }
 });
-test("Windows typing cannot interrupt execution just because the microphone remains open", async () => {
+test("Windows typing during execution keeps the microphone and task alive", async () => {
   const { ui, get, key, sent, submit, state } = loadBar({ windows: true });
   await submit();
   try {
     state(snapshot("executing", { text: "Opening" }));
     key({ key: "x", target: get("bar"), preventDefault() {} });
-    assert.equal(get("prompt").value, "");
+    assert.equal(get("prompt").value, "x");
+    assert.equal(get("micActive").hidden, false);
+    assert.equal(get("stop").hidden, false);
+    assert.equal(get("go").hidden, false);
     assert.deepEqual(sent, []);
   } finally {
     await ui("reset");
   }
+});
+test("a draft follows progress and the answer, without stopping either", async () => {
+  const bar = loadBar({ windows: true, focused: true });
+  const { get, ui, state, sent, editing } = bar;
+  await ui("busy", true);
+  await ui("focus");
+  bar.key({ key: "x", target: get("bar"), preventDefault() {} });
+  assert.deepEqual(sent, []);
+  assert.equal(get("bar").dataset.state, "thinking");
+  assert.equal(get("prompt").hidden, false);
+  assert.equal(bar.focused(), get("prompt"));
+  assert.equal(get("words").hidden, true);
+  assert.equal(get("go").title, "Send");
+  assert.equal(get("go").hidden, false);
+  assert.equal(get("stop").hidden, false);
+  await ui("status", "Opening");
+  state(
+    snapshot("executing", { text: "Opening", progress: { step: 2, of: 3 } }),
+  );
+  assert.equal(get("prompt").hidden, false);
+  assert.equal(get("bar").dataset.state, "executing");
+  // The words get the room; the ring keeps the step.
+  assert.equal(get("progress").hidden, true);
+  assert.equal(get("command").style.width, "400px");
+  await ui("answering", "First");
+  get("prompt").value += "y";
+  get("prompt").oninput();
+  await ui("answering", "First answer");
+  assert.match(bar.text("sheet"), /First answer/);
+  await ui("end", { kind: "reply", text: "First answer finished" });
+  await ui("busy", false);
+  assert.match(bar.text("sheet"), /First answer finished/);
+  assert.equal(get("prompt").value, "xy");
+  assert.equal(get("prompt").hidden, false);
+  assert.equal(get("stop").hidden, true);
+  assert.deepEqual(sent, []);
+  assert.deepEqual(editing, [[true], [false]]);
+});
+
+test("paste, drop and composed text during work only queue on submit", async () => {
+  for (const stage of ["thinking", "executing", "answering"]) {
+    for (const name of ["paste", "drop", "beforeinput", "compositionend"]) {
+      const bar = loadBar({ windows: true });
+      const { get, ui, sent } = bar;
+      bar.setPrefs({ platform: "win32", talkKeys: ["F8"] });
+      await ui("busy", true);
+      if (stage === "answering") await ui("answering", "One");
+      else bar.state(snapshot(stage));
+      const data = "開く\r\ncalculator";
+      const transfer = { getData: () => data };
+      bar.document["on" + name]({
+        clipboardData: transfer,
+        dataTransfer: transfer,
+        data,
+        inputType: "insertText",
+        preventDefault() {},
+      });
+      assert.deepEqual(sent, [], stage + " " + name);
+      assert.equal(get("prompt").value, "開く calculator");
+      assert.equal(get("prompt").hidden, false);
+      assert.equal(get("go").hidden, false);
+      assert.equal(get("stop").hidden, false);
+      if (stage === "answering") assert.match(bar.text("sheet"), /One/);
+      if (name === "paste") get("go").onpointerdown({ button: 0 });
+      await bar.submit();
+      assert.deepEqual(sent, [["command", "開く calculator"]]);
+      if (stage === "answering") assert.match(bar.text("sheet"), /One/);
+      assert.equal(get("prompt").value, "");
+      assert.equal(get("prompt").hidden, true);
+      assert.equal(get("words").hidden, false);
+      assert.equal(get("stop").hidden, false);
+      assert.equal(get("go").hidden, true);
+      get("stop").onclick();
+      assert.deepEqual(sent.at(-1), ["stop"]);
+    }
+  }
+});
+
+test("Escape closes just the draft over a streaming reply, and clearing restores status", async () => {
+  const bar = loadBar({ windows: true });
+  const { get, ui, key, sent } = bar;
+  await ui("busy", true);
+  await ui("answering", "One");
+  key({ key: "x", preventDefault() {} });
+  key({ key: "Escape" });
+  assert.equal(get("prompt").value, "");
+  assert.equal(get("words").textContent, "Answering");
+  assert.equal(get("words").hidden, false);
+  assert.match(bar.text("sheet"), /One/);
+  await ui("answering", "One two");
+  assert.match(bar.text("sheet"), /One two/);
+  key({ key: "Process" });
+  const field = get("prompt");
+  assert.equal(field.hidden, false);
+  assert.equal(bar.focused(), field);
+  for (const value of ["日", "日本語"]) {
+    field.value = value;
+    field.oninput();
+  }
+  bar.document.oncompositionend({ target: field, data: field.value });
+  assert.equal(field.value, "日本語");
+  field.value = "";
+  field.oninput();
+  assert.equal(field.hidden, true);
+  assert.equal(get("go").hidden, true);
+  assert.equal(get("stop").hidden, false);
+  assert.deepEqual(sent, []);
+});
+
+test("elsewhere than Windows a draft opens beside the work too, and spaces send nothing", async () => {
+  const { ui, get, key, submit, sent } = loadBar();
+  await ui("busy", true);
+  await ui("status", "Opening");
+  key({ key: " ", preventDefault() {} });
+  assert.equal(get("prompt").hidden, false);
+  assert.equal(get("go").hidden, true);
+  await submit();
+  assert.deepEqual(sent, []);
+  key({ key: "x", preventDefault() {} });
+  assert.equal(get("go").hidden, false);
+  assert.equal(get("stop").hidden, false);
+  assert.equal(get("bar").style.width, "400px");
+  await submit();
+  assert.deepEqual(sent, [["command", " x"]]);
+});
+
+test("a draft stays put while the task ends with a tick", async () => {
+  const { ui, get, key } = loadBar({ windows: true });
+  await ui("busy", true);
+  key({ key: "x", preventDefault() {} });
+  await ui("busy", false);
+  await ui("end", { kind: "done", text: "Opened Notepad" });
+  try {
+    assert.equal(get("prompt").hidden, false);
+    assert.equal(get("prompt").value, "x");
+    assert.equal(get("go").hidden, false);
+    assert.equal(get("mark").hidden, false);
+  } finally {
+    await ui("reset");
+  }
+});
+
+test("while Claude watches, no draft covers who gets the pictures", async () => {
+  const { ui, get, key } = loadBar({ windows: true });
+  await ui("busy", true);
+  key({ key: "x", preventDefault() {} });
+  await ui("status", "Watching, 2 of 5 s. Goes to Claude");
+  key({ key: "y", preventDefault: assert.fail });
+  assert.equal(get("prompt").hidden, true);
+  assert.match(get("words").textContent, /Goes to Claude/);
+  assert.equal(get("words").hidden, false);
+  await ui("status", "Thinking");
+  assert.equal(get("prompt").hidden, false);
+  assert.equal(get("prompt").value, "x");
+});
+
+test("a review hides and protects a draft, then Stop still works beside Send", async () => {
+  const { ui, state, get, key, submit, sent, document } = loadBar({
+    windows: true,
+  });
+  await ui("busy", true);
+  key({ key: "x", preventDefault() {} });
+  await ui("review", true);
+  state(snapshot("executing"));
+  key({ key: "y", preventDefault: assert.fail });
+  document.onpaste({
+    clipboardData: { getData: () => "z" },
+    preventDefault: assert.fail,
+  });
+  await submit();
+  assert.equal(get("prompt").hidden, true);
+  assert.equal(get("prompt").value, "x");
+  assert.equal(get("go").hidden, true);
+  assert.deepEqual(sent, []);
+  await ui("review", false);
+  assert.equal(get("prompt").hidden, false);
+  assert.equal(get("stop").hidden, false);
+  get("stop").onclick();
+  assert.deepEqual(sent, [["stop"]]);
 });
 test("Windows closing a reply while it streams keeps it closed until a new request", async () => {
   const { get, ui, sent } = loadBar({ windows: true });

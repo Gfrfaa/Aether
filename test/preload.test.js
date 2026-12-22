@@ -293,6 +293,18 @@ test("the bar can ask to open Settings with a page name, nothing else", () => {
   ]);
 });
 
+test("the draft reports only whether it is open, never its words", () => {
+  const { sky, calls } = bar();
+  sky.send("editing", true);
+  sky.send("editing", false);
+  for (const args of [[], ["words"], [true, "words"], [1], [null]])
+    sky.send("editing", ...args);
+  assert.deepEqual(calls, [
+    ["send", "editing", true],
+    ["send", "editing", false],
+  ]);
+});
+
 test("the orb's click carries nothing, and what holds the bar open is two booleans", () => {
   const { sky, calls } = bar();
   sky.send("open", "anything", { approve: true });
