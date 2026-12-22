@@ -316,11 +316,6 @@ const desktopSteps = tool.parameters.properties.steps;
 const replySchema = Object.freeze({
   type: "object",
   properties: {
-    answer: {
-      type: "string",
-      description:
-        "The answer for the person: a full one to a question, brief words otherwise. Empty while steps are still needed. With steps, what to tell the person once every step is confirmed.",
-    },
     steps: {
       ...desktopSteps,
       minItems: 0,
@@ -390,23 +385,33 @@ const replySchema = Object.freeze({
         additionalProperties: false,
       },
     },
+    // Last, so that it can be shown while it is written: by then it is known
+    // whether anything still has to be done first (L17).
+    answer: {
+      type: "string",
+      description:
+        "The answer for the person: a full one to a question, brief words otherwise. Empty while steps are still needed. With steps, what to tell the person once every step is confirmed.",
+    },
   },
-  required: ["answer", "steps"],
+  required: ["steps", "device", "mcp", "answer"],
   additionalProperties: false,
 });
 // The same with the one question Claude may ask to have looked up (D30),
 // offered only while “Let Claude search the web” is on.
+const { answer: answerField, ...actFields } = replySchema.properties;
 const lookupSchema = Object.freeze({
   ...replySchema,
   properties: {
-    ...replySchema.properties,
+    ...actFields,
     lookup: {
       type: "string",
       description:
-        "One short question for a web search, only when the person's request needs facts you don't know or that change. Empty or absent otherwise. Never together with steps, device or mcp.",
+        "One short question for a web search, only when the person's request needs facts you don't know or that change. Empty otherwise. Never together with steps, device or mcp.",
       maxLength: lookupLimit,
     },
+    answer: answerField,
   },
+  required: [...Object.keys(actFields), "lookup", "answer"],
 });
 
 // One device change Claude proposed, rebuilt from checked values only: a
@@ -1384,7 +1389,22 @@ function partialAnswer(buffer) {
   }
 }
 
-function answerStream(onText, most = limits.streamed) {
+// Whether a reply that is still arriving only answers. Its words are about what
+// comes of its steps, so with a step, a device change, a tool or a search in it
+// they aren't shown (L17), nor while one of these can still come: `fields` are
+// the lists that have to be there and empty first.
+function onlyAnswers(buffer, fields) {
+  return (
+    fields.every((name) =>
+      RegExp(`"${name}"\\s*:\\s*(?:\\[\\s*\\]|"")`).test(buffer),
+    ) &&
+    !/"(?:steps|device|mcp)"\s*:\s*\[\s*[^\s\]]/.test(buffer) &&
+    !/"lookup"\s*:\s*"[^"]/.test(buffer)
+  );
+}
+
+// `plans` names what the reply can ask Aether to do.
+function answerStream(onText, plans = [], most = limits.streamed) {
   let sentTotal = 0;
   const sources = {
     text: { buffer: "", sent: "", json: null },
@@ -1414,6 +1434,7 @@ function answerStream(onText, most = limits.streamed) {
           ? false
           : null;
     if (source.json !== true) return;
+    if (!onlyAnswers(source.buffer, plans)) return;
     const answer = partialAnswer(source.buffer);
     if (
       answer &&
@@ -1707,7 +1728,12 @@ function openRound({
       lookup = options.lookup === true;
       check = options.check || null;
       onEvent = options.onEvent || null;
-      stream = answerStream(options.onText, options.streamed);
+      // Only the round that may act has no check of its own.
+      stream = answerStream(
+        options.onText,
+        check ? [] : ["steps", "device", "mcp", ...(lookup ? ["lookup"] : [])],
+        options.streamed,
+      );
       doneStart = perf.start("claude.start");
       doneFirst = perf.start("claude.firstToken");
       doneTotal = perf.start("claude.total");

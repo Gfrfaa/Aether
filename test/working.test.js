@@ -1,6 +1,8 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { EventEmitter } = require("node:events");
+const { readFileSync } = require("node:fs");
+const { runInNewContext } = require("node:vm");
 const {
   Working,
   message,
@@ -28,6 +30,7 @@ function fakeWindow(options) {
     setContentProtection: (...a) => win.calls.push(["contentProtection", ...a]),
     setAlwaysOnTop: (...a) => win.calls.push(["onTop", ...a]),
     setBounds: (b) => (win.bounds = b),
+    setShape: (rects) => (win.shape = rects),
     isDestroyed: () => win.destroyed,
     isVisible: () => win.shown,
     showInactive: () => (win.shown = true),
@@ -59,7 +62,11 @@ const screen = {
 };
 
 // leftOut answers for Windows: a value, or a function of the window.
-function indicator({ leftOut = true, keys = "Ctrl + Alt + Shift + S" } = {}) {
+function indicator({
+  leftOut = true,
+  keys = "Ctrl + Alt + Shift + S",
+  clicks = false,
+} = {}) {
   const made = [];
   const waits = [];
   const working = new Working({
@@ -74,6 +81,7 @@ function indicator({ leftOut = true, keys = "Ctrl + Alt + Shift + S" } = {}) {
     keys: () => keys,
     leftOut: typeof leftOut === "function" ? leftOut : () => leftOut,
     delay: async (ms) => waits.push(ms),
+    clicks,
   });
   return {
     working,
@@ -93,7 +101,7 @@ const executing = {
   progress: { step: 2, of: 4 },
 };
 
-test("its window can't be clicked, focused or seen in a picture", () => {
+test("without a Stop its window can't be clicked, and it is never focused or seen in a picture", () => {
   const options = windowOptions();
   assert.equal(options.focusable, false);
   assert.equal(options.skipTaskbar, true);
@@ -156,10 +164,10 @@ test("there is only ever one, and every end destroys it", () => {
   working.update(executing, true);
   working.update({ state: "awaitingApproval" }, true);
   assert.equal(made.length, 1);
-  assert.equal(working.owns(made[0]), true);
+  assert.equal(working.passes(made[0]), true);
   working.close();
   assert.equal(made[0].destroyed, true);
-  assert.equal(working.owns(made[0]), false);
+  assert.equal(working.passes(made[0]), false);
   working.close();
   // The next task makes a fresh one.
   working.update(thinking, true);
@@ -189,6 +197,7 @@ test("it says only fixed words, the step count and the stop keys", () => {
         ring: null,
         key: "Ctrl + Alt + Shift + S",
         stops: "stops",
+        button: false,
       },
     ],
   ]);
@@ -395,6 +404,106 @@ test("where it can't be left out, it hides for the picture and comes back", asyn
   // Nothing on screen: the picture is taken as it is.
   working.close();
   assert.equal(await working.look(async () => 7), 7);
+});
+
+// L16: while a task ran there was no Stop to click.
+test("on Windows it has a Stop: clicks count on the glass, and it never takes the keyboard", () => {
+  const { working, made, load } = indicator({ clicks: true, keys: "Esc" });
+  working.bar(false);
+  working.update(executing, true);
+  load();
+  const [win] = made;
+  assert.deepEqual(
+    win.calls.find(([name]) => name === "ignoreMouse"),
+    ["ignoreMouse", false],
+  );
+  assert.equal(win.options.focusable, false);
+  assert.ok(win.calls.some(([name, on]) => name === "contentProtection" && on));
+  const { button, key, stops } = win.sent.at(-1)[1];
+  assert.deepEqual([button, key, stops], [true, "Esc", ""]);
+  // Stop is there without a key as well, also when it waits or is paused.
+  for (const state of ["awaitingApproval", "paused"])
+    assert.equal(message({ state }, tr, null, "", true).button, true);
+  const on = (x, y) =>
+    win.shape.some(
+      (r) => x >= r.x && y >= r.y && x < r.x + r.width && y < r.y + r.height,
+    );
+  assert.deepEqual([on(160, 21), on(300, 21), on(1, 1)], [true, true, false]);
+  // A click there is refused for Aether itself, like in any window of its own.
+  assert.equal(working.passes(win), false);
+});
+
+test("it steps aside for Aether's own click, and nothing counts as a press then", () => {
+  const { working, made } = indicator({ clicks: true });
+  const under = { x: 900, y: 20 };
+  working.bar(false);
+  working.update(executing, true);
+  const [win] = made;
+  win.webContents.mainFrame = {};
+  const press = (from = win) => ({
+    sender: from.webContents,
+    senderFrame: from.webContents.mainFrame,
+  });
+  assert.equal(working.pressed(press()), true);
+  assert.equal(working.pressed({ ...press(), senderFrame: {} }), false);
+  assert.equal(working.pressed({ ...press(), sender: {} }), false);
+  assert.equal(working.stepAside({ x: 900, y: 400 }), false);
+  assert.equal(win.shown, true);
+  assert.equal(working.stepAside(under), true);
+  assert.equal(win.shown, false);
+  // Whatever happens meanwhile, it stays away and takes no press.
+  working.update(thinking, true);
+  working.bar(true);
+  working.bar(false);
+  assert.equal(win.shown, false);
+  assert.equal(working.pressed(press()), false);
+  working.stepBack();
+  assert.equal(win.shown, true);
+  // The bar can hide for this very click. The strip doesn't take its place.
+  working.bar(true);
+  assert.equal(working.stepAside(under), false);
+  working.bar(false);
+  assert.equal(win.shown, false);
+  working.stepBack();
+  assert.equal(win.shown, true);
+  // The next task starts with a strip that shows.
+  working.stepAside(under);
+  working.close();
+  working.update(thinking, true);
+  assert.equal(made[1].shown, true);
+});
+
+test("its page tells only of a real press of Stop", () => {
+  const nodes = {};
+  const node = () => ({
+    classList: { toggle() {}, add() {} },
+    dataset: {},
+    append() {},
+    querySelector: () => null,
+  });
+  let stops = 0;
+  runInNewContext(
+    readFileSync(require.resolve("../app/working-page.js"), "utf8"),
+    {
+      document: {
+        documentElement: node(),
+        getElementById: (id) => (nodes[id] ??= node()),
+      },
+      navigator: { platform: "Win32" },
+      window: { working: { state() {}, stop: () => stops++ } },
+      draw: () => ({}),
+      ring: () => ({}),
+    },
+  );
+  const { onpointerdown, onclick } = nodes.stop;
+  for (const event of [undefined, {}, { isTrusted: false }]) {
+    onpointerdown(event);
+    onclick(event);
+  }
+  onpointerdown({ isTrusted: true, button: 2 });
+  assert.equal(stops, 0);
+  onpointerdown({ isTrusted: true, button: 0 });
+  assert.equal(stops, 1);
 });
 
 test("a window that can't be made leaves the task running", () => {

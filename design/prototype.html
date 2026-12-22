@@ -1116,11 +1116,8 @@
         font-size: var(--size-caption);
         flex: none;
       }
-      .pill.wk {
-        padding-right: var(--space-3);
-      }
-      /* the strip can't be clicked, so the key that stops it stands where Stop stands */
-      .esc {
+      /* the key that stops it as well, next to the button */
+      .pill.wk .esc {
         flex: none;
         display: inline-flex;
         align-items: center;
@@ -6497,6 +6494,7 @@
         speak: 280,
         wait: 280,
         hold: 400,
+        away: 400,
         ok: 260,
         rec: 360,
         err: 352,
@@ -6523,6 +6521,9 @@
             `${pwaveglass(0.55)}<span class="ind">${PI.spk}</span><span class="t">${text || "Speaking"}</span>${pstop("Stop speaking")}`,
           wait: () =>
             `<span class="warn">${PI.clock}</span><span class="t">${text || "Waiting for you"}</span>${pstop()}`,
+          /* it waits for the window its input is for (LEASE-9) */
+          away: () =>
+            `<span class="t">${text}</span><button class="btn pri" data-a="carry">Carry on</button>${pstop()}`,
           hold: () =>
             `<span class="warn">${PI.alert}</span><span class="t">${text}</span><button class="btn pri" data-a="carry">Carry on</button>${pstop()}`,
           ok: () =>
@@ -6535,19 +6536,19 @@
           err: () =>
             `<span class="warn">${PI.alert}</span><input class="t" aria-label="Ask Aether. Your request is kept" value="${text}" autocomplete="off" spellcheck="false"><button class="rnd snd" data-a="send" aria-label="Send">${I.send}</button>`,
         }[kind]();
-        return `<div class="pill glass ${kind === "idle" ? "rest" : ""} ${kind}" style="--w:${o.w || PW[kind]}" role="group" aria-label="Aether">${["exec", "think", "draft"].includes(kind) ? bead(o.step) : mark}${inner}<span class="vh" role="status" aria-live="polite">${text || { listen: "Listening", speak: "Speaking", wait: "Waiting for you" }[kind] || ""}</span></div>`;
+        return `<div class="pill glass ${kind === "idle" ? "rest" : ""} ${kind}" style="--w:${o.w || PW[kind]}" role="group" aria-label="Aether">${["exec", "think", "draft", "away"].includes(kind) ? bead(o.step) : mark}${inner}<span class="vh" role="status" aria-live="polite">${text || { listen: "Listening", speak: "Speaking", wait: "Waiting for you" }[kind] || ""}</span></div>`;
       }
-      /* The working indicator (WORK-1 to WORK-7): its own click-through window
-       where the pill hangs, shown only while the pill is out of the way for a
-       task. It names the state in Aether's fixed words and the stop keys. It has
-       no button: nothing in it can be clicked, and clicks go to the app under it. */
+      /* The working indicator (WORK-1 to WORK-9): its own window where the pill
+       hangs, shown only while the pill is out of the way for a task. It names the
+       state in Aether's fixed words and the key that stops it, and ends with Stop.
+       It never takes the keyboard. */
       function pwork(kind, text, step = "", keys = "Esc") {
         const st = {
           working: '<span class="st go" aria-hidden="true"></span>',
           waiting: '<span class="st" aria-hidden="true"></span>',
           paused: '<span class="st no" aria-hidden="true"></span>',
         }[kind];
-        return `<div class="pill glass wk ${kind === "working" ? "think" : ""}" style="--w:320" role="status" aria-live="polite" aria-label="Aether">${kind === "working" ? '<i class="shim"></i>' + bead(step) : mark + st}<span class="t">${text}</span>${step ? `<span class="n">${step}</span>` : ""}<span class="esc"><kbd>${keys}</kbd>stops</span></div>`;
+        return `<div class="pill glass wk ${kind === "working" ? "think" : ""}" style="--w:320" role="status" aria-live="polite" aria-label="Aether">${kind === "working" ? '<i class="shim"></i>' + bead(step) : mark + st}<span class="t">${text}</span>${step ? `<span class="n">${step}</span>` : ""}${keys ? `<span class="esc"><kbd>${keys}</kbd></span>` : ""}${pstop()}</div>`;
       }
       /* a sheet that hangs below the pill: header, a body that scrolls, then the buttons */
       const psheet = (title, body, btns = "", cls = "") =>
@@ -9130,7 +9131,7 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
             [
               "orb-parked",
               "Claude is working",
-              "What most of a Claude task looks like. The bar steps out of Claude’s pictures and this strip stands in. Clicks go through it, so the key that stops Aether stands where the button would. Claude plans as it goes: the step is counted, the end isn’t made up, and the arc turns.",
+              "What most of a Claude task looks like. The bar steps out of Claude’s pictures and this strip stands in, with Stop where it always is and the key that does the same. A click on it never reaches the app under it and never takes the keyboard. Claude plans as it goes: the step is counted, the end isn’t made up, and the arc turns.",
               () =>
                 pillScene(pwork("working", "Opening Chrome", "Step 3"), NIGHT),
               "win",
@@ -9162,7 +9163,7 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
             [
               "orb-keys",
               "When Esc is taken",
-              "Another app holds Esc, so the strip widens and names the keys that do work. With no stop key registered it names none.",
+              "Another app holds Esc, so the strip widens and names the keys that do work. With no stop key registered it names none, and Stop is still there.",
               () => {
                 pillScene(
                   pwork(
@@ -9175,6 +9176,17 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
                 );
                 $(".pill").style.setProperty("--w", 400);
               },
+              "win",
+            ],
+            [
+              "orb-back",
+              "Waiting for the window it works in",
+              "You are in another app when Aether wants to type or click. Nothing goes there. The bar comes back and names the app it waits for. Go back to it, or press Carry on and Aether brings it to the front. An app that Aether opened itself, or that you named, it brings back by itself once your hands are still.",
+              () =>
+                pillScene(
+                  pill("away", "Waiting until you’re in Notepad…"),
+                  NIGHT,
+                ),
               "win",
             ],
             [
@@ -10535,7 +10547,7 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
             [
               "pill-working",
               "Working, with the pill out of the way",
-              "While Aether clicks or looks at the screen the pill steps aside. A glass strip stays in its place with the step and the key that stops it. Clicks go through it, and it is left out of every picture Aether takes.",
+              "While Aether clicks or looks at the screen the pill steps aside. A glass strip stays in its place with the step, the key that stops it and Stop. It steps aside when Aether clicks under it, and it is left out of every picture Aether takes.",
               () => pillScene(pwork("working", "Opening Chrome", "2 of 4")),
               "win",
             ],
@@ -10549,7 +10561,7 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
             [
               "pill-working-paused",
               "Working, paused",
-              "The task is held. The strip says Paused and the key that stops it. Carry on is in the pill, never here.",
+              "The task is held. The strip says Paused, with Stop. Carry on is in the pill, never here.",
               () => pillScene(pwork("paused", "Paused")),
               "win",
             ],

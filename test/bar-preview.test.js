@@ -822,6 +822,46 @@ test("Windows presentation cannot start audio, inject markup, forge recovery or 
   assert.deepEqual(sent, []);
   await ui("reset");
 });
+test("Windows offers Carry on next to Stop while Aether waits for a window", async () => {
+  const { ui, state, get, sent } = loadBar({ windows: true });
+  const waits = "Waiting until you’re in Notepad…";
+  await ui("busy", true);
+  await ui("status", waits);
+  await ui("goOn", waits);
+  const steps = { step: 3, of: null };
+  const seen = () => [
+    get("carry").hidden,
+    get("stop").hidden,
+    get("progress").hidden,
+    get("words").textContent,
+  ];
+  state(snapshot("executing", { text: waits, progress: steps }));
+  assert.deepEqual(seen(), [false, false, true, waits]);
+  // Only the person's own press.
+  get("carry").onclick();
+  get("carry").onclick({ isTrusted: false });
+  assert.deepEqual(sent, []);
+  get("carry").onclick({ isTrusted: true });
+  assert.deepEqual(sent, [["next", "goOn"]]);
+  // Something they typed meanwhile was answered. The task still waits.
+  for (const kind of ["note", "reply"]) {
+    await ui("end", { kind, text: "Effort is Normal." });
+    state(snapshot("executing", { text: "", progress: steps }));
+    assert.deepEqual(seen(), [false, false, true, waits], kind);
+  }
+  // The wait is over, or another state came: the button goes, and it never
+  // turns into the Carry on of a pause by itself.
+  await ui("goOn", false);
+  assert.equal(get("carry").hidden, true);
+  await ui("goOn", waits);
+  await ui("review", true);
+  assert.equal(get("carry").hidden, true);
+  await ui("review", false);
+  await ui("cancel");
+  await ui("reset");
+  state(snapshot("idle"));
+  assert.equal(get("carry").hidden, true);
+});
 test("Windows streamed replies and recovery sheets survive presentation updates", async () => {
   const { ui, state, get, sent } = loadBar({ windows: true });
   await ui("draft", "original");

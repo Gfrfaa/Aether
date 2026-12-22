@@ -10,6 +10,7 @@ const {
   waitForEnterRelease,
 } = require("./input-guard");
 const { normalizeShortcut } = require("./commands");
+const { windowReads } = require("./front-window");
 const { systemKeys } = require("./shortcuts");
 const mac = process.platform === "darwin";
 const unavailable = "That isn’t available on this computer yet.";
@@ -169,7 +170,14 @@ function windows() {
     }
   }
   const fullScreen = () => shellState() === 3; // QUNS_RUNNING_D3D_FULL_SCREEN
-  const fullScreenApp = () => [2, 3, 4].includes(shellState());
+  const { coversDisplay, ...windowsNow } = windowReads(ffi, lib);
+  // “Busy” (2) alone isn't enough: a see-through window on top of everything,
+  // such as a crosshair, makes Windows say it all day (L11).
+  const screenBusy = () => [2, 3, 4].includes(shellState());
+  const fullScreenApp = () => {
+    const state = shellState();
+    return state === 3 || state === 4 || (state === 2 && coversDisplay());
+  };
   // The Shell tells a registered window when a full-screen app opens and when
   // the last one closes, so the resting orb needs no timer to find out. The
   // window takes no room: it never asks for an edge.
@@ -272,11 +280,16 @@ function windows() {
   return {
     active,
     fullScreen,
-    // Any app that fills the screen (2), an exclusive game (3) or a
+    // An app in front that fills its screen (2), an exclusive game (3) or a
     // presentation (4), whatever it is drawn with.
     fullScreenApp,
-    // `changed(true)` when a full-screen app opens, `changed(false)` when the
-    // last one closes. Returns how to end it, or null when Windows refuses. A
+    // The same as Windows says it, whatever is in front.
+    screenBusy,
+    // desktop, appOf, windowsOf and bringForward.
+    ...windowsNow,
+    // `changed(true)` when Windows says that a full-screen app opened, which
+    // the caller has to check with fullScreenApp(), and `changed(false)` when
+    // the last one closed. Returns how to end it, or null when Windows refuses. A
     // taskbar that starts again has forgotten the window, and says so.
     watchFullScreen(win, changed) {
       const id = 0x8000 + 0x4ae; // WM_APP and up are the app's own.
@@ -287,7 +300,7 @@ function windows() {
       if (!shellBar(0, handle, id)) return null; // ABM_NEW
       win.hookWindowMessage(messageOf("TaskbarCreated"), () => {
         shellBar(0, handle, id);
-        changed(fullScreenApp());
+        changed(screenBusy());
       });
       return () => shellBar(1, handle); // ABM_REMOVE
     },

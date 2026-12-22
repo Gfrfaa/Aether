@@ -428,6 +428,44 @@ test("a full-screen app that has gone doesn't keep the orb away", async (t) => {
   assert.equal(orb.resting, true);
 });
 
+test("a crosshair over the screen leaves the orb in sight, and a real full-screen app doesn't", async (t) => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  let busy = true,
+    covers = false,
+    looks = 0;
+  const { main, bar, orb, rested } = real(t, {
+    screenBusy: () => busy,
+    fullScreenApp: () => (looks++, covers),
+  });
+  const { fullScreenTold } = main.inside;
+  orb.settle();
+  await rested();
+  // Windows says “full screen” because of the crosshair: checked, not believed.
+  fullScreenTold(true);
+  assert.deepEqual([orb.resting, bar.visible], [true, true]);
+  // It says nothing new when a video fills the screen, so the orb looks.
+  covers = true;
+  t.mock.timers.tick(2000);
+  assert.equal(bar.visible, false);
+  covers = false;
+  t.mock.timers.tick(2000);
+  assert.equal(bar.visible, true);
+  // Opening Aether always shows it.
+  covers = true;
+  t.mock.timers.tick(2000);
+  await main.inside.show({ listen: false });
+  assert.deepEqual([orb.open, bar.visible], [true, true]);
+  // Nothing looks any more once Windows calls the screen free.
+  covers = busy = false;
+  main.send("hide");
+  await rested();
+  fullScreenTold(false);
+  const before = looks;
+  t.mock.timers.tick(20_000);
+  assert.equal(looks, before);
+  assert.equal(bar.visible, true);
+});
+
 test("a click on the orb remembers the app in front, even if it takes the keyboard", async (t) => {
   let front = "Word";
   const back = [];

@@ -250,7 +250,7 @@ test("a planner reply with steps or an approval is refused", async () => {
 });
 
 test("the doer's schema is unchanged by roles", () => {
-  assert.deepEqual(replySchema.required, ["answer", "steps"]);
+  assert.deepEqual(replySchema.required, ["steps", "device", "mcp", "answer"]);
 });
 
 // The reader: the watch's one request (PRODUCT.md ROLE-9).

@@ -437,6 +437,62 @@ _Lost letters in Notepad._ Aether sent characters without a key (`VK_PACKET`). W
 
 **Not proved.** Everything else was tried with fake drivers. Why the key was down is unknown; the owner’s keyboard, a game and a controller are LAPTOP row 118.
 
+## D50 · The strip has a real Stop on Windows · Accepted · 2026-12-22
+
+The owner asked for this on the first day: “dont let it stop unitl i click the butto on top”. While a task ran, the bar was out of the way and the strip in its place only named a key. He clicked it, and the click went through to the desktop, which started the endless wait of D51.
+
+**The rule (PRODUCT.md WORK-4, WORK-8, WORK-9).** The strip ends with the same Stop as the bar. It never takes the keyboard and stays out of pictures. This replaces “nothing in it can be clicked”.
+
+**Aether can't press it.** The strip leaves the screen before Aether clicks, scrolls or points where it hangs, and comes back when that step is over. A press counts only while it is on screen. If it were still there, the click is refused and the task ends.
+
+**A press acts as the button goes down**, not when it comes up, because the strip may have to step aside in between. A press that arrives in that very moment reaches the app under it and counts as the owner's own click there. He then has to press again.
+
+**The whole strip takes clicks**, not only the button. A near miss would otherwise land on the desktop or in an app, as it did.
+
+**Not changed.** Mac and Linux keep the click-through strip.
+
+## D51 · The window an input is for, and a wait that ends · Accepted · 2026-12-22
+
+“Waiting until you go back to your app…” never ended on the owner's laptop, in Notepad and in Calculator. Replayed with the real main process and made-up windows, it was waiting for **the desktop**.
+
+**Why.** Aether adopts the window that was in front before the bar opened as the one its own last step brought up. That is right when the bar opens after the step. Here the bar was already open (Ctrl + Space) when Claude's plan arrived. Its first step opened Notepad while the bar had the keyboard, and the window from before the bar was the desktop, from the click through the strip. So the desktop became “their app”. Nobody goes back to that, and the bar didn't say it.
+
+**The rule (PRODUCT.md LEASE-9).**
+
+- A window from before a step is never that step's doing.
+- When the request opened an app, its new window is the one the next steps are for. A window the app had before may hold the owner's own text, so Claude looks at it first.
+- The bar names the app it waits for.
+- An app that the request opened, or that the owner named, comes to the front by itself after 1.5 seconds of still hands. Longer than the 0.4 seconds before input: he may be between two words in another app.
+- For any other app there is Carry on next to Stop. The press is his choice of window.
+- If nobody can say which window it is, Claude looks again. Nothing of that step was sent.
+- Other AIs and saved workflows can't look again. Their steps wait for the opened app by name and take the window of it that he puts in front. The window from before the open is never used. Without a name, or for the desktop, the task ends.
+- Nothing comes forward by itself over a password manager or a Windows sign-in (the rest of a password would land in the other window), over anything that fills the screen, or in gaming mode. The first version looked only for an exclusive game.
+- With several displays, another window in front makes the steps wait too. The display is checked once the right window is back.
+
+**What was asked and isn't done.** The finding asked that the wait ends in *any* ordinary window of his. That collides with “nothing typed into a window that is neither the task's nor chosen by the person”: he may be reading a chat while Aether fills in a form. So another window ends the wait only when the task has none of its own. Otherwise he goes back, or presses Carry on.
+
+**A click while an app opens** used to end the task with “The target changed”. Nothing was typed yet, so Claude now looks again.
+
+**Still ends a task,** as in D32: another window in the middle of a text or right after a yes, a click while Aether types, and a window that was closed.
+
+**Not proved.** Whether Windows lets Aether change the window in front this way was only tried with a fake driver. If it refuses, Aether keeps waiting and both buttons stay (LAPTOP row 152).
+
+## D52 · Full screen means the window in front fills its display · Accepted · 2026-12-22
+
+The orb was gone although nothing filled the screen. Windows answers “busy” whenever any window covers the screen, also a see-through one that lets every click through. The owner starts two crosshair apps at login, and Claude's own overlay does the same.
+
+**The rule (PRODUCT.md ORB-5, ORB-6).** An exclusive game and a presentation still count as Windows says. “Busy” counts only if the window in front covers its whole display, isn't the desktop, doesn't let clicks through and isn't Aether's own. The Shell's message gets the same check.
+
+**The price.** With such an overlay on, Windows says nothing new when a real full-screen app comes or goes. So while it calls the screen busy, the resting orb looks every 2 seconds which window is in front. Without an overlay or a full-screen app there is still no timer.
+
+**Known limit.** With an overlay on and the taskbar set to hide itself, a maximized window counts as full screen too.
+
+## D53 · Claude's closing words wait for its steps · Accepted · 2026-12-22
+
+“I wrote 10 long sentences about space in a new Notepad tab.” stood in the Reply card while nothing had been written. Claude sends its closing words and its steps in one reply, and the words came first.
+
+**The rule (PRODUCT.md BAR-9).** Words are shown as they arrive only once the reply has an empty entry for steps, device change and tool, and for the search while that is on. All of them are now required and come before the words, so a plain answer still appears word by word. It costs a few more tokens in each reply. If it writes the words first anyway, a plain answer comes in one piece. Not tried with the real Claude (LAPTOP row 153). Other AIs send their words before anybody can know what follows, so they are as before.
+
 ## D60 · Better note choice and About me · Accepted · 2026-12-22
 
 The owner approved a plan for a chat window and a better memory (“Yes, build it”). This is its first part. It helps the bar at once. The chat and the suggestions to remember something come later.

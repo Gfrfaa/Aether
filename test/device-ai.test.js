@@ -58,7 +58,7 @@ test("the schema offers exactly the Tier 1 changes, one at most", () => {
   const device = replySchema.properties.device;
   assert.equal(device.type, "array");
   assert.equal(device.maxItems, 1);
-  assert.deepEqual(replySchema.required, ["answer", "steps"]);
+  assert.deepEqual(replySchema.required, ["steps", "device", "mcp", "answer"]);
   const names = device.items.properties.tool.enum;
   assert.deepEqual(
     [...names].sort(),

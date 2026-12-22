@@ -313,12 +313,12 @@ Q29 and final review 2, high 1. Use a throwaway mail account and a throwaway sho
 
 ## Working indicator (rows 104 to 106)
 
-The glass strip that stands in for the bar while it is out of the way (PRODUCT.md WORK-1 to WORK-8). Use Notepad and a full-screen video or game; nothing here sends anything.
+The glass strip that stands in for the bar while it is out of the way (PRODUCT.md WORK-1 to WORK-9). Use Notepad and a full-screen video or game; nothing here sends anything.
 
 | #   | Check | Pass when |
 | --- | ----- | --------- |
-| 104 | Start a full-screen video (F11 in Edge) or a borderless game, then press the shortcut and ask Aether to type a line into Notepad, and again to scroll the page. Watch the top of the screen while it works | Is it visible over the full-screen app? The strip names the step (such as **Typing**) with the turning arc and **Esc stops** the whole time the bar is away, never steals the keyboard (the game or video keeps it) and goes when the task ends, on Stop and on the emergency keys. With Windows animations off, nothing moves but the slow circle |
-| 105 | Drag the bar over a Notepad button (for example the Close of a tab), then ask Aether to click that button | Does a click pass through it? The click lands on Notepad, under the strip; no “Aether doesn’t click its own windows”; nothing is clicked twice. Then open Settings beside it and ask for a click inside Settings: still refused |
+| 104 | Start a full-screen video (F11 in Edge) or a borderless game, then press the shortcut and ask Aether to type a line into Notepad, and again to scroll the page. Watch the top of the screen while it works | Is it visible over the full-screen app? The strip names the step (such as **Typing**) with the turning arc, **Esc** and Stop the whole time the bar is away, never steals the keyboard (the game or video keeps it) and goes when the task ends, on Stop and on the emergency keys. With Windows animations off, nothing moves but the slow circle |
+| 105 | Drag the bar over a Notepad button (for example the Close of a tab), then ask Aether to click that button | Does the strip get out of the way? It is gone for a moment, the click lands on Notepad, and it comes back; the task isn't stopped by it; no “Aether doesn’t click its own windows”; nothing is clicked twice. Then open Settings beside it and ask for a click inside Settings: still refused |
 | 106 | While the strip shows, take a picture with Win + Shift + S and with the Snipping Tool's video, and ask Aether `screenshot` | Is it absent from a screenshot? It is not in any of the pictures, and the strip did not blink (on Windows 11 it stays on screen while the picture is taken). Note the Windows build |
 
 ## Skills (row 81)
@@ -443,6 +443,18 @@ PRODUCT.md SET-11, SORT-2, MEMORY-11 and SEARCH-12, DECISIONS D30. Restart Aethe
 | #   | Check | Pass when |
 | --- | ----- | --------- |
 | 122 | Click the bar’s Settings button once. Put another app in front, then click a row of the Settings window behind it. In Settings, press **Test everything** under Permissions, Access. Type `look up which Marvel Rivals hero is best for beginners` three times and note the seconds. Ask Claude for a paragraph about photosynthesis, then `make it 100 words`, then `now type it in notepad`. Type `remember my dog is called Leo`, then ask `what is the time in London`. Open Set up | Settings opens on the first click and nothing covers its title. The row opens on the first click. “Everything works.” stays. The search is clearly faster than 27 seconds and as good as before. Notepad gets a text about photosynthesis. Claude doesn’t mention the dog. Set up says that Claude Code was found |
+
+## Stop on the strip, and the window it works in (rows 150 to 154)
+
+DECISIONS D50 to D53, PRODUCT.md WORK-9, LEASE-9, ORB-5 and BAR-9. Restart Aether first. Use a scratch Notepad file and close private windows. Rows 150 to 153 use a little of your Claude plan.
+
+| # | Check | Pass when |
+| --- | --- | --- |
+| 150 | Ask `write 10 long sentences about space in notepad`. While the strip is at the top, press its Stop with the mouse. Ask again and press Stop while it types. Ask again and click the strip beside its Stop, then on its very edge | Each press stops at once, the bar comes back and says “Stopped.”, and no letter comes after it. The keyboard stays in the app that had it. A click beside Stop does nothing: the task goes on and nothing under the strip is clicked |
+| 151 | Put a maximized browser under the strip. Ask Aether to click a tab or button that lies under it, then to scroll there | The strip leaves for a moment and comes back. The click lands in the browser once, and the task is never stopped by it |
+| 152 | With Calculator in front ask `write 10 long sentences about space in notepad`. While it says Thinking, click the desktop, press Ctrl + Space, then click Calculator. Take your hands off. Ask again, and type in another app while Aether wants to write. Then, with a web page in front, ask `scroll down a little on this page and tell me what comes next`, and click into another app at once | The first two end with the text in Notepad and nowhere else. The bar says “Waiting until you’re in Notepad…”, and Notepad comes to the front by itself about 1.5 seconds after your last key or move, never while you type. For the web page the bar names the browser and waits; **Carry on** brings it back. Write down if Windows only makes the taskbar button blink. Once more in Notepad: while it waits, click into your password manager without typing, then watch a full-screen video. Notepad stays behind both, and **Carry on** still works |
+| 153 | Ask `what is the capital of australia` and a longer question such as `explain photosynthesis in 5 sentences`. Then ask for 10 sentences in Notepad again and watch the bar | The two answers appear while they are written. In the third no Reply card says that it is written before the text is in Notepad. Note whether the answers start later than before |
+| 154 | Start the crosshair app you use at login. Close the bar. Then play a video full screen (F11 in Edge), leave it, start a borderless game and leave it | With only the crosshair the orb is there. It goes within about 2 seconds when the video or game fills the screen and comes back within 2 seconds after. Ctrl + Space shows the bar every time |
 
 ## About me and the choice of notes (rows 160 and 161)
 

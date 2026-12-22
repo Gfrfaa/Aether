@@ -11,9 +11,11 @@ test("the short-display smoke waits for the height limit to apply", () => {
     path.join(__dirname, "../scripts/smoke.js"),
     "utf8",
   );
-  const set = smoke.indexOf('$("settings").style.maxHeight = "296px"');
+  const set = smoke.indexOf(
+    '"availHeight", { configurable: true, value: 320 }',
+  );
   const wait = smoke.indexOf(
-    'getComputedStyle($("settings")).maxHeight === "296px"',
+    'getComputedStyle($("settings")).maxHeight) <= 296',
     set,
   );
   const scroll = smoke.indexOf('$("settings").scrollTop = $("settings")', set);

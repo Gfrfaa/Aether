@@ -950,8 +950,9 @@ class Guard {
         waiting ||
         (step.action === "type" && elsewhereNow(this.aimed, at)));
     this.lost = lost;
-    // Nothing went wrong: the app that was opened isn't in front yet.
-    this.opening = waiting && lost && !clicked;
+    // Nothing went wrong: the app that was opened isn't in front yet, or the
+    // person clicked somewhere while it opened. No input was sent to it.
+    this.opening = opening && lost;
     // An app that was in front already has nothing to show for being opened.
     this.unseen = same && !sent && !(opening && hand?.there);
     // Only their keys held the rest back, and this step did change something, or

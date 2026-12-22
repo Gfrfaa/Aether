@@ -1,19 +1,20 @@
-// The working indicator (PRODUCT.md, WORK-1 to WORK-8). While a task runs,
+// The working indicator (PRODUCT.md, WORK-1 to WORK-9). While a task runs,
 // the bar steps out of the way (app/visibility.js parks it) so it is not in a
 // picture of the screen and not under a click. This small glass strip stays
 // where the bar hangs instead, so Aether never seems to have gone away.
 //
-// It is only a sign. Its window ignores the mouse, so every click goes to the
-// app under it; it never takes the keyboard; Windows leaves it out of every
-// picture of the screen (content protection). Where that can't be confirmed,
-// it hides for the moment a picture is taken. It names the step in Aether's own
-// fixed words, then its number and the key that stops Aether now. Never screen
-// text, typed text or anything a model wrote.
+// On Windows it ends with Stop, for the person's own click: it steps aside
+// before Aether clicks where it hangs. Elsewhere its window ignores the mouse,
+// so every click goes to the app under it. It never takes the keyboard; Windows
+// leaves it out of every picture of the screen (content protection). Where that
+// can't be confirmed, it hides for the moment a picture is taken. It names the
+// step in Aether's own fixed words, then its number and the key that stops
+// Aether now. Never screen text, typed text or anything a model wrote.
 //
 // It shows only while a task is in progress and the bar is not on screen.
 // Every end (the task ends, Stop, the emergency stop, quit) destroys it. There
 // is never more than one.
-const { compact } = require("./bar-bounds");
+const { compact, shape } = require("./bar-bounds");
 
 // As wide as the open bar. The long stop keys need the wider one.
 const size = Object.freeze({ width: 320, height: compact.height });
@@ -28,7 +29,7 @@ const phases = Object.freeze({
   paused: "paused",
 });
 
-// The window: a sign nobody can click, focus, find in the taskbar or move.
+// The window: nobody can focus it, find it in the taskbar or move it.
 function windowOptions() {
   return {
     ...size,
@@ -78,7 +79,7 @@ function placeBy(screen, bar, room = size) {
 // What the strip says, from the presentation state. Only fixed words and
 // numbers: the state's own text (which can hold what the model said it is
 // doing) is never read. `words` is the step in main.js's own words.
-function message(state, tr, key, words) {
+function message(state, tr, key, words, clicks = false) {
   const kind = phases[state?.state];
   if (!kind) return null;
   const title = {
@@ -103,7 +104,8 @@ function message(state, tr, key, words) {
     ring: known ? { step: now, of: total } : null,
     // With no key registered, it names none rather than guess.
     key: key || "",
-    stops: key ? tr("stops") : "",
+    stops: key && !clicks ? tr("stops") : "",
+    button: clicks,
   };
 }
 
@@ -112,7 +114,17 @@ class Working {
   // preload). screen is Electron's. barBounds() is where the bar is now.
   // keys() names the key that stops Aether now, or null. leftOut(win) says
   // whether the system keeps the window out of pictures right now. delay waits.
-  constructor({ create, screen, barBounds, tr, keys, leftOut, delay }) {
+  // `clicks` says that it has a Stop to click.
+  constructor({
+    create,
+    screen,
+    barBounds,
+    tr,
+    keys,
+    leftOut,
+    delay,
+    clicks = false,
+  }) {
     Object.assign(this, { create, screen, barBounds, tr, keys, leftOut });
     this.delay = delay ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
     this.win = null;
@@ -121,6 +133,9 @@ class Working {
     this.active = false;
     this.barVisible = true;
     this.reading = 0;
+    this.clicks = clicks;
+    // Out of the way of a click of Aether's own.
+    this.aside = false;
     // When the bar or the strip last came or went.
     this.movedAt = -Infinity;
   }
@@ -140,16 +155,62 @@ class Working {
     this.barVisible = !!visible;
     if (this.win || this.active) this.sync();
   }
-  // Whether a window is this indicator. Main's own-window refusal passes
-  // over it: it is click-through, so a click there lands on the app below.
-  owns(win) {
-    return !!win && win === this.win;
+  // Whether a window is this indicator and lets clicks through. Main's
+  // own-window refusal passes over that one: a click there lands on the app
+  // below. One with a Stop is refused like any other window (WORK-9).
+  passes(win) {
+    return !this.clicks && !!win && win === this.win;
+  }
+  // Called before Aether clicks, scrolls or points at `point`. Also when the
+  // strip isn't there yet: the bar can hide for this very click, and then it
+  // would come. True when something has to leave the screen first.
+  stepAside(point) {
+    if (!this.clicks || !this.active) return false;
+    const b = placeBy(this.screen, this.barBounds(), wide);
+    if (
+      point.x < b.x ||
+      point.y < b.y ||
+      point.x >= b.x + b.width ||
+      point.y >= b.y + b.height
+    )
+      return false;
+    const { visible } = this;
+    this.aside = true;
+    if (visible) {
+      this.win.hide();
+      this.movedAt = performance.now();
+    }
+    return visible;
+  }
+  // That step is over.
+  stepBack() {
+    if (!this.aside) return;
+    this.aside = false;
+    if (this.active) this.sync();
+  }
+  // Whether this message is a click on its Stop. A strip that isn't on screen
+  // can't have been clicked by the person.
+  pressed(event) {
+    const page = this.win?.webContents;
+    return (
+      this.clicks &&
+      this.visible &&
+      !this.aside &&
+      event?.sender === page &&
+      event.senderFrame === page.mainFrame
+    );
   }
   get visible() {
     return !!this.win && !this.win.isDestroyed() && this.win.isVisible();
   }
   sync() {
-    const said = message(this.state, this.tr, this.keys?.(), this.words);
+    const said = message(
+      this.state,
+      this.tr,
+      this.keys?.(),
+      this.words,
+      this.clicks,
+    );
     if (!said || !this.active) return this.close();
     if (this.barVisible) {
       if (this.visible) this.win.hide();
@@ -157,13 +218,19 @@ class Working {
     }
     const win = this.open();
     if (!win) return;
-    win.setBounds(
-      placeBy(this.screen, this.barBounds(), said.key.length > 3 ? wide : size),
+    const place = placeBy(
+      this.screen,
+      this.barBounds(),
+      said.key.length > 3 ? wide : size,
     );
+    win.setBounds(place);
+    // Beside the glass a click goes to the app below.
+    this.glass = shape(place, place.width);
+    if (this.clicks) win.setShape(this.glass);
     this.send(said);
     // A picture being taken while it can't be left out of it: it comes back
     // when the picture is done.
-    if (this.reading || win.isVisible()) return;
+    if (this.reading || this.aside || win.isVisible()) return;
     win.showInactive();
     this.movedAt = performance.now();
   }
@@ -175,8 +242,8 @@ class Working {
     } catch {
       return null;
     }
-    // Clicks go through it to the app below, and it never takes the keyboard.
-    win.setIgnoreMouseEvents(true);
+    // It never takes the keyboard. Without a Stop, clicks go through it.
+    win.setIgnoreMouseEvents(!this.clicks);
     win.setFocusable?.(false);
     // Left out of every picture of the screen, Aether's and anyone's.
     win.setContentProtection(true);
@@ -188,6 +255,8 @@ class Working {
       this.loaded = true;
       for (const said of this.queue.splice(0)) this.post(win, said);
     });
+    // Another display can have another scale, and the shape is in its pixels.
+    if (this.clicks) win.on?.("moved", () => win.setShape(this.glass));
     win.on?.("closed", () => {
       if (this.win === win) this.win = null;
     });
@@ -239,6 +308,7 @@ class Working {
   close() {
     const win = this.win;
     this.win = null;
+    this.aside = false;
     this.loaded = false;
     this.queue = [];
     if (win && !win.isDestroyed()) win.destroy();

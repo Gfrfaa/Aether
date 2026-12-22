@@ -114,6 +114,7 @@ function pillLabel(state) {
   if (state === "thinking" || state === "executing")
     return (
       presentation?.text ||
+      goesOn ||
       (mode === "working" && said) ||
       (state === "thinking" ? tr("Thinking") : tr("Working"))
     );
@@ -178,6 +179,7 @@ function pillWidth() {
     const beside =
       (display ? 24 : 0) +
       ($("progress").hidden ? 0 : 60) +
+      ($("carry").hidden ? 0 : $("carry").offsetWidth + 8) +
       ($("auto").hidden ? 0 : $("auto").offsetWidth + 8);
     return Math.min(
       most,
@@ -325,6 +327,9 @@ function rest(on) {
 $("orb").onclick = () => sky.send("open");
 // The ring is drawn again only when it says something else.
 let ringed = "";
+// What Aether says while it waits for a window, and Carry on goes on in it
+// (LEASE-9). It stays while something else is answered meanwhile.
+let goesOn = "";
 function drawRing(key, step, of) {
   if (key === ringed) return;
   ringed = key;
@@ -411,8 +416,9 @@ function refresh() {
   $("wave").hidden = !listening;
   wave.pill = windows && !said;
   if (windows) {
+    // Carry on needs the room of the step's number.
     const progress =
-      state === "executing" && !recording && presentation?.progress;
+      state === "executing" && !recording && !goesOn && presentation?.progress;
     const { step: now, of: total } = progress || {};
     // The ring keeps the step while the words need the room.
     $("progress").hidden = !progress || draft;
@@ -448,7 +454,9 @@ function refresh() {
   $("gear").replaceChildren(draw(open ? "close" : "gear"));
   $("gear").title = tr(open ? "Close" : "Settings");
   $("gear").setAttribute("aria-label", $("gear").title);
-  $("carry").hidden = mode !== "paused" || state !== "paused";
+  $("carry").hidden = goesOn
+    ? !["thinking", "executing"].includes(state)
+    : mode !== "paused" || state !== "paused";
   // On Windows the ring round the bead says it works.
   $("mark").hidden = !((working && !windows) || done);
   $("mark").className = "st " + (done ? "ok" : "go");
@@ -1682,7 +1690,10 @@ $("stop").onclick = () => {
   speaker.cancel();
   sky.send("stop");
 };
-$("carry").onclick = () => sky.send("next", "carry");
+$("carry").onclick = (event) => {
+  if (!goesOn) return sky.send("next", "carry");
+  if (event?.isTrusted === true) sky.send("next", "goOn");
+};
 // The chat window (app/chat-host.js). What is typed here moves over.
 function openChat() {
   sky.send("chat:open", input.value);
@@ -1970,6 +1981,10 @@ sky.on("ui", async (name, data) => {
       if (voice) waiting = false;
       show("working", data);
       break;
+    case "goOn":
+      goesOn = data || "";
+      refresh();
+      break;
     case "listening":
       if (voice) show("listening");
       break;
@@ -2046,6 +2061,7 @@ sky.on("ui", async (name, data) => {
       release();
       break;
     case "cancel":
+      goesOn = "";
       speaker.cancel();
       if (recorder?.state === "recording") recorder.stop();
       break;

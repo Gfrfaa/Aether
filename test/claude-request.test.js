@@ -196,7 +196,7 @@ test("the argument list is pinned", () => {
   ]);
   assert.throws(() => claudeArgs({ mode: "video" }), TypeError);
   // The schema is the answer-and-steps shape the local providers use.
-  assert.deepEqual(replySchema.required, ["answer", "steps"]);
+  assert.deepEqual(replySchema.required, ["steps", "device", "mcp", "answer"]);
   // A plan of up to 20 described steps (LV2, Q23); 8 otherwise (validate()).
   assert.equal(replySchema.properties.steps.maxItems, 20);
 });
@@ -279,10 +279,9 @@ test("answer text streams as it arrives and the result comes from structured_out
     { objective: "Open Notepad", screenshot: pixel },
     { onText: (text) => pieces.push(text) },
   );
-  // The plain-text preamble is not the answer and is never shown.
-  assert.equal(pieces.join(""), 'Done "now"');
-  assert.ok(!pieces.join("").includes("Opening"));
-  assert.ok(!pieces.join("").includes("{"));
+  // The plain-text preamble is not the answer and is never shown. Nor is an
+  // answer about steps that haven't run (L17).
+  assert.deepEqual(pieces, []);
   assert.equal(answer.text, 'Done "now"');
   assert.equal(answer.answer, 'Done "now"');
   assert.equal(answer.sawScreen, true);
@@ -1153,7 +1152,7 @@ process.stdin.on("end", () => {
   const say = (o) => process.stdout.write(JSON.stringify(o) + "\\n");
   say({ type: "system", subtype: "init", apiKeySource: "none", tools: [] });
   if (input.includes("hang")) return setInterval(() => {}, 1000);
-  say({ type: "stream_event", event: { type: "content_block_delta", delta: { type: "text_delta", text: '{"answer":"Hi' } } });
+  say({ type: "stream_event", event: { type: "content_block_delta", delta: { type: "text_delta", text: '{"steps":[],"device":[],"mcp":[],"answer":"Hi' } } });
   say({ type: "result", subtype: "success", is_error: false, structured_output: { answer: "Hi", steps: [] } });
 });
 `,
@@ -1798,7 +1797,8 @@ test("CRLF line ends and UTF-8 split across chunks are read correctly", async ()
       JSON.stringify(
         delta({
           type: "input_json_delta",
-          partial_json: '{"answer":"Café ✓ 日本',
+          partial_json:
+            '{"steps":[],"device":[],"mcp":[],"answer":"Café ✓ 日本',
         }),
       ) + "\r\n",
     );
@@ -1954,8 +1954,13 @@ test("a JSON reply in text deltas streams only its answer field", async () => {
     io.send({ type: "stream_event", event: { type: "content_block_start" } });
     io.send(delta({ type: "text_delta", text: "Let me think. " }));
     io.send({ type: "stream_event", event: { type: "content_block_start" } });
-    io.send(delta({ type: "text_delta", text: '{"answer":"Sav' }));
-    io.send(delta({ type: "text_delta", text: 'ed","steps":[]}' }));
+    io.send(
+      delta({
+        type: "text_delta",
+        text: '{"steps":[],"device":[],"mcp":[],"answer":"Sav',
+      }),
+    );
+    io.send(delta({ type: "text_delta", text: 'ed"}' }));
     io.send(reply("Saved"));
     io.exit(0);
   });
@@ -1964,6 +1969,49 @@ test("a JSON reply in text deltas streams only its answer field", async () => {
     { onText: (text) => pieces.push(text) },
   );
   assert.deepEqual(pieces, ["Sav", "ed"]);
+});
+
+// L17: “I wrote 10 long sentences” stood in the Reply card with nothing written.
+test("an answer shows only once it is known that nothing is left to do first", async () => {
+  const step = '{"action":"type","text":"say \\"steps\\":[] here"}';
+  const none = '"steps":[],"device":[],"mcp":[],';
+  const device = '"device":[{"tool":"theme","args":{"mcp":[]}}]';
+  for (const [parts, shown, lookup] of [
+    [['{"answer":"I wrote it.",', `"steps":[${step}]}`], []],
+    [[`{"steps":[ ${step}],`, '"answer":"I wrote it."}'], []],
+    [[`{"steps":[],${device},"mcp":[],`, '"answer":"Turned down."}'], []],
+    [['{"steps":[],"device":[],"mcp":[{"tool":"x"}],', '"answer":"A"}'], []],
+    // One of them can still come after the words.
+    [['{"answer":"Dark mode is on.",', '"steps":[],', `${device}}`], []],
+    [['{"steps":[],', '"answer":"Dark mode is on.",', `${device}}`], []],
+    [['{"steps":[],"answer":"Sent.",', '"mcp":[{"tool":"x"}]}'], []],
+    [[`{${none}"answer":"Hm",`, '"lookup":"who won"}'], [], true],
+    [[`{${none}"lookup":"who won",`, '"answer":"Hm"}'], [], true],
+    [[`{${none}"lookup":"",`, '"answer":"A"}'], ["A"], true],
+    // Claude can still write the answer first: then it comes in one piece.
+    [['{"answer":"Can', 'berra.",', `${none.slice(0, -1)}}`], ["Canberra."]],
+    [
+      ['{"steps": [], "device": [], "mcp": [],', '"answer":"Can', 'berra."}'],
+      ["Can", "berra."],
+    ],
+  ]) {
+    const pieces = [];
+    const { claude } = provider(
+      (io) => {
+        io.send(init);
+        for (const partial_json of parts)
+          io.send(delta({ type: "input_json_delta", partial_json }));
+        io.send(reply("The end."));
+        io.exit(0);
+      },
+      { searchOn: () => lookup === true },
+    );
+    await claude.request(
+      { objective: "x", lookup },
+      { onText: (text) => pieces.push(text) },
+    );
+    assert.deepEqual(pieces, shown, parts.join(""));
+  }
 });
 
 test("the Claude system prompt says no tools and JSON only, never to call desktop", () => {

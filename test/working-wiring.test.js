@@ -9,9 +9,9 @@ const { Working } = require("../app/working");
 const { Unseen } = require("../app/pointer");
 
 // The working indicator's wiring in main.js (WORK-4, WORK-5, WORK-7), with
-// the real batch dispatcher and fake drivers: a click over the indicator goes
-// through to the app below, a click over any other visible Aether window is
-// still refused, every picture passes the indicator, and every end closes it.
+// the real batch dispatcher and fake drivers: a click over a click-through
+// indicator goes to the app below, one with a Stop steps aside first (WORK-9),
+// a click over any other visible Aether window is still refused, every picture passes the indicator, and every end closes it.
 function desktop(extra = {}) {
   const state = {
     ...extra,
@@ -108,7 +108,9 @@ function fakeIndicator(win) {
   const calls = [];
   return {
     calls,
-    owns: (other) => other === win,
+    passes: (other) => other === win,
+    stepAside: () => false,
+    stepBack() {},
     update: (...a) => calls.push(["update", ...a]),
     look: (picture) => {
       calls.push(["look"]);
@@ -125,6 +127,113 @@ test("a click over the working indicator goes through to the app below", async (
   desk.windows = [strip];
   await desk.act([click]);
   assert.deepEqual(desk.clicks, [[500, 500]]);
+});
+
+// WORK-9, with the real strip: Aether's own click never meets its Stop.
+function realStrip(over = () => ({ x: 340, y: 480, width: 320, height: 42 })) {
+  const log = [];
+  let shown = false;
+  const page = { mainFrame: {}, once() {}, send() {} };
+  let box;
+  const win = {
+    webContents: page,
+    on() {},
+    isDestroyed: () => false,
+    isVisible: () => shown,
+    showInactive: () => ((shown = true), log.push("shows")),
+    hide: () => ((shown = false), log.push("hides")),
+    destroy: () => (shown = false),
+    setBounds: (b) => (box = b),
+    getBounds: () => box,
+    setShape() {},
+    setIgnoreMouseEvents() {},
+    setContentProtection() {},
+    setAlwaysOnTop() {},
+  };
+  const place = { x: 0, y: 0, width: 1000, height: 1000 };
+  const display = { bounds: place, workArea: place };
+  const strip = new Working({
+    create: () => win,
+    screen: {
+      getDisplayMatching: () => display,
+      getPrimaryDisplay: () => display,
+    },
+    barBounds: over,
+    tr: (text) => text,
+    delay: async () => {},
+    clicks: true,
+  });
+  strip.update({ state: "executing" }, true);
+  strip.bar(false);
+  return {
+    strip,
+    win,
+    log,
+    press: { sender: page, senderFrame: page.mainFrame },
+  };
+}
+
+test("the strip with a Stop is gone before Aether clicks there, and back after", async () => {
+  const { strip, win, log } = realStrip();
+  const desk = desktop({ working: strip });
+  desk.windows = [win];
+  let during;
+  desk.afterClick = () => (during = win.isVisible());
+  await desk.act([click]);
+  assert.deepEqual([desk.clicks, during], [[[500, 500]], false]);
+  assert.equal(log[1], "hides");
+  // A strip that is there anyway gets no click.
+  const stuck = realStrip();
+  const other = desktop({ working: stuck.strip });
+  other.windows = [stuck.win];
+  stuck.strip.stepAside = () => false;
+  await assert.rejects(other.act([click]), /its own windows/);
+  assert.deepEqual(other.clicks, []);
+  // A click elsewhere leaves it alone.
+  const far = realStrip(() => ({ x: 340, y: 7, width: 320, height: 42 }));
+  const third = desktop({ working: far.strip });
+  third.windows = [far.win];
+  await third.act([click]);
+  assert.deepEqual([third.clicks.length, far.log], [1, ["shows"]]);
+});
+
+test("a press on its Stop ends the task, and only from its own page", async (t) => {
+  const { on, until, fakeClient } = require("./fixtures/main-harness");
+  const thinking = Promise.withResolvers();
+  let clicks = 0;
+  const main = loadMain(t, {
+    platform: "win32",
+    driver: fakeDesk({ clicks: () => clicks }),
+    screen: { getCursorScreenPoint: () => ({ x: 500, y: 500 }) },
+    client: fakeClient(async (client) => {
+      client.arm();
+      await thinking.promise;
+      return client.act([{ action: "scroll", dy: 300 }]);
+    }),
+  });
+  const { strip, press } = realStrip();
+  main.inside.setWorking(strip);
+  main.command("Look further down");
+  await until(() => main.inside.now().busy);
+  strip.update({ state: "thinking" }, true);
+  const before = main.guard.hands().clicks;
+  // Beside its Stop: not a hand on the mouse. Elsewhere it is one.
+  clicks++;
+  assert.equal(main.guard.hands().clicks, before);
+  strip.barBounds = () => ({ x: 340, y: 7, width: 320, height: 42 });
+  strip.sync();
+  clicks++;
+  assert.equal(main.guard.hands().clicks, before + 1);
+  main.ipcMain.emit("working:stop", { ...press, senderFrame: {} });
+  main.ipcMain.emit("working:stop", main.fromBar);
+  assert.equal(main.inside.now().busy, true);
+  main.ipcMain.emit("working:stop", press);
+  assert.equal(main.inside.now().busy, false);
+  assert.equal(strip.visible, false);
+  assert.equal(on(main.sent, "ui").at(-1)[1].text, "Stopped.");
+  thinking.resolve();
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  assert.deepEqual(main.inside.now().executing, undefined);
 });
 
 test("a click over any other visible Aether window is still refused", async () => {
@@ -165,7 +274,7 @@ test("main.js wires it to every picture, every state and every end", () => {
   assert.match(body("finish"), /working\?\.close\(\)/);
   assert.match(body("cleanup"), /working\?\.close\(\)/);
   assert.match(body("stateChanged"), /working\?\.update\(state, /);
-  assert.match(body("overOwnWindow"), /working\?\.owns\(win\)/);
+  assert.match(body("overOwnWindow"), /working\?\.passes\(win\)/);
   // Windows is asked about both windows, by the same question, each time.
   assert.match(main, /new Working\(\{[\s\S]{0,900}\n\s+leftOut,\n/);
   assert.match(
@@ -177,7 +286,7 @@ test("main.js wires it to every picture, every state and every end", () => {
   assert.equal(main.match(/new Working\(/g).length, 1);
   assert.match(main, /bar\.on\("show", \(\) => working\.bar\(true\)\)/);
   assert.match(main, /bar\.on\("hide", \(\) => working\.bar\(false\)\)/);
-  // Its page has its own one-way preload, not the bar's.
+  // Its page has its own preload, not the bar's.
   assert.match(main, /windowFor\("working"[\s\S]{0,200}working-preload\.js/);
 });
 
@@ -258,12 +367,14 @@ test("the strip and the pointer hide for a picture unless Windows says yes", asy
   }
 });
 
-test("its preload only listens, on one channel", () => {
+test("its preload listens on one channel and says only that Stop was pressed", () => {
   const source = readFileSync(
     require.resolve("../app/working-preload.js"),
     "utf8",
   );
-  assert.doesNotMatch(source, /\.send\(|\.invoke\(|sendSync/);
+  assert.deepEqual(source.match(/ipc\.(?!on\()\w+\([^)]*\)/g), [
+    'ipc.send("working:stop")',
+  ]);
   assert.equal(source.match(/ipc\.on\(/g).length, 1);
   assert.match(source, /"working:state"/);
 });

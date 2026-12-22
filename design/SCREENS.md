@@ -2,14 +2,14 @@
 
 # Every screen
 
-318 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+319 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
 - [Permissions](#permissions) (5)
 - [Practice](#practice) (5)
 - [The bar](#the-bar) (12)
-- [The refresh](#the-refresh) (27)
+- [The refresh](#the-refresh) (28)
 - [The chat](#the-chat) (30)
 - [The chat later](#the-chat-later) (14)
 - [The Windows pill](#the-windows-pill) (75)
@@ -353,7 +353,7 @@
 
 ### Claude is working
 
-`orb-parked` · Windows · What most of a Claude task looks like. The bar steps out of Claude’s pictures and this strip stands in. Clicks go through it, so the key that stops Aether stands where the button would. Claude plans as it goes: the step is counted, the end isn’t made up, and the arc turns.
+`orb-parked` · Windows · What most of a Claude task looks like. The bar steps out of Claude’s pictures and this strip stands in, with Stop where it always is and the key that does the same. A click on it never reaches the app under it and never takes the keyboard. Claude plans as it goes: the step is counted, the end isn’t made up, and the arc turns.
 
 <img src="screens/orb-parked.jpg" width="500" alt="Claude is working" />
 
@@ -371,9 +371,15 @@
 
 ### When Esc is taken
 
-`orb-keys` · Windows · Another app holds Esc, so the strip widens and names the keys that do work. With no stop key registered it names none.
+`orb-keys` · Windows · Another app holds Esc, so the strip widens and names the keys that do work. With no stop key registered it names none, and Stop is still there.
 
 <img src="screens/orb-keys.jpg" width="500" alt="When Esc is taken" />
+
+### Waiting for the window it works in
+
+`orb-back` · Windows · You are in another app when Aether wants to type or click. Nothing goes there. The bar comes back and names the app it waits for. Go back to it, or press Carry on and Aether brings it to the front. An app that Aether opened itself, or that you named, it brings back by itself once your hands are still.
+
+<img src="screens/orb-back.jpg" width="500" alt="Waiting for the window it works in" />
 
 ### The answer
 
@@ -899,7 +905,7 @@
 
 ### Working, with the pill out of the way
 
-`pill-working` · Windows · While Aether clicks or looks at the screen the pill steps aside. A glass strip stays in its place with the step and the key that stops it. Clicks go through it, and it is left out of every picture Aether takes.
+`pill-working` · Windows · While Aether clicks or looks at the screen the pill steps aside. A glass strip stays in its place with the step, the key that stops it and Stop. It steps aside when Aether clicks under it, and it is left out of every picture Aether takes.
 
 <img src="screens/pill-working.jpg" width="500" alt="Working, with the pill out of the way" />
 
@@ -911,7 +917,7 @@
 
 ### Working, paused
 
-`pill-working-paused` · Windows · The task is held. The strip says Paused and the key that stops it. Carry on is in the pill, never here.
+`pill-working-paused` · Windows · The task is held. The strip says Paused, with Stop. Carry on is in the pill, never here.
 
 <img src="screens/pill-working-paused.jpg" width="500" alt="Working, paused" />
 

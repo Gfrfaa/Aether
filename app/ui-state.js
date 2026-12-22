@@ -230,6 +230,8 @@ const messages = Object.freeze({
   "review:true": Object.freeze(["awaitingApproval"]),
   "review:false": Object.freeze(["listening", "thinking", "executing"]),
   status: Object.freeze(["thinking", "executing"]),
+  // Carry on next to Stop, while Aether waits for a window (LEASE-9).
+  goOn: null,
   listening: Object.freeze(["listening"]),
   answering: Object.freeze(["thinking"]),
   partial: Object.freeze(["listening"]),

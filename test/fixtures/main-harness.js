@@ -527,6 +527,8 @@ function loadMain(
     "carryWords",
     // D31: a click on the resting orb, and the numbers on screen.
     "orbPressed",
+    // L11: what the Windows Shell says about full-screen apps.
+    "fullScreenTold",
     "numbers",
     "presenceState",
     "ui",
@@ -553,8 +555,13 @@ function loadMain(
       " words: () => ({ request, typedRequest, spokenRequest, acted, runs })," +
       " holding: () => holding, setHolding: (value) => (holding = value)," +
       " aim: () => aim, answer: () => answer," +
+      // L18: the window the AI's input is for.
+      " view: () => inView," +
       " setOverlay: (window) => (overlay = window)," +
-      " setWorking: (strip) => (working = strip)," +
+      // A fake strip that isn't asked to step aside doesn't have to say so.
+      " setWorking: (strip) => {" +
+      ' for (const name of ["passes", "stepAside", "stepBack"])' +
+      " strip[name] ??= () => false; working = strip; }," +
       // D31: the resting orb, made the way the app makes it on Windows.
       " useOrb: () => (orb = makeOrb())," +
       " setHotkey: (value) => (hotkey = value)," +

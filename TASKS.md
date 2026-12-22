@@ -168,6 +168,8 @@ In build order. O = Opus, S = Sonnet. Owner questions Q5 to Q24 are in docs/over
 - [x] First playtest (D5, D30, D32): finishing what was asked, noise is no request, the bar, Settings and follow-ups. Fakes, except typing in Notepad and Whisper with made-up clips
 - [ ] Laptop row 120: finishing what was asked, with real Claude, Discord and Notepad
 - [ ] Laptop row 121: listening in a real room
+- [x] Live round 2 (D50 to D53; PRODUCT.md WORK-9, LEASE-9, ORB-5, BAR-9): Stop on the strip, a wait that names its app and ends, full screen checked, closing words after the steps. Fakes only
+- [ ] Laptop rows 150 to 154: the same with a real mouse, Claude, a crosshair and a game
 - [ ] Laptop row 122: the bar, Settings, notes and how long a search takes
 - [x] Better note choice and About me (D60; PRODUCT.md MEMORY-8, MEMORY-11): `app/memory.js` `retrieve()`, the store’s `about` record, the My notes page. Fakes only
 - [x] About me is checked with the chat's look at keys, `takeOut()` in `app/chat-secrets.js` (D60, D62, MEMORY-5)

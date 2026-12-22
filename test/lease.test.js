@@ -46,6 +46,7 @@ test("every input method of the plain driver throws and sends nothing", () => {
   const driver = fakeDriver();
   const lease = createLease({ driver });
   assert.deepEqual([...inputMethods].sort(), [
+    "bringForward",
     "click",
     "focus",
     "key",

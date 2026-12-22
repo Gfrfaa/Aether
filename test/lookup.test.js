@@ -173,7 +173,10 @@ test("the lookup field and its rule are offered to the doer only while the switc
   const { lookup, ...rest } = schema({ lookup: true }).properties;
   assert.equal(lookup.maxLength, lookupLimit);
   assert.deepEqual(rest, JSON.parse(JSON.stringify(replySchema.properties)));
-  assert.ok(!schema({ lookup: true }).required.includes("lookup"));
+  // Every way to act stands before the words for the person (L17).
+  const on = schema({ lookup: true });
+  assert.deepEqual(Object.keys(on.properties), on.required);
+  assert.equal(on.required.at(-1), "answer");
   for (const sees of [false, true]) {
     assert.doesNotMatch(claudePrompt("win32", { sees }), /lookup/);
     const on = claudePrompt("win32", { sees, lookup: true });

@@ -253,6 +253,7 @@ const {
   keepFront,
   settledWindow,
 } = require("./controls/front");
+const { appLabel, namesApp, programOf } = require("./front-window");
 const { Numbers, numberCommand } = require("./controls/numbers");
 const { platformAccess } = require("./controls/platform");
 const { createDevice } = require("./controls/device");
@@ -1052,9 +1053,12 @@ function refuseFor({ template, name }) {
   return Error(text);
 }
 function keepOut(kind) {
+  leaveAlone(kind);
+  aimInFront();
+}
+function leaveAlone(kind) {
   const reason = excludedNow(kind);
   if (reason) throw refuseFor(reason);
-  aimInFront();
 }
 // Steps that send input to the app in front. Volume and media keys from the
 // person's own command go to the system, so they still work in front of an
@@ -2794,17 +2798,40 @@ function position(size, pill) {
 let orb = null;
 const barOpen = () =>
   orb ? orb.open : !!bar && !bar.isDestroyed() && bar.isVisible();
-// An app that fills the screen, as Windows reports it (ORB-5): what the Shell
-// last told, what it answered when the orb came to rest, and whether the
-// keyboard just went back to such an app. `before` is what it said before the
-// bar took the keyboard, because that alone can change the answer. So `back`
-// only bridges the moment until Windows can answer again (`backTimer`).
+// An app that fills the screen (ORB-5): what the Shell last told, what a look at
+// the window in front said when the orb came to rest, and whether the keyboard
+// just went back to such an app. `before` is what it said before the bar took the
+// keyboard, because that alone can change the answer. So `back` only bridges the
+// moment until Windows can answer again (`backTimer`).
 const full = { told: false, now: false, back: false, before: false };
-let stopFullScreenWatch, backTimer;
+let stopFullScreenWatch, backTimer, fullTimer;
 function fullScreenTold(on) {
   full.told = on;
-  if (!on) full.now = full.back = false;
+  if (!on) full.back = false;
+  full.now = on && fillsScreen();
   orb?.refresh();
+  watchFull();
+}
+const screenBusy = () => {
+  try {
+    return full.told || driver.screenBusy?.() === true;
+  } catch {
+    return full.told;
+  }
+};
+// A see-through window on top, such as a crosshair, keeps the Shell from saying
+// when an app really fills the screen (L11). So only while it calls the screen
+// busy does a resting orb look which window is in front.
+function watchFull() {
+  clearInterval(fullTimer);
+  if (!orb?.resting || !screenBusy()) return;
+  fullTimer = setInterval(() => {
+    if (!orb.resting) return clearInterval(fullTimer);
+    full.now = fillsScreen();
+    orb.refresh();
+    if (!screenBusy()) clearInterval(fullTimer);
+  }, 2000);
+  fullTimer.unref?.();
 }
 const fillsScreen = () => {
   try {
@@ -2820,8 +2847,7 @@ function makeOrb() {
     activates: (on) =>
       quietly(() => driver.activates?.(bar.getNativeWindowHandle(), on)),
     protect: protectBar,
-    away: () =>
-      full.told || full.now || full.back || modeHolds().mode === "gaming",
+    away: () => full.now || full.back || modeHolds().mode === "gaming",
     live: () =>
       busy ||
       voice ||
@@ -2840,6 +2866,7 @@ function makeOrb() {
       stopActiveWatch?.();
       stopActiveWatch = null;
       full.now = fillsScreen();
+      watchFull();
       clearTimeout(backTimer);
       if (full.back)
         backTimer = setTimeout(() => {
@@ -2856,7 +2883,7 @@ function seeFront(fullScreen) {
   fullScreenAtOpen = fullScreen;
   if (orb) {
     clearTimeout(backTimer);
-    full.before = full.told || fillsScreen();
+    full.before = fillsScreen();
     full.back = false;
   }
   previous = driver.active?.();
@@ -2879,7 +2906,7 @@ function watchPrevious() {
     // Settings is no app a task could be for (D32).
     if (!settingsWindow.focused() && !chat.focused())
       previous = driver.active();
-    if (full.before) full.before = full.told || fillsScreen();
+    if (full.before) full.before = fillsScreen();
   });
 }
 // The person closed the bar.
@@ -3252,6 +3279,7 @@ function cancel() {
   // next run() clear it.
   epoch++;
   inputLease.revoke("epoch");
+  goesOn = null;
   ui("cancel");
   if (!numbers.active) clearOverlay();
 }
@@ -4180,6 +4208,7 @@ const missReport = {
   disabled: "its target is there, but it can't be used now.",
   stale: "its target had changed since Aether last found it.",
   moved: "another window came to the front that its last picture didn't show.",
+  away: "nobody could tell which window it was for, so nothing was sent.",
 };
 const missedOnce = new WeakSet();
 function batchReport(batch) {
@@ -4314,7 +4343,10 @@ function personClicks() {
   allClicks ??= all;
   if (all !== allClicks) {
     const at = screen.getCursorScreenPoint();
-    if (
+    // The strip never takes the keyboard, so nothing more tells (WORK-9).
+    if (working?.clicks && inside(working.win, at))
+      ownClicks += all - allClicks;
+    else if (
       inside(bar, at) ||
       inside(settingsWindow.window, at) ||
       inside(chat.window, at)
@@ -4333,11 +4365,13 @@ function personClicks() {
 // The window the person works in, or null: never one of Aether's own. While one
 // of those has the keyboard, it is the one from before.
 let lastFront = null,
-  lastProgram = null;
+  lastProgram = null,
+  lastFrontAt = -Infinity;
 function personFront() {
   if (process.platform !== "win32") return null;
   if (ownFocused()) return lastFront;
   const window = frontNow();
+  if (window) lastFrontAt = performance.now();
   if (window && window !== lastFront) {
     lastFront = window;
     lastProgram = frontApp()?.id.toLowerCase() ?? null;
@@ -4369,11 +4403,14 @@ const broughtBy = (hand) =>
     (!!hand.opens && hand.opens === lastProgram) ||
     (!!hand.clicked && hand.clicked === lastFront));
 // From the bar the person can go to any window, without a key or click that
-// counts. So only what was in front before that can be Aether's own doing.
+// counts. So only what was in front before that can be Aether's own doing, and
+// only when Aether's last step was already sent: a step can also run while the
+// bar has the keyboard, and then that window was there before it (L18).
 function lookAtHands() {
   guard.hands();
   if (!inView || !ownFocused()) return;
-  if (broughtBy(inView.acted)) inView.front = lastFront ?? inView.front;
+  if (broughtBy(inView.acted) && lastFrontAt > inView.acted.at)
+    inView.front = lastFront ?? inView.front;
   inView.acted = inView.seen = null;
 }
 // `own` says the person chose these steps (a quick command, a number or a
@@ -4441,6 +4478,11 @@ async function runBatch(steps, localOnly, resolveStep, options = {}) {
       input,
     });
   } catch (error) {
+    // Nothing of that step was sent: Claude looks again and plans the rest.
+    if (error === noWindow && token === epoch && lastJudged) {
+      lastJudged.surprise = { index: lastJudged.reached, code: "away" };
+      return "";
+    }
     // The first failure, takeover included, ends autonomous mode and says
     // why (AUTO-6).
     autonomy.failed(error);
@@ -4448,6 +4490,7 @@ async function runBatch(steps, localOnly, resolveStep, options = {}) {
   } finally {
     // Finished, failed, stopped or taken over: held keys are let go (LEASE-5).
     input?.release("finished");
+    working?.stepBack();
     if (batchInput === input) batchInput = null;
     if (executing === token) executing = undefined;
     if (plan && planned === plan) planned = null;
@@ -4465,10 +4508,42 @@ function waitingFor(why) {
   if (why === "pressing") return tr("Waiting until you let go of the mouse…");
   if (why === "moving") return tr("Waiting until you stop moving the mouse…");
   if (why === "own") return tr("Waiting until you go back to your app…");
+  if (why.startsWith(inApp))
+    return tr("Waiting until you’re in {app}…", {
+      app: why.slice(inApp.length),
+    });
   if (why === "fullScreen")
     return tr("Waiting until the full-screen app is closed…");
   return tr("Waiting until you let go of {key}…", { key: why });
 }
+// What Aether waits for when its input is for a window that isn't in front: the
+// name of that window's app, from its program and never from its title.
+const inApp = "in ";
+function awayFrom(
+  window,
+  file = window && !driver.desktop?.(window) && driver.appOf?.(window),
+) {
+  const app = appLabel(file);
+  return app ? inApp + app : "own";
+}
+// The programs that the request at work has opened. Aether may put their windows
+// in front by itself, and those of an app the person named (LEASE-9).
+let openedApps = { token: null, files: new Set() };
+function mayBring(window) {
+  const file = driver.appOf?.(window);
+  return (
+    !!file &&
+    ((openedApps.token === epoch && openedApps.files.has(file)) ||
+      namesApp(request, file))
+  );
+}
+// Not over an app that fills the screen, and never away from one that Aether
+// leaves alone: the rest of a password would be typed into the other window.
+const mayInterrupt = () =>
+  !fillsScreen() && modeHolds().mode !== "gaming" && !excludedNow("input");
+// How long hands are still before Aether puts such a window in front. Longer
+// than the 0.4 seconds before input: they may be reading, or between two words.
+const bringAfter = 1500;
 // "typing", the name of a modifier key that is held alone, or null. Windows
 // leaves out a key that is stuck (app/input-guard.js, watchKeys).
 function keysHeld() {
@@ -4486,19 +4561,33 @@ function handsOn(mouse) {
 const handsBusy = Object.assign(Error("Paused · You took control"), {
   code: "hands",
 });
+// Thrown when nobody knows which window Claude's next step is for, with nothing
+// of it sent.
+const noWindow = Error("Paused · The target changed. Ask again.");
+// What Carry on does while Aether waits for a window, or null.
+let goesOn = null;
 // Waits, with the reason in the pill, until the person has kept their hands off
 // for a moment. There is no time limit: Stop is in reach all the while. Nothing
-// looked at before counts afterwards, so the caller looks again.
-async function handsOff({ stopped, look, pause = delay }) {
+// looked at before counts afterwards, so the caller looks again. While it waits
+// for a window, the bar has Carry on next to Stop, which calls `goOn`.
+async function handsOff({ stopped, look, pause = delay, goOn = leaveBar }) {
   const said = doingNow;
   visibility.review(true);
   try {
     await inputLease.untilQuiet(look, {
       stopped,
-      onWait: (why) => status(waitingFor(why)),
+      onWait: (why) => {
+        goesOn = why === "own" || why.startsWith(inApp) ? goOn : null;
+        status(waitingFor(why));
+        ui("goOn", !!goesOn && waitingFor(why));
+      },
       pause,
     });
   } finally {
+    if (goesOn === goOn) {
+      goesOn = null;
+      ui("goOn", false);
+    }
     visibility.review(false);
   }
   status(said || tr("Working"));
@@ -4570,9 +4659,10 @@ function pointerGrid(area, point) {
 function overOwnWindow(point) {
   if (!point) return;
   for (const win of BrowserWindow?.getAllWindows?.() ?? []) {
-    // The working indicator is click-through (WORK-4): a click there lands
-    // on the app under it, so it is passed over like the parked bar.
-    if (win === bar || win === overlay || working?.owns(win)) continue;
+    // A click-through working indicator (WORK-4) is passed over like the
+    // parked bar: a click there lands on the app under it. The one with a Stop
+    // has stepped aside by now, or is refused.
+    if (win === bar || win === overlay || working?.passes(win)) continue;
     if (inside(win, point))
       throw Error(tr("Aether doesn’t click its own windows."));
   }
@@ -4656,7 +4746,8 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
   const token = epoch;
   // The whole batch is checked before its first step: no input goes to a
   // sensitive app in front.
-  if (steps.some((step) => sendsInput(step, localOnly))) keepOut("input");
+  const sends = steps.some((step) => sendsInput(step, localOnly));
+  if (sends) leaveAlone("input");
   const { signal } = guard;
   // The display the grid is on: the task's target for a model's steps and
   // for a numbered choice made from a control map on it, the primary display
@@ -4706,9 +4797,37 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
           acted: null,
         };
   inView = view;
+  // Another window can be on another display. The steps wait for theirs.
+  if (sends && windows && !ownFocused() && frontNow() === view.front)
+    aimInFront();
+  // The window the next input is for, or null. When this request just opened an
+  // app, it is that app's new window from the moment it is there, and the next
+  // one if that was only a sign that the app is starting. One it had before can
+  // hold the person's own work, so Claude looks at it first. For steps that
+  // nobody plans again, it counts once the person has it in front.
+  const wanted = () => {
+    const { opened } = view;
+    if (opened && !(opened.found && driver.exists?.(view.front) !== false)) {
+      const all = driver.windowsOf(opened.file);
+      const [window, another] = all.filter((one) => !opened.had.includes(one));
+      const now = ownFocused() ? null : frontNow();
+      const next =
+        window && !another
+          ? window
+          : view.lost && !(batch && enforce) && all.includes(now)
+            ? now
+            : null;
+      if (next) view.front = next;
+      if (next || opened.found) view.lost = !next;
+      opened.found = !!next;
+    }
+    return view.lost ? null : view.front;
+  };
   // Whether another window is in front now. One that Aether's own last step
   // brought there is the right one, as long as the person did nothing since.
   const away = () => {
+    wanted();
+    if (view.lost) return true;
     const now = ownFocused() ? null : personFront();
     if (!now || now === view.front) return false;
     if (view.front && !broughtBy(view.acted)) return true;
@@ -4726,7 +4845,8 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
     if (aimMoved()) throw Error("Cancelled");
     // Aether's own window isn't the app the input is for: it waits below.
     const own = windows && ownFocused();
-    if (touching && !own) keepOut("input");
+    // Its display is looked at in check(), once the right window is in front.
+    if (touching && !own) leaveAlone("input");
     // The question just closed. Its app may not have the keyboard back yet.
     if (reviewed && windows && !own) await inFront(() => look());
     const current = await cursor();
@@ -4781,22 +4901,76 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
   };
   const personDone = async () => {
     check.waits++;
-    place?.waits(view.front);
+    // In another window there is no box of theirs to compare with later.
+    if (!away()) place?.waits(view.front);
     lookAtHands();
     // The bar was opened from Settings: no window of theirs is known.
     if (ownFocused() && driver.active() === view.front) view.front = null;
+    const { front: shown } = view;
+    // Since when their hands are still, where the pointer was, and whether
+    // Aether has put its window in front since they last did something.
+    let calm = null,
+      spot = null,
+      brought = false,
+      gone = false;
+    const desktop = (window) => driver.desktop?.(window) === true;
     await handsOff({
+      // Carry on: the window the task works in, or else the one from before.
+      goOn: () => {
+        let window = bound ? null : wanted();
+        if (view.lost && !bound) {
+          // Never the window from before the app was opened, nor one of two.
+          const all = view.opened ? driver.windowsOf(view.opened.file) : [];
+          if (all.length === 1) [window] = all;
+          else if (!judges()) return void (gone = true);
+        }
+        guard.hands();
+        letGo(
+          bar,
+          window && !desktop(window) ? window : previous,
+          input.bringForward ?? input.focus,
+        );
+        stepAside();
+      },
       stopped: () => {
         // The window they would go back to was closed.
-        if (view.front && driver.exists?.(view.front) === false)
+        if (gone || (wanted() && driver.exists?.(view.front) === false))
           throw Error(targetChanged);
         return token !== epoch || !input.live();
       },
-      look: () =>
-        handsOn(mouse) ??
-        (!bound && view.front && (away() || frontNow() !== view.front)
-          ? "own"
-          : null),
+      look: () => {
+        const hands = handsOn(mouse);
+        const at = screen.getCursorScreenPoint();
+        if (
+          hands ||
+          driver.pressing?.() ||
+          (spot && (spot.x !== at.x || spot.y !== at.y))
+        ) {
+          calm = null;
+          brought = false;
+        }
+        spot = at;
+        if (hands && hands !== "own") return hands;
+        const window = bound ? null : wanted();
+        const named = !bound && view.lost ? view.opened?.file : undefined;
+        if (hands) return awayFrom(window, named);
+        // Nobody can look again, so they show which window of that app it is.
+        if (named && !judges()) return awayFrom(null, named);
+        if (!window || (!away() && frontNow() === window)) return null;
+        // Nobody works in the desktop: it ends below, or Claude looks again.
+        if (desktop(window) && frontNow()) return null;
+        calm ??= performance.now();
+        if (
+          !brought &&
+          performance.now() - calm >= bringAfter &&
+          mayBring(window) &&
+          mayInterrupt()
+        ) {
+          brought = true;
+          quietly(() => input.bringForward?.(window));
+        }
+        return awayFrom(window);
+      },
       pause: (ms) => {
         // A live connection would take the wait for a stalled action.
         if (!localOnly) live?.typingPause?.(ms);
@@ -4808,13 +4982,30 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
     await delay(85);
     const now = await inFront(() => look(), view.front);
     if (handsOn(mouse)) return;
+    if (now && !bound) {
+      const window = wanted();
+      // The last picture doesn't show a window that came during the wait.
+      if (
+        view.lost ||
+        (judges() && view.front !== shown) ||
+        (now !== view.front && (window ? desktop(window) : judges()))
+      )
+        throw judges() ? noWindow : Error(targetChanged);
+    }
     // Nobody can say whether this is the window they gave the task in.
     if (view.front ? !now : now && !driver.passing?.(now))
       throw Error(targetChanged);
   };
-  let place = null;
+  let place = null,
+    // Whether this step counts as sent.
+    begun = false;
+  // Whether Claude can be asked again instead: its own plan, with nothing of
+  // this step sent and no yes given for it.
+  const judges = () => !!batch && enforce && !bound && !begun;
   for (const [index, step] of steps.entries()) {
     let s = step;
+    begun = false;
+    working?.stepBack();
     const { waits: earlier } = check;
     if (batch) batch.reached = index;
     aimAt(step);
@@ -4823,13 +5014,15 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
         ? (options.place ?? ownPlace(step))
         : null;
     // Nobody can go back from a window that came to the front without the person
-    // or the AI's last step. Nothing goes there: the AI looks again.
+    // or the AI's last step. Nothing goes there: the AI looks again. While the
+    // window of an app that was just opened isn't known, check() waits for it.
     if (
       fromModel &&
       touching &&
       windows &&
       untouched(view.acted ?? view.seen) &&
-      away()
+      away() &&
+      !view.lost
     ) {
       if (batch) batch.surprise = { index, code: "moved" };
       result = [result, guard.lookFirst()].filter(Boolean).join(" ");
@@ -4919,7 +5112,6 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
     if (enforce && !task && mutates(s)) throw Error(notRun);
     if (batch) batch.tracked[index] = tracked;
     let stepId = null,
-      begun = false,
       startedAt,
       captured;
     // A resumed task asks the person before each step that changes
@@ -4988,6 +5180,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
     }
     // From here on the step counts as sent, even if nobody learns what it did.
     const begin = () => {
+      if (touching) view.opened = null;
       if (begun || stepId == null) return;
       begun = true;
       startedAt = Date.now();
@@ -5118,6 +5311,7 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       hand = {
         ...guard.hands(),
         own,
+        at: performance.now(),
         window: frontNow(),
         opens: opensFor(a, fromModel),
         there: a === "open" && alreadyThere(s.text),
@@ -5169,11 +5363,21 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
     };
     const verify = async () => {
       view.acted = hand;
+      const before = view.front;
       await judgeStep();
-      if (!windows || ownFocused()) return;
-      // What Aether opened is in front, whatever the person did meanwhile.
-      if (a === "open" && alreadyThere(s.text)) view.front = personFront();
-      away();
+      if (!windows) return;
+      if (!ownFocused()) {
+        // What Aether opened is in front, whatever the person did meanwhile.
+        if (a === "open" && alreadyThere(s.text)) view.front = personFront();
+        away();
+      }
+      // Another app is open now, and nobody can say in which window.
+      if (
+        a === "open" &&
+        wanted() === before &&
+        (ownFocused() || frontNow() !== before)
+      )
+        view.lost = true;
     };
     const judgeStep = async () => {
       if (!localOnly) {
@@ -5278,6 +5482,13 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       begin();
       // Opening brings a window to the front without the driver.
       input.assert();
+      const file = windows && driver.windowsOf ? programOf(s.text) : null;
+      if (file) {
+        if (openedApps.token !== token)
+          openedApps = { token, files: new Set() };
+        openedApps.files.add(file);
+      }
+      view.opened = file ? { file, had: driver.windowsOf(file) } : null;
       await openProgram(s.text);
       if (!localOnly) await delay(220);
       await verify();
@@ -5317,7 +5528,8 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
       for (;;) {
         await lookAgain();
         // They may have opened the bar over the target meanwhile.
-        if (pointerInput && visibility.park(at)) await delay(35);
+        const parked = pointerInput && visibility.park(at);
+        if (working?.stepAside(at) || parked) await delay(35);
         if (a.includes("click") && !localOnly) await guard.recheck(before, s);
         // The located control, checked again before the step counts as sent;
         // borrow() checks takeover once more just before the click.
@@ -5857,6 +6069,14 @@ ipcMain.on("stop", (event, reason) => {
   if (fromBar(event) && reason === "microphone")
     return stop("Voice stopped. Check your microphone and try again.");
   personStop();
+});
+// The Stop on the strip that stands in for the bar (WORK-9).
+ipcMain.on("working:stop", (event) => {
+  if (!working?.pressed(event)) return;
+  const watched = unsentWatch();
+  personStop();
+  // A watch has already said that nothing was sent.
+  if (!watched) end("note", tr("Stopped."));
 });
 ipcMain.on("quit", (event) => {
   if (fromBar(event)) app.quit();
@@ -6582,6 +6802,7 @@ ipcMain.on("next", (event, act) => {
   if (act === "update:page") return updates.page();
   if (act === "update:restart") return updates.restart();
   if (act.startsWith("setup:")) return setup.open(act.slice(6));
+  if (act === "goOn") return void quietly(() => goesOn?.());
   if (act === "listen") return ui("listen");
   if (act === "stop") return personStop();
   if (act === "dismiss") return endPause();
@@ -8401,6 +8622,7 @@ else
           return keys ? spell(keys) : null;
         },
         leftOut,
+        clicks: process.platform === "win32",
       });
       working.bar(bar.isVisible());
       bar.on("show", () => working.bar(true));

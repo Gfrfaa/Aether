@@ -1,7 +1,7 @@
 /*
- * The working indicator (app/working.js, PRODUCT.md WORK-1 to WORK-8).
+ * The working indicator (app/working.js, PRODUCT.md WORK-1 to WORK-9).
  * design/prototype.html draws it as `.pill.wk`; see orb-parked.
- * The window ignores the mouse: nothing here is a control.
+ * Its one control is Stop, on Windows.
  */
 html,
 body {
@@ -23,6 +23,9 @@ body {
   height: 100%;
   padding-right: var(--space-3);
 }
+#working.stops {
+  padding-right: 6px;
+}
 #title {
   flex: 1;
   font-size: var(--size-label);
@@ -41,8 +44,8 @@ body {
 #step:empty {
   display: none;
 }
-/* Nobody can click the strip, so the key that stops it stands where Stop does. */
-#stop {
+/* The key that stops it: next to Stop, or in its place where it has none. */
+#keys {
   align-items: center;
   display: flex;
   flex: none;
@@ -50,11 +53,14 @@ body {
   gap: 6px;
   padding-left: var(--space-1);
 }
-#stop kbd {
+#keys kbd {
   background: var(--color-fill);
   border-radius: var(--radius-small);
   box-shadow: inset 0 0 0 1px var(--color-outline);
   font: inherit;
   font-weight: 600;
   padding: 2px 7px 3px;
+}
+#stops:empty {
+  display: none;
 }

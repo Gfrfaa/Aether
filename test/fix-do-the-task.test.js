@@ -490,6 +490,9 @@ test("an app that opens slowly: Claude looks again, and the words are true for o
   const judge = main.guard.after.bind(main.guard);
   main.guard.after = async (...args) => {
     const said = await judge(...args);
+    // The second plan is made from this picture, however busy the computer is:
+    // after 180 ms Aether would take a new one, which shows the app.
+    if (front === "old" && main.guard.cached) main.guard.cached.at = Infinity;
     front = "notepad";
     return said;
   };
