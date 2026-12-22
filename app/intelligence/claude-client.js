@@ -212,9 +212,8 @@ class ClaudeClient {
         if (heard.handled || signal.aborted) return;
         text = heard.text;
       }
-      // Only once the owner's probe has shown that an image reaches Claude
-      // is a screenshot taken at all. Until then nothing is captured.
-      const sees = this.claude.imageVerified === true;
+      let sees = await this.maySee(signal);
+      if (signal.aborted) return;
       const history = [];
       // The person's language and saved instructions, the same text the
       // other providers put in their system prompt.
@@ -305,6 +304,9 @@ class ClaudeClient {
       let batchEnded = null;
       for (let i = 0; i < maxRounds; i++) {
         this.arm();
+        // Turned off since: words only for the rest of this request.
+        if (sees) sees = await this.maySee(signal);
+        if (signal.aborted) return;
         let screenshot, hints;
         let reply;
         const prepaid = carried !== null;
@@ -323,11 +325,16 @@ class ClaudeClient {
             hints = (this.observe && (await this.observe(frame))) || "";
             if (signal.aborted) return;
             screenshot = frame;
+            // Turned off while it was taken: it stays here, uncounted, and
+            // so do the names read from it.
+            sees = await this.maySee(signal);
+            if (signal.aborted) return;
+            if (!sees) screenshot = hints = undefined;
+            this.status("Thinking…");
           } else {
             // Nothing is captured, so the bar stays in view with Stop.
             this.status(i ? "Thinking…" : this.tr(blindNote));
           }
-          if (sees) this.status("Thinking…");
           // Counted on the task as it goes (LV2), whatever Claude answers.
           if (screenshot) this.screenshotSent?.();
           let streamed = "";
@@ -587,13 +594,22 @@ class ClaudeClient {
       generation: this.turn,
     };
   }
+  // Only once the owner's probe has shown that an image reaches Claude is a
+  // screenshot taken at all. Until then nothing is captured. The sign-in
+  // check answers it, and request() reuses that check's answer.
+  async maySee(signal) {
+    await this.claude.requireReady?.({ signal });
+    return this.claude.imageVerified === true;
+  }
   // The checker's opinion in words, or "" when it couldn't give one. A
   // fresh screenshot only; it never acts, approves or verifies (Q11 b).
   async checkerNote(roles, objective, history, signal) {
     try {
+      if (!(await this.maySee(signal)) || signal.aborted) return "";
       this.status(this.tr("Checking…"));
       const frame = await this.frame();
-      if (signal.aborted || !image(frame)) return "";
+      if (!image(frame) || !(await this.maySee(signal)) || signal.aborted)
+        return "";
       this.screenshotSent?.();
       const { verdict, why } = await roles.check(
         { objective, history: history.slice(), screenshot: frame },

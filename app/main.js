@@ -136,6 +136,7 @@ const { EmergencyStop, warning: stopNotice } = require("./emergency");
 const { migrateUserData } = require("./migrate");
 const { ClaudeCode } = require("./intelligence/claude-code");
 const { ClaudeClient } = require("./intelligence/claude-client");
+const { provenFor } = require("./intelligence/image-proof");
 const {
   fromWindow,
   isAudio,
@@ -2182,8 +2183,11 @@ ipcMain.handle("skills", async (event, act, id) => {
 });
 // Level 3: Claude through the Claude Code installation on this computer.
 // Checking runs `claude --version` and `claude auth status` only. Local
-// commands and workflows never wait for it.
-const claude = new ClaudeCode();
+// commands and workflows never wait for it. Whether it may be sent a picture
+// of the screen is read from the owner's own check (D24) and from nowhere else.
+const claude = new ClaudeCode({
+  imageProof: (version) => provenFor(app.getPath("userData"), version),
+});
 // The `claude -p` round in flight and a sign-in that is still waiting.
 resources.own("claude", () => claude.close());
 // The warm spare (D18): ended on quit with the rest, and by itself after
@@ -2199,13 +2203,15 @@ function wakeClaude() {
   if (!minutes || provider() !== "claude" || config.claudeDisconnected) return;
   if (!resourceState().warmHelpers) return claude.dropSpare();
   // A spare serves only its own model, and nothing is asked yet: start the
-  // one a short request will ask for, the usual first request.
-  const tier = chooseTier({
-    objective: "Open an app",
-    sees: claude.imageVerified === true,
-    choice: config.brainTier,
-  });
-  claude.warm({ tier }).catch(() => {});
+  // one a short request will ask for, the usual first request. warm() asks
+  // again after its sign-in check, which may turn pictures on or off.
+  const tierNow = () =>
+    chooseTier({
+      objective: "Open an app",
+      sees: claude.imageVerified === true,
+      choice: config.brainTier,
+    });
+  claude.warm({ tier: tierNow(), tierNow }).catch(() => {});
 }
 // Per kind of task, how often look-ahead drafts came true (D19): counts
 // only, for this session.

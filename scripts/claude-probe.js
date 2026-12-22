@@ -7,7 +7,14 @@
 //   node scripts/claude-probe.js --yes-use-my-subscription --text
 //   node scripts/claude-probe.js --yes-use-my-subscription --text --tier fast
 //   node scripts/claude-probe.js --yes-use-my-subscription --text --warm
+//   node scripts/claude-probe.js --yes-use-my-subscription --turn-on-pictures
 //
+// --turn-on-pictures is a consent of its own (DECISIONS D24): when Claude
+// names all four colours right, it leaves a small record in Aether's data
+// folder (app/intelligence/image-proof.js), and from then on Aether sends
+// Claude a picture of the screen with each request. A wrong answer removes
+// the record. An error, a limit or --text leaves it as it was, and without
+// the flag nothing is ever written or removed.
 // --tier fast|standard|strongest asks with that tier's documented alias
 // (app/model-choice.js) and prints which model family answered, read from
 // the result's modelUsage names (haiku, sonnet, opus, fable or other; never
@@ -36,6 +43,8 @@
 // image was seen, and the three timings. It never prints account values
 // (address, organisation, ids, tokens), tool names other than the allowed
 // StructuredOutput, the full path of claude, or the reply itself.
+const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const zlib = require("node:zlib");
 const {
@@ -45,11 +54,21 @@ const {
   allowedTools,
   run,
 } = require("../app/intelligence/claude-code");
+const {
+  proofFile,
+  minorOf,
+  recordProof,
+  forgetProof,
+} = require("../app/intelligence/image-proof");
+const { states } = require("../app/intelligence/provider");
 const { Perf } = require("../app/perf");
 const { tiers, modelFor } = require("../app/model-choice");
 const { spawn: spawnProcess } = require("node:child_process");
 
 const consent = "--yes-use-my-subscription";
+const turnOnPictures = "--turn-on-pictures";
+// Never the full path: it holds the person's name.
+const shownFile = "%APPDATA%\\Aether\\" + proofFile;
 // Six colours far apart, so a model that sees the image can't confuse them.
 const colours = Object.freeze({
   red: Object.freeze([220, 30, 30]),
@@ -224,13 +243,41 @@ const category = (field, value) =>
       ? value
       : "not recognised (value not shown)";
 
-function plan(mode) {
+// Aether's data folder, where the app looks for the record. Windows only,
+// and only once Aether has made it.
+function dataFolder({
+  platform = process.platform,
+  env = process.env,
+  home = os.homedir(),
+} = {}) {
+  if (platform !== "win32") return null;
+  const dir = path.join(
+    env.APPDATA || path.join(home, "AppData", "Roaming"),
+    require("../package.json").productName,
+  );
+  return fs.statSync(dir, { throwIfNoEntry: false })?.isDirectory()
+    ? dir
+    : null;
+}
+
+function plan(mode, turnOn) {
   return [
     "Aether Claude probe",
     "",
     "This sends ONE short request to Claude through Claude Code, on the",
     "subscription Claude Code is signed in with. It uses a little of your",
-    "usage. Claude gets no tools. Nothing on this computer is changed.",
+    ...(turnOn
+      ? [
+          "usage. Claude gets no tools.",
+          "If Claude names the colours right, Aether will from then on send a",
+          "picture of your screen to Claude (Anthropic) with each request to",
+          "Claude. Deleting " + shownFile + " turns it off.",
+          "That takes up to a minute to work. The picture is of the whole screen,",
+          "so a window of an app Aether leaves alone is in it when it can be seen",
+          "behind the app in front. Claude can then also propose clicks and typing,",
+          "with the same checks and questions as any AI.",
+        ]
+      : ["usage. Claude gets no tools. Nothing on this computer is changed."]),
     mode === "image"
       ? "It sends a small picture of four coloured squares over stdin and asks for their colours."
       : "Text only (--text): no image is sent. The request is: " +
@@ -260,6 +307,10 @@ function answeredBy(result) {
   return families.join(", ") || "not reported";
 }
 
+// save: how the record is kept, { record(version), forget() }. Without it,
+// as in the tests, there is nothing this could write or remove.
+// tell: is handed the plan before anything is sent. Without it the plan is
+// the first of the returned lines.
 async function probe({
   argv = process.argv.slice(2),
   env = process.env,
@@ -268,14 +319,25 @@ async function probe({
   exec = run,
   random = Math.random,
   pause = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
+  save,
+  tell,
 } = {}) {
   const mode = argv.includes("--text") ? "text" : "image";
   const warm = argv.includes("--warm");
   const at = argv.indexOf("--tier");
   const tier = at >= 0 ? argv[at + 1] : undefined;
-  const lines = plan(mode);
+  const asked = argv.includes(turnOnPictures);
+  const turnOn = asked && mode === "image";
+  const lines = plan(mode, turnOn);
+  if (tell) tell(lines.splice(0));
+  const pictures = (text) => "Pictures:        " + text;
+  const asBefore = "left as they were. ";
+  const untouched = asked ? [pictures(asBefore + "Nothing was sent.")] : [];
   if (tier !== undefined && !tiers.includes(tier)) {
-    lines.push("Not run. --tier must be one of: " + tiers.join(", ") + ".");
+    lines.push(
+      "Not run. --tier must be one of: " + tiers.join(", ") + ".",
+      ...untouched,
+    );
     return { code: 2, lines };
   }
   if (!argv.includes(consent)) {
@@ -283,13 +345,23 @@ async function probe({
       "Not run. To run it, add " + consent + ":",
       "  node scripts/claude-probe.js " +
         consent +
+        (asked ? " " + turnOnPictures : "") +
         (mode === "text" ? " --text" : ""),
+      ...untouched,
+    );
+    return { code: 2, lines };
+  }
+  if (turnOn && !save) {
+    lines.push(
+      "Not run. Aether’s data folder isn’t on this computer. Open Aether once,",
+      "then run this again. Pictures can be turned on on Windows only.",
+      ...untouched,
     );
     return { code: 2, lines };
   }
   const found = find({ env });
   if (!found.file) {
-    lines.push("Claude Code:     not found. Nothing was sent.");
+    lines.push("Claude Code:     not found. Nothing was sent.", ...untouched);
     return { code: 1, lines };
   }
   const flags = claudeArgs({ mode }).filter((arg) => arg.startsWith("-"));
@@ -371,6 +443,45 @@ async function probe({
         ? outside + " not on the allow-list, names not shown"
         : "all on the allow-list") +
       ")";
+  const seen = mode === "image" && !!reply && namesColours(reply.answer, sent);
+  // Whether this run changes what Aether sends, and what to say about it.
+  const settle = () => {
+    if (!asked)
+      return mode === "image"
+        ? "not changed. To turn them on, add " + turnOnPictures + "."
+        : "not changed.";
+    if (!turnOn) return asBefore + "--text sends no picture.";
+    if (failure || !reply) return asBefore + "The check didn’t finish.";
+    try {
+      if (!seen) {
+        save.forget();
+        return "off. Claude didn’t name the colours right.";
+      }
+      const version = claude.checked?.status?.version;
+      if (signIn !== states.ready || !minorOf(version))
+        return asBefore + "The sign-in or version isn’t known.";
+      if (rejected.size || !tools || outside)
+        return asBefore + "Claude Code didn’t start the way Aether needs.";
+      save.record(version);
+      return (
+        "on. Aether now sends Claude a picture of your screen with each " +
+        "request to Claude. Delete " +
+        shownFile +
+        " to turn it off."
+      );
+    } catch (error) {
+      // The code only: a file error's message holds the full path.
+      return (
+        "not changed. " +
+        shownFile +
+        " couldn’t be " +
+        (seen ? "written" : "removed. Delete it yourself") +
+        " (" +
+        (error.code || error.name) +
+        ")."
+      );
+    }
+  };
   const maxTurns = failure?.detail?.reason === "maxTurns";
   const used = perf.stats("claude.warm.used");
   if (warm && spare === "ready")
@@ -417,9 +528,10 @@ async function probe({
       : [
           "Image colours:   " + sent.join(", "),
           "Image seen:      " +
-            (reply && namesColours(reply.answer, sent) ? "yes" : "no") +
+            (seen ? "yes" : "no") +
             (reply ? "" : " (no reply; see Outcome, or try again with --text)"),
         ]),
+    pictures(settle()),
     "Outcome:         " +
       (failure
         ? "error " +
@@ -436,8 +548,15 @@ async function probe({
   return { code: failure ? 1 : 0, lines };
 }
 
-if (require.main === module)
-  probe().then(
+if (require.main === module) {
+  const dir = process.argv.includes(turnOnPictures) ? dataFolder() : null;
+  probe({
+    tell: (lines) => console.log(lines.join("\n")),
+    save: dir && {
+      record: (version) => recordProof(dir, version),
+      forget: () => forgetProof(dir),
+    },
+  }).then(
     ({ code, lines }) => {
       console.log(lines.join("\n"));
       process.exitCode = code;
@@ -447,11 +566,14 @@ if (require.main === module)
       process.exitCode = 1;
     },
   );
+}
 
 module.exports = {
   probe,
   answeredBy,
   consent,
+  turnOnPictures,
+  dataFolder,
   gridPng,
   pickColours,
   namesColours,

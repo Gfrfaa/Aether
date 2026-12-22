@@ -179,7 +179,23 @@ function loadMain(
     hide() {},
     show() {},
     showInactive() {},
-    webContents: { mainFrame, send: (...args) => sent.push(args) },
+    webContents: {
+      mainFrame,
+      send: (...args) => {
+        sent.push(args);
+        const [channel, name, data] = args;
+        // With pictures on, the bar answers a capture as app/bar.js does.
+        if (imageVerified && channel === "ui" && name === "media")
+          setImmediate(() =>
+            ipcMain.emit(
+              "result",
+              { sender: testBar.webContents, senderFrame: mainFrame },
+              data.id,
+              "data:image/jpeg;base64,AAAA",
+            ),
+          );
+      },
+    },
   };
   const hooks = {
     lookAhead: lookAhead === true,
@@ -1039,6 +1055,89 @@ eachPlatform(
     assert.equal(task.status, "COMPLETED");
   },
 );
+
+// D24: with pictures on there is always a picture to check a step against, so
+// a harmless step the check calls failed goes back to Claude (D5) instead of
+// being passed over. The one that already ran is never sent again.
+const withPictures = platforms.filter((platform) => platform !== "linux");
+for (const platform of withPictures) {
+  test(`Claude with pictures: a failed harmless step is replanned, or put to the person when nothing changed (${platform})`, async (t) => {
+    for (const [name, imageVerified, changing, opened, replanned, end] of [
+      ["words only", false, false, 2, false, "reply"],
+      ["the picture changed", true, true, 2, true, "done"],
+      ["the picture stayed the same", true, false, 1, false, "notice"],
+    ]) {
+      const main = loadMain(t, {
+        platform,
+        driver: desk(),
+        imageVerified,
+        request: (_input, _options, n) => ({
+          answer: n > 2 ? "Finished." : "",
+          steps: n > 2 ? [] : [open(["downloads", "documents"][n - 1])],
+          sawScreen: imageVerified,
+        }),
+      });
+      let reads = 0;
+      main.guard.read = async () =>
+        "data:image/jpeg;base64," + (changing ? 1000 + reads++ : "AAAA");
+      const verdicts = ["failed", "verified"];
+      // No fact was read, so only the picture could tell.
+      main.setVerify(async () => ({ verdict: verdicts.shift() }));
+      main.command("Show me what I downloaded");
+      await untilEnded(main);
+      assert.deepEqual(
+        main.opened,
+        ["downloads", "documents"].slice(0, opened),
+        name,
+      );
+      assert.equal(lastEnd(main).kind, end, name);
+      assert.equal(
+        main.created.at(-1).states.includes("RECOVERING"),
+        replanned,
+        name,
+      );
+      const [first, second] = main.claude.requests;
+      assert.equal(first.input.screenshot !== undefined, imageVerified, name);
+      assert.equal(
+        /different approach/.test(second?.input.history[0].observed),
+        replanned,
+        name,
+      );
+    }
+  });
+
+  test(`Claude with pictures: a click or typing is never retried by itself (${platform})`, async (t) => {
+    const typing = { action: "type", text: "h", effect: "none" };
+    const click = { action: "click", x: 500, y: 500, effect: "none" };
+    for (const step of [typing, click])
+      for (const verdict of ["unverified", "failed"]) {
+        const driver = planDesk();
+        const main = loadMain(t, {
+          platform,
+          driver,
+          imageVerified: true,
+          // Claude keeps proposing the same input.
+          request: () => ({ answer: "", steps: [step], sawScreen: true }),
+        });
+        quietGuard(main);
+        main.guard.read = async () => "data:image/jpeg;base64,AAAA";
+        main.setVerify(async () => ({ verdict }));
+        main.command("Fill in the greeting");
+        await untilEnded(main);
+        const name = step.action + " " + verdict;
+        const { typed, clicks = [] } = driver.log;
+        assert.equal(typed.length + clicks.length, 1, name);
+        // An input nobody could confirm is put to the person at once. One
+        // that failed goes back to Claude, whose repeat is refused.
+        assert.equal(
+          main.claude.requests.length,
+          verdict === "failed" ? 2 : 1,
+          name,
+        );
+        assert.equal(lastEnd(main).kind, "notice", name);
+      }
+  });
+}
 
 eachPlatform(
   "Claude: the same step proposed as a different approach is refused",

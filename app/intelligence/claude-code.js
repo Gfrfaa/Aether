@@ -1642,6 +1642,9 @@ class ClaudeCode {
   // imageVerified: set only once the owner's probe has shown that Claude
   // Code accepts an image block over stdin. Until then every round is
   // text-only and its result says sawScreen: false.
+  // imageProof(version): answers whether that check was made for this
+  // version of Claude Code (image-proof.js). When it is given, every sign-in
+  // check asks it again, so the switch never outlives the version or record.
   constructor({
     find = findClaude,
     exec = run,
@@ -1649,6 +1652,7 @@ class ClaudeCode {
     spawn = spawnProcess,
     perf = sharedPerf,
     imageVerified = false,
+    imageProof,
     maxTurns = defaultMaxTurns,
     timeoutMs = 120000,
     loginTimeoutMs = 10 * 60 * 1000,
@@ -1666,6 +1670,7 @@ class ClaudeCode {
       spawn,
       perf,
       imageVerified: imageVerified === true,
+      imageProof,
       maxTurns,
       timeoutMs,
       loginTimeoutMs,
@@ -1707,6 +1712,10 @@ class ClaudeCode {
   async status({ signal } = {}) {
     const status = await this.check({ signal });
     this.checked = { at: this.now(), status };
+    if (this.imageProof)
+      this.imageVerified =
+        status.state === states.ready &&
+        this.imageProof(status.version) === true;
     return status;
   }
   async check({ signal } = {}) {
@@ -1838,10 +1847,18 @@ class ClaudeCode {
     // Validated before anything starts: an empty or oversized request is
     // Aether's own mistake and never reaches Claude Code.
     let mode = role === "planner" ? "text" : this.mode(input);
-    let message = stdinMessage(input, mode, role);
+    // Names of controls go only with the picture they were read from.
+    const written = (options) =>
+      stdinMessage(
+        mode === "image" ? input : { ...input, hints: undefined },
+        mode,
+        role,
+        options,
+      );
+    let message = written();
     if (mode === "image" && Buffer.byteLength(message) > limits.stdin) {
       mode = "text";
-      message = stdinMessage(input, mode, role);
+      message = written();
     }
     if (Buffer.byteLength(message) > limits.stdin)
       throw new ProviderError(
@@ -1857,6 +1874,11 @@ class ClaudeCode {
         errors.disconnected,
         "Aether isn’t using Claude. Connect it again in Settings.",
       );
+    // That check may have turned pictures off since the message was built.
+    if (mode === "image" && !this.imageVerified) {
+      mode = "text";
+      message = written();
+    }
     const found = this.find({ env: this.env });
     if (!found.file)
       throw new ProviderError(errors.notInstalled, messages.notInstalled, {
@@ -1869,7 +1891,7 @@ class ClaudeCode {
     // arguments; it is taken out first, so no other request can have it.
     const spare = reads ? null : this.takeSpare(this.spareKey({ mode, model }));
     if (spare) {
-      message = stdinMessage(input, mode, role, { stream: true });
+      message = written({ stream: true });
       if (Buffer.byteLength(message) > limits.stdin) {
         spare.close();
         throw new ProviderError(
@@ -1991,15 +2013,23 @@ class ClaudeCode {
   // never in Gaming mode or lowResource; the client calls it as a batch of
   // the person's own task begins. It sends nothing. The sign-in guard runs
   // first, as it does before a request, and again before the message if
-  // its answer is over 60 seconds old. Resolves true when a spare is ready.
-  async warm({ tier, signal } = {}) {
+  // its answer is over 60 seconds old. That guard can switch pictures on or
+  // off, so the kind of round is worked out again after it, and the tier too
+  // when the caller gives tierNow(). Resolves true when a spare is ready.
+  async warm({ tier, tierNow, signal } = {}) {
     if (this.disconnected || this.warmOff || !(this.warmMs > 0)) return false;
-    const mode = this.imageVerified ? "image" : "text";
-    const key = this.spareKey({ mode, model: modelFor(tier) });
-    if (this.spare?.round.usable && this.spare.key === key) {
+    const keyNow = () =>
+      this.spareKey({
+        mode: this.imageVerified ? "image" : "text",
+        model: modelFor(tierNow ? tierNow() : tier),
+      });
+    let key = keyNow();
+    const ready = () => {
+      if (!this.spare?.round.usable || this.spare.key !== key) return false;
       this.armSpare();
       return true;
-    }
+    };
+    if (ready()) return true;
     if (this.warming) return this.warming;
     const ticket = this.generation;
     const stale = () =>
@@ -2014,6 +2044,8 @@ class ClaudeCode {
         return false;
       }
       if (stale()) return false;
+      key = keyNow();
+      if (ready()) return true;
       const found = this.find({ env: this.env });
       if (!found.file) return false;
       this.dropSpare();

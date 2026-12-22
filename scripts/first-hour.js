@@ -10,7 +10,8 @@
 // your y, n, s (skip this check), r (run it again) or q where a person has to look, and writes one results file
 // (results/first-hour-<time>.json and a readable .txt beside it, plus a
 // picture of the pill). A check that didn't run is "skipped", never "pass".
-// The app runs with a fresh test profile; your own settings are left alone.
+// The app runs with a fresh test profile; your own settings are left alone,
+// unless you say yes to turning on pictures for Claude in the Claude check.
 // The kit types only the fixed commands in ALLOWED_COMMANDS into the pill and
 // sends nothing anywhere itself. No window title, typed text or path outside
 // the app's folder goes in the results file.
@@ -49,6 +50,10 @@ const option = (name) => {
   return i >= 0 ? argv[i + 1] : undefined;
 };
 const consentFlag = "--yes-use-my-subscription";
+// A consent of its own (DECISIONS D24): only a yes to this question adds it.
+const picturesFlag = "--turn-on-pictures";
+const picturesQuestion =
+  "Also turn on pictures if Claude names the colours right? Aether will then send a picture of your screen to Claude (Anthropic) with each request to Claude, until you delete %APPDATA%\\Aether\\claude-image.json, which takes up to a minute to work. The picture is of the whole screen, so a window of an app Aether leaves alone is in it when it can be seen behind the app in front. Claude can then also propose clicks and typing, with the same checks and questions as any AI. This changes your own Aether, not the test profile. Answer n to leave it as it is.";
 const idleMinutes = Math.max(
   1,
   Math.min(30, Number(option("--idle-minutes")) || 5),
@@ -420,8 +425,13 @@ const run = {
       "Send ONE real Claude request now? It uses a little of your subscription.";
     if ((await ask(question)) !== "yes")
       return { skipped: "You chose not to send the request." };
+    const pictures = await ask(picturesQuestion);
     const { code, stdout } = await node(
-      ["scripts/claude-probe.js", consentFlag],
+      [
+        "scripts/claude-probe.js",
+        consentFlag,
+        ...(pictures === "yes" ? [picturesFlag] : []),
+      ],
       240_000,
     );
     const found = pickLines(
@@ -433,6 +443,7 @@ const run = {
         "is_error",
         "structured_output",
         "Image seen",
+        "Pictures",
         "Outcome",
         "claude.start",
         "claude.firstToken",

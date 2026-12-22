@@ -9,6 +9,8 @@ const { execFile } = require("node:child_process");
 const {
   probe,
   consent,
+  turnOnPictures,
+  dataFolder,
   gridPng,
   namesColours,
   pickColours,
@@ -17,6 +19,7 @@ const {
   resultFields,
 } = require("../scripts/claude-probe");
 const { claudeArgs } = require("../app/intelligence/claude-code");
+const { proofFile } = require("../app/intelligence/image-proof");
 
 const script = path.join(__dirname, "..", "scripts", "claude-probe.js");
 // Values a real run could hold. None of them may ever be printed.
@@ -542,4 +545,186 @@ test("--warm starts the spare first and says whether it was used", async () => {
   assert.match(lines.join("\n"), /Warm spare: {6}ready, not used/);
   assert.equal(fake.calls.length, 2);
   assert.ok(fake.calls[0].args.includes("--input-format"));
+});
+
+// D24: --turn-on-pictures lets a right answer turn pictures on in the app.
+// `did` lists, in order, what was told, asked and saved.
+async function pictureRun({
+  argv = [consent, turnOnPictures],
+  answer = "red, green, blue, yellow",
+  version = "2.1.353",
+  signedIn = true,
+  tools = [],
+  stderr = "",
+  result = {
+    type: "result",
+    subtype: "success",
+    is_error: false,
+    structured_output: { answer, steps: [] },
+  },
+  save,
+} = {}) {
+  const did = [];
+  const fake = fakeSpawn(
+    [
+      { type: "system", subtype: "init", apiKeySource: "none", tools },
+      ...(result ? [result] : []),
+    ],
+    { stderr },
+  );
+  const told = [];
+  const out = await probe({
+    argv,
+    find: found,
+    exec: async (file, args) => {
+      if (args[0] === "--version")
+        return { code: 0, stdout: version + " (Claude Code)\n" };
+      did.push("sign-in");
+      return signedIn
+        ? { code: 0, stdout: '{"authMethod":"claude.ai"}' }
+        : { code: 1, stdout: '{"loggedIn":false}' };
+    },
+    spawn: (...args) => {
+      did.push("sent");
+      return fake.spawn(...args);
+    },
+    random: () => 0,
+    tell: (lines) => {
+      did.push("told");
+      told.push(...lines);
+    },
+    save:
+      save === undefined
+        ? {
+            record: (seen) => did.push("record " + seen),
+            forget: () => did.push("forget"),
+          }
+        : save,
+  });
+  const pictures = out.lines.find((line) => line.startsWith("Pictures:"));
+  return { ...out, did, told: told.join("\n"), pictures };
+}
+
+test("both flags and a right answer turn pictures on, told before anything is sent", async () => {
+  const run = await pictureRun();
+  assert.equal(run.code, 0);
+  assert.deepEqual(run.did, ["told", "sign-in", "sent", "record 2.1.353"]);
+  assert.match(
+    run.told.replace(/\n/g, " "),
+    /If Claude names the colours right, Aether will from then on send a picture of your screen to Claude \(Anthropic\) with each request to Claude\. Deleting %APPDATA%\\Aether\\claude-image\.json turns it off\./,
+  );
+  // What a yes also means, before the person can say it.
+  assert.match(run.told, /whole screen/);
+  assert.match(run.told, /an app\s+Aether leaves alone/);
+  assert.match(run.told, /propose\s+clicks and typing/);
+  assert.match(run.told, /up\s+to a minute/);
+  assert.doesNotMatch(run.told, /Nothing on this computer is changed/);
+  assert.match(run.pictures, /: +on\. .*%APPDATA%\\Aether\\claude-image\.json/);
+  // The plan was told, so it isn't in the returned lines again.
+  assert.doesNotMatch(run.lines.join("\n"), /ONE short request/);
+});
+
+test("the command to copy keeps the pictures flag it was asked with", async () => {
+  const command = async (argv) =>
+    (await pictureRun({ argv })).lines.find((line) =>
+      line.includes("node scripts/claude-probe.js"),
+    );
+  assert.equal(
+    await command([turnOnPictures]),
+    `  node scripts/claude-probe.js ${consent} ${turnOnPictures}`,
+  );
+  assert.equal(await command([]), `  node scripts/claude-probe.js ${consent}`);
+});
+
+test("both flags and a wrong answer turn pictures off again", async () => {
+  for (const answer of ["red, green, yellow, blue", "I can't see an image."]) {
+    const run = await pictureRun({ answer });
+    assert.deepEqual(run.did, ["told", "sign-in", "sent", "forget"]);
+    assert.match(run.pictures, /: +off\. /);
+  }
+});
+
+test("anything short of a finished check leaves pictures as they were and says so", async () => {
+  const errored = (subtype) => ({ type: "result", subtype, is_error: true });
+  const cases = {
+    "turn limit": { result: errored("error_max_turns") },
+    error: { result: errored("error_during_execution") },
+    "no result": { result: null },
+    "usage limit": {
+      result: { ...errored("success"), result: "You've hit your usage limit" },
+    },
+    "a tool that isn't allowed": { tools: ["Bash"] },
+    "a rejected flag": { stderr: "error: unknown option '--safe-mode'\n" },
+    "signed out": { signedIn: false },
+    "an odd version": { version: "2.1" },
+    "--text": { argv: [consent, turnOnPictures, "--text"], answer: "ready" },
+    "no consent": { argv: [turnOnPictures] },
+    "a bad tier": { argv: [consent, turnOnPictures, "--tier", "x"] },
+    "the flag as the tier": { argv: [consent, "--tier", turnOnPictures] },
+    "no data folder": { save: null },
+  };
+  for (const [name, options] of Object.entries(cases)) {
+    const run = await pictureRun(options);
+    assert.ok(!run.did.some((what) => /record|forget/.test(what)), name);
+    assert.match(run.pictures, /: +left as they were\. /, name);
+    if (/consent|tier|folder/.test(name)) {
+      assert.deepEqual(run.did, ["told"], name);
+      assert.equal(run.code, 2, name);
+    }
+  }
+  // Words only can't turn it on, so its notice doesn't say it would.
+  assert.match(
+    (await pictureRun(cases["--text"])).told,
+    /Nothing on this computer is changed/,
+  );
+});
+
+test("without --turn-on-pictures nothing is written or removed, right or wrong", async () => {
+  for (const answer of ["red, green, blue, yellow", "red"]) {
+    const run = await pictureRun({ argv: [consent], answer });
+    assert.deepEqual(run.did, ["told", "sign-in", "sent"]);
+    assert.match(run.told, /Nothing on this computer is changed/);
+    assert.match(run.pictures, /: +not changed\. .*--turn-on-pictures/);
+  }
+  // Nothing is saved unless the program itself hands over how.
+  const { text } = await imageRun("red, green, blue, yellow");
+  assert.match(text, /Pictures: +not changed\./);
+});
+
+test("a record that can't be kept is said, without the full path", async () => {
+  const locked = () => {
+    throw Object.assign(
+      Error("EPERM: C:\\Users\\Someone\\AppData\\Roaming\\Aether"),
+      { code: "EPERM" },
+    );
+  };
+  for (const answer of ["red, green, blue, yellow", "red"]) {
+    const run = await pictureRun({
+      answer,
+      save: { record: locked, forget: locked },
+    });
+    assert.match(run.pictures, /: +not changed\. .*\(EPERM\)/);
+    assert.doesNotMatch(run.lines.join("\n"), /Someone/);
+  }
+});
+
+test("the record's folder is Aether's own, on Windows, and only if it exists", (t) => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), "aether-probe-home-"));
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  const roaming = path.join(home, "AppData", "Roaming");
+  const aether = path.join(roaming, "Aether");
+  const on = (more) =>
+    dataFolder({ platform: "win32", env: {}, home, ...more });
+  assert.equal(on(), null);
+  assert.equal(fs.existsSync(roaming), false, "nothing is made");
+  fs.mkdirSync(roaming, { recursive: true });
+  fs.writeFileSync(aether, "");
+  assert.equal(on(), null, "a file is no folder");
+  fs.rmSync(aether);
+  fs.mkdirSync(aether);
+  assert.equal(on(), aether);
+  assert.equal(on({ env: { APPDATA: roaming }, home: "/nowhere" }), aether);
+  assert.equal(on({ platform: "darwin" }), null);
+  assert.equal(on({ platform: "linux" }), null);
+  assert.equal(proofFile, "claude-image.json");
 });

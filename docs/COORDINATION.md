@@ -53,7 +53,7 @@ Read this file before starting work. Update it before you stop. Keep entries sho
    - Stop or a focus change during verification;
    - the Whisper restart timeout.
 2. **Codex** — Verify that the pill’s gear opens the [dedicated Settings window](../app/settings-host.js) on Windows 11. Check keyboard focus return, scrolling, monitor removal and mixed DPI.
-3. **Either, owner's laptop only:** `node scripts/claude-detect.js` and `node scripts/claude-probe.js --yes-use-my-subscription`. Screenshots to Claude stay off until the probe says "Image seen: yes".
+3. **Either, owner's laptop only:** `node scripts/claude-detect.js` and `node scripts/claude-probe.js --yes-use-my-subscription`. Screenshots to Claude stay off until the owner also adds `--turn-on-pictures` and the probe says "Pictures: on" (D24).
 
 ## Log
 

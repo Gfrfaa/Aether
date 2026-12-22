@@ -75,7 +75,7 @@ Some topics have their own document, and this guide links to it instead of repea
 | [ChatGPT](#your-ai)                                       | ✅  |   🟡    |  🟡   | Mac and Windows get the connector installed for them. On Linux, people install Codex themselves                       |
 | [Private AI on this computer](#your-ai)                   | ✅  |   🟡    |  ➖   | Not measured yet on a PC without a graphics card. Linux can use [its own server](docs/local.md)                       |
 | [API keys and your own server](#your-ai)                  | ✅  |   ✅    |  ✅   |                                                                                                                       |
-| [Claude through Claude Code](#claude-through-claude-code) | 🟡  |   🟡    |  🟡   | Text only until a picture of the screen is confirmed to reach Claude. Not yet tried with a real signed-in Claude Code |
+| [Claude through Claude Code](#claude-through-claude-code) | 🟡   | 🟡       | 🟡     | Words only until your own check turns pictures of the screen on. Not yet tried with a real signed-in Claude Code      |
 | [Claude’s helpers](#claudes-helpers-roles)                | ➖  |   🟡    |  ➖   | A planner for long requests; a checker once a picture of the screen reaches Claude. Not measured on a laptop yet      |
 | [Live conversation](#your-ai)                             | ✅  |   ✅    |  ✅   | Google, OpenAI and OpenRouter keys                                                                                    |
 | [Speech included in the app](#voice)                      | ✅  |   🟡    |  ➖   | On Linux, [add Whisper](docs/local.md#add-voice-with-whisper) or let the AI hear you                                  |
@@ -368,7 +368,9 @@ Aether reaches Claude through the official Claude Code program on your own compu
 
 **Claude only proposes.** Claude gets no tools of its own. It answers with words and up to 8 steps from [the 14 actions](#the-14-actions). Aether checks every step, asks first where it would for any AI, and does the steps itself. Each round gets a Claude Code process of its own, which ends with the answer, after two minutes, or on Stop. That process is either started for the round, or a warm spare (below) that has received nothing yet.
 
-**It can’t see the screen yet.** Aether sends a picture only once it has confirmed that Claude Code accepts one, and that isn’t confirmed yet. So today Claude gets your words, your language and instructions and what happened to earlier steps, and no picture is taken. It can answer, open an app or folder from Aether’s list and wait. Aether refuses any other step, and the bar says so the first time. Speech is turned into text on your computer, as with the private AI.
+**It can’t see the screen until you turn that on.** Pictures are off by default. Until then Claude gets your words, your language and instructions and what happened to earlier steps, and no picture is taken. It can answer, open an app or folder from Aether’s list and wait. Aether refuses any other step, and the bar says so the first time. Speech is turned into text on your computer, as with the private AI.
+
+**Turning pictures on.** You do it, with a check on your own computer: `node scripts/claude-probe.js --yes-use-my-subscription --turn-on-pictures`. It sends Claude one small picture of four coloured squares. If Claude names all four right, Aether from then on sends a picture of your screen with each request to Claude, and Claude can propose clicks and typing, with the same checks and questions as any AI. The picture is of the whole screen, so a window of an app Aether leaves alone is in it when that window can be seen behind the app in front. The check counts for that version of Claude Code and its small updates (2.1.4 to 2.1.9); a bigger one (2.2) needs a new check. To turn pictures off, delete `claude-image.json` in Aether’s folder (`%APPDATA%\Aether`); Aether notices at its next sign-in check, within about a minute of use. With pictures on, Claude’s requests use the standard model instead of the fast one, and Aether doesn’t [think ahead](#faster-claude-the-warm-spare-model-tiers-and-thinking-ahead). See [D24](DECISIONS.md).
 
 **When something is wrong**, the bar says it in plain words: Claude Code isn’t installed or isn’t signed in, the plan’s limit is reached and when it resets, Claude can’t be reached, or it didn’t answer in time. Built-in commands still work.
 
@@ -389,7 +391,8 @@ Aether reaches Claude through the official Claude Code program on your own compu
 | **AI-11** | Aether never sees, stores or sends a Claude credential. Claude Code signs in, and Aether only asks it whether it is signed in.                                                                                                   |
 | **AI-12** | Claude is used only with the Claude subscription sign-in. Any other sign-in, or an answer Aether doesn’t recognise, stops the request, and keys in the environment never reach Claude Code. There is no fallback to API billing. |
 | **AI-13** | Claude gets no tools and can’t act. Its steps go through the same checks and questions as any other AI’s.                                                                                                                        |
-| **AI-14** | Without a confirmed picture of the screen, Claude may only answer, open something from Aether’s list and wait.                                                                                                                   |
+| **AI-14** | While pictures are off, Claude may only answer, open something from Aether’s list and wait.                                                                                                                                      |
+| **AI-15** | Only your own check, with its own flag, turns on pictures of the screen for Claude. The app only reads the result. No reply, screen text, setting, skill, note, tool server or import can turn them on, and any doubt about the record means off. |
 
 ### Faster Claude: the warm spare, model tiers and thinking ahead
 
@@ -1335,6 +1338,12 @@ press primary+s
 
 Type `add skill` and the folder’s full path in the bar, or press **Add a skill…** on the Skills page of the Windows Settings window and pick the folder. Aether shows the whole skill in its approval window first: what it is, every tool with Aether’s own tier for it, its words and its steps. **Add** keeps a copy and turns it on. From then on, when you ask Claude for something that names the skill or happens in one of its apps, its words go with the request as a hint. `run skill Tidy notes with Groceries` shows its steps with your value filled in and runs them like a workflow. `skills` lists them; `show skill`, `disable skill`, `enable skill` and `remove skill` with a name do what they say, and so do the Skills page’s rows.
 
+The repository’s [`skills/`](skills) folder holds eleven ready-made skills. Nothing is added by itself: you add each one with `add skill <full folder path>` and **Add**.
+
+- **Words for Claude only:** Roblox Luau script coach, Roblox ideas, Blender coach, Homework or maths tutor, Slow to faster PC speed boost (the power plan only), Email or message reply helper and Code debugger. Aether picks them by the app in front (Blender, Cursor or Roblox Studio, where the skill names one) and by the words in their names, so the names hold words people say. A request that says only “coach” sends both coaches.
+- **Steps you run with `run skill <name> with <value>`:** Google search, Song finder, WhatsApp find and Cursor prompt. Only Google search presses Enter; the others leave the text for you. Each wait is about 0.4 seconds, so an app that is still starting can miss the keys: open it first.
+- **Only on Windows:** WhatsApp find and Cursor prompt. Cursor prompt is refused until Aether has found Cursor in the Start menu, which takes a few seconds after Aether starts. It goes by Cursor’s own shortcuts in its editor window, and through Cursor’s search box, because the chat shortcut closes a chat that already has the keyboard.
+
 ### Rules
 
 | Rule         | What must stay true                                                                                                                                                                                                                                                                                                                              |
@@ -1380,7 +1389,7 @@ Type `add skill` and the folder’s full path in the bar, or press **Add a skill
 
 Not built yet: choosing skills by anything but the app in front and words in their name, a skill’s steps showing in the procedure list (K4’s procedure editor), and limiting Claude’s own plan to a skill’s tools while its words are in use (today the skill only bounds its own steps; Claude’s steps go through the usual checks).
 
-**Code and tests.** [skills/parse.js](app/skills/parse.js) (the format, pure), [skills/library.js](app/skills/library.js) (add, update, enable, disable, remove, `forRequest`, `procedure`), [skills/wiring.js](app/skills/wiring.js) (typed words and the Settings page), [workflows.js](app/workflows.js) (`run skill`), [claude-code.js](app/intelligence/claude-code.js) (`skills` in `roundText()`), [settings.js](app/settings.js) (the Skills pages). Tests: [skills parse](test/skills-parse.test.js), [skills library](test/skills-library.test.js), [skills request](test/skills-request.test.js), [skills wiring](test/skills-wiring.test.js).
+**Code and tests.** [skills/parse.js](app/skills/parse.js) (the format, pure), [skills/library.js](app/skills/library.js) (add, update, enable, disable, remove, `forRequest`, `procedure`), [skills/wiring.js](app/skills/wiring.js) (typed words and the Settings page), [workflows.js](app/workflows.js) (`run skill`), [claude-code.js](app/intelligence/claude-code.js) (`skills` in `roundText()`), [settings.js](app/settings.js) (the Skills pages). Tests: [skills parse](test/skills-parse.test.js), [skills library](test/skills-library.test.js), [skills request](test/skills-request.test.js), [skills wiring](test/skills-wiring.test.js), [ready-made skills](test/ready-skills.test.js).
 
 ## Schedules
 
@@ -1810,7 +1819,7 @@ There are four different things here, and it helps to keep them apart.
 | An API key                               | That company, and for OpenRouter, Vercel and TrustedRouter also the company behind the model | Your words, the recent conversation and pictures of your screen                                                                                |
 | A live conversation                      | That company, and for OpenRouter also Google                                                 | Your voice and your screen, until you stop                                                                                                     |
 | Your own server                          | That server                                                                                  | Your words, the recent conversation and pictures of your screen                                                                                |
-| Claude                                   | Anthropic, through Claude Code                                                               | Your words, your language and instructions, and what happened to earlier steps in the task. No picture of the screen yet, and never your voice |
+| Claude                                   | Anthropic, through Claude Code                                                               | Your words, your language and instructions, and what happened to earlier steps in the task. A picture of the screen only after you [turn it on](#claude-through-claude-code). Never your voice |
 | Downloads                                | Hugging Face or npm                                                                          | Your IP address. Updates are off, so GitHub gets nothing                                                                                       |
 
 ### What stays on your computer
@@ -1823,6 +1832,7 @@ Aether keeps these in its own folder.
 | `workflows.json`   | Your workflows, as plain text                                                                                                                                                                     |
 | `skills/`          | A copy of each skill you added, exactly as you approved it. Its folder is never read again                                                                                                        |
 | `store.json`       | What Aether remembers about its own work: task history, schedules, saved procedures, the device journal and suggestion history. Fixed fields only, never a password, token, typed text or picture |
+| `claude-image.json` | Only after you [turn on pictures](#claude-through-claude-code) for Claude: that the check passed, the Claude Code version and the date. Written by the check, never by the app                    |
 | `models/`          | The private AI, if you downloaded it                                                                                                                                                              |
 | `connector/`       | OpenAI’s program for ChatGPT, if you needed it                                                                                                                                                    |
 | `gnome-session`    | On GNOME, the screen you allowed, so it doesn’t ask each time                                                                                                                                     |
@@ -2064,7 +2074,7 @@ Things we know about. [The roadmap](ROADMAP.md) says what comes next, and [the o
 | The cursor and highlight ring from the design aren’t built. The pointer mark does both jobs                                                           | [Pointing things out](#pointing-things-out)   |
 | Numbers, and finding a button by its name, don’t work on Wayland                                                                                      | [Numbers](#numbers)                           |
 | One screen per request. The `multiDisplay` setting is off until it’s tried on two real displays with different scaling                                | [Seeing the screen](#seeing-the-screen)       |
-| Claude can’t see the screen until a picture is confirmed to reach it, and nothing has been tried with a real signed-in Claude Code yet                | [Claude](#claude-through-claude-code)         |
+| Claude can’t see the screen until your own check turns pictures on, and nothing has been tried with a real signed-in Claude Code yet                  | [Claude](#claude-through-claude-code)         |
 | Settings rows for the stop shortcut, the apps left alone, low resource use, more than one display and how sure the finder must be need a design first | [Settings](#settings)                         |
 | Apps left alone can’t be named on Linux                                                                                                               | [Apps it leaves alone](#apps-it-leaves-alone) |
 | Updates are off until Aether has its own releases and certificate                                                                                     | [Updates](#updates)                           |

@@ -689,3 +689,35 @@ test("the voice check says it needs the microphone and takes about 3 minutes", (
 test("Enter prompts never accept 'y' to continue (strict and consistent)", () => {
   assert.equal(parseChoice("y", "enter"), null);
 });
+
+// D24: sending screen pictures is a consent of its own.
+test("only a yes to its own question lets the kit turn pictures on", () => {
+  const source = fs.readFileSync(
+    path.join(__dirname, "..", "scripts", "first-hour.js"),
+    "utf8",
+  );
+  const { turnOnPictures } = require("../scripts/claude-probe");
+  assert.equal(source.split(turnOnPictures).length, 2, "named once");
+  assert.ok(source.includes(`const picturesFlag = "${turnOnPictures}";`));
+  assert.equal(source.split("picturesFlag").length, 3, "used once");
+  assert.match(source, /pictures === "yes" \? \[picturesFlag\] : \[\]/);
+  assert.match(source, /const pictures = await ask\(picturesQuestion\)/);
+  assert.match(
+    source,
+    /send a picture of your screen to Claude \(Anthropic\) with each request to Claude, until you delete %APPDATA%\\\\Aether\\\\claude-image\.json/,
+  );
+  // The question names what else a yes means.
+  const question = /const picturesQuestion =\s+"([^"]+)"/.exec(source)[1];
+  assert.match(question, /whole screen/);
+  assert.match(question, /an app Aether leaves alone/);
+  assert.match(question, /propose clicks and typing/);
+  assert.match(question, /up to a minute/);
+  // It is the one answer that reaches past the fresh test profile.
+  assert.match(question, /your own Aether, not the test profile/);
+  const guide = fs.readFileSync(
+    path.join(__dirname, "..", "docs", "FIRST-HOUR.md"),
+    "utf8",
+  );
+  assert.match(guide, /%APPDATA%\\Aether\\claude-image\.json/);
+  assert.match(guide, /your own Aether, not the test profile/);
+});

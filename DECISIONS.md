@@ -197,3 +197,23 @@ The owner: "I also want the voice good so it understands me well." Today speech 
 ## D23 · Rename the app to Aether · Accepted (done after the running builders land, before packaging) · 2026-12-20
 
 The owner: "change name to halo or aether". Chosen: **Aether**. Halo is a well-known trademark of Microsoft's games, so it is a worse choice for something distributed even to one person; the owner can still choose Halo and the same steps apply. The rename covers the app name, window titles, installer and package name, app user model id, strings (Korean and Chinese too), docs, design screens and the repository's own text. It keeps `LICENSE`, the Opensky copyright notice and attribution, and THIRD-PARTY-NOTICES. It changes no stored-data location without a migration that moves the old SkyFall folder's data, and no signature or update setting. The repository was renamed to `Gfrfaa/Aether` on GitHub afterwards (the owner's instruction "remove skyfall everywhere"); the only places that still say SkyFall are the migration code and its tests, the spoken-prefix and temp-folder compatibility, the saved prompts, and the two sentences that explain the old name.
+
+## D24 · The owner's own check turns on pictures for Claude · Accepted · 2026-12-22
+
+Aether never sent Claude a screenshot, because `imageVerified` was off and nothing could turn it on. Now one thing can: the owner's own run of `scripts/claude-probe.js` in picture mode with two flags, `--yes-use-my-subscription` (one real request) and `--turn-on-pictures` (a consent of its own, asked separately by `scripts/first-hour.js`, default no). When Claude names four random colours right, the script leaves `claude-image.json` in Aether's data folder and the app reads it at each sign-in check. **The default stays off.**
+
+**Why the owner's check.** What had to be known is whether this Claude Code, on this computer and sign-in, passes a picture on to the model. Only a real request shows that, and only the owner may spend one. It also puts the consent where the notice is read: the script says what will be sent, to whom and how to undo it before it sends anything. So the app only reads the record. No model reply, screen text, environment variable, setting, IPC message, app command line, skill, note, tool server or import can set it.
+
+**What changes the record.** A right answer with the sign-in ready, a known version, no rejected flag and no unlisted tool writes it. A finished wrong answer removes it. An error, a limit, `--text` or a missing flag leaves it as it was, and the script says so. A run the owner cancels leaves it too. It is written on Windows only, into a folder Aether has already made.
+
+**Why major.minor.** Claude Code gets patch updates often, and a check after each would soon be run without reading it. A new minor version may change how pictures are passed on, so it needs a new check; until then Claude gets words only.
+
+**Turning it off.** Delete `%APPDATA%\Aether\claude-image.json`. The app notices at its next sign-in check, which is at most about a minute old when a request goes out. In a running task the next request is then words only.
+
+**What it doesn't prove.** The check uses a picture of 64 by 64 pixels. It shows that a picture reaches Claude, not that Claude reads a full screenshot well or finds the right button. Locating stays with Aether and an uncertain target is still a question (D16).
+
+**What else changes with pictures on.** Requests with a picture use the standard tier, which is slower than fast (D17). Look-ahead drafts (D19) don't start. Recovery (D5) can compare what Claude expected with the screen: a harmless step such as opening an app that is judged failed goes back to Claude for a different approach when the screen changed, and to the person when it didn't; with pictures off the task just went on. A click or typing is still never retried by itself: an unsure one is put to the person, and when Claude proposes a failed one again Aether refuses it.
+
+**Known limit.** The picture is the whole display. The list of apps Aether leaves alone is checked for the app in front only, so a listed app's window that can be seen behind it is in the picture ([SECURITY](SECURITY.md#apps-aether-leaves-alone)).
+
+**Why not the local 4B model.** Under Claude it isn't used to look at the screen instead. On this laptop it runs on the processor only: 33 to 57 seconds per picture, 1 of 3 sample answers wrong, and free memory nearly gone.

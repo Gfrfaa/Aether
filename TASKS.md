@@ -45,7 +45,7 @@ Status markers: `[x]` done, `[ ]` pending, `[~]` in progress. The IDs (I1, R1 an
 - [x] Claude status, Connect, Cancel and Disconnect in [Settings](app/settings.js). [Integration tests](test/claude-wiring.test.js)
 - [x] Claude timings for process start, first streamed token and total time. Measure real latency separately on the laptop.
 - [x] Local execution, Windows UI Automation, task state, step verification and bounded recovery. Windows checks the target again after slow verifier reads. [Regression tests](test/verify-facts-wiring.test.js)
-- [ ] Confirm the installed Claude Code version’s login and input behavior on Windows with the owner’s permission, including whether it now defaults to `--bare`. Image transfer remains disabled by default. See D3 in [Decisions](DECISIONS.md).
+- [ ] Confirm the installed Claude Code version’s login and input behavior on Windows with the owner’s permission, including whether it now defaults to `--bare`. Image transfer remains disabled by default; the owner’s probe with `--turn-on-pictures` turns it on. See D3 and D24 in [Decisions](DECISIONS.md).
 
 ## Phase 1C · Wiring the capture, exclusion, resource and state modules
 
@@ -87,7 +87,7 @@ Status markers: `[x]` done, `[ ]` pending, `[~]` in progress. The IDs (I1, R1 an
 - [x] Before Phase 4: the two high findings in docs/overnight/REVIEW-phase-3cd.md (no spoken reply after push-to-talk; the microphone stays open when a pause ends the utterance), then its medium ones (done; finding 5's start-up notice and lows 7 and part of 8 left open)
 - [x] 4A · Say Done only when every input step was verified; otherwise "Finished, but Aether couldn't confirm the result." (most important) (TASK-1 to TASK-3; laptop check open)
 - [ ] 4B · Phase, retry count and the step history in the `state` value; two new status lines on the pill
-- [ ] 4C · Optional `plan` and `doneWhen` in Claude's reply, kept as untrusted display text (after the laptop's image probe)
+- [ ] 4C · Optional `plan` and `doneWhen` in Claude's reply, kept as untrusted display text (after the owner has turned pictures on with the laptop probe, D24)
 - [x] 4D · Carry on resumes from a checkpoint: the uncertain step stays locked and budgets carry over
 - [ ] 4E · Duplicate-input enforcement for every provider, once the owner answers Q3 and the laptop shows typing is verified
 - [ ] Extra, deferred: draw the step list, plan and criteria (needs a prototype screen and the owner's yes)

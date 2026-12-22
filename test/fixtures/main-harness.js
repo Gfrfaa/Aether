@@ -93,10 +93,11 @@ function loadMain(
     drops: [],
   };
   class FakeClaudeCode {
-    constructor() {
+    constructor(options) {
       Object.assign(this, { id: "claude-code", name: "Claude" });
       this.imageVerified = false;
       claude.instance = this;
+      claude.options = options;
     }
     async status() {
       return { state: "ready" };

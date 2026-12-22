@@ -39,6 +39,7 @@ const CHECKS = [
     steps: [
       "Runs scripts/claude-probe.js once: one small, harmless request on your subscription.",
       "Only runs if you started the kit with --yes-use-my-subscription and answer yes again.",
+      "Asks separately whether a right answer may turn on pictures of your screen for Claude, in your own Aether.",
     ],
   },
   {

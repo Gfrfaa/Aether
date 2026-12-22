@@ -33,7 +33,7 @@ From the clone folder, with the app not running:
 node scripts/first-hour.js --yes-use-my-subscription
 ```
 
-Or double-click `scripts\first-hour.cmd` (no Claude request then). Leave out `--yes-use-my-subscription` to skip the real Claude request. Even with it, the kit asks once more before sending.
+Or double-click `scripts\first-hour.cmd` (no Claude request then). Leave out `--yes-use-my-subscription` to skip the real Claude request. Even with it, the kit asks once more before sending, and then asks separately whether a right answer may turn on pictures of your screen for Claude. Answer `n` to that second question if you only want the check.
 
 For each check it prints what to do, and above every prompt a reminder of the keys. There are two kinds of prompt, and each takes only its own keys; anything else is asked again, never guessed:
 
@@ -42,7 +42,7 @@ For each check it prints what to do, and above every prompt a reminder of the ke
 
 A check you skip, or one the kit never reached, is written as `skipped`, never `pass`. Run again (`r`) throws away that try and starts the check over.
 
-The app runs with a fresh test profile, so your own settings are left alone. The kit types only `set volume to 30`, `undo that change`, `watch how I do this` and `device` into the pill.
+The app runs with a fresh test profile, so your own settings are left alone. One answer reaches further: `y` to turning on pictures changes your own Aether, not the test profile. When Claude then names the colours right, `%APPDATA%\Aether\claude-image.json` is written and Aether sends Claude a picture of your whole screen with each request; when Claude names them wrong, that file is removed. Deleting the file turns pictures off ([what this means](../PRODUCT.md#claude-through-claude-code)). The kit types only `set volume to 30`, `undo that change`, `watch how I do this` and `device` into the pill.
 
 ## The checklist
 
@@ -51,7 +51,7 @@ The app runs with a fresh test profile, so your own settings are left alone. The
 | 1   | App starts, pill appears, glass renders | Say whether you see the pill. A striped background opens behind it: say whether the stripes show through it                                                                                       |
 | 2   | Emergency stop works                    | Press the keys it shows (normally Ctrl + Alt + Shift + S) and say whether the pill showed Stopped                                                                                                 |
 | 3   | Claude Code detected                    | Nothing. It runs `claude --version` and `claude auth status` only                                                                                                                                 |
-| 4   | One real Claude request                 | Say yes to send one small request. Skipped without `--yes-use-my-subscription`                                                                                                                    |
+| 4   | One real Claude request                 | Say yes to send one small request, then yes or no to turning on pictures. Skipped without `--yes-use-my-subscription`                                                                             |
 | 5   | UI Automation helper reads a window     | Click the small test form within 5 seconds                                                                                                                                                        |
 | 6   | Volume change and its undo              | Open Settings > System > Sound. Watch the slider go to 30 and back, and answer the two questions                                                                                                  |
 | 7   | A Windows notification                  | Turn Do Not Disturb off. Say whether "First hour check" appeared                                                                                                                                  |
