@@ -44,7 +44,7 @@ You are a Claude Code session running locally on the owner's Windows 11 PC. This
 
 - `docs/overnight/REPORT-FINAL.md`: the final report. `FEATURE-TABLE.md`: one row per feature (built, wired, Linux, Windows CI, laptop, screen approved). `SCREENS-FOR-APPROVAL.md`: 98 screens waiting for the owner's yes or no.
 - `docs/prompts/*`: the owner's prompts and Fable's plan (`14-plan-remaining.md`, the master plan; `15-prove-then-finish.md`, the current order: prove what is built, then finish).
-- `DECISIONS.md` (D1 to D23), `docs/overnight/QUESTIONS.md` (open and decided questions, Q29 autonomous mode, Q30 follow-up offers), `docs/overnight/LAPTOP.md` (about 100 laptop checks), `docs/overnight/REVIEW-final-1.md` and `REVIEW-final-2.md` (security reviews), `docs/overnight/LOCAL-MODELS.md` (local model links).
+- `DECISIONS.md` (D1 to D24), `docs/overnight/QUESTIONS.md` (open and decided questions, Q29 autonomous mode, Q30 follow-up offers), `docs/overnight/LAPTOP.md` (about 100 laptop checks), `docs/overnight/REVIEW-final-1.md` and `REVIEW-final-2.md` (security reviews), `docs/overnight/LOCAL-MODELS.md` (local model links).
 - `docs/FIRST-HOUR.md` and `scripts/first-hour.js`: the first-hour kit; `docs/INSTALL-WINDOWS.md`: installing the unsigned package from CI.
 
 ## What exists (all built, none proven on real hardware except as noted)
@@ -53,7 +53,7 @@ Pill and glass UI, separate Settings window, Setup page, local Whisper speech wi
 
 ## What is not built
 
-OCR locate, health check, DM9, Tier 3 admin operations (waiting for the owner to choose which fixed operations; each would trigger Windows' own UAC, answered by the owner), Codex as a second brain (audit first; the owner never gives Aether a Google or ChatGPT password), the local vision model and backup brain (the owner chose the runner Magnitude; check on the laptop that it accepts image input first), the researcher role, follow-up offers and a morning brief (Q30), connected apps, Phases 4B to 4E, Phase 10. Wiring of the "My notes" memory module was in progress when this file was written: check `docs/COORDINATION.md` and `git log` to see if it landed.
+OCR locate, health check, DM9, Tier 3 admin operations (waiting for the owner to choose which fixed operations; each would trigger Windows' own UAC, answered by the owner), Codex as a second brain (audit first; the owner never gives Aether a Google or ChatGPT password), the local vision model and backup brain (the owner chose the runner Magnitude; check on the laptop that it accepts image input first), the researcher role, follow-up offers and a morning brief (Q30), connected apps, Phases 4B to 4E, Phase 10. "My notes" (M2) has landed.
 
 ## Open findings and decisions
 
@@ -63,6 +63,18 @@ OCR locate, health check, DM9, Tier 3 admin operations (waiting for the owner to
 ## First-hour results from the owner's PC (2026-12-21, head `fc9c261`)
 
 The old kit gave 4 pass, 2 fail, 5 skipped, but its scoring was partly wrong (fixed in `2876103`). By the owner's own account: the app starts and the glass shows the stripes through softly; the emergency stop works; Claude Code is detected; the UI Automation helper works; the volume change and undo worked; recording worked; the Device sheet showed very high RAM load and the numbers did not match Task Manager; voice mishears them; system RAM was above 90 percent (not yet known if that is Aether or the machine). The new kit records the machine's memory and Aether's own memory separately.
+
+## Changes made on the laptop (2026-12-22)
+
+- **Opening apps.** `open <name>` starts any Start menu app and any installed Epic game by the names people say (CMD-6). A dead shortcut left by an uninstalled game can still match a name; Red Dead Redemption 2 is one on this laptop. `open roblox studio` resolves to its installer program, and whether that opens Studio is unchecked.
+- **Voice.** Short built-in commands finish sooner; numbers are from 28 synthetic clips, not the owner's voice.
+- **Claude's sight (D24).** Off until the owner's own check turns it on: `node scripts/sight-check.js --yes-use-my-subscription --turn-on-pictures` (35 requests: sight, speed and video frames), or the one-request `scripts/claude-probe.js` with the same flags. The record is `%APPDATA%\Aether\claude-image.json`; deleting it turns pictures off. Each picture is the whole screen, so a window of an app Aether leaves alone can be in it.
+- **Follow-ups.** A new request keeps the waiting Claude process (WARM-5). Stop, Escape and takeover still end it. The time saved is not measured.
+- **Skills.** Eleven ready-made ones in `skills/`. The owner adds each with `add skill <full folder path>`. None has been tried in a live app; the Spotify and WhatsApp shortcuts are from memory.
+- **No local vision model.** The 4B model was removed at the owner's request. Don't download it again unless asked. ChatGPT stays a possible fallback, unaudited (D21).
+- **Smoke test.** `npm run smoke` fails on this laptop at window size and scroll checks (`scripts/smoke.js` lines 319, 498 and 792), the same on the commit before these changes. It passes on Windows CI. The cause is not found.
+
+**Planned next, after the owner's sight check:** use the fast tier with a picture if the check says it wins; then `watch 5s <question>`, which sends Claude one sheet of a few moments from the screen, with its own switch (off), typed only, microphone closed, and a reader role that can't propose steps. Words read by Windows' own OCR come only if they clearly beat a picture. Sound and video files come later.
 
 ## Do this first
 

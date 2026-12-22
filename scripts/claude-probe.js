@@ -260,6 +260,29 @@ function dataFolder({
     : null;
 }
 
+// How the record is kept when the person asked for it, or null.
+function pictureSave(argv) {
+  const dir = argv.includes(turnOnPictures) ? dataFolder() : null;
+  return (
+    dir && {
+      record: (version) => recordProof(dir, version),
+      forget: () => forgetProof(dir),
+    }
+  );
+}
+
+// What --turn-on-pictures says yes to. Shown before anything is sent, here
+// and by scripts/sight-check.js.
+const pictureConsent = Object.freeze([
+  "If Claude names the colours right, Aether will from then on send a",
+  "picture of your screen to Claude (Anthropic) with each request to",
+  "Claude. Deleting " + shownFile + " turns it off.",
+  "That takes up to a minute to work. The picture is of the whole screen,",
+  "so a window of an app Aether leaves alone is in it when it can be seen",
+  "behind the app in front. Claude can then also propose clicks and typing,",
+  "with the same checks and questions as any AI.",
+]);
+
 function plan(mode, turnOn) {
   return [
     "Aether Claude probe",
@@ -267,16 +290,7 @@ function plan(mode, turnOn) {
     "This sends ONE short request to Claude through Claude Code, on the",
     "subscription Claude Code is signed in with. It uses a little of your",
     ...(turnOn
-      ? [
-          "usage. Claude gets no tools.",
-          "If Claude names the colours right, Aether will from then on send a",
-          "picture of your screen to Claude (Anthropic) with each request to",
-          "Claude. Deleting " + shownFile + " turns it off.",
-          "That takes up to a minute to work. The picture is of the whole screen,",
-          "so a window of an app Aether leaves alone is in it when it can be seen",
-          "behind the app in front. Claude can then also propose clicks and typing,",
-          "with the same checks and questions as any AI.",
-        ]
+      ? ["usage. Claude gets no tools.", ...pictureConsent]
       : ["usage. Claude gets no tools. Nothing on this computer is changed."]),
     mode === "image"
       ? "It sends a small picture of four coloured squares over stdin and asks for their colours."
@@ -549,13 +563,9 @@ async function probe({
 }
 
 if (require.main === module) {
-  const dir = process.argv.includes(turnOnPictures) ? dataFolder() : null;
   probe({
     tell: (lines) => console.log(lines.join("\n")),
-    save: dir && {
-      record: (version) => recordProof(dir, version),
-      forget: () => forgetProof(dir),
-    },
+    save: pictureSave(process.argv),
   }).then(
     ({ code, lines }) => {
       console.log(lines.join("\n"));
@@ -574,6 +584,8 @@ module.exports = {
   consent,
   turnOnPictures,
   dataFolder,
+  pictureConsent,
+  pictureSave,
   gridPng,
   pickColours,
   namesColours,

@@ -16,6 +16,7 @@ Run these from the repository folder with Node 24. Send back the files or output
 | 8   | Manual check: "Connect Claude"                                    | How `claude auth login` behaves when Aether starts it without a terminal. Steps below                                                                      | What you saw at each step   |
 | 9   | Manual check: the program in front while Windows Security is open | The exclusion list names `securityhealthui.exe` and `sechealthui.exe` for Windows Security, but which one is in front is unconfirmed. Steps below           | The program names it prints |
 | 10  | Manual check: two monitors, mixed scale                           | The `multiDisplay` setting is off by default. Real mixed-DPI input is the only proof that Aether clicks where it means to on a second display. Steps below | What you saw at each step   |
+| 109 | `node scripts/sight-check.js --yes-use-my-subscription --turn-on-pictures` | Run once, instead of row 6 with `--turn-on-pictures`. 35 real requests on your plan, with made-up pictures only: whether Claude sees a picture (a right answer turns pictures on for your own Aether), whether the fast tier or a page's words answer sooner and just as well, and whether 4 or 9 moments of a clip work better. It says all this before it sends anything and stops by itself after 15 minutes | Everything it prints, and the `results/sight-check-<time>.json` it names |
 
 ## Claude probe (rows 6 and 7)
 

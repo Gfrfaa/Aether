@@ -204,6 +204,8 @@ Aether never sent Claude a screenshot, because `imageVerified` was off and nothi
 
 **Why the owner's check.** What had to be known is whether this Claude Code, on this computer and sign-in, passes a picture on to the model. Only a real request shows that, and only the owner may spend one. It also puts the consent where the notice is read: the script says what will be sent, to whom and how to undo it before it sends anything. So the app only reads the record. No model reply, screen text, environment variable, setting, IPC message, app command line, skill, note, tool server or import can set it.
 
+**A second script, 2026-12-22.** `scripts/sight-check.js` runs the same probe as its first step, with the same two flags and the same consent text, and keeps the record in the same way. It then sends up to 34 more requests with made-up pictures and a made-up page to compare speeds. It is the owner's own check too; nothing in the app can start it.
+
 **What changes the record.** A right answer with the sign-in ready, a known version, no rejected flag and no unlisted tool writes it. A finished wrong answer removes it. An error, a limit, `--text` or a missing flag leaves it as it was, and the script says so. A run the owner cancels leaves it too. It is written on Windows only, into a folder Aether has already made.
 
 **Why major.minor.** Claude Code gets patch updates often, and a check after each would soon be run without reading it. A new minor version may change how pictures are passed on, so it needs a new check; until then Claude gets words only.
