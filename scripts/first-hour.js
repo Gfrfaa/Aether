@@ -357,7 +357,7 @@ const run = {
       pictureError = error.message;
     }
     const question2 =
-      "Look at the pill over the striped test background. Does it look like glass: the stripes show through it, softened?";
+      "Look at the pill over the striped test background. Does it look like glass: the stripes show through it and bend at its edge?";
     if (picture)
       person.push({ question: question2, answer: await ask(question2) });
     return {

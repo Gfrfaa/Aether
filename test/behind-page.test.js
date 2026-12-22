@@ -1,105 +1,177 @@
-// The page's part of the real glass (app/behind-page.js), run on a small fake
-// page: which pieces get it, how dark it is, and what is left when it goes.
+// The page's part of the real glass (app/behind-page.js), with a small fake page
+// and a fake graphics card: which pieces are clear, when, and what is left when
+// the picture goes. How it looks can only be seen on a real graphics card.
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
+const { Mood, brightness, FRAGMENT } = require("../app/behind-page");
 
 const read = (name) =>
   fs.readFileSync(path.join(__dirname, "../app", name), "utf8");
 const tokens = JSON.parse(
   fs.readFileSync(path.join(__dirname, "../design/tokens.json"), "utf8"),
 );
-const tint = tokens.color["glass-tint"].$value;
-const small = tokens.color["glass-text-2"].$value;
-const saturate = tokens.glass["behind-saturate"].$value;
-const rgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16));
+const color = (name) =>
+  [1, 3, 5].map((at) =>
+    parseInt(tokens.color[name].$value.slice(at, at + 2), 16),
+  );
+const luminance = (rgb) =>
+  rgb
+    .map((n) => n / 255)
+    .map((n) => (n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4))
+    .reduce((sum, n, i) => sum + n * [0.2126, 0.7152, 0.0722][i], 0);
+const ratio = (a, b) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 
-function page({
-  fail = {},
-  scale = 1,
-  platform = "Win32",
-  still = false,
-} = {}) {
-  // A clock that only pass() moves.
-  let time = 0;
+/* ---------- a graphics card that remembers what is on it */
+function card(fail) {
+  const log = { drawn: [], textures: [], shows: false };
+  let texture = null;
+  let target = null; // the texture being erased, or null for the canvas
+  let values = {};
+  const calls = {
+    getExtension: () => null,
+    getProgramParameter: () => !fail.link,
+    getSyncParameter: () => (fail.slow ? "UNSIGNALED" : "SIGNALED"),
+    getError: () => (fail.full ? 1 : 0),
+    getUniformLocation: (_, name) => name,
+    isContextLost: () => !!fail.lost,
+    createFramebuffer: () => "eraser",
+    createTexture() {
+      log.textures.push((texture = { levels: 0, wiped: new Set() }));
+      return texture;
+    },
+    texStorage2D: (_, levels) => (texture.levels = levels),
+    texSubImage2D(...all) {
+      if (fail.upload) throw Error("upload");
+      texture.data = all.at(-1).slice();
+      texture.wiped.clear();
+    },
+    bindFramebuffer: (_, to) => (target = to && {}),
+    framebufferTexture2D: (_, _a, _b, to, level) => (target = { to, level }),
+    clear() {
+      if (fail.erase) throw Error("erase");
+      if (target) target.to.wiped.add(target.level);
+      else log.shows = false;
+    },
+    deleteTexture: (old) => (old.gone = true),
+    drawArrays() {
+      if (fail.draw) throw Error("draw");
+      log.shows = true;
+      log.drawn.push({ ...values });
+    },
+  };
+  for (const n of [1, 2, 4])
+    calls[`uniform${n}f`] = (name, ...v) =>
+      (values = { ...values, [name]: n === 1 ? v[0] : v });
+  const gl = new Proxy(calls, {
+    get: (_, name) =>
+      calls[name] ?? (/^[A-Z\d_]+$/.test(name) ? name : () => ({})),
+  });
+  return { gl, log };
+}
+
+function page({ fail = {}, scale = 1, platform = "Win32", prefers = "" } = {}) {
   let timers = [];
+  let frames = [];
   let serial = 0;
-  const made = [];
+  let time = 0;
+  const { gl, log } = card(fail);
+  const watchers = [];
+  const queries = [];
+  const heard = {};
   const node = (id = "", box = [0, 0, 0, 0]) => {
     const classes = new Set();
-    const style = { setProperty: (name, value) => (style[name] = value) };
+    const styles = {};
+    const listeners = {};
+    const camel = (name) =>
+      name.replace("data-", "").replace(/-(\w)/g, (_, c) => c.toUpperCase());
     const self = {
       id,
       box,
-      style,
+      children: [],
       dataset: {},
       hidden: true,
-      children: [],
+      animations: [],
+      style: {
+        setProperty: (name, value) => (styles[name] = String(value)),
+        getPropertyValue: (name) => styles[name] ?? "",
+        removeProperty: (name) => delete styles[name],
+      },
       classList: {
         add: (name) => classes.add(name),
         remove: (name) => classes.delete(name),
         contains: (name) => classes.has(name),
-        toggle: (name, on) => (on ? classes.add(name) : classes.delete(name)),
+        toggle: (name, on) => classes[on ? "add" : "delete"](name),
+      },
+      get className() {
+        return [...classes].join(" ");
       },
       set className(value) {
         for (const name of value.split(" ")) classes.add(name);
       },
-      append: (...inside) => self.children.push(...inside),
-      prepend: (child) => ((child.parent = self), self.children.unshift(child)),
-      remove: () =>
-        self.parent.children.splice(self.parent.children.indexOf(self), 1),
       setAttribute() {},
+      removeAttribute: (name) => delete self.dataset[camel(name)],
+      toggleAttribute(name, on) {
+        if (on) self.dataset[camel(name)] = "";
+        else delete self.dataset[camel(name)];
+      },
+      append: (...inside) => self.children.push(...inside),
+      prepend: (child) => self.children.unshift(child),
+      addEventListener: (name, fn) => (listeners[name] ??= []).push(fn),
+      tell: (name, event = {}) =>
+        listeners[name]?.forEach((fn) =>
+          fn({ target: self, button: 0, preventDefault() {}, ...event }),
+        ),
+      closest: (selector) =>
+        selector
+          .split(", ")
+          .some((s) => s === "#" + id || classes.has(s.slice(1)))
+          ? self
+          : null,
+      querySelectorAll: () => [],
+      getAnimations: () => self.animations,
+      getContext: () => (fail.missing ? null : gl),
       get offsetWidth() {
         return self.box[2];
       },
-      get offsetHeight() {
-        return self.box[3];
-      },
-      getBoundingClientRect: () => ({
-        left: self.box[0],
-        top: self.box[1],
-        width: self.box[2],
-        height: self.box[3],
-      }),
-      // What is drawn into it since it was last wiped, and through which filter.
-      drawn: [],
-    };
-    const context = {
-      filter: "none",
-      putImageData: (image) => (self.pixels = image.data.slice()),
-      clearRect: () => (self.drawn = []),
-      drawImage(from) {
-        fail.onDraw?.();
-        if (fail.draw) throw Error("draw");
-        self.drawn.push([context.filter, from.pixels]);
+      getBoundingClientRect() {
+        const [x, y, width, height] = self.box;
+        const by = Number(styles["--press"]) || 1;
+        return {
+          x: x - (width * (by - 1)) / 2,
+          y: y - (height * (by - 1)) / 2,
+          width: width * by,
+          height: height * by,
+        };
       },
     };
-    self.getContext = () => {
-      fail.contexts = (fail.contexts ?? 0) + 1;
-      return fail.contexts === fail.missing ? null : context;
-    };
-    made.push(self);
     return self;
   };
   const parts = {
-    bar: node("bar"),
+    bar: node("bar", [0, 0, 80, 42]),
     command: node("command", [0, 0, 80, 42]),
     card: node("card"),
     sheet: node("sheet"),
     settings: node("settings"),
+    bead: node("bead"),
+    go: node("go"),
   };
-  const watchers = [];
-  let heard;
-  const values = {
-    "--color-glass-tint": tint,
-    "--blur": tokens.glass["behind-blur"].$value,
-  };
+  parts.go.classList.add("rnd");
+  let asked = 0;
+  const wave = { target: 0.4, sets: [], set: (v) => wave.sets.push(v) };
+  class Watcher {
+    constructor(fn) {
+      watchers.push(fn);
+    }
+    observe() {}
+  }
   const context = vm.createContext({
+    wave,
     navigator: { platform },
     document: {
-      getElementById: (id) => parts[id],
+      getElementById: (id) => parts[id] ?? null,
       createElement: () => node(),
       addEventListener() {},
       documentElement: node(),
@@ -107,367 +179,577 @@ function page({
     getComputedStyle: () => ({
       borderTopLeftRadius: "21px",
       getPropertyValue: (name) =>
-        values[name] ?? tokens.glass[name.replace("--glass-", "")].$value,
+        tokens.glass[name.replace("--glass-", "")]?.$value ?? "",
     }),
-    ImageData: class {
-      constructor(width, height) {
-        if (fail.allocate) throw Error("allocation");
-        Object.assign(this, { width, height });
-        this.data = new Uint8ClampedArray(width * height * 4);
-        fail.buffers?.push(this.data);
-      }
-    },
-    ResizeObserver: class {
-      constructor(fn) {
-        watchers.push(fn);
-      }
-      observe() {}
-    },
-    MutationObserver: class {
-      constructor(fn) {
-        watchers.push(fn);
-      }
-      observe() {}
-    },
-    addEventListener() {},
-    setTimeout(fn, ms) {
-      timers.push({ id: ++serial, at: time + ms, fn });
-      return serial;
-    },
+    ResizeObserver: Watcher,
+    MutationObserver: Watcher,
+    addEventListener: (name, fn) => (heard[name] ??= []).push(fn),
+    setTimeout: (fn, ms, ...args) => (
+      timers.push({ fn: () => fn(...args), at: time + ms, id: ++serial }),
+      serial
+    ),
     clearTimeout: (id) => (timers = timers.filter((timer) => timer.id !== id)),
-    matchMedia: () => ({ matches: still }),
-    sky: { on: (name, fn) => (assert.equal(name, "behind"), (heard = fn)) },
+    requestAnimationFrame: (fn) => (frames.push({ fn, id: ++serial }), serial),
+    cancelAnimationFrame: (id) =>
+      (frames = frames.filter((frame) => frame.id !== id)),
+    performance: { now: () => time },
+    matchMedia(query) {
+      const made = {
+        query,
+        get matches() {
+          return prefers && query.includes(prefers);
+        },
+        addEventListener: (_, fn) => (made.changed = fn),
+      };
+      queries.push(made);
+      return made;
+    },
+    sky: {
+      on(name, fn) {
+        assert.equal(name, "behind");
+        heard.behind = fn;
+        return () => asked++;
+      },
+    },
     get innerWidth() {
-      return Math.max(parts.command.box[2], parts.card.box[2]);
+      return parts.bar.box[2];
     },
     get innerHeight() {
-      return parts.card.box[3] ? parts.card.box[1] + parts.card.box[3] : 42;
+      return parts.bar.box[3];
     },
     devicePixelRatio: scale,
-    Math,
-    Uint32Array,
-    Uint8ClampedArray,
-    Float64Array,
-    Int32Array,
   });
   context.window = context;
-  for (const name of ["glass.js", "behind-page.js"])
-    vm.runInContext(read(name), context);
-  const behind = (el) => parts[el].children.find((n) => n.children[0]);
-  const seen = (el) => behind(el).children[0].drawn;
-  return {
+  const it = {
     parts,
-    made,
-    behind,
-    listens: !!heard,
-    // A picture of `width` by `height`, coloured by (x, y) => [r, g, b].
-    picture(width, height, colour) {
-      const data = new Uint8Array(width * height * 4);
-      for (let y = 0, i = 0; y < height; y++)
-        for (let x = 0; x < width; x++, i += 4) {
-          const [r, g, b] = colour(x, y);
-          data.set([b, g, r, 0], i);
-        }
-      heard({ width, height, data });
+    log,
+    wave,
+    get canvas() {
+      return parts.bar.children.find((n) => n.className === "glass-picture");
+    },
+    listens: () => !!heard.behind,
+    asked: () => asked,
+    // A picture of `width` by `height` in one grey, as physical pixels.
+    picture(width = 80 * scale, height = 42 * scale, grey = 240) {
+      const data = new Uint8Array(width * height * 4).fill(grey);
+      heard.behind({ width, height, data });
       return data;
     },
-    clear: () => heard(null),
-    // Lets `ms` go by, and says every tint the glass had meanwhile.
-    pass(ms) {
-      const end = time + ms;
-      const tints = [this.tint()];
-      for (;;) {
-        timers.sort((a, b) => a.at - b.at);
-        if (!(timers[0]?.at <= end)) break;
-        const { at, fn } = timers.shift();
-        time = at;
-        fn();
-        if (this.tint() !== tints.at(-1)) tints.push(this.tint());
+    clear: () => heard.behind(null),
+    changed: () => watchers.forEach((fn) => fn([])),
+    // Runs what waits, for `ms`, a frame every 16.
+    pass(ms = 0) {
+      for (const end = time + ms; ; time += 16) {
+        const due = timers.filter((timer) => timer.at <= time);
+        timers = timers.filter((timer) => timer.at > time);
+        for (const { fn } of due) fn();
+        for (const { fn } of frames.splice(0)) fn(time);
+        if (time >= end) return;
       }
-      time = end;
-      return tints;
     },
-    waiting: () => timers.length,
-    changed: () => watchers.forEach((fn) => fn()),
-    tint: (el = "command") => Number(behind(el).style["--tint"]),
-    // The blurred picture, and the bent edge over it.
-    pixels: (el = "command") => seen(el)[0][1],
-    edge: (el = "command") => seen(el)[1][1],
-    filters: (el = "command") => seen(el).map(([filter]) => filter),
+    waiting: () => timers.length + frames.length,
+    lose() {
+      fail.lost = true;
+      it.canvas.tell("webglcontextlost");
+    },
+    restore() {
+      fail.lost = false;
+      it.canvas.tell("webglcontextrestored");
+      it.pass(16);
+    },
+    prefer(value) {
+      prefers = value;
+      for (const query of queries) query.changed?.();
+    },
+    tell: (name) => heard[name]?.forEach((fn) => fn({})),
+    live: () => ["command", "card"].filter((id) => "live" in parts[id].dataset),
   };
+  for (const name of ["glass.js", "glass-boot.js", "behind-page.js"])
+    vm.runInContext(read(name), context);
+  return it;
 }
-const flat = (colour) => () => colour;
+// Nothing of the picture is on the page or on the graphics card.
+function gone(it, why) {
+  assert.deepEqual(it.live(), [], why);
+  assert.equal(it.canvas.hidden, true, why);
+  assert.deepEqual([it.canvas.width, it.canvas.height], [1, 1], why);
+  for (const texture of it.log.textures) {
+    assert.ok(texture.gone, why);
+    assert.equal(texture.wiped.size, texture.levels, why + ": every copy");
+  }
+}
 
-const light = (colour) =>
-  colour
-    .map((n) => n / 255)
-    .map((n) => (n <= 0.04045 ? n / 12.92 : ((n + 0.055) / 1.055) ** 2.4))
-    .reduce((sum, n, i) => sum + n * [0.2126, 0.7152, 0.0722][i], 0);
-const ratio = (a, b) => {
-  const [low, high] = [light(a), light(b)].sort((x, y) => x - y);
-  return (high + 0.05) / (low + 0.05);
-};
-// The worst contrast of `text` over the glass: the picture blurred like the
-// filter does (a plain average of the same reach, 7 px and more), with its colour
-// raised, under the tint.
-function worst(pixels, w, h, alpha, text, reach = 12) {
-  let least = Infinity;
-  for (let y = 9; y < h - 9; y += 3)
-    for (let x = 9; x < w - 9; x += 3) {
-      const sum = [0, 0, 0];
-      let n = 0;
-      for (let v = Math.max(0, y - reach); v < Math.min(h, y + reach); v += 2)
-        for (
-          let u = Math.max(0, x - reach);
-          u < Math.min(w, x + reach);
-          u += 2, n++
-        )
-          for (let k = 0; k < 3; k++) sum[k] += pixels[(v * w + u) * 4 + k];
-      const mean = sum.map((v) => v / n);
-      const grey = 0.213 * mean[0] + 0.715 * mean[1] + 0.072 * mean[2];
-      const back = mean
-        .map((v) => grey + (v - grey) * Number(saturate))
-        .map((v) => Math.max(0, Math.min(255, v)))
-        .map((v, k) => rgb(tint)[k] * alpha + v * (1 - alpha));
-      least = Math.min(least, ratio(text, back));
+/* ---------- light or dark */
+const white = 0.94;
+const dark = 0.14;
+// Feeds level(t) every 33 ms, as the app does. Says when the words changed.
+function run(level, ms, options) {
+  const mood = new Mood();
+  const swaps = [];
+  let was = null;
+  for (let t = 0; t <= ms; t += 33) {
+    const light = mood.feed(level(t), t, options) >= 0.5;
+    if (was !== null && light !== was) swaps.push(t);
+    was = light;
+  }
+  return { swaps, light: was };
+}
+const flips = (level, ms) => run(level, ms).swaps.length;
+
+test("the glass follows a real change once, and soon", () => {
+  // A cut from one page to another, one that fades in, and the end of
+  // something that moved until then.
+  const cut = (from, to) => (t) => (t < 990 ? from : to);
+  const fade = (from, to) => (t) =>
+    from + (to - from) * Math.min(1, Math.max(0, (t - 990) / 250));
+  const moved = (from, to) => (t) =>
+    t < 990 ? from + 0.05 * Math.sin(t / 60) : to;
+  for (const [from, to] of [
+    [white, dark],
+    [dark, white],
+  ])
+    for (const [level, reading, most] of [
+      [cut, false, 270],
+      [cut, true, 270],
+      [fade, false, 520],
+      [moved, false, 720],
+      [moved, true, 950],
+    ]) {
+      const { swaps, light } = run(level(from, to), 8000, { reading });
+      assert.equal(swaps.length, 1);
+      assert.equal(light, to === white);
+      assert.ok(swaps[0] - 990 <= most, String(swaps[0] - 990));
     }
-  return least;
-}
+});
 
-test("words can be read over anything", () => {
-  const cases = {
-    white: flat([255, 255, 255]),
-    black: flat([0, 0, 0]),
-    yellow: flat([255, 255, 0]),
-    cyan: flat([0, 255, 255]),
-    checks: (x, y) => (((x >> 4) + (y >> 4)) % 2 ? [255, 255, 255] : [0, 0, 0]),
-    lines: (x, y) => (y % 6 < 3 ? [255, 255, 255] : [0, 0, 0]),
+test("another app every two or four seconds never leaves the wrong glass for long", () => {
+  for (const every of [2000, 4000])
+    for (const reading of [false, true]) {
+      const mood = new Mood();
+      let wrong = 0;
+      for (let t = 0; t < 60000; t += 16) {
+        const light = Math.floor(t / every) % 2 === 0;
+        const mix = mood.feed(light ? white : dark, t, { reading });
+        wrong = mix >= 0.5 === light ? 0 : wrong + 16;
+        assert.ok(wrong <= 270, `${every}: ${wrong} ms at ${t}`);
+      }
+    }
+});
+
+test("nothing that moves makes it blink", () => {
+  const near = (t) => 0.63 + 0.06 * Math.sin(t / 90);
+  assert.equal(flips(near, 20000), 0, "near the limit");
+  const every = (ms) => (t) => (t % (2 * ms) < ms ? white : dark);
+  assert.equal(flips(every(200), 20000), 0, "fast scrolling");
+  // A video cuts from shot to shot too, but its pictures never stand still.
+  const video = (t) => every(2000)(t) + 0.03 * Math.sin(t / 110);
+  assert.ok(flips(video, 30000) <= 3, "a video");
+  // The first cut after a pause turns it, and the ones close behind don't.
+  assert.ok(flips((t) => (t < 990 ? white : every(200)(t)), 20000) <= 1);
+  // The screen stood still for a while: what was seen counts, not the pause.
+  const paused = new Mood();
+  paused.feed(white, 0);
+  paused.feed(dark, 9000);
+  assert.ok(paused.average > 0.9 && !paused.settled);
+});
+
+test("with reduced motion the change is one step", () => {
+  const still = new Mood();
+  still.feed(white, 0);
+  for (let t = 33; t < 3000; t += 33)
+    assert.ok([0, 1].includes(still.feed(dark, t, { still: true })));
+  assert.equal(still.mix, 0);
+});
+
+test("brightness reads BGRX", () => {
+  const pixel = (...bgrx) => ({
+    data: Uint8Array.from(Array(64).fill(bgrx).flat()),
+    width: 8,
+    height: 8,
+  });
+  assert.ok(brightness(pixel(0, 0, 255, 0)) < brightness(pixel(0, 255, 0, 0)));
+  assert.ok(Math.abs(brightness(pixel(255, 255, 255, 0)) - 1) < 1e-6);
+});
+
+/* ---------- words */
+test("the shader's own limit keeps every word at 4.5 to 1 over any brightness", () => {
+  // limit() as the shader has it, read as JavaScript.
+  const [, body] = /float limit\(float y\) \{([\s\S]*?)\n\}/.exec(FRAGMENT);
+  const limit = new Function(
+    "y",
+    "light",
+    "const {pow, min} = Math, mix = (a, b, t) => a + (b - a) * t;" +
+      body.replace(/float /g, "const "),
+  );
+  const step = Number(/mix \* (0\.\d+) :/.exec(read("behind-page.js"))[1]);
+  const words = {
+    dark: ["white", "dark-glass-text-2", "dark-glass-warn"],
+    light: ["light-glass-text", "light-glass-text-2", "light-glass-warn"],
   };
-  // 200 made-up pictures: large and small blocks of any colour.
-  let seed = 7;
-  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (let n = 0; n < 200; n++) {
-    const size = 2 ** (1 + Math.floor(random() * 6));
-    const colours = Array.from({ length: 64 }, () =>
-      [0, 0, 0].map(() => Math.round(random() ** 0.5 * 255)),
-    );
-    cases["random " + n] = (x, y) =>
-      colours[(Math.floor(x / size) * 7 + Math.floor(y / size) * 13) % 64];
-  }
-  for (const [name, colour] of Object.entries(cases)) {
-    const it = page();
-    it.picture(80, 42, colour);
-    const alpha = it.tint();
-    assert.ok(alpha >= 0.33 && alpha <= 0.94, name);
-    const main = worst(it.pixels(), 80, 42, alpha, [255, 255, 255]);
-    const less = worst(it.pixels(), 80, 42, alpha, rgb(small));
-    assert.ok(main >= 7, `${name}: ${main.toFixed(2)}`);
-    assert.ok(less >= 4.5, `${name}: ${less.toFixed(2)}`);
+  for (let y = 0; y <= 1; y += 0.002) {
+    for (const [at, names] of [
+      [0, words.dark],
+      [1, words.light],
+    ])
+      for (const name of names) {
+        const read = ratio(luminance(color(name)), limit(y, at));
+        assert.ok(read >= 4.5, `${name} over ${y}: ${read.toFixed(2)}`);
+      }
+    // While it turns every word is pure white, then pure black.
+    for (let mix = 0; mix <= 1; mix += 0.01) {
+      const light = mix < 0.5 ? mix * step : 1 - (1 - mix) * step;
+      const read = ratio(mix < 0.5 ? 1 : 0, limit(y, light));
+      assert.ok(read >= 4.55, `turning ${mix} over ${y}: ${read.toFixed(2)}`);
+    }
   }
 });
 
-test("picture and tint change together, and only lighter eases", () => {
+test("the words change in the frame in which the glass passes half way", () => {
   const it = page();
-  it.picture(80, 42, flat([0, 0, 0]));
-  const dark = it.tint();
-  it.picture(80, 42, flat([255, 255, 255]));
-  const bright = it.tint();
-  assert.ok(bright > 0.7, "at once");
-  assert.deepEqual([...it.pixels().slice(0, 4)], [255, 255, 255, 255]);
-  it.picture(80, 42, flat([0, 0, 0]));
-  assert.deepEqual([...it.pixels().slice(0, 4)], [0, 0, 0, 255]);
-  assert.deepEqual(it.pass(990), [bright], "not before a second");
-  const seen = it.pass(300);
-  assert.equal(seen.at(-1), dark);
-  assert.ok(seen.length >= 5 && seen.length <= 7, String(seen));
-  assert.ok(seen.every((n, i) => !i || n < seen[i - 1]));
-  assert.equal(it.waiting(), 0);
-  // Without animations it gets there in one step.
-  const quiet = page({ still: true });
-  quiet.picture(80, 42, flat([255, 255, 255]));
-  quiet.picture(80, 42, flat([0, 0, 0]));
-  assert.deepEqual(quiet.pass(1100), [bright, dark]);
-});
-
-test("a blinking cursor or a page that scrolls doesn't make it pulse", () => {
-  const it = page();
-  const cursor = (on) =>
-    it.picture(80, 42, (x, y) =>
-      on && x >= 50 && x < 61 && y >= 10 && y < 34
-        ? [255, 255, 255]
-        : [20, 20, 30],
-    );
-  cursor(false);
-  const clear = it.tint();
-  cursor(true);
-  const needed = it.tint();
-  assert.ok(needed > clear + 0.1);
-  for (let n = 1; n < 12; n++) {
-    assert.deepEqual(it.pass(530), [needed], "blink " + n);
-    cursor(n % 2 === 0);
+  it.picture();
+  assert.equal(it.parts.bar.dataset.tone, "light");
+  assert.equal(it.log.drawn.at(-1).light, 1);
+  it.pass(1000);
+  assert.equal(it.waiting(), 0, "nothing runs while nothing changes");
+  const { sets } = it.wave;
+  sets.length = 0;
+  it.picture(80, 42, 20);
+  const seen = [];
+  for (let n = 0; n < 60; n++) {
+    it.pass(16);
+    const { tone, turning } = it.parts.bar.dataset;
+    seen.push([tone, turning === "", it.log.drawn.at(-1).light]);
   }
-  // The cursor is gone.
-  assert.equal(it.pass(1300).at(-1), clear);
-  // Lighter goes only as far as the last second allows, then further.
-  it.picture(80, 42, flat([255, 255, 255]));
-  it.picture(80, 42, flat([140, 140, 140]));
-  it.pass(500);
-  it.picture(80, 42, flat([0, 0, 0]));
-  const first = it.pass(900).at(-1);
-  assert.ok(first > clear + 0.1, String(first));
-  assert.equal(it.pass(1500).at(-1), clear);
-});
-
-test("the edge bends inwards, red most, and is there with every new shape", () => {
-  const it = page();
-  it.parts.card.box = [0, 50, 80, 60];
-  it.parts.sheet.dataset.kind = "reply";
-  // Each colour is the place it came from.
-  const place = (x, y) => [x, y, x];
-  it.picture(80, 110, place);
-  const at = (x, y, w = 80) => [
-    ...it.edge("card").slice((y * w + x) * 4, (y * w + x) * 4 + 4),
-  ];
-  const [red, , blue, cover] = at(2, 30);
-  assert.ok(red > blue && blue > 2, `${red} ${blue}`);
-  assert.ok(red <= 2 + 9, String(red));
-  assert.equal(cover, 255);
-  const [far, , , same] = at(77, 30);
-  assert.ok(far < 77);
-  assert.equal(same, 255);
-  assert.ok(at(30, 2)[1] > 2, "the top edge too");
-  // Only the blur in the middle, and a soft change to it.
-  assert.equal(at(40, 30)[3], 0);
-  assert.ok(at(9, 30)[3] > 0 && at(9, 30)[3] < 255);
-  // A line more: bent in the same picture, with nothing to wait for.
-  it.parts.card.box = [0, 50, 80, 80];
-  it.picture(80, 130, place);
-  assert.ok(at(30, 77)[1] < 127 && at(30, 77)[3] === 255);
+  for (const [tone, turning, light] of seen) {
+    assert.equal(tone, light < 0.5 ? "dark" : "light");
+    if (light > 0 && light < 1) assert.ok(turning);
+    assert.ok(light <= 0.46 || light >= 0.54, "not exactly half way");
+  }
+  assert.deepEqual(seen.at(-1), ["dark", false, 0]);
+  // The level wave takes the new colours, also with reduced motion.
+  assert.deepEqual(sets, [0.4]);
   assert.equal(it.waiting(), 0);
 });
 
-test("the blur and the bend are drawn once for each picture, never as styles", () => {
-  const it = page({ scale: 2 });
-  it.picture(160, 84, flat([90, 20, 20]));
-  const blur = parseFloat(tokens.glass["behind-blur"].$value) * 2;
-  assert.deepEqual(it.filters(), [
-    `blur(${blur}px) saturate(${saturate})`,
-    `blur(1px) saturate(${saturate})`,
-  ]);
-  it.pass(5000);
-  assert.equal(it.filters().length, 2, "nothing is drawn meanwhile");
-  // Chromium would work these out again at every frame of the thinking light.
-  const css = read("behind.css").replace(/\/\*[\s\S]*?\*\//g, "");
-  assert.doesNotMatch(css, /filter:|mask|transition|will-change/);
-});
-
-test("each piece gets its own part, in the right colours, at any scale", () => {
-  for (const scale of [1, 1.25, 1.5, 2]) {
-    const it = page({ scale });
-    it.parts.command.box = [16, 0, 48, 42];
-    it.parts.card.box = [0, 50, 80, 60];
-    it.parts.sheet.dataset.kind = "reply";
-    const [w, h] = [Math.round(80 * scale), Math.round(110 * scale)];
-    it.picture(w, h, (x, y) => [x, y, 9]);
-    const first = (el) => [...it.pixels(el).slice(0, 4)];
-    assert.deepEqual(first("command"), [Math.round(16 * scale), 0, 9, 255]);
-    assert.deepEqual(first("card"), [0, Math.round(50 * scale), 9, 255]);
-  }
-});
-
+/* ---------- where and when */
 test("only the open bar and its answer get it", () => {
   const it = page();
-  const real = (el) => it.parts[el].classList.contains("real");
-  it.parts.card.box = [0, 50, 80, 60];
-  it.parts.sheet.dataset.kind = "reply";
-  // The window is still the size of the bar alone: its strip isn't used.
-  it.picture(80, 42, flat([200, 200, 200]));
-  assert.deepEqual([real("command"), real("card")], [false, false]);
-  it.picture(80, 110, flat([200, 200, 200]));
-  assert.deepEqual([real("command"), real("card")], [true, true]);
-  // “Did Aether hear you right?” is a question, and Settings is Settings.
-  it.parts.sheet.dataset.kind = "readback";
+  const { bar, command, card, sheet, settings } = it.parts;
+  assert.equal(command.dataset.lens, "bar");
+  sheet.dataset.kind = "reply";
+  it.picture();
+  assert.deepEqual(it.live(), ["command"]);
+  // The card just opened: the picture is still the one of the bar alone.
+  Object.assign(bar.box, [0, 0, 112, 110]);
+  Object.assign(command.box, [16, 0, 80, 42]);
+  Object.assign(card.box, [0, 50, 112, 60]);
   it.changed();
-  assert.deepEqual([real("command"), real("card")], [true, false]);
-  it.parts.sheet.dataset.kind = "reply";
-  it.parts.settings.hidden = false;
+  assert.deepEqual(it.live(), ["command"]);
+  // It lies where it was: 16 further in, as the window grew round its middle.
+  assert.deepEqual(it.log.drawn.at(-1).shown, [16, 0, 80, 42]);
+  assert.deepEqual(it.log.drawn.at(-1).box, [16, 0, 80, 42]);
+  assert.deepEqual([it.canvas.width, it.canvas.height], [112, 110]);
+  it.picture(112, 110);
+  assert.deepEqual(it.live(), ["command", "card"]);
+  assert.deepEqual(it.log.drawn.at(-1).shown, [0, 0, 112, 110]);
+  assert.deepEqual(it.log.drawn.at(-1).box, [0, 50, 112, 60]);
+  // Settings is solid, and the glass is back when it closes.
+  settings.hidden = false;
   it.changed();
-  assert.equal(real("card"), false);
-  // The orb.
-  it.parts.settings.hidden = true;
-  it.parts.bar.classList.add("orb");
+  assert.deepEqual([it.live(), bar.dataset.tone], [[], "dark"]);
+  settings.hidden = true;
   it.changed();
-  assert.deepEqual([real("command"), real("card")], [false, false]);
-  assert.equal(it.behind("command"), undefined);
+  assert.equal(it.live().length, 2);
+  // At rest nothing is kept.
+  bar.classList.add("orb");
+  it.changed();
+  assert.equal(command.dataset.lens, "orb");
+  gone(it, "the orb");
   // Other systems never listen for a picture.
-  assert.equal(page({ platform: "MacIntel" }).listens, false);
+  assert.equal(page({ platform: "MacIntel" }).listens(), false);
   // Other windows have no such layer.
   for (const name of ["controls/review.html", "settings.html", "working.html"])
-    assert.doesNotMatch(
-      fs.readFileSync(path.join(__dirname, "../app", name), "utf8"),
-      /behind/,
-    );
+    assert.doesNotMatch(read(name), /behind/);
 });
 
-test("when it goes, nothing of the picture is left on the page", () => {
+test("“Did Aether hear you right?” forgets the picture and asks for a new one", () => {
   const it = page();
-  const first = it.picture(80, 42, flat([10, 20, 30]));
-  const second = it.picture(80, 42, flat([40, 50, 60]));
-  assert.ok(
-    first.every((byte) => byte === 0),
-    "the older one is blanked",
-  );
-  // The one on the page and the one beside it.
-  const canvases = it.made.filter((n) => n.pixels || n.drawn.length);
-  assert.equal(canvases.length, 2);
-  it.clear();
-  assert.ok(second.every((byte) => byte === 0));
-  for (const canvas of canvases)
-    assert.deepEqual([canvas.width, canvas.height], [0, 0]);
-  assert.equal(it.parts.command.children.length, 0);
-  assert.equal(it.parts.command.classList.contains("real"), false);
-  // Clearing twice is fine.
-  it.clear();
+  const { bar, sheet } = it.parts;
+  it.picture();
+  const before = it.asked();
+  sheet.dataset.kind = "readback";
+  it.changed();
+  gone(it, "a question");
+  assert.equal(bar.dataset.tone, "light", "as it was");
+  // One that was on its way doesn't stay either.
+  it.picture();
+  gone(it, "a late picture");
+  assert.equal(it.asked(), before);
+  // It closes: solid until there is a new picture, never the old one.
+  sheet.dataset.kind = "";
+  it.changed();
+  it.changed();
+  assert.equal(it.asked(), before + 1, "once");
+  assert.deepEqual(it.live(), []);
+  it.picture(80, 42, 20);
+  assert.deepEqual(it.live(), ["command"]);
+  assert.equal(bar.dataset.tone, "dark", "at once");
 });
 
-test("a missing context, allocation or drawing error clears both pieces", () => {
-  for (const bad of [
-    { missing: 3 },
-    { missing: 4 },
-    { allocate: true },
-    { draw: true },
+test("a card that grows by a line stays clear, and the canvas grows with it", () => {
+  const it = page({ scale: 1.25 });
+  const { bar, command, card, sheet } = it.parts;
+  sheet.dataset.kind = "reply";
+  Object.assign(bar.box, [0, 0, 112, 136]);
+  Object.assign(command.box, [16, 0, 80, 42]);
+  Object.assign(card.box, [0, 50, 112, 86]);
+  it.picture(140, 170);
+  it.pass(500);
+  // The page grows first and the window after it. Both before a new picture.
+  for (const [grown, window] of [
+    [107, 136],
+    [107, 158],
+    [208, 260],
   ]) {
-    const fail = { buffers: [] };
-    const it = page({ fail });
-    const first = it.picture(80, 42, flat([10, 20, 30]));
-    Object.assign(fail, bad);
-    it.parts.card.box = [0, 45, 80, 40];
-    const data = it.picture(80, 85, flat([40, 50, 60]));
-    for (const el of ["command", "card"]) {
-      assert.equal(it.behind(el), undefined);
-      assert.equal(it.parts[el].classList.contains("real"), false);
-    }
-    assert.ok([first, data, ...fail.buffers].every((b) => b.every((n) => !n)));
-    assert.equal(it.waiting(), 0);
+    card.box[3] = grown;
+    bar.box[3] = window;
+    it.changed();
+    assert.deepEqual(it.live(), ["command", "card"], grown + " in " + window);
+    const { box, shown } = it.log.drawn.at(-1);
+    assert.deepEqual(box, [0, 50, 112, grown]);
+    assert.deepEqual(shown, [0, 0, 112, 136], "the picture isn't stretched");
+    assert.equal(it.canvas.height, Math.ceil(window * 1.25));
   }
+  // A window that changed size is drawn twice more, in the next two frames.
+  const drawn = it.log.drawn.length;
+  it.pass(100);
+  assert.equal(it.log.drawn.length, drawn + 2 * 2, "bar and card, twice");
+  assert.equal(it.waiting(), 0);
+  // The bar widens a little before the next picture. Far more is no longer it.
+  command.box[2] = 88 + 32;
+  command.box[0] = -4;
+  it.changed();
+  assert.ok(it.live().includes("command"));
+  Object.assign(command.box, [-40, 0, 192, 42]);
+  it.changed();
+  assert.ok(!it.live().includes("command"));
 });
 
-test("a draw failure during resize also drops the last picture", () => {
+test("opening from the orb waits for the first picture, not in the last colours", () => {
+  const it = page();
+  const { bar, command } = it.parts;
+  const waits = () => "waits" in command.dataset;
+  const open = () => {
+    bar.classList.add("orb");
+    it.changed();
+    bar.classList.remove("orb");
+    it.changed();
+  };
+  it.picture(80, 42, 20);
+  open();
+  assert.equal(bar.dataset.tone, "dark", "from last time");
+  assert.deepEqual([waits(), it.live()], [true, []]);
+  it.pass(64);
+  it.picture();
+  assert.deepEqual([waits(), it.live()], [false, ["command"]]);
+  assert.equal(bar.dataset.tone, "light");
+  assert.equal(it.log.drawn.at(-1).light, 1, "at once");
+  // None comes: solid after a moment. A no: solid at once.
+  it.pass(300);
+  open();
+  it.pass(300);
+  assert.deepEqual([waits(), it.live()], [false, []]);
+  open();
+  assert.ok(waits());
+  it.clear();
+  assert.equal(waits(), false);
+  // Without a graphics card there is nothing to wait for.
+  const plain = page({ fail: { missing: true } });
+  plain.parts.bar.classList.add("orb");
+  plain.changed();
+  plain.parts.bar.classList.remove("orb");
+  plain.changed();
+  assert.equal("waits" in plain.parts.command.dataset, false);
+});
+
+test("a stretch, a press and the swings of an error are followed frame by frame", () => {
+  const it = page();
+  const { command } = it.parts;
+  it.picture();
+  const count = () => it.log.drawn.length;
+  let before = count();
+  it.changed();
+  before = count();
+  command.style.scale = "0.95 0.98";
+  it.changed();
+  assert.ok(count() > before);
+  // Four px over the side is still the bar.
+  command.box[0] = -4;
+  command.animations.push("lgshake");
+  it.changed();
+  assert.deepEqual(it.live(), ["command"]);
+  assert.equal(it.waiting(), 1, "the next frame");
+  command.animations.pop();
+  command.box[0] = 0;
+  it.pass(32);
+  assert.equal(it.waiting(), 0);
+});
+
+test("a press grows what is in the bar by 6 px and never the glass", () => {
+  const it = page();
+  const { command, bar, bead, go } = it.parts;
+  const press = () => Number(command.style.getPropertyValue("--press")) || 1;
+  it.picture();
+  command.tell("pointerdown");
+  const most = [];
+  for (let n = 0; n < 60; n++) {
+    it.pass(16);
+    it.changed();
+    most.push(press());
+    assert.deepEqual(
+      it.log.drawn.at(-1).box.map((v) => Math.round(v * 1e6) / 1e6 + 0),
+      [0, 0, 80, 42],
+    );
+    assert.equal(it.log.drawn.at(-1).press, press());
+  }
+  assert.ok(Math.abs(press() - (1 + 6 / 80)) < 1e-3, String(press()));
+  assert.ok(Math.max(...most) > 1 + 6 / 80, "it is a spring");
+  assert.ok("pressed" in command.dataset);
+  it.tell("pointerup");
+  it.pass(1500);
+  assert.equal(press(), 1);
+  assert.equal("pressed" in command.dataset, false);
+  // Not on the bead, which drags the window, not on a button, which grows
+  // itself, not on the orb, and not with Windows' animations off.
+  command.tell("pointerdown", { target: bead });
+  command.tell("pointerdown", { target: go });
+  bar.classList.add("orb");
+  command.tell("pointerdown");
+  it.pass(200);
+  assert.equal(press(), 1);
+  const still = page({ prefers: "prefers-reduced-motion" });
+  still.parts.command.tell("pointerdown");
+  still.pass(200);
+  assert.equal(still.parts.command.style.getPropertyValue("--press"), "");
+});
+
+/* ---------- what is left when it goes */
+test("when it goes, nothing of the picture is left", () => {
+  const it = page();
+  const strips = [it.picture(80, 42, 10), it.picture(80, 42, 40)];
+  assert.ok(
+    strips.every((data) => data.every((byte) => !byte)),
+    "the page keeps no copy",
+  );
+  assert.equal(it.log.textures.at(-1).data[0], 40);
+  assert.ok(it.log.shows && !it.canvas.hidden);
+  it.clear();
+  gone(it, "cleared");
+  assert.equal(it.log.shows, false);
+  assert.equal(it.waiting(), 0);
+  // Clearing twice is fine, and a picture of another size wipes the last one.
+  it.clear();
+  it.picture();
+  const old = it.log.textures.at(-1);
+  it.picture(80, 60);
+  assert.ok(old.gone && old.wiped.size === old.levels);
+});
+
+test("every failure ends in the solid look at once", () => {
+  for (const what of ["upload", "draw", "full", "lost"]) {
+    const fail = {};
+    const it = page({ fail });
+    it.picture();
+    assert.deepEqual(it.live(), ["command"]);
+    fail[what] = true;
+    const data = it.picture(80, 60);
+    assert.deepEqual(it.live(), [], what);
+    assert.equal(it.canvas.hidden, true, what);
+    assert.equal(it.canvas.width, 1, what);
+    assert.ok(
+      data.every((byte) => !byte),
+      what,
+    );
+    if (what !== "lost") gone(it, what);
+    fail[what] = false;
+    it.picture();
+    assert.deepEqual(it.live(), ["command"], what + ": it comes back");
+  }
+  // While it only changes shape too.
   const fail = {};
   const it = page({ fail });
-  const data = it.picture(80, 42, flat([1, 2, 3]));
+  it.picture();
   fail.draw = true;
   it.changed();
-  assert.ok(data.every((n) => !n));
-  assert.equal(it.behind("command"), undefined);
+  gone(it, "a resize");
 });
 
-test("the ordinary background stays through the first draw", () => {
+test("a graphics card that fails to erase still leaves the solid look", () => {
   const fail = {};
   const it = page({ fail });
-  const seen = [];
-  fail.onDraw = () => seen.push(it.parts.command.classList.contains("real"));
-  it.picture(80, 42, flat([1, 2, 3]));
-  assert.deepEqual(seen, [false, false]);
-  assert.equal(it.parts.command.classList.contains("real"), true);
+  it.picture();
+  fail.erase = true;
+  it.clear();
+  assert.deepEqual(it.live(), []);
+  assert.equal(it.canvas.hidden, true);
+  assert.deepEqual([it.canvas.width, it.canvas.height], [1, 1]);
+  assert.ok(it.log.textures.at(-1).gone, "the memory is given back");
+  fail.erase = false;
+  it.picture();
+  assert.deepEqual(it.live(), ["command"], "it comes back");
+  it.clear();
+  assert.equal(it.log.shows, false);
+});
+
+test("without WebGL2 or its shader the bar stays solid", () => {
+  for (const fail of [{ missing: true }, { link: true }]) {
+    const it = page({ fail });
+    const data = it.picture();
+    assert.deepEqual(it.live(), []);
+    assert.ok(data.every((byte) => !byte));
+    assert.equal(it.asked(), 0);
+  }
+  // Drawn by the processor it would cost too much, so that counts as missing.
+  assert.match(read("behind-page.js"), /failIfMajorPerformanceCaveat: true/);
+});
+
+test("a picture that came too early or was lost is asked for again", () => {
+  const fail = { slow: true };
+  const it = page({ fail });
+  const data = it.picture();
+  assert.deepEqual([it.live(), it.asked()], [[], 0]);
+  assert.ok(data.every((byte) => !byte));
+  fail.slow = false;
+  it.pass(16);
+  assert.equal(it.asked(), 1);
+  it.picture();
+  assert.deepEqual(it.live(), ["command"]);
+  // The graphics driver restarts.
+  it.lose();
+  assert.deepEqual(it.live(), []);
+  assert.equal(it.canvas.hidden, true);
+  it.picture();
+  assert.deepEqual(it.live(), []);
+  it.restore();
+  assert.equal(it.asked(), 2);
+  it.picture();
+  assert.deepEqual(it.live(), ["command"]);
+});
+
+test("transparency off or more contrast clears it, and it comes back", () => {
+  for (const query of [
+    "prefers-reduced-transparency",
+    "prefers-contrast",
+    "forced-colors",
+  ]) {
+    const it = page();
+    it.picture();
+    it.prefer(query);
+    gone(it, query);
+    it.picture();
+    assert.deepEqual(it.live(), []);
+    const before = it.asked();
+    it.prefer("");
+    assert.equal(it.asked(), before + 1);
+  }
 });

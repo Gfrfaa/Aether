@@ -106,7 +106,7 @@ class BarBounds {
 // click anywhere else to the app below. Each corner is a stack of rows, never
 // smaller than the glass, so nothing drawn is cut off.
 const cardGap = 8;
-const cardRadius = 12;
+const cardRadius = 22; // radius-glass
 function rounded(x, y, width, height, radius) {
   const rects = [];
   // How far a row starts in, by the edge of it nearest the middle.

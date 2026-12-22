@@ -99,7 +99,8 @@ function sayShape(value) {
   return { id, text };
 }
 // The strip of screen behind the open bar (app/behind-page.js), on "behind".
-// Receive only: 4 bytes a pixel, or null for the smoked glass.
+// Receive only: 4 bytes a pixel, or null for the solid look. What it returns
+// asks for the picture once more and carries nothing.
 const maxSide = 8192;
 function stripShape(value) {
   if (value === null) return true;
@@ -192,7 +193,7 @@ contextBridge.exposeInMainWorld("sky", {
         const checked = sayShape(value);
         if (checked) fn(checked);
       });
-    if (name === "behind")
+    if (name === "behind") {
       ipc.on("behind", (_, value, id) => {
         if (!stripShape(value)) return;
         try {
@@ -208,6 +209,8 @@ contextBridge.exposeInMainWorld("sky", {
           value?.data.fill(0);
         }
       });
+      return () => ipc.send("glass-again");
+    }
     if (name === "state")
       ipc.on("state", (_, value) => {
         const checked = presentState(value);

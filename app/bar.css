@@ -240,13 +240,10 @@
   outline: 2px solid var(--color-iris);
   outline-offset: 3px;
 }
-/* The field has no box of its own: with focus, the bar's own rim turns iris. */
+/* The field has no box of its own: with focus, the bar's own rim turns iris
+   (behind.css). */
 .windows #command #prompt {
   outline: 0;
-}
-.windows #command:has(#prompt:focus-visible)::before {
-  background: var(--color-iris);
-  padding: calc(var(--glass-hair) + 2px);
 }
 .windows #gear {
   margin-left: 0;
@@ -270,23 +267,6 @@
 .windows.orb #command::after {
   display: none !important;
 }
-.windows.orb #command.glass {
-  background:
-    radial-gradient(circle at 26% 16%, var(--color-glass-lit), transparent 38%)
-      border-box,
-    linear-gradient(var(--color-orb-top), var(--color-orb-top)) border-box,
-    linear-gradient(
-        135deg,
-        var(--color-iris-deep) -30%,
-        transparent 52%,
-        var(--color-glass-band-b) 90%
-      )
-      border-box;
-  box-shadow: none;
-}
-.windows.orb #command[data-lit]::before {
-  background: var(--color-glass-lit);
-}
 .windows.orb #bead {
   -webkit-app-region: no-drag;
   height: 24px;
@@ -302,10 +282,6 @@
   position: absolute;
   z-index: 3;
 }
-/* The window ends 3 outside the glass, so the outline goes inside it. */
-.windows.orb #command #orb:focus-visible {
-  outline-offset: -2px;
-}
 /* Opening: the glass widens, the words arrive, the last button comes last. */
 @keyframes arrive {
   from {
@@ -318,13 +294,6 @@
   }
   .windows.opening #command > :is(#go, #stop) {
     animation-delay: var(--motion-quick);
-  }
-}
-@media (prefers-reduced-transparency: reduce),
-  (prefers-contrast: more),
-  (forced-colors: active) {
-  .windows.orb #command.glass {
-    background: var(--color-smoke-solid);
   }
 }
 .windows #go {
@@ -347,13 +316,13 @@
   min-width: 40px;
 }
 /* Until there are words, the level runs along the whole bar, behind the label.
-   Behind words that were heard its line would cross them. */
+   Behind words that were heard its line would cross them. It ends at the rim. */
 .windows.listening:not(.heard) #command #wave {
   border-radius: inherit;
-  height: 100%;
-  inset: 0;
+  height: calc(100% + 2 * var(--band) - 5px);
+  inset: calc(2.5px - var(--band));
   position: absolute;
-  width: 100%;
+  width: calc(100% + 2 * var(--band) - 5px);
   z-index: -1;
 }
 .windows.listening:not(.heard) #words {
@@ -364,7 +333,6 @@
   display: grid;
   place-items: center;
   flex: none;
-  color: var(--color-iris);
 }
 .windows :is(#micActive, #screenActive, #signal) svg {
   width: 16px;

@@ -36,34 +36,39 @@ Keep these numbers stable for reviews. The [product rules](PRODUCT.md) and [secu
 
 ## Liquid glass
 
-Aether is made of one material: **smoked liquid glass**. The part that holds words is dark and nearly solid, so white text passes over a white desktop (7 to 1 for the main text). The rim, a clear band inside it and the light make it read as glass. It replaces the inherited Opensky look (sky blue, clouds, mountains, the blue paper-plane mark). Nothing in the Windows design may use those colours, pictures or names. The one accent is `iris`, a soft violet used for activity, listening level and focus. The mark is a glass bead.
+Aether is made of one material, liquid glass, in two kinds:
+
+- **The open bar on Windows and the card under it are clear.** What is behind them shows through and bends at the edge. Over bright content the glass is light with dark words, over dark content it is dark with light words. Behind words it is only softened. It is never frosted. The owner approved this look on 2026-12-23 ([D40](DECISIONS.md)). When Aether may not look, the same bar is solid, light or dark, with the same rim.
+- **Everything else is smoked**: the working strip, the question window and Settings. The part that holds words is dark and nearly solid, so white text passes over a white desktop. The rim, a clear band inside it and the light make it read as glass.
+
+It replaces the inherited Opensky look (sky blue, clouds, mountains, the blue paper-plane mark). Nothing in the Windows design may use those colours, pictures or names. The one accent is `iris`, a soft violet used for activity, listening level and focus. The mark is a glass bead.
 
 The brief (section 13) wins over this file: minimal, soft transparency, subtle depth, natural springs, monochrome with a restrained accent. Do not add neon, big gradients or decorative animation.
 
 ### What glass is made of
 
-Words sit on a nearly solid body; a question’s body is solid. Round it runs a clear 4 px band, violet to teal, with a white rim and a dark hairline outside it, so the shape shows on black and on white. No outer shadow.
+In smoked glass words sit on a nearly solid body; a question’s body is solid. Round it runs a clear 4 px band, violet to teal, with a white rim and a dark hairline outside it, so the shape shows on black and on white. No outer shadow.
 
-Build every surface in this order. Names are in [tokens.json](design/tokens.json).
+Build every smoked surface in this order. The bar has [its own layers](#real-glass-behind-the-open-bar). Names are in [tokens.json](design/tokens.json).
 
 | Layer | How | Tokens |
 | --- | --- | --- |
 | Frost | Only the Settings window has real frost (Windows acrylic, Windows 11 22H2 and later, with dark Windows colours: the light blur is too bright for white words). Its tint, lit edge and dividers are drawn by Aether and stay when Windows stops the blur, which it does when the window isn’t in front. Without acrylic the window is `smoke-solid`: the frost tints alone are too thin for words | `frost-top`, `frost-bottom`, `divider`; `glass-frost-blur`, `glass-saturate`, `glass-frost-bright` for the pictures |
-| Body | A top-to-bottom smoke gradient under the words, nearly solid. A question uses `smoke-solid`. The orb holds no words, so its shell is clear all through | `glass-body-top`, `glass-body-bottom`, `orb-top` |
+| Body | A top-to-bottom smoke gradient under the words, nearly solid. A question uses `smoke-solid` | `glass-body-top`, `glass-body-bottom` |
 | Band | A clear 4 px ring round the body, violet at the top left and teal at the bottom right. No words sit on it | `glass-band`, `glass-band-a`, `glass-band-b` |
 | Rim | A 1.5 px ring lit from the top left. Its reflection lights the bottom right. A patch of it follows the pointer. It never goes out between them | `glass-lit`, `glass-lit-soft`, `glass-lit` width |
 | Hairline | A 1 px dark line outside the rim. It draws the shape on a white desktop, as the rim does on a dark one | `glass-hair` |
 | Edge | A 1 px line between the body and the band, with a faint warm and cool fringe on opposite edges | `glass-edge`, `glass-chroma-a`, `glass-chroma-b` |
 | Sheen | A faint lift across the upper half. No outer shadow: the window ends where the glass does | `glass-sheen` |
 | Specular | A soft highlight that rests at the top left and follows the pointer | `glass-spec` |
-| Behind | Only the open bar on Windows and the card with an answer, and only while Aether may look ([real glass](#real-glass-behind-the-open-bar)). A copy of what is behind, blurred and with stronger colours; a second copy bent at the edge; a tint over both, as dark as the words need. It takes the place of the body, the band and the sheen, and the rim gets thinner | `glass-tint`, `glass-text-2`, `glass-behind-blur`, `glass-behind-blur-card`, `glass-behind-saturate`, `glass-behind-bezel` |
+| Orb | At rest there are no words and no picture, so nothing bends: a clear shell with a thick wall, the bar’s rim, and light that gathers at the far side | `orb-lamp`, `orb-glow`, `orb-inner`, `orb-wall`, `orb-outer` |
 | Lens | A bezel that bends the content **inside the window** by Snell’s law: the level wave, switch thumbs, slider knobs and the selected segment | `glass-bezel`, `glass-refraction`, `glass-curvature`, `glass-chroma`, `glass-specular` |
 
 ### What glass cannot do
 
 A filter bends only what its own window draws. A transparent Electron window **cannot refract the desktop behind it**. Aether may read what is behind a window to draw it into the glass **only for the open bar on Windows**, within the limits below ([D40](DECISIONS.md)). Nothing else may. So:
 
-- The orb, the working strip, the question and Settings show tint, band, rim and light. They do not blur or bend the desktop. Do not promise or draw either. The same goes for the open bar whenever Aether may not look.
+- The orb, the working strip, the question and Settings show tint, rim and light. They do not blur or bend the desktop. Do not promise or draw either. The same goes for the open bar whenever Aether may not look.
 - Real refraction is used where the content is ours: the listening and speaking wave bends at the pill’s rim, and thumbs bend the track under them.
 - Windows acrylic fills a whole window rectangle with Windows’ own 8 DIP corners. It cannot be shaped into a capsule. So only the Settings window asks for `backgroundMaterial: "acrylic"`, and it keeps today’s solid surface elsewhere. How bright the real blur is has not been measured: check it over a white window.
 - Chromium supports `backdrop-filter: url(#filter)` with `feDisplacementMap`. Safari and Firefox do not matter here.
@@ -74,38 +79,45 @@ The owner asked for real glass on 2026-12-22. These limits are part of the look,
 
 - **Only the bar’s own rectangle, only while it is open.** The picture stays in this laptop’s memory. It is never saved, logged or sent, to Claude or anywhere else.
 - **Never at rest**, in a game Aether notices ([which ones](PRODUCT.md#real-glass)), in full screen, on the lock screen, in gaming mode, or with an app to leave alone in front.
-- **Questions stay solid.** That includes “Did Aether hear you right?”, whose card hangs under the bar.
-- **The words decide how dark it is.** At least 7 to 1 for the main words and 4.5 to 1 for smaller ones, over anything. White gives a smoky grey, dark windows the clearest glass. Yellow looks olive. Don’t lighten it for looks.
-- **Every failure ends in the smoked glass**, never in a gap or an error. Draw and test both.
-- **It bends about 13 px at the edge and only blurs in the middle.** A stronger bend turns letters upside down.
-- No shadow: the window still ends where the glass does.
+- **Questions stay solid.** While “Did Aether hear you right?” hangs under the bar, the bar and the card are both solid. When it closes, the bar stays solid until there is a new picture. The old one is never shown again.
+- **Light or dark follows what is behind.** The mean brightness of the picture decides. The first picture decides at once. After that another app or page turns it within about a third of a second after Aether sees it, every time. After something that kept moving, such as a video, it takes half a second to a second, and longer each time that happens again soon, up to three seconds. So it doesn’t blink with a video or a page that scrolls. The words change colour in the frame in which the glass passes half way.
+- **Words keep at least 4.5 to 1**, in every state and also while the glass turns. The shader holds the brightness of the glass where the words are: dark glass never above a luminance of 0.13, light glass never below 0.36. What already fits hardly changes. Yellow turns amber in dark glass, not olive.
+- **Clear, not frosted.** Behind the bar’s words the picture is sharp and only fades a little towards its surroundings. The card softens it by 2.4 px, because its words lie on whole lines of text. If words are ever hard to read, soften or limit right behind them. Don’t frost the bar.
+- **Violet marks, it doesn’t write.** Iris is too close to the glass for small words and icons. It is the rim while you type, the step ring, the level wave and the line under a link.
+- **Opening from the orb it stays a clear shell** with only the bead in it until the first picture says whether it is light or dark. After 150 ms without one it is solid, in the tone it had last.
+- **A card that grows while an answer is written stays clear.** The new part is read at once. Until then the last pixels of the old picture stand in for it.
+- **Every failure ends in the solid look**, at once, never in a gap or an error. Draw and test both. It keeps the light or dark it had.
+- **It bends 12.6 px at the edge of the bar and up to 24 px at the edge of the card**, like a round edge of real glass, with red furthest and blue least. It never folds back, so letters stay upright.
+- No shadow: the window still ends where the glass does. A thin dark edge and the rim light draw the shape on white and on black.
 
-See `real-open`, `real-answer`, `real-dark`; `orb-open` and `orb-answer` are the smoked glass it falls back to.
+The layers, from the back: the bent picture, the held brightness, a little shade along the wall, the rim light (brightest at the upper left, leaving again at the lower right), the dark edge. All of them are one shader ([behind-page.js](app/behind-page.js)). The words’ colours are the `dark-glass-*` and `light-glass-*` tokens, the solid rim the `rim*` ones ([behind.css](app/behind.css)).
+
+See `real-open`, `real-answer`, `real-dark`; `orb-open` and `orb-answer` are the solid look. In these pictures the browser’s own filters stand in for the shader, so the bend is softer than in the app.
 
 ### How glass reacts
 
 | Reaction | What happens | Stops |
 | --- | --- | --- |
 | Pointer light | The specular and the rim patch follow the pointer, updated at most once a frame | When the pointer leaves, the light settles at the top left |
-| Press | The control grows 6 px along its longer side, a ring spreads from the touch point (`ripple`, 520 ms) and it springs back a little past rest | After the spring settles |
+| Press | The control grows 6 px along its longer side, a ring spreads from the touch point (`ripple`, 520 ms) and it springs back a little past rest. A press anywhere on the open bar makes what is in it grow by 6 px too: the words, the buttons and the picture in the glass. The outline holds still, because the window ends there and would cut it off. Not on the bead, which moves the window, and not on a button, which answers the press itself | After the spring settles |
 | Drag | While dragged the pill stretches along its way, up to 6%, and trails the pointer a few pixels. On release it springs back | After the spring settles |
 | Change of shape | The window jumps to its final size at once. The glass stretches along the move (up to 6%) and settles with a spring (stiffness 600, damping 46). Margins stay click-through | After the spring settles |
 | `listening` | The glass fills like a liquid. The wave rises to the right of the label and its height is the real microphone level. A flat line means silence | When listening ends |
 | `thinking` | A slow light crosses the glass inside it, one pass every 2.6 s, in iris | When thinking ends |
 | `executing` | Steady. A ring round the bead shows the steps, see [State and transitions](#state-and-transitions). Without a known plan a quarter arc turns, one turn every 1.4 s | When the action ends |
-| `error` and refusal | A warm tint and two small swings of 4 px, 360 ms. The tint stays while the error does | After the swings |
+| `error` and refusal | A warm tint and two small swings of 4 px, 360 ms. On clear glass the tint is darker on dark and lighter on light, so the words gain. The tint stays while the error does | After the swings |
 | Hover and focus | Hover lights the specular; on the orb it lights only the rim. Focus draws the 2 DIP iris outline, 3 DIP away (1 on the orb, whose window ends there). In the open bar, focus turns the bar’s own rim iris: no box in the box | |
 
 One frame loop serves all springs. It runs only while something moves, at 60 frames per second at most, and stops when the window is hidden. The orb at rest has no timer and no animation, so it costs no processor time. Animate only transform, opacity and the `scale` and `translate` properties. Never animate blur, filters or layout.
 
-The one exception is the [real glass](#real-glass-behind-the-open-bar) of the open bar. It works out its blur and its bend once for each new picture of what is behind it and keeps them as a finished picture: 30 times a second at most, 15 with an answer open or on battery, and not at all while nothing changes, also while the ring turns and the light crosses. Never put a CSS filter or a mask on it: those are worked out again whenever anything in the bar moves. Its tint gets darker at once. It gets lighter only when nothing has needed the dark for a second, then in steps, never with a transition, so a blinking cursor or a page that scrolls doesn’t make it pulse.
+The one exception is the [real glass](#real-glass-behind-the-open-bar) of the open bar. It is drawn once for each new picture of what is behind it: 30 times a second at most, 15 with an answer open or on battery, and not at all while nothing changes, also while the ring turns and the light crosses. It is drawn again without a new picture only while the glass turns light or dark, while the bar changes shape, swings or is pressed, and twice after the window changed size. Never put a CSS filter or a mask on it: those are worked out again whenever anything in the bar moves.
 
 ### When glass steps back
 
 - **Reduced motion** (Windows animations off): static glass. The orb becomes the pill at once and the quarter arc stands still. No springs, no ring, no swings, no shimmer. The wave shows the level as a still shape and the tint still marks an error.
-- **Aether may not look, or Windows won’t say:** the open bar has the smoked glass, at once.
-- **Transparency off, more contrast or forced colors:** a solid `smoke-solid` surface with a 1 px outline. No blur, band, rim, light or lens.
-- **Light and dark desktops:** the tint is dark enough on both. Check white, black and a busy picture, and keep text at 4.5 to 1 (7 to 1 for the main text) over all three.
+- **Aether may not look, or Windows won’t say:** the open bar is solid, at once. The same without WebGL2, or when the graphics driver restarts.
+- **Transparency off, more contrast or forced colors:** a solid `smoke-solid` surface with a 1 px outline. No blur, band, rim, light or lens. The bar and its card keep their solid look with transparency off; with more contrast they are black with a 2 px white outline, and with forced colors they use the person’s own.
+- **Light and dark desktops:** check white, black and a busy picture, and keep text at 4.5 to 1 over all three. Smoked glass gives its main text 7 to 1.
 - **Keyboard:** focus needs no hover. Press feedback also plays for Enter and Space, at least 120 ms.
 - **200% text:** the capsule grows into a rounded sheet. The glass layers stay inside the corners.
 

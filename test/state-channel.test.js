@@ -310,6 +310,15 @@ test("only the preload acknowledges a clear after a plain frame", () => {
   assert.deepEqual(calls[1], ["send", "glass-cleared", 7]);
 });
 
+test("the page can ask for the picture again, with nothing in it", () => {
+  const { exposed, calls } = preload("preload.js");
+  const again = exposed.sky.on("behind", () => {});
+  exposed.sky.send("glass-again");
+  assert.equal(calls.length, 1);
+  again("words", new Uint8Array(4));
+  assert.deepEqual(calls[1], ["send", "glass-again"]);
+});
+
 test("a throwing page cannot skip the preload wipe", () => {
   const { exposed, calls } = preload("preload.js");
   exposed.sky.on("behind", () => {

@@ -393,25 +393,25 @@
 
 ### Real glass, open
 
-`real-open` · Windows · What is behind the open bar shows through it, blurred, and bends at the edge. The glass is as dark as white words need there. Behind an app to leave alone, in a game or in full screen it is the smoked glass of the other pictures.
+`real-open` · Windows · What is behind the open bar shows through it, clear, and bends at the edge. Over dark or strong colours the glass is dark, with white words. With an app to leave alone in front, in a game or in full screen it is the solid bar of the other pictures.
 
 <img src="screens/real-open.jpg" width="500" alt="Real glass, open" />
 
 ### Real glass, an answer on a white page
 
-`real-answer` · Windows · Over white the glass is darkest, a smoky grey. The card blurs more than the bar, because it has more words.
+`real-answer` · Windows · Over a bright page the glass is light, with dark words. The card softens what is behind it a little, because its words lie on whole lines of text.
 
 <img src="screens/real-answer.jpg" width="500" alt="Real glass, an answer on a white page" />
 
 ### Real glass on a dark desktop
 
-`real-dark` · Windows · Over dark windows the glass is clearest, with a faint white lift so its shape still shows.
+`real-dark` · Windows · Over dark windows the glass is dark and hardly changes what is behind it. The rim shows its shape.
 
 <img src="screens/real-dark.jpg" width="500" alt="Real glass on a dark desktop" />
 
 ### Solid surface
 
-`orb-solid` · Windows · Windows transparency effects off, or high contrast: no band, rim or light. One plain outline.
+`orb-solid` · Windows · Windows transparency effects off: the bar and its card stay solid, the same look they have whenever Aether may not look behind them. With high contrast they are black with a plain white outline.
 
 <img src="screens/orb-solid.jpg" width="500" alt="Solid surface" />
 

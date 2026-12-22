@@ -169,7 +169,7 @@ In build order. O = Opus, S = Sonnet. Owner questions Q5 to Q24 are in docs/over
 - [ ] Laptop row 120: finishing what was asked, with real Claude, Discord and Notepad
 - [ ] Laptop row 121: listening in a real room
 - [ ] Laptop row 122: the bar, Settings, notes and how long a search takes
-- [x] Real glass for the open bar (D40; PRODUCT.md GLASS-1 to GLASS-9): what is behind it, blurred and bent, in memory only. Tried with small made-up windows, not in the real app
+- [x] Real glass for the open bar (D40; PRODUCT.md GLASS-1 to GLASS-9): what is behind it, clear and bent, light or dark, in memory only. Tried with made-up windows and pictures, not in the real app
 - [ ] Laptop row 140: the real bar over pages, video, games and an app Aether leaves alone
 - [ ] Settings rows for `warmMinutes` and `lookAhead` (U1; drawn first)
 

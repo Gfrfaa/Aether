@@ -1,7 +1,7 @@
 // When the glass of the open bar may look at what is behind it, and how often
 // (PRODUCT.md GLASS-1 to GLASS-9, DECISIONS D40). It asks before every read and
 // again when the read returns. Any no blanks what was read and leaves the
-// smoked glass. The picture stays in memory: this file has no way to save it,
+// solid look. The picture stays in memory: this file has no way to save it,
 // log it or send it anywhere but the bar's own page.
 const os = require("node:os");
 
@@ -40,7 +40,7 @@ class Behind {
   // busy()      listening or working
   // leftOut()   Windows says the bar is not in pictures of the screen
   // rect()      the bar's rectangle in physical pixels
-  // send(value) gives the page a picture, or null for the smoked glass
+  // send(value) gives the page a picture, or null for the solid look
   constructor(deps) {
     this.now = () => performance.now();
     Object.assign(this, deps);
@@ -57,6 +57,7 @@ class Behind {
     this.settled = null;
     this.reading = this.timer = null;
     this.shown = false;
+    this.wants = false;
   }
   get on() {
     return !this.away.size && this.wanted() && this.open();
@@ -82,7 +83,21 @@ class Behind {
     this.turn++;
     return false;
   }
-  later(ms = this.opening.due - this.now()) {
+  size() {
+    try {
+      const { width, height } = this.rect();
+      return width + "x" + height;
+    } catch {
+      return "";
+    }
+  }
+  // When to look next. The page has no picture yet of what a bar that just grew
+  // covers, so that one doesn't wait its turn, only for the 30 a second.
+  next() {
+    const { due, began, size } = this.opening;
+    return size === this.size() ? due : Math.min(due, began + each.moving);
+  }
+  later(ms = this.next() - this.now()) {
     this.timer = setTimeout(() => this.look(), Math.max(0, Math.ceil(ms)));
   }
   // Something changed: stop, or look as soon as it may.
@@ -90,7 +105,8 @@ class Behind {
     clearTimeout(this.timer);
     this.timer = null;
     const allowed = this.allowed();
-    if (this.on) this.opening ??= { late: 0, due: 0, moved: -Infinity };
+    if (this.on)
+      this.opening ??= { late: 0, due: 0, began: -Infinity, moved: -Infinity };
     else {
       if (this.opening) this.known = null;
       this.opening = null;
@@ -101,10 +117,10 @@ class Behind {
       return;
     }
     if (!allowed) this.clear();
-    // Too slow three times in a row: smoked until the bar opens again.
+    // Too slow three times in a row: solid until the bar opens again.
     if (!this.opening || this.opening.late === 3) return;
     if (!allowed) return this.later(each.still);
-    if (this.opening.due > this.now()) return this.later();
+    if (this.next() > this.now()) return this.later();
     // Windows may still be writing into the buffers after this. So the page is
     // cleared now, and nothing else begins until the call comes back.
     const deadline = setTimeout(() => {
@@ -120,9 +136,11 @@ class Behind {
       });
   }
   async step(opening, turn) {
-    const place = opening.due;
+    opening.began = this.now();
+    opening.size = this.size();
+    const place = Math.min(opening.due, opening.began);
     // A pause or a failure waits the longest.
-    opening.due = this.now() + each.still;
+    opening.due = opening.began + each.still;
     if (this.paused()) return;
     if (this.settled !== turn) {
       // Two drawn screens later the bar is surely left out.
@@ -142,9 +160,10 @@ class Behind {
     // picture from before, and the next read counts as new.
     if (this.paused()) return this.reader.clear();
     const { same, ...strip } = picture;
-    if (!same || !this.shown) {
+    if (!same || !this.shown || this.wants) {
       opening.moved = this.now();
       this.shown = true;
+      this.wants = false;
       this.send(strip);
     }
     const wait =
@@ -176,6 +195,15 @@ class Behind {
   // The bar's page is new and has no picture.
   loaded() {
     this.shown = false;
+    this.look();
+  }
+  // The page has no picture although it was sent one: its shader wasn't ready,
+  // the graphics driver restarted, or a question under the bar has closed. The
+  // next one comes soon and goes to it even if nothing changed. `shown` stays, so
+  // a no in between still clears the page.
+  again() {
+    this.wants = true;
+    if (this.opening) this.opening.size = null;
     this.look();
   }
   leave(why) {

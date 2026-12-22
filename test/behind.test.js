@@ -68,7 +68,7 @@ function glass(t, over = {}) {
     front: () => (is.focused ? null : is.front),
     now: () => time,
     reader,
-    rect: () => ({ x: 0, y: 0, width: 4, height: 2 }),
+    rect: () => ({ x: 0, y: 0, width: 4, height: is.height ?? 2 }),
     send: (value) => log.push(value ? "picture" : "smoked"),
   });
   t.after(() => made.leave("quit"));
@@ -419,6 +419,28 @@ test("a new page gets the picture again", async (t) => {
   assert.equal(count("picture"), before + 1);
 });
 
+test("a page that lost its picture gets the next one, also when nothing changed", async (t) => {
+  const { is, look, pass, made, count, log } = glass(t);
+  await look();
+  is.same = true;
+  await pass(500);
+  const before = count("picture");
+  made.again();
+  await pass(300);
+  assert.equal(count("picture"), before + 1);
+  await pass(1000);
+  assert.equal(count("picture"), before + 1, "once");
+  // It doesn't wait its turn: a question under the bar has just closed.
+  made.again();
+  assert.equal(await pass(40), 1);
+  assert.equal(count("picture"), before + 2);
+  // It asked while the page did have one: a no must still clear it.
+  made.again();
+  is.front = false;
+  await look();
+  assert.deepEqual(log.slice(-2), ["smoked", "clear"]);
+});
+
 test("glass has no forbidden dependencies, storage, logging or export calls", () => {
   const read = (name) =>
     fs.readFileSync(path.join(__dirname, "../app", name), "utf8");
@@ -541,6 +563,38 @@ test("resizes respect the next read time but exclusion clears immediately", asyn
       await look();
       assert.equal(log.at(-2), "smoked");
     });
+});
+
+test("a bar that grew is read at once, within 30 a second", async (t) => {
+  for (const when of ["between two reads", "during a read"])
+    await t.test(when, async (t) => {
+      const { is, look, pass, hold } = glass(t, { busy: true, height: 100 });
+      await look();
+      await pass(1000);
+      const release = when === "during a read" ? hold() : null;
+      if (release) await pass(250);
+      is.height = 120;
+      await look();
+      await release?.();
+      assert.equal(await pass(35), 1);
+      assert.equal(await pass(200), 0, "then its turn counts again");
+      assert.equal(await pass(100), 1);
+    });
+  const { is, look, pass } = glass(t, { busy: true, took: 0 });
+  await look();
+  let reads = 0;
+  for (let i = 0; i < 100; i++) {
+    is.height = 100 + i;
+    await look();
+    reads += await pass(10);
+  }
+  assert.ok(reads <= 31, String(reads));
+  // Not while a question is open: the glass holds still.
+  is.paused = true;
+  await pass(300);
+  is.height = 40;
+  await look();
+  assert.equal(await pass(1000), 0);
 });
 
 test("a failed initial wait needs two fresh frames before any read", async (t) => {

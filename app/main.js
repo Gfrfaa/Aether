@@ -2855,6 +2855,7 @@ function makeBehind() {
       bar.webContents.send("behind", picture, ++glassFrame);
     },
   });
+  ipcMain.on("glass-again", (event) => fromBar(event) && made.again());
   // The page drew itself without the picture. Once Windows has shown that too,
   // the bar may be in pictures again. Without an answer it stays out.
   ipcMain.on("glass-cleared", async (event, id) => {
@@ -8376,7 +8377,7 @@ else
       quietly(() => {
         stopFullScreenWatch = driver.watchFullScreen?.(bar, fullScreenTold);
       });
-      // Without it the bar keeps its smoked glass.
+      // Without it the bar stays solid.
       try {
         behind = makeBehind();
         protectBar();

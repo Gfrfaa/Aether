@@ -428,6 +428,17 @@ test("startup needs a known unlocked desktop", async (t) => {
     });
 });
 
+test("only the bar's own page can ask for the picture again", async (t) => {
+  const it = glass(t);
+  it.main.send("held", true, true);
+  await until(() => it.pictures().includes(true));
+  const elsewhere = { ...it.main.fromBar, senderFrame: {} };
+  it.main.ipcMain.emit("glass-again", elsewhere);
+  assert.equal(it.behind.wants, false);
+  it.main.send("glass-again");
+  assert.equal(it.behind.wants, true);
+});
+
 test("a late plain frame cannot release protection over a new picture", async (t) => {
   const it = glass(t);
   it.main.send("held", true, true);

@@ -19,7 +19,7 @@
  * window draws. A transparent Electron window cannot refract the desktop
  * behind it, so Aether bends its own content (the level wave, switch thumbs,
  * slider knobs) and fakes the rest with light. Only the open bar on Windows
- * draws what is behind it (app/behind-page.js, DECISIONS D40).
+ * draws what is behind it, with its own lens (app/behind-page.js, D40).
  */
 (() => {
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
