@@ -174,6 +174,8 @@ In build order. O = Opus, S = Sonnet. Owner questions Q5 to Q24 are in docs/over
 - [x] Better note choice and About me (D60; PRODUCT.md MEMORY-8, MEMORY-11): `app/memory.js` `retrieve()`, the store’s `about` record, the My notes page. Fakes only
 - [x] About me is checked with the chat's look at keys, `takeOut()` in `app/chat-secrets.js` (D60, D62, MEMORY-5)
 - [ ] Laptop rows 160 and 161: About me on the real page and with real Claude
+- [x] Real glass for the open bar (D40; PRODUCT.md GLASS-1 to GLASS-9): what is behind it, clear and bent, light or dark, in memory only. Tried with made-up windows and pictures, not in the real app
+- [ ] Laptop row 140: the real bar over pages, video, games and an app Aether leaves alone
 - [ ] Settings rows for `warmMinutes` and `lookAhead` (U1; drawn first)
 
 ## Watching for Claude (D25; PRODUCT.md WATCH-1 to WATCH-12, ROLE-9)

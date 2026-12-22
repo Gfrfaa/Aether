@@ -15,7 +15,7 @@ const {
   fakeClient,
 } = require("./fixtures/main-harness");
 
-function preload(file) {
+function preload(file, frames = []) {
   const exposed = {};
   const calls = [];
   const ipcRenderer = {
@@ -27,6 +27,8 @@ function preload(file) {
   vm.runInNewContext(
     fs.readFileSync(filename, "utf8"),
     {
+      Uint8Array,
+      requestAnimationFrame: (fn) => frames.push(fn),
       require(name) {
         assert.equal(name, "electron");
         return {
@@ -65,6 +67,41 @@ function received() {
   const deliver = (...args) => listeners[0][2]({ sender: {} }, ...args);
   return { got, raw, deliver, calls };
 }
+
+test("the strip behind the bar only comes in, whole or as null", () => {
+  const { exposed, calls } = preload("preload.js");
+  const got = [];
+  // The page gets a copy, as it does from Electron.
+  exposed.sky.on("behind", (value) => got.push(structuredClone(value)));
+  const [[, , deliver]] = calls.filter(
+    ([m, c]) => m === "on" && c === "behind",
+  );
+  const picture = () => ({
+    ...{ width: 3, height: 2 },
+    data: new Uint8Array(24).fill(77),
+  });
+  const strip = picture();
+  exposed.sky.send("behind", null);
+  exposed.sky.invoke("behind");
+  assert.equal(calls.length, 1, "nothing goes out on it");
+  deliver({}, null);
+  deliver({}, strip);
+  for (const wrong of [
+    undefined,
+    {},
+    { ...strip, width: 0 },
+    { ...strip, height: 2.5 },
+    { ...strip, width: 9000, height: 9000 },
+    { ...strip, data: new Uint8Array(23) },
+    { ...strip, data: "x".repeat(24) },
+  ])
+    deliver({}, wrong);
+  assert.deepEqual(got, [null, picture()]);
+  assert.ok(
+    strip.data.every((byte) => byte === 0),
+    "its own copy is blanked",
+  );
+});
 
 test("the bar receives a valid state, without the Electron event", () => {
   const { got, raw, deliver } = received();
@@ -256,4 +293,39 @@ test("Claude's steps are counted without a total, a quick command has one", asyn
     assert.deepEqual([...new Set(own.map((p) => p.step))], expected);
     assert.ok(own.every((p) => p.of === 2));
   }
+});
+
+test("only the preload acknowledges a clear after a plain frame", () => {
+  const frames = [];
+  const { exposed, calls } = preload("preload.js", frames);
+  let plain = false;
+  exposed.sky.on("behind", (v) => (plain = v === null));
+  const [[, , deliver]] = calls;
+  exposed.sky.send("glass-cleared", 7);
+  deliver({}, null, 7);
+  assert.ok(plain);
+  frames.shift()();
+  assert.equal(calls.length, 1);
+  frames.shift()();
+  assert.deepEqual(calls[1], ["send", "glass-cleared", 7]);
+});
+
+test("the page can ask for the picture again, with nothing in it", () => {
+  const { exposed, calls } = preload("preload.js");
+  const again = exposed.sky.on("behind", () => {});
+  exposed.sky.send("glass-again");
+  assert.equal(calls.length, 1);
+  again("words", new Uint8Array(4));
+  assert.deepEqual(calls[1], ["send", "glass-again"]);
+});
+
+test("a throwing page cannot skip the preload wipe", () => {
+  const { exposed, calls } = preload("preload.js");
+  exposed.sky.on("behind", () => {
+    throw Error("page");
+  });
+  const [[, , deliver]] = calls;
+  const data = new Uint8Array(4).fill(5);
+  assert.throws(() => deliver({}, { width: 1, height: 1, data }));
+  assert.ok(data.every((n) => n === 0));
 });

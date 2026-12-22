@@ -2,14 +2,14 @@
 
 # Every screen
 
-319 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+322 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
 - [Permissions](#permissions) (5)
 - [Practice](#practice) (5)
 - [The bar](#the-bar) (12)
-- [The refresh](#the-refresh) (28)
+- [The refresh](#the-refresh) (31)
 - [The chat](#the-chat) (30)
 - [The chat later](#the-chat-later) (14)
 - [The Windows pill](#the-windows-pill) (75)
@@ -399,9 +399,27 @@
 
 <img src="screens/orb-ask-bright.jpg" width="500" alt="Asking first, on a bright desktop" />
 
+### Real glass, open
+
+`real-open` · Windows · What is behind the open bar shows through it, clear, and bends at the edge. Over dark or strong colours the glass is dark, with white words. With an app to leave alone in front, in a game or in full screen it is the solid bar of the other pictures.
+
+<img src="screens/real-open.jpg" width="500" alt="Real glass, open" />
+
+### Real glass, an answer on a white page
+
+`real-answer` · Windows · Over a bright page the glass is light, with dark words. The card softens what is behind it a little, because its words lie on whole lines of text.
+
+<img src="screens/real-answer.jpg" width="500" alt="Real glass, an answer on a white page" />
+
+### Real glass on a dark desktop
+
+`real-dark` · Windows · Over dark windows the glass is dark and hardly changes what is behind it. The rim shows its shape.
+
+<img src="screens/real-dark.jpg" width="500" alt="Real glass on a dark desktop" />
+
 ### Solid surface
 
-`orb-solid` · Windows · Windows transparency effects off, or high contrast: no band, rim or light. One plain outline.
+`orb-solid` · Windows · Windows transparency effects off: the bar and its card stay solid, the same look they have whenever Aether may not look behind them. With high contrast they are black with a plain white outline.
 
 <img src="screens/orb-solid.jpg" width="500" alt="Solid surface" />
 

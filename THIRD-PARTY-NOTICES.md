@@ -4,7 +4,7 @@ Aether is MIT licensed (see [LICENSE](LICENSE)). It keeps the Opensky copyright 
 
 ## glisse
 
-A small port of the liquid-glass approach in [glisse](https://github.com/0kzh/glisse) at commit `91ea5e93786588b57c952ba28add1a4192caecc0`, by Kelvin Zhang: the bezel profile, displacement maps, springs and press behaviour. The port is [design/glass.js](design/glass.js), rewritten in plain JavaScript, and the app's copy [app/glass.js](app/glass.js) (springs, light, press and lens, with the same MIT notice in its header). Aether does not depend on the npm package. See DECISIONS D12.
+A small port of the liquid-glass approach in [glisse](https://github.com/0kzh/glisse) at commit `91ea5e93786588b57c952ba28add1a4192caecc0`, by Kelvin Zhang: the bezel profile, displacement maps, springs and press behaviour. The port is [design/glass.js](design/glass.js), rewritten in plain JavaScript, and the app's copy [app/glass.js](app/glass.js) (springs, light, press and lens, with the same MIT notice in its header). The glass of the open bar, [app/behind-page.js](app/behind-page.js), takes three things from it, rewritten for a WebGL shader: how the edge bends the light, the split of colours in seven looks, and the numbers of the press (6 px; springs 417.6 and 29.2 down, 230 and 23.7 back), which are in [design/tokens.json](design/tokens.json). Aether does not depend on the npm package. See DECISIONS D12 and D40.
 
 ```
 MIT License

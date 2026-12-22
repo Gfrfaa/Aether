@@ -437,6 +437,50 @@ _Lost letters in Notepad._ Aether sent characters without a key (`VK_PACKET`). W
 
 **Not proved.** Everything else was tried with fake drivers. Why the key was down is unknown; the owner’s keyboard, a game and a controller are LAPTOP row 118.
 
+## D40 · Real glass for the open bar · Accepted · 2026-12-22
+
+The owner said the new look is “still not liquid glasss”. Asked whether the open bar may look at the patch of screen behind it, with the limits below, the owner answered “Yes, real glass”. **This replaces one sentence of DESIGN.md, “Aether never captures the desktop to fake it”, and the same words in D31, for the open bar on Windows only.**
+
+**What the owner was promised.** These are rules, not settings (PRODUCT.md GLASS-1 to GLASS-9):
+
+- The picture behind the bar stays in memory on this laptop. It is never saved, logged or sent, to Claude or anywhere.
+- Only while the bar is open. Nothing at rest.
+- Off in games, in full screen, on the lock screen and with an app to leave alone in front.
+- Questions stay solid.
+- The bar is never in its own picture.
+- Every failure ends in a solid look, at once.
+
+**What it costs the owner.** To keep the bar out of its own picture, Windows leaves it out of every picture. So the open bar is missing from the owner’s own screenshots, recordings and shared screens in calls. Turning off Windows’ Transparency effects ends the real glass and brings the bar back into them. There is no switch in Aether, because Windows has that one and nobody asked for another.
+
+**How it looks (changed on 2026-12-23).** The first version was dark and frosted: a blur of 7 to 12 px under a dark tint. The owner looked at it and said “It’s still frosted near the logo and text”. New drawings followed, and the owner approved the clear one with “Great now do the rest”. **It replaces the smoked glass for the open bar and its card on Windows.** The strip, the question and Settings stay smoked.
+
+- What is behind the bar is clear. It bends only at the edge, and is softened only behind words: a slight fade in the bar, 2.4 px in the card.
+- Light glass with dark words over something bright, dark glass with light words over something dark. The mean brightness decides. Another app or page turns the glass at once, a video doesn’t make it blink.
+- Contrast doesn’t depend on that choice. The shader holds the brightness of the glass behind the words, so they keep 4.5 to 1 over anything. The promise of 7 to 1 for the main words is given up for that: clear glass can’t keep it over middle greys.
+- Without a picture the same bar is solid, light or dark as it was.
+- The bend, the split of colours and the press come from [glisse](THIRD-PARTY-NOTICES.md) (MIT).
+
+`app/strip.js` still copies the bar’s rectangle with Windows’ own BitBlt. A WebGL2 shader in the bar’s page draws it. Palettes: dark glass [realtimecolors](https://www.realtimecolors.com/?colors=ffffff-1c1d28-ffffff-2a2c3a-cbc1ff&fonts=Inter-Inter) (`#ffffff` and `#efedf8` words, `#2a2c3a` to `#1c1d28` when solid, `#cbc1ff` iris), light glass [realtimecolors](https://www.realtimecolors.com/?colors=07070c-ebe9f3-12111b-fcfbff-4c38b4&fonts=Inter-Inter) (`#07070c` and `#23222f` words, `#fcfbff` to `#ebe9f3` when solid, `#12111b` buttons, `#4c38b4` iris).
+
+**The press.** Like Apple’s, the bar should grow by 6 px while it is pressed. The window ends exactly where the bar does, so a larger outline would be cut off, and a larger window would take clicks beside the bar. So the outline holds still, and what is in it grows: the words, the buttons and the picture in the glass.
+
+**The narrow exception to “never animate blur or filters”.** The glass is drawn again for each new picture, at most 30 times a second and only while something behind it changes, and for the moments in which it turns or the bar moves. The rule stands everywhere else. It proved its worth in the first version, which used CSS filters: the ring and the light that show Aether is thinking made Chromium work out the blur and the bend at every frame of the display, although nothing behind the bar moved, 118% of a thread while an answer was written. So the picture is drawn into a canvas, once.
+
+**Other ways that were measured.** A continuous stream of the whole screen, which Aether already has for tasks, cost 33% of one processor thread and 12% of the graphics at 30 pictures a second, took a second to open and read far more than the bar’s patch. A still picture took half a second. Windows’ acrylic can’t be cut to a capsule.
+
+**Measured on the laptop, 2026-12-22.** With small made-up windows of our own, never with Aether itself: Windows left a protected window out of 60 reads of 60, also straight after it was hidden, shown, moved or protected. A read took 6 to 8 ms, 19 at the longest. While something moved behind it, the glass added about 18% of one of the 16 threads for the bar and 11 to 15% with an answer open, on mains power with other programs busy. With nothing moving behind it, it added nothing that could be told from the rest while Aether thought, and up to 11% while an answer was written. The picture lands on the right pixel at 125%.
+
+These are numbers of the first drawing. The clear one was measured on 2026-12-23 in the real page of the bar, in a hidden browser over 13 made-up desktops, never over the real screen: every word and icon keeps 4.5 to 1 or more, in 17 states of the bar, light, dark and at nine moments of turning. The lowest values are 4.59 for main words (a button under the pointer), 4.6 for smaller ones and for icons. Solid it is 9.5 or more. The level wave and the edge of the microphone button are no words and can fall to about 2 and 1.5 to 1 against the glass; the sign in the button has 18 to 1. In a hidden Electron window, 30 made-up pictures a second cost about 13% of one thread for the bar and 23% with an answer open, the same as the first drawing in the same test (12% and 24%).
+
+**Limits the owner should know.**
+
+- An app to leave alone, such as a password manager, that shows behind the bar but is _not_ in front is still read, and shows in the glass, clear enough to read. It stays in this laptop’s memory.
+- Windows can move any program’s memory to its page file, and JavaScript can’t promise that every internal copy is blanked.
+- Protected video is black in the picture, so the glass is dark over it.
+- With a taskbar that hides itself, a maximised window covers the whole display and counts as full screen, so the bar is solid there.
+
+**Not proved.** That a borderless game really covers the display as Windows reports it; until [LAPTOP](docs/overnight/LAPTOP.md) row 140 is run, “off in games” is a design for those games, not a fact. How it feels in the real app, over video and while dragging. Battery, a second display, HDR and 4K. Whether tasks and speech stay as fast.
+
 ## D50 · The strip has a real Stop on Windows · Accepted · 2026-12-22
 
 The owner asked for this on the first day: “dont let it stop unitl i click the butto on top”. While a task ran, the bar was out of the way and the strip in its place only named a key. He clicked it, and the click went through to the desktop, which started the endless wait of D51.

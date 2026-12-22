@@ -29,9 +29,11 @@ The [Windows prototype](prototype.html#pill-idle) follows the [Aether design](..
 | Part | Behavior |
 | --- | --- |
 | Capsule | 320 × 42 DIP whenever it is open, 7 below the work area, and up to 400 for status at normal scale. At rest it is the [orb](#orb). Use the capsule radius and the liquid-glass layers in [DESIGN.md](../DESIGN.md#liquid-glass). |
-| Glass | Every surface (`.glass`) has a nearly solid body, a clear 4 px band round it (a transparent border), a lit rim with a dark hairline outside it (`::before`), a specular that follows the pointer (`::after`) and an edge line with a warm and a cool fringe. A question’s body is solid. No outer shadow and no blur. Use the `glass-body-*`, `glass-band*`, `glass-lit*` and `glass-hair` tokens. Under reduced transparency or more contrast it becomes `smoke-solid` with a 1 px outline and loses every layer. See `orb-answer`, `pill-over-busy`, `orb-solid`. |
+| Glass | Every surface (`.glass`) has a nearly solid body, a clear 4 px band round it (a transparent border), a lit rim with a dark hairline outside it (`::before`), a specular that follows the pointer (`::after`) and an edge line with a warm and a cool fringe. A question’s body is solid. No outer shadow and no blur. The open bar and its card have their own look (Real glass, Solid bar). Use the `glass-body-*`, `glass-band*`, `glass-lit*` and `glass-hair` tokens. Under reduced transparency or more contrast it becomes `smoke-solid` with a 1 px outline and loses every layer. See `orb-parked`, `orb-ask`. |
+| Real glass | The open bar and the answer card while Aether may look: `data-lens="bar"` or `"card"`, with `data-live` while there is a picture. One canvas behind both draws the bend, the rim light and the dark edge. `data-tone` on the window is `light` or `dark` and picks the `light-glass-*` or `dark-glass-*` tokens under the usual names, so every control follows; `data-turning` holds the words pure white or black while the glass turns. `data-waits` is the clear shell without words, while the bar opens and has no picture yet. In the prototype `.real` with `.behind` stands in with browser filters, and `.light` is the light tone. Never on a question, the orb, the strip or Settings. See `real-open`, `real-answer`, `real-dark`. |
+| Solid bar | The same two pieces without `data-live`: a gradient from `*-glass-top` to `*-glass-bottom`, a 2.5 px rim (`glass-lit`, `rim`, `rim-low`, `rim-far`) and a dark edge. It keeps the tone it had, dark at first. The card’s corners are `radius-glass`, as round as the bar. See `orb-open`, `orb-answer`, `orb-solid`, `pill-over-busy`. |
 | Light | `--lg-x` and `--lg-y` (percent) place the specular and the rim patch. They follow the pointer, one update a frame, and rest at the top left. See `pill-pointer`. |
-| Press | Controls grow 6 px, ring out from the touch point (`.lg-rip`) and spring back past rest. See `pill-press`. |
+| Press | Controls grow 6 px, ring out from the touch point (`.lg-rip`) and spring back past rest. A press on the open bar scales what is in it by the same 6 px (`--press`), never its outline and not from the bead. See `pill-press`. |
 | Change of shape | The surface stretches up to 6% along a resize or drag and settles with a spring. `.ghost` marks where it was in the picture only. See `pill-morph`. |
 | Level wave | `.lgw` is two filled waves behind the label. Height is the real microphone level, a flat line is silence. It runs along the whole bar until words are heard; then it is a short piece beside Stop, because its line would cross the words. Its rim is bent by a lens. See `pill-listening`, `pill-speaking`. |
 | Shimmer | `.shim` is one slow band of iris light while thinking. Executing shows the [step ring](#step-ring). An error tints the glass and swings it twice. See `pill-thinking`, `pill-error`. |
@@ -53,13 +55,13 @@ Aether at rest: one button, and nothing else on the screen.
 | Property | Value |
 | --- | --- |
 | Bead | 24, the mark |
-| Glass | `glass-orb`, 36 across, band included. Clear all through (`orb-top`), because it holds no words |
+| Glass | `glass-orb`, 36 across, band included. Clear all through (`orb-*`), because it holds no words |
 | Window | 42 × 42. The 3 round the glass is the only margin in Aether that takes clicks |
 | Place | Where the open bar’s center was, 7 below the work area at first |
 
 **Behavior.** Pointing at it lights the rim. A click opens the bar: the glass widens from the middle, the bead leads the left end, keys typed now already land in the field, and the microphone arrives last. It only takes clicks. To move it, open the bar and drag the bead. It has no timer and no animation at rest.
 
-**Accessibility.** A button called “Ask Aether”. It never takes the keyboard while it rests; Ctrl + Space and the tray do the same. Reduced motion: it becomes the bar at once. Reduced transparency or more contrast: solid, with an outline.
+**Accessibility.** A button called “Ask Aether”. It never takes the keyboard while it rests; Ctrl + Space and the tray do the same. Reduced motion: it becomes the bar at once. Reduced transparency: solid. More contrast: black with a white outline.
 
 ## Step ring
 

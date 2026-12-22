@@ -397,6 +397,8 @@ function opening(emergency, { visible, waylandOnly = false, target } = {}) {
     // It also reads the Start menu again when the list is old.
     quietly: (fn) => fn(),
     loadStartApps() {},
+    // D40: the glass of the open bar. None here.
+    behind: null,
     reviewing: () => false,
     ui: (name) => sent.push(name),
     problems: [],
