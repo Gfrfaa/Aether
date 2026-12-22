@@ -55,8 +55,11 @@ module.exports = async function testReplay({ bar, driver, send, check }) {
     await check('said==="Saved mixed"');
     await send("run workflow mixed");
     if (process.platform === "win32") {
-      // It waits for them to leave the bar (D32), until Stop.
-      await check('said==="Waiting until you go back to your app…"');
+      // It waits for them to leave the bar (D32), until Stop. It names the app
+      // they were in, if this computer had one in front (LEASE-9).
+      await check(
+        "/^Waiting until you( go back to your app|’re in .+)…$/.test(said)",
+      );
       await send("stop");
       await check("!busy");
     } else await check('mode==="paused" && said==="Paused. You took over."');
