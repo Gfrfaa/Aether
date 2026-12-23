@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const vm = require("node:vm");
-const { Mood, brightness, FRAGMENT } = require("../app/behind-page");
+const { Mood, brightness, flatness, FRAGMENT } = require("../app/behind-page");
 
 const read = (name) =>
   fs.readFileSync(path.join(__dirname, "../app", name), "utf8");
@@ -229,9 +229,12 @@ function page({ fail = {}, scale = 1, platform = "Win32", prefers = "" } = {}) {
     },
     listens: () => !!heard.behind,
     asked: () => asked,
-    // A picture of `width` by `height` in one grey, as physical pixels.
+    // A picture of `width` by `height` in one grey, or with grey(column) in
+    // each of the columns that are looked at, as physical pixels.
     picture(width = 80 * scale, height = 42 * scale, grey = 240) {
       const data = new Uint8Array(width * height * 4).fill(grey);
+      if (typeof grey === "function")
+        data.forEach((_, i) => (data[i] = grey(((i >> 2) % width) >> 2)));
       heard.behind({ width, height, data });
       return data;
     },
@@ -371,6 +374,60 @@ test("brightness reads BGRX", () => {
   assert.ok(Math.abs(brightness(pixel(255, 255, 255, 0)) - 1) < 1e-6);
 });
 
+/* ---------- how flat it is behind */
+// A strip as the bar has it at 125%, from rgb(x, y).
+function strip(rgb, width = 400, height = 52) {
+  const data = new Uint8Array(width * height * 4);
+  for (let y = 0; y < height; y++)
+    for (let x = 0; x < width; x++)
+      data.set([...rgb(x, y)].reverse(), (y * width + x) * 4);
+  return { data, width, height };
+}
+const letters = (ink, paper, share) => (x, y) =>
+  (x * 7919 + y * 104729) % 1000 < share * 1000 ? ink : paper;
+const night = [26, 26, 26];
+
+test("one flat colour is told from a page and a picture", () => {
+  for (const paper of [night, [32, 33, 36], [0, 0, 0], [255, 255, 255]])
+    assert.equal(flatness(strip(() => paper)), 1, String(paper));
+  // Noise across one of its steps of 16, and a few letters, are still flat.
+  const noise = (x, y) => Array(3).fill(30 + ((x * 31 + y * 17) % 5));
+  assert.equal(flatness(strip(noise)), 1);
+  assert.equal(flatness(strip(letters([230, 230, 230], night, 0.03))), 1);
+  // Half of what is there are letters.
+  assert.equal(flatness(strip(letters(night, [255, 255, 255], 0.45))), 0);
+  // A smooth red wallpaper.
+  const red = (x, y) => [130 + x / 5, 40 + y / 2 + x / 10, 40];
+  assert.equal(flatness(strip(red)), 0);
+  assert.equal(flatness({ data: [], width: 0, height: 0 }), 0);
+});
+
+test("the light of flat glass comes and goes slowly, and only its share is drawn", () => {
+  const it = page();
+  const drawn = () => it.log.drawn.at(-1).plain;
+  it.picture(80, 42, 26);
+  assert.equal(drawn(), 1, "the first picture decides at once");
+  it.pass(1000);
+  assert.equal(it.waiting(), 0);
+  // A page scrolls by: letters, none, letters. It never jumps.
+  let was = 1;
+  for (let n = 0; n < 40; n++) {
+    it.picture(80, 42, n % 6 < 3 ? (i) => (i % 3 ? 26 : 200) : 26);
+    it.pass(16);
+    assert.ok(Math.abs(drawn() - was) < 0.2, `${was} to ${drawn()}`);
+    was = drawn();
+  }
+  it.picture(80, 42, (i) => (i % 3 ? 26 : 200));
+  it.pass(1500);
+  assert.equal(drawn(), 0, "nothing of it is left over a busy page");
+  assert.equal(it.waiting(), 0, "and nothing runs on");
+  // With reduced motion it is one step.
+  const mood = new Mood();
+  mood.feed(dark, 0, { still: true, flat: 1 });
+  mood.feed(dark, 33, { still: true, flat: 0 });
+  assert.equal(mood.plain, 0);
+});
+
 /* ---------- words */
 test("the shader's own limit keeps every word at 4.5 to 1 over any brightness", () => {
   // limit() as the shader has it, read as JavaScript.
@@ -402,6 +459,63 @@ test("the shader's own limit keeps every word at 4.5 to 1 over any brightness", 
       assert.ok(read >= 4.55, `turning ${mix} over ${y}: ${read.toFixed(2)}`);
     }
   }
+});
+
+// Pieces of the shader, read as JavaScript.
+const glsl = (code) =>
+  code.replace(/\bfloat /g, "const ").replace(/(\d)\.(?!\d)/g, "$1.0");
+const helpers = `const { exp, max, min } = Math;
+const smoothstep = (a, b, x) => {
+  const t = min(1, max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};`;
+
+test("over flat dark the body is brighter towards the lamp, and dark at the foot", () => {
+  const line = /float falls = (.*);/.exec(FRAGMENT)[1];
+  const falls = new Function(
+    "plain",
+    "light",
+    "d",
+    "part",
+    `${helpers} return ${glsl(line)};`,
+  );
+  const ground = luminance(night);
+  const at = (d, y, plain = 1, light = 0) => {
+    const more = falls(plain, light, d, { x: -0.3, y });
+    return ground + (1 - ground) * more;
+  };
+  assert.ok(at(8, -0.6) > ground * 2.5, "clearly brighter above the words");
+  assert.ok(at(20, 0) > ground * 1.2, "it still falls on the middle");
+  assert.ok(at(8, 0.6) === ground, "and not on the foot");
+  // White words over it, before the limit has done anything.
+  assert.ok(ratio(1, at(6, -1)) > 10);
+  for (const [plain, light] of [
+    [0, 0],
+    [1, 1],
+  ])
+    assert.equal(at(8, -0.6, plain, light), ground, "none of it here");
+});
+
+test("the light of flat glass can't cost a word its contrast", () => {
+  // The body's comes before the limit, and the surroundings get it too.
+  const order = ["c += (1. - c) * falls; around +=", "limit(calm)", "caught ="];
+  const at = order.map((piece) => FRAGMENT.indexOf(piece));
+  assert.ok(at[0] > 0 && at[0] < at[1] && at[1] < at[2], String(at));
+  // The edge's comes after it, so it has to end before the words begin.
+  const ends = Number(/float ENDS = ([\d.]+)/.exec(FRAGMENT)[1]);
+  const lenses = [...read("behind-page.js").matchAll(/clear: ([\d.]+)/g)];
+  assert.equal(lenses.length, 2);
+  for (const [, clear] of lenses) assert.ok(ends < clear, `${ends}, ${clear}`);
+  assert.match(
+    FRAGMENT,
+    /caught = plain \* \(1\. - smoothstep\(.*, ENDS, d\)\)/,
+  );
+  // Every change is a share of plain, so over a page or a picture there is none.
+  const [, edge] = /if \(caught > 0\.\) \{([\s\S]*?)\n {2}\}/.exec(FRAGMENT);
+  const changes = [...edge.matchAll(/\n {4}c \S?= (.*)/g)];
+  assert.equal(changes.length, 2);
+  for (const [, how] of changes) assert.match(how, /caught \*|\* caught/);
+  assert.equal(FRAGMENT.match(/\bplain\b/g).length, 3, "used nowhere else");
 });
 
 test("the words change in the frame in which the glass passes half way", () => {

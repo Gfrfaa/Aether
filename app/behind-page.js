@@ -35,11 +35,13 @@ uniform vec4 box;                     // left, top, width, height
 uniform vec4 shown;                   // the same for the picture
 uniform float radius, density, press; // press: how much a press magnifies
 uniform float light;                  // 0 dark glass, 1 light glass
+uniform float plain;                  // 1 over one flat colour, 0 over a picture
 uniform float edge, clear, soften;
 
 const vec3 EYE = vec3(.2126, .7152, .0722);
 const vec3 INK = vec3(.79, .92, 2.41); // a cool violet grey of luminance 1
 const vec2 LAMP = vec2(-.62, -.78);    // the light comes from the upper left
+const float ENDS = 10.5;               // px in: no light of the edge from here on
 
 // The picture is BGRX. Level 1 is its copy at half the size, and so on. Its last
 // pixels go on where it ends: the window can have grown since it was taken.
@@ -110,7 +112,14 @@ void main() {
   vec3 around = soft(to, 14.);
   vec3 c = mix(bent / shares, body, smoothstep(.06, .9, deep));
 
-  // 2. Colour stays alive, then the luminance is held where the words are.
+  // 2. Over one flat colour there is nothing to bend, so there the glass shows
+  // light of its own (also in 6). Here it falls across the round body, from the
+  // upper left. The limit comes after it. White can't get lighter: not there.
+  vec2 part = p / reach;
+  float falls = plain * (1. - light) * .05 * exp(-max(d - 6., 0.) / 14.) * smoothstep(.5, -1., part.y) * (.75 - .25 * part.x);
+  c += (1. - c) * falls; around += (1. - around) * falls;
+
+  // 3. Colour stays alive, then the luminance is held where the words are.
   c = mix(vec3(dot(c, EYE)), c, 1. + mix(.12, .3, light) * deep);
   c = clamp(c * (1. - .1 * p.y / reach.y * deep), 0., 1.);
   // Letters behind the words sink into their surroundings: towards the darker
@@ -124,11 +133,11 @@ void main() {
   float turning = smoothstep(0., .5, 1. - abs(light * 2. - 1.)) * smoothstep(3., 9., d);
   c = mix(c, relit(c, y, limit(calm)), mix(.25, 1., max(deep, turning)));
 
-  // 3. Depth: the wall of the glass, in shade away from the lamp.
+  // 4. Depth: the wall of the glass, in shade away from the lamp.
   float facing = dot(outward, LAMP);
   c *= 1. - exp(-d / 3.6) * (1. - deep) * (.13 - .11 * facing) * mix(vec3(1.3), vec3(1., .96, .8), light);
 
-  // 4. Rim light: brightest upper left, leaving again at the lower right.
+  // 5. Rim light: brightest upper left, leaving again at the lower right.
   float side = facing > 0. ? 1. : -1.;
   float along = smoothstep(-.95, .95, side * dot(p / reach, vec2(-.86, -.5)));
   float lit = pow(abs(facing), 1.4) * along * (facing > 0. ? 1. : .78);
@@ -136,7 +145,28 @@ void main() {
   vec3 rim = encode(around); rim = mix(vec3(1), rim / max(max(rim.r, max(rim.g, rim.b)), .05), .16);
   c = mix(encode(c), rim, clamp(line * (.12 + 1.03 * lit) + glow * lit * mix(.36, .5, light), 0., 1.));
 
-  // 5. The dark outer edge comes last, so no light can open it: it holds the
+  // 6. The light that thick glass catches in its edge: a bevel towards the lamp,
+  // and light that gathers along the far inner edge. All of it ends at ENDS,
+  // before the words begin, because the limit doesn't hold it.
+  float caught = plain * (1. - smoothstep(ENDS - 4.5, ENDS, d));
+  if (caught > 0.) {
+    float corner = 2. * abs(outward.x * outward.y), uneven = .84 + .16 * sin(p.x * .037 + 1.3) * cos(p.x * .013);
+    float bevel = smoothstep(1., 2.4, d) * (1. - smoothstep(2.4, 9., d)) * smoothstep(-.1, .9, facing);
+    bevel *= mix(1., .5, smoothstep(-.5, .9, part.x)) * uneven;
+    // Red gathers nearest to the outline, blue furthest in, most in the corners.
+    vec3 far = d + vec3(.6, 0., -.6) * mix(.35, 1.2, corner) + .7 * corner;
+    vec3 gathered = smoothstep(vec3(2.4), vec3(4.4), far) * exp(-max(far - 4.4, 0.) / 2.1);
+    gathered *= smoothstep(-.15, .75, -facing) * mix(.5, 1., smoothstep(-.7, .5, part.x)) * uneven;
+    // The bead lends its violet to the edge beside it. The card has no bead.
+    float bead = soften > 0. ? 0. : exp(-(p.x + reach.x) / 60.);
+    vec3 tint = mix(vec3(.96, .97, 1.), vec3(.72, .62, 1.), bead);
+    // In light glass the edge is shade first, or its light would not show.
+    float wall = smoothstep(.8, 2., d) * (1. - smoothstep(2.5, 9.5, d));
+    c *= 1. - caught * light * wall * vec3(.23, .22, .15) * (.75 - .25 * facing);
+    c += (1. - c) * caught * clamp((bevel * .62 * (1. - light) + gathered) * tint, 0., 1.);
+  }
+
+  // 7. The dark outer edge comes last, so no light can open it: it holds the
   // shape on white and on black without a shadow.
   c = mix(c, mix(vec3(.02, .02, .05), vec3(.10, .09, .16), light), (1. - smoothstep(.35, 1.25, d)) * mix(.62, .52, light));
   c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255.; // no bands
@@ -148,20 +178,51 @@ void main() {
     const c = i / 255;
     return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
   });
-  // Mean brightness as the eye sees it, 0 to 1, from every 16th pixel.
-  function brightness({ data, width, height }) {
-    let sum = 0;
+  function sample({ data, width, height }, use) {
     let n = 0;
     for (let y = 2; y < height; y += 4)
       for (let x = 2; x < width; x += 4, n++) {
         const i = (y * width + x) * 4;
-        sum +=
-          0.0722 * linear[data[i]] +
-          0.7152 * linear[data[i + 1]] +
-          0.2126 * linear[data[i + 2]];
+        use(data[i], data[i + 1], data[i + 2]);
       }
+    return n;
+  }
+  // Mean brightness as the eye sees it, 0 to 1, from every 16th pixel.
+  function brightness(strip) {
+    let sum = 0;
+    const n = sample(strip, (b, g, r) => {
+      sum += 0.0722 * linear[b] + 0.7152 * linear[g] + 0.2126 * linear[r];
+    });
     const Y = sum / Math.max(1, n);
     return Y > 0.008856 ? 1.16 * Math.cbrt(Y) - 0.16 : 9.033 * Y;
+  }
+
+  // How much of the picture is one flat colour: 0 up to three quarters of it, 1
+  // for nearly all. The commonest colour, in steps of 16, and what is within 8
+  // of its mean. A smooth wallpaper has many colours, a page has its letters.
+  function flatness(strip) {
+    const counts = new Uint32Array(4096);
+    const kind = (b, g, r) => (b >> 4) | (g & 240) | ((r & 240) << 4);
+    const n = sample(strip, (b, g, r) => counts[kind(b, g, r)]++);
+    const most = counts.indexOf(Math.max(...counts));
+    const mean = [0, 0, 0];
+    sample(strip, (b, g, r) => {
+      if (kind(b, g, r) !== most) return;
+      mean[0] += b / counts[most];
+      mean[1] += g / counts[most];
+      mean[2] += r / counts[most];
+    });
+    let near = 0;
+    sample(strip, (b, g, r) => {
+      const off = Math.max(
+        Math.abs(b - mean[0]),
+        Math.abs(g - mean[1]),
+        Math.abs(r - mean[2]),
+      );
+      if (off <= 8) near++;
+    });
+    const t = Math.min(1, Math.max(0, (near / Math.max(1, n) - 0.75) / 0.2));
+    return t * t * (3 - 2 * t);
   }
 
   // Calm on purpose: a slow average, two limits and a wait. Each change soon
@@ -187,23 +248,28 @@ void main() {
   class Mood {
     mix = null; // 0 dark glass, 1 light glass
     wait = 0;
+    plain = 0; // `flat`, but slowly: a page that scrolls can't make it flicker
     // Call it with every picture, and every frame until `settled`.
-    feed(level, now, { reading = false, still = false } = {}) {
+    feed(level, now, { reading = false, still = false, flat = 0 } = {}) {
       if (this.mix === null) {
         this.light = level > START;
         this.mix = this.light ? 1 : 0;
         this.average = this.level = level;
         this.now = this.wished = this.stood = now;
         this.at = level;
+        this.flat = this.plain = flat;
         this.since = this.rest = null;
         return this.mix;
       }
       const passed = Math.max(0, now - this.now);
       this.now += passed;
       // What was on screen until now is what the last picture showed.
-      this.average +=
-        (this.level - this.average) * (1 - Math.exp(-passed / AVERAGE));
+      const share = 1 - Math.exp(-passed / AVERAGE);
+      this.average += (this.level - this.average) * share;
       this.level = level;
+      this.plain += (this.flat - this.plain) * share;
+      this.flat = flat;
+      if (still || Math.abs(flat - this.plain) < 0.02) this.plain = flat;
       // `at` is where it stands since `stood`, `rest` where it last stood long.
       if (Math.abs(level - this.at) > STILL) {
         if (now - this.stood >= RESTED) this.rest = { at: this.at, until: now };
@@ -243,6 +309,7 @@ void main() {
     get settled() {
       return (
         this.mix === (this.light ? 1 : 0) &&
+        this.plain === this.flat &&
         this.wants(this.level) === this.light &&
         this.wants(this.average) === this.light
       );
@@ -283,7 +350,7 @@ void main() {
         const [w, h] = [64, 64];
         paint.load({ data: new Uint8Array(w * h * 4), width: w, height: h });
         const piece = { x: 0, y: 0, w, h, r: 20, press: 1, lens: "bar" };
-        paint.draw([piece], 0, 0, 1);
+        paint.draw([piece], 0, 0, 1, 1);
         paint.forget();
         const drawn = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
         gl.flush();
@@ -379,7 +446,7 @@ void main() {
       },
       // pieces: { x, y, w, h, r, press, lens }, in CSS px. left: where the
       // picture begins
-      draw(pieces, left, light, density) {
+      draw(pieces, left, light, density, plain) {
         if (gl.isContextLost()) throw Error("the graphics card is gone");
         const { width, height } = gl.canvas;
         gl.viewport(0, 0, width, height);
@@ -388,6 +455,7 @@ void main() {
         set("shown", left, 0, kept.width / density, kept.height / density);
         set("density", density);
         set("light", light);
+        set("plain", plain);
         for (const { x, y, w, h, r, press, lens } of pieces) {
           set("box", x, y, w, h);
           set("radius", r);
@@ -432,6 +500,7 @@ void main() {
     let paint = null; // null: not ready, or the graphics card went away
     let picture = null; // the size of the one on the graphics card
     let level = 0; // how bright it is
+    let flat = 0; // how much of it is one colour
     let mood = new Mood();
     let frame = 0;
     let extra = 0; // drawings still to come after a new size
@@ -549,6 +618,7 @@ void main() {
       const mix = mood.feed(level, now, {
         reading: pieces.length > 1,
         still: still.matches,
+        flat,
       });
       // The words change colour in the frame in which the glass passes half
       // way. data-turning also keeps the buttons from fading behind.
@@ -560,7 +630,7 @@ void main() {
       if (swap) wave.set(wave.target);
       // Exactly half way there is no margin left, so that moment is skipped.
       const light = mix < 0.5 ? mix * 0.92 : 1 - (1 - mix) * 0.92;
-      paint.draw(pieces, left, light, density);
+      paint.draw(pieces, left, light, density, mood.plain);
       // Chromium can lose what is drawn in the frame of a new size and in the
       // one after it, and the bar would have a hole until the next picture.
       if (extra || swap || moving || !mood.settled)
@@ -577,6 +647,7 @@ void main() {
         paint.load(strip);
         picture = { width: strip.width, height: strip.height };
         level = brightness(strip);
+        flat = flatness(strip);
         show();
       } catch {
         forget();
@@ -626,5 +697,5 @@ void main() {
   }
 
   if (typeof module === "undefined") page();
-  else module.exports = { Mood, brightness, FRAGMENT };
+  else module.exports = { Mood, brightness, flatness, FRAGMENT };
 })();
