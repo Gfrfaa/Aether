@@ -247,6 +247,26 @@ On Windows. In Ask, Claude only answers. The window has the frame of Settings, 9
 | Remember something | Under a whole answer, a card with a piece of what the person typed. **Yes** keeps those words, **Edit** opens them in a box with **Save** and **Cancel**, **No, don’t ask again** keeps only a code. Each leaves one small line. What can’t be saved says why, and the card stays. Not answered, it stays under the newest answer, and after the window was closed it waits above the box in any chat, until Aether quits | `chat-remember`, `chat-remember-edit`, `chat-remember-yes`, `chat-remember-no`, `chat-remember-later` |
 | Type a note | “Remember …” in Ask is answered at once with what was saved, or why not. While Aether works it is refused and the words stay in the box | `chat-note` |
 
+### Meeting help
+
+On Windows, with Claude. A small window of its own, left of where the bar opens. It is never real glass and never in a shared screen ([PRODUCT](../PRODUCT.md#meeting-help) MEET-1 to MEET-16).
+
+| Step | What happens | Screens |
+| --- | --- | --- |
+| Open it | The tray, the line in Settings, Voice, or “help in a meeting” typed or said. The card opens and nothing listens | `meet-tray`, `meet-settings` |
+| The first time | What to tell the others, and where help isn’t allowed. **Not now** closes it and it comes again next time | `meet-first` |
+| Start | Every time. Only **I told them. Start** starts it. **Not now** or Esc closes the card | `meet-start` |
+| It can’t start | With another AI, after Disconnect, without the speech part, in gaming mode or before Setup is finished, a card says why. Nothing was heard | `meet-other` |
+| Listen | The strip stays for the whole meeting. The call keeps the keyboard, until the person opens the window again from the tray or by typing. Then Esc or a press gives it back. A question changes one word | `meet-on`, `meet-question` |
+| Answer | The card stays until the next answer, at least 8 seconds, or a minute. Pointing at it keeps it, for up to a minute when another one waits. × closes it, **Earlier answer** and **Newer answer** go from one to the next. A press on the underlined word in the strip brings the last one back, and so does the same question asked again | `meet-answer`, `meet-answer-bright`, `meet-next`, `meet-back` |
+| It isn’t sent, or fails | One card says why, and the same reason only once. While an answer is in use the strip says it in a word and the card waits, after a click for at most 8 seconds. Aether doesn’t ask again by itself | `meet-private`, `meet-claude`, `meet-failed` |
+| Something isn’t heard | The strip says which one, and **Answer this** stays. One that can’t be opened is tried again after 1, 3 and 10 seconds. Both gone for 5 seconds ends it | `meet-nocall`, `meet-mic` |
+| Windows can’t hide it | Answers are hidden and nothing is asked until Windows says yes again. The sign stays | `meet-shared` |
+| Forgotten | It asks. No answer ends it | `meet-still` |
+| End | Stop, the tray or “stop the meeting”. The answers stay until the card closes. Opening meeting help again shows that card first | `meet-over`, `meet-answers` |
+| Lock, sleep and the rest | It ends and says why. **Start again** opens the start card | `meet-sleep` |
+| Notes, only if switched on | One more press sends the words, or deletes them. After 10 minutes they are gone, and the card about the end takes the place. While Claude writes it can be stopped, and a failure says why. The notes are a new chat, and only a press opens it | `meet-notes`, `meet-writing`, `meet-ready`, `meet-chat` |
+
 ### Asking first
 
 | Action | Asks by default | What the question shows | Screen |

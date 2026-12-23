@@ -17,6 +17,8 @@ const {
   Notification,
   // P5-screen: the save dialog for an export.
   dialog,
+  // Meeting help keeps the screen on (MEET-3). Absent in tests.
+  powerSaveBlocker,
   // Whether Windows is dark, for the blur behind Settings. Absent in tests.
   nativeTheme,
 } = require("electron");
@@ -59,6 +61,7 @@ const {
   stillTrusted,
   stopCommand,
   tasksCommand,
+  meetingCommand,
   watchCommand,
   watchSeconds,
   deviceQuestion,
@@ -133,7 +136,12 @@ const { Updates } = require("./updates");
 const { writeAtomic, readJson } = require("./atomic-file");
 const { perf, readMetrics } = require("./perf");
 const { voiceTiming } = require("./voice-timing");
-const { useSpeechPause, useReadBack, useControlWords } = require("./speech");
+const {
+  useSpeechPause,
+  useReadBack,
+  useControlWords,
+  wave,
+} = require("./speech");
 const { createReadBack } = require("./readback");
 const { EmergencyStop, warning: stopNotice } = require("./emergency");
 const { migrateUserData } = require("./migrate");
@@ -320,6 +328,7 @@ const speak = require("./speak");
 const { SettingsWindow, calls: settingsCalls } = require("./settings-host");
 const { createChats } = require("./chats");
 const { createChat } = require("./chat-host");
+const { createMeeting } = require("./meeting-host");
 // Every helper Aether starts, owned where it starts, so quitting ends each
 // one (app/resources.js). Their own stops are safe to call twice: quit's
 // cleanup() below still calls most of them too.
@@ -536,6 +545,8 @@ function speakMode() {
 function sayReply() {
   const mode = speakMode();
   if (mode === "off" || approvalShown || reviewing()) return false;
+  // Everybody in the meeting could hear it, and so could Aether (MEET-15).
+  if (meeting.running) return false;
   return mode === "always" || ((voice || spokenRequest) && !typedRequest);
 }
 const pauseShown = () => shownResult?.kind === "paused";
@@ -1436,6 +1447,7 @@ async function modeWords(words) {
   deviceScreen.refresh();
   // Gaming mode holds lowResource: no spare Claude process (D18).
   if (modeHolds().lowResource) everyClaude((each) => each.dropSpare());
+  meeting.check();
   end("note", done?.text ?? tr("Aether couldn’t save that."));
 }
 // Skills (Phase 6, app/skills/*, PRODUCT.md SKILL-1 to SKILL-14): added,
@@ -2118,6 +2130,8 @@ async function checkForUpdates() {
 function write(next) {
   writeAtomic(configPath, JSON.stringify(next));
   config = next;
+  // Another AI, or Claude disconnected: a meeting ends now (MEET-3).
+  meeting.check();
 }
 // The text of a setting's window never decides more than that setting.
 function change(name, value) {
@@ -2213,6 +2227,8 @@ function settings() {
     // Whether Claude may search the web once for an answer (D30).
     searchWeb: config.searchWeb !== false,
     gets: aiGets(),
+    // Whether Settings has the line that opens meeting help (MEET-1).
+    meeting: meetingHere,
     // Whether replies are said aloud, and by which Windows voice ("" picks
     // one). Always a voice on this computer (app/speak.js).
     speak: speakMode(),
@@ -2367,7 +2383,10 @@ function handle(name, fn) {
 // The window that has the keyboard is one of Aether's own: the bar, the
 // Settings window or the chat. Input waits for none of them.
 const ownFocused = () =>
-  bar.isFocused() || settingsWindow.focused() || chat.focused();
+  bar.isFocused() ||
+  settingsWindow.focused() ||
+  chat.focused() ||
+  meeting.focused();
 handle("set", change);
 // The Stored data page (P5-screen, app/stored-data.js): the Settings
 // window's own top frame only, never the bar or setup. It reads, deletes and
@@ -2455,8 +2474,11 @@ const chatClaude = new ClaudeCode({
   timeoutMs: 300000,
   searchOn,
 });
+// Meeting help's own: words only, and a question heard there never waits for a
+// task or a chat. It is asked only between the person's Start and the end.
+const meetingClaude = new ClaudeCode({ spareRole: "meeting" });
 // Every Claude Aether may ask. What ends or allows one goes to each of them.
-const claudes = [claude, chatClaude];
+const claudes = [claude, chatClaude, meetingClaude];
 const everyClaude = (tell) => claudes.forEach((each) => tell(each));
 // The chat (D61, app/chat-host.js): a window that only gets answers. Its request
 // is no task: it has no lease, no steps and no place in the queue.
@@ -2544,6 +2566,194 @@ ipcMain.on("chat:open", (event, text) => {
   if (!fromBar(event) || waylandOnly || process.platform !== "win32") return;
   if (typeof text === "string") chat.open({ text });
 });
+// Meeting help (app/meeting-host.js, MEET-1 to MEET-16), on Windows. This only
+// makes the object: it has no window and hears nothing until the person presses
+// “I told them. Start” in its card.
+const meetingHere = process.platform === "win32" && !waylandOnly;
+// The window that was in front when the card opened: it gets the keyboard back.
+let meetingFront;
+const meeting = createMeeting({
+  create: (options) =>
+    windowFor("meeting", {
+      ...options,
+      webPreferences: {
+        preload: path.join(__dirname, "meeting-preload.js"),
+        sandbox: true,
+        contextIsolation: true,
+        backgroundThrottling: false,
+      },
+    }),
+  ipcMain,
+  screen,
+  bar: () => bar.getBounds(),
+  // The bar, the working strip and a question: each can grow or be moved over Stop.
+  over: () =>
+    [
+      bar,
+      working?.win,
+      ...(BrowserWindow?.getAllWindows?.() ?? []).filter((win) =>
+        win.isAlwaysOnTop?.(),
+      ),
+    ]
+      .filter(
+        (win) =>
+          win &&
+          win !== overlay &&
+          win !== meeting.window &&
+          !win.isDestroyed() &&
+          win.isVisible(),
+      )
+      .map((win) => win.getBounds()),
+  tr,
+  leftOut,
+  // Those that end a running meeting first (check()): Setup can be open meanwhile,
+  // and it is where another AI is chosen.
+  refuses() {
+    if (provider() !== "claude") return "other";
+    if (config.claudeDisconnected === true) return "disconnected";
+    if (modeHolds().mode === "gaming") return "gaming";
+    if (whisper ? whisper.incomplete : !process.env.OPENSKY_WHISPER_PORT)
+      return "words";
+    return setup?.active ? "setup" : "";
+  },
+  ai: () => tr(serviceName(provider())),
+  // One microphone, one listener: the bar lets go of it. A task goes on.
+  began() {
+    if (voice && busy) {
+      live?.speech?.reset?.();
+      closeMic();
+    } else if (voice) stop();
+    if (saying || speakingNow) ui("cancel");
+    silence();
+    suggestWire?.forget();
+    void warmWhisper();
+  },
+  changed() {
+    presence?.refresh();
+    // Nothing of it waits outside a meeting.
+    if (!meeting.running) meetingClaude.dropSpare();
+  },
+  told: {
+    get: () => config.meetingTold === true,
+    set: () => book(() => write({ ...config, meetingTold: true })),
+  },
+  place: {
+    get() {
+      const { x, y } = config.meetingPlace ?? {};
+      return Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null;
+    },
+    set: (meetingPlace) => book(() => write({ ...config, meetingPlace })),
+  },
+  claude: meetingClaude,
+  transcribe: (audio, signal) =>
+    transcribe(wave(audio, 16000), fetch, signal, tr, undefined, {
+      marks: true,
+    }),
+  wake: (options) => wakeClaude(meetingClaude, options),
+  back(window) {
+    window.blur();
+    if (meetingFront)
+      withKeyboard((input) => input.focus?.(meetingFront) ?? true);
+  },
+  about: () => book(() => notesWired().aboutMe?.()) ?? "",
+  notes: (text) => book(() => notesWired().forRequest(text)) ?? [],
+  used: microphoneLog,
+  awake() {
+    const id = powerSaveBlocker?.start("prevent-display-sleep");
+    return () => id !== undefined && powerSaveBlocker.stop(id);
+  },
+  settings: () => openSettingsWindow("ai"),
+  soundSettings: () => shell.openExternal("ms-settings:sound"),
+  copy: (text) => clipboard.writeText(text),
+  // A chat with heard words can't ask for a web search (MEET-8).
+  newChat(notes) {
+    const id = chat.keepNotes(notes);
+    return () => chat.open({ id });
+  },
+  full: () => chat.full(),
+});
+// Who gets what they ask to record: the sound of the call only the meeting's own
+// page while one runs, its picture being that page and never the screen (MEET-5).
+// The bar gets the screen by its own rules, and everybody else nothing.
+function answerCapture(req, callback) {
+  const sound = meeting.streams(req.frame);
+  if (sound) return callback(sound);
+  if (waylandOnly || req.frame !== bar.webContents.mainFrame)
+    return callback(null);
+  sharing.answer(callback);
+}
+// Which programs use the microphone now, by Windows' own list. Read-only, no shell,
+// and nothing of the answer is kept (MEET-13).
+function microphoneLog() {
+  const root = windowsDrive() + "\\Windows";
+  return new Promise((resolve, reject) =>
+    execFile(
+      root + "\\System32\\reg.exe",
+      [
+        "query",
+        "HKCU\\Software\\Microsoft\\Windows\\CurrentVersion\\CapabilityAccessManager\\ConsentStore\\microphone",
+        "/s",
+        "/v",
+        "LastUsedTimeStop",
+      ],
+      {
+        shell: false,
+        windowsHide: true,
+        timeout: 3000,
+        maxBuffer: 256 * 1024,
+        env: { SystemRoot: root },
+      },
+      (error, text) => (error ? reject(error) : resolve(text)),
+    ),
+  );
+}
+// The tray, the line in Settings and the person's own words. It only shows a card.
+function openMeeting() {
+  if (!meetingHere) return;
+  if (!meeting.window || meeting.running) {
+    const own = ownFocused() || BrowserWindow?.getFocusedWindow?.();
+    meetingFront = (own ? previous : driver.active?.()) ?? undefined;
+  }
+  meeting.open();
+}
+handle("openMeeting", () => openMeeting());
+function meetingWords(act) {
+  if (act === "stop") {
+    meeting.stop("stop");
+    return end("note", tr("Meeting help is off."));
+  }
+  openMeeting();
+  end(
+    "note",
+    meeting.running
+      ? tr("Meeting help is on. Esc gives the keyboard back.")
+      : tr("Nothing listens yet. Read the card first."),
+  );
+}
+// Its words, typed or said. “Stop the meeting” means something here only while
+// one runs.
+function meetingAsked(text) {
+  const act = meetingHere ? meetingCommand(text) : null;
+  return act === "stop" && !meeting.running ? null : act;
+}
+// What ends it from outside, once the app is ready.
+function guardMeeting() {
+  for (const [name, why] of [
+    ["suspend", "sleep"],
+    ["lock-screen", "lock"],
+    ["shutdown", "quit"],
+  ])
+    powerMonitor?.on?.(name, () => meeting.stop(why));
+  for (const name of [
+    "display-removed",
+    "display-added",
+    "display-metrics-changed",
+  ])
+    screen.on?.(name, () => quietly(() => meeting.fit()));
+  const ends = () => quietly(() => meeting.stop("quit"));
+  process.on("uncaughtExceptionMonitor", ends);
+  process.on("exit", ends);
+}
 // “Let Claude search the web” (D30): on unless the owner turned it off, and
 // only ever for Claude.
 function searchOn() {
@@ -2560,11 +2770,16 @@ resources.own("claude-spare", () => everyClaude((each) => each.dropSpare()));
 // nothing until a whole request is ready, then serves that one request. The
 // chat's own starts when its window comes to the front and while the person
 // writes there.
-function wakeClaude(which = claude) {
+function wakeClaude(which = claude, { spareOnly = false } = {}) {
   const minutes = config.warmMinutes ?? 5;
   which.warmMs = minutes * 60 * 1000;
   if (!minutes || provider() !== "claude" || config.claudeDisconnected) return;
   if (!resourceState().warmHelpers) return which.dropSpare();
+  // Meeting help is always Quick.
+  if (which === meetingClaude)
+    return spareOnly && which.warmReady
+      ? undefined
+      : void which.warm().catch(() => {});
   // A spare serves only its own model and effort: start the one the next
   // request will ask for. warm() asks again after its sign-in check.
   const tierNow = () => chooseTier({ choice: config.brainTier });
@@ -2632,6 +2847,7 @@ function disconnectClaude() {
   everyClaude((each) => each.disconnect());
   everyClaude((each) => each.cancel());
   claude.cancelLogin();
+  meeting.stop("disconnected");
   if (provider() === "claude") stop();
 }
 handle("disconnectClaude", () => {
@@ -3286,7 +3502,12 @@ function presenceState() {
     tr,
     keys: labels(shortcut),
     busy: busy || reviewing(),
-    listening: waylandOnly || config.voice === false ? undefined : voice,
+    // The microphone is the meeting's while one runs (MEET-15).
+    listening:
+      waylandOnly || config.voice === false || meeting.running
+        ? undefined
+        : voice,
+    meeting: meetingHere && config.onboarded ? meeting.running : undefined,
     updates: !waylandOnly,
     updateReady: !!updates.ready,
     settings: !waylandOnly,
@@ -3308,6 +3529,8 @@ function presenceState() {
   else if (busy)
     Object.assign(state, { kind: "busy", text: doingNow || tr("Working") });
   else if (voice) Object.assign(state, { kind: "busy", text: tr("Listening") });
+  else if (meeting.running)
+    Object.assign(state, { kind: "busy", text: tr("Listening in a meeting") });
   else if (!config.onboarded)
     off("Setup isn’t finished", tr("Finish setup"), "setup");
   else if (config.voice !== false && ["settings", "restricted"].includes(mic)) {
@@ -3331,6 +3554,8 @@ function choose(id) {
   if (id === "show") return open();
   // The keyboard's way to what the dot says (PROACT-8).
   if (id === "offer") return suggestWire?.open();
+  if (id === "meeting") return openMeeting();
+  if (id === "meeting-stop") return meeting.stop("stop");
   if (id === "hide") {
     endPause();
     return orb?.sendAway();
@@ -3990,6 +4215,13 @@ function media(kind, arg) {
       throw Error(
         tr(
           "Aether couldn’t keep Settings out of the picture, so it took none. Close Settings and ask again.",
+        ),
+      );
+    // An answer in a meeting, or after it (MEET-11).
+    if (meeting.words && !leftOut(meeting.window))
+      throw Error(
+        tr(
+          "Aether couldn’t keep the answers of your meeting out of the picture, so it took none. Close them and ask again.",
         ),
       );
   };
@@ -4770,8 +5002,12 @@ function personClicks() {
   allClicks ??= all;
   if (all !== allClicks) {
     const at = screen.getCursorScreenPoint();
-    // The strip never takes the keyboard, so nothing more tells (WORK-9).
-    if (working?.clicks && inside(working.win, at))
+    // These two strips never take the keyboard, so nothing more tells (WORK-9).
+    // Nothing of another app is ever above them.
+    if (
+      (working?.clicks && inside(working.win, at)) ||
+      (inside(meeting.window, at) && meeting.covers(at))
+    )
       ownClicks += all - allClicks;
     else if (
       inside(bar, at) ||
@@ -5110,6 +5346,21 @@ function overOwnWindow(point) {
     if (inside(win, point))
       throw Error(tr("Aether doesn’t click its own windows."));
   }
+}
+// A scroll goes to where the pointer is, and after a press on the meeting's strip it
+// rests there. That window never steps aside, so the scroll goes to the middle of the
+// app in front instead. Null when the pointer is elsewhere, or that place isn't
+// the app's own.
+function pastMeeting(point) {
+  if (!inside(meeting.window, point)) return null;
+  const box = driver.foregroundBounds?.();
+  if (!box) return null;
+  const physical = {
+    x: Math.round(box.x + box.width / 2),
+    y: Math.round(box.y + box.height / 2),
+  };
+  if (driver.windowAt?.(physical) !== driver.active?.()) return null;
+  return { physical, at: screen.screenToDipPoint(physical) };
 }
 function inside(win, point) {
   if (!win || win.isDestroyed()) return false;
@@ -5964,7 +6215,9 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
     if (p === null) throw Error(targetChanged);
     if (ownPointer && (a === "move" || pointerInput)) {
       // Without a place, it means where the person is pointing.
-      const at = p || (await check());
+      const pointed = p || (await check());
+      const aside = !p && a === "scroll" ? pastMeeting(pointed) : null;
+      const at = aside?.at ?? pointed;
       if (p) last = p;
       await shown;
       await check();
@@ -5988,8 +6241,9 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
         return clicking(place);
       };
       const physical =
-        (p && physicalFrame && displays.gridToPhysical(physicalFrame, s)) ||
-        undefined;
+        aside?.physical ??
+        ((p && physicalFrame && displays.gridToPhysical(physicalFrame, s)) ||
+          undefined);
       for (;;) {
         await lookAgain();
         // They may have opened the bar over the target meanwhile.
@@ -6003,9 +6257,9 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
         overOwnWindow(at);
         begin();
         try {
-          if (p && pointerInput) {
+          if ((p || aside) && pointerInput) {
             await pointer.borrow(at, check.now, send, physical);
-            arrived = true;
+            arrived = !!p;
           } else {
             await pointer.free(check.now);
             // Hovering only works while the real pointer stays there.
@@ -6303,6 +6557,13 @@ function connect() {
       // A note that is all there is to say ends the session first, like Stop,
       // so no empty reply follows it.
       if (routing.control(text, stop)) return Promise.resolve("");
+      // “Help in a meeting” said aloud opens the card, and nothing more (MEET-1).
+      const meets = meetingAsked(text);
+      if (meets) {
+        stop();
+        meetingWords(meets);
+        return Promise.resolve("");
+      }
       // What only typed words may make or change (ROUTE-8): run() says so for
       // each and does nothing else. No model hears them.
       const skill = skillCommand(text)?.act;
@@ -6609,6 +6870,12 @@ ipcMain.on("talk", (event) => {
 });
 ipcMain.handle("voice", async (event, automatic = false) => {
   if (!fromBar(event)) return;
+  // One microphone, one listener (MEET-15). Setup's trial is no exception.
+  if (meeting.running) {
+    if (automatic !== true)
+      end("note", tr("The microphone is busy in the meeting. You can type."));
+    return;
+  }
   // Opening the microphone ends a watch (WATCH-5). It stays closed this time.
   if (endWatch()) return;
   // Trying the voice in setup uses the same microphone, and nothing else.
@@ -6712,7 +6979,7 @@ async function startListening(requested, automatic) {
   }
   // Preparing a speech client can take seconds. Check again before the
   // bar gets permission to open the microphone or screen stream.
-  if (skipAutomatic()) {
+  if (skipAutomatic() || meeting.running) {
     stop();
     return;
   }
@@ -7030,6 +7297,8 @@ ipcMain.on("command", (event, input, pasted) => {
   }
   // “Stop” typed in the bar stops here, like the Stop button. No model sees it.
   if (stopCommand(input)) return personStop();
+  const meets = meetingAsked(input);
+  if (meets) return meetingWords(meets);
   dropWatch();
   // Control words and "new task" (SORT-3, SORT-6): local, at once.
   if (routing.control(input)) return;
@@ -8569,7 +8838,9 @@ const atRest = () =>
   !recording.active();
 // A card opens over nothing: from the resting orb, or from its own line.
 const offerReady = () =>
-  atRest() && (orb?.resting === true || !!suggestWire?.up());
+  atRest() &&
+  !meeting.running &&
+  (orb?.resting === true || !!suggestWire?.up());
 // At start, when the settings are known. Everything else that is a moment to
 // look: the laptop is back, or the orb is in view again.
 function startOffers() {
@@ -8588,7 +8859,7 @@ async function suggestFacts() {
   const program = frontApp();
   const front = exclusions.excluded(program, excludedList(), process.platform);
   return {
-    busy: !atRest(),
+    busy: !atRest() || meeting.running,
     resting: orb?.resting === true && bar.isVisible(),
     // Where the widest line would open. A copy, so nothing moves.
     line: Object.assign(new BarBounds(), layout).fit(screen, bar.getBounds(), {
@@ -9013,6 +9284,7 @@ function talkDecision(fromBar = false) {
     allowed:
       (fromBar ? !!savedTalk() : !!talk?.current) &&
       !waylandOnly &&
+      !meeting.running &&
       config.voice !== false &&
       !!bar &&
       !bar.isDestroyed() &&
@@ -9076,6 +9348,7 @@ function emergencyStop() {
   // every key and button Aether held is let go (LEASE-6).
   // That includes freeing the pointer, whatever pinned it.
   inputLease.revoke("emergency");
+  quietly(() => meeting.stop("emergency"));
   earlier = [];
   endQuestion();
   autonomy.stop("stop");
@@ -9178,6 +9451,7 @@ function quietly(fn) {
 }
 function cleanup() {
   quietly(() => inputLease.revoke("quit"));
+  quietly(() => meeting.close());
   quietly(() => numbers.clear());
   quietly(() => guard.reset());
   quietly(() => working?.close());
@@ -9264,6 +9538,7 @@ else
       perf.startSampling(() => readMetrics(app), { label: perfState });
     startedAtLogin = login.launchedAtLogin();
     startSchedules();
+    guardMeeting();
     // A mode still on from before Aether stopped is offered for leaving.
     if (process.platform === "win32")
       setTimeout(
@@ -9312,11 +9587,7 @@ else
     useConnectorFolder(path.join(app.getPath("userData"), "connector"));
     // Voice works with every model here. Keep the choice of anyone who made one.
     if (whisper) config = { localVoice: true, ...config };
-    session.defaultSession.setDisplayMediaRequestHandler((req, callback) => {
-      if (waylandOnly || req.frame !== bar.webContents.mainFrame)
-        return callback(null);
-      sharing.answer(callback);
-    });
+    session.defaultSession.setDisplayMediaRequestHandler(answerCapture);
     // GNOME forgets skipTaskbar when a window hides, then announces that it
     // “is ready” each time it returns. A toolbar never gets that notification.
     const type = driver.gnome ? { type: "toolbar" } : {};
@@ -9498,6 +9769,7 @@ app.on("before-quit", () => {
   if (saying || speakingNow) quietly(() => ui("cancel"));
   quietly(() => settingsWindow.close({ quitting: true }));
   quietly(() => chat.close({ quitting: true }));
+  quietly(() => meeting.close());
 });
 app.on("will-quit", () => {
   // Every helper's stop is called here, in this tick: the process may end

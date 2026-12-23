@@ -28,6 +28,7 @@ function entries({
   settings,
   hide,
   offer,
+  meeting,
 }) {
   const list = [];
   if (fix) list.push({ ...fix, fix: true });
@@ -44,6 +45,13 @@ function entries({
       listening
         ? { id: "stop", label: tr("Stop listening") }
         : { id: "listen", label: tr("Start listening") },
+    );
+  // Windows: it opens a card, and nothing listens yet (MEET-1).
+  if (meeting !== undefined)
+    list.push(
+      meeting
+        ? { id: "meeting-stop", label: tr("Stop meeting help") }
+        : { id: "meeting", label: tr("Help in a meeting…") },
     );
   list.push({ line: true });
   if (settings)

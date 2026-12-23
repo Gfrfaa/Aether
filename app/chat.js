@@ -239,6 +239,8 @@ function message(each) {
         ? tr("Used your PC. Pictures of your screen went to Claude")
         : tr("Used your PC")),
     each.pc && each.local && tr("Claude doesn’t get this"),
+    each.meeting &&
+      tr("From your meeting. Claude can’t search the web in this chat"),
   ].filter(Boolean);
   return h(
     ".it",

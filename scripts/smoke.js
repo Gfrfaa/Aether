@@ -1500,6 +1500,39 @@ app
       await run("closeSettings()");
       console.log("Revoked access shows in Settings");
     }
+    // Meeting help (MEET-1, MEET-11): the card opens, hears nothing and closes. A
+    // meeting is never started here, and every request for sound is counted.
+    if (process.platform === "win32") {
+      const card = () =>
+        BrowserWindow.getAllWindows().find(
+          (w) =>
+            !w.isDestroyed() &&
+            w.webContents.getURL().endsWith("/meeting.html"),
+        );
+      displayAnswers = [];
+      try {
+        await run('sky.invoke("openMeeting")');
+        await until(() => card()?.isVisible(), "the card of meeting help");
+        const said = await card().webContents.executeJavaScript(
+          `navigator.mediaDevices.getUserMedia = navigator.mediaDevices.getDisplayMedia = () => { throw Error("Nothing may listen here") };
+          document.querySelector("#card").innerText + (document.querySelector("#strip").hidden ? "" : " STRIP")`,
+        );
+        assert.match(said, /Nothing was heard|Tell the others first/);
+        assert.doesNotMatch(said, /STRIP/);
+        // A click made up by the page is no click of the person.
+        await card().webContents.executeJavaScript(
+          'document.querySelectorAll("#card button").forEach((b) => b.click())',
+        );
+        await wait(600);
+        assert(card()?.isVisible(), "a made-up click changed the card");
+        assert.deepEqual(displayAnswers, []);
+        card().close();
+        await until(() => !card(), "the card of meeting help to close");
+      } finally {
+        displayAnswers = null;
+      }
+      console.log("Meeting help opens and hears nothing");
+    }
     // Quit is in the menu. Only an entry the menu offers can do something.
     const { Presence, entries } = require("../app/presence");
     assert.equal(

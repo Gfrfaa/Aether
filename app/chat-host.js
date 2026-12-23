@@ -18,7 +18,7 @@ const { clean, most, size } = require("./chats");
 const { takeOut, withoutKeys } = require("./chat-secrets");
 const { answerLimit, chatLength, chatLimits, pcLimits } = require("./roles");
 const { pageOf, withPages } = require("./lookup");
-const { errors } = require("./intelligence/provider");
+const { ProviderError, errors } = require("./intelligence/provider");
 const { message: explain } = require("./intelligence/claude-client");
 
 const normal = Object.freeze({ width: 900, height: 720 });
@@ -401,10 +401,13 @@ function createChat({
     keep(current);
     push();
     const typed = earlier.filter((each) => each.from === "person");
+    const heard = current.messages.some((each) => each.meeting);
     claude
       .request(
         {
           request: said.text,
+          // What was heard in a meeting never chooses what is searched (MEET-8).
+          ...(heard ? { lookup: false } : {}),
           ...(said.mixed ? { requestPasted: true } : {}),
           pastes: said.pastes,
           earlier,
@@ -429,7 +432,8 @@ function createChat({
       .then(
         ({ answer, cut, pc, lookup }) => {
           if (round !== mine) return;
-          if (lookup) search(mine, lookup);
+          if (lookup && heard) broke(mine, new ProviderError(errors.badReply));
+          else if (lookup) search(mine, lookup);
           else end(mine, { text: answer, cut, pc });
         },
         (error) => broke(mine, error),
@@ -796,7 +800,9 @@ function createChat({
     const areas = screen.getAllDisplays().map((d) => d.workArea ?? d.bounds);
     if (!areas.some((area) => overlap(now, area))) win.setBounds(bounds());
   }
-  function open({ text = "" } = {}) {
+  // id: a chat to show first.
+  function open({ text = "", id } = {}) {
+    if (id) acts.open(id);
     if (text) words = words ? words + "\n\n" + text : text;
     if (active()) {
       if (win.isMinimized()) win.restore();
@@ -880,6 +886,28 @@ function createChat({
     });
     made.loadFile(path.join(dir, "chat.html"));
     return made;
+  }
+  // The notes of a meeting (MEET-14), as a chat of its own. It only saves them: the
+  // person's press opens it. Returns its id.
+  function keepNotes(text) {
+    const made = chats.create();
+    const at = Date.now();
+    const day = new Date(at).toLocaleString("en-GB", {
+      dateStyle: "long",
+      timeStyle: "short",
+    });
+    made.messages.push(
+      clean({
+        from: "claude",
+        text: tr("Meeting notes, {day}", { day }) + "\n\n" + text,
+        at,
+        pasted: true,
+        meeting: true,
+      }),
+    );
+    keep(made);
+    push();
+    return made.id;
   }
   function handOver() {
     if (!words || !loaded) return;
@@ -968,6 +996,8 @@ function createChat({
     get window() {
       return win;
     },
+    keepNotes,
+    full: () => chats.count() >= most.chats,
     count: () => chats.count(),
     unread: () => chats.unread(),
     // Delete everything, on the Stored data page, which has asked (STORE-10).

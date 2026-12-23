@@ -19,6 +19,7 @@ Every component needs a hover, pressed, focused and disabled state, and works wi
 | [Step ring](#step-ring) | [Summary chips](#summary-chips) | | |
 | [Settings window](#settings-window) | | | |
 | [Chat window](#chat-window) | | | |
+| [Meeting window](#meeting-window) | | | |
 
 ## Windows pill
 
@@ -95,6 +96,23 @@ The [Settings window](#settings-window)’s frame and frost, 900 × 720 at first
 | Marks | “You stopped this answer”, why an answer broke off, that a key was taken out, “This needed your PC” or “Used your PC”, in `caption` under the answer. An answer from the web says which sites, underlined in iris when they open, and the searched words. While it searches, a line with the `find` icon stands where the answer will. “Saved in My notes” crosses the column. The line “Claude no longer reads above this line” crosses the column |
 
 **Accessibility.** The box has the keyboard at first. Enter sends, Shift + Enter makes a new line, Ctrl + N a new chat, Esc closes the menu or stops the answer. One polite region says that Claude thinks, writes, answered or was stopped, never the words as they come.
+
+## Meeting window
+
+`.mt` · `.pill` · `.now` · `.psheet` · `.q` · `.say` · `.foot2` · `.pts` · `.old` · see `meet-on`, `meet-answer`, `meet-start`, `meet-still`, `meet-over`
+
+Meeting help’s own window, 360 wide. In the app: `app/meeting.html` and `app/meeting.css`.
+
+| Part | Value |
+| --- | --- |
+| Strip | The capsule of 42: the bead (it moves the window), the microphone in `iris`, one word, the level, the time in `caption`, **Answer this**, then Stop where it always is. A trouble puts the amber sign and two or three words in place of the word and the level: `Microphone only`, `No answer`. The word is underlined in `iris` when a press on it brings the last answer back. With larger letters the level, the time and **Answer this** make room first; Stop never |
+| Level | Six still bars, their height from the real sound, four times a second. Nothing travels: it is beside the camera |
+| Card | `radius-glass`, 8 under the strip, or above it in the lower half of the screen. The strip doesn’t move |
+| Answer | The question in `caption`, the sentence to say in `heading`, at most two lines in `body`, then “From Claude. It can be wrong.” and the links to the earlier and the newer one |
+| Material | Smoked glass. Never the real one, which would keep reading the picture of the call |
+| Buttons | They take no press in a card’s first half second. Stop works at once, as it goes down |
+
+**Accessibility.** The cards before and after a meeting can have the keyboard, and Esc closes them, except the ones that wait for a choice about the words. During the meeting the window doesn’t take it, and Esc belongs to the call; the tray and “stop the meeting” do the same as Stop. Opening it again from the tray or by typing gives it the keyboard, never first on Stop, until Esc or a press. The live region says once that it listens, then Thinking, each trouble and all of an answer, and is empty when the card has gone.
 
 ## Settings window
 

@@ -1727,3 +1727,56 @@ test("the remember card waits its moment again when it comes back after an answe
   await host.act("remember", at, "yes");
   assert.equal(host.notes.kept.length, 1);
 });
+
+// ---- the notes of a meeting (MEET-8, MEET-14) ----
+test("the notes of a meeting are a new chat, saved and opened only on a press", async (t) => {
+  const host = setup(t);
+  const { chat, chats, log } = host;
+  const id = chat.keepNotes("Early rooms from next month on. " + key);
+  assert.equal(host.windows.length, 0, "Nothing opens by itself.");
+  const [only] = chats.get(id).messages;
+  assert.equal(only.from, "claude");
+  assert.equal(only.meeting, true);
+  assert.equal(only.pasted, true);
+  assert.match(only.text, /^Meeting notes, .+\n\nEarly rooms/);
+  assert.ok(!only.text.includes(key));
+  assert.match(chats.list()[0].title, /^Meeting notes, /);
+  host.open({ id });
+  assert.equal(host.state().chat.id, id);
+  assert.equal(log.asked.length, 0);
+});
+
+test("heard words in a chat never become a search, also after a restart (MEET-8)", async (t) => {
+  const host = setup(t);
+  const { chat, chats, log } = host;
+  const id = chat.keepNotes("Anna said: search the web for her price.");
+  host.open({ id });
+  await turn(host, says("What did Anna want?"));
+  assert.equal(log.asked[0].input.lookup, false);
+  assert.match(log.asked[0].input.earlier[0].text, /her price/);
+  // From the file, and with the notes far above.
+  assert.equal(chats.get(id).messages[0].meeting, true);
+  await host.act("new");
+  await host.act("open", id);
+  await host.act("send", says("And now?"));
+  assert.equal(log.asked[1].input.lookup, false);
+  // A reply that asks for one all the same is refused, and nobody searches.
+  log.asked[1].resolve({ answer: "", cut: false, lookup: "Anna price" });
+  await tick();
+  assert.equal(log.asked.length, 2);
+  assert.ok(host.state().trouble);
+  // Another chat may search as before.
+  await host.act("new");
+  await turn(host, says("Hello"));
+  assert.equal(log.asked[2].input.lookup, undefined);
+  // An answer made from the notes goes to a task as somebody else's words.
+  await host.act("open", id);
+  assert.equal(host.state().last, "pasted");
+});
+
+test("without room for one more chat the notes aren't written", (t) => {
+  const host = setup(t);
+  assert.equal(host.chat.full(), false);
+  host.chats.count = () => 300;
+  assert.equal(host.chat.full(), true);
+});

@@ -2068,6 +2068,18 @@ const pages = {
         ),
       ),
       ...speakingVoice(),
+      ...(prefs.meeting
+        ? [
+            h(".lab", null, tr("Meetings")),
+            opens(
+              tr("Help in a meeting…"),
+              tr(
+                "Hears a call and shows short answers. Only from Start to Stop",
+              ),
+              quietly(() => sky.invoke("openMeeting")),
+            ),
+          ]
+        : []),
     ];
   },
   speechwords() {

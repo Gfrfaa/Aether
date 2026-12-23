@@ -25,6 +25,7 @@ const text = (value) => typeof value === "string";
 // words, "" when no search came back) are an answer of a web search. "pc" is what came of
 // a task ("unused" when none began), and "needs" an answer that said it needs
 // the PC. "local" is what Claude never gets: it was done on this PC only.
+// "meeting" is the notes of one: in its chat Claude can't ask for a search (MEET-8).
 function message(value) {
   if (!value || !["person", "claude"].includes(value.from)) return null;
   const { from, text: words, pastes = [], at, searched, sources = [] } = value;
@@ -43,6 +44,7 @@ function message(value) {
     "stopped",
     "cut",
     "taken",
+    "meeting",
   ];
   return {
     from,

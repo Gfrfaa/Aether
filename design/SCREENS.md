@@ -2,7 +2,7 @@
 
 # Every screen
 
-353 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
+378 screens. Open [the prototype](prototype.html) in a browser to use them, or add a name to its address to go straight to one, such as `prototype.html#ask-send`. [FLOWS.md](FLOWS.md) explains the order, and [DESIGN.md](../DESIGN.md) the rules.
 
 - [Setup](#setup) (8)
 - [Choose your AI](#choose-your-ai) (16)
@@ -11,6 +11,7 @@
 - [The bar](#the-bar) (12)
 - [The refresh](#the-refresh) (31)
 - [Offers](#offers) (26)
+- [Meeting help](#meeting-help) (25)
 - [The chat](#the-chat) (51)
 - [The Windows pill](#the-windows-pill) (73)
 - [Asking first](#asking-first) (39)
@@ -652,6 +653,158 @@
 `set-offers-quiet` · Windows · Four choices and no clock to set.
 
 <img src="screens/set-offers-quiet.jpg" width="500" alt="Quiet hours" />
+
+## Meeting help
+
+### Where it starts
+
+`meet-tray` · Windows · The tray menu has “Help in a meeting…”. Typing or saying “help in a meeting” in the bar and a line in Settings, Voice open the same card. Nothing listens yet.
+
+<img src="screens/meet-tray.jpg" width="500" alt="Where it starts" />
+
+### Before the first meeting
+
+`meet-first` · Windows · Once. “Not now” closes it and nothing listens. Every later start repeats the first line.
+
+<img src="screens/meet-first.jpg" width="500" alt="Before the first meeting" />
+
+### Before every meeting
+
+`meet-start` · Windows · Says what it hears and what Claude gets. The button says that the others know. Listening starts with this click and with nothing else.
+
+<img src="screens/meet-start.jpg" width="500" alt="Before every meeting" />
+
+### Listening
+
+`meet-on` · Windows · The sign for the whole meeting: the microphone, the real sound level, the time and Stop. Never in a shared screen or a picture. “Answer this” is for what the rule didn’t take for a question.
+
+<img src="screens/meet-on.jpg" width="500" alt="Listening" />
+
+### A question was heard
+
+`meet-question` · Windows · About 1.5 seconds after the last word. Only one word in the strip changes. No card comes until there is an answer, so small talk never opens an empty one.
+
+<img src="screens/meet-question.jpg" width="500" alt="A question was heard" />
+
+### The answer
+
+`meet-answer` · Windows · One sentence to say, then at most two short lines. It stays until the next answer, or for a minute. Pointing at it keeps it.
+
+<img src="screens/meet-answer.jpg" width="500" alt="The answer" />
+
+### The next question
+
+`meet-next` · Windows · The answer in use stays until the new one is there, and at least 8 seconds, or up to a minute while the pointer is on it. Then “Earlier answer” goes back to it.
+
+<img src="screens/meet-next.jpg" width="500" alt="The next question" />
+
+### The answer over a white slide
+
+`meet-answer-bright` · Windows · Smoked glass keeps white words readable over anything. “Earlier” and “Newer” go from one answer to the next.
+
+<img src="screens/meet-answer-bright.jpg" width="500" alt="The answer over a white slide" />
+
+### An answer can come back
+
+`meet-back` · Windows · An answer goes after a minute or with ×. While there is one, the word in the strip is underlined, and a press on it shows the last answer again. It can’t be told apart from a new one by its look, so the question stands above it.
+
+<img src="screens/meet-back.jpg" width="500" alt="An answer can come back" />
+
+### A question fails while an answer is in use
+
+`meet-failed` · Windows · The strip says so at once, for 8 seconds: “No answer”, “Not sent”, “Nothing to add”. The answer stays, because it is about something else and may be in use. After a click on “Answer this” the card with the reason takes its place once it was there for 8 seconds.
+
+<img src="screens/meet-failed.jpg" width="500" alt="A question fails while an answer is in use" />
+
+### It stays on this PC
+
+`meet-private` · Windows · A question with something that looks like a password, a code, a card or a phone number isn’t sent.
+
+<img src="screens/meet-private.jpg" width="500" alt="It stays on this PC" />
+
+### Windows can’t hide it
+
+`meet-shared` · Windows · Windows is asked every 5 seconds whether it leaves this window out of shared screens. Without a yes no answer is shown, and Claude isn’t asked. The sign and Stop stay.
+
+<img src="screens/meet-shared.jpg" width="500" alt="Windows can’t hide it" />
+
+### The call can’t be heard
+
+`meet-nocall` · Windows · No sound from the call for a minute while the microphone hears words, and none since it began. Often the call plays on another speaker or headset than Windows’ own choice. The card comes once. In one room the sign stays, and questions are answered all the same.
+
+<img src="screens/meet-nocall.jpg" width="500" alt="The call can’t be heard" />
+
+### The microphone is gone
+
+`meet-mic` · Windows · Unplugged or taken away. The call is still heard and Aether takes the next microphone Windows chooses. With both gone it says “Hears nothing”, and ends after 5 seconds.
+
+<img src="screens/meet-mic.jpg" width="500" alt="The microphone is gone" />
+
+### Claude doesn’t answer
+
+`meet-claude` · Windows · No internet, or the plan’s limit is reached. Aether doesn’t ask again by itself, and tells the same reason once. After 40 questions in an hour the card says “40 questions this hour”. Listening goes on.
+
+<img src="screens/meet-claude.jpg" width="500" alt="Claude doesn’t answer" />
+
+### Did you forget to stop?
+
+`meet-still` · Windows · After 10 minutes without words, or 2 when no other app uses the microphone any more, and after 3 hours. No answer ends it: 2 minutes, or 10 at the 3-hour mark.
+
+<img src="screens/meet-still.jpg" width="500" alt="Did you forget to stop?" />
+
+### The end
+
+`meet-over` · Windows · Stop ends the sound at once. The words are gone. The answers stay until this card closes.
+
+<img src="screens/meet-over.jpg" width="500" alt="The end" />
+
+### The answers, once more
+
+`meet-answers` · Windows · They are only in memory. “Copy” is the one way to keep them, and the card forgets them when it closes.
+
+<img src="screens/meet-answers.jpg" width="500" alt="The answers, once more" />
+
+### The line in Settings
+
+`meet-settings` · Windows · Under Voice. It opens the same card. There is no page and no switch: it only ever runs between your click on Start and your click on Stop.
+
+<img src="screens/meet-settings.jpg" width="500" alt="The line in Settings" />
+
+### The end, with notes switched on
+
+`meet-notes` · Windows · Only if it was switched on before the start. One more click sends the words. No answer in 10 minutes deletes them, and the card becomes the usual one about the end, with the answers.
+
+<img src="screens/meet-notes.jpg" width="500" alt="The end, with notes switched on" />
+
+### Writing the notes
+
+`meet-writing` · Windows · After “Make notes”. The words stay on this PC until the notes are there. If Claude doesn’t answer, the card says why and asks again until the 10 minutes are over.
+
+<img src="screens/meet-writing.jpg" width="500" alt="Writing the notes" />
+
+### The notes are ready
+
+`meet-ready` · Windows · Nothing opens by itself, because the call may go on with your screen shared. The words are gone by now. Without answers the first button is “Done”.
+
+<img src="screens/meet-ready.jpg" width="500" alt="The notes are ready" />
+
+### The notes in their chat
+
+`meet-chat` · Windows · A chat like the others, and protected like them. In this one chat Claude can’t ask for a web search, so nothing that was said in the meeting chooses what is searched.
+
+<img src="screens/meet-chat.jpg" width="500" alt="The notes in their chat" />
+
+### After sleep or the lock screen
+
+`meet-sleep` · Windows · Listening ends when the laptop sleeps or locks. It never starts again by itself. With answers, “See the answers” stands in place of Close. With notes switched on, the card about notes comes instead.
+
+<img src="screens/meet-sleep.jpg" width="500" alt="After sleep or the lock screen" />
+
+### With another AI
+
+`meet-other` · Windows · It works with Claude only. It never changes to another AI by itself.
+
+<img src="screens/meet-other.jpg" width="500" alt="With another AI" />
 
 ## The chat
 

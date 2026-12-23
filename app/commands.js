@@ -157,6 +157,21 @@ function normalizeShortcut(value) {
 function stopCommand(input) {
   if (control(input)?.act === "stop") return { action: "stop" };
 }
+// “Help in a meeting” opens its card and “stop the meeting” ends it (MEET-1). Only
+// the person's own words, typed or said, and the whole of them: never a part of
+// a sentence. Opening the card starts nothing.
+const meetingWords = {
+  open: /^(?:help(?: me)?(?: (?:in|with|during))? (?:a|the|this|my) meeting|meeting help|(?:start|open) (?:the )?meeting help)$/,
+  // “End the meeting” would be about the call itself.
+  stop: /^(?:stop (?:the |this |my )?meeting(?: help)?|end (?:the )?meeting help|stop help(?:ing)? (?:in|with) (?:the|this|my) meeting)$/,
+};
+function meetingCommand(input) {
+  if (typeof input !== "string" || input.length > 100) return null;
+  const words = spoken(input);
+  for (const [act, pattern] of Object.entries(meetingWords))
+    if (pattern.test(words)) return act;
+  return null;
+}
 // "Tasks" opens the task list (Phase 7A). Handled here, never by a model,
 // and never a desktop step.
 const tasksWords = new Set([
@@ -605,6 +620,7 @@ module.exports = {
   LocalCommands,
   stopCommand,
   tasksCommand,
+  meetingCommand,
   watchCommand,
   watchSeconds,
   deviceQuestion,

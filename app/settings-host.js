@@ -55,6 +55,8 @@ const calls = Object.freeze([
   "disconnectClaude",
   "cancelClaudeLogin",
   "setupItems",
+  // Opens the card of meeting help. It starts nothing (MEET-1).
+  "openMeeting",
 ]);
 const size = Object.freeze({ width: 440, height: 640 });
 // The height of the page's own title bar (.tbar in app/bar.css). Windows draws

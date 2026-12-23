@@ -2,7 +2,7 @@
 
 ## The Windows 11 pill
 
-Aether stays near the edge of the desktop. At rest it is a tiny glass orb. Click it, press Ctrl + Space or use push-to-talk and it opens into the pill: a small mark, a field labelled “Ask Aether”, Settings and a microphone button. Typing works with the microphone off. As a task progresses, the middle of the pill changes from a request to a short account of what is happening. Stop stays at the trailing end. The owner approved this look on 2026-12-22 ([D31](DECISIONS.md)); its pictures start with `orb-` and `set-`. The [chat window](PRODUCT.md#the-chat)’s start with `chat-` ([D61](DECISIONS.md)).
+Aether stays near the edge of the desktop. At rest it is a tiny glass orb. Click it, press Ctrl + Space or use push-to-talk and it opens into the pill: a small mark, a field labelled “Ask Aether”, Settings and a microphone button. Typing works with the microphone off. As a task progresses, the middle of the pill changes from a request to a short account of what is happening. Stop stays at the trailing end. The owner approved this look on 2026-12-22 ([D31](DECISIONS.md)); its pictures start with `orb-` and `set-`. The [chat window](PRODUCT.md#the-chat)’s start with `chat-` ([D61](DECISIONS.md)), [meeting help](PRODUCT.md#meeting-help)’s with `meet-` ([D100](DECISIONS.md)).
 
 This is the Phase 2 design target from [the project brief, sections 13–15](docs/prompts/00-project-brief.md). The [screen catalogue](design/SCREENS.md) records the current prototype. Until each Windows screen is redrawn, use it for behavior and content. Preserve existing setup, provider choices, built-in commands, replies, recording and recovery. The [original Opensky guide](docs/upstream/DESIGN.md) documents inherited surfaces outside the Windows redesign. They keep the old look until the restyle in [RESTYLE.md](docs/overnight/RESTYLE.md) is built. The glass is ported from [glisse](THIRD-PARTY-NOTICES.md) (decision D12).
 
@@ -41,7 +41,7 @@ Keep these numbers stable for reviews. The [product rules](PRODUCT.md) and [secu
 Aether is made of one material, liquid glass, in two kinds:
 
 - **The open bar on Windows and the card under it are clear.** What is behind them shows through and bends at the edge. Over bright content the glass is light with dark words, over dark content it is dark with light words. Behind words it is only softened. It is never frosted. The owner approved this look on 2026-12-23 ([D40](DECISIONS.md)). When Aether may not look, the same bar is solid, light or dark, with the same rim.
-- **Everything else is smoked**: the working strip, the question window and Settings. The part that holds words is dark and nearly solid, so white text passes over a white desktop. The rim, a clear band inside it and the light make it read as glass.
+- **Everything else is smoked**: the working strip, the question window, Settings and [meeting help](PRODUCT.md#meeting-help), which must not keep reading the picture of a call. The part that holds words is dark and nearly solid, so white text passes over a white desktop. The rim, a clear band inside it and the light make it read as glass.
 
 It replaces the inherited Opensky look (sky blue, clouds, mountains, the blue paper-plane mark). Nothing in the Windows design may use those colours, pictures or names. The one accent is `iris`, a soft violet used for activity, listening level and focus. The mark is a glass bead.
 

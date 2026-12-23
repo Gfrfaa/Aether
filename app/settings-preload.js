@@ -23,6 +23,7 @@ const calls = [
   "disconnectClaude",
   "cancelClaudeLogin",
   "setupItems",
+  "openMeeting",
 ];
 const storeActs = ["summary", "list", "delete", "clear", "export"];
 // The Skills page (Phase 6, app/skills/wiring.js): six acts and one id on

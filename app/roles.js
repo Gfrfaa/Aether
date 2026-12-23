@@ -25,6 +25,11 @@ const { lookupLimit } = require("./lookup");
 //   only shows a card. Or it is one question for the researcher, which the chat
 //   then asks once.
 //
+// - meeting and meetingNotes: one short answer to a question heard in a meeting,
+//   and the notes at its end (MEET-6 to MEET-14, app/meeting.js). Like the chat
+//   they have no task, so the meeting asks its own Claude instance. A reply is
+//   words and nothing else: what was heard can't start or change anything.
+//
 // Rules (PRODUCT.md ROLE-1 to ROLE-9): no role starts another role (one
 // request at a time, one level deep); a role can't raise a tier or lane,
 // take the lease or approve, because nothing here can; each task has a
@@ -59,6 +64,19 @@ const sheetTiles = 9;
 // The names of sites a search may give, and how long each may be.
 const sourceLimits = Object.freeze({ items: 3, item: 80 });
 const cacheKept = 32;
+// Meeting help, in characters: a question (and its words), what was said before it,
+// the typed topic, the words of one notes request, and what is kept of the replies.
+const meetingLimits = Object.freeze({
+  question: 600,
+  questionWords: 60,
+  heard: 1500,
+  topic: 300,
+  part: 40000,
+  say: 140,
+  points: 2,
+  point: 90,
+  notes: 6000,
+});
 
 class RoleError extends Error {
   constructor(code, message) {
@@ -101,6 +119,13 @@ const unlinked = (text) =>
     .replace(/https?:\/\//gi, "")
     .replace(/:\/\//g, ": ")
     .trim();
+
+// One line, cut between two words.
+const short = (line, most) => {
+  if (line.length <= most) return line;
+  const cut = line.slice(0, most - 1);
+  return cut.replace(/\s+\S*$/, "").trimEnd() + "…";
+};
 
 const isObject = (value) =>
   !!value && typeof value === "object" && !Array.isArray(value);
@@ -153,6 +178,34 @@ function checkRoleReply(role, output, { lookup = false } = {}) {
       cut: answer.length > chatLimits.answer,
       ...(pc ? { pc } : {}),
     });
+  }
+  if (role === "meeting") {
+    if (keys.length !== 1 || typeof output.answer !== "string") throw bad();
+    // One line to say and at most two more, as plain text. Empty: small talk.
+    const lines = unlinked(output.answer)
+      .replace(/\*\*|`/g, "")
+      .split(/[\r\n\u2028\u2029]+/)
+      .map((line) =>
+        line
+          .replace(/^\s*(?:[-*•]|\d+[.)])\s+/, "")
+          .replace(/\s+/g, " ")
+          .trim(),
+      )
+      .filter(Boolean)
+      .slice(0, 1 + meetingLimits.points);
+    return Object.freeze({
+      answer: lines
+        .map((line, at) =>
+          short(line, at ? meetingLimits.point : meetingLimits.say),
+        )
+        .join("\n"),
+    });
+  }
+  if (role === "meetingNotes") {
+    if (keys.length !== 1 || typeof output.notes !== "string") throw bad();
+    const notes = unlinked(output.notes).slice(0, meetingLimits.notes);
+    if (!notes) throw bad();
+    return Object.freeze({ notes });
   }
   if (role === "researcher") {
     const { answer, sources } = output;
@@ -327,6 +380,7 @@ module.exports = {
   chatLimits,
   checkRoleReply,
   contentKey,
+  meetingLimits,
   needsPlanner,
   outlineLimits,
   pcLimits,

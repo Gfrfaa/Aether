@@ -156,6 +156,9 @@ function loadMain(
       // The chat window's own instance is told apart: `claude.chat`.
       if (options.spareRole === "chat")
         return chatInstance((claude.chat = { options, told: [] }));
+      // So is meeting help's: `claude.meeting`.
+      if (options.spareRole === "meeting")
+        return chatInstance((claude.meeting = { options, told: [] }));
       claude.instance = this;
       claude.options = options;
     }
@@ -199,7 +202,7 @@ function loadMain(
       (...args) =>
         void chat.told.push([name, ...args]);
     const names = ["connect", "disconnect", "cancel", "close", "dropSpare"];
-    return Object.assign(
+    return (chat.instance = Object.assign(
       { warm: async (...args) => tell("warm")(...args) },
       Object.fromEntries(names.map((name) => [name, tell(name)])),
       {
@@ -208,7 +211,7 @@ function loadMain(
             chat.asked = { input, options, resolve, reject };
           }),
       },
-    );
+    ));
   }
   function stub(name, exports) {
     const id = require.resolve(name);
@@ -569,6 +572,20 @@ function loadMain(
     "suggestions",
     "habits",
     "startOffers",
+    // Meeting help (MEET-1 to MEET-16).
+    "meeting",
+    "openMeeting",
+    "guardMeeting",
+    "answerCapture",
+    "write",
+    "openSettingsWindow",
+    "talkDecision",
+    "overOwnWindow",
+    "disconnectClaude",
+    "emergencyStop",
+    "offerReady",
+    "sayReply",
+    "startListening",
   ];
   const inside = names
     .map(
@@ -600,6 +617,7 @@ function loadMain(
       // D40: the glass of the open bar, the same way.
       " useGlass: () => ((behind = makeBehind()), protectBar(), behind)," +
       " setHotkey: (value) => (hotkey = value)," +
+      " setSetup: (value) => (setup = value)," +
       " setShortcut: (value) => (shortcut = value)," +
       " setVerify: (fn) => (verifyStep = fn)," +
       " setFacts: (fn) => (readFacts = fn)," +

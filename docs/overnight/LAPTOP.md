@@ -562,3 +562,29 @@ PRODUCT.md PROACT-1 to PROACT-15, DECISIONS D82, D83. Built and tried with fakes
 | 204 | Ask the same thing, such as `open spotify`, at about the same time on three days, once by voice. Press **Yes, offer it**. Be there at that time the next day and press **Do it**. On the same days also paste one other request each time | The card shows your exact words, the three times and on which days it will come. The next day the line comes within the 45 minutes, not while you type or play, and only **Do it** runs it. If you asked for it yourself that day, it doesn’t come. If your last one was said aloud, it asks as spoken requests do. The pasted one is never offered. Say **Do it** once right after another request: it runs by itself and isn’t added to that one |
 | 205 | Look at Settings, Permissions, Offers. Press **Remove** at a habit. Say **Never** to another. Switch **Offer help** off and on. Then look for your words in `%APPDATA%\Aether\offers.dat` with Notepad | The habit is listed with its words and time, and is gone after Remove and after switching off. Never is listed as “A habit”, also after switching off and on. The file shows no readable words |
 | 206 | Use it for a week | Write down: how many came on a normal day, which came at a bad moment, which you would never miss, and whether the brief comes too early |
+
+## Meeting help (rows 210 to 228)
+
+Everything here ran with made-up sound, words and answers only. Do rows 210 to 213 alone, without other people. For the rest, tell everybody first.
+
+| # | Check | Pass when |
+| --- | --- | --- |
+| 210 | Tray, **Help in a meeting…**, then **I told them. Start**, with a video playing on this PC. Also with a headset and with the volume very low | The strip says Listening and its bars move with the video. No Windows question about sharing a screen comes |
+| 211 | Speak, with nothing playing, for over a minute | The strip says “Microphone only” and the card comes once. A question of yours is answered all the same. **Sound settings** opens Windows’ page |
+| 212 | Press Stop. Look at the microphone sign in the taskbar | It goes at once. The card says how long it was |
+| 213 | After Start, type at once | The letters go to the window you came from, not to Aether, and Aether has no new button in the taskbar |
+| 214 | Drag the strip by its bead, also to the lower half and to a second screen with another scale. Stop and start again | It stays where it was put. In the lower half the card opens above the strip, and the strip doesn’t move |
+| 215 | Share the whole screen in Teams, Zoom and Meet, and look from a second device | Neither the strip nor an answer is in the picture |
+| 216 | In a call with a friend who agrees, let them ask five real questions and some small talk | Write down how many got an answer, how many seconds each took from the last word, and which small talk was asked |
+| 217 | Unplug the headset in the call, then plug it in again. Also Bluetooth | Within two seconds it hears on what Windows uses now. If not, the strip says what is missing, and it tries again for 14 seconds |
+| 218 | Mute and unmute yourself in the call for a while | No “Still in the meeting?” comes from it |
+| 219 | Leave the call and don’t press Stop | It asks after about 2 minutes and ends 2 minutes later |
+| 220 | Start it and press Win + L. Another time close the lid. Another time use the emergency stop, gaming mode and Disconnect | It has ended each time, and never starts again by itself |
+| 221 | Use it for one hour, on battery | Write down the battery and the plan used (Claude’s own usage page) |
+| 222 | Start with **Make notes at the end** on, talk for some minutes with a friend who agrees, then Stop and **Make notes** | The card says how many words. The notes come within a few minutes, name nothing that wasn’t said, and only **Open the notes** opens the chat |
+| 223 | In that chat ask “look up what a hotel in Goa costs”, with **Let Claude search the web** on | No search starts. Another chat still searches |
+| 224 | With notes on, press Win + L, unlock after 3 minutes. Another time after 11 | After 3 the card about the notes is there. After 11 it says that the words are deleted, and the answers are still there |
+| 225 | During a meeting open the bar, type a long request and let a task work. Then drag the strip under the bar and open the bar again | Stop of the meeting is never covered for longer than a moment. The strip moves beside the bar |
+| 226 | While a task works in another app, press **Answer this** and leave the pointer there | The task goes on, also when it scrolls |
+| 227 | During a meeting choose **Help in a meeting…** in the tray, then Tab, then Esc | The strip has the keyboard, then the call has it again. The taskbar gets no button that stays |
+| 228 | Set Windows’ text size to 200% and open the card | Everything on it can be read without scrolling, and Stop is whole during the meeting |

@@ -1418,6 +1418,258 @@
         clip-path: inset(50%);
         white-space: nowrap;
       }
+      /* meeting help: its own small window, left of where the open bar hangs. Smoked,
+         never real glass: Aether doesn't look at the call behind it. */
+      .mt {
+        position: absolute;
+        left: 34px;
+        top: 7px;
+        width: 360px;
+        z-index: 21;
+        display: grid;
+        gap: var(--space-2);
+        text-align: left;
+      }
+      .mt .pill {
+        --w: 360;
+        position: relative;
+        padding-right: 2px;
+      }
+      .mt .pill .now {
+        margin-left: auto;
+        font-size: var(--size-caption);
+        color: var(--color-text-2);
+        font-variant-numeric: tabular-nums;
+      }
+      .mt .psheet {
+        width: 360px;
+        border-radius: var(--radius-glass);
+      }
+      .mt .psheet .pb {
+        padding-top: var(--space-3);
+      }
+      .mt .psheet .pb > * + * {
+        margin-top: var(--space-2);
+      }
+      .mt .q {
+        display: flex;
+        align-items: flex-start;
+        gap: var(--space-2);
+        font-size: var(--size-caption);
+        color: var(--color-text-2);
+      }
+      .mt .q span {
+        flex: 1;
+      }
+      .mt .q .rnd {
+        width: 30px;
+        height: 30px;
+        margin: -6px -8px -6px 0;
+      }
+      .mt .q .rnd svg {
+        width: 14px;
+      }
+      .mt .say {
+        font-size: var(--size-heading);
+        font-weight: 600;
+        line-height: 1.32;
+        letter-spacing: -0.01em;
+      }
+      .mt ul {
+        margin: 0;
+        padding: 0 0 0 18px;
+        font-size: var(--size-body);
+        line-height: 1.4;
+      }
+      .mt .foot2 {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        font-size: var(--size-caption);
+        color: var(--color-text-2);
+      }
+      .mt .foot2 span {
+        margin-right: auto;
+      }
+      .mt .pill u {
+        text-decoration-color: var(--color-iris);
+        text-underline-offset: 3px;
+      }
+      .mt .foot2 button {
+        margin-left: 4px;
+        color: var(--color-text);
+        text-decoration: underline;
+        text-decoration-color: var(--color-iris);
+        text-underline-offset: 3px;
+        font-size: var(--size-caption);
+      }
+      .mt .pts {
+        display: grid;
+        gap: var(--space-2);
+        margin: 0;
+        padding: 0;
+        list-style: none;
+        font-size: var(--size-label);
+      }
+      .mt .pts li {
+        display: grid;
+        grid-template-columns: 22px 1fr;
+        gap: var(--space-2);
+      }
+      .mt .pts svg {
+        width: 18px;
+        margin-top: 1px;
+        color: var(--color-iris);
+      }
+      .mt label.f {
+        display: grid;
+        gap: 5px;
+        font-size: var(--size-label);
+      }
+      .mt .find {
+        width: 100%;
+      }
+      .mt .psheet .ln {
+        width: calc(100% + 24px);
+        padding: 0;
+        min-height: 38px;
+        display: grid;
+        grid-template-columns: 1fr 52px;
+        justify-items: stretch;
+        align-items: center;
+        gap: var(--space-3);
+        text-align: left;
+      }
+      .mt .psheet .ln small {
+        display: block;
+        font-size: var(--size-caption);
+        color: var(--color-text-2);
+      }
+      .mt .pill .warn svg {
+        width: 18px;
+      }
+      .mt .sw {
+        --knob: 96%;
+        position: relative;
+        width: 52px;
+        height: 30px;
+        margin: 0;
+        border-radius: var(--radius-capsule);
+        background: var(--color-well);
+        box-shadow: inset 0 0 0 1.5px var(--color-outline);
+      }
+      .mt .sw::after {
+        display: none;
+      }
+      .mt .pill .lvl {
+        width: 30px;
+        height: 22px;
+      }
+      .mt .pill .btn {
+        padding: 0 10px;
+      }
+      .mt .psheet .ln .r {
+        display: block;
+        margin: 0;
+        padding: 0;
+      }
+      .mt .psheet .ln .r .sw {
+        margin: 0;
+      }
+      .mt .sw.on {
+        background: var(--color-iris-deep);
+      }
+      .mt .old {
+        display: grid;
+        gap: 2px;
+        padding-top: var(--space-2);
+        border-top: 1px solid var(--color-line);
+        font-size: var(--size-label);
+      }
+      .mt .old small {
+        font-size: var(--size-caption);
+        color: var(--color-text-2);
+      }
+      .orbat .orb {
+        position: relative;
+      }
+      .orbat {
+        position: absolute;
+        left: 581px;
+        top: 7px;
+        z-index: 21;
+      }
+      .callw {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        grid-template-rows: 48px 1fr 74px;
+        background: var(--color-smoke-solid);
+      }
+      .callw .cb {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+      }
+      .callw .cb i {
+        width: 42px;
+        height: 42px;
+        border-radius: var(--radius-capsule);
+        background: var(--color-fill);
+      }
+      .callw .cb i.x {
+        width: 58px;
+        background: var(--color-stop);
+      }
+      .callw .tl {
+        position: relative;
+        margin: 0 12px;
+        border-radius: 12px;
+        background: linear-gradient(140deg, #3b4152, #262b38);
+      }
+      .callw .tl b {
+        position: absolute;
+        display: grid;
+        place-items: center;
+        left: 512px;
+        top: 160px;
+        width: 156px;
+        height: 156px;
+        border-radius: var(--radius-capsule);
+        background: #cbc1ff;
+        font-size: var(--size-display);
+        font-weight: 600;
+        color: #15112b;
+      }
+      .callw .tl .sm {
+        position: absolute;
+        left: calc(120px + var(--i) * 190px);
+        bottom: 12px;
+        width: 176px;
+        height: 100px;
+        display: grid;
+        place-items: center;
+        border-radius: 10px;
+        background: #4a5164;
+        font-size: var(--size-lead);
+        font-weight: 600;
+      }
+      .callw .tl .sl {
+        height: 100%;
+        padding: 84px 54px 0 96px;
+        border-radius: 12px;
+        background: #ffffff;
+        color: #15112b;
+        text-align: left;
+        font-size: var(--size-lead);
+        line-height: 1.9;
+      }
+      .callw .tl .sl h2 {
+        margin: 0 0 14px;
+        font-size: 30px;
+        font-weight: 700;
+      }
       /* the orb: Aether at rest. Its window is the 42 square round it */
       .hit {
         display: grid;
@@ -7027,6 +7279,125 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
       const DAY = { bg: "day", desk: web({ max: true }) };
       const EVENING = { desk: web({ x: 56, y: 330 }), night: true };
       const NIGHT = { desk: web({ x: 56, y: 88 }), night: true };
+      /* ---------- meeting help ---------- */
+      const MI = {
+        ear: '<svg class="i" viewBox="0 0 24 24"><path d="M7 9.500a5 5 0 1 1 10 0c0 3.500-3.500 4.300-3.500 7.500a2.700 2.700 0 0 1-5 1.300"/><path d="M9.800 9.700a2.200 2.200 0 1 1 4.200 1"/></svg>',
+        talk: '<svg class="i" viewBox="0 0 24 24"><path d="M4.500 5.500h15v10.500H12l-4.500 3.500V16h-3z"/></svg>',
+        no: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="m6.200 6.200 11.600 11.600"/></svg>',
+        lock: '<svg class="i" viewBox="0 0 24 24"><rect x="5.500" y="10.500" width="13" height="9" rx="2"/><path d="M8.500 10.500V8a3.500 3.500 0 0 1 7 0v2.500"/></svg>',
+        send: '<svg class="i" viewBox="0 0 24 24"><path d="M12 19V5.500M6.500 11 12 5.500 17.500 11"/></svg>',
+      };
+      const call = (slide) =>
+        `<div class="callw"><span></span><div class="tl">${slide ? '<div class="sl"><h2>Bookings, October to December</h2>Early arrivals: 41<br>Late cancellations: 17<br>Rooms sold again: 6<br><br>To decide today<br>1. Early check-in<br>2. A rate without refund<br>3. Who calls the guests</div>' : '<b>AN</b><div class="sm" style="--i:0">TK</div><div class="sm" style="--i:1">MO</div><div class="sm" style="--i:2">You</div>'}</div><div class="cb"><i></i><i></i><i></i><i></i><i class="x"></i></div></div>`;
+      const mstrip = ({
+        time = "12:04",
+        level = 1,
+        warn = "",
+        ask = true,
+        say = "Listening",
+        back = false,
+      } = {}) =>
+        `<div class="pill glass wk" role="group" aria-label="Meeting help">${mark}${warn ? `<span class="warn">${PI.alert}</span><span class="t">${warn}</span>` : `<span class="ind mic">${I.mic}${back ? `<u>${say}</u>` : say}</span>${pwave([34, 72, 100, 58, 86, 40].map((h) => Math.max(8, h * level)))}`}<span class="now">${time}</span>${ask ? '<button class="btn sec">Answer this</button>' : ""}${pstop("Stop meeting help")}</div>`;
+      const mcard = (body, btns = "") =>
+        `<div class="psheet glass" role="group" aria-label="Meeting help"><div class="pb">${body}</div>${btns ? `<div class="pf">${btns}</div>` : ""}</div>`;
+      const mq = (text) =>
+        `<div class="q"><span>${text}</span><button class="rnd" aria-label="Close">${I.close}</button></div>`;
+      const MQ =
+        "“How do other small hotels handle guests who arrive early in the morning?”";
+      const manswer = (more = "") =>
+        mcard(
+          mq(MQ) +
+            '<p class="say">Most keep the bags, offer breakfast and give the room as soon as it’s clean.</p><ul><li>A sure room at 8: often half a night’s price</li><li>Ask for the arrival time the day before</li></ul><div class="foot2"><span>From Claude. It can be wrong.</span>' +
+            more +
+            "</div>",
+        );
+      const meet = (parts, { slide = false, orbs = true } = {}) =>
+        pillScene("", {
+          bg: "dark",
+          night: true,
+          desk: call(slide),
+          over: `<div class="mt">${parts}</div>${orbs ? `<div class="orbat">${orb()}</div>` : ""}`,
+        });
+      const li = (icon, text) => `<li>${icon}<span>${text}</span></li>`;
+      const mfirst = () =>
+        mcard(
+          '<b class="sh">Before your first meeting</b><ul class="pts">' +
+            li(
+              MI.talk,
+              "<b>Tell the others first.</b> This PC turns what they say into text, and parts of it go to Claude. In many places everyone must agree. If someone says no, don’t start.",
+            ) +
+            li(
+              MI.no,
+              "<b>Not in tests, exams or interviews</b> where help isn’t allowed.",
+            ) +
+            "</ul>",
+          pbtn1("Not now") + pbtn2("I’ll do that"),
+        );
+      const mstart = (notes) =>
+        mcard(
+          '<b class="sh">Help in this meeting</b><label class="f">What is it about? You can leave this empty<input class="find" value="The hotel’s bookings. I run the front desk"></label><ul class="pts">' +
+            li(
+              MI.talk,
+              "<b>Tell the others first.</b> Their words become text, and parts of it go to Claude.",
+            ) +
+            li(
+              MI.ear,
+              "Hears your microphone, even when the call has you muted, and all sound this PC plays. English only.",
+            ) +
+            li(
+              MI.lock,
+              "This PC turns it into words. The sound is never saved.",
+            ) +
+            li(
+              MI.send,
+              "For each question Claude gets up to 90 seconds of what everyone said, names too, what you wrote above, About me and notes that fit.",
+            ) +
+            "</ul>" +
+            prow(
+              "Make notes at the end",
+              notes
+                ? "On: the words stay in memory until then."
+                : "Off: words are forgotten after 2 minutes.",
+              !!notes,
+            ) +
+            "",
+          pbtn1("Not now") + pbtn2("I told them. Start"),
+        );
+      const old = (q, a) => `<div class="old"><small>${q}</small>${a}</div>`;
+      const msay = (title, text, btns = "", close = true) =>
+        mcard(
+          close
+            ? `<div class="q"><span><b class="sh" style="color:var(--color-text)">${title}</b></span><button class="rnd" aria-label="Close">${I.close}</button></div><p class="sp2" style="font-size:var(--size-label)">${text}</p>`
+            : `<b class="sh">${title}</b><p class="sp2" style="font-size:var(--size-label)">${text}</p>`,
+          btns,
+        );
+
+      const mset = () =>
+        swin(
+          "Voice",
+          '<div class="set">' +
+            prow("Voice", "Say it instead of typing", true) +
+            prow("Start listening when the bar opens", "", false) +
+            link("Push to talk", "Ctrl + Alt + Space", "", "") +
+            link("Pause after a sentence", "0.9 seconds", "", "") +
+            link("Words it should know", "3 words", "", "") +
+            '<div class="lab">Meetings</div>' +
+            link(
+              "Help in a meeting…",
+              "Hears a call and shows short answers. Only from Start to Stop",
+              "",
+              "",
+            ) +
+            "</div>",
+        );
+      const orbTray = () =>
+        tray()
+          .replace(
+            '<div role="menuitem">Start listening</div>',
+            '<div role="menuitem">Start listening</div><div role="menuitem" class="on">Help in a meeting…</div>',
+          )
+          .replace('class="on">Hide', ">Hide") +
+        `<div class="orbat">${orb()}</div>`;
       /* ---------- the chat ---------- */
       I.menu2 =
         '<svg class="i" viewBox="0 0 24 24"><path d="M5 7h14M5 12h14M5 17h9"/></svg>';
@@ -10370,6 +10741,337 @@ end)</pre><p>To do: the same door on level 5, a sound when it opens, and a sign 
                       '<p class="tip">Hours you choose also rest Aether’s other notifications.</p></div>',
                   ),
                 }),
+              "win",
+            ],
+          ],
+        ],
+        [
+          "Meeting help",
+          [
+            [
+              "meet-tray",
+              "Where it starts",
+              "The tray menu has “Help in a meeting…”. Typing or saying “help in a meeting” in the bar and a line in Settings, Voice open the same card. Nothing listens yet.",
+              () =>
+                pillScene("", {
+                  bg: "dark",
+                  night: true,
+                  desk: call(),
+                  over: orbTray(),
+                }),
+              "win",
+            ],
+            [
+              "meet-first",
+              "Before the first meeting",
+              "Once. “Not now” closes it and nothing listens. Every later start repeats the first line.",
+              () => meet(mfirst()),
+              "win",
+            ],
+            [
+              "meet-start",
+              "Before every meeting",
+              "Says what it hears and what Claude gets. The button says that the others know. Listening starts with this click and with nothing else.",
+              () => meet(mstart(false)),
+              "win",
+            ],
+            [
+              "meet-on",
+              "Listening",
+              "The sign for the whole meeting: the microphone, the real sound level, the time and Stop. Never in a shared screen or a picture. “Answer this” is for what the rule didn’t take for a question.",
+              () => meet(mstrip()),
+              "win",
+            ],
+            [
+              "meet-question",
+              "A question was heard",
+              "About 1.5 seconds after the last word. Only one word in the strip changes. No card comes until there is an answer, so small talk never opens an empty one.",
+              () => meet(mstrip({ time: "12:31", say: "Thinking" })),
+              "win",
+            ],
+            [
+              "meet-answer",
+              "The answer",
+              "One sentence to say, then at most two short lines. It stays until the next answer, or for a minute. Pointing at it keeps it.",
+              () => meet(mstrip({ time: "12:36" }) + manswer()),
+              "win",
+            ],
+            [
+              "meet-next",
+              "The next question",
+              "The answer in use stays until the new one is there, and at least 8 seconds, or up to a minute while the pointer is on it. Then “Earlier answer” goes back to it.",
+              () =>
+                meet(mstrip({ time: "12:44", say: "Thinking" }) + manswer()),
+              "win",
+            ],
+            [
+              "meet-answer-bright",
+              "The answer over a white slide",
+              "Smoked glass keeps white words readable over anything. “Earlier” and “Newer” go from one answer to the next.",
+              () =>
+                meet(
+                  mstrip({ time: "31:09" }) +
+                    manswer("<button>Earlier</button><button>Newer</button>"),
+                  { slide: true },
+                ),
+              "win",
+            ],
+            [
+              "meet-back",
+              "An answer can come back",
+              "An answer goes after a minute or with ×. While there is one, the word in the strip is underlined, and a press on it shows the last answer again. It can’t be told apart from a new one by its look, so the question stands above it.",
+              () => meet(mstrip({ time: "14:20", back: true })),
+              "win",
+            ],
+            [
+              "meet-failed",
+              "A question fails while an answer is in use",
+              "The strip says so at once, for 8 seconds: “No answer”, “Not sent”, “Nothing to add”. The answer stays, because it is about something else and may be in use. After a click on “Answer this” the card with the reason takes its place once it was there for 8 seconds.",
+              () =>
+                meet(mstrip({ time: "16:02", warn: "No answer" }) + manswer()),
+              "win",
+            ],
+            [
+              "meet-private",
+              "It stays on this PC",
+              "A question with something that looks like a password, a code, a card or a phone number isn’t sent.",
+              () =>
+                meet(
+                  mstrip({ time: "18:20" }) +
+                    msay(
+                      "Not sent to Claude",
+                      "That question had something in it that looks private. It stayed on this PC.",
+                    ),
+                ),
+              "win",
+            ],
+            [
+              "meet-shared",
+              "Windows can’t hide it",
+              "Windows is asked every 5 seconds whether it leaves this window out of shared screens. Without a yes no answer is shown, and Claude isn’t asked. The sign and Stop stay.",
+              () =>
+                meet(
+                  mstrip({ time: "14:02", ask: false }) +
+                    msay(
+                      "Answers are hidden",
+                      "Windows can’t hide answers from a shared screen. Stop sharing to see them.",
+                      "",
+                      false,
+                    ),
+                ),
+              "win",
+            ],
+            [
+              "meet-nocall",
+              "The call can’t be heard",
+              "No sound from the call for a minute while the microphone hears words, and none since it began. Often the call plays on another speaker or headset than Windows’ own choice. The card comes once. In one room the sign stays, and questions are answered all the same.",
+              () =>
+                meet(
+                  mstrip({
+                    time: "1:10",
+                    warn: "Microphone only",
+                  }) +
+                    msay(
+                      "I can’t hear the call",
+                      "It may play on another speaker or headset. In the call’s sound settings, choose the one Windows uses. Your microphone still works.",
+                      pbtn1("Sound settings"),
+                    ),
+                ),
+              "win",
+            ],
+            [
+              "meet-mic",
+              "The microphone is gone",
+              "Unplugged or taken away. The call is still heard and Aether takes the next microphone Windows chooses. With both gone it says “Hears nothing”, and ends after 5 seconds.",
+              () =>
+                meet(
+                  mstrip({
+                    time: "22:47",
+                    warn: "Microphone gone",
+                  }),
+                ),
+              "win",
+            ],
+            [
+              "meet-claude",
+              "Claude doesn’t answer",
+              "No internet, or the plan’s limit is reached. Aether doesn’t ask again by itself, and tells the same reason once. After 40 questions in an hour the card says “40 questions this hour”. Listening goes on.",
+              () =>
+                meet(
+                  mstrip({ time: "1 h 40" }) +
+                    mcard(
+                      mq(MQ) +
+                        '<p class="sp2" style="font-size:var(--size-label)">Your Claude plan has reached its limit. New questions are tried again.</p>',
+                    ),
+                ),
+              "win",
+            ],
+            [
+              "meet-still",
+              "Did you forget to stop?",
+              "After 10 minutes without words, or 2 when no other app uses the microphone any more, and after 3 hours. No answer ends it: 2 minutes, or 10 at the 3-hour mark.",
+              () =>
+                meet(
+                  mstrip({ time: "58:00", level: 0.03, ask: false }) +
+                    msay(
+                      "Still in the meeting?",
+                      "Nobody has spoken for 10 minutes. Listening ends by itself in 2 minutes.",
+                      pbtn1("End it") + pbtn2("Keep listening"),
+                      false,
+                    ),
+                ),
+              "win",
+            ],
+            [
+              "meet-over",
+              "The end",
+              "Stop ends the sound at once. The words are gone. The answers stay until this card closes.",
+              () =>
+                meet(
+                  msay(
+                    "Meeting help is off",
+                    "47 minutes, 3 answers. The sound and the words are deleted.",
+                    pbtn1("See the answers") + pbtn2("Done"),
+                    false,
+                  ),
+                ),
+              "win",
+            ],
+            [
+              "meet-answers",
+              "The answers, once more",
+              "They are only in memory. “Copy” is the one way to keep them, and the card forgets them when it closes.",
+              () =>
+                meet(
+                  mcard(
+                    '<b class="sh">3 answers</b>' +
+                      old(
+                        "How do other small hotels handle guests who arrive early in the morning?",
+                        "Most keep the bags, offer breakfast and give the room as soon as it’s clean.",
+                      ) +
+                      old(
+                        "Can somebody explain what a non-refundable rate is?",
+                        "A lower price that the guest pays now and doesn’t get back.",
+                      ) +
+                      old(
+                        "What is the difference between a travel site and a direct booking for our profit?",
+                        "A travel site keeps a share of each booking. A direct one costs you no share.",
+                      ),
+                    pbtn1("Copy") + pbtn2("Done"),
+                  ),
+                ),
+              "win",
+            ],
+            [
+              "meet-settings",
+              "The line in Settings",
+              "Under Voice. It opens the same card. There is no page and no switch: it only ever runs between your click on Start and your click on Stop.",
+              () =>
+                pillScene("", {
+                  bg: "dark",
+                  night: true,
+                  desk: call(),
+                  over: mset(),
+                }),
+              "win",
+            ],
+            [
+              "meet-notes",
+              "The end, with notes switched on",
+              "Only if it was switched on before the start. One more click sends the words. No answer in 10 minutes deletes them, and the card becomes the usual one about the end, with the answers.",
+              () =>
+                meet(
+                  msay(
+                    "Make notes now?",
+                    "It heard 47 minutes. Claude gets all words, about 6,900, to write the notes. They go in a new chat, and then the words are deleted. Without a click they are deleted at 2:15 PM.",
+                    pbtn1("Delete the words") + pbtn2("Make notes"),
+                    false,
+                  ),
+                ),
+              "win",
+            ],
+            [
+              "meet-writing",
+              "Writing the notes",
+              "After “Make notes”. The words stay on this PC until the notes are there. If Claude doesn’t answer, the card says why and asks again until the 10 minutes are over.",
+              () =>
+                meet(
+                  msay(
+                    "Writing the notes",
+                    "Claude has the words now. This can take a few minutes. The notes go in a new chat.",
+                    pbtn1("Stop and delete the words"),
+                    false,
+                  ),
+                ),
+              "win",
+            ],
+            [
+              "meet-ready",
+              "The notes are ready",
+              "Nothing opens by itself, because the call may go on with your screen shared. The words are gone by now. Without answers the first button is “Done”.",
+              () =>
+                meet(
+                  msay(
+                    "The notes are ready",
+                    "They are in a new chat. The sound and the words are deleted.",
+                    pbtn1("See the answers") + pbtn2("Open the notes"),
+                  ),
+                ),
+              "win",
+            ],
+            [
+              "meet-chat",
+              "The notes in their chat",
+              "A chat like the others, and protected like them. In this one chat Claude can’t ask for a web search, so nothing that was said in the meeting chooses what is searched.",
+              () =>
+                pillScene(orb(), {
+                  ...CHATNIGHT,
+                  over: cwin(
+                    it(
+                      "<p>Meeting notes, 23 December 2026 at 14:05</p><p><b>Decided</b></p><ul><li>Early check-in from 8, for half a night’s price</li><li>No new rate without refund before March</li></ul><p><b>To do</b></p><ul><li>Tomas asks the guests for their arrival time the day before</li></ul><p><b>Still open</b></p><ul><li>Who calls the guests on Sundays</li></ul>",
+                      "From your meeting. Claude can’t search the web in this chat",
+                    ),
+                    { at: "none", pc: false },
+                  )
+                    .replace(
+                      "<span>New chat</span></button>",
+                      '$&<div class="clab">Today</div><button class="nm on"><span>Meeting notes, 23 December 2026 at 14:05…</span></button>',
+                    )
+                    .replace(
+                      '</button><div class="clab">Today</div><button class="nm "',
+                      '</button><button class="nm "',
+                    ),
+                }),
+              "win",
+            ],
+            [
+              "meet-sleep",
+              "After sleep or the lock screen",
+              "Listening ends when the laptop sleeps or locks. It never starts again by itself. With answers, “See the answers” stands in place of Close. With notes switched on, the card about notes comes instead.",
+              () =>
+                meet(
+                  msay(
+                    "Meeting help stopped",
+                    "Your PC was locked. Nothing was heard since then.",
+                    pbtn1("Close") + pbtn2("Start again"),
+                    false,
+                  ),
+                ),
+              "win",
+            ],
+            [
+              "meet-other",
+              "With another AI",
+              "It works with Claude only. It never changes to another AI by itself.",
+              () =>
+                meet(
+                  msay(
+                    "Meeting help needs Claude",
+                    "Your AI is ChatGPT now. Choose Claude in Settings first. Nothing was heard or sent.",
+                    pbtn1("Close") + pbtn2("Open Settings"),
+                    false,
+                  ),
+                ),
               "win",
             ],
           ],

@@ -385,6 +385,23 @@ test("only with the switch on can the chat's reply ask for a search, alone and s
   assert.match(args, /search the web or do anything/);
 });
 
+test("a chat with the notes of a meeting can't ask for a search, whatever the switch says (MEET-8)", async () => {
+  const lookup = "What did Anna say about the price?";
+  const { claude, calls } = claudeWith(
+    (io) => io.result({ answer: "", lookup }),
+    { searchOn: () => true },
+  );
+  const earlier = [{ from: "claude", text: "Look up the price of Anna." }];
+  await assert.rejects(
+    claude.request(
+      { request: "Go on", earlier, lookup: false },
+      { role: "chat" },
+    ),
+    { code: "badReply" },
+  );
+  assert.doesNotMatch(calls[0].args.join("\n"), /"lookup"|short question/);
+});
+
 test("the chat's spare is started with the search it may ask for", async () => {
   let search = true;
   const { claude, calls } = claudeWith((io) => io.result({ answer: "Hi" }), {

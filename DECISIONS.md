@@ -765,3 +765,40 @@ Two rules change after the final review. The owner slept, so these are the choic
 Found on the owner's laptop: “write a short shopping list in notepad” planned Ctrl + N and then the text. Notepad was still drawing the new tab when Aether checked the picture once more before typing, so the task ended with “Paused. The target changed.” and an empty page. **Carry on** then asked before every click, as a resumed task does.
 
 Nothing of that step had been sent, so Claude can look again and plan the rest, as it does when nobody can tell which window a step is for (D51). The check itself is as strict as before: no input goes to a picture that changed. It stays the owner's when they clicked or typed meanwhile, when they had said yes to that step, for another AI and for their own workflows, and after three looks in one task, because a page can move for ever.
+
+## D100 · In a meeting, the click on Start is the yes to asking Claude · Accepted · 2026-12-23
+
+The owner approved meeting help from its pictures with the words “Yes, build it”. It breaks a rule on purpose: until now every request to Claude followed something the person typed, said or clicked for that request (D3 rule 7, D18). In a meeting, a question that somebody else asks causes one.
+
+**Decision.** The click on **I told them. Start** is the person's yes to these requests, from then until the end of that meeting and never outside it. In return:
+
+- they have their own role with no tool, no picture and no search, and any other field in the reply refuses it, so what others say can only ever become a few lines in a card;
+- one at a time, 5 seconds apart, 40 an hour, never twice for the same question;
+- always Quick, whatever effort is chosen (an exception to TIER-1 and TIER-3), because a late answer is no use;
+- the sign with Stop is on screen all the time, and the start card says each time what is heard and what Claude gets.
+
+**The button says “I told them. Start”** because the window is hidden from the others, so they can't notice it.
+
+**Built a little differently from the plan.** The gap between strip and card is 8 instead of 6, the same as under the bar. When Windows can't hide the window, nothing is asked either, because nobody could read the answer. Five failures of the speech part in a row end the meeting.
+
+## D101 · The notes of a meeting: a chat that can't search and doesn't open by itself · Accepted · 2026-12-23
+
+**Decision.** “Make notes” sends the words once and saves the reply as a new chat. Its first message has the mark `meeting`, in the chat's file. As long as a chat has such a message, Claude isn't offered a web search there and a reply that asks for one is refused, because what other people said would choose what is searched. The person can still search from the bar or another chat with their own words.
+
+**It doesn't open by itself.** The plan said that the notes open as a new chat. They take up to some minutes, and by then the person may type in another window, share the screen or have a task at work. So the card says that they are ready and **Open the notes** opens them. The chat isn't hidden from a shared screen; the meeting's card is.
+
+**Words that wait go early** when the emergency stop is used, another AI is chosen, Claude is disconnected or Aether quits: Claude may not have them any more, or everything has to stop. Gaming mode and the lock screen leave them their 10 minutes.
+
+**40 an hour counts across meetings.** Stop and Start again would otherwise begin a new hour. Only the times are kept, not the questions.
+
+## D102 · What the review of meeting help changed in the approved pictures · Accepted · 2026-12-23
+
+Three reviews tried meeting help with made-up sound, words and windows. Most of what they found was a fault in the code. These points change something the owner had approved, so they are written down and drawn again (`meet-mic`, `meet-nocall`, `meet-notes`, `meet-back`, `meet-failed`).
+
+- **The strip hangs 40 further from the bar.** The bar and the working strip can be 400 wide, not 320, and then lay over Stop.
+- **“Microphone only” and “Microphone gone”** in place of longer sentences, so that **Answer this** and Thinking stay in a meeting in one room or after a device was lost.
+- **An answer can come back.** The word in the strip is underlined then. Nothing else in the strip had room for a button.
+- **A question that failed may be asked again when somebody repeats it.** The plan said never twice in 10 minutes. Without an answer that only left the person alone with it.
+- **After 10 minutes the card about notes becomes the card about the end.** It used to go, and the answers with it.
+
+**Left as it is.** Two questions that differ in the one word that matters still count as the same for 10 minutes, as the plan accepted; the card shows which question it answers, and **Answer this** asks anyway. With only the letters twice as large the strip stays one line and **Answer this** is cut short: Windows makes everything larger, not only the letters, and then it fits.

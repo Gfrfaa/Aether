@@ -909,6 +909,11 @@ test("“Used your PC” stands only under a task that began, and what stays her
   assert.match(show({}), /Used your PC$/);
   assert.doesNotMatch(show({ unused: true, local: true }), /Used your PC/);
   assert.match(show({ local: true }), /Used your PCClaude doesn’t get this$/);
+  // The notes of a meeting say why nothing is searched here (MEET-8).
+  assert.match(
+    show({ pc: undefined, meeting: true, pasted: true }),
+    /From your meeting\. Claude can’t search the web in this chat$/,
+  );
   // A note does go to Claude when it fits, so its answer doesn't say this.
   assert.doesNotMatch(show({ pc: undefined, local: true }), /doesn’t get this/);
 });

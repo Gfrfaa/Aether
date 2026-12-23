@@ -115,6 +115,8 @@ test("the provider says it can ask roles", () => {
 test("role schemas have no step field, position, tier, lane or approval", () => {
   assert.deepEqual(Object.keys(roleSchemas).sort(), [
     "chat",
+    "meeting",
+    "meetingNotes",
     "planner",
     "reader",
     "researcher",
