@@ -33,11 +33,12 @@ function glass(t, { is = {}, ...options } = {}) {
     power,
     front: (_, handle) => {
       is.queried?.push(handle);
+      const app = is.under && handle === is.under ? is.under : is.app;
       return (
-        is.app && {
-          id: is.app,
-          name: is.app,
-          pid: is.app === path.basename(process.execPath) ? process.pid : -1,
+        app && {
+          id: app,
+          name: app,
+          pid: app === path.basename(process.execPath) ? process.pid : -1,
         }
       );
     },
@@ -53,6 +54,10 @@ function glass(t, { is = {}, ...options } = {}) {
         if (is.switch) is.app = "keepass.exe";
         return is.bounds;
       },
+      behindOwn: () =>
+        is.under
+          ? { window: is.under, bounds: is.underBounds ?? window }
+          : null,
       bareDesktop: (handle) => {
         is.queried?.push(handle);
         return is.desktop;
@@ -202,6 +207,23 @@ test("every way the bar opens asks who is in front first", async (t) => {
         await open(it);
         assert.ok((await it.more()) > 0);
       });
+  }
+});
+
+// The owner's: "u got rid of the liquid glass". Right after the start Aether is in
+// front itself and saw nobody else before, so the bar stayed solid.
+test("opened with Aether itself in front, it asks about the window behind", async (t) => {
+  const app = path.basename(process.execPath);
+  for (const [is, reads] of [
+    [{ under: "notepad.exe" }, true],
+    [{ under: "keepass.exe" }, false],
+    [{ under: "game.exe", underBounds: screenful }, false],
+    [{}, false],
+  ]) {
+    const it = glass(t, { is: { app, ...is } });
+    await it.main.inside.show({ listen: false });
+    assert.equal((await it.more()) > 0, reads, JSON.stringify(is));
+    it.behind.leave("quit");
   }
 });
 

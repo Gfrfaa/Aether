@@ -155,6 +155,27 @@ function windowReads(ffi, user, { own = process.pid } = {}) {
     }
     return found;
   }
+  // The window right behind Aether's own ones, a dialog too, or null. Not one
+  // that only lies over the screen, lets clicks through or never gets the
+  // keyboard, and not the taskbar.
+  function nextWindow() {
+    const next = call("void *GetWindow(void *, uint32_t)");
+    const visible = call("int IsWindowVisible(void *)");
+    const minimized = call("int IsIconic(void *)");
+    const cloaked = call(
+      "int32_t DwmGetWindowAttribute(void *, uint32_t, _Out_ uint32_t *, uint32_t)",
+      "dwmapi.dll",
+    );
+    let window = call("void *GetTopWindow(void *)")(null);
+    for (let i = 0; window && i < 5000; i++, window = next(window, 2)) {
+      if (!visible(window) || minimized(window)) continue;
+      if (styleOf(window) & 0x080000a0 || ownerOf(window) === own) continue;
+      const hidden = [0];
+      if (cloaked(window, 14, hidden, 4) === 0 && hidden[0]) continue;
+      if (!/^Shell_(?:Secondary)?TrayWnd$/.test(classOf(window))) return window;
+    }
+    return null;
+  }
   // Whether the window in front covers its whole display. Windows also says
   // “busy” for a window that only lies over the screen and lets every click
   // through, such as a crosshair (L11).
@@ -197,7 +218,14 @@ function windowReads(ffi, user, { own = process.pid } = {}) {
     );
     return !!call("int SetForegroundWindow(void *)")(window);
   }
-  return { desktop, appOf, windowsOf, coversDisplay, bringForward };
+  return {
+    desktop,
+    appOf,
+    windowsOf,
+    nextWindow,
+    coversDisplay,
+    bringForward,
+  };
 }
 
 module.exports = { windowReads, programOf, appLabel, namesApp };

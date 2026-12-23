@@ -121,6 +121,30 @@ test("the main windows of an app, without dialogs, tools and hidden ones", () =>
   assert.equal(driver.appOf(3), "applicationframehost.exe");
 });
 
+test("the window right behind Aether's own, and none that only lies over the screen", () => {
+  put(
+    { pid: process.pid },
+    { style: 0x20 },
+    { style: 0x80 },
+    { style: 0x08000000 },
+    { hidden: true },
+    { cloaked: true },
+    { minimized: true },
+    { class: "Shell_TrayWnd" },
+    { owner: 10, box: [1, 2, 30, 40] },
+    {},
+  );
+  // A password manager's own question counts as much as its window.
+  assert.deepEqual(driver.behindOwn(), {
+    window: 9,
+    bounds: { x: 1, y: 2, width: 29, height: 38 },
+  });
+  put({ pid: process.pid }, { class: "Progman", box: screenBox });
+  assert.equal(driver.behindOwn().window, 2);
+  put({ pid: process.pid });
+  assert.equal(driver.behindOwn(), null);
+});
+
 test("bringing a window forward sends no button, move or key", () => {
   put({}, { minimized: true });
   assert.equal(driver.bringForward(2), true);

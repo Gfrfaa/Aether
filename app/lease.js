@@ -32,6 +32,7 @@ const readMethods = Object.freeze([
   "active",
   "appOf",
   "bareDesktop",
+  "behindOwn",
   "clicks",
   "desktop",
   "enterHeld",

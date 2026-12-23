@@ -3201,22 +3201,36 @@ function makeBehind() {
 // Whether the app in front may be behind the glass (GLASS-3). Every question is
 // about one window, and it must still be in front at the end. Null for Aether's
 // own windows: the last answer counts, so Settings over a password manager
-// doesn't turn its no into a yes.
-function frontBehind() {
+// doesn't turn its no into a yes. With no answer yet (`first`), such as right after
+// the start, the window right behind Aether's own is asked about instead.
+function frontBehind(first = false) {
   const window = driver.active();
   const front = window ? frontApp("win32", window) : null;
   // Without a name nobody can say it isn't an app to leave alone.
   if (!front || excludedNow("capture", front)) return false;
   const own = front.pid === process.pid;
-  if (!own && !driver.bareDesktop(window)) {
-    const bounds = driver.foregroundBounds(window);
-    const displays = screen
-      .getAllDisplays()
-      .map(({ bounds }) => toScreenRect(bounds));
-    if (!bounds || fills(bounds, displays)) return false;
+  let answer = own ? null : true;
+  if (!own && !mayBeBehind(window, driver.foregroundBounds(window)))
+    return false;
+  if (own && first) {
+    const next = driver.behindOwn?.();
+    const app = next && frontApp("win32", next.window);
+    if (app) {
+      if (excludedNow("capture", app)) return false;
+      if (!mayBeBehind(next.window, next.bounds)) return false;
+      if (driver.behindOwn()?.window !== next.window) return false;
+      answer = true;
+    }
   }
-  if (driver.active() !== window) return false;
-  return own ? null : true;
+  return driver.active() === window ? answer : false;
+}
+// Not one that fills a display, but the desktop may.
+function mayBeBehind(window, bounds) {
+  if (driver.bareDesktop(window)) return true;
+  const displays = screen
+    .getAllDisplays()
+    .map(({ bounds }) => toScreenRect(bounds));
+  return !!bounds && !fills(bounds, displays);
 }
 // Which window had the keyboard before somebody clicks the open bar. The orb
 // never takes the keyboard, so nothing asks while it rests (ORB-6).

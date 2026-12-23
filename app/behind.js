@@ -33,7 +33,8 @@ class Behind {
   // reader      app/strip.js: drawn(), read(rect), clear()
   // wanted()    works(), above
   // open()      the bar is open and not only out of the way
-  // front()     may the app in front be behind the glass? null: it is ours
+  // front(new)  may the app in front be behind the glass? null: it is ours. With
+  //             `new` nobody has said it yet for this opening
   // quiet()     something full screen, gaming mode or the low-resource setting
   // paused()    a picture is being taken for an AI, or a question is open
   // slow()      an answer is open, or the laptop runs on battery
@@ -65,7 +66,7 @@ class Behind {
   // Before the bar takes the keyboard, and at every look.
   ask() {
     try {
-      this.known = this.front() ?? this.known;
+      this.known = this.front(this.known === null) ?? this.known;
     } catch {
       this.known = false;
     }

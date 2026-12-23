@@ -171,7 +171,7 @@ function windows() {
     }
   }
   const fullScreen = () => shellState() === 3; // QUNS_RUNNING_D3D_FULL_SCREEN
-  const { coversDisplay, ...windowsNow } = windowReads(ffi, lib);
+  const { coversDisplay, nextWindow, ...windowsNow } = windowReads(ffi, lib);
   // “Busy” (2) alone isn't enough: a see-through window on top of everything,
   // such as a crosshair, makes Windows say it all day (L11).
   const screenBusy = () => [2, 3, 4].includes(shellState());
@@ -367,6 +367,11 @@ function windows() {
     // Where one of Aether's own windows is. Electron's own answer can be two
     // pixels wider than the window when the scale isn't whole.
     windowBounds: (handle) => boundsOf(ffi.decode(handle, "void *")),
+    // The window right behind Aether's own, and where it is.
+    behindOwn() {
+      const window = nextWindow();
+      return window ? { window, bounds: boundsOf(window) } : null;
+    },
     // Only the desktop is in front. Its window is as large as the display.
     bareDesktop: (window) => classNamed(window, /^(?:Progman|WorkerW)$/),
     // Reads what is behind the open bar (app/behind.js).
