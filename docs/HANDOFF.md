@@ -72,14 +72,26 @@ The old kit gave 4 pass, 2 fail, 5 skipped, but its scoring was partly wrong (fi
 - **Follow-ups.** A new request keeps the waiting Claude process (WARM-5). Stop, Escape and takeover still end it. The time saved is not measured.
 - **Skills.** Eleven ready-made ones in `skills/`. The owner adds each with `add skill <full folder path>`. None has been tried in a live app; the Spotify and WhatsApp shortcuts are from memory.
 - **No local vision model.** The 4B model was removed at the owner's request. Don't download it again unless asked. ChatGPT stays a possible fallback, unaudited (D21).
-- **Smoke test.** `npm run smoke` fails on this laptop at window size and scroll checks (`scripts/smoke.js` lines 319, 498 and 792), the same on the commit before these changes. It passes on Windows CI. The cause is not found.
+- **Smoke test.** `npm run smoke` passes on this laptop and on Windows CI since 2026-12-23.
 
 - **The owner's check, 2026-12-22.** Claude sees pictures: 1.8 s for a short answer with the standard tier, 1.5 s with the fast one, 2.2 s for words instead of a picture, all 8 of 8 right. So words read by OCR and the fast tier for pictures were dropped (D25). A 3x3 sheet of video moments was read 5 of 5 right in 3.8 s.
 - **Watching video (D25).** `watch 5s <question>` is built, typed only, answer only. Its switch in Settings, Privacy and data is off until the owner turns it on. Not tried on a real screen yet (LAPTOP row 110). Sound and video files are not built.
 - **Effort modes (D29).** Quick, Normal (default) and Smart in Settings, AI, or `effort smart`. Not tried with real Claude (LAPTOP row 113).
 - **Web search (D30).** Claude may search the web once to answer; `look up …` asks for it. On by default because the owner chose it. Tried with fakes only (LAPTOP row 114). With a skill or a tool server's list in the request, Claude can't ask for a search itself; one word of a skill's name (“speed”, “code”, “Roblox”) is enough. Whether to loosen that is the owner's choice (D30).
 
-**Planned next:** faster navigation, without a visible stop for a picture between steps.
+## Changes made on the laptop (night to 2026-12-23)
+
+Built, reviewed and tested with fakes only, unless a line says otherwise. The rows in `docs/overnight/LAPTOP.md` from 140 on are the live checks that are still to be done.
+
+- **The false “Paused, you took over”.** Opening the bar, moving the mouse and Aether's own windows no longer end a task. A step waits for the app it is for, and says which one (D32, D50 to D53).
+- **Stop on the strip.** The strip that shows Aether at work has its own Stop button (WORK-9).
+- **Clear liquid glass (D40).** The open bar bends and shows what is behind it. It reads only a strip of the screen for that and keeps nothing. Windows leaves the open bar out of every screenshot, so only the owner can judge the glass on the real screen.
+- **Chat window and memory (D60 to D62, D70, D71).** Chats, About me and notes stay on this PC. The chat can hand a message to the PC, search the web and suggest a note. A pasted text never counts as the owner's own words.
+- **Offers (D80 to D83).** Warnings, next steps, a brief of the day and habits. Off until the owner's own Yes in the app, at most 10 a day, and nothing runs before a click.
+- **Final reviews.** Claude found 26 problems and GPT-6.3 Astra 24 more in the joined code; all are fixed (D90, D91). Seven more from Astra are real but stay open, because each is rare and the fix costs more than it saves: a field changed within the same window just before the first letter, a focus change between two Windows calls, repeated window scans while an app opens, a note made private during a running task, a pasted text choosing which note goes along, and two in the glass when a Windows or WebGL call fails.
+- **Meeting help.** Planned and drawn, not built. It listens to other people, so it needs the owner's yes first.
+
+**Planned next:** the live checks above, failures first.
 
 ## Do this first
 
