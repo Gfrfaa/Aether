@@ -60,6 +60,13 @@ const asClick = ({ x, y }) => ({ action: "click", x, y });
 const stale = () => {
   throw Error("Paused · The target changed. Ask again.");
 };
+// The same, when it changed by itself and nobody said yes to it: whoever planned
+// the step can look again.
+const unsettled = () => {
+  throw Object.assign(Error("Paused · The target changed. Ask again."), {
+    code: "unsettled",
+  });
+};
 
 // An answer this late may be about a control that wasn't chosen yet when the
 // picture was taken.
@@ -663,6 +670,7 @@ class Guard {
   async same(step, check, { frame, seen, allowed }) {
     const { signal } = this;
     const clock = stopwatch();
+    const end = allowed ? stale : unsettled;
     for (;;) {
       const now = await clock.took(0, () => this.read());
       signal.throwIfAborted();
@@ -679,11 +687,11 @@ class Guard {
           did("strokes", "keys") ||
           did("jumps", "keys");
         area = keyArea(seen, at, touched);
-        if (area === false) stale();
+        if (area === false) (touched ? stale : end)();
         this.aimed = at;
       }
       if (this.patchMatches(frame, now, step, area)) break;
-      if (!(allowed || check.waits) || clock.spent >= 1300) stale();
+      if (!(allowed || check.waits) || clock.spent >= 1300) end();
       await clock.took(100, () => this.delay(100));
       signal.throwIfAborted();
       await check();

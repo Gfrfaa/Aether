@@ -4617,8 +4617,13 @@ const missReport = {
   stale: "its target had changed since Aether last found it.",
   moved: "another window came to the front that its last picture didn't show.",
   away: "nobody could tell which window it was for, so nothing was sent.",
+  unsettled:
+    "the screen changed by itself just before it, so nothing was sent.",
 };
 const missedOnce = new WeakSet();
+// How often a task's next step met a screen that was still changing. After three
+// looks it is the person's: a page can move for ever.
+const unsettled = new WeakMap();
 function batchReport(batch) {
   if (!batch || !Array.isArray(batch.actions)) return "";
   const surprise = batch.surprise;
@@ -4894,8 +4899,11 @@ async function runBatch(steps, localOnly, resolveStep, options = {}) {
     });
   } catch (error) {
     // Nothing of that step was sent: Claude looks again and plans the rest.
-    if (error === noWindow && token === epoch && lastJudged) {
-      lastJudged.surprise = { index: lastJudged.reached, code: "away" };
+    if (lookAgain.has(error) && token === epoch && lastJudged) {
+      lastJudged.surprise = {
+        index: lastJudged.reached,
+        code: lookAgain.get(error),
+      };
       return "";
     }
     // The first failure, takeover included, ends autonomous mode and says
@@ -4980,6 +4988,12 @@ const handsBusy = Object.assign(Error("Paused · You took control"), {
 // Thrown when nobody knows which window Claude's next step is for, with nothing
 // of it sent.
 const noWindow = Error("Paused · The target changed. Ask again.");
+// Thrown when the screen changed by itself just before a step of Claude's.
+const stillDrawing = Error("Paused · The target changed. Ask again.");
+const lookAgain = new Map([
+  [noWindow, "away"],
+  [stillDrawing, "unsettled"],
+]);
 // What Carry on does while Aether waits for a window, or null.
 let goesOn = null;
 // Waits, with the reason in the pill, until the person has kept their hands off
@@ -5422,6 +5436,14 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
   // Whether Claude can be asked again instead: its own plan, with nothing of
   // this step sent and no yes given for it.
   const judges = () => !!batch && enforce && !bound && !begun;
+  const orLook = (sight) =>
+    sight.catch((error) => {
+      const times = unsettled.get(task) ?? 0;
+      const mine = error?.code === "unsettled" && task && judges();
+      if (!mine || times >= 3) throw error;
+      unsettled.set(task, times + 1);
+      throw stillDrawing;
+    });
   for (const [index, step] of steps.entries()) {
     let s = step;
     begun = false;
@@ -5707,15 +5729,17 @@ async function execute(steps, localOnly, resolveStep, options = {}) {
     const beforeTyping = factsFirst ?? recheckField;
     const before = localOnly
       ? { again: place?.again }
-      : await guard.before(s, check, {
-          // A resumed task asks before every step it can ask about (P4b).
-          requireReview: !!resolveStep || !!task?.resumed,
-          onInput,
-          beforeTyping,
-          said: ownWords(task),
-          own: !fromModel,
-          ...(located ? { confirm: confirmTarget } : {}),
-        });
+      : await orLook(
+          guard.before(s, check, {
+            // A resumed task asks before every step it can ask about (P4b).
+            requireReview: !!resolveStep || !!task?.resumed,
+            onInput,
+            beforeTyping,
+            said: ownWords(task),
+            own: !fromModel,
+            ...(located ? { confirm: confirmTarget } : {}),
+          }),
+        );
     if (token !== epoch) throw Error("Cancelled");
     if (tracked) advance(task, taskStates.EXECUTING);
     // The guard has just looked at everything. For the person's own command

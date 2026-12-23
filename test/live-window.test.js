@@ -186,6 +186,44 @@ test("Claude looks again when an old Notepad comes forward without the bar focus
   assert.equal(main.claude.requests.length, 2);
 });
 
+// Live round 3: Ctrl + N in Notepad, whose new tab was still being drawn. It
+// ended with "Paused. The target changed." and nothing typed.
+test("a picture that changes by itself before the text makes Claude look again", async (t) => {
+  const tab = { action: "press", text: "primary+n", effect: "none" };
+  for (const always of [false, true]) {
+    const it = office(t, {
+      words: poem,
+      plans: [
+        [tab, { ...type, text: "first" }],
+        ...Array(always ? 9 : 1).fill([type]),
+      ],
+    });
+    const { read } = it.main.guard;
+    let looks = 0;
+    // The new tab is drawn until Claude looks again, or for ever.
+    it.main.guard.read = async () =>
+      it.got.length > 0 && (always || it.main.claude.requests.length < 2)
+        ? (await read()) + ++looks
+        : read();
+    const main = await it.ask();
+    it.planned();
+    await untilEnded(main);
+    assert.equal(it.text().includes("first"), false);
+    const told = JSON.stringify(main.claude.requests[1].input.history);
+    assert.match(told, /did not run: the screen changed by itself/);
+    if (!always) {
+      assert.equal(it.text().endsWith("hi there"), true);
+      assert.equal(main.claude.requests.length, 2);
+      assert.equal(lastEnd(main).kind, "done");
+      continue;
+    }
+    // A page that never holds still: after three looks it is theirs.
+    assert.equal(it.text().includes("hi there"), false);
+    assert.equal(main.claude.requests.length, 4);
+    assert.match(JSON.stringify(lastEnd(main)), /The target changed/);
+  }
+});
+
 test("the owner's case: a click on the desktop, the bar opened, and the text still arrives", async (t) => {
   // Its window is new. Or Notepad was open already: that window can hold the
   // person's own text, so Claude looks at it before anything is typed.

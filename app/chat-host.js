@@ -812,6 +812,7 @@ function createChat({
       minHeight: least.height,
       show: false,
       title: tr("Aether chat"),
+      icon: path.join(dir, "../assets/icon.png"),
       backgroundColor: blurs(theme, release) ? "#00000000" : solid,
       backgroundMaterial: blurs(theme, release) ? "acrylic" : "none",
       titleBarStyle: "hidden",

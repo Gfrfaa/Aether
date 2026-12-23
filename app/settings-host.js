@@ -194,6 +194,7 @@ class SettingsWindow {
       minHeight: least.height,
       show: false,
       title: "Aether Settings",
+      icon: path.join(this.dir, "../assets/icon.png"),
       backgroundColor: blurred ? "#00000000" : solid,
       backgroundMaterial: blurred ? "acrylic" : "none",
       titleBarStyle: "hidden",
