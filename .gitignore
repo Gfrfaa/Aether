@@ -1,0 +1,22 @@
+node_modules/
+dist/
+vendor/
+.DS_Store
+.env
+.env.*
+*.log
+*.pem
+*.p12
+*.pfx
+*.p8
+*.cer
+*.provisionprofile
+*.key
+coverage/
+preferences.json
+
+# Local voice recordings for scripts/voice-measure.js (never committed)
+voice-samples/
+
+# First-hour kit results on the laptop (scripts/first-hour.js); sent back by hand
+results/

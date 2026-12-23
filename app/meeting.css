@@ -1,0 +1,232 @@
+/*
+ * Meeting help (app/meeting-host.js, PRODUCT.md MEET-1 to MEET-16): the strip and
+ * the card under it, or above it at the bottom of the screen. Smoked glass, never
+ * the real one: that would keep looking at the call. design/prototype.html draws it
+ * as `.mt`; see meet-on, meet-answer and meet-start.
+ */
+body {
+  color: var(--color-text);
+  font-family: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+}
+#meeting {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+#meeting.up {
+  flex-direction: column-reverse;
+}
+
+/* The strip */
+#strip {
+  align-items: center;
+  border-radius: var(--radius-capsule);
+  display: flex;
+  flex: none;
+  font-size: var(--size-label);
+  gap: var(--space-2);
+  height: 42px;
+  padding-right: 2px;
+}
+/* With larger letters the rest makes room: Stop and the word never go. */
+#strip .bead,
+#sign,
+#stop {
+  flex: none;
+}
+/* The bead moves the window, as it does on the bar. */
+#strip .bead {
+  -webkit-app-region: drag;
+}
+#sign {
+  color: var(--color-iris);
+  display: grid;
+}
+#sign svg {
+  width: 16px;
+}
+.warned #sign {
+  color: var(--color-warn);
+}
+.warned #sign svg {
+  width: 18px;
+}
+#say {
+  flex: none;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  max-width: 60%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#say:not(:disabled) {
+  text-decoration: underline;
+  text-decoration-color: var(--color-iris);
+  text-underline-offset: 3px;
+}
+.warned #say {
+  font-weight: 400;
+}
+#level {
+  align-items: center;
+  display: flex;
+  flex-shrink: 100;
+  gap: 2px;
+  height: 22px;
+}
+#level i {
+  background: var(--color-iris);
+  border-radius: var(--radius-capsule);
+  height: 12%;
+  flex: none;
+  width: 3px;
+}
+#level,
+#time,
+#ask {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+}
+#time {
+  color: var(--color-text-2);
+  flex-shrink: 100;
+  font-size: var(--size-caption);
+  font-variant-numeric: tabular-nums;
+  margin-left: auto;
+}
+#ask {
+  flex-shrink: 30;
+  font-size: var(--size-caption);
+  min-height: 30px;
+  padding: 0 10px;
+  text-overflow: ellipsis;
+}
+
+/* The card */
+#card {
+  border-radius: var(--radius-glass);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  padding: var(--space-3) var(--space-3) var(--space-3);
+}
+/* 8 wider on both sides, so that a row in it keeps its corners and its ring. */
+#card .body {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 -8px;
+  min-height: 0;
+  overflow: hidden auto;
+  padding: 0 8px;
+}
+#card .two {
+  flex: none;
+  padding-top: var(--space-3);
+}
+/* Off, it doesn't look as if it couldn't be used. */
+#card .sw {
+  --knob: 96%;
+}
+#card [aria-checked="false"] .sw {
+  background: var(--color-well);
+  box-shadow: inset 0 0 0 1.5px var(--color-outline);
+}
+#card .sp2 {
+  margin: 0;
+}
+.top {
+  align-items: flex-start;
+  display: flex;
+  gap: var(--space-2);
+}
+.top > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+.quote {
+  color: var(--color-text-2);
+  font-size: var(--size-caption);
+  overflow-wrap: anywhere;
+}
+.say {
+  font-size: var(--size-heading);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.32;
+  overflow-wrap: anywhere;
+}
+#card ul {
+  font-size: var(--size-body);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  padding: 0 0 0 18px;
+}
+#card .points {
+  display: grid;
+  font-size: var(--size-label);
+  gap: var(--space-2);
+  line-height: 1.45;
+  list-style: none;
+  padding: 0;
+}
+.points li {
+  display: grid;
+  gap: var(--space-2);
+  grid-template-columns: 22px 1fr;
+}
+.tight #card,
+.tight #card .two {
+  padding-top: var(--space-2);
+}
+.tight #card .points {
+  font-size: var(--size-caption);
+  gap: 5px;
+  line-height: 1.3;
+}
+.tight #card .body {
+  gap: 5px;
+}
+.points svg {
+  color: var(--color-iris);
+  margin-top: 1px;
+  width: 18px;
+}
+.topic {
+  display: grid;
+  gap: 5px;
+}
+.under {
+  align-items: center;
+  color: var(--color-text-2);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--size-caption);
+  gap: 4px 12px;
+}
+.under span {
+  margin-right: auto;
+}
+.under .link {
+  color: var(--color-text);
+  font-size: var(--size-caption);
+  text-decoration-color: var(--color-iris);
+}
+.old {
+  border-top: 1px solid var(--color-line);
+  display: grid;
+  gap: 2px;
+  overflow-wrap: anywhere;
+  padding-top: var(--space-2);
+}
+.old small {
+  color: var(--color-text-2);
+  font-size: var(--size-caption);
+}
+@media (forced-colors: active) {
+  #level i {
+    background: CanvasText;
+    forced-color-adjust: none;
+  }
+}

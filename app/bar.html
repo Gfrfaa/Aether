@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'"
+    />
+    <title>Aether</title>
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="ui.css" />
+    <link rel="stylesheet" href="glass.css" />
+    <link rel="stylesheet" href="bar.css" />
+    <link rel="stylesheet" href="behind.css" />
+  </head>
+  <body>
+    <main id="bar" class="surface">
+      <form id="command">
+        <span id="bead" class="bead">
+          <img src="../assets/icon.svg" alt="" title="Drag to move Aether" />
+        </span>
+        <button id="orb" type="button" aria-label="Ask Aether" hidden></button>
+        <span id="micActive" role="img" aria-label="Microphone" hidden></span>
+        <span
+          id="screenActive"
+          role="img"
+          aria-label="Looking at your screen"
+          hidden
+        ></span>
+        <span id="signal" aria-hidden="true" hidden></span>
+        <i id="rec" hidden></i>
+        <input
+          id="prompt"
+          dir="auto"
+          placeholder="Ask Aether…"
+          autocomplete="off"
+          spellcheck="false"
+          aria-label="Ask Aether"
+        />
+        <span id="words" dir="auto" hidden></span>
+        <canvas id="wave" aria-hidden="true" hidden></canvas>
+        <span id="progress" hidden></span>
+        <i id="mark" class="st" hidden></i>
+        <button
+          id="auto"
+          type="button"
+          class="btn sec sm"
+          title="Stop autonomous mode"
+          hidden
+        ></button>
+        <button id="carry" type="button" class="btn pri sm" hidden>
+          Carry on
+        </button>
+        <button
+          id="chat"
+          type="button"
+          class="rnd"
+          title="Chat"
+          aria-label="Open the chat"
+          hidden
+        ></button>
+        <button
+          id="gear"
+          type="button"
+          class="rnd"
+          title="Settings"
+          aria-label="Settings"
+        ></button>
+        <button
+          id="go"
+          class="rnd mic"
+          title="Start listening"
+          aria-label="Start listening"
+        ></button>
+        <button
+          id="peek"
+          type="button"
+          class="rnd"
+          title="Show the offer"
+          aria-label="Show the offer"
+          hidden
+        ></button>
+        <button
+          id="stop"
+          type="button"
+          class="rnd stop"
+          title="Stop"
+          aria-label="Stop"
+          hidden
+        ></button>
+      </form>
+      <div id="card">
+        <section id="sheet" hidden></section>
+        <section id="settings" hidden></section>
+      </div>
+    </main>
+    <div id="live" class="sr" role="status"></div>
+    <script src="i18n.js"></script>
+    <script src="ai.js"></script>
+    <script src="ui.js"></script>
+    <script src="wave.js"></script>
+    <script src="speak.js"></script>
+    <script src="bar.js"></script>
+    <script src="settings.js"></script>
+    <script src="glass.js"></script>
+    <script src="glass-boot.js"></script>
+    <script src="behind-page.js"></script>
+  </body>
+</html>

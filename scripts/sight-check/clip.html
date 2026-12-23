@@ -1,0 +1,95 @@
+<!doctype html>
+<!-- A made-up clip for scripts/sight-check.js: 8 seconds of an invented game
+     on a 1920x1080 screen. clip.html?2 shows 4 moments of it in one picture
+     and clip.html?3 shows 9, evenly spaced from the first to the last.
+     draw.js draws them as sheet-2x2.jpg and sheet-3x3.jpg. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Clip</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        position: relative;
+        background: #000;
+        font-family: "Segoe UI", Arial, sans-serif;
+      }
+      .frame {
+        position: absolute;
+        width: 1920px;
+        height: 1080px;
+        overflow: hidden;
+        transform-origin: 0 0;
+        background: linear-gradient(#26364d 0 45%, #3f7a4d 45%);
+        outline: 6px solid #000;
+      }
+      .frame > * {
+        position: absolute;
+      }
+      .score {
+        left: 60px;
+        top: 50px;
+        padding: 14px 30px;
+        background: #11151c;
+        color: #fff;
+        font-size: 52px;
+        font-weight: 600;
+      }
+      .lamp {
+        right: 90px;
+        top: 60px;
+        width: 110px;
+        height: 110px;
+        border: 8px solid #11151c;
+        border-radius: 50%;
+      }
+      .circle {
+        left: 900px;
+        top: 700px;
+        width: 150px;
+        height: 150px;
+        border-radius: 50%;
+        background: #4aa3ff;
+      }
+      .triangle {
+        top: 520px;
+        border: 100px solid transparent;
+        border-top: 0;
+        border-bottom: 180px solid #ff9d2e;
+      }
+      .subtitle {
+        left: 0;
+        right: 0;
+        bottom: 60px;
+        text-align: center;
+        color: #fff;
+        font-size: 46px;
+        text-shadow: 0 0 8px #000;
+      }
+    </style>
+  </head>
+  <body>
+    <script>
+      const n = Number(location.search.slice(1));
+      for (let i = 0; i < n * n; i++) {
+        const t = i / (n * n - 1); // 0 is the first moment, 1 the last
+        const frame = document.createElement("div");
+        frame.className = "frame";
+        frame.style.transform = `translate(${((i % n) * 1920) / n}px, ${(Math.floor(i / n) * 1080) / n}px) scale(${1 / n})`;
+        frame.innerHTML = `
+          <div class="score">LUMO ${t < 0.5 ? 14 : 17} : 9 TARN</div>
+          <div class="lamp" style="background:${t < 0.9 ? "#d23b3b" : "#35d06a"}"></div>
+          <div class="circle"></div>
+          <div class="triangle" style="left:${120 + t * 1480}px"></div>
+          ${t < 0.2 ? "" : '<div class="subtitle">Meet me at the old lamp house after nine.</div>'}`;
+        document.body.append(frame);
+      }
+    </script>
+  </body>
+</html>

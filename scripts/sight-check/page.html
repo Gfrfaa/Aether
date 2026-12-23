@@ -1,0 +1,268 @@
+<!doctype html>
+<!-- A made-up page for scripts/sight-check.js. Every name and number is
+     invented. draw.js draws it as page.jpg and saves its words as page.txt. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Brindlemere Harbour News</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      body {
+        width: 1440px;
+        height: 810px;
+        overflow: hidden;
+        padding: 18px 28px;
+        background: #fbfaf7;
+        color: #1d1f24;
+        font:
+          15px/1.42 "Segoe UI",
+          Arial,
+          sans-serif;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        border-bottom: 2px solid #1d1f24;
+        padding-bottom: 8px;
+      }
+      h1 {
+        font:
+          700 30px/1.1 Georgia,
+          serif;
+      }
+      nav {
+        display: flex;
+        gap: 22px;
+      }
+      main {
+        display: grid;
+        grid-template-columns: 480px 1fr 300px;
+        gap: 28px;
+        padding-top: 14px;
+      }
+      h2 {
+        font:
+          700 21px/1.2 Georgia,
+          serif;
+        margin-bottom: 6px;
+      }
+      h3 {
+        font-size: 16px;
+        margin: 10px 0 4px;
+      }
+      p {
+        margin-bottom: 8px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+      }
+      th,
+      td {
+        border-bottom: 1px solid #c9c7c0;
+        padding: 4px 8px;
+        text-align: right;
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+      aside {
+        border-left: 1px solid #c9c7c0;
+        padding-left: 20px;
+      }
+      .code {
+        white-space: nowrap;
+      }
+      ul {
+        padding-left: 18px;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>Brindlemere Harbour News</h1>
+      <nav>
+        <span>Front page</span><span>Harbour</span><span>Depots</span>
+        <span>Trips</span><span>Letters</span><span>Issue 212</span>
+      </nav>
+    </header>
+    <main>
+      <section>
+        <h2>Tide gate closed until the new hinges arrive</h2>
+        <p>
+          The east tide gate at Brindlemere will stay closed for another twelve
+          days while a worn hinge is replaced. Small boats can still use the
+          narrow channel beside the old lamp house, but only for two hours on
+          each side of high water.
+        </p>
+        <p>
+          The repair is led by engineer Ilsa Venn, who joined the harbour office
+          in spring. Her deputy, Tobin Harrad, is in charge of the crane. Two
+          divers from Osterwick are checking the footings on the seaward side.
+        </p>
+        <p>
+          The office first planned to patch the old hinge. A survey found cracks
+          in three of its five bolts, so a full set was ordered from the foundry
+          at Callow Rise. The parts weigh 640 kilograms and will come by barge.
+        </p>
+        <p>
+          Skippers with a mooring inside the gate have been moved to the north
+          quay at no cost. The harbour office asks them to leave a phone number
+          on the mooring card and to keep the ladders clear.
+        </p>
+        <h3>What the repair costs</h3>
+        <p>
+          The budget is 48,300 crowns. About a third is for the crane, and the
+          rest is for the new parts and the divers. The council will look at the
+          final bill on the first Monday after the gate opens.
+        </p>
+        <h3>Next week</h3>
+        <p>
+          A trial opening is planned at slack water. If the gate holds for one
+          full tide, larger boats may pass again the next morning.
+        </p>
+        <h3>How to use the narrow channel</h3>
+        <p>
+          Keep the white post on your left and go no faster than 3 knots. Boats
+          coming in give way to boats going out. Do not anchor between the lamp
+          house and the second buoy: the crane barge turns there.
+        </p>
+        <h3>School visit</h3>
+        <p>
+          Year five from Upper Marrow will draw the gate on Wednesday. The best
+          drawing goes on the wall of the ticket office for the winter.
+        </p>
+      </section>
+      <section>
+        <h2>Crates shipped by depot</h2>
+        <table>
+          <tr>
+            <th>Depot</th>
+            <th>Week 1</th>
+            <th>Week 2</th>
+            <th>Week 3</th>
+            <th>Week 4</th>
+            <th>Late</th>
+          </tr>
+          <tr>
+            <td>Brindlemere</td>
+            <td>512</td>
+            <td>498</td>
+            <td>530</td>
+            <td>541</td>
+            <td>6</td>
+          </tr>
+          <tr>
+            <td>Osterwick</td>
+            <td>388</td>
+            <td>402</td>
+            <td>417</td>
+            <td>395</td>
+            <td>11</td>
+          </tr>
+          <tr>
+            <td>Callow Rise</td>
+            <td>274</td>
+            <td>291</td>
+            <td>268</td>
+            <td>303</td>
+            <td>4</td>
+          </tr>
+          <tr>
+            <td>Fennick Sands</td>
+            <td>159</td>
+            <td>173</td>
+            <td>181</td>
+            <td>166</td>
+            <td>9</td>
+          </tr>
+          <tr>
+            <td>Upper Marrow</td>
+            <td>97</td>
+            <td>104</td>
+            <td>88</td>
+            <td>112</td>
+            <td>2</td>
+          </tr>
+          <tr>
+            <td>Lantern Hill</td>
+            <td>645</td>
+            <td>622</td>
+            <td>659</td>
+            <td>671</td>
+            <td>13</td>
+          </tr>
+        </table>
+        <h3>Behind the numbers</h3>
+        <p>
+          Lantern Hill stays the busiest depot, although it also has the most
+          late crates. Its manager, Perrin Oake, says a second loading ramp
+          opens next month. Upper Marrow lost two days in week 3 to a power cut.
+        </p>
+        <p>
+          Osterwick had its best week of the season after the road past the
+          quarry was opened again. Fennick Sands now sends its glass jars in
+          straw boxes, and breakages have halved since the change.
+        </p>
+        <h3>Market prices this morning</h3>
+        <p>
+          Smoked eel 14 crowns, brown shrimp 9 crowns, samphire 5 crowns, barley
+          bread 3 crowns, pear cider 7 crowns, lamp oil 22 crowns. Stalls close
+          at two on Thursday for the choir rehearsal in the net loft.
+        </p>
+        <h3>New at the depots</h3>
+        <p>
+          Callow Rise has a new weighbridge and asks drivers to queue on the
+          left. Brindlemere is testing blue labels for cold goods. If the test
+          goes well, all six depots will use them from the first week of March.
+        </p>
+        <p>
+          Lost labels cost the depots 51 hours last month. A crate without one
+          now waits in bay 9 until its sender is found, and never longer than
+          four days.
+        </p>
+      </section>
+      <aside>
+        <h2>Notices</h2>
+        <h3>Lost and found</h3>
+        <p>
+          A green canvas bag was handed in at the ferry office. To claim it, ask
+          for notice <span class="code">KT-5829</span>.
+        </p>
+        <h3>Boat trips</h3>
+        <ul>
+          <li>Friday, seal bank: 12 seats left</li>
+          <li>Saturday, lamp island: 37 seats left</li>
+          <li>Sunday, bird cliffs: 8 seats left</li>
+        </ul>
+        <h3>Weather</h3>
+        <p>
+          Light wind from the west, 11 degrees. Fog before nine, then bright.
+          High water at 6.40 and 19.05.
+        </p>
+        <h3>Choir</h3>
+        <p>
+          New voices are welcome on Thursday at the net loft. Bring a warm coat:
+          the stove is still being mended.
+        </p>
+        <h3>Letters</h3>
+        <p>
+          “The bench by the slipway needs paint. I have the paint. Who has a
+          brush?” Write to Maud Ellery, 4 Rope Walk.
+        </p>
+        <h3>Small ads</h3>
+        <p>
+          Two oars, one repaired, 15 crowns. Kitchen clock, runs slow, free to a
+          patient home. Ask at the bakery.
+        </p>
+        <h3>Next issue</h3>
+        <p>The story of the lamp house, told by its last keeper.</p>
+      </aside>
+    </main>
+  </body>
+</html>

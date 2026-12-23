@@ -1,0 +1,631 @@
+/* The chat window (app/chat.html). It has the frame and the frost of the
+   Settings window: Windows draws the corners, the shadow and three buttons. See
+   design/screens/chat-*.jpg. */
+main {
+  --band: 0px;
+  display: grid;
+  grid-template: 38px minmax(0, 1fr) / 212px minmax(0, 1fr);
+  height: 100vh;
+}
+main.glass {
+  background:
+    radial-gradient(90% 45% at 0 0, var(--color-iris-soft), transparent),
+    linear-gradient(var(--color-frost-top), var(--color-frost-bottom));
+  border-radius: var(--radius-window);
+  box-shadow: none;
+}
+main.glass::before {
+  box-shadow: none;
+  padding: var(--glass-lit);
+}
+/* The pointer's light stays low, so it never sits under the words. */
+main.glass[data-lit]::after {
+  opacity: 0.38;
+}
+.tbar {
+  align-items: center;
+  display: flex;
+  font-size: var(--size-caption);
+  gap: var(--space-2);
+  grid-column: 1 / -1;
+  padding-left: var(--space-5);
+  -webkit-app-region: drag;
+}
+.tbar img {
+  border-radius: var(--radius-small);
+  height: 16px;
+  width: 16px;
+}
+/* The list */
+#narrow {
+  display: none;
+}
+#list {
+  border-right: 1px solid var(--color-divider);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow-y: auto;
+  padding: var(--space-2) var(--space-3) var(--space-3);
+}
+#list .lab {
+  color: var(--color-iris);
+  font-weight: 400;
+  padding: var(--space-3) 10px var(--space-1);
+}
+.chat,
+#list > button {
+  align-items: center;
+  border-radius: var(--radius-control);
+  display: flex;
+  flex: none;
+  min-height: 38px;
+}
+.chat:hover,
+#list > button:hover,
+.chat.on,
+#list > button.on {
+  background: var(--color-fill);
+}
+.chat.on,
+#list > button.on {
+  box-shadow: inset 2px 0 0 var(--color-iris);
+}
+.chat > button:first-child,
+#list > button {
+  gap: var(--space-2);
+  line-height: 1.35;
+  padding: 5px 10px;
+  text-align: left;
+}
+.chat > button:first-child {
+  flex: 1;
+  min-width: 0;
+}
+.chat span {
+  -webkit-box-orient: vertical;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.chat small {
+  color: var(--color-text-2);
+  display: none;
+  font-size: var(--size-caption);
+}
+#list > button svg,
+#narrow svg {
+  color: var(--color-iris);
+  width: 17px;
+}
+#list .quiet {
+  color: var(--color-text-2);
+  font-size: var(--size-caption);
+  margin-top: auto;
+}
+.bare {
+  border-radius: var(--radius-control);
+  color: var(--color-text-2);
+  display: grid;
+  flex: none;
+  height: 30px;
+  place-items: center;
+  width: 30px;
+}
+.bare:hover {
+  background: var(--color-fill-hover);
+  color: var(--color-text);
+}
+.bare svg {
+  width: 17px;
+}
+/* Seen on the row that is open, pointed at or has the keyboard. */
+.chat:not(.on, :hover, :focus-within) .bare {
+  opacity: 0;
+}
+/* The conversation */
+#talk {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+}
+#messages {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  font-size: var(--size-body);
+  gap: var(--space-3);
+  min-height: 0;
+  outline: 0;
+  overflow-y: auto;
+  padding: var(--space-3) max(var(--space-5), (100% - 760px) / 2);
+  scrollbar-color: var(--color-outline) transparent;
+  user-select: text;
+}
+/* A short conversation stands just above the box. */
+#messages > :first-child {
+  margin-top: auto;
+}
+#messages > * {
+  flex: none;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+#messages > .me {
+  align-self: flex-end;
+  background: var(--color-fill-hover);
+  border-radius: var(--radius-tile);
+  max-width: min(78%, 560px);
+  padding: 8px 13px;
+}
+.me p {
+  white-space: pre-wrap;
+}
+.it > * + *,
+.it li + li {
+  margin-top: 6px;
+}
+.it ul {
+  list-style: none;
+  padding: 0;
+}
+.it ul li {
+  border-left: 2px solid var(--color-iris);
+  padding-left: var(--space-3);
+}
+.it ol {
+  padding-left: var(--space-5);
+}
+.it code {
+  background: var(--color-well);
+  border-radius: var(--radius-small);
+  font-family: var(--mono);
+  font-size: var(--size-label);
+  padding: 1px 5px;
+}
+.code {
+  background: var(--color-smoke-solid);
+  border-radius: var(--radius-control);
+  overflow: clip;
+}
+.code > div {
+  align-items: center;
+  background: var(--color-smoke-solid);
+  border-bottom: 1px solid var(--color-divider);
+  color: var(--color-text-2);
+  display: flex;
+  font-size: var(--size-caption);
+  justify-content: space-between;
+  padding: 4px 4px 4px var(--space-3);
+  /* Copy code stays on top while a long script scrolls under it. */
+  position: sticky;
+  top: calc(-1 * var(--space-3));
+}
+pre,
+.paste textarea {
+  font: var(--size-caption) / 1.5 var(--mono);
+  tab-size: 4;
+}
+.code pre {
+  overflow-x: auto;
+  padding: 9px var(--space-3) 11px;
+  scrollbar-color: var(--color-outline) transparent;
+}
+pre:focus-visible {
+  outline-offset: -2px;
+}
+.tiny {
+  border-radius: var(--radius-control);
+  color: var(--color-text);
+  font-size: var(--size-caption);
+  font-weight: 600;
+  min-height: 30px;
+  padding: 0 10px;
+}
+.tiny:hover {
+  background: var(--color-fill-hover);
+}
+.under,
+.wait {
+  align-items: center;
+  color: var(--color-text-2);
+  display: flex;
+  font-size: var(--size-caption);
+  gap: var(--space-2);
+  min-height: 30px;
+}
+.under .bare {
+  margin-left: -7px;
+}
+.wait {
+  font-size: var(--size-body);
+}
+.finds svg {
+  color: var(--color-iris);
+  flex: none;
+  width: 17px;
+}
+/* The mark of an answer that is being written. */
+.wait:not(.finds)::before,
+.writing > :nth-last-child(2):not(.code)::after {
+  background: var(--color-iris);
+  border-radius: var(--radius-small);
+  content: "";
+  display: inline-block;
+  height: 17px;
+  vertical-align: -3px;
+  width: 8px;
+}
+.writing > :nth-last-child(2):not(.code)::after {
+  margin-left: 5px;
+}
+/* A site under an answer from the web. */
+.site {
+  border-radius: var(--radius-small);
+  color: var(--color-iris);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.site:hover {
+  color: var(--color-text);
+}
+.old {
+  align-items: center;
+  color: var(--color-text-2);
+  display: flex;
+  font-size: var(--size-caption);
+  gap: 10px;
+}
+.old::before,
+.old::after {
+  background: var(--color-divider);
+  content: "";
+  flex: 1;
+  height: 1px;
+}
+.empty {
+  color: var(--color-text-2);
+  margin: auto;
+  text-align: center;
+  width: min(420px, 100%);
+}
+.empty b {
+  color: var(--color-text);
+  display: block;
+  font-size: var(--size-heading);
+  margin-bottom: 6px;
+}
+.empty button {
+  background: var(--color-fill);
+  border-radius: var(--radius-tile);
+  box-shadow: inset 0 0 0 1px var(--color-glass-edge);
+  color: var(--color-text);
+  display: block;
+  font-size: var(--size-label);
+  font-weight: 600;
+  margin-top: var(--space-2);
+  padding: 9px 14px;
+  text-align: left;
+  width: 100%;
+}
+.empty p + button {
+  margin-top: var(--space-4);
+}
+/* A prompt that is being written needs the room. */
+.typed .empty button {
+  display: none;
+}
+.empty button:hover {
+  background: var(--color-fill-hover);
+}
+.empty small {
+  color: var(--color-text-2);
+  display: block;
+  font-size: var(--size-caption);
+  font-weight: 400;
+}
+.ask {
+  background: var(--color-fill);
+  border-radius: var(--radius-tile);
+  box-shadow: inset 0 0 0 1px var(--color-glass-edge);
+  padding: var(--space-3) 14px;
+}
+/* The person's own words stand here whole, however long. */
+.ask p {
+  max-height: 30vh;
+  overflow-y: auto;
+}
+.ask p + p {
+  color: var(--color-text-2);
+  font-size: var(--size-caption);
+}
+.ask > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+.ask .find {
+  margin-top: var(--space-1);
+}
+/* “Remember this?” from another chat waits above the box. */
+#later:not(:empty) {
+  flex: none;
+  margin: 0 max(var(--space-4), (100% - 760px) / 2) var(--space-3);
+}
+.btn {
+  min-height: 38px;
+}
+/* The box */
+#box {
+  background: var(--color-well);
+  border-radius: var(--radius-tile);
+  box-shadow: inset 0 0 0 1px var(--color-outline);
+  flex: none;
+  margin: 0 max(var(--space-4), (100% - 760px) / 2) var(--space-3);
+  padding: 8px 8px 8px 14px;
+}
+/* The box round it shows the keyboard. */
+#text:focus-visible {
+  outline: 0;
+}
+#box:has(#text:focus-visible) {
+  box-shadow: inset 0 0 0 2px var(--color-iris);
+}
+textarea {
+  background: none;
+  border: 0;
+  display: block;
+  field-sizing: content;
+  outline: 0;
+  resize: none;
+  scrollbar-color: var(--color-outline) transparent;
+  user-select: text;
+  width: 100%;
+}
+textarea::placeholder {
+  color: var(--color-text-2);
+}
+#text {
+  font-size: var(--size-body);
+  max-height: 45vh;
+  padding: 2px 6px 2px 0;
+}
+#pastes {
+  max-height: 45vh;
+  overflow-y: auto;
+}
+.paste {
+  background: var(--color-well);
+  border-radius: var(--radius-control);
+  margin-top: 6px;
+}
+.paste.open {
+  background: var(--color-smoke-solid);
+  box-shadow: inset 0 0 0 1px var(--color-outline);
+}
+.paste > div {
+  align-items: center;
+  display: flex;
+  font-size: var(--size-caption);
+  gap: var(--space-2);
+  padding: 4px 4px 4px var(--space-3);
+}
+.paste svg {
+  flex: none;
+  width: 15px;
+}
+.paste span {
+  flex: 1;
+}
+.paste :is(textarea, pre) {
+  border-top: 1px solid var(--color-divider);
+  field-sizing: fixed;
+  height: min(200px, 28vh);
+  overflow: auto;
+  padding: 9px var(--space-3);
+  white-space: pre;
+}
+.row {
+  align-items: center;
+  display: flex;
+  gap: var(--space-3);
+  margin-top: 10px;
+}
+/* What this message does: the chosen half is as bright as Send. */
+.row .seg {
+  background: var(--color-fill);
+  box-shadow: none;
+  padding: 2px;
+}
+.row .seg button {
+  font-weight: 600;
+  min-height: 30px;
+  padding: 0 13px;
+}
+.row .seg button[aria-checked="true"] {
+  background: var(--color-primary);
+  box-shadow: none;
+  color: var(--color-on-light);
+}
+.menu {
+  position: relative;
+}
+#effort {
+  align-items: center;
+  border-radius: var(--radius-control);
+  color: var(--color-text-2);
+  display: flex;
+  font-size: var(--size-caption);
+  gap: 2px;
+  margin-left: -6px;
+  min-height: 30px;
+  padding: 0 6px;
+}
+#effort:hover {
+  color: var(--color-text);
+}
+#effort svg {
+  rotate: 90deg;
+  width: 14px;
+}
+#efforts {
+  background: var(--color-smoke-solid);
+  border-radius: var(--radius-tile);
+  bottom: calc(100% + var(--space-1));
+  box-shadow:
+    inset 0 0 0 1px var(--color-outline),
+    0 8px 24px var(--color-shadow);
+  left: -6px;
+  padding: var(--space-1);
+  position: absolute;
+  width: 268px;
+  z-index: 3;
+}
+#efforts button {
+  border-radius: var(--radius-control);
+  display: block;
+  min-height: 38px;
+  padding: 6px var(--space-2);
+  text-align: left;
+  width: 100%;
+}
+#efforts button:hover {
+  background: var(--color-fill);
+}
+#efforts [aria-checked="true"] {
+  background: var(--color-fill-hover);
+  box-shadow: inset 2px 0 0 var(--color-iris);
+}
+#efforts :is(small, p) {
+  color: var(--color-text-2);
+  display: block;
+  font-size: var(--size-caption);
+}
+#efforts p {
+  border-top: 1px solid var(--color-divider);
+  margin-top: var(--space-1);
+  padding: 6px var(--space-2) 2px;
+}
+#send {
+  background: var(--color-primary);
+  color: var(--color-on-light);
+  height: 34px;
+  margin-left: auto;
+  width: 34px;
+}
+#send:hover:not(:disabled) {
+  background: var(--color-iris);
+}
+#send:disabled {
+  opacity: 0.4;
+}
+#send svg {
+  width: 19px;
+}
+.goes {
+  align-items: center;
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+  margin-top: 6px;
+}
+.goes .tiny {
+  background: var(--color-fill);
+  flex: none;
+}
+#goes {
+  color: var(--color-text-2);
+  font-size: var(--size-caption);
+}
+#goes.pc {
+  color: var(--color-warn);
+}
+#goes.bad {
+  color: var(--color-stop);
+}
+/* A small window: the list folds into one button and then takes the width. */
+@media (max-width: 639px) {
+  main {
+    grid-template: 38px auto minmax(0, 1fr) / minmax(0, 1fr);
+  }
+  #narrow {
+    align-items: center;
+    border-bottom: 1px solid var(--color-divider);
+    display: flex;
+    gap: var(--space-1);
+    padding: 0 var(--space-3) var(--space-2);
+  }
+  #narrow button {
+    align-items: center;
+    border-radius: var(--radius-control);
+    display: flex;
+    font-weight: 600;
+    gap: 6px;
+    min-height: 38px;
+    padding: 0 10px;
+  }
+  #narrow button:is(:hover, [aria-expanded="true"]) {
+    background: var(--color-fill-hover);
+  }
+  #title {
+    color: var(--color-text-2);
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #list {
+    border: 0;
+  }
+  #list > .new,
+  main:not(.listed) #list,
+  main.listed #talk {
+    display: none;
+  }
+  .chat > button:first-child {
+    align-items: baseline;
+    display: flex;
+  }
+  .chat small {
+    display: block;
+    flex: none;
+    margin-left: auto;
+  }
+  .chat .bare {
+    opacity: 1 !important;
+  }
+  #messages > .me {
+    max-width: 88%;
+  }
+}
+@media (prefers-reduced-transparency: reduce),
+  (prefers-contrast: more),
+  (forced-colors: active) {
+  main.glass {
+    background: var(--color-smoke-solid);
+  }
+}
+@media (forced-colors: active) {
+  #box,
+  .ask,
+  .goes .tiny,
+  .me,
+  .paste,
+  #efforts {
+    border: 1px solid ButtonText;
+  }
+  #text:focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: 0;
+  }
+  .chat.on,
+  #list > button.on,
+  #efforts [aria-checked="true"] {
+    border-left: 3px solid Highlight;
+  }
+}

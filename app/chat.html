@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'"
+    />
+    <title>Aether chat</title>
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="ui.css" />
+    <link rel="stylesheet" href="glass.css" />
+    <link rel="stylesheet" href="chat.css" />
+  </head>
+  <body>
+    <main>
+      <div class="tbar"><img src="../assets/icon.svg" alt="" />Aether chat</div>
+      <div id="narrow">
+        <button id="toggle" type="button" aria-expanded="false"></button>
+        <span id="title" dir="auto"></span>
+        <button id="add" type="button"></button>
+      </div>
+      <nav id="list" aria-label="Chats"></nav>
+      <section id="talk" aria-label="This chat">
+        <div id="messages" tabindex="-1"></div>
+        <div id="later"></div>
+        <form id="box">
+          <textarea id="text" rows="1" dir="auto"></textarea>
+          <div id="pastes"></div>
+          <div class="row">
+            <span id="does"></span>
+            <span class="menu">
+              <button
+                id="effort"
+                type="button"
+                aria-haspopup="menu"
+                aria-expanded="false"
+              ></button>
+              <div id="efforts" role="menu" aria-label="Effort" hidden></div>
+            </span>
+            <button id="send" class="rnd"></button>
+          </div>
+          <div class="goes">
+            <p id="goes"></p>
+            <button id="leave" class="tiny" type="button" hidden></button>
+          </div>
+        </form>
+      </section>
+    </main>
+    <div id="live" class="sr" role="status"></div>
+    <script src="i18n.js"></script>
+    <script src="ui.js"></script>
+    <script src="chat.js"></script>
+    <script src="glass.js"></script>
+    <script src="glass-boot.js"></script>
+  </body>
+</html>

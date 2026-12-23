@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; img-src 'self' data:; style-src 'self'"
+    />
+    <title>Aether is working</title>
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="ui.css" />
+    <link rel="stylesheet" href="glass.css" />
+    <link rel="stylesheet" href="working.css" />
+  </head>
+  <body>
+    <main id="working" class="glass" role="status" aria-live="polite" hidden>
+      <i class="shim" aria-hidden="true"></i>
+      <span id="bead" class="bead">
+        <img src="../assets/icon.svg" alt="" />
+      </span>
+      <i id="mark" class="st" aria-hidden="true" hidden></i>
+      <span id="title" dir="auto"></span>
+      <span id="step"></span>
+      <span id="keys" hidden><kbd id="key"></kbd><span id="stops"></span></span>
+      <button
+        id="stop"
+        type="button"
+        class="rnd stop"
+        aria-label="Stop"
+        hidden
+      ></button>
+    </main>
+    <script src="ui.js"></script>
+    <script src="working-page.js"></script>
+  </body>
+</html>

@@ -1,0 +1,102 @@
+/* A question is solid: nothing behind it may compete. Its header lies where the
+   bar's row does. */
+main.glass {
+  --a: var(--color-smoke-solid);
+  --b: var(--color-smoke-solid);
+  border-radius: var(--radius-sheet);
+  width: 352px;
+}
+/* On a small or strongly scaled display the message and the picture scroll. The
+   title, both answers and the line with the keys always show. */
+main,
+section {
+  display: flex;
+  flex-direction: column;
+}
+section {
+  min-height: 0;
+}
+section > * {
+  flex: none;
+}
+#body {
+  flex: 0 1 auto;
+  margin-bottom: 14px;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+/* The space under the last of them is outside what scrolls. */
+#details:has(+ [hidden]) {
+  margin-bottom: 2px;
+}
+header {
+  align-items: center;
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+  height: 34px;
+  padding-right: 2px;
+}
+#waiting {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+#wave {
+  border-radius: var(--radius-capsule);
+  height: 26px;
+  width: 56px;
+}
+section {
+  padding: var(--space-2) 12px 12px;
+}
+#details {
+  max-height: 160px;
+  overflow: auto;
+  white-space: pre-wrap;
+  /* A long path or value wraps instead of hiding past the edge. */
+  overflow-wrap: anywhere;
+}
+#picture {
+  background: var(--color-well);
+  border-radius: var(--radius-tile);
+  height: 104px;
+  overflow: hidden;
+  position: relative;
+}
+#preview {
+  display: block;
+  position: absolute;
+  width: 100%;
+}
+#preview.whole {
+  height: 100%;
+  object-fit: contain;
+}
+#ring {
+  border: 3px solid var(--color-iris);
+  border-radius: var(--radius-control);
+  box-shadow: 0 0 0 2px var(--color-primary);
+  height: 40px;
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 40px;
+}
+/* High contrast repaints borders and drops shadows, and the picture under the
+   ring can be any colour: a dark ring with a light edge shows on all. */
+@media (forced-colors: active) {
+  #ring {
+    border-color: var(--color-on-light);
+    forced-color-adjust: none;
+  }
+}
+#how {
+  color: var(--color-text-2);
+  font-size: var(--size-caption);
+  padding-top: 12px;
+}
+#how:empty {
+  display: none;
+}
