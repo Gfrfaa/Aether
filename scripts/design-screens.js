@@ -119,6 +119,10 @@ app.whenReady().then(async () => {
     console.error(error);
     code = 1;
   }
-  fs.rmSync(profile, { recursive: true, force: true });
+  try {
+    fs.rmSync(profile, { recursive: true, force: true });
+  } catch {
+    // Windows can still hold its files. The run ends all the same.
+  }
   app.exit(code);
 });
