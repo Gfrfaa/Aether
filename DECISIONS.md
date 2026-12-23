@@ -458,13 +458,14 @@ The owner said the new look is “still not liquid glasss”. Asked whether the 
 - Light glass with dark words over something bright, dark glass with light words over something dark. The mean brightness decides. Another app or page turns the glass at once, a video doesn’t make it blink.
 - Contrast doesn’t depend on that choice. The shader holds the brightness of the glass behind the words, so they keep 4.5 to 1 over anything. The promise of 7 to 1 for the main words is given up for that: clear glass can’t keep it over middle greys.
 - Without a picture the same bar is solid, light or dark as it was.
+- Over one flat colour it shows light of its own (D93).
 - The bend, the split of colours and the press come from [glisse](THIRD-PARTY-NOTICES.md) (MIT).
 
 `app/strip.js` still copies the bar’s rectangle with Windows’ own BitBlt. A WebGL2 shader in the bar’s page draws it. Palettes: dark glass [realtimecolors](https://www.realtimecolors.com/?colors=ffffff-1c1d28-ffffff-2a2c3a-cbc1ff&fonts=Inter-Inter) (`#ffffff` and `#efedf8` words, `#2a2c3a` to `#1c1d28` when solid, `#cbc1ff` iris), light glass [realtimecolors](https://www.realtimecolors.com/?colors=07070c-ebe9f3-12111b-fcfbff-4c38b4&fonts=Inter-Inter) (`#07070c` and `#23222f` words, `#fcfbff` to `#ebe9f3` when solid, `#12111b` buttons, `#4c38b4` iris).
 
 **The press.** Like Apple’s, the bar should grow by 6 px while it is pressed. The window ends exactly where the bar does, so a larger outline would be cut off, and a larger window would take clicks beside the bar. So the outline holds still, and what is in it grows: the words, the buttons and the picture in the glass.
 
-**The narrow exception to “never animate blur or filters”.** The glass is drawn again for each new picture, at most 30 times a second and only while something behind it changes, and for the moments in which it turns or the bar moves. The rule stands everywhere else. It proved its worth in the first version, which used CSS filters: the ring and the light that show Aether is thinking made Chromium work out the blur and the bend at every frame of the display, although nothing behind the bar moved, 118% of a thread while an answer was written. So the picture is drawn into a canvas, once.
+**The narrow exception to “never animate blur or filters”.** The glass is drawn again for each new picture, at most 30 times a second and only while something behind it changes, and for the moments in which it turns, its own light comes or goes (D93) or the bar moves. The rule stands everywhere else. It proved its worth in the first version, which used CSS filters: the ring and the light that show Aether is thinking made Chromium work out the blur and the bend at every frame of the display, although nothing behind the bar moved, 118% of a thread while an answer was written. So the picture is drawn into a canvas, once.
 
 **Other ways that were measured.** A continuous stream of the whole screen, which Aether already has for tasks, cost 33% of one processor thread and 12% of the graphics at 30 pictures a second, took a second to open and read far more than the bar’s patch. A still picture took half a second. Windows’ acrylic can’t be cut to a capsule.
 
@@ -765,6 +766,25 @@ Two rules change after the final review. The owner slept, so these are the choic
 Found on the owner's laptop: “write a short shopping list in notepad” planned Ctrl + N and then the text. Notepad was still drawing the new tab when Aether checked the picture once more before typing, so the task ended with “Paused. The target changed.” and an empty page. **Carry on** then asked before every click, as a resumed task does.
 
 Nothing of that step had been sent, so Claude can look again and plan the rest, as it does when nobody can tell which window a step is for (D51). The check itself is as strict as before: no input goes to a picture that changed. It stays the owner's when they clicked or typed meanwhile, when they had said yes to that step, for another AI and for their own workflows, and after three looks in one task, because a page can move for ever.
+
+## D93 · Over one flat colour the glass shows light of its own · Accepted · 2026-12-23
+
+The owner opened the bar over a maximised dark app and said “also u got rid of the liquid glass”. The glass was on. Behind it was one grey (RGB 26, 26, 26), and clear glass over one colour has nothing to bend, so it looked like a plain dark pill. Real glass shows there what light does to it, so this glass now does too.
+
+**Two drawings, one look.** One had all the light in the edge, the other a reflection across the body. From the first come the bevel, the light along the lower inner edge with its split of colours, and the violet beside the bead. From the second come a light on the body and the way to know that something is flat. Its sharp line across the body is left out: it ran behind the words and looked like an old glossy button. So is its grey shade over white pages. A shadow under the bar isn’t possible, because the window ends where the glass does.
+
+**How it decides.** The page already looks at every 16th pixel of the picture to choose light or dark glass. The same pixels say how much of the picture is one colour. From 95% on the light is full, at 75% and below there is none. One number counts for the bar and its card, and it follows slowly. Nothing new is read, kept or sent, and there is no setting and no timer.
+
+**Measured on 2026-12-23** in the real page of the bar, in a hidden browser at 125%, over made-up desktops:
+
+- Over RGB 26 the inner edge at the top goes from about 40 to 150, the lower inner edge from 35 to 190 and the body from 26 to about 50 above the words and 31 in the middle.
+- Over a red wallpaper no value of the bar changes by more than 1 of 255, over a busy page by 2.
+- The lowest contrast of words and icons is 4.59 to 1, as before, also with the light forced on over everything.
+- The graphics card needs the same time as before (0.17 ms for the bar, 1.05 ms with an answer open). The page needs about 0.1 ms more for each picture, and about 0.5 ms with an answer open.
+
+**What the owner may notice.** A page with little text, such as a chat, a code editor or a white document, is mostly one colour and gets part of the light. While such a page scrolls the light slowly rises and falls.
+
+**Not proved.** The owner hasn’t judged this light yet. Not seen on the real screen, on the built-in graphics chip or at other display scales. The solid look, for when there is no picture, keeps its plain rim.
 
 ## D100 · In a meeting, the click on Start is the yes to asking Claude · Accepted · 2026-12-23
 

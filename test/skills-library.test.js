@@ -225,10 +225,19 @@ test("relative paths, traversal, links and files that aren't SKILL.md are refuse
   fs.writeFileSync(elsewhere, file({ name: "Linked" }));
   const linked = path.join(root, "linked");
   fs.mkdirSync(linked);
-  fs.symlinkSync(elsewhere, path.join(linked, "SKILL.md"));
-  assert.equal((await skills.add(linked, { origin: "typed" })).reason, "link");
+  // Windows lets only an elevated process link a file; a folder needs no right.
+  try {
+    fs.symlinkSync(elsewhere, path.join(linked, "SKILL.md"));
+  } catch (error) {
+    if (process.platform !== "win32" || error.code !== "EPERM") throw error;
+  }
+  if (fs.existsSync(path.join(linked, "SKILL.md")))
+    assert.equal(
+      (await skills.add(linked, { origin: "typed" })).reason,
+      "link",
+    );
   const alias = path.join(root, "alias");
-  fs.symlinkSync(dir, alias);
+  fs.symlinkSync(dir, alias, "junction");
   assert.equal((await skills.add(alias, { origin: "typed" })).reason, "link");
   assert.equal(asked.length, 0);
   // The file itself may be named directly.

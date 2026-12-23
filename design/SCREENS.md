@@ -414,7 +414,7 @@
 
 ### Real glass on a dark desktop
 
-`real-dark` · Windows · Over dark windows the glass is dark and hardly changes what is behind it. The rim shows its shape.
+`real-dark` · Windows · Over dark windows the glass is dark and hardly changes what is behind it. The rim shows its shape. Over one flat colour the app also lights the edge and the body, which this picture can’t show.
 
 <img src="screens/real-dark.jpg" width="500" alt="Real glass on a dark desktop" />
 
